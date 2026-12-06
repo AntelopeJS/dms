@@ -4,7 +4,7 @@ import { useEventListener } from "@vueuse/core";
 import type {
   MockupAnnotation,
   MockupAnnotationStatus,
-} from "../../utils/mockup";
+} from "../../utils/mockupAnnotations";
 
 /**
  * The card of one pin: the note being written for a new pin, or a note left

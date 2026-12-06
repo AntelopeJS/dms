@@ -8,6 +8,7 @@ import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import AuthResendCode from "../../build/components/AuthResendCode.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const { processApiMessage } = useTranslation();
@@ -17,6 +18,7 @@ const dmsApp = useDmsApp();
 const { $authFetch } = useAuthFetch();
 const { formError, showFormError, clearFormError, showError } =
   useAuthFormError();
+const hydrated = useHydrated();
 
 if (!route.query.email) {
   throw createDmsError({
@@ -178,6 +180,7 @@ async function requestForgotPassword() {
 
       <UButton
         :loading="isLoading"
+        :disabled="!hydrated"
         :label="$t('page.forgot.reset_button')"
         type="submit"
         size="lg"

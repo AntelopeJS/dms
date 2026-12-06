@@ -7,6 +7,7 @@ import { BUILDER_QUERY_TOOLS } from "./builder-queries";
 import { BUILDER_RESOURCE_TOOLS } from "./builder-resources";
 import { builderTableViewTool } from "./builder-table-view";
 import { BUILDER_THEME_TOOLS } from "./builder-theme";
+import { DATA_TOOLS } from "./data";
 import { DATABASE_TOOLS } from "./database";
 import { MOCKUP_TOOLS } from "./mockup";
 import { PAGE_VERIFY_TOOLS } from "./page-verify";
@@ -16,6 +17,11 @@ import { typecheckTool } from "./typecheck";
 
 export { judgedWriter } from "./mockup-apply-to-page";
 export { createMockupFromPageTool } from "./mockup-from-page";
+export {
+  createInstallModulesTool,
+  createModuleInstaller,
+} from "./mockup-install-modules";
+export { createModuleCatalogTool } from "./mockup-module-catalog";
 
 /** Every tool the DMS MCP server serves, in the order `tools/list` returns them. */
 export const MCP_TOOLS: readonly McpTool[] = [
@@ -33,4 +39,5 @@ export const MCP_TOOLS: readonly McpTool[] = [
   queryLogsTool,
   ...DATABASE_TOOLS,
   ...MOCKUP_TOOLS,
+  ...DATA_TOOLS,
 ];

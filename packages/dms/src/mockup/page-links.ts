@@ -1,9 +1,14 @@
 import { z } from "zod";
-import type { Json, JsonObject, MockupIssue, MockupName } from "./model";
-import { jsonObjectSchema, pageIdSchema } from "./model";
+import type {
+  Json,
+  JsonObject,
+  MockupHeaderAction,
+  MockupIssue,
+  MockupName,
+} from "./model";
+import { jsonObjectSchema, PAGE_LINK_PREFIX, pageIdSchema } from "./model";
 import type { SketchLinks } from "./sketch";
-
-const PAGE_PREFIX = "page:";
+import { userText } from "./warning-text";
 
 /** Where the viewer draws a mockup: `?name=` the mockup, `?page=` the page. */
 export const MOCKUP_VIEWER_PATH = "/mockup";
@@ -13,8 +18,10 @@ const RECORD_QUERY = "record";
 
 /** The id of the spec page `value` names, when it is a `page:<id>` link. */
 export function pageLinkTarget(value: Json | undefined): string | undefined {
-  const parsed = z.string().startsWith(PAGE_PREFIX).safeParse(value);
-  return parsed.success ? parsed.data.slice(PAGE_PREFIX.length) : undefined;
+  const parsed = z.string().startsWith(PAGE_LINK_PREFIX).safeParse(value);
+  return parsed.success
+    ? parsed.data.slice(PAGE_LINK_PREFIX.length)
+    : undefined;
 }
 
 /**
@@ -78,9 +85,31 @@ export function linkTo(
     scope.issues.push({
       path: pointer,
       message: `no page has the id "${target}": the pages are ${[...scope.pages.keys()].join(", ")}`,
+      ...userText(
+        `No page has the id "${target}"`,
+        "Link to a page of the spec",
+      ),
     });
   }
   return pageLinkUrl(scope.name, target, recordFor(scope, target, row));
+}
+
+/**
+ * The header buttons of the page `scope` compiles, each target's `page:<id>`
+ * link turned into the viewer's URL of that page ({@link linkTo}); `pointer`
+ * is the page's `headerActions`.
+ */
+export function headerActionLinks(
+  actions: readonly MockupHeaderAction[],
+  pointer: string,
+  scope: LinkScope,
+): MockupHeaderAction[] {
+  return actions.map((action, index) => {
+    const page = pageLinkTarget(action.target?.url);
+    if (!action.target || page === undefined) return action;
+    const url = linkTo(scope, page, `${pointer}/${index}/target/url`);
+    return { ...action, target: { ...action.target, url } };
+  });
 }
 
 /**

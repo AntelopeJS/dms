@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
+import ts from "typescript";
 import { z } from "zod";
 import { assertApiErrorPresentation } from "./check-api-error-presentation.mjs";
 import "./test-api-error-presentation.mjs";
@@ -174,6 +175,35 @@ function catalogGaps(layer, catalogs) {
     }
   }
   return gaps;
+}
+
+/**
+ * One French term for two-factor authentication: the security page once
+ * read "Double authentification" in its status card and "Authentification à
+ * deux facteurs" in its section title.
+ */
+function checkFrenchTwoFactorTerm() {
+  /** @type {string[]} */
+  const mixed = [];
+  for (const layer of readdirSync(LAYERS_DIR)) {
+    const dir = join(LAYERS_DIR, layer, "i18n/locales");
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).filter((file) =>
+      file.endsWith("fr-FR.json"),
+    )) {
+      for (const [line, text] of readFileSync(join(dir, name), "utf8")
+        .split("\n")
+        .entries()) {
+        if (/double (?:authentification|facteur)/iu.test(text))
+          mixed.push(`${layer}/${name}:${line + 1}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    mixed,
+    [],
+    'Say "authentification à deux facteurs" in French, never "double authentification"',
+  );
 }
 
 function checkLocaleKeyParity() {
@@ -411,6 +441,75 @@ function checkGeistNarrowSpace() {
   }
 }
 
+const commentFreePrinter = ts.createPrinter({ removeComments: true });
+
+/**
+ * @param {string} file
+ * @returns {Map<string, string>} Each top-level declaration of `file` by
+ * name, printed without its comments and its `export`.
+ */
+function topLevelDeclarations(file) {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  /** @type {Map<string, string>} */
+  const declarations = new Map();
+  for (const statement of source.statements) {
+    const name = ts.isVariableStatement(statement)
+      ? statement.declarationList.declarations[0]?.name.getText(source)
+      : ts.isFunctionDeclaration(statement) ||
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isInterfaceDeclaration(statement)
+        ? statement.name?.text
+        : undefined;
+    if (!name) continue;
+    const printed = commentFreePrinter
+      .printNode(ts.EmitHint.Unspecified, statement, source)
+      .replace(/^export /, "");
+    declarations.set(name, printed);
+  }
+  return declarations;
+}
+
+/** What the server's legal identifier rules declare for its filters alone. */
+const SERVER_ONLY_IDENTIFIER_RULES = new Set(["identifierFilterText"]);
+
+/**
+ * The browser reads legal identifiers with the server's rules: every
+ * declaration of the interface's rule file but its filters', and its
+ * `CompanyNumberCountry`, has its exact copy in the Vue layer's.
+ */
+function checkLegalIdentifierParity() {
+  const interfaceDataTypes = resolve(
+    ROOT,
+    "../../interface-dms/src/base/data-types",
+  );
+  const browser = topLevelDeclarations(
+    join(LAYERS_DIR, "dms-ui/app/build/utils/legalIdentifier.ts"),
+  );
+  const server = topLevelDeclarations(
+    join(interfaceDataTypes, "internal/legal-identifiers.ts"),
+  );
+  server.set(
+    "CompanyNumberCountry",
+    topLevelDeclarations(join(interfaceDataTypes, "default/options.ts")).get(
+      "CompanyNumberCountry",
+    ),
+  );
+  const drifted = [...server]
+    .filter(([name]) => !SERVER_ONLY_IDENTIFIER_RULES.has(name))
+    .filter(([name, code]) => browser.get(name) !== code)
+    .map(([name]) => name);
+  assert.deepEqual(
+    drifted,
+    [],
+    "Copy each legal identifier rule of interface-dms into the Vue layer's legalIdentifier.ts as is",
+  );
+}
+
 /** Every `@vitest-environment` pragma is its own comment, outside any doc block. */
 function checkVitestPragmas() {
   const misplaced = [
@@ -444,12 +543,14 @@ const CHECKS = [
   ["compare mode labels", checkCompareModeLabels],
   ["form error summary labels", checkFormErrorSummaryLabels],
   ["locale key parity", checkLocaleKeyParity],
+  ["French two-factor term", checkFrenchTwoFactorTerm],
   ["async data key ownership", checkAsyncDataKeyOwners],
   ["async data scope registration", checkAsyncDataScopeRegistration],
   ["Geist narrow no-break spaces", checkGeistNarrowSpace],
   ["font asset URLs", checkFontAssetUrls],
   ["onboarding page meta", checkOnboardingPageMeta],
   ["vitest environment pragmas", checkVitestPragmas],
+  ["legal identifier rule parity", checkLegalIdentifierParity],
 ];
 
 for (const [name, check] of CHECKS) {

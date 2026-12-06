@@ -209,7 +209,7 @@ describe("Tenant lifecycle admission (MongoDB adapter), ownership and preparatio
       userId: "recipient",
     });
     const veto = () => {
-      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "pending Free");
+      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$test.pending_free");
     };
     RegisterHook(Hook.MEMBER_BEING_CHANGED, veto);
     try {

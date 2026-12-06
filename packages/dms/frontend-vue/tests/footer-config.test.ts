@@ -184,4 +184,16 @@ describe("footer", () => {
     expect(links[0]?.getAttribute("rel")).toBe("noopener noreferrer");
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("drops the GitHub star link a layer turns off, and keeps the rest", async () => {
+    footerConfig = { githubStar: false };
+    await mountFooter();
+    expect(host.querySelector('a[href^="https://github.com/"]')).toBeNull();
+    expect(linkTexts()).toEqual([
+      "empty_layout.footer.documentation",
+      "empty_layout.footer.website",
+    ]);
+    expect(host.textContent).toContain("© Antelope");
+    expect(host.querySelector("[data-locale-switcher]")).not.toBeNull();
+  });
 });

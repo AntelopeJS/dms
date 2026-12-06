@@ -1,0 +1,240 @@
+import { expect } from "chai";
+import {
+  compileSpec,
+  compileSpecWithModules,
+  type Json,
+  type JsonObject,
+  type MockupIssue,
+  mockupNameSchema,
+  parseSpec,
+  WARNING_HINT_MAX,
+  WARNING_TITLE_MAX,
+} from "../../mockup";
+import { moduleContext } from "./mockup-modules";
+
+export const DEMO = mockupNameSchema.parse("demo");
+
+export const ROWS = [{ _id: "o1", customer: "Acme", total: 120 }];
+
+export const COLUMNS = {
+  customer: { type: "string" },
+  total: { type: "number" },
+};
+
+export function spec(
+  tree: Json[],
+  fixtures: JsonObject = { orders: ROWS },
+  page: JsonObject = {},
+  extra: JsonObject = {},
+): JsonObject {
+  return {
+    version: 1,
+    ...extra,
+    pages: [{ id: "home", title: "Home", fixtures, ...page, tree }],
+  };
+}
+
+export function table(options: JsonObject = {}): JsonObject {
+  return {
+    type: "TableView",
+    options: {
+      caption: "Orders",
+      fetchUrl: "fixture:orders",
+      columns: COLUMNS,
+      ...options,
+    },
+  };
+}
+
+export function form(options: JsonObject = {}): JsonObject {
+  return {
+    type: "Form",
+    options: { fields: [{ id: "a", type: "string" }], ...options },
+  };
+}
+
+export function resourceForm(options: JsonObject = {}): JsonObject {
+  return {
+    type: "ResourceForm",
+    options: {
+      mode: "edit",
+      fetchUrl: "fixture:order",
+      fields: [{ id: "customer", label: "Customer", type: "string" }],
+      ...options,
+    },
+  };
+}
+
+export function parsed(input: JsonObject) {
+  const read = parseSpec(JSON.stringify(input));
+  if (!read.ok) throw new Error(JSON.stringify(read.issues));
+  return read.spec;
+}
+
+/** The issues the compiler reports for `input`, which must parse. */
+export function compiled(input: JsonObject): MockupIssue[] {
+  return compileSpec(DEMO, parsed(input)).issues;
+}
+
+export function refusedText(text: string): MockupIssue[] {
+  const read = parseSpec(text);
+  return read.ok ? [] : read.issues;
+}
+
+/** The issues of reading `input` as written, when it does not parse. */
+export function refused(input: JsonObject): MockupIssue[] {
+  return refusedText(JSON.stringify(input));
+}
+
+/** The issues of compiling `input` against the modules the unit tests run. */
+export function withModules(input: JsonObject): Promise<MockupIssue[]> {
+  return compileSpecWithModules(DEMO, parsed(input), undefined, async () =>
+    moduleContext(),
+  ).then(({ issues }) => issues);
+}
+
+export const customPage = (extra: JsonObject): JsonObject => ({
+  id: "c",
+  title: "Custom",
+  ...extra,
+});
+
+export const pages = (...list: JsonObject[]): JsonObject => ({
+  version: 1,
+  pages: list,
+});
+
+export const plain = (id: string, extra: JsonObject = {}): JsonObject => ({
+  id,
+  title: id,
+  tree: [],
+  ...extra,
+});
+
+export const settingsPage = (extra: JsonObject): JsonObject =>
+  plain("settings-page", { settings: true, ...extra });
+
+export const NESTED = `${"[".repeat(110)}${"]".repeat(110)}`;
+
+export const ENTITIES = {
+  orders: { fields: { total: { type: "number" } } },
+  customers: { fields: { name: { type: "string" } } },
+};
+
+export const entityRows = (
+  entity: string,
+  rows: JsonObject[],
+  extra: JsonObject = {},
+): JsonObject =>
+  spec([], { orders: { entity, rows } }, {}, { entities: ENTITIES, ...extra });
+
+export const WRITING = table({ rowActions: { add: true } });
+
+export const rowActions = (action: JsonObject): JsonObject =>
+  table({ rowActions: { custom: [action] } });
+
+export const linesPages = (
+  options: JsonObject,
+  order: JsonObject,
+): JsonObject => ({
+  version: 1,
+  pages: [
+    {
+      id: "orders",
+      title: "Orders",
+      fixtures: { orders: ROWS, lines: [{ _id: "l1", orderId: "o1" }] },
+      tree: [],
+    },
+    {
+      id: "order",
+      title: "Order",
+      parent: "orders",
+      menu: false,
+      ...order,
+      tree: [
+        {
+          type: "TableView",
+          options: {
+            caption: "Lines",
+            fetchUrl: "fixture:lines",
+            columns: {
+              orderId: { type: "string", filterable: true },
+              ref: { type: "string" },
+            },
+            ...options,
+          },
+        },
+      ],
+    },
+  ],
+});
+
+export const subPage = (id: string, route?: string): JsonObject => ({
+  id,
+  title: id,
+  menu: false,
+  parent: "home",
+  ...(route !== undefined && { route }),
+  tree: [],
+});
+
+export const formPages = (
+  pagesOption: JsonObject,
+  rest: JsonObject[],
+): JsonObject =>
+  pages(
+    {
+      id: "home",
+      title: "Home",
+      fixtures: { orders: ROWS },
+      tree: [
+        table({
+          rowActions: { add: true, edit: true, details: true },
+          formContainer: { type: "page", pages: pagesOption },
+        }),
+      ],
+    },
+    ...rest,
+  );
+
+export const rowPage = (mode: string, id: string): JsonObject => ({
+  id,
+  title: id,
+  menu: false,
+  parent: "home",
+  route: ":id",
+  fixtures: { order: ROWS[0] },
+  tree: [resourceForm({ mode })],
+});
+
+/** A producer of issues: the compile or the read of one spec. */
+export type Producer = () => MockupIssue[] | Promise<MockupIssue[]>;
+
+/**
+ * Registers one case per `[kind, producer]`: each issue the producer answers
+ * has a title of at most 48 characters and a hint of at most 60, with no JSON,
+ * backtick or tool name.
+ */
+export function describeIssueText(
+  title: string,
+  cases: ReadonlyArray<[string, Producer]>,
+): void {
+  describe(title, () => {
+    for (const [kind, issues] of cases) {
+      it(`heads the issue of ${kind} with a short title and a short hint, with no JSON, backtick or tool name (fails when a producer sends no title or hint, or a sentence the menu wraps)`, async () => {
+        const found = await issues();
+
+        expect(found, "the case produced no issue").to.not.have.length(0);
+        for (const { title: head, hint } of found) {
+          expect(head).to.be.a("string").and.not.equal("");
+          expect(hint).to.be.a("string").and.not.equal("");
+          expect(head.length, head).to.be.at.most(WARNING_TITLE_MAX);
+          expect(hint.length, hint).to.be.at.most(WARNING_HINT_MAX);
+          for (const text of [head, hint]) {
+            expect(text).to.not.match(/[{}`\n]|mockup_|"op"/);
+          }
+        }
+      });
+    }
+  });
+}

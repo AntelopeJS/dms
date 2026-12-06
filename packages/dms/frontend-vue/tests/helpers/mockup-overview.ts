@@ -1,14 +1,15 @@
 import { vi } from "vitest";
+import { isString } from "../../layers/dms-core/app/utils/type-check";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
+  type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
-import type {
-  MockupAnnotation,
-  MockupPageState,
-} from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import {
   FakeEventSource,
   flush,
@@ -61,9 +62,10 @@ export async function mountOverviewViewer(
   notes: MockupAnnotation[] = [],
   query: Record<string, string> = { name: "demo", page: "p1" },
   pages: MockupPageState[] = overviewPages(count),
+  captures?: FakePageCapturesOptions,
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   sizeCallbacks.length = 0;
-  const runtime = stubMockupRuntime({ notes, query });
+  const runtime = stubMockupRuntime({ notes, query, captures });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
@@ -110,6 +112,14 @@ function pointer(
 type Find = (selector: string) => HTMLElement | null;
 type FindAll = (selector: string) => HTMLElement[];
 
+/** What a live frame's preview was posted, and the `capture` requests of it that were answered. */
+interface Posted {
+  messages: PreviewInboundMessage[];
+  /** The lists that follow what is posted from the moment they were added. */
+  sinks: PreviewInboundMessage[][];
+  answered: Set<number>;
+}
+
 /** The live frames of the overview, and what their previews say and are told. */
 function liveFrames(find: Find, findAll: FindAll) {
   const live = (page: string) =>
@@ -118,6 +128,20 @@ function liveFrames(find: Find, findAll: FindAll) {
     const target = live(page)?.querySelector("iframe")?.contentWindow;
     if (!target) throw new Error(`${page} is not drawn live`);
     return target;
+  };
+  const posted = new Map<Window, Posted>();
+  const postedTo = (target: Window): Posted => {
+    const known = posted.get(target);
+    if (known) return known;
+    const made: Posted = { messages: [], sinks: [], answered: new Set() };
+    posted.set(target, made);
+    vi.spyOn(target, "postMessage").mockImplementation((message) => {
+      const parsed = parsePreviewMessage(structuredClone(message));
+      if (!parsed) return;
+      made.messages.push(parsed);
+      for (const sink of made.sinks) sink.push(parsed);
+    });
+    return made;
   };
   const say = (
     source: Window,
@@ -132,6 +156,8 @@ function liveFrames(find: Find, findAll: FindAll) {
 
   return {
     live,
+    /** What the frame of `target` is posted from the moment it is first asked: recorded as a browser clones it, once per window. */
+    postedTo,
     /** Has every live frame's preview say it is ready, as each boots, until no new one appears. */
     bootLive: async (): Promise<void> => {
       const told = new Set<Window>();
@@ -147,6 +173,7 @@ function liveFrames(find: Find, findAll: FindAll) {
         if (!fresh.length) return;
         for (const source of fresh) {
           told.add(source);
+          postedTo(source);
           say(source, { type: "ready" });
         }
         await flush();
@@ -154,19 +181,74 @@ function liveFrames(find: Find, findAll: FindAll) {
     },
     /** What the live frame of `page` posts its preview from now on. */
     spyOn: (page: string): PreviewInboundMessage[] => {
-      const posted: PreviewInboundMessage[] = [];
-      vi.spyOn(windowOf(page), "postMessage").mockImplementation((message) => {
-        const parsed = parsePreviewMessage(message);
-        if (parsed) posted.push(parsed);
-      });
-      return posted;
+      const sink: PreviewInboundMessage[] = [];
+      postedTo(windowOf(page)).sinks.push(sink);
+      return sink;
     },
-    /** Has the live frame of `page` say something, as its own window. */
+    /**
+     * Answers the `capture` request the live frame of `page` posted last and
+     * had no answer, as its preview does: with `image`, or with why there is
+     * none when given a string. False when it asked for none.
+     */
+    answerCapture: async (
+      page: string,
+      result: Blob | string,
+    ): Promise<boolean> => {
+      const target = windowOf(page);
+      const { messages, answered } = postedTo(target);
+      const asked = messages.findLast(
+        (message) => message.type === "capture" && !answered.has(message.id),
+      );
+      if (asked?.type !== "capture") return false;
+      answered.add(asked.id);
+      say(
+        target,
+        isString(result)
+          ? { type: "capture", id: asked.id, error: result }
+          : { type: "capture", id: asked.id, image: result },
+      );
+      await flush();
+      return true;
+    },
+    /**
+     * Has the live frame of `page` say its page is drawn and final, as its
+     * preview does once the last render it was handed has settled: its blocks
+     * laid out, then `drawn`, both naming that render.
+     */
+    drawFrom: async (
+      page: string,
+      blocks: PreviewBlockRect[],
+    ): Promise<void> => {
+      const target = windowOf(page);
+      const rendered = postedTo(target).messages.findLast(
+        (posted) => posted.type === "render",
+      );
+      say(target, { type: "layout", blocks, renderId: rendered?.renderId });
+      if (rendered?.scope !== undefined) {
+        say(target, {
+          type: "drawn",
+          scope: rendered.scope,
+          renderId: rendered.renderId,
+        });
+      }
+      await flush();
+    },
+    /**
+     * Has the live frame of `page` say something, as its own window. A
+     * `layout` that names no render names the last one the frame was handed,
+     * as its preview does.
+     */
     sayFrom: async (
       page: string,
       message: WithoutChannel<PreviewOutboundMessage>,
     ): Promise<void> => {
-      say(windowOf(page), message);
+      const target = windowOf(page);
+      if (message.type === "layout" && message.renderId === undefined) {
+        const rendered = postedTo(target).messages.findLast(
+          (posted) => posted.type === "render",
+        );
+        say(target, { ...message, renderId: rendered?.renderId });
+      } else say(target, message);
       await flush();
     },
   };
@@ -244,7 +326,10 @@ export function overviewDriver(current: () => MountedViewer) {
   const findAll: FindAll = (selector) => [
     ...current().host.querySelectorAll<HTMLElement>(selector),
   ];
-  const overview = () => find("[data-dms-mockup-overview]");
+  const overview = () => {
+    const element = find("[data-dms-mockup-overview]");
+    return element?.style.display === "none" ? null : element;
+  };
   const frames = liveFrames(find, findAll);
 
   async function measure(): Promise<void> {

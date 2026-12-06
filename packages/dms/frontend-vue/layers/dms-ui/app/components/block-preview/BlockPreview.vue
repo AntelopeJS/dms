@@ -3,8 +3,17 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { markRaw, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
-import { previewHeader } from "../../build/composables/block-preview/previewNavigation";
-import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
+import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
+import PreviewFixtureData from "../../build/components/block-preview/PreviewFixtureData.vue";
+import {
+  previewHeader,
+  previewNavigation,
+  previewPageLayout,
+} from "../../build/composables/block-preview/previewNavigation";
+import {
+  type PreviewLocaleSetter,
+  useBlockPreviewEmbed,
+} from "../../build/composables/block-preview/useBlockPreviewEmbed";
 import {
   collectPreviewIssues,
   decodePreviewState,
@@ -14,10 +23,20 @@ import {
   type PreviewResolvedNode,
   type PreviewTree,
 } from "../../build/utils/blockPreview";
+import { whenSettled } from "../../build/composables/block-preview/previewCapture";
+import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  MOCKUP_OVERVIEW_FRAME_VALUE,
+  MOCKUP_PAGE_FRAME_QUERY,
+  MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
+import {
+  previewRouteQuery,
+  STATE_QUERY,
+} from "../../build/utils/previewPageQuery";
+import { detach } from "../../build/composables/detach";
 import { childComponentId } from "../../utils/componentId";
 
 const { resolveError } = useApiErrorPresenter();
@@ -57,7 +76,6 @@ const props = withDefaults(
 );
 
 const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
-const STATE_QUERY = "state";
 
 const { t, locale, locales, setLocale } = useI18n();
 const route = useDmsRoute();
@@ -70,53 +88,113 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
-function switchLocale(code: string): void {
+const switchLocale: PreviewLocaleSetter = (code, options) => {
   const known = locales.value.some((entry) => entry.code === code);
-  if (known && code !== locale.value) void setLocale(code);
-}
+  if (known && code !== locale.value) void setLocale(code, options);
+};
+
+const isFixturesOnly = route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE;
+const frameKind = route.query[MOCKUP_PAGE_FRAME_QUERY];
+const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
+const isOverviewFrame = frameKind === MOCKUP_OVERVIEW_FRAME_VALUE;
 
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
       initialState,
       setLocale: switchLocale,
-      fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
+      fixturesOnly: isFixturesOnly,
+      isMockupPage,
+      isMockupFrame: isMockupPage || isOverviewFrame,
+      settle: isOverviewFrame ? whenSettled : undefined,
     })
   : undefined;
 
 const PAGE_HEADER_COMPONENT = "DmsPreviewPageHeader";
 
-/** The dashboard's page header, when a mockup's render asked the preview to draw one above the blocks. */
+/** How the page's layout frames it; the dashboard frame outside a mockup. */
+const frame = computed(() =>
+  previewFrameOf(embed ? previewPageLayout.value : undefined),
+);
+
+/** The dashboard's page header, when a mockup's render asked the preview to draw one above the blocks and its layout has one. */
 const headerComponent = computed(() =>
-  embed && previewHeader.value
+  embed && previewHeader.value && frame.value.header
     ? resolveDmsComponent(PAGE_HEADER_COMPONENT)
+    : undefined,
+);
+
+/** The padding of the dashboard's page region, and of `EmptyLayout`'s page under its logo or at the top of the window. */
+const DASHBOARD_PADDING_CLASS = "p-4 sm:p-6";
+const EMPTY_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10";
+const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
+/** The flex column a page filling its frame is laid out in, down to its last block. */
+const FILL_COLUMN_CLASS = "flex min-h-0 flex-1 flex-col";
+
+const paddingClass = computed(() => {
+  if (!isPadded.value) return undefined;
+  if (frame.value.dashboard) return DASHBOARD_PADDING_CLASS;
+  return frame.value.brand
+    ? EMPTY_PADDING_CLASS
+    : [EMPTY_PADDING_CLASS, EMPTY_TOP_PADDING_CLASS];
+});
+const fillClass = computed(() =>
+  frame.value.fillHeight ? FILL_COLUMN_CLASS : undefined,
+);
+
+/** The installed modules, while a mockup's module store is open in place of the blocks. */
+const storeModules = computed(() =>
+  embed && previewNavigation.value?.store
+    ? (previewNavigation.value.modules ?? [])
     : undefined,
 );
 
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
 const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
-const revision = computed(() => embed?.revision.value ?? 0);
+const scope = computed(() => embed?.scope.value ?? "");
 const routeParams = computed(() => embed?.params.value);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
 const isPadded = computed(
   () => embed?.padding.value ?? (props.embed || props.padding),
 );
 
+watch(
+  () => embed?.query.value,
+  (pageQuery) => {
+    const next = previewRouteQuery(route.query, pageQuery);
+    if (next) detach(useDmsRouter().replace({ query: next }));
+  },
+);
+
 const resolved = computed<PreviewResolvedNode[]>(() =>
   tree.value && blockTypes.value
-    ? resolvePreviewTree(tree.value, blockTypes.value)
+    ? resolvePreviewTree(tree.value, blockTypes.value, {
+        fixturesOnly: isFixturesOnly,
+      })
     : [],
 );
 
+/** The notice of a real block whose component this dashboard does not register, in place of an empty box. */
+function unregisteredIssue(
+  node: PreviewResolvedNode,
+): PreviewIssue | undefined {
+  return node.live && !resolveDmsComponent(node.componentName)
+    ? { key: "unknown_block", name: node.componentName ?? node.live.key }
+    : undefined;
+}
+
 function componentFor(node: PreviewResolvedNode): Component | string {
-  if (node.issue) return markRaw(BlockPreviewIssue);
+  if (node.issue || unregisteredIssue(node)) {
+    return markRaw(BlockPreviewIssue);
+  }
   if (node.sketch) return markRaw(BlockPreviewSketch);
   return resolveDmsComponent(node.componentName) ?? "div";
 }
 
 function optionsFor(node: PreviewResolvedNode) {
-  if (node.issue) return { issue: node.issue };
+  const issue = node.issue ?? unregisteredIssue(node);
+  if (issue) return { issue };
   if (node.sketch) return { sketch: node.sketch };
   return node.options;
 }
@@ -135,6 +213,21 @@ function toPageComponent(node: PreviewResolvedNode): ResolvedComponentInfo {
 }
 
 const components = computed(() => resolved.value.map(toPageComponent));
+
+/** The registered page and key of each root that is a real block, by root id: it is drawn under them, as that page draws it. */
+const liveRoots = computed(
+  () =>
+    new Map(
+      resolved.value.flatMap((node) =>
+        node.live ? [[node.id, node.live]] : [],
+      ),
+    ),
+);
+
+/** The block that takes the height left, when the page fills its frame. */
+const fillingId = computed(() =>
+  frame.value.fillHeight ? components.value.at(-1)?.id : undefined,
+);
 
 function describeIssue(issue: PreviewIssue): string {
   return t(`dms.block_preview.${issue.key}`, {
@@ -174,7 +267,7 @@ onMounted(async () => {
     data-dms-block-preview
     :data-dms-preview-transparent="isTransparent || undefined"
     :data-dms-inspecting="embed?.inspecting.value || undefined"
-    :class="{ 'p-4 sm:p-6': isPadded }"
+    :class="[paddingClass, fillClass]"
   >
     <component
       :is="headerComponent"
@@ -188,26 +281,40 @@ onMounted(async () => {
       icon="i-ph-warning-circle"
       :title="t('dms.block_preview.invalid_state')"
     />
+    <MockupModuleStore v-else-if="storeModules" :modules="storeModules" />
     <p
       v-else-if="!components.length && embed"
       class="text-muted py-8 text-center text-sm"
     >
       {{ t("dms.block_preview.empty") }}
     </p>
-    <div v-else :key="revision" class="dms-page-stack space-y-6">
+    <div
+      v-else
+      :key="scope"
+      class="dms-page-stack space-y-6"
+      :class="fillClass"
+    >
       <div
         v-for="component in components"
         :key="component.id"
         class="empty:hidden"
+        :class="component.id === fillingId && FILL_COLUMN_CLASS"
         data-dms-preview-block
       >
-        <DmsRecursiveComponent
-          :component="component"
-          :page-id="pageId"
-          :component-id="childComponentId(componentId, component.id)"
-          :layout-path="component.id"
-          :route-params="routeParams"
-        />
+        <PreviewFixtureData
+          :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
+        >
+          <DmsRecursiveComponent
+            :component="component"
+            :page-id="liveRoots.get(component.id)?.page ?? pageId"
+            :component-id="
+              liveRoots.get(component.id)?.key ??
+              childComponentId(componentId, component.id)
+            "
+            :layout-path="component.id"
+            :route-params="routeParams"
+          />
+        </PreviewFixtureData>
       </div>
     </div>
   </div>

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { nextTick } from "vue";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  clearMockupCaptures,
+  pageCapture,
+  storePageCapture,
+} from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { scrollAllIntoView } from "./helpers/fake-observers";
+import { stubObjectUrls } from "./helpers/object-urls";
 import {
   authFetch,
   built,
@@ -16,6 +22,13 @@ import {
   UPDATED,
   unmountCards,
 } from "./helpers/mockup-cards-runtime";
+
+const urls = stubObjectUrls();
+const image = (name: string) => new Blob([name], { type: "image/webp" });
+
+afterEach(() => {
+  ["gone", "bike-rental"].forEach(clearMockupCaptures);
+});
 
 it("badges a draft Draft, a mockup built into only some pages with its progress, and a fully built one Built (fails on a status derived from the source instead of the row's `status`, pages a build left out counted as built, or Draft coloured like Built)", async () => {
   const root = await mountCards([built, draft, bare, partial]);
@@ -179,20 +192,56 @@ it("shows a skeleton while the first answer is on its way, and the empty state o
   expect(empty.querySelector("[data-dms-mockup-card]")).toBeNull();
 });
 
-it("reads the first page of each card's own mockup once it scrolls into view (fails on every card handed the same thumbnail, or a thumbnail drawn by something other than the mockup's name)", async () => {
-  await mountCards([built, draft]);
-  expect(authFetch).not.toHaveBeenCalled();
+it("shows each card's stored image at its own versioned URL, and a placeholder where a mockup has none, without loading any page (fails on a live frame, a read of the mockup, every card handed the same image, or an image for a mockup with no capture)", async () => {
+  const captured = { ...built, capturedAt: "2026-11-13T11:00:00.000Z" };
+  const others = Array.from({ length: 18 }, (_, index) => ({
+    ...bare,
+    name: `mockup-${index}`,
+  }));
 
+  const root = await mountCards([captured, draft, ...others]);
+
+  expect(
+    card(root, "bike-rental")
+      .querySelector("[data-dms-mockup-thumbnail-image]")
+      ?.getAttribute("src"),
+  ).toBe(
+    `http://backend/api/mockup/bike-rental/capture?v=${encodeURIComponent("2026-11-13T11:00:00.000Z")}`,
+  );
+  const placeholders = root.querySelectorAll(
+    "[data-dms-mockup-thumbnail-placeholder]",
+  );
+  expect(placeholders).toHaveLength(19);
+  expect(card(root, "stations-map").querySelector("img, iframe")).toBeNull();
+  expect(root.querySelectorAll("[data-dms-mockup-card]")).toHaveLength(20);
+  expect(root.querySelector("iframe")).toBeNull();
   scrollAllIntoView();
   await nextTick();
-
-  expect(authFetch.mock.calls.map(([url]) => url).sort()).toEqual([
-    "/api/mockup/bike-rental",
-    "/api/mockup/stations-map",
-  ]);
+  expect(authFetch).not.toHaveBeenCalled();
 });
 
-it("badges a built mockup with a changed page Out of sync and updates that page's mockup from it (fails on keeping it Built, offering to update an unchanged page or one no mockup page links to, converting into another mockup, or opening the stale mockup without converting the page again)", async () => {
+it("badges a built mockup with a changed page Out of sync (fails on keeping it Built)", async () => {
+  const drifted = {
+    ...built,
+    name: "drifted",
+    builtPages: [
+      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: true },
+      { path: "/stock", title: "Stock", changed: false },
+    ],
+  };
+  const root = await mountCards([drifted]);
+
+  expect(text(card(root, "drifted"), "[data-dms-mockup-status]")).toBe(
+    "Out of sync",
+  );
+  expect(
+    card(root, "drifted")
+      .querySelector("[data-dms-mockup-status]")
+      ?.getAttribute("data-color"),
+  ).toBe("warning");
+});
+
+it("offers Sync from build on every built page a mockup page links to, changed or not, none on a page no mockup page links to, and a warning tone only on the changed one (fails on offering it only for a changed page, for a page with no `pageId`, or on the same tone for both)", async () => {
   const drifted = {
     ...built,
     name: "drifted",
@@ -205,40 +254,107 @@ it("badges a built mockup with a changed page Out of sync and updates that page'
         changed: false,
       },
       { path: "/stock", title: "Stock", changed: true },
+      { path: "/docks", title: "Docks", changed: false },
     ],
   };
-  const root = await mountCards([built, drifted]);
+  const root = await mountCards([drifted]);
 
-  expect(text(card(root, "drifted"), "[data-dms-mockup-status]")).toBe(
-    "Out of sync",
-  );
+  const rows = [
+    ...card(root, "drifted").querySelectorAll("[data-dms-mockup-page]"),
+  ].flatMap((link) => link.closest("li") ?? []);
   expect(
-    card(root, "drifted")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("warning");
-  expect(
-    card(root, "bike-rental").querySelector("[data-dms-mockup-resync]"),
-  ).toBeNull();
-  const buttons = card(root, "drifted").querySelectorAll(
-    "[data-dms-mockup-resync]",
+    rows.map((row) => [
+      row.querySelector("[data-dms-mockup-page]")?.getAttribute("href"),
+      row.querySelector("[data-dms-mockup-resync]")?.textContent?.trim(),
+    ]),
+  ).toEqual([
+    ["/bikes", "Sync from build"],
+    ["/bikes/new", "Sync from build"],
+    ["/stock", undefined],
+    ["/docks", undefined],
+  ]);
+  const [changed, unchanged] = rows.map((row) =>
+    row.querySelector("[data-dms-mockup-resync]"),
   );
-  expect(buttons).toHaveLength(1);
+  expect(changed?.classList).toContain("text-warning");
+  expect(unchanged?.classList).not.toContain("text-warning");
+  expect(unchanged?.classList).toContain("text-muted");
+});
 
+it("syncs an unchanged page from its build, replacing its mockup page and opening it (fails on stopping at the first answer when the page did not change, replacing with another path or digest, or syncing into another mockup)", async () => {
+  const synced = {
+    ...built,
+    name: "synced",
+    builtPages: [
+      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: false },
+    ],
+  };
+  const root = await mountCards([synced]);
   authFetch.mockReset();
   authFetch
     .mockResolvedValueOnce({
-      url: "/mockup?name=bikes",
-      stale: true,
+      url: "/mockup?name=synced",
+      stale: false,
       digest: "d1",
     })
-    .mockResolvedValueOnce({ url: "/mockup?name=bikes&page=bikes" });
-  buttons[0]?.dispatchEvent(new MouseEvent("click"));
+    .mockResolvedValueOnce({ url: "/mockup?name=synced&page=bikes" });
+
+  card(root, "synced")
+    .querySelector("[data-dms-mockup-resync]")
+    ?.dispatchEvent(new MouseEvent("click"));
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
 
   expect(authFetch.mock.calls.map(([, options]) => options?.body)).toEqual([
-    { path: "/bikes", mockup: "drifted" },
-    { path: "/bikes", mockup: "drifted", replace: true, digest: "d1" },
+    { path: "/bikes", mockup: "synced" },
+    { path: "/bikes", mockup: "synced", replace: true, digest: "d1" },
   ]);
-  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=bikes&page=bikes");
+  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=synced&page=bikes");
+});
+
+it("releases the captures of a mockup the full list no longer names once the cards mount, asking for the unfiltered list and not reading the page's rows (fails when a vanished mockup keeps its URLs, a listed one loses them, or the filtered page decides)", async () => {
+  storePageCapture("gone", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("gone"),
+  });
+  storePageCapture("bike-rental", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("kept"),
+  });
+  authFetch.mockResolvedValue({ results: [built, draft] });
+
+  await mountCards([draft]);
+
+  await vi.waitFor(() =>
+    expect(pageCapture("gone", "p1", "light")).toBeUndefined(),
+  );
+  expect(authFetch.mock.calls.map(([url]) => url)).toEqual(["/api/mockup"]);
+  expect(pageCapture("bike-rental", "p1", "light")?.url).toBe("blob:test-2");
+  expect(urls.revoked).toEqual(["blob:test-1"]);
+});
+
+it("releases nothing when the list cannot be read, or is not a list (fails when a failed or malformed answer is read as an empty list)", async () => {
+  storePageCapture("gone", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("gone"),
+  });
+  authFetch.mockRejectedValueOnce(new Error("offline"));
+
+  await mountCards([built]);
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(1));
+  await nextTick();
+  unmountCards();
+
+  authFetch.mockResolvedValueOnce({ results: "nope" });
+  await mountCards([built]);
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(2));
+  await nextTick();
+
+  expect(pageCapture("gone", "p1", "light")?.url).toBe("blob:test-1");
+  expect(urls.revoked).toEqual([]);
 });

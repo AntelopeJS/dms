@@ -100,6 +100,19 @@ forward them. Both answer the DMS config (`apiBaseUrl`, `clientBaseUrl`).
 A client address (a rate limit, an anonymous visitor) comes from `await getClientIp(context)`
 (`/client-ip`), never from `X-Forwarded-For` read by hand: it follows the DMS's
 `auth.trustedProxies`, so the operator declares the proxies once.
+A route you write for a `periodScope` widget reads its period with `@Period() period: PeriodRequest`
+(`/period-request`), never `from` / `to` / `preset` read by hand: it gets the windows the
+selector resolved in the browser's zone, and a malformed period answers 400.
+
+## Audit trail — record the writes a table view does not make
+
+Writes through a `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) are
+recorded in the workspace's audit trail automatically. Nothing else is, for now: a custom route
+or row action that writes a record, a cron, an automation, or a business event on a record (an
+invoice sent) must call `RecordAuditEvent` (`RecordAuditEvents` for a batch) from
+`@antelopejs/interface-dms/audit-trail` once the write succeeded, with the member as `actor`
+(`kind: "system"` for a cron) and no value of a secret field. Example and fields:
+`docs/03.auth-and-tenancy/07.audit-trail.md`.
 
 ## Navigation & access — module pages are owner-only
 

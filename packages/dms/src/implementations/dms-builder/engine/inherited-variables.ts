@@ -1,4 +1,5 @@
 import { parseEnv } from "node:util";
+import { ownValue } from "../../../utils/own-value";
 
 let inheritedVariables = new Set<string>();
 
@@ -23,7 +24,7 @@ export function recordInheritedVariables(envText: string | undefined): void {
 
 /** Why `.env` cannot give `name` the value `value`: the project keeps the one it started with. */
 export function shadowing(name: string, value: string): string | undefined {
-  if (!inheritedVariables.has(name) || process.env[name] === value) {
+  if (!inheritedVariables.has(name) || ownValue(process.env, name) === value) {
     return undefined;
   }
   return `the project runs with a value of ${name} it did not load from .env, for example one set in the environment that started it (its shell), which wins over .env: unset ${name} there and restart the project, or it never loads the new value`;

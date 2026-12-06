@@ -7,6 +7,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import {
   HARNESS_MODULES,
   MONGO_BINARY_VERSION,
+  UNREACHABLE_CLIENT_BASE_URL,
 } from "./helpers/harness-modules";
 
 const ANY_FREE_PORT = 0;
@@ -15,7 +16,6 @@ const UNUSED_PUBLIC_BASE_URL = "https://api.test.example.com";
 const API_LOCAL_BASE_URL = "${@api.API_LOCAL_BASE_URL}";
 const JWT_SECRET = "test-jwt-secret";
 
-const CLIENT_BASE_URL = "http://localhost:3001";
 const HTML_RENDER_SECRET = "test-html-render-secret";
 const BOOTSTRAP_SECRET = "test-bootstrap-secret";
 
@@ -83,7 +83,7 @@ export default defineConfig({
         installCommand: LOCAL_INSTALL_COMMAND,
       },
       config: {
-        clientBaseUrl: CLIENT_BASE_URL,
+        clientBaseUrl: UNREACHABLE_CLIENT_BASE_URL,
         auth: {
           jwtSecret: JWT_SECRET,
         },
@@ -100,6 +100,12 @@ export default defineConfig({
       source: {
         type: "local",
         path: "test-hosts/attachment-host",
+      },
+    },
+    "sales-host": {
+      source: {
+        type: "local",
+        path: "test-hosts/sales-host",
       },
     },
 

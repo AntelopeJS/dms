@@ -15,12 +15,21 @@ import type {
 } from "../../../../composables/table-view/types";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { compareValues } from "./compareValues";
+import type { RowActionRule } from "#dms-core/app/types/row-action";
+import { evaluateRowActionRule } from "#dms-core/app/utils/row-action-rule-evaluator";
+import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
 import { isNumber, isObject, isString } from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 
 /** Key of the group of rows without a value. */
 export const NO_GROUP_KEY = "";
+
+/**
+ * Key of the group of pinned rows (`grouped.pinned`): no value's key, since
+ * a value's key is its text and no text holds a NUL character.
+ */
+export const PINNED_GROUP_KEY = "\u0000pinned";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_PER_WEEK = 7;
@@ -90,6 +99,26 @@ export function rowGroupKey(
 ): string {
   if (!Object.hasOwn(GROUP_KEY_READERS, by)) return NO_GROUP_KEY;
   return GROUP_KEY_READERS[by](value, locale);
+}
+
+/**
+ * The group a row of the grouped display falls in: the pinned group when
+ * `pinnedRows` is given and accepts the row, else its value's.
+ */
+export function groupedRowKey(
+  row: NonNullable<Parameters<typeof get>[0]>,
+  grouped: TableViewGroupedConfig,
+  locale: string,
+  pinnedRows?: RowActionRule,
+): string {
+  if (pinnedRows && evaluateRowActionRule(pinnedRows, row)) {
+    return PINNED_GROUP_KEY;
+  }
+  return rowGroupKey(
+    get(row, grouped.groupByField),
+    grouped.by ?? "value",
+    locale,
+  );
 }
 
 /** Texts a date group heading reads. */
@@ -210,6 +239,7 @@ export function listTableSorting(input: TableSortingInput): SortingState {
  * The rows of a page listed on the grouped column, each group's rows in the
  * order `picked` gives them (see {@link withinGroupSort}). The groups keep
  * the order the list gave them; rows the sort cannot tell apart keep theirs.
+ * With `pinnedRows`, the rows it accepts form one group.
  */
 export function orderGroupedRows<
   T extends NonNullable<Parameters<typeof get>[0]>,
@@ -218,13 +248,13 @@ export function orderGroupedRows<
   grouped: TableViewGroupedConfig,
   picked: SortingState,
   locale: string,
+  pinnedRows?: RowActionRule,
 ): T[] {
   const sort = withinGroupSort(picked, grouped);
   if (!sort) return rows;
-  const by = grouped.by ?? "value";
   const groupOf = new Map<string, number>();
   const entries = rows.map((row, index) => {
-    const key = rowGroupKey(get(row, grouped.groupByField), by, locale);
+    const key = groupedRowKey(row, grouped, locale, pinnedRows);
     let group = groupOf.get(key);
     if (group === undefined) {
       group = groupOf.size;
@@ -261,7 +291,9 @@ export const isGroupableColumn = (column: TableViewColumn): boolean =>
 /**
  * The grouped options once the user picked `field`: the configured ones on
  * the configured column; on another date, the configured day or week cut
- * (by day when the configured column groups by value); else by value.
+ * (by day when the configured column groups by value); else by value. A
+ * listed `order` names the configured column's values, so another column
+ * keeps only `"items"`, its own badge's order.
  */
 export function groupedOptionsFor(
   grouped: TableViewGroupedConfig,
@@ -270,12 +302,42 @@ export function groupedOptionsFor(
 ): TableViewGroupedConfig {
   if (field === grouped.groupByField) return grouped;
   const column = columns.find((candidate) => candidate.accessorKey === field);
+  const order = grouped.order === "items" ? grouped.order : undefined;
   if (!column || !isDateColumn(column)) {
-    return { ...grouped, groupByField: field, by: "value" };
+    return { ...grouped, groupByField: field, by: "value", order };
   }
   const by =
     grouped.by && grouped.by !== "value" ? grouped.by : DEFAULT_DATE_GROUP_BY;
-  return { ...grouped, groupByField: field, by };
+  return { ...grouped, groupByField: field, by, order: undefined };
+}
+
+/**
+ * The values the list route lists the groups of in order (`groupOrder`):
+ * the `order` given, or with `"items"` the values of the grouped column's
+ * select, as the kanban's columns follow them. None on a cut by day or week,
+ * nor on a column with no select items.
+ */
+export function groupValueOrder(
+  grouped: TableViewGroupedConfig,
+  columns: TableViewColumn[],
+): (string | number | boolean)[] | undefined {
+  const { order, by = "value", groupByField } = grouped;
+  if (!order || by !== "value") return undefined;
+  if (order !== "items") return order.length > 0 ? order : undefined;
+  const column = columns.find(
+    (candidate) => candidate.accessorKey === groupByField,
+  );
+  const items = column?.type.id === "select" ? selectItems(column) : [];
+  return items.length > 0 ? items : undefined;
+}
+
+function selectItems(column: TableViewColumn): (string | number | boolean)[] {
+  const options = column.type.inputComponent?.options;
+  const items: unknown = options?.multiple ? undefined : options?.items;
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((item: unknown) => (isObject(item) ? item.value : undefined))
+    .filter(isGroupValue);
 }
 
 /** The rows of one group, under its key. */

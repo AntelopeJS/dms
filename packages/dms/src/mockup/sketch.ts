@@ -4,11 +4,13 @@ import { zodIssues } from "./model";
 import { cssRefusals } from "./sketch-css";
 import { checkMarkup, type PageLink, staysInStyle } from "./sketch-html";
 import {
+  SIDEBAR_WIDGET_MAX_HEIGHT,
   SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
 } from "./sketch-limits";
+import { userText } from "./warning-text";
 
 /** The node type of a sketch: static HTML and CSS of a part the DMS lacks. */
 export const SKETCH_TYPE = "sketch";
@@ -17,6 +19,7 @@ export const SKETCH_DEFAULT_HEIGHT = 320;
 /** How tall a custom page's sketch is drawn when it sets no `height`. */
 export const SKETCH_PAGE_DEFAULT_HEIGHT = 800;
 export {
+  SIDEBAR_WIDGET_MAX_HEIGHT,
   SKETCH_MAX_CAPTION,
   SKETCH_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
@@ -231,6 +234,10 @@ function drawnAt(
     site.issues.push({
       path: field === "html" ? htmlAt : `${site.at}/css`,
       message: `a sketch is static HTML and CSS, so it may not hold ${what}`,
+      ...userText(
+        "Sketch holds forbidden markup",
+        "Keep it to static HTML and CSS",
+      ),
     });
   }
   return { html: "" };
@@ -309,6 +316,7 @@ export function compileSketch(
     issues.push({
       path: `${pointer}/children`,
       message: "a sketch has no children",
+      ...userText("A sketch has children", "Remove them: a sketch draws alone"),
     });
   }
   const at = `${pointer}/options`;

@@ -8,6 +8,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -242,7 +243,7 @@ function buildsBoardsAndGroups(): void {
       `${at}/kanban/groupByField`,
       `${at}/grouped/groupByField`,
     ]);
-    expect(notOffered.issues).to.deep.equal([
+    expect(agentText(notOffered.issues)).to.deep.equal([
       {
         path: at,
         message:
@@ -252,8 +253,98 @@ function buildsBoardsAndGroups(): void {
   });
 }
 
+function pinsGroupedRows(): void {
+  it("keeps a grouped display's pinned group beside pinnedRows (fails when pinned is refused or dropped)", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        pinnedRows: { field: "status", equals: "late" },
+        grouped: { groupByField: "status", pinned: true, pinnedLabel: "Late" },
+      }),
+    );
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(compiledTable(compiled).displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "status", pinned: true, pinnedLabel: "Late" },
+    });
+  });
+
+  it("refuses a pinned group without pinnedRows", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        grouped: { groupByField: "status", pinned: true },
+      }),
+    );
+
+    expect(compiled.issues.map((issue) => issue.path)).to.deep.equal([
+      "/pages/0/tree/0/options/grouped/pinned",
+    ]);
+  });
+}
+
+function ordersGroups(): void {
+  it("keeps a grouped display's order, the badge's items or values listed (fails when order is refused or dropped)", () => {
+    const byItems = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "status", order: "items" },
+        }),
+      ),
+    );
+    const byValues = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "total", order: [120, 80] },
+        }),
+      ),
+    );
+
+    expect(byItems.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "status", order: "items" },
+    });
+    expect(byValues.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "total", order: [120, 80] },
+    });
+  });
+
+  it('refuses order "items" on a column with no badge, and an order on groups by day (fails when either is let through)', () => {
+    const at = "/pages/0/tree/0/options";
+    const noBadge = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        grouped: { groupByField: "total", order: "items" },
+      }),
+    );
+    const byDay = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: { ...BOARD_COLUMNS, due: { type: "date", sortable: true } },
+        grouped: { groupByField: "due", by: "day", order: ["2026-01-01"] },
+      }),
+    );
+
+    expect(noBadge.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
+    ]);
+    expect(byDay.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
+    ]);
+  });
+}
+
 function buildsTabsAndViews(): void {
-  it("draws tabsFrom as the builder writes tabs from a badge column: All, then one tab per value in its tone (fails when tabsFrom is refused or dropped)", () => {
+  it("draws tabsFrom as the builder writes tabs from a badge column: one tab per value in its tone, after the dashboard's own translated All (fails when tabsFrom is refused or dropped, or writes an English All)", () => {
     const compiled = compile(
       tableOf({
         fetchUrl: "fixture:orders",
@@ -264,7 +355,6 @@ function buildsTabsAndViews(): void {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(compiledTable(compiled).tabs).to.deep.equal([
-      { id: "all", label: "All" },
       {
         id: "status-paid",
         label: "Paid",
@@ -298,7 +388,7 @@ function buildsTabsAndViews(): void {
       }),
     );
 
-    expect(plain.issues).to.deep.equal([
+    expect(agentText(plain.issues)).to.deep.equal([
       {
         path: `${at}/tabsFrom/column`,
         message:
@@ -392,7 +482,7 @@ function refusesUnknownTabKeys(): void {
     const wrong = compile(tabs({ color: "error", badge: true }));
     const right = compile(tabs({ textColor: "error", iconColor: "error" }));
 
-    expect(wrong.issues).to.deep.equal([
+    expect(agentText(wrong.issues)).to.deep.equal([
       {
         path: `${at}/1/color`,
         message:
@@ -411,6 +501,8 @@ function refusesUnknownTabKeys(): void {
 describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
   buildsBoardsAndGroups();
+  pinsGroupedRows();
+  ordersGroups();
   buildsTabsAndViews();
   refusesUnknownTabKeys();
 });

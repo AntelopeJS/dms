@@ -3,6 +3,7 @@ import {
   ListBlockTypes,
   RegisterBlockType,
 } from "@antelopejs/interface-dms/base/block-types";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { z } from "zod";
 import {
   buildMockupSchema,
@@ -18,6 +19,7 @@ import {
   docsExamplesSpecTexts,
   EXAMPLE_MOCKUP,
   MOCKUP_DATA_DIR,
+  agentText,
 } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
@@ -42,24 +44,29 @@ function compilesShippedSpecs(): void {
       "orders",
       "customer",
     ]);
-    expect(state?.pages[0].paths["block-1.chart"]).to.equal(
-      "/pages/0/tree/1/children/0",
+    expect(state?.pages[0].paths["block-2.chart"]).to.equal(
+      "/pages/0/tree/2/children/0",
     );
     const table = z
       .object({ source: z.object({ fetchUrl: z.string() }) })
-      .parse(state?.pages[0].tree[2].options);
+      .parse(state?.pages[0].tree[3].options);
     expect(table.source.fetchUrl).to.equal(
       "/api/mockup/mockup-example/pages/orders/fixtures/orders/rows",
     );
   });
 
-  it("compiles every docs example of a non-controller block with no option issue", () => {
+  it("compiles every docs example of a non-controller block with no option issue or warning", () => {
     const specs = docsExamplesSpecTexts().map((text) => {
       const read = parseSpec(text);
       if (!read.ok) throw new Error(JSON.stringify(read.issues));
       return read.spec;
     });
 
+    const warnings = specs.flatMap((spec) =>
+      compileSpec(DEMO, spec).warnings.map(
+        ({ path, message }) => `${path} ${message}`,
+      ),
+    );
     const byExample = specs.flatMap((spec) =>
       compileSpec(DEMO, spec).issues.map(({ path, message }) => {
         const page = Number(/^\/pages\/(\d+)/.exec(path)?.[1]);
@@ -69,6 +76,7 @@ function compilesShippedSpecs(): void {
     const examples = specs.flatMap((spec) => spec.pages).length;
 
     expect(byExample).to.deep.equal([]);
+    expect(warnings).to.deep.equal([]);
     expect(examples).to.be.greaterThan(50);
   });
 }
@@ -111,7 +119,7 @@ function reportsBadBlocks(): void {
       ]),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/children/0",
         message: "Grid accepts only GridRow as children",
@@ -128,7 +136,7 @@ function reportsBadBlocks(): void {
     const node = { type: "NoSuchBlock", options: { title: "x" } };
     const { issues, pages } = compile(onePage([node]));
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/type",
         message: 'no block type is registered as "NoSuchBlock"',
@@ -163,7 +171,7 @@ function rewritesFixtureReferences(): void {
     expect(pages[0].tree[0].options?.fetchUrl).to.equal(
       "/api/mockup/demo/pages/home/fixtures/sales",
     );
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/1/options/actions/0/to",
         message: 'the page has no fixture named "nowhere"',
@@ -372,7 +380,7 @@ function checksSketchMarkupAndSiblingIds(): void {
       ]),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/children/1/id",
         message: 'another child of this block already has the id "kpi"',
@@ -426,7 +434,7 @@ function validatesDepthAndRuntimeBlocks(): void {
 
     expect(quoted.ok).to.equal(true);
     expect(read.ok).to.equal(false);
-    expect(read.ok ? [] : read.issues).to.deep.equal([
+    expect(agentText(read.ok ? [] : read.issues)).to.deep.equal([
       {
         path: "",
         message: `the spec nests deeper than ${MAX_JSON_DEPTH} levels`,
@@ -448,7 +456,7 @@ function validatesDepthAndRuntimeBlocks(): void {
         { type: "MockupTestGauge", options: { level: 40 } },
       ]),
     );
-    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes()));
+    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes(), []));
 
     expect(issues.map((issue) => issue.path)).to.deep.equal([
       "/pages/0/tree/1/options/level",
@@ -485,15 +493,14 @@ function validatesTablesAndPageIds(): void {
       ),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/columns/name/type",
-        message: 'no data type is registered as "no-such-type"',
+        message: `no data type is registered as "no-such-type"; the data types are ${registeredDataTypeIds().join(", ")}`,
       },
       {
-        path: "/pages/0/tree/1/options",
-        message:
-          'TableView.fromSource(/api/mockup/demo/pages/home/fixtures/rows/rows) references unknown column "missing"',
+        path: "/pages/0/tree/1/options/labelKey",
+        message: 'the table has no column "missing"; its columns are name',
       },
     ]);
   });

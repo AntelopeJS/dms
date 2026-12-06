@@ -6,6 +6,7 @@ import type {
   ConfigValue,
   FileChange,
   FooterSummarySetting,
+  GroupedSetting,
   OpResult,
   OpWarning,
   TableDisplayId,
@@ -130,9 +131,46 @@ interface SettingsPlan {
   summary: boolean;
 }
 
+/**
+ * The options the settings write over what the table holds, each with the setting that writes it
+ * and the setting that removes it with `null`. Written in code, such an option cannot be merged,
+ * so writing it would drop what the code holds.
+ */
+const MERGED_OPTIONS = [
+  { option: "kanban", pointer: "/kanban", removedBy: "kanban" },
+  { option: "grouped", pointer: "/grouped", removedBy: "grouped" },
+  { option: "card", pointer: "/cards/fields" },
+  { option: "displays", pointer: "/cards" },
+  { option: "footer", pointer: "/footer", removedBy: "footer" },
+] as const satisfies readonly {
+  option: string;
+  pointer: string;
+  removedBy?: keyof TableViewSettings;
+}[];
+
+/** Refuses a patch that writes over an option the page sets in code, unless the settings remove it. */
+function refuseCodeOptions(
+  check: Check,
+  patch: Patch,
+  locked: ReadonlySet<string>,
+  settings: TableViewSettings,
+): void {
+  for (const entry of MERGED_OPTIONS) {
+    const { option, pointer } = entry;
+    const removed = "removedBy" in entry && settings[entry.removedBy] === null;
+    if (Object.hasOwn(patch, option) && locked.has(option) && !removed) {
+      check.refuse(
+        pointer,
+        `the table's ${option} option is written in code, which the builder cannot merge into: edit it in code`,
+      );
+    }
+  }
+}
+
 /** The displays the table offers once the settings are written, in the switcher's order. */
 function offeredAfter(
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): OfferedDisplays {
   const listed = Array.isArray(current.displays)
@@ -148,10 +186,17 @@ function offeredAfter(
     displays = listed.filter((entry) => entry.id !== CARDS);
   }
   const kanban =
-    settings.kanban === undefined ? current.kanban : settings.kanban;
+    settings.kanban === undefined
+      ? Boolean(current.kanban) || locked.has("kanban")
+      : settings.kanban;
   const grouped =
-    settings.grouped === undefined ? current.grouped : settings.grouped;
+    settings.grouped === undefined
+      ? Boolean(current.grouped) || locked.has("grouped")
+      : settings.grouped;
   const offered = new Set<string>(displays ? listedIds(displays) : [TABLE]);
+  if (locked.has("displays")) {
+    offered.add(CARDS);
+  }
   if (kanban) {
     offered.add("kanban");
   }
@@ -162,16 +207,70 @@ function offeredAfter(
   return { displays: onlyTable ? undefined : displays, offered };
 }
 
+/** The options a display holds now: none when the table does not offer it. */
+function optionsOf(display: ConfigValue | undefined): Config {
+  return display !== undefined && isRecord(display) ? display : {};
+}
+
+/** A display's current options with `written` laid over them: an option the settings leave out keeps its value. */
+function laidOver(current: ConfigValue | undefined, written: Config): Config {
+  return { ...optionsOf(current), ...present(written) };
+}
+
+/**
+ * The grouped display's options once `setting` is written. Its `by` and `order` describe the
+ * grouped column: `by` is not kept when the column changes, and an `order` the setting leaves
+ * out goes when the column changes or the rows group by day or week. An `order` the setting
+ * gives is checked and written, and `null` removes it.
+ */
+function groupedOption(
+  check: Check,
+  current: ConfigValue | undefined,
+  setting: GroupedSetting,
+): Config {
+  const { groupBy, by, collapsible, count, order } = setting;
+  const kept = optionsOf(current);
+  const sameColumn = kept.groupByField === groupBy;
+  const { by: _previousBy, ...keptWithoutBy } = kept;
+  const grouped = laidOver(sameColumn ? kept : keptWithoutBy, {
+    groupByField: groupBy,
+    by,
+    collapsible,
+    count,
+  });
+  const groupedBy = isString(grouped.by) ? grouped.by : undefined;
+  check.grouped(groupBy, groupedBy, grouped.count === true);
+  if (order !== undefined) {
+    const { order: _replaced, ...unordered } = grouped;
+    if (order === null) {
+      return unordered;
+    }
+    check.groupOrder(groupBy, groupedBy, order);
+    return { ...unordered, order };
+  }
+  const ordersTheSameValues = sameColumn && (groupedBy ?? "value") === "value";
+  if (grouped.order === undefined || ordersTheSameValues) {
+    return grouped;
+  }
+  const { order: _dropped, ...unordered } = grouped;
+  check.warnings.push({
+    code: "setting_dropped",
+    message: `the grouped order lists values of the column it grouped on, so it no longer applies to ${groupBy}${groupedBy && groupedBy !== "value" ? ` by ${groupedBy}` : ""}`,
+  });
+  return unordered;
+}
+
 function displayPatch(
   check: Check,
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): Patch {
   const patch: Patch = {};
   if (settings.kanban !== undefined) {
     if (settings.kanban) {
       check.kanban(settings.kanban.groupBy);
-      patch.kanban = present({
+      patch.kanban = laidOver(current.kanban, {
         groupByField: settings.kanban.groupBy,
         draggable: settings.kanban.draggable,
       });
@@ -180,18 +279,9 @@ function displayPatch(
     }
   }
   if (settings.grouped !== undefined) {
-    if (settings.grouped) {
-      const { groupBy, by, collapsible, count } = settings.grouped;
-      check.grouped(groupBy, by, count === true);
-      patch.grouped = present({
-        groupByField: groupBy,
-        by,
-        collapsible,
-        count,
-      });
-    } else {
-      patch.grouped = undefined;
-    }
+    patch.grouped = settings.grouped
+      ? groupedOption(check, current.grouped, settings.grouped)
+      : undefined;
   }
   if (settings.cards?.fields) {
     check.cardFields(settings.cards.fields);
@@ -199,7 +289,7 @@ function displayPatch(
     card.fields = settings.cards.fields;
     patch.card = card;
   }
-  const { displays, offered } = offeredAfter(current, settings);
+  const { displays, offered } = offeredAfter(current, locked, settings);
   if (settings.cards !== undefined) {
     patch.displays = displays;
   }
@@ -271,18 +361,20 @@ function footerPatch(
 function planSettings(
   columns: ReadonlyMap<string, Column>,
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): SettingsPlan {
   const check = new Check(columns);
-  const patch = displayPatch(check, current, settings);
+  const patch = displayPatch(check, current, locked, settings);
   if (settings.views !== undefined) {
-    const offered = offeredAfter(current, settings).offered;
+    const offered = offeredAfter(current, locked, settings).offered;
     patch.views =
       settings.views === null
         ? undefined
         : viewsOption(check, settings.views, offered);
   }
   Object.assign(patch, footerPatch(check, current, settings));
+  refuseCodeOptions(check, patch, locked, settings);
   return {
     patch,
     issues: check.issues,
@@ -383,7 +475,12 @@ export function configureTableView(
   const columns = new Map(
     resource.data.fields.map((field) => [field.name, columnOf(field)]),
   );
-  const planned = planSettings(columns, block.config ?? {}, settings);
+  const planned = planSettings(
+    columns,
+    block.config ?? {},
+    new Set(Object.keys(block.lockedOptions ?? {})),
+    settings,
+  );
   if (planned.issues.length > 0) {
     return {
       ok: false,

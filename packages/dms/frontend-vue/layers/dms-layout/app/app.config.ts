@@ -189,6 +189,7 @@ export default {
     logo: dmsLogo(),
     footer: {
       copyright: "Antelope",
+      githubStar: true,
       localeSwitcher: true,
     },
   },

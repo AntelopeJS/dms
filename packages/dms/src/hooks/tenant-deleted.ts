@@ -5,8 +5,13 @@ import {
   TenantMemberModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
-import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
+import {
+  Hook,
+  RegisterHook,
+  type TenantDeletionContext,
+} from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { AuditEventModel } from "../db/models";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(
@@ -23,19 +28,36 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
+  await GetModel(AuditEventModel, tenantId).purgeAll();
 }
 
-export function registerTenantDeletedCleanup(): void {
-  RegisterHook(Hook.TENANT_DELETED, async (tenantId: string) => {
-    try {
-      await cleanupTenantData(tenantId);
-    } catch (error) {
-      Logging.Error(
-        `[dms] tenant-deleted cleanup failed for tenant '${tenantId}':`,
-        error,
-      );
-      throw error;
-    }
-    return undefined;
-  });
+/**
+ * Called before a tenant's data is deleted; the callback it may resolve with
+ * runs once the deletion succeeded.
+ */
+export type TenantDeletionObserver = (
+  tenantId: string,
+  context: TenantDeletionContext | undefined,
+) => Promise<(() => void) | undefined>;
+
+export function registerTenantDeletedCleanup(
+  observe?: TenantDeletionObserver,
+): void {
+  RegisterHook(
+    Hook.TENANT_DELETED,
+    async (tenantId: string, context?: TenantDeletionContext) => {
+      const announce = observe ? await observe(tenantId, context) : undefined;
+      try {
+        await cleanupTenantData(tenantId);
+      } catch (error) {
+        Logging.Error(
+          `[dms] tenant-deleted cleanup failed for tenant '${tenantId}':`,
+          error,
+        );
+        throw error;
+      }
+      announce?.();
+      return undefined;
+    },
+  );
 }

@@ -17,7 +17,9 @@ let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const shownTitle = () =>
-  find("[data-dms-mockup-title]")?.textContent?.replace(/\s+/g, " ").trim();
+  find("[data-dms-mockup-title-menu]")
+    ?.textContent?.replace(/\s+/g, " ")
+    .trim();
 
 function field(): HTMLInputElement {
   const input = find("[data-dms-mockup-title-input]");
@@ -64,15 +66,18 @@ afterEach(() => {
 });
 
 describe("renaming the mockup in place", () => {
-  it("opens as a focusable button holding the title, and turns into an input on a click (fails when the title cannot be reached from the keyboard)", async () => {
-    const button = find("[data-dms-mockup-title-edit]");
+  it("shows the title on a menu button, and turns it into an input with the menu's Rename (fails when the title cannot be reached from the keyboard, or the menu has no Rename)", async () => {
+    const button = find("[data-dms-mockup-title-menu]");
     expect(button?.tagName).toBe("BUTTON");
     expect(button?.textContent).toContain("Order desk");
+    expect(find("[data-dms-mockup-title-edit]")?.textContent).toBe(
+      "dms.mockup.title_rename",
+    );
     expect(find("[data-dms-mockup-title-input]")).toBeNull();
 
     const input = await open();
     expect(input.value).toBe("Order desk");
-    expect(find("[data-dms-mockup-title-edit]")).toBeNull();
+    expect(find("[data-dms-mockup-title-menu]")).toBeNull();
   });
 
   it("saves the title on Enter into the spec, and leaves the folder name alone (fails when the name or another field changes)", async () => {
@@ -148,12 +153,12 @@ describe("renaming the mockup in place", () => {
     await key(input, "Enter");
     await saved();
 
-    find("[data-dms-mockup-undo]")?.click();
+    find("[data-dms-canvas-undo]")?.click();
     await saved();
     expect(runtime.file.spec.title).toBe("Order desk");
     expect(shownTitle()).toBe("Order desk");
 
-    find("[data-dms-mockup-redo]")?.click();
+    find("[data-dms-canvas-redo]")?.click();
     await saved();
     expect(runtime.file.spec.title).toBe("Sales hub");
     expect(shownTitle()).toBe("Sales hub");

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GetBlockType } from "@antelopejs/interface-dms/base/block-types";
 import { z } from "zod";
-import { type Json, jsonSchema } from "../../mockup";
+import { type Json, jsonSchema, type MockupIssue } from "../../mockup";
 
 /** `packages/dms`, from `dist/test/helpers`. */
 const PACKAGE_ROOT = join(__dirname, "..", "..", "..");
@@ -46,7 +46,12 @@ export function docsExamplesSpecTexts(): string[] {
     .filter(([, example]) => !GetBlockType(example.type)?.controllerArg)
     .map(([key, example], index) => {
       const { width: _width, factory: _factory, ...node } = example;
-      return { id: `example-${index}`, title: key, tree: [node] };
+      return {
+        id: `example-${index}`,
+        title: key,
+        description: key,
+        tree: [node],
+      };
     });
   const specs: string[] = [];
   for (let start = 0; start < pages.length; start += PAGES_PER_SPEC) {
@@ -54,4 +59,11 @@ export function docsExamplesSpecTexts(): string[] {
     specs.push(JSON.stringify({ version: 1, pages: chunk }));
   }
   return specs;
+}
+
+/** The issues as the write tools answer them: each pointer and sentence, without the Problems menu's title and hint. */
+export function agentText(
+  issues: readonly Pick<MockupIssue, "path" | "message">[],
+): Array<Pick<MockupIssue, "path" | "message">> {
+  return issues.map(({ path, message }) => ({ path, message }));
 }

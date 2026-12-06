@@ -153,14 +153,13 @@ export const journeys = [
   },
   {
     id: "table-edit-record",
-    title: "Edit from the row menu renames a user, and the new name persists",
-    entryPoint: "row menu > Edit",
+    title: "Edit from the row icon renames a user, and the new name persists",
+    entryPoint: "row icon > Edit",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await signedIn(ctx);
       const renamed = ctx.unique("Ada Renamed");
       await tab.goto(USERS);
-      await tab.click({ role: "button", name: "Actions for Ada Lovelace" });
-      await tab.click({ role: "menuitem", name: "Edit" });
+      await tab.click({ role: "button", name: "Edit", exact: true, within: { role: "row", name: /Ada Lovelace/ } });
       await tab.fill({ role: "textbox", name: "Name" }, renamed);
       await tab.click({ role: "button", name: /^(Save|Update)/ });
       await tab.goto(USERS);

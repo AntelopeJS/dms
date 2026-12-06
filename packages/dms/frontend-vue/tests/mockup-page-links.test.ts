@@ -64,9 +64,21 @@ describe("mockup links", () => {
       title: "Shop",
       categories: [],
       pages: [
-        { id: "orders", title: "Orders" },
-        { id: "order", title: "Order", menu: false, parent: "orders" },
-        { id: "edit", title: "Edit", menu: false, parent: "order" },
+        { id: "orders", title: "Orders", place: { kind: "app" } },
+        {
+          id: "order",
+          title: "Order",
+          menu: false,
+          parent: "orders",
+          place: { kind: "app" },
+        },
+        {
+          id: "edit",
+          title: "Edit",
+          menu: false,
+          parent: "order",
+          place: { kind: "app" },
+        },
       ],
       active: "edit",
     });
@@ -114,10 +126,10 @@ const sentOf = (type: string) =>
     .map(([message]) => message)
     .filter((message) => parsePreviewOutboundMessage(message)?.type === type);
 
-function visit(path: string): Event {
+function visit(path: string, { prefetch = false } = {}): Event {
   const event = new CustomEvent("inertia:before", {
     cancelable: true,
-    detail: { visit: { url: new URL(path, ORIGIN) } },
+    detail: { visit: { url: new URL(path, ORIGIN), prefetch } },
   });
   document.dispatchEvent(event);
   return event;
@@ -185,6 +197,17 @@ describe("links in the preview frame", () => {
         record: "o2",
       },
     ]);
+  });
+
+  it("cancels the prefetch of a hovered link and opens nothing (fails when resting the pointer on a link opens its page)", () => {
+    const toMockupPage = visit("/mockup?name=demo&page=order&record=o2", {
+      prefetch: true,
+    });
+    const toDashboard = visit("/orders/o2", { prefetch: true });
+
+    expect(toMockupPage.defaultPrevented).toBe(true);
+    expect(toDashboard.defaultPrevented).toBe(true);
+    expect(sentOf("navigate")).toEqual([]);
   });
 
   it("follows a plain click on a link to a page of the mockup while nothing is inspected, and only a Ctrl or ⌘ click while inspecting, which then picks nothing (fails when a plain click leaves edit mode)", async () => {

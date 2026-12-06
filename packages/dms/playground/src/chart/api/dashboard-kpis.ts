@@ -1,3 +1,4 @@
+import type { PeriodRequest } from "@antelopejs/interface-dms/period-request";
 import { ownEntry } from "../../own-entry";
 import {
   type Point,
@@ -26,21 +27,10 @@ function deltaPercent(current: number, previous: number): number {
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
-function isComparing(comparison: string | undefined): boolean {
-  return !!comparison && comparison !== "none";
-}
-
 /** The previous figure and the change, or nothing when not comparing. */
 function comparedTo(current: number, previous?: number): ComparedPayload {
   if (previous === undefined) return {};
   return { previousValue: previous, delta: deltaPercent(current, previous) };
-}
-
-interface PeriodRequest {
-  preset?: string;
-  from?: string;
-  to?: string;
-  comparison?: string;
 }
 
 interface DailyMetric {
@@ -82,10 +72,11 @@ export function dailyFigures(
   metric: DailyMetric,
   period: PeriodRequest,
 ): ChartCardPayload {
-  const seed = resolveSeed(period.preset, period.from) + metric.seedOffset;
-  const days = periodDays(period.from, period.to);
+  const from = period.range?.from.toISOString();
+  const seed = resolveSeed(period.preset, from) + metric.seedOffset;
+  const days = periodDays(from, period.range?.to.toISOString());
   const current = buildDailySeries("Period", seed, metric.range, days);
-  const comparisonSeries = isComparing(period.comparison)
+  const comparisonSeries = period.compare
     ? [
         buildDailySeries(
           "Comparison",
@@ -131,9 +122,7 @@ function latencyKpi(period: PeriodRequest): KpiCardPayload {
     LATENCY_PREVIOUS_MIN_RATIO +
     deterministicRandom(LATENCY_PREVIOUS_SEED, hashKey(period.preset ?? "")) *
       LATENCY_PREVIOUS_RATIO_RANGE;
-  const previous = isComparing(period.comparison)
-    ? Math.round(current * ratio)
-    : undefined;
+  const previous = period.compare ? Math.round(current * ratio) : undefined;
   return { value: current, ...comparedTo(current, previous), sparkline };
 }
 

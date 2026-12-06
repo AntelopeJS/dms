@@ -93,6 +93,7 @@ const {
   hasError,
   notFound,
   refresh,
+  itemAttrs,
 } = useBlockItems<NavCardGridItem>({
   items: () => props.items,
   fetchUrl: props.fetchUrl,
@@ -199,7 +200,7 @@ const { t } = useI18n();
         <!-- A card leading to a page carries the role preview's veil, like
              the page's entry in the navigation. -->
         <DmsPermissionVeil
-          v-for="card in cards"
+          v-for="(card, index) in cards"
           :key="card.key"
           :state="props.categoryId && card.id ? veil.state(card.id) : null"
           :label="card.id ? veil.label(card.id) : ''"
@@ -220,6 +221,7 @@ const { t } = useI18n();
             :badge-tone="card.badgeTone"
             :readout="card.readout"
             :class="hasStates && 'gap-2.5'"
+            v-bind="props.categoryId ? undefined : itemAttrs(index)"
           />
         </DmsPermissionVeil>
       </template>

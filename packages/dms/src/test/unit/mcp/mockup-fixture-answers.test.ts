@@ -34,7 +34,15 @@ function topList(key: string): JsonValue {
 function page(fixtures: JsonValue, ...tree: JsonValue[]): JsonValue {
   return {
     version: 1,
-    pages: [{ id: "home", title: "Home", fixtures, tree }],
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        description: "The home page.",
+        fixtures,
+        tree,
+      },
+    ],
   };
 }
 
@@ -62,6 +70,7 @@ describe("[unit] mockup fixture answers", () => {
       {
         path: "/pages/0/fixtures/orders-channel",
         message: `fixture "orders-channel" read by ChartCard at /pages/0/tree/0: series must be ${SERIES}, got [{"label":"Web","value":9}]`,
+        fix: "rewrite the fixture as { value?, delta?, previousValue?, series, comparisonSeries? }",
       },
     ]);
     expect(JSON.parse(await workspace.specBytes())).to.deep.equal(spec);
@@ -83,7 +92,12 @@ describe("[unit] mockup fixture answers", () => {
       ),
     );
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
   });
 
   it("warns of a TopListCard fixture written as the bare array of its items", async () => {
@@ -141,6 +155,7 @@ describe("[unit] mockup fixture answers of a missing key, a patch and a clean sp
 
     expect(result).to.deep.equal({
       ok: false,
+      done: false,
       errors: [
         {
           path: "/pages/0/tree/0/options/fetchUrl",
@@ -182,6 +197,7 @@ describe("[unit] mockup fixture answers of a missing key, a patch and a clean sp
       {
         path: "/pages/0/fixtures/channels",
         message: `fixture "channels" read by ChartBar at /pages/0/tree/0: series must be ${SERIES}, got [{"x":"Web"}]`,
+        fix: "rewrite the fixture as { series }",
       },
     ]);
   });
@@ -218,7 +234,12 @@ describe("[unit] mockup fixture answers of a missing key, a patch and a clean sp
       ),
     );
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
   });
 });
 
@@ -239,6 +260,7 @@ describe("[unit] mockup fixture answers: a change figure on a page without a per
         path: "/pages/0/fixtures/revenue",
         message:
           'fixture "revenue" read by KpiCard at /pages/0/tree/0: delta needs a PeriodSelector on the page; the built page shows no change figure without one',
+        fix: "add a PeriodSelector block to the page, or remove delta from the fixture",
       },
     ]);
   });
@@ -263,6 +285,7 @@ describe("[unit] mockup fixture answers: a change figure on a page without a per
         path: "/pages/0/fixtures/weekly",
         message:
           'fixture "weekly" read by ChartCard at /pages/0/tree/0: delta and previousValue need a PeriodSelector on the page; the built page shows no change figure without one',
+        fix: "add a PeriodSelector block to the page, or remove delta and previousValue from the fixture",
       },
     ]);
   });
@@ -280,7 +303,12 @@ describe("[unit] mockup fixture answers: a change figure on a page without a per
       ),
     );
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
   });
 
   it("judges the page reading the fixture, not the page holding it", async () => {
@@ -290,12 +318,14 @@ describe("[unit] mockup fixture answers: a change figure on a page without a per
         {
           id: "home",
           title: "Home",
+          description: "The home page.",
           fixtures: { revenue: { value: 184320, delta: 8.6 } },
           tree: [{ id: "period", type: "PeriodSelector" }, revenue],
         },
         {
           id: "detail",
           title: "Detail",
+          description: "One detail.",
           parent: "home",
           tree: [revenue],
         },

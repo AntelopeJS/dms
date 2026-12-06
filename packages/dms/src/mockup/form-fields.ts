@@ -1,9 +1,11 @@
 import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import { CreateDataType } from "@antelopejs/interface-dms/base/data-types";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { z } from "zod";
 import type { Json, JsonObject, MockupIssue } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
 import { FORM_COMPONENT } from "./validate";
+import { userText } from "./warning-text";
 
 const entriesSchema = z.array(jsonSchema);
 const sectionsSchema = z.array(jsonObjectSchema);
@@ -19,6 +21,22 @@ function typeInput(
       path: at,
       message:
         'a field\'s type is a data type id: "string", "number", "date"...',
+      ...userText(
+        "A field's type is not an id",
+        "Write a data type id, such as string",
+      ),
+    });
+    return undefined;
+  }
+  const known = registeredDataTypeIds();
+  if (!known.includes(id.data)) {
+    issues.push({
+      path: at,
+      message: `no data type is registered as "${id.data}"; the data types are ${known.join(", ")}`,
+      ...userText(
+        `Unknown data type "${id.data}"`,
+        "Use a registered data type",
+      ),
     });
     return undefined;
   }
@@ -29,7 +47,11 @@ function typeInput(
   } catch {
     issues.push({
       path: at,
-      message: `the data type "${id.data}" gives no input: it is not registered, or it needs options a mockup cannot give, so write the field's component`,
+      message: `the data type "${id.data}" gives no input: it needs options a mockup cannot give, so write the field's component`,
+      ...userText(
+        `Data type "${id.data}" gives no input`,
+        "Write the field's component",
+      ),
     });
     return undefined;
   }

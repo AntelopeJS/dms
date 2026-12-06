@@ -9,31 +9,48 @@ import {
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
+  previewCaptureRequestMessage,
+  previewDismissMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
+  type PreviewItemRect,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
+  type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
 interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
-  /** A block of the preview was picked, by its layout path. */
-  onSelect: (path: string) => void;
+  /** The preview drew the render that named this scope, whether it inspects or not, and the `renderId` that render carried. */
+  onDrawn?: (scope: string, renderId?: number) => void;
+  /** A block of the preview was picked, by its layout path, or an item of its static items. */
+  onSelect: (path: string, item?: BlockItemAddress) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
-  /** Where each block now sits, while inspecting. */
-  onLayout?: (blocks: PreviewBlockRect[]) => void;
+  /** Where each block, and each static item of a list block, now sits, while inspecting. */
+  onLayout?: (
+    blocks: PreviewBlockRect[],
+    renderId?: number,
+    items?: PreviewItemRect[],
+  ) => void;
   /** A text of a block was double-clicked, while inspecting. */
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
   onNavigate?: (id: string, record?: string) => void;
+  /** The preview's workspace switcher picked a tenant, by its id. */
+  onTenant?: (id: string) => void;
+  /** The preview's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
+  onModules?: () => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
   /** The preview's sidebar changed its sections. */
   onSectionEdit?: (edit: MockupSectionEdit) => void;
+  /** Ctrl or ⌘ and the wheel, or a pinch, turned over the preview. */
+  onZoom?: (zoom: PreviewZoomMessage) => void;
 }
 
 /** The embedding side of `/dms-preview`'s `postMessage` protocol. */
@@ -43,6 +60,48 @@ export interface PreviewFrame {
   isReady: Ref<boolean>;
   /** Hands the preview a message; dropped until the preview is ready. */
   post: (message: PreviewInboundMessage) => void;
+  /**
+   * Has the preview draw its frame to an image, as it is now. It rejects when
+   * the preview is not ready, fails to draw, is replaced or goes away, or
+   * does not answer within {@link CAPTURE_TIMEOUT_MS}.
+   */
+  capture: () => Promise<Blob>;
+}
+
+/** How long a capture waits for the preview's answer: its page may still be loading data, which it waits for. */
+export const CAPTURE_TIMEOUT_MS = 30_000;
+
+/** A `capture` request waiting for its answer. */
+interface PendingCapture {
+  resolve: (image: Blob) => void;
+  reject: (reason: Error) => void;
+}
+
+/**
+ * Calls `dismiss` on every press in the page's document that lands outside
+ * `frame`. The preview's own document never sees those, and a press on the
+ * frame is the preview's own press replayed, which must not dismiss it.
+ */
+function useDismissOnOutsidePress(
+  frame: Readonly<ShallowRef<HTMLIFrameElement | null>>,
+  dismiss: () => void,
+): void {
+  const onPress = (event: Event) => {
+    if (event.target !== frame.value) dismiss();
+  };
+  onMounted(() => window.addEventListener("pointerdown", onPress, true));
+  onBeforeUnmount(() =>
+    window.removeEventListener("pointerdown", onPress, true),
+  );
+}
+
+/** Rejects every capture still waiting with `reason`, and forgets them. */
+function settleCaptures(
+  pending: Map<number, PendingCapture>,
+  reason: Error,
+): void {
+  for (const capture of pending.values()) capture.reject(reason);
+  pending.clear();
 }
 
 /**
@@ -56,6 +115,8 @@ export interface PreviewFrame {
 export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
   const height = ref<number>();
   const isReady = ref(false);
+  const pending = new Map<number, PendingCapture>();
+  let lastCaptureId = 0;
 
   const handlers: Record<
     PreviewOutboundMessage["type"],
@@ -65,16 +126,31 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       isReady.value = true;
       options.onReady();
     },
+    drawn: (message) => {
+      if (message.type === "drawn") {
+        options.onDrawn?.(message.scope, message.renderId);
+      }
+    },
     resize: (message) => {
       if (message.type === "resize") height.value = message.height;
     },
     error: () => {},
+    capture: (message) => {
+      if (message.type !== "capture") return;
+      const waiting = pending.get(message.id);
+      pending.delete(message.id);
+      if ("image" in message) waiting?.resolve(message.image);
+      else waiting?.reject(new Error(message.error));
+    },
     select: (message) => {
-      if (message.type === "select") options.onSelect(message.path);
+      if (message.type === "select") {
+        options.onSelect(message.path, message.item);
+      }
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
-      if (message.type === "layout") options.onLayout?.(message.blocks);
+      if (message.type === "layout")
+        options.onLayout?.(message.blocks, message.renderId, message.items);
     },
     text: (message) => {
       if (message.type === "text") options.onText?.(message);
@@ -84,10 +160,17 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
         options.onNavigate?.(message.id, message.record);
       }
     },
+    tenant: (message) => {
+      if (message.type === "tenant") options.onTenant?.(message.id);
+    },
+    modules: () => options.onModules?.(),
     escape: () => options.onEscape?.(),
     "section-edit": (message) => {
       if (message.type === "section-edit")
         options.onSectionEdit?.(message.edit);
+    },
+    zoom: (message) => {
+      if (message.type === "zoom") options.onZoom?.(message);
     },
     press: (message) => {
       if (message.type !== "press") return;
@@ -106,19 +189,50 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
 
   watch(options.frame, () => {
     isReady.value = false;
+    settleCaptures(pending, new Error("The preview was replaced"));
   });
+  useDismissOnOutsidePress(options.frame, () => post(previewDismissMessage()));
   onMounted(() => window.addEventListener("message", onMessage));
-  onBeforeUnmount(() => window.removeEventListener("message", onMessage));
+  onBeforeUnmount(() => {
+    window.removeEventListener("message", onMessage);
+    settleCaptures(pending, new Error("The preview is gone"));
+  });
+
+  function post(message: PreviewInboundMessage): void {
+    if (!isReady.value) return;
+    options.frame.value?.contentWindow?.postMessage(
+      message,
+      window.location.origin,
+    );
+  }
 
   return {
     height,
     isReady,
-    post: (message) => {
-      if (!isReady.value) return;
-      options.frame.value?.contentWindow?.postMessage(
-        message,
-        window.location.origin,
-      );
-    },
+    post,
+    capture: () =>
+      new Promise<Blob>((resolve, reject) => {
+        if (!isReady.value) {
+          reject(new Error("The preview is not ready"));
+          return;
+        }
+        lastCaptureId += 1;
+        const id = lastCaptureId;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error("The preview did not answer"));
+        }, CAPTURE_TIMEOUT_MS);
+        pending.set(id, {
+          resolve: (image) => {
+            clearTimeout(timer);
+            resolve(image);
+          },
+          reject: (reason) => {
+            clearTimeout(timer);
+            reject(reason);
+          },
+        });
+        post(previewCaptureRequestMessage(id));
+      }),
   };
 }

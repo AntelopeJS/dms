@@ -63,11 +63,8 @@ export const settled = Promise.all([
   assertKeysAreUnknown("top list route preset", (key) =>
     topLists.getRoutes(key),
   ),
-  assertKeysAreUnknown("dashboard kpi preset", (key) =>
-    dashboard.getKpi("revenue", key, undefined, undefined, undefined),
-  ),
   assertKeysAreUnknown("dashboard kpi metric", (key) =>
-    dashboard.getKpi(key, "this-month", undefined, undefined, undefined),
+    dashboard.getKpi(key, { comparison: "none" }),
   ),
   assertKeysAreUnknown("request log filter mode", (key) => ({
     rows: filterEntries(new URLSearchParams(`filter_method=${key}:GET`)),

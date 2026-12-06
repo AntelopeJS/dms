@@ -390,9 +390,9 @@
       "contains": "An ideal password must contain:",
       "upercase": "At least one uppercase letter",
       "number": "At least one number",
-      "special": "At least one special character",
-      "min": "At least 8 characters",
-      "allowed_only": "Only letters, digits and allowed special characters"
+      "special": "At least one special character (symbol, punctuation or space)",
+      "min": "Between 8 and 128 characters",
+      "allowed_only": "No control characters (tab, line break)"
     },
     "error": {
       "length_code_error": "The code must be 24 characters",
@@ -412,6 +412,10 @@
       "invalid": "This value isn’t valid.",
       "invalid_email": "Enter a valid email address.",
       "invalid_phone": "Enter a valid phone number, with its country.",
+      "invalid_iban": "Enter a valid IBAN, and check it for a typo.",
+      "invalid_bic": "Enter a valid BIC, 8 or 11 letters and digits.",
+      "invalid_vat_number": "Enter a valid VAT number, starting with its country code.",
+      "invalid_company_number": "Enter a valid company registration number.",
       "too_long": "This value is too long.",
       "too_short": "This value is too short.",
       "too_small": "This value is too small.",
@@ -550,26 +554,58 @@
         },
         "recordCreated": {
           "name": "Record created",
-          "description": "Fires when rows are created in a TableView-backed table"
+          "description": "Fires when rows are created in a TableView-backed table. It carries the workspace the write was made in."
         },
         "recordUpdated": {
           "name": "Record updated",
-          "description": "Fires when rows are updated in a TableView-backed table"
+          "description": "Fires when rows are updated in a TableView-backed table. It carries the workspace the write was made in."
         },
         "recordDeleted": {
           "name": "Record deleted",
-          "description": "Fires when rows are deleted in a TableView-backed table"
+          "description": "Fires when rows are deleted in a TableView-backed table. It carries the workspace the write was made in."
         },
         "record": {
           "fields": {
             "location": "Data controller location to watch, e.g. \"/api/tables/members\". Leave empty to fire for every table."
           }
+        },
+        "shared": {
+          "fields": {
+            "tenantId": "Fire only for this workspace. Leave empty for every workspace.",
+            "includeAutomationWrites": "Also fire for changes made by procedures (off by default, so a procedure does not trigger itself)"
+          }
+        },
+        "inviteResolved": {
+          "name": "Invite resolved",
+          "description": "Fires when an invitation is accepted, cancelled, expired, replaced or reissued",
+          "fields": {
+            "reasons": "Fire only for these reasons. Leave empty for all; resent and replaced reissue the invitation rather than end it"
+          }
+        },
+        "memberRolesChanged": {
+          "name": "Member roles changed",
+          "description": "Fires when a member's roles, or their owner flag, change in a workspace",
+          "fields": {
+            "includeOwnership": "Also fire when only the owner flag changed"
+          }
+        },
+        "userDeleted": {
+          "name": "User deleted",
+          "description": "Fires when a user account is deleted, after the DMS removed what it keeps about them"
+        },
+        "tenantCreated": {
+          "name": "Workspace created",
+          "description": "Fires while a workspace is provisioned; a workspace whose provisioning fails later is followed by Workspace deleted, or retried"
+        },
+        "tenantDeleted": {
+          "name": "Workspace deleted",
+          "description": "Fires when a workspace is deleted, with its name and owners as they were before deletion. This is the trigger to use: dms-saas deprecates its own workspace-deleted trigger"
         }
       },
       "actions": {
         "sendEmail": {
           "name": "Send email",
-          "description": "Send an HTML email through the configured email provider, written out or rendered from a registered HTML template",
+          "description": "Send an HTML email through the configured email provider, written out or rendered from a registered HTML template. When dms-mailing is installed and a template exists for the message, prefer mailing.send-template",
           "fields": {
             "template": "Name of a registered HTML template to render instead of the HTML",
             "props": "Props the template is rendered with",
@@ -578,7 +614,7 @@
         },
         "sendNotification": {
           "name": "Send notification",
-          "description": "Send an in-app notification to specific users and/or every user holding one of the given roles",
+          "description": "Send an in-app notification to specific users and/or every user holding one of the given roles. For billing or owner notices in SaaS projects, saas.notify-tenant-owners fits better",
           "fields": {
             "userId": "One recipient, e.g. a trigger's user ID",
             "tenantId": "Workspace whose members receive the role notification; leave empty for the default workspace",
@@ -596,46 +632,135 @@
             "language": "Language of the invitation email and of the account it creates; defaults to en",
             "inviterName": "Who the invitation email says it comes from"
           }
+        },
+        "getUser": {
+          "name": "Get user",
+          "description": "Read a user by ID or email address, and their membership in a workspace",
+          "fields": {
+            "userId": "User ID; wins over the email when both are set",
+            "email": "Email address, in any letter case",
+            "tenantId": "Workspace whose membership is read; defaults to the default workspace"
+          }
+        },
+        "listMembers": {
+          "name": "List members",
+          "description": "List a workspace's members with their email, name and roles, a page at a time",
+          "fields": {
+            "tenantId": "Workspace to list; defaults to the default workspace",
+            "roleIds": "Only members holding any of these roles"
+          }
+        },
+        "getTenant": {
+          "name": "Get workspace",
+          "description": "Read a workspace's name, owners and member count",
+          "fields": {
+            "tenantId": "Workspace to read; defaults to the default workspace"
+          }
+        },
+        "setMemberRoles": {
+          "name": "Set member roles",
+          "description": "Set, add or remove a member's roles, and optionally their owner flag, with the same checks as the members page",
+          "fields": {
+            "tenantId": "Workspace of the member; defaults to the default workspace",
+            "roleIds": "Roles to set, add or remove; leave unset to keep the roles",
+            "mode": "replace sets exactly these roles, add and remove change the stored ones",
+            "isTenantOwner": "Leave unset to keep the owner flag"
+          }
+        },
+        "cancelInvite": {
+          "name": "Cancel invite",
+          "description": "Cancel a pending invitation, as the Revoke action of the invitations page does",
+          "fields": {
+            "tenantId": "Workspace of the invitation; defaults to the default workspace",
+            "inviteId": "Invite ID, e.g. from an Invite created trigger"
+          }
+        },
+        "removeMember": {
+          "name": "Remove member",
+          "description": "Remove a member from a workspace, with the same checks as the members page",
+          "fields": {
+            "tenantId": "Workspace to remove the member from; defaults to the default workspace"
+          }
         }
       },
       "fields": {
         "actorId": "Actor ID",
         "actorName": "Actor name",
+        "addedRoleIds": "Added roles",
         "asTenantOwner": "Workspace owner",
         "at": "Date",
+        "cancelled": "Cancelled",
+        "changed": "Changed",
+        "closed": "Closed",
+        "createdAt": "Created",
         "deliveryId": "Delivery ID",
         "description": "Description",
         "email": "Email",
         "error": "Error",
         "firstname": "First name",
+        "found": "Found",
+        "hasMore": "More pages",
         "html": "HTML",
         "icon": "Icon",
         "idempotencyKey": "Replay key",
         "ids": "Record IDs",
+        "includeAutomationWrites": "Include procedure changes",
+        "includeOwnership": "Include owner changes",
         "inviteId": "Invite ID",
         "inviterName": "Inviter name",
+        "isDefault": "Default workspace",
+        "isMember": "Member",
+        "isPlatformOwner": "Platform owner",
         "isTenantOwner": "Workspace owner",
+        "isValidated": "Email verified",
         "kind": "Result",
         "language": "Language",
+        "lastActiveAt": "Last active",
         "lastname": "Last name",
+        "limit": "Page size",
         "linkTo": "Link",
         "location": "Table",
+        "memberCount": "Members",
+        "members": "Members",
         "messageId": "Message ID",
+        "mode": "Mode",
         "name": "Name",
+        "offset": "Offset",
         "ok": "Sent",
+        "operationId": "Operation ID",
+        "origin": "Origin",
+        "originProcedureId": "Origin procedure",
+        "originRunId": "Origin run",
+        "ownerEmail": "Owner email",
+        "ownerUserId": "Owner",
+        "ownerUserIds": "Owners",
+        "ownersOnly": "Owners only",
         "params": "Parameters",
+        "previousIsTenantOwner": "Was workspace owner",
+        "previousRoleIds": "Previous roles",
         "props": "Template props",
+        "provisioningPending": "Provisioning pending",
+        "reason": "Reason",
+        "reasons": "Reasons",
+        "removed": "Removed",
+        "removedRoleIds": "Removed roles",
         "roleIds": "Roles",
         "sendEmail": "Send the email",
+        "status": "Status",
         "subject": "Subject",
         "success": "Success",
         "template": "Template",
         "tenantId": "Workspace",
+        "tenantIds": "Workspaces",
+        "timeZone": "Time zone",
         "title": "Title",
         "to": "To",
         "tone": "Tone",
+        "total": "Total",
+        "updatedAt": "Updated",
         "userId": "User",
-        "userIds": "Users"
+        "userIds": "Users",
+        "wasTenantOwner": "Was workspace owner"
       }
     },
     "refusals": {
@@ -644,11 +769,17 @@
         "invalid_session_token": "Invalid session token",
         "no_token_provided": "No JWT token provided",
         "email_not_validated": "Email not validated",
-        "owner_only": "Owner-only"
+        "owner_only": "Owner-only",
+        "authentication_required": "Authentication required",
+        "invalid_tenant_assignment_token": "Invalid tenant assignment token"
       },
       "export": {
         "not_accessible": "Export not accessible",
-        "not_found": "Export not found"
+        "not_found": "Export not found",
+        "unknown_format": "Unknown export format: {format}",
+        "unknown_delivery": "Unknown export delivery: {delivery}",
+        "email_requires_delivery_path": "Email delivery requires a deliveryPath to build the download link",
+        "not_ready": "Export not ready"
       },
       "archive": {
         "cannot_view_archived": "Forbidden: cannot view archived rows"
@@ -660,7 +791,20 @@
       },
       "table": {
         "row_not_found": "Row not found",
-        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules"
+        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules",
+        "no_pluck_fields": "No fields found for pluckMode '{pluckMode}'",
+        "group_order_not_json": "{key} is not JSON.",
+        "group_order_invalid": "{key} must list 1 to {max} strings, numbers or booleans.",
+        "group_order_needs_sortable_field": "{key} orders the values of the sorted field: sort on a sortable, listed field.",
+        "rule_validation_failed": "Rule validation failed for {count} row(s): {ids}",
+        "too_many_matching_rows": "More than {max} rows match: narrow the filters.",
+        "archive_value_invalid": "Filter the archive field with true or false, not \"{value}\".",
+        "archive_mode_invalid": "Filter the archive field with eq or ne, not \"{mode}\".",
+        "invalid_count_batch_query": "Invalid count batch query.",
+        "count_batch_uri_too_long": "Count batch URI too long.",
+        "too_many_count_batch_queries": "Too many count batch queries.",
+        "missing_ids": "Missing ids.",
+        "unknown_footer_summary": "Unknown footer summary \"{id}\"."
       },
       "file": {
         "not_found": "File not found",
@@ -673,6 +817,10 @@
         "type_not_allowed": "Upload rejected: type \"{mimetype}\" is not allowed for this field (allowed: {allowed}).",
         "file_not_stored": "A submitted file was never stored. Upload it again."
       },
+      "profile": {
+        "invalid": "The profile is invalid.",
+        "invalid_field": "The {field} field is invalid."
+      },
       "body": {
         "too_deep": "The JSON body nests more than {maxDepth} levels deep.",
         "invalid_json": "The request body is not valid JSON.",
@@ -684,13 +832,19 @@
       "tenant": {
         "admission_paused": "Tenant lifecycle admission is paused"
       },
+      "member": {
+        "unknown_roles": "Unknown role {roles} in workspace \"{tenantId}\".",
+        "not_a_member": "User \"{userId}\" is not a member of workspace \"{tenantId}\"."
+      },
       "invite": {
         "retired_while_reissued": "Invitation was retired while it was reissued",
         "creation_pending": "Invitation creation is still pending",
         "different_decision": "Invitation already has a different terminal decision",
         "different_replacement": "Invitation already has a different replacement",
         "expired_before_acceptance": "Invitation expired before acceptance",
-        "created_concurrently": "Invitation for this email was created concurrently with other content"
+        "created_concurrently": "Invitation for this email was created concurrently with other content",
+        "another_invite_pending": "Invitation for this email was created concurrently: cancel invitation {inviteId}, created {createdAt}, first",
+        "email_invited_concurrently": "Invitation for this email was created concurrently"
       },
       "mockup": {
         "not_found": "Mockup not found",
@@ -705,6 +859,15 @@
         "row_not_found": "Row not found",
         "route_not_found": "Route not found",
         "lock_not_found": "Lock not found",
+        "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
+        "capture_drawing_missing": "Give the digest of the drawing the image shows in the drawing query",
+        "capture_not_found": "This mockup has no captured image",
+        "connection_not_found": "This mockup has no database connection the DMS knows",
+        "capture_not_image": "The body is not a WebP or PNG image",
+        "capture_not_first_page": "The image is not of the first page of the mockup",
+        "capture_stale": "The image is a stale drawing: the first page changed since it was captured",
+        "capture_page_missing": "Give the page the image shows in the page query",
+        "page_capture_invalid": "The capture needs a key, and a WebP or PNG image of at most 4 MiB, as a data URL",
         "spec_not_object": "spec.json holds no JSON object",
         "spec_changed": "spec.json changed since it was read",
         "lock_spec_changed": "spec.json changed since it was read, so the pointer may name another block: read it again and retake the lock",
@@ -715,8 +878,25 @@
         "row_not_object": "A row is a JSON object",
         "exists": "Another mockup already has this name",
         "no_free_name": "No free name for the copy: give one",
+        "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
+      },
+      "audit_log": {
+        "unsupported_filter": "The audit log cannot filter {column} with \"{filter}\"."
+      },
+      "system": {
+        "state_not_found": "System state not found"
+      },
+      "period": {
+        "not_an_instant": "The period's \"{name}\" must be an ISO instant such as 2026-10-01T00:00:00.000Z, not \"{text}\".",
+        "bound_missing": "The period sends \"{sent}\" without \"{missing}\": a window needs both.",
+        "bounds_reversed": "The period's \"{from}\" falls after its \"{to}\".",
+        "unknown_preset": "The period names the preset \"{preset}\", which is none of {presets}.",
+        "unknown_comparison": "The period names the comparison \"{comparison}\", which is none of {comparisons}.",
+        "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
+        "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
+        "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
       }
     }
   }

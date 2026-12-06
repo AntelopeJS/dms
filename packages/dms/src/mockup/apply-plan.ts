@@ -379,6 +379,9 @@ export function planApply(
       reason: "header-actions",
     });
   }
+  if (page.layout) {
+    p.wiring.push({ pointer: `${context.pointer}/layout`, reason: "layout" });
+  }
   return { draft, wiring: p.wiring, stamps: p.stamps };
 }
 

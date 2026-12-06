@@ -17,11 +17,13 @@ import {
 } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { serializeTableViewViews } from "@antelopejs/interface-dms/base/table-view/internal/views";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TabsChoice } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { badgeTabs } from "./display-values";
 import type { MockupIssue } from "./model";
 import { badgeOf, type SpecColumn } from "./table-columns";
+import { userText } from "./warning-text";
 
 const tabSchema = TableViewSchema.shape.tabs.unwrap().element;
 
@@ -51,6 +53,7 @@ export const strictTabsSchema = z.array(
         code: z.ZodIssueCode.custom,
         path: [key],
         message: `a tab has no "${key}": ${hint}`,
+        params: userText(`A tab has no "${key}"`, "Use one of the tab's keys"),
       });
     }
   }),
@@ -64,8 +67,16 @@ const groupedSchema = z
   .object({
     groupByField: z.string(),
     by: z.enum(["value", "day", "week"]).optional(),
+    order: z
+      .union([
+        z.literal("items"),
+        z.array(z.union([z.string(), z.number(), z.boolean()])).min(1),
+      ])
+      .optional(),
     collapsible: z.boolean().optional(),
     count: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    pinnedLabel: z.string().optional(),
   })
   .strict() satisfies z.ZodType<GroupedOptions>;
 
@@ -132,7 +143,7 @@ export const tableOptionsSchema = z.object({
   grouped: groupedSchema
     .optional()
     .describe(
-      "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column.",
+      'The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: "items" lists the groups in the order of the badge\'s items, or a list of values gives that order. pinned: true leads it with the rows pinnedRows accepts, under pinnedLabel.',
     ),
   views: viewsSchema
     .optional()
@@ -155,7 +166,15 @@ export function describeTableOptions(): Record<string, BlockOptionSchema> {
 export type TableOptions = z.infer<typeof tableOptionsSchema> &
   Pick<
     TableViewSourceOptions,
-    "displays" | "card" | "tabs" | "defaultDisplay" | "mobileDisplay"
+    | "displays"
+    | "card"
+    | "expandable"
+    | "labelKey"
+    | "quickFilters"
+    | "tabs"
+    | "defaultDisplay"
+    | "mobileDisplay"
+    | "pinnedRows"
   >;
 
 /** What a mockup table adds to the options `TableView.fromSource` serialized. */
@@ -188,8 +207,12 @@ class ColumnCheck {
     private readonly pointer: string,
   ) {}
 
-  refuse(at: string, message: string): void {
-    this.issues.push({ path: `${this.pointer}${at}`, message });
+  refuse(
+    at: string,
+    message: string,
+    text: Pick<MockupIssue, "title" | "hint">,
+  ): void {
+    this.issues.push({ path: `${this.pointer}${at}`, message, ...text });
   }
 
   /** The column `name` as written; an unknown one is refused, naming the columns. */
@@ -199,6 +222,10 @@ class ColumnCheck {
     this.refuse(
       at,
       `the table has no column "${name}"; its columns are ${Object.keys(written).join(", ")}`,
+      userText(
+        `The table has no column "${name}"`,
+        "Use a column of the table",
+      ),
     );
     return undefined;
   }
@@ -217,17 +244,25 @@ class ColumnCheck {
       this.refuse(
         "/kanban/groupByField",
         `a kanban groups its cards on a select, a boolean or a status column, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display`,
+        userText(
+          `Kanban cannot group on "${groupByField}"`,
+          "Group on a badge column",
+        ),
       );
     }
   }
 
-  grouped({ groupByField, by }: GroupedOptions): void {
+  grouped({ groupByField, by, order }: GroupedOptions): void {
     const column = this.column("/grouped/groupByField", groupByField);
     if (!column) return;
     if (!column.sortable) {
       this.refuse(
         "/grouped/groupByField",
         `"${groupByField}" must be sortable: the grouped display lists the rows sorted on it`,
+        userText(
+          `"${groupByField}" is not sortable`,
+          "Make the column sortable",
+        ),
       );
     }
     const type = this.typeOf(groupByField);
@@ -235,6 +270,30 @@ class ColumnCheck {
       this.refuse(
         "/grouped/by",
         `grouping by ${by} needs a date column, and "${groupByField}" is ${type ?? "unknown"}`,
+        userText(
+          `Grouping by ${by} needs a date column`,
+          "Group on a date column",
+        ),
+      );
+    }
+    if (order !== undefined && by && by !== "value") {
+      this.refuse(
+        "/grouped/order",
+        `order sorts groups of one value each, and "${groupByField}" is grouped by ${by}`,
+        userText(
+          "Groups of one value need no order",
+          "Remove order, or group by value",
+        ),
+      );
+    }
+    if (order === "items" && type !== "select") {
+      this.refuse(
+        "/grouped/order",
+        `order "items" follows the items of a badge, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display, or list its values`,
+        userText(
+          'Order "items" needs a badge column',
+          "Give the column a badge display",
+        ),
       );
     }
   }
@@ -244,21 +303,39 @@ class ColumnCheck {
     views.items.forEach((view, index) => {
       const at = `/views/items/${index}`;
       if (ids.has(view.id)) {
-        this.refuse(`${at}/id`, `the view id "${view.id}" is taken`);
+        this.refuse(
+          `${at}/id`,
+          `the view id "${view.id}" is taken`,
+          userText(
+            `Two views share the id "${view.id}"`,
+            "Give one of them another id",
+          ),
+        );
       }
       ids.add(view.id);
       (view.filters ?? []).forEach(({ accessorKey }, filter) => {
         const where = `${at}/filters/${filter}/accessorKey`;
         const column = this.column(where, accessorKey);
         if (column && !column.filterable) {
-          this.refuse(where, `"${accessorKey}" is not filterable`);
+          this.refuse(
+            where,
+            `"${accessorKey}" is not filterable`,
+            userText(
+              `"${accessorKey}" is not filterable`,
+              "Make the column filterable",
+            ),
+          );
         }
       });
       (view.sort ?? []).forEach(({ field }, sort) => {
         const where = `${at}/sort/${sort}/field`;
         const column = this.column(where, field);
         if (column && !column.sortable) {
-          this.refuse(where, `"${field}" is not sortable`);
+          this.refuse(
+            where,
+            `"${field}" is not sortable`,
+            userText(`"${field}" is not sortable`, "Make the column sortable"),
+          );
         }
       });
       for (const [key, names] of Object.entries(view.columns ?? {})) {
@@ -269,6 +346,10 @@ class ColumnCheck {
         this.refuse(
           `${at}/display`,
           `the table does not offer the ${view.display} display; it offers ${[...offered].join(", ")}`,
+          userText(
+            `The table has no ${view.display} display`,
+            "Use a display the table offers",
+          ),
         );
       }
     });
@@ -276,8 +357,41 @@ class ColumnCheck {
       this.refuse(
         "/views/defaultView",
         `defaultView "${views.defaultView}" is not one of the views`,
+        userText(
+          `No view has the id "${views.defaultView}"`,
+          "Name one of the views",
+        ),
       );
     }
+  }
+
+  /** The columns the card, the expanded row, the row label, the quick filters and the written tabs name. */
+  references({
+    card,
+    expandable,
+    labelKey,
+    quickFilters,
+    tabs,
+  }: TableOptions): void {
+    (card?.fields ?? []).forEach((name, index) =>
+      this.column(`/card/fields/${index}`, name),
+    );
+    const detail =
+      expandable && "fields" in expandable ? expandable.fields : [];
+    (detail ?? []).forEach((field, index) => {
+      if (isString(field)) {
+        this.column(`/expandable/fields/${index}`, field);
+      } else this.column(`/expandable/fields/${index}/key`, field.key);
+    });
+    if (labelKey !== undefined) this.column("/labelKey", labelKey);
+    (quickFilters ?? []).forEach(({ field }, index) =>
+      this.column(`/quickFilters/${index}/field`, field),
+    );
+    (tabs ?? []).forEach(({ filter }, index) => {
+      if (filter) {
+        this.column(`/tabs/${index}/filter/accessorKey`, filter.accessorKey);
+      }
+    });
   }
 
   /** "All", then a tab per value of the badge column, as the builder writes them. */
@@ -289,6 +403,10 @@ class ColumnCheck {
       this.refuse(
         "/tabsFrom/column",
         `tabs by "${name}" need a column the table filters, with a badge display`,
+        userText(
+          `Tabs cannot follow "${name}"`,
+          "Use a filterable badge column",
+        ),
       );
       return [];
     }
@@ -302,7 +420,10 @@ export interface CheckedTableOptions {
   tabs: TableViewTab[] | undefined;
 }
 
-/** Checks the options a mockup table adds against its columns; `tabsFrom` writes the tabs. */
+/**
+ * Checks the options of a mockup table that name its columns, each refusal at
+ * the option naming the column; `tabsFrom` writes the tabs.
+ */
 export function checkTableOptions(
   options: TableOptions,
   columns: TableColumns,
@@ -311,10 +432,22 @@ export function checkTableOptions(
   const check = new ColumnCheck(columns, pointer);
   const { kanban, grouped, views, tabsFrom } = options;
   if (tabsFrom && options.tabs) {
-    check.refuse("/tabsFrom", "tabsFrom writes the tabs: leave tabs out");
+    check.refuse(
+      "/tabsFrom",
+      "tabsFrom writes the tabs: leave tabs out",
+      userText("Tabs are written twice", "Leave tabs out, or tabsFrom"),
+    );
   }
+  check.references(options);
   if (kanban) check.kanban(kanban.groupByField);
   if (grouped) check.grouped(grouped);
+  if (grouped?.pinned && !options.pinnedRows) {
+    check.refuse(
+      "/grouped/pinned",
+      "the grouped display pins the rows pinnedRows accepts: declare pinnedRows",
+      userText("Pinned groups need pinnedRows", "Declare pinnedRows"),
+    );
+  }
   if (views) check.views(views, offeredDisplayIds(options));
   const tabs = tabsFrom ? check.tabsFrom(tabsFrom) : options.tabs;
   return { issues: check.issues, tabs };

@@ -39,7 +39,8 @@ const TAB_GROUPS: Record<MockupInspectorTab, readonly string[]> = {
   style: ["appearance", "layout", "features"],
 };
 
-function controlOf(
+/** The control the inspector draws `option` with, `undefined` when it draws none. */
+export function controlOf(
   option: MockupOptionSchema,
 ): MockupInspectorControl | undefined {
   const widget = option.ui?.widget;
@@ -59,7 +60,8 @@ function controlOf(
   }
 }
 
-function choicesOf(
+/** The values a `select` or `segmented` control offers for `option`. */
+export function choicesOf(
   option: MockupOptionSchema,
 ): MockupInspectorField["choices"] {
   const labels = option.ui?.valueLabels ?? {};
@@ -106,6 +108,13 @@ export function inspectorFields(
     };
     return [field];
   });
+  return inOrder(fields);
+}
+
+/** `fields` in `ui.order`, then in the order they came in. */
+export function inOrder(
+  fields: readonly MockupInspectorField[],
+): MockupInspectorField[] {
   const rank = (field: MockupInspectorField) =>
     field.option.ui?.order ?? Number.POSITIVE_INFINITY;
   return fields

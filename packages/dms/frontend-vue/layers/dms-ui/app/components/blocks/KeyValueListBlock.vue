@@ -51,7 +51,6 @@ const props = withDefaults(defineProps<KeyValueListBlockProps>(), {
   items: () => [],
   dense: false,
   columns: 1,
-  currency: "EUR",
   title: undefined,
   card: true,
   fetchUrl: undefined,
@@ -67,7 +66,7 @@ const TRANSLATED_TYPES = new Set([undefined, "text", "status", "link"]);
 
 const { processText } = useComposedText();
 
-const { items, isPending, hasError, notFound, refresh } =
+const { items, isPending, hasError, notFound, refresh, itemAttrs } =
   useBlockItems<KeyValueListBlockItem>({
     items: () => props.items,
     fetchUrl: props.fetchUrl,
@@ -140,6 +139,7 @@ const listClass = computed(() => (props.card ? "px-[18px] py-2" : undefined));
       :columns="props.columns"
       :currency="props.currency"
       :loading="isPending"
+      :item-attrs="itemAttrs"
       :skeleton-count="props.skeletonCount"
     />
   </component>

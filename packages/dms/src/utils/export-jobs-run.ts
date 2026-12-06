@@ -175,7 +175,7 @@ async function processExportJob<TContext>(
 export async function runExportJob<TContext = unknown>(
   opts: RunExportJobOptions<TContext>,
 ): Promise<ExportJobTicket> {
-  assert(opts.user, 401, "Authentication required");
+  assert(opts.user, 401, "$dms.refusals.auth.authentication_required");
   const tenantId = getRequestTenantId(opts.ctx);
   const model = GetModel(ExportJobModel, tenantId);
 
@@ -224,7 +224,7 @@ export async function loadExportJobForUser(
   jobId: string,
   access?: ExportJobAccess,
 ): Promise<LoadedExportJob> {
-  assert(user, 401, "Authentication required");
+  assert(user, 401, "$dms.refusals.auth.authentication_required");
   const tenantId = getRequestTenantId(ctx);
   const model = GetModel(ExportJobModel, tenantId);
   const record = await model.get(jobId);
@@ -269,7 +269,7 @@ export async function listExportJobs(
   user: User,
   options?: ListExportJobsOptions,
 ): Promise<ExportJobSummary[]> {
-  assert(user, 401, "Authentication required");
+  assert(user, 401, "$dms.refusals.auth.authentication_required");
   const tenantId = getRequestTenantId(ctx);
   const model = GetModel(ExportJobModel, tenantId);
   const records = await model.listForUser(
@@ -305,7 +305,11 @@ export async function downloadExportJob(
     jobId,
     access,
   );
-  assert(record.status === ExportStatus.completed, 400, "Export not ready");
+  assert(
+    record.status === ExportStatus.completed,
+    400,
+    "$dms.refusals.export.not_ready",
+  );
   assert(record.resultPath, 500, "Export result missing");
 
   const filename = buildExportFilename(record.filename, record.extension);

@@ -86,10 +86,16 @@ function found<Data>(data: Data): OpResult<Data> {
   return { ok: true, data, changes: [] };
 }
 
+/**
+ * The project's pages as the builder reads them; `modulePages` names the
+ * module of each page that lives in one, by ref, and the others are the
+ * project's own.
+ */
 export function stubPages(
   structures: PageStructure[],
   resources: ResourceStructure[] = [BOOK_RESOURCE],
   categories: CategorySummary[] = [],
+  modulePages: ReadonlyMap<string, string> = new Map(),
 ): StubPages {
   const byRef = new Map(structures.map((s) => [s.page.ref, s]));
   const reads: string[] = [];
@@ -107,6 +113,9 @@ export function stubPages(
           filepath: page.filepath,
           ...(page.order !== undefined && { order: page.order }),
           ...(page.section !== undefined && { section: page.section }),
+          ...(modulePages.has(page.ref) && {
+            sourceModule: modulePages.get(page.ref),
+          }),
         })),
       );
     },

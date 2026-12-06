@@ -1,6 +1,7 @@
 import type { Session, User } from "@antelopejs/interface-dms/auth/db";
 import type { TenantMember, UserInvite } from "@antelopejs/interface-dms/db";
 import type { UserNotification } from "../../../db";
+import { ownValue } from "../../../utils/own-value";
 
 /** Entries the card shows at most. */
 export const ACCOUNT_ACTIVITY_LIMIT = 20;
@@ -117,7 +118,7 @@ const textParam = (
   params: UserNotification["params"],
   key: string,
 ): string | undefined => {
-  const value = params?.[key];
+  const value = params ? ownValue(params, key) : undefined;
   if (value === undefined || value === null) return undefined;
   const text = String(value).trim();
   return text || undefined;

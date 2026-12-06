@@ -71,6 +71,12 @@ export default defineConfig({
 });
 ```
 
+Amounts the blocks write with no currency of their own (`KpiCard`, `ChartCard`, `TopListCard`,
+`KeyValueList`, the `price` cell) are in euros. Set `currency: "USD"` (an ISO 4217 code) in the
+`dms` config to change that for the whole project; a block's `currencyCode` still wins, so leave
+`currencyCode` off the blocks that follow the project. The DMS refuses to start on a code
+`Intl.NumberFormat` rejects.
+
 The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), and **auth-jwt**. The DMS's
 `auth.jwtSecret` (its session tokens) and auth-jwt's `secret` are **independent secrets** — set
 both; remaining DMS keys: `docs/02.building/02.configuration.md`. Optional infrastructure (redis,

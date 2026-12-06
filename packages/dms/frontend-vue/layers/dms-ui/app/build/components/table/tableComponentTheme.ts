@@ -69,7 +69,8 @@ const theme = tv({
     expandedBody:
       "sticky start-0 w-[var(--dms-table-viewport,auto)] pt-4 pb-[18px] pe-[18px] ps-[18px] sm:ps-[68px]",
 
-    emptyBody: "sticky start-0 w-[var(--dms-table-viewport,auto)]",
+    emptyBody:
+      "sticky start-0 w-[var(--dms-table-viewport,auto)] whitespace-normal",
 
     headCell: `${HEADER_MATCH_BG} ${FIRST_HEAD_CELL_GUTTER} border-b-default text-dimmed group relative touch-none select-none overflow-hidden border-b h-9 px-3.5 py-0 ${EYEBROW_CLASS} last:pe-2.5`,
     headCellInternal: "flex w-full items-center justify-between gap-1",
@@ -229,7 +230,8 @@ const theme = tv({
  * to restyle a table component, or none when it sets no object there.
  */
 function themeOverride(key: string) {
-  const override = useDmsAppConfig().ui?.[key];
+  const ui = useDmsAppConfig().ui;
+  const override = ui && Object.hasOwn(ui, key) ? ui[key] : undefined;
   return isObject(override) && !isNull(override) ? override : undefined;
 }
 

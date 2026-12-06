@@ -33,9 +33,41 @@ function settingsOf(dev: boolean): McpSettings | undefined {
   };
 }
 
+let stopServingLocalSession: (() => void) | undefined;
+
+/**
+ * Registers `/dms/mcp`, which serves member tokens wherever the DMS runs, and
+ * serves the builder MCP to the local process when it is enabled.
+ */
 export async function startMcp(dev: boolean): Promise<void> {
+  const { registerActPermission } = await import("./actions/availability");
+  registerActPermission();
+  const route = await import("./route");
+  stopServingLocalSession = route.stopServingMcpSession;
   const settings = settingsOf(dev);
   if (settings === undefined) return;
   const { serveMcp } = await import("./server");
   await serveMcp(settings);
+}
+
+/**
+ * Stops serving the local process's MCP session, if {@link startMcp} ran:
+ * member tokens keep being served.
+ */
+export function stopMcp(): void {
+  stopServingLocalSession?.();
+}
+
+/**
+ * Serves the export job routes (`/api/mockup/:name/export`) beside the
+ * mockup engine's routes, for the viewer's Export PDF button.
+ */
+export async function startMockupExport(mockupsDir: string): Promise<void> {
+  const { registerMockupExportRoute } = await import("./mockup-export/route");
+  registerMockupExportRoute(mockupsDir);
+}
+
+/** Aborts the mockup exports still running and waits until each one ended, as the module stops. */
+export async function stopMockupExport(): Promise<void> {
+  await (await import("./mockup-export/jobs")).exportJobs.stop();
 }

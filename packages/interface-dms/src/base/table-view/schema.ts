@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TableViewAuditSchema } from "./internal/audit-schema";
 import {
   type BlockOptionsFor,
   narrowString,
@@ -28,6 +29,7 @@ import {
   type TableViewOptions,
   type TableViewTab,
 } from "./options";
+import { groupedSchema } from "./internal/grouped-schema";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { rowActionsSchema } from "./internal/row-actions-schema";
 
@@ -207,6 +209,14 @@ const expandableFieldSchema = z.union([
   z.object({
     key: ui(z.string(), { widget: "field", fieldAspect: "listable" }),
     label: z.string().optional(),
+    fullWidth: ui(z.boolean().optional(), {
+      label: "Full width",
+      widget: "switch",
+    }),
+    hideEmpty: ui(z.boolean().optional(), {
+      label: "Hide when empty",
+      widget: "switch",
+    }),
   }),
 ]);
 
@@ -241,16 +251,29 @@ const expandableSchema = z.union([
 ]) satisfies BlockOptionsFor<TableViewExpandableOptions>;
 
 /** An option naming one of the displays offered. */
-const displayIdOption = (label: string) =>
-  ui(z.string().optional(), { label, group: "advanced" });
+const displayIdOption = (label: string, description?: string) =>
+  ui(
+    description
+      ? z.string().optional().describe(description)
+      : z.string().optional(),
+    { label, group: "advanced" },
+  );
 
 /** The options `TableView` accepts, after its controller argument. */
 export const TableViewSchema = z.object({
-  caption: ui(z.string().optional().describe("Heading above the table."), {
-    label: "Table title",
-    order: 1,
-    group: "content",
-  }),
+  caption: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Heading above the table. Unset, the page's only table takes the page's title; \"\" keeps it without a heading.",
+      ),
+    {
+      label: "Table title",
+      order: 1,
+      group: "content",
+    },
+  ),
   density: ui(z.enum(["default", "compact"]).optional(), {
     label: "Density",
     group: "appearance",
@@ -348,10 +371,17 @@ export const TableViewSchema = z.object({
     label: "Toolbar buttons",
     hidden: true,
   }),
-  formContainer: ui(formContainerSchema.optional(), {
-    label: "Form container",
-    group: "advanced",
-  }),
+  formContainer: ui(
+    formContainerSchema
+      .optional()
+      .describe(
+        "Where the add, edit and details forms open: a modal when left out, a drawer, or a page of their own.",
+      ),
+    {
+      label: "Form container",
+      group: "advanced",
+    },
+  ),
   archiveMode: ui(
     z
       .boolean()
@@ -366,7 +396,7 @@ export const TableViewSchema = z.object({
       .string()
       .optional()
       .describe(
-        'Count shown while the archive is listed, with {count} ("13 archived invoices").',
+        'Count shown after the heading while the archive is listed, with {count}. Unset, it reads "{count} archived" ("Invoices 13 archived"); a text such as "{count} archived invoices" names the rows.',
       ),
     { label: "Archived count", group: "content" },
   ),
@@ -446,6 +476,10 @@ export const TableViewSchema = z.object({
     },
   ),
   kanban: ui(kanbanSchema.optional(), { label: "Kanban", group: "advanced" }),
+  grouped: ui(groupedSchema.optional(), {
+    label: "Grouped rows",
+    group: "advanced",
+  }),
   card: ui(cardSchema.optional(), {
     label: "Cards",
     group: "advanced",
@@ -455,7 +489,10 @@ export const TableViewSchema = z.object({
     group: "advanced",
   }),
   defaultDisplay: displayIdOption("Default display"),
-  mobileDisplay: displayIdOption("Display on phones"),
+  mobileDisplay: displayIdOption(
+    "Display on phones",
+    'Display a phone opens on. Defaults to cards when the table offers it; "table" keeps phones on the grid.',
+  ),
   guards: ui(opaqueOption<TableViewGuards>().optional(), {
     label: "Guards",
     hidden: true,
@@ -465,6 +502,7 @@ export const TableViewSchema = z.object({
     group: "advanced",
     widget: "switch",
   }),
+  audit: ui(TableViewAuditSchema, { label: "Audit trail", group: "advanced" }),
 }) satisfies BlockOptionsFor<TableViewOptions>;
 
 RegisterBlockType({

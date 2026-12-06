@@ -123,6 +123,8 @@ export interface CategorySummary {
    * folds its pages away.
    */
   section?: true;
+  /** `"footer"` for a section pinned in the sidebar footer, above Modules. Absent for the scrolling menu. */
+  placement?: "footer";
 }
 
 /** The category metadata fields `ConfigureCategory` may patch. */
@@ -137,4 +139,10 @@ export interface EditableCategoryMeta {
    * Pages. Its routes stay; its ref changes, and the answer gives the new one.
    */
   section?: boolean;
+  /**
+   * `"footer"` pins a section in the sidebar footer, above Modules; `null`
+   * clears it, back to the scrolling menu. Refused on what is not a section
+   * once the patch is applied. Turning a section back into a category drops it.
+   */
+  placement?: "footer" | null;
 }

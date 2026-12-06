@@ -40,7 +40,9 @@
       "modules": "Modules",
       "settings": "Settings"
     },
-    "security": "Security"
+    "security": "Security",
+    "audit_log": "Audit log",
+    "agent_actions": "Agent actions"
   },
   "footer": {
     "french": "French",
@@ -123,7 +125,9 @@
         "region": "The language the dashboard speaks to you in, your time zone and how dates and times are written. Follows you on every device.",
         "preset_store": "Discover available presets",
         "module_store": "Discover available modules",
-        "component_store": "Discover available components"
+        "component_store": "Discover available components",
+        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent.",
+        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions, in every workspace of the platform. Each action is confirmed by the member first."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -167,7 +171,6 @@
         "column_in_app": "In-app",
         "column_email": "Email",
         "column_state": "Save state",
-        "soon": "Soon",
         "category_switch": "All {name} notifications",
         "category_count": "{count} of {total} on",
         "category_expand": "Show {name} notifications",
@@ -701,8 +704,77 @@
         "name": "Name",
         "email": "Email",
         "role": "Role",
+        "roles": "Roles",
         "member": "Member",
         "two_factor_on_short": "On"
+      },
+      "audit_log": {
+        "caption": "Audit log",
+        "columns": {
+          "at": "When",
+          "actor": "Member",
+          "actor_kind": "By",
+          "action": "Action",
+          "action_id": "Agent action",
+          "outcome": "Outcome",
+          "table": "Table",
+          "record": "Record",
+          "changed_fields": "Fields",
+          "surface": "Source",
+          "client": "Client",
+          "ip": "IP address",
+          "actor_id": "Member ID"
+        },
+        "when": "{at}",
+        "erased_member": "Deleted member",
+        "permission_description": "Shows the activity of every table in the workspace, including tables this role cannot open: who changed which record, when and from where.",
+        "empty": {
+          "title": "No activity recorded yet",
+          "description": "Every change made in a table, by a member or their agent, appears here."
+        },
+        "details": {
+          "open": "Details",
+          "title": "Activity",
+                    "open_record": "Open the record",
+          "changes": "Changed fields",
+          "deleted_values": "Values at deletion",
+          "secret": "Never recorded: this field holds a secret.",
+          "no_changes": "This change names no field.",
+          "values_not_recorded": "This table records which fields changed, not their values."
+        },
+        "kind": {
+          "user": "Member",
+          "agent": "Agent",
+          "system": "System"
+        },
+        "action": {
+          "create": "Created",
+          "update": "Updated",
+          "delete": "Deleted",
+          "archive": "Archived",
+          "restore": "Restored",
+          "action": "Agent action"
+        },
+        "outcome": {
+          "declined": "Declined",
+          "cancelled": "Cancelled",
+          "expired": "Expired",
+          "refused": "Refused by the DMS"
+        },
+        "surface": {
+          "dashboard": "Dashboard",
+          "mcp": "AI agent (MCP)",
+          "automation": "Automation",
+          "cron": "Scheduled job"
+        }
+      },
+      "agent_actions": {
+        "section_title": "Dashboard actions",
+        "section_description": "Applies to every workspace on this platform, not only this one. Off by default. Members also need the \"Run dashboard actions through an agent\" permission.",
+        "enabled_title": "Let agents run dashboard actions in every workspace",
+        "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
+        "permission_title": "Run dashboard actions through an agent",
+        "permission_description": "An agent acting for the member may run the dashboard actions the member holds, once the member confirms each one."
       }
     },
     "dms_preview": {

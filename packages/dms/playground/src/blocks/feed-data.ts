@@ -25,7 +25,7 @@ const WORKSPACE_ENTRIES: DatedEntry[] = [
         key: "demo.blocks.activity.files_changed",
         params: { count: { type: "count", value: 1 } },
       },
-      "safe mode",
+      "MCP mode",
       "requested by Camille",
     ],
     agoMs: 12 * MINUTE_MS,

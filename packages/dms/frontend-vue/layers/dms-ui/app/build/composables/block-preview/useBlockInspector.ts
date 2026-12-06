@@ -1,6 +1,12 @@
 import { onBeforeUnmount, watch, type Ref } from "vue";
-import { blockAnchorAt, blockAnchorElements } from "../page/blockAnchors";
+import {
+  blockAnchorAt,
+  blockAnchorElements,
+  blockItemAt,
+} from "../page/blockAnchors";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
+import { hasOpenDialog } from "../containers/closingLayers";
 import {
   PREVIEW_HEADER_ATTRIBUTE,
   PREVIEW_NAVIGATION_ATTRIBUTE,
@@ -13,7 +19,8 @@ export const INSPECT_TARGET_ATTRIBUTE = "data-dms-inspect-target";
  * Pointer events a block would act on. While inspecting they stop at the
  * window, before the page: `click` selects, `dblclick` reports the text under
  * the pointer, the rest is swallowed so a press, a menu trigger or a drag
- * handle does nothing. The sidebar a mockup draws keeps its clicks.
+ * handle does nothing. The sidebar and the module store a mockup draws keep
+ * their clicks.
  */
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -25,8 +32,8 @@ const SWALLOWED_EVENTS = [
 
 interface InspectorOptions {
   enabled: Readonly<Ref<boolean>>;
-  /** Called with the layout path of the block a click landed in. */
-  onSelect: (path: string) => void;
+  /** Called with the layout path of the block a click landed in, and the item of its static items the click landed in, when it did. */
+  onSelect: (path: string, item?: BlockItemAddress) => void;
   /** Called when a click landed on the page and in no block: its header, or the empty space around its blocks. */
   onSelectPage?: () => void;
   /** Called with the layout path and the element of a text double-clicked in a block. */
@@ -43,10 +50,26 @@ function isFollowClick(event: Event): event is MouseEvent {
   );
 }
 
+/** A menu of the page, its submenus included; a tooltip or a popover is none. */
+const MENU = '[role="menu"]';
+
+/**
+ * Whether the sidebar or the module store takes the event: it lands in one,
+ * or in a menu it opened, which the body holds outside it. A block opens no
+ * menu or dialog while inspecting, its trigger swallowed, so an open one is
+ * theirs. While a modal dialog is open, such as the confirmation of an
+ * install from the module store, it takes every pointer, its overlay
+ * included; a dialog that covers nothing, as a floating prompt, takes none.
+ * While a modal menu is open, the page takes no pointer and a click outside
+ * it lands on `<html>`: the menu closes on it.
+ */
 function isInNavigation(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}], ${MENU}`)) return true;
+  const document = target.ownerDocument;
+  if (hasOpenDialog(document)) return true;
   return (
-    target instanceof Element &&
-    target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}]`) !== null
+    target === document.documentElement && document.querySelector(MENU) !== null
   );
 }
 
@@ -66,6 +89,8 @@ function sameElements(left: Element[], right: Element[]): boolean {
 /**
  * Lets the page's blocks be picked by clicking. While `enabled`, the block
  * under the pointer is outlined and a click selects it instead of reaching it;
+ * over an item of a list block's static items, the item is outlined and picked
+ * in its block's place;
  * a Ctrl or ⌘ click on a link follows it instead. A click on the page that
  * lands on no block, its header or the empty space around its blocks, picks the
  * page.
@@ -93,7 +118,12 @@ export function useBlockInspector(options: InspectorOptions): void {
       return;
     }
     const path = blockAnchorAt(event.target, PREVIEW_ROOT_ID_PREFIX);
-    outline(path ? blockAnchorElements(path) : []);
+    if (!path) {
+      outline([]);
+      return;
+    }
+    const item = blockItemAt(event.target, path);
+    outline(item ? [item.element] : blockAnchorElements(path));
   }
 
   function onPointerLeave(): void {
@@ -110,7 +140,13 @@ export function useBlockInspector(options: InspectorOptions): void {
       if (event.type === "click") options.onSelectPage?.();
       return;
     }
-    if (event.type === "click") options.onSelect(path);
+    if (event.type === "click") {
+      const item = blockItemAt(event.target, path);
+      options.onSelect(
+        path,
+        item && { option: item.option, index: item.index },
+      );
+    }
     const { target } = event;
     if (
       event.type === "dblclick" &&

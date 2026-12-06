@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
   inspectorFields,
   type MockupInspectorTab,
 } from "../../utils/mockupInspector";
+import {
+  itemAt,
+  itemFields,
+  itemLabel,
+  withItemField,
+} from "../../utils/mockupItems";
 import { blockName, breadcrumb } from "../../utils/mockupOutline";
 import {
   CUSTOM_PAGE_SKETCH,
@@ -16,7 +23,7 @@ import {
   nodeAt,
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
-import type { MockupIssue } from "../../utils/mockup";
+import type { MockupIssue, MockupPageState } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
@@ -29,18 +36,25 @@ import MockupSketchStatePicker from "./MockupSketchStatePicker.vue";
  * DMS block in its place, and picks the state it is drawn in when it has
  * named states; with nothing selected, the page's own settings, and the
  * state a custom page is drawn in. A block another viewer is editing says
- * who, and changes nothing.
+ * who, and changes nothing. With an item of the block's list option selected,
+ * only that item's fields are offered, and an edit rewrites that option with
+ * the one item changed.
  */
 const props = defineProps<{
   spec: MockupSpecDocument;
   page: number;
   selection: string | undefined;
+  /** The item of the selected block's list option that is selected, when one is. */
+  item?: BlockItemAddress;
   catalog: ReadonlyMap<string, MockupBlockType>;
   issues: MockupIssue[];
+  warnings: MockupIssue[];
   /** The state the selected sketch, or with none the custom page, is drawn in; undefined for its own `html`. */
   sketchState?: string;
   /** The name of the viewer editing the selected block, when another does: its fields are read-only. */
   lockedBy?: string;
+  /** The open page as the viewer draws it. */
+  drawn?: Pick<MockupPageState, "icon" | "place">;
 }>();
 const emit = defineEmits<{
   edit: [edit: MockupEdit, coalesceKey?: string];
@@ -69,12 +83,28 @@ const pageStateNames = computed(() => {
     ? sketchStateNames(page.states)
     : [];
 });
-const fields = computed(() =>
-  block.value ? inspectorFields(block.value, tab.value) : [],
+const itemValue = computed(() =>
+  props.item ? itemAt(node.value, props.item) : undefined,
 );
-const trail = computed(() =>
-  props.selection ? breadcrumb(props.spec, props.selection, props.catalog) : [],
+const scope = computed(() =>
+  props.item && itemValue.value
+    ? `${props.selection}:${props.item.option}.${props.item.index}`
+    : props.selection,
 );
+const fields = computed(() => {
+  if (!block.value) return [];
+  if (props.item && itemValue.value) {
+    return itemFields(block.value, props.item, itemValue.value);
+  }
+  return inspectorFields(block.value, tab.value);
+});
+const trail = computed(() => {
+  if (!props.selection) return [];
+  const path = breadcrumb(props.spec, props.selection, props.catalog);
+  return props.item && itemValue.value
+    ? [...path, itemLabel(block.value, props.item)]
+    : path;
+});
 const hasData = computed(() => {
   const type = block.value;
   if (!type) return false;
@@ -89,14 +119,26 @@ function pickState(state: string | undefined): void {
 }
 
 function optionValue(key: string): JsonValue | undefined {
-  const options = node.value?.options ?? {};
-  return Object.hasOwn(options, key) ? options[key] : undefined;
+  const source = itemValue.value ?? node.value?.options ?? {};
+  return Object.hasOwn(source, key) ? source[key] : undefined;
 }
 
 function setOption(key: string, value: JsonValue | undefined): void {
-  const pointer = props.selection;
+  const { selection: pointer, item } = props;
   if (!pointer) return;
-  emit("edit", { kind: "setOption", pointer, key, value }, `${pointer}:${key}`);
+  const coalesceKey = `${scope.value}:${key}`;
+  if (!item || !itemValue.value) {
+    emit("edit", { kind: "setOption", pointer, key, value }, coalesceKey);
+    return;
+  }
+  const list = withItemField(node.value, item, key, value);
+  if (list) {
+    emit(
+      "edit",
+      { kind: "setOption", pointer, key: item.option, value: list },
+      coalesceKey,
+    );
+  }
 }
 </script>
 
@@ -161,6 +203,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
 
       <template v-else>
         <div
+          v-if="!itemValue"
           class="border-default inline-flex gap-0.5 rounded-md border p-0.5"
           role="tablist"
         >
@@ -190,13 +233,17 @@ function setOption(key: string, value: JsonValue | undefined): void {
         >
           <MockupInspectorField
             v-for="field in fields"
-            :key="`${selection}:${field.key}`"
+            :key="`${scope}:${field.key}`"
             :field="field"
             :value="optionValue(field.key)"
             @update="setOption(field.key, $event)"
           />
         </div>
-        <p v-if="hasData" class="text-muted text-xs" data-dms-mockup-data-hint>
+        <p
+          v-if="hasData && !itemValue"
+          class="text-muted text-xs"
+          data-dms-mockup-data-hint
+        >
           {{ t("dms.mockup.data_hint") }}
         </p>
       </template>
@@ -215,10 +262,11 @@ function setOption(key: string, value: JsonValue | undefined): void {
       <MockupPageInspector
         :spec="spec"
         :page="page"
+        :drawn="drawn"
         @edit="(edit, key) => emit('edit', edit, key)"
       />
       <div class="px-4 pb-4">
-        <MockupIssues :issues="issues" />
+        <MockupIssues :issues="issues" :warnings="warnings" />
       </div>
     </template>
   </aside>

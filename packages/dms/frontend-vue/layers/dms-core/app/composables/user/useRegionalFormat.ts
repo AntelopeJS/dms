@@ -8,6 +8,7 @@ import {
   formatRelativeTime,
   formatTime,
 } from "../../utils/formatter";
+import { useDefaultCurrency } from "../useDefaultCurrency";
 import {
   regionalDateTimeFormat,
   regionalFormatLocale,
@@ -57,6 +58,25 @@ function numberFormatter(
   return formatIn;
 }
 
+/** `formatPrice` writing in the project's currency an amount that names none. */
+function formatProjectPrice(
+  value: number,
+  locale?: string,
+  options?: Intl.NumberFormatOptions,
+): string;
+function formatProjectPrice(
+  value: Parameters<NumberFormat>[0],
+  locale?: string,
+  options?: Intl.NumberFormatOptions,
+): ReturnType<NumberFormat>;
+function formatProjectPrice(
+  value: Parameters<NumberFormat>[0],
+  locale?: string,
+  options?: Intl.NumberFormatOptions,
+): ReturnType<NumberFormat> {
+  return formatPrice(value, locale, options, useDefaultCurrency());
+}
+
 export interface RegionalFormatOptions {
   /** Defaults to `"interface"`. */
   locale?: RegionalFormatLocale;
@@ -80,7 +100,7 @@ export function useRegionalFormat(options: RegionalFormatOptions = {}) {
     options.locale === "format" ? formatLocale.value : locale.value;
 
   const formatNumberIn = numberFormatter(formatNumber, writeIn);
-  const formatPriceIn = numberFormatter(formatPrice, writeIn);
+  const formatPriceIn = numberFormatter(formatProjectPrice, writeIn);
   const formatPercentageIn = numberFormatter(formatPercentage, writeIn);
 
   return {
@@ -121,7 +141,10 @@ export function useRegionalFormat(options: RegionalFormatOptions = {}) {
       formatRelativeTime(date, t, writeIn()),
     /** A number as a `string`; a value that is not one is returned as is. */
     formatNumber: formatNumberIn,
-    /** An amount, in euros unless `options.currency` says otherwise. */
+    /**
+     * An amount, in the project's currency (`currency` of the DMS config,
+     * euros when it sets none) unless `options.currency` says otherwise.
+     */
     formatPrice: formatPriceIn,
     /** A ratio as a percentage (`0.25` → "25%"). */
     formatPercentage: formatPercentageIn,

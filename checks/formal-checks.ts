@@ -175,6 +175,8 @@ export const formal: FormalCheck[] = [
       "packages/dms/src/mcp/tools/builder-table-view.ts",
       "packages/dms/src/mcp/tools/database.ts",
       "packages/dms/src/mcp/tools/page-verify.ts",
+      "packages/dms/src/mcp/tools/data.ts",
+      "packages/dms/src/mcp/data/constants.ts",
       "packages/dms/src/implementations/dms-builder/engine/mapped-modules.ts",
     ],
     files: [

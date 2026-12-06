@@ -15,7 +15,8 @@ import {
   nullable,
   objectOf,
 } from "./json.mjs";
-import { freePort } from "./processes.mjs";
+import { restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 import { runPorts } from "./stack.mjs";
 
 /**
@@ -88,7 +89,7 @@ const isRestartReport = objectOf({
 });
 
 await test(
-  "a run's mail sink and dashboard, stopped and served again, listen on the run's ports while every ephemeral port is in another connection's TIME_WAIT; a version that takes them from freePort fails to listen with EADDRINUSE",
+  "a run's mail sink and dashboard, stopped and served again, listen on the run's ports while every ephemeral port is in another connection's TIME_WAIT; a version that takes them from the kernel with listen(0) fails to listen with EADDRINUSE",
   {
     skip:
       !canNarrowRange() &&
@@ -172,8 +173,11 @@ await test(
 
 await test("a run takes no port fetch refuses to connect to; a version that keeps 6000, 10080 or 2049 makes fetch throw bad port", async (t) => {
   const candidates = [6000, 10080, 2049];
-  for (let index = 0; index < 3; index += 1) candidates.push(await freePort());
-  const ports = await runPorts(async () => candidates.shift() ?? freePort());
+  for (let index = 0; index < 3; index += 1)
+    candidates.push(await restartablePort(reservedPorts({})));
+  const ports = await runPorts(
+    async () => candidates.shift() ?? restartablePort(reservedPorts({})),
+  );
   for (const port of Object.values(ports)) {
     const server = createServer((_, response) => response.end("ok"));
     await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));

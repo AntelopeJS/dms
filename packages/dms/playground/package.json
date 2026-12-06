@@ -12,13 +12,14 @@
     "dev": "ajs project run -w",
     "frontend:dev": "ajs dms dev",
     "types:prepare": "ajs dms prepare-types -q --out .frontend-vue-types --layer ../frontend-vue --module frontend-vue --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms",
+    "typecheck:frontend": "env -u npm_config_shamefully_hoist pnpm run types:prepare && pnpm --dir ../frontend-vue exec vue-tsc --noEmit -p ../playground/frontend-vue/tsconfig.json",
     "frontend:build": "ajs dms build",
     "frontend:start": "ajs dms start -b http://127.0.0.1:5010"
   },
   "devDependencies": {
-    "@antelopejs/core": "~1.24.5",
-    "@antelopejs/dms-frontend": ">=0.11.11 <0.12.0",
-    "@types/node": "^24.19.2",
+    "@antelopejs/core": "~1.25.0",
+    "@antelopejs/dms-frontend": "~0.11.18",
+    "@types/node": "^24.19.4",
     "@typescript-eslint/parser": "^8.46.0",
     "eslint": "^10.9.1",
     "eslint-plugin-vue": "^10.5.0",
@@ -35,12 +36,12 @@
     }
   },
   "dependencies": {
-    "@antelopejs/interface-api": ">=0.3.5 <0.4.0",
-    "@antelopejs/interface-api-util": ">=0.3.3 <0.4.0",
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
-    "@antelopejs/interface-data-api": ">=0.8.2 <0.9.0",
-    "@antelopejs/interface-database": ">=0.4.5 <0.5.0",
-    "@antelopejs/interface-database-decorators": ">=0.5.4 <0.6.0",
+    "@antelopejs/interface-api": "~0.3.5",
+    "@antelopejs/interface-api-util": "~0.3.3",
+    "@antelopejs/interface-core": "~0.5.2",
+    "@antelopejs/interface-data-api": "~0.8.2",
+    "@antelopejs/interface-database": "~0.4.5",
+    "@antelopejs/interface-database-decorators": "~0.5.4",
     "@antelopejs/interface-dms": "workspace:*",
     "zod": "^4.5.0"
   }

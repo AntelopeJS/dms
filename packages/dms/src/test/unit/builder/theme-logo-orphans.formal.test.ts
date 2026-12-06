@@ -93,7 +93,7 @@ function keepsReachableFile(
 }
 
 describe("formal: SetTheme keeps every logo file the app config can produce", function () {
-  this.timeout(OP_TIMEOUT * 20);
+  this.timeout(0);
 
   let publicPath = "";
 

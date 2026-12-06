@@ -1,4 +1,9 @@
 import { isVNode, type ComponentPublicInstance, type VNode } from "vue";
+import {
+  BLOCK_ITEM_ATTRIBUTE,
+  parseBlockItemAttribute,
+  type BlockItemAddress,
+} from "../../utils/blockItems";
 
 const blocks = new Map<string, ComponentPublicInstance>();
 
@@ -108,4 +113,56 @@ export function blockAnchorAt(
  */
 export function blockAnchorPaths(prefix = ""): string[] {
   return [...blocks.keys()].filter((anchor) => anchor.startsWith(prefix));
+}
+
+/** An item a list block draws from its static items option: its root element and where it sits in the block. */
+export interface BlockItem extends BlockItemAddress {
+  element: Element;
+}
+
+const ITEM_SELECTOR = `[${BLOCK_ITEM_ATTRIBUTE}]`;
+
+function itemOf(element: Element | null): BlockItem | undefined {
+  const address = parseBlockItemAttribute(
+    element?.getAttribute(BLOCK_ITEM_ATTRIBUTE),
+  );
+  return element && address ? { ...address, element } : undefined;
+}
+
+/**
+ * The item of the block drawn under `anchor` that holds `target`: the nearest
+ * item element around it, when that one is held by the block's own elements.
+ * An item a deeper block draws is that block's, and `undefined` here; so is
+ * `target` on the block's own chrome.
+ *
+ * @internal
+ */
+export function blockItemAt(
+  target: EventTarget | null,
+  anchor: string,
+): BlockItem | undefined {
+  const instance = blocks.get(anchor);
+  if (!instance || !(target instanceof Node)) return undefined;
+  const around = target instanceof Element ? target : target.parentElement;
+  const item = itemOf(around?.closest(ITEM_SELECTOR) ?? null);
+  if (!item) return undefined;
+  const isHeld = elementsOfBlock(instance).some((element) =>
+    element.contains(item.element),
+  );
+  return isHeld ? item : undefined;
+}
+
+/**
+ * Every item on screen now, with the anchor of the block that draws it: the
+ * innermost block holding its element. Only the blocks whose anchor starts
+ * with `prefix` count, when one is given.
+ *
+ * @internal
+ */
+export function blockItems(prefix = ""): Array<BlockItem & { anchor: string }> {
+  return [...document.querySelectorAll(ITEM_SELECTOR)].flatMap((element) => {
+    const item = itemOf(element);
+    const anchor = blockAnchorAt(element, prefix);
+    return item && anchor ? [{ ...item, anchor }] : [];
+  });
 }

@@ -25,15 +25,16 @@ export type PriceTypeOptions = NumberTypeOptions & {
   /**
    * ISO 4217 code of the amount ("USD", "GBP"): the currency table cells,
    * cards, footer sums and read-only fields write it in. Left out, amounts
-   * are written in euros.
+   * are written in the project's currency (`currency` of the DMS config,
+   * euros when it sets none).
    */
   currency?: string;
   /**
    * Reads the currency from the rows instead of stating it: the one ISO 4217
    * code that `column`, a column of the table the field belongs to, holds in
    * every row the caller may list, read when a table view serves the page.
-   * Amounts are written in euros when the column holds several codes, none,
-   * or cannot be read. `currency` wins when both are given.
+   * Amounts are written in the project's currency when the column holds
+   * several codes, none, or cannot be read. `currency` wins when both are given.
    */
   currencyFrom?: { column: string };
 };
@@ -165,6 +166,41 @@ export type PhoneTypeOptions = {
    * are stored in E.164 ("+32494669443").
    */
   defaultCountry?: string;
+  fallback?: string;
+};
+
+export type IbanTypeOptions = {
+  placeholder?: string;
+  fallback?: string;
+};
+
+export type BicTypeOptions = {
+  placeholder?: string;
+  fallback?: string;
+};
+
+export type VatNumberTypeOptions = {
+  placeholder?: string;
+  /**
+   * ISO 3166-1 alpha-2 code ("BE") a number typed without its country's
+   * code is read in. Valid values are stored as VIES writes them
+   * ("BE0123456749").
+   */
+  defaultCountry?: string;
+  fallback?: string;
+};
+
+/** A country whose company registration number `CompanyNumberType` reads. */
+export type CompanyNumberCountry = "BE" | "FR";
+
+export type CompanyNumberTypeOptions = {
+  /**
+   * The register the number belongs to: `"BE"` an enterprise number of the
+   * Crossroads Bank for Enterprises (ten digits), `"FR"` a SIREN (nine
+   * digits). Valid values are stored as digits only.
+   */
+  country: CompanyNumberCountry;
+  placeholder?: string;
   fallback?: string;
 };
 

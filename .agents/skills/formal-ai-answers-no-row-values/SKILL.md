@@ -10,9 +10,10 @@ The AI that drives the builder reads tool answers, and they end up at its provid
 Verification here is a generated-input test of the real code, not a hand model: no model checker runs on this TypeScript, and the property is about what the tools answer, not about an order of steps.
 
 - `packages/dms/src/test/formal/ai-answers-no-row-values.test.ts` holds the property.
-- `packages/dms/src/test/formal/helpers/schema-arbitrary.ts` turns a tool's own `inputSchema` into a fast-check arbitrary: every required property, each optional one when drawn, strings drawn from the project's real refs, paths, columns and names or invented, and a free-form position holding any JSON value. A tool that changes its schema changes what is generated.
+- `packages/dms/src/test/formal/helpers/schema-arbitrary.ts` turns a tool's own `inputSchema` into a fast-check arbitrary: every required property, each optional one when drawn, strings drawn from the project's real refs, paths, columns and names or invented, free keys beside an object's named ones when its schema allows them, and a free-form position holding any JSON value. A tool that changes its schema changes what is generated.
 - `packages/dms/src/test/formal/helpers/mapped-project.ts` connects the `erp` database, analyses it, maps `erp.orders` and keeps that state to restore after each write.
 - `packages/dms/src/test/unit/builder/helpers/row-values-database.ts` holds the canaries (`ROW_VALUES`: `zq_paid`, `JPY`, `4471.5`, `1987-03-14`, `2031-07`...) in the profile of the connected database, shared with `tool-row-values.test.ts`.
+- `packages/dms/src/test/formal/helpers/member-sales.ts` seeds a fresh workspace with 25 sales rows holding canaries (`MEMBER_ROW_VALUES`) and an owner as an MCP member: the `data` tools are called as that member.
 - `packages/dms/src/test/formal/helpers/verify-reports.ts` generates `page_verify` reports whose every quoting place holds a canary.
 
 ## The property and the harm
@@ -22,9 +23,11 @@ Verification here is a generated-input test of the real code, not a hand model: 
 | `<tool> answers no value of a row for the arguments it accepts` | With canaries seeded and mapped, no tool answers a canary, for generated valid arguments. A tool that writes is called twice with the same arguments, so a confirmation gate lets it run, and the project is restored after. | A row value reaches the provider, `state.json` or the chat. |
 | `<tool> refuses a $hidden value sent back and writes nothing` | A tool that writes answers an error and leaves the project's files as they were when the arguments hold `{ $hidden }` at a free-form position. | An edit overwrites the code's real value with the placeholder the AI was shown. |
 | `page_verify answers a report of a page no value of a row, whatever the page quoted` | `redactVerifyReport` leaves no canary of a generated report, which quotes them in targets, details, console text, request URLs, sources and notes. | The page check quotes what a page showed. |
+| `<data tool> answers no value of a row for the arguments it accepts` | A `data` tool other than `data_read_rows` and `data_compute`, called as the seeded member, answers no canary of their rows: once with the plain page, table and dataset name, which must answer without an error, then for generated arguments. `data_load` answers counts and typed columns, never a row. | A row leaves the DMS for the AI provider when no one asked to see it. |
+| `data_read_rows answers a member at most 20 rows a call for the arguments it accepts` | Over 25 rows, a plain call answers 20 rows and `total` 25, a `limit` of 21 is refused, and no generated call answers more than 20. `data_read_rows` and `data_compute` are left out of the first rule: they answer the rows or the result a user asked for. | More rows reach the AI provider than a user asked to see. |
 | `names every tool of the registry as driven here or driven apart` | `page_verify`, which needs a browser, is the only tool driven through its answer function. | A tool skips the check. |
 
-A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 17 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
+A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 20 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
 
 ## Run it
 
@@ -70,13 +73,14 @@ None stand. The check passes on `next` at the sync commit.
 | Every tool called through `call` | `MCP_TOOLS` (`packages/dms/src/mcp/tools/index.ts`), `defineTool` and its `$hidden` refusal (`packages/dms/src/mcp/tool.ts`, `packages/dms/src/mcp/hidden-values.ts`) |
 | Row values hidden in code | `packages/dms/src/mcp/redact.ts`, `packages/dms/src/mcp/hidden-values.ts`, `packages/dms/src/implementations/dms-builder/engine/mapped-modules.ts`, `packages/dms/src/mcp/tools/builder-shared.ts` |
 | Tools that read or write the mapped code | `packages/dms/src/mcp/tools/builder-pages.ts`, `builder-resources.ts`, `builder-compose.ts`, `builder-project.ts`, `builder-queries.ts`, `builder-table-view.ts`, `database.ts` |
+| `data` tools | `packages/dms/src/mcp/tools/data.ts`, `packages/dms/src/mcp/data/constants.ts` |
 | `page_verify` | `packages/dms/src/mcp/tools/page-verify.ts`, `packages/dms/src/mcp/page-verify/redact-report.ts` |
 
 The sync commit is `daa3203f4` on AntelopeJS/dms `next`.
 
 ## Bounds and what is left out
 
-A pass covers these bounds only: seed 1065, 12 generated calls per tool that reads, 6 per tool that writes, 30 per tool for `$hidden`, 200 reports for `page_verify`, one mapped table (`erp.orders`) with a badge, a price and a date column, and one mapping state.
+A pass covers these bounds only: seed 1065, 12 generated calls per tool that reads, 6 per tool that writes, 30 per tool for `$hidden`, 200 reports for `page_verify`, one mapped table (`erp.orders`) with a badge, a price and a date column, and one mapping state; for the `data` tools, one sales table of 25 rows, not searchable and with no sortable column.
 
 The check leaves out:
 
@@ -90,5 +94,7 @@ The check leaves out:
 ## Confirm the check can fail
 
 On the code before #1065 (`14d34c5e3`, the parent of `525d45c41`), with the test copied in and its mapping written the way that code took it (badge `items`, price `currency`), the check fails with eight tests broken: `builder_page_structure`, `builder_resource_structure`, `builder_remove_field` (the diff), `builder_mapping`, `database_profile`, `page_verify` (the report was answered whole, so the generated report keeps its canaries), `builder_compose_page` and `mockup_write_spec` (they accept `{ $hidden }`).
+
+With three loaded rows put back in the `data_load` answer as `samples` (`packages/dms/src/mcp/tools/data.ts`), the check fails with `BROKEN data_load`.
 
 On the current code, a scratch change that turns off `defineTool`'s refusal of `$hidden` (`packages/dms/src/mcp/tool.ts`, the `containsHiddenValue` test replaced by `false`) makes `builder_compose_page` and `mockup_write_spec` fail with `BROKEN`; the other write tools still refuse `{ $hidden }` through their own checks. Dropping the scratch change puts the check back to passing.

@@ -75,11 +75,15 @@ const apiModule = (pages: Partial<Record<string, Partial<TreeNode>>> = {}) =>
     { isModuleRoot: true },
   );
 
-function stubSiteLayout(moduleRoot: TreeNode, landingPage?: string) {
+function stubSiteLayout(
+  moduleRoot: TreeNode,
+  landingPage?: string,
+  hasAccess = true,
+) {
   vi.stubGlobal("useSiteLayout", () => ({
     siteLayout: ref({}),
     siteLayoutTree: ref(treeOf(moduleRoot)),
-    modules: ref({ api: { id: "api", hasAccess: true, landingPage } }),
+    modules: ref({ api: { id: "api", hasAccess, landingPage } }),
     findMatchingRoute: (path: string) =>
       path.startsWith("/modules/api/") || path === "/modules/store"
         ? { metadata: {} }
@@ -174,6 +178,21 @@ describe("entering a module", () => {
     await expect(enter("/modules/crm")).rejects.toMatchObject({
       statusCode: 404,
     });
+  });
+
+  it("refuses a module closed to the caller with a 403, on its root and on its pages (fails when the caller is sent to the homepage with no word)", async () => {
+    stubSiteLayout(apiModule(), "overview", false);
+    for (const path of ["/modules/api", "/modules/api/routes"]) {
+      await expect(enter(path)).rejects.toMatchObject({ statusCode: 403 });
+    }
+    expect(navigateDms).not.toHaveBeenCalled();
+  });
+
+  it("leaves a closed module that is the homepage to the page, which falls back to the first page the caller may open", async () => {
+    vi.stubGlobal("useHomepage", () => "/modules/api/routes");
+    stubSiteLayout(apiModule(), "overview", false);
+    expect(await enter("/modules/api/routes")).toBeUndefined();
+    expect(navigateDms).not.toHaveBeenCalled();
   });
 
   it("leaves a module page alone", async () => {

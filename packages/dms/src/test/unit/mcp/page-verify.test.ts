@@ -5,8 +5,10 @@ import type { PageInfo } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { isToolAllowed } from "../../../mcp/access";
 import {
+  compareDrawn,
   listFailures,
   pickMember,
+  openers,
   type PageProbe,
   type PageReport,
   pairBlocks,
@@ -58,7 +60,7 @@ function emptyReport(): Omit<PageReport, "ok" | "failures"> {
 }
 
 function findsPages(): void {
-  it("is served in Safe mode, since it only reads", () => {
+  it("is served in MCP mode, since it only reads", () => {
     const tool = MCP_TOOLS.find(
       (candidate) => candidate.name === "page_verify",
     );
@@ -188,6 +190,35 @@ function namesSourcesAndJudgesOpeners(): void {
         },
       ],
     });
+  });
+
+  it("opens each form once: the Edit icon every table row draws is one opener, not one per row (fails when it takes every button named like an opener, so a submit rewrites several rows)", async () => {
+    const button = (name: string, visible = true) => ({
+      getAttribute: async (attribute: string) =>
+        attribute === "aria-label" ? name : null,
+      innerText: async () => "",
+      isVisible: async () => visible,
+    });
+    const buttons = [
+      button("New order"),
+      button("Edit"),
+      button("Edit"),
+      button("Edit"),
+      button("Export"),
+      button("Add line", false),
+      button("edit"),
+      button("Add line"),
+    ];
+    const page = {
+      locator: () => ({
+        count: async () => buttons.length,
+        nth: (index: number) => buttons[index] ?? button(""),
+      }),
+    };
+
+    const found = await openers(page);
+
+    expect(found).to.deep.equal([buttons[0], buttons[1], buttons[7]]);
   });
 
   it("reads an opener that opened a dropdown menu as acting, and one with no effect as broken", () => {
@@ -331,6 +362,41 @@ function checksRolesAndListsFailures(): void {
   });
 }
 
+function pairsAnExtensionsRealBlocks(): void {
+  it("pairs the real blocks the viewer draws for an extension's target with the page's own, and reports a mockup block the page lacks as missing (fails when a real block is filtered out as a placeholder, or the mockup's block is reported matched)", () => {
+    const drawn = [
+      { path: "block-0", componentName: "dms-kpi-card", rect: null },
+      { path: "block-1", componentName: "dms-table-view", rect: null },
+      { path: "block-2", componentName: "dms-chart-card", rect: null },
+    ];
+    const target = { name: "shop", page: "order" };
+    const built = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+      block("table", "dms-table-view"),
+      block("block-2", "dms-chart-card"),
+    ]);
+    expect(
+      built.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-1", "matched"],
+      ["block-2", "matched"],
+    ]);
+    expect(built.extraPageBlocks).to.deep.equal([]);
+    const lacking = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+      block("table", "dms-table-view"),
+    ]);
+    expect(
+      lacking.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-1", "matched"],
+      ["block-2", "missing"],
+    ]);
+  });
+}
+
 describe("[unit] mcp page_verify", () => {
   afterEach(() => {
     delete pagesBySlug[ORDER_SLUG];
@@ -340,4 +406,5 @@ describe("[unit] mcp page_verify", () => {
   readsPageBlocks();
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
+  pairsAnExtensionsRealBlocks();
 });

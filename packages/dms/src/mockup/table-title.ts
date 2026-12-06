@@ -5,12 +5,13 @@ import {
   type MockupNode,
   type MockupSpec,
 } from "./model";
+import { userText } from "./warning-text";
 
 const TABLE_TYPE = "TableView";
 
 /** The message of a mockup table that has no title. */
 export const TABLE_CAPTION_MESSAGE =
-  'a table needs a caption: set its options.caption to the title of the table, such as "Orders". Without one the real TableView moves its status tabs into the header and draws the views strip under them.';
+  'a table needs a caption: set its options.caption to the title of the table, such as "Orders". Without one, on a page with two or more tables, the real TableView moves its status tabs into the header and draws the views strip under them.';
 
 /** A caption that names nothing: absent or blank. Text of any other kind is refused by the options' own schema. */
 const noCaption = z.union([z.undefined(), z.string().trim().max(0)]);
@@ -26,6 +27,10 @@ function captionIssues(
           {
             path: jsonPointer([...path, "options", "caption"]),
             message: TABLE_CAPTION_MESSAGE,
+            ...userText(
+              "The table has no caption",
+              "Set options.caption to its title",
+            ),
           },
         ]
       : [];

@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { CreateDataType } from "@antelopejs/interface-dms/base/data-types";
 import { Form } from "@antelopejs/interface-dms/base/form-schema";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { z } from "zod";
 import {
   type CompiledSpec,
@@ -11,6 +12,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -170,12 +172,15 @@ describe("a mockup form field that writes its input or cannot get one", () => {
       },
     ]);
 
-    expect(compiled.issues).to.deep.equal([
-      { path: "/pages/0/tree/0/options/fields/1", message: "Invalid input" },
+    expect(agentText(compiled.issues)).to.deep.equal([
+      {
+        path: "/pages/0/tree/0/options/fields/1/type",
+        message:
+          'a form field needs its type, a data type id such as "string", even beside its component',
+      },
       {
         path: "/pages/0/tree/0/options/fields/0/type",
-        message:
-          'the data type "bogus" gives no input: it is not registered, or it needs options a mockup cannot give, so write the field\'s component',
+        message: `no data type is registered as "bogus"; the data types are ${registeredDataTypeIds().join(", ")}`,
       },
     ]);
     expect(compiledFields(compiled).map((field) => field.id)).to.deep.equal([

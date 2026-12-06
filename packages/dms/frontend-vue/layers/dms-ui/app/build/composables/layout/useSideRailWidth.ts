@@ -2,19 +2,21 @@ import { useMutationObserver, useResizeObserver } from "@vueuse/core";
 import type { Ref } from "vue";
 
 /**
- * A bar fixed on the right edge of the window that a module draws on the
- * page, outside the side panel host, while its panel is folded. The assistant's
- * fold bar is one: `data-dms-side-rail` is the marker a module puts on its bar,
- * and `.dms-assistant-fold` is the assistant's own class, which carries no
- * marker yet.
+ * A bar a module draws fixed on the right edge of the window, outside the
+ * side panel host, as the entry to its panel. A module marks its bar with
+ * `data-dms-side-rail` and places it like the panel, below the frame's
+ * header: `top: var(--dms-side-panel-top, 0px)`, `bottom: 0` and
+ * `inset-inline-end: 0`. `.dms-assistant-fold` is the assistant's own class,
+ * for its versions whose bar carries no marker.
  *
  * @internal
  */
 export const SIDE_RAIL_SELECTOR = "[data-dms-side-rail], .dms-assistant-fold";
 
 /**
- * Set to the rail's width in px on a surface that keeps room free for it, as
- * {@link SIDE_PANEL_WIDTH_VARIABLE} does for the open panel.
+ * Set on `<html>` to the rail's width in px, `0px` while none is drawn. The
+ * surfaces of a frame below its header keep that much room free on their
+ * right at any size, and the docked panel sits next to the rail.
  *
  * @internal
  */

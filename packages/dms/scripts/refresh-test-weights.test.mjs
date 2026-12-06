@@ -11,23 +11,11 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { meanWeights } from "./refresh-test-weights.mjs";
 
 const SCRIPT = fileURLToPath(
   new URL("./refresh-test-weights.mjs", import.meta.url),
 );
 const WEIGHTS = fileURLToPath(new URL("./test-weights.json", import.meta.url));
-
-await test("averages each file over the runs to one decimal and sorts by path, so a refresh is stable and reviewable", () => {
-  assert.deepEqual(
-    meanWeights([
-      { "b.test.js": 10, "a.test.js": 1 },
-      { "b.test.js": 11.04, "c.test.js": 2.26 },
-    ]),
-    { "a.test.js": 1, "b.test.js": 10.5, "c.test.js": 2.3 },
-  );
-  assert.deepEqual(Object.keys(meanWeights([{ z: 1, a: 1 }])), ["a", "z"]);
-});
 
 await test("exits nonzero with a usage line and leaves the weights alone when given no suite or no run, so a bare invocation cannot empty a file", () => {
   for (const args of [[], ["builder"], ["unit", "123"]]) {

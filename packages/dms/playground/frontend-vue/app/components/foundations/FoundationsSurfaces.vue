@@ -12,6 +12,10 @@ const PLANS: { value: Plan; label: string; price: string }[] = [
 const plan = ref<Plan>("pro");
 
 const SEGMENTED_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
+const SEGMENTED_ITEMS = SEGMENTED_SIZES.map((label) => ({
+  label,
+  value: label,
+}));
 const view = ref("list");
 const VIEW_ITEMS = [
   { label: "List", value: "list", icon: "i-ph-list-bullets" },
@@ -265,7 +269,7 @@ const LOCALES = [
             :key="segmentSize"
             v-model="size"
             :size="segmentSize"
-            :items="SEGMENTED_SIZES.map((s) => ({ label: s, value: s }))"
+            :items="SEGMENTED_ITEMS"
             :aria-label="`Size ${segmentSize}`"
           />
         </div>

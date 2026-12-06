@@ -1,12 +1,21 @@
 import {
   type BlockOptionSchema,
   type BlockTypeDescriptor,
+  GetBlockSchema,
   ValidateBlockOptions,
 } from "@antelopejs/interface-dms/base/block-types";
 import { DEFAULT_PERIOD_SCOPE } from "@antelopejs/interface-dms/base/period-selector";
 import { z } from "zod";
-import type { Json, JsonObject, MockupIssue, MockupNode } from "./model";
-import { jsonObjectSchema, jsonSchema } from "./model";
+import type {
+  Json,
+  JsonObject,
+  MockupIssue,
+  MockupNode,
+  MockupWarning,
+} from "./model";
+import { jsonObjectSchema, jsonSchema, specValueAt } from "./model";
+import { unknownKeyWarnings } from "./unknown-keys";
+import { invalidValueText, userText, zodIssueText } from "./warning-text";
 
 type OptionsDescription = Record<string, BlockOptionSchema>;
 
@@ -132,6 +141,10 @@ const formSections: PreviewAdapter = {
             path: `${pointer}/sections/${index}/fieldIds`,
             message:
               "a section holds its own fields or names them by id, not both",
+            ...userText(
+              "A section lists fields twice",
+              "Keep fields, or fieldIds, not both",
+            ),
           });
         }
         return section;
@@ -143,9 +156,14 @@ const formSections: PreviewAdapter = {
         issues.push({
           path: `${pointer}/sections/${index}/fieldIds/${position}`,
           message: `no field of the form has the id "${id}"`,
+          ...userText(
+            `No form field has the id "${id}"`,
+            "Name a field of the form",
+          ),
         });
       });
-      return { ...section, fields: [] };
+      const { fieldIds: _fieldIds, ...rest } = section;
+      return { ...rest, fields: [] };
     });
     return { ...options, sections: adapted };
   },
@@ -172,6 +190,100 @@ const formSections: PreviewAdapter = {
   },
 };
 
+type FieldVisitor = (field: JsonObject, at: string) => Json;
+
+function mapEntry(entry: Json, at: string, visit: FieldVisitor): Json {
+  const field = jsonObjectSchema.safeParse(entry);
+  if (!field.success) return entry;
+  const group = entriesSchema.safeParse(field.data.fields);
+  if (!group.success) return visit(field.data, at);
+  return {
+    ...field.data,
+    fields: mapEntries(group.data, `${at}/fields`, visit),
+  };
+}
+
+function mapEntries(
+  entries: readonly Json[],
+  at: string,
+  visit: FieldVisitor,
+): Json[] {
+  return entries.map((entry, index) =>
+    mapEntry(entry, `${at}/${index}`, visit),
+  );
+}
+
+/**
+ * Each field of a form, in `fields`, in each section's `fields` and in a
+ * group's `fields`, replaced by what `visit` returns for it at its pointer.
+ */
+function mapFormFields(
+  options: JsonObject,
+  pointer: string,
+  visit: FieldVisitor,
+): JsonObject {
+  const fields = entriesSchema.safeParse(options.fields);
+  const sections = z.array(jsonObjectSchema).safeParse(options.sections);
+  return {
+    ...options,
+    ...(fields.success && {
+      fields: mapEntries(fields.data, `${pointer}/fields`, visit),
+    }),
+    ...(sections.success && {
+      sections: sections.data.map((section, index) => {
+        const held = entriesSchema.safeParse(section.fields);
+        if (!held.success) return section;
+        const at = `${pointer}/sections/${index}/fields`;
+        return { ...section, fields: mapEntries(held.data, at, visit) };
+      }),
+    }),
+  };
+}
+
+/** What stands for a missing field type once it is refused, so the field is refused once. */
+const REFUSED_TYPE: Json = null;
+
+/**
+ * A form field with no `type` is refused at its `type`, which the `Form`
+ * factory reads, whether or not it writes its component.
+ */
+const formFieldTypes: PreviewAdapter = {
+  applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
+  toComponentOptions: (options) => options,
+  toFactoryInput: (_descriptor, options, _node, pointer, issues) =>
+    mapFormFields(options, pointer, (field, at) => {
+      if (Object.hasOwn(field, "type")) return field;
+      issues.push({
+        path: `${at}/type`,
+        message:
+          'a form field needs its type, a data type id such as "string", even beside its component',
+        ...userText("A form field has no type", "Write its data type id"),
+      });
+      return { ...field, type: REFUSED_TYPE };
+    }),
+  describe: (config) => config,
+};
+
+/**
+ * A spec may write a form as its component reads it: each field's input in
+ * `component`, and the `schema` the factory derives from the fields. Both
+ * go back to the factory's input, which has no key for either.
+ */
+const formComponentLayout: PreviewAdapter = {
+  applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
+  toComponentOptions: (options) => options,
+  toFactoryInput(_descriptor, options, _node, pointer) {
+    const { schema: _schema, ...rest } = options;
+    return mapFormFields(rest, pointer, (written) => {
+      const { component, ...field } = written;
+      if (component === undefined || Object.hasOwn(field, "inputComponent"))
+        return field;
+      return { ...field, inputComponent: component };
+    });
+  },
+  describe: (config) => config,
+};
+
 const PERIOD_SELECTOR_TYPE = "PeriodSelector";
 
 /**
@@ -191,7 +303,9 @@ const periodScopeId: PreviewAdapter = {
 
 const PREVIEW_ADAPTERS: readonly PreviewAdapter[] = [
   blockChildren,
+  formFieldTypes,
   formSections,
+  formComponentLayout,
   periodScopeId,
 ];
 
@@ -227,19 +341,34 @@ function childIssue(
   descriptor: BlockTypeDescriptor,
   child: MockupNode,
   childType: string | undefined,
-): string | undefined {
+): Pick<MockupIssue, "message" | "title" | "hint"> | undefined {
   if (descriptor.container) {
     const allowed = descriptor.allowedChildren;
     if (!allowed || (childType !== undefined && allowed.includes(childType))) {
       return undefined;
     }
-    return `${descriptor.type} accepts only ${allowed.join(", ")} as children`;
+    return {
+      message: `${descriptor.type} accepts only ${allowed.join(", ")} as children`,
+      ...userText(
+        `${descriptor.type} refuses this child`,
+        `It accepts ${allowed.join(", ")}`,
+      ),
+    };
   }
   const slots = blockOptionKeys(descriptor.config);
   if (child.id !== undefined && slots.includes(child.id)) return undefined;
   return slots.length
-    ? `${descriptor.type} takes no children but the ${slots.join(", ")} block`
-    : `${descriptor.type} takes no children`;
+    ? {
+        message: `${descriptor.type} takes no children but the ${slots.join(", ")} block`,
+        ...userText(
+          `${descriptor.type} takes no children`,
+          `Only the ${slots.join(", ")} block`,
+        ),
+      }
+    : {
+        message: `${descriptor.type} takes no children`,
+        ...userText(`${descriptor.type} takes no children`, "Remove the child"),
+      };
 }
 
 /**
@@ -256,33 +385,69 @@ export function validateBlockChildren(
   typeOf: (child: MockupNode) => string | undefined,
 ): void {
   (node.children ?? []).forEach((child, index) => {
-    const message = childIssue(descriptor, child, typeOf(child));
-    if (message) issues.push({ path: `${pointer}/children/${index}`, message });
+    const found = childIssue(descriptor, child, typeOf(child));
+    if (found) issues.push({ path: `${pointer}/children/${index}`, ...found });
   });
 }
 
 /**
+ * Where a check of a node's options files what it finds: what breaks the
+ * spec, and what it likely does not show as meant. A node a mockup checks as
+ * another block type names its own in `blockType`, and `skip` names the
+ * top-level keys the mockup reads itself.
+ */
+interface OptionsReport {
+  issues: MockupIssue[];
+  warnings: MockupWarning[];
+  blockType?: string;
+  skip?: ReadonlySet<string>;
+}
+
+/**
  * Checks the options of a block node against its registered schema, each
- * issue at its pointer into the spec (`pointer` is the node's options).
+ * issue at its pointer into the spec (`pointer` is the node's options). A
+ * key the schema does not declare is a warning: the block draws nothing from
+ * it.
  */
 export function validateBlockOptions(
   descriptor: BlockTypeDescriptor,
   node: MockupNode,
   options: JsonObject,
   pointer: string,
-  issues: MockupIssue[],
+  report: OptionsReport,
 ): void {
+  const { issues } = report;
   const input = adaptersOf(descriptor).reduce(
     (current, adapter) =>
       adapter.toFactoryInput(descriptor, current, node, pointer, issues),
     options,
   );
   const result = ValidateBlockOptions(descriptor.type, input);
-  if (result.valid) return;
+  if (result.valid) {
+    const schema = GetBlockSchema(descriptor.type);
+    if (!schema) return;
+    report.warnings.push(
+      ...unknownKeyWarnings(
+        report.blockType ?? descriptor.type,
+        input,
+        schema,
+        pointer,
+        report.skip,
+      ),
+    );
+    return;
+  }
   issues.push(
     ...result.issues.map((issue) => ({
       path: `${pointer}${issue.pointer}`,
       message: issue.message,
+      ...(issue.zodIssue
+        ? zodIssueText(
+            issue.zodIssue,
+            `${pointer}${issue.pointer}`,
+            specValueAt(input, issue.pointer) === undefined,
+          )
+        : invalidValueText(`${pointer}${issue.pointer}`)),
     })),
   );
 }

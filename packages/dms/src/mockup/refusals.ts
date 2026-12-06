@@ -1,4 +1,6 @@
 import { HTTPResult } from "@antelopejs/interface-api";
+import type { z } from "zod";
+import { type MockupName, parseMockupName } from "./model";
 
 const HTTP_NOT_FOUND = 404;
 
@@ -16,6 +18,9 @@ const NOT_FOUND_KEYS = {
   row: "$dms.refusals.mockup.row_not_found",
   route: "$dms.refusals.mockup.route_not_found",
   lock: "$dms.refusals.mockup.lock_not_found",
+  export: "$dms.refusals.mockup.export_not_found",
+  capture: "$dms.refusals.mockup.capture_not_found",
+  connection: "$dms.refusals.mockup.connection_not_found",
 } as const;
 
 /** What a mockup route failed to find. */
@@ -24,4 +29,22 @@ export type MockupSubject = keyof typeof NOT_FOUND_KEYS;
 /** The 404 of a mockup route, its message the translation key of what was not found. */
 export function notFound(what: MockupSubject): HTTPResult {
   return new HTTPResult(HTTP_NOT_FOUND, { message: NOT_FOUND_KEYS[what] });
+}
+
+/** Refuses any name that is not a mockup directory name, before any path is built. */
+export function nameOf(raw: string): MockupName {
+  const name = parseMockupName(raw);
+  if (!name) throw notFound("mockup");
+  return name;
+}
+
+/** `raw` as `schema` reads it, or a 404 naming `what`. */
+export function checkParam(
+  schema: z.ZodType<string>,
+  raw: string,
+  what: MockupSubject,
+): string {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw notFound(what);
+  return parsed.data;
 }

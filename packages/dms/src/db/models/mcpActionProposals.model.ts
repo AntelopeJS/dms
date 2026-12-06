@@ -1,0 +1,102 @@
+import { randomUUID } from "node:crypto";
+import { BasicDataModel } from "@antelopejs/interface-database-decorators";
+import { McpActionProposal, mcpActionProposalsTableName } from "../tables";
+
+const EXPIRES_AT_INDEX = "expiresAt";
+
+/** How long a proposal is kept past its expiry, so its undo can still be proposed, before the nightly purge deletes it. */
+export const PROPOSAL_UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+const EPOCH = new Date(0);
+
+/** What a reused proposal must match: its member, action and canonical input. */
+export interface OpenProposalKey {
+  rateKey: string;
+  userId: string;
+  actionId: string;
+  canonicalInput: string;
+}
+
+/** A tenant's agent action proposals: open it with `GetModel(McpActionProposalModel, tenantId)`. */
+export class McpActionProposalModel extends BasicDataModel(
+  McpActionProposal,
+  mcpActionProposalsTableName,
+) {
+  async find(id: string): Promise<McpActionProposal | undefined> {
+    const row = await this.get(id);
+    return row ?? undefined;
+  }
+
+  async byElicitation(
+    elicitationId: string,
+  ): Promise<McpActionProposal | undefined> {
+    const rows = await this.table.getAll(elicitationId, "elicitationId").run();
+    const [row] = rows
+      .map((stored) => McpActionProposalModel.fromDatabase(stored))
+      .filter((stored) => stored !== undefined);
+    return row;
+  }
+
+  /** The proposal of `key` still open at `now`, neither answered, used nor expired, if one is. */
+  async findOpen(
+    key: OpenProposalKey,
+    now: Date,
+  ): Promise<McpActionProposal | undefined> {
+    const rows = await this.table
+      .getAll(key.rateKey, "rateKey")
+      .filter((row) =>
+        row
+          .key("userId")
+          .eq(key.userId)
+          .and(row.key("actionId").eq(key.actionId))
+          .and(row.key("canonicalInput").eq(key.canonicalInput))
+          .and(row.key("expiresAt").gt(now))
+          .and(row.key("usedAt").default(null).eq(null))
+          .and(row.key("answer").default(null).eq(null)),
+      )
+      .slice(0, 1)
+      .run();
+    const [row] = rows
+      .map((stored) => McpActionProposalModel.fromDatabase(stored))
+      .filter((stored) => stored !== undefined);
+    return row;
+  }
+
+  /** Deletes the proposals that expired before `threshold`. */
+  async deleteExpiredBefore(threshold: Date): Promise<void> {
+    await this.table.between(EXPIRES_AT_INDEX, EPOCH, threshold).delete().run();
+  }
+
+  /** How many proposals of the rate key sent their requests since `since`; one answered without running is not counted. */
+  async countRanSince(rateKey: string, since: Date): Promise<number> {
+    return this.table
+      .getAll(rateKey, "rateKey")
+      .filter((row) => row.key("ranAt").default(null).ge(since))
+      .count()
+      .run();
+  }
+
+  /**
+   * Applies `patch` when the stored revision is still `proposal.revision`, the
+   * one write that answers or spends a proposal.
+   *
+   * @returns Whether this call's patch is the one stored
+   */
+  async transition(
+    proposal: McpActionProposal,
+    patch: Partial<McpActionProposal>,
+  ): Promise<boolean> {
+    const next = randomUUID();
+    const outcome = await this.table
+      .atomicMutation(proposal._id, {
+        type: "update",
+        revisionField: "revision",
+        expectedRevision: proposal.revision,
+        nextRevision: next,
+        patch,
+      })
+      .run();
+    if (outcome === "applied") return true;
+    if (outcome === "not-applied") return false;
+    return (await this.find(proposal._id))?.revision === next;
+  }
+}

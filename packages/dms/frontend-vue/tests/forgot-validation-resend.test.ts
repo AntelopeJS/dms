@@ -72,6 +72,7 @@ function installRuntime() {
     ([key, value]) => vi.stubGlobal(key, value),
   );
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
   }));

@@ -32,6 +32,7 @@ const loaderEntries = [
   "dms/client-base-url",
   "dms/api-base-url",
   "dms/client-ip",
+  "dms/audit-trail",
 ];
 const faces = new Map(
   Object.entries({
@@ -66,6 +67,7 @@ const faces = new Map(
       "notification-tones",
       "email-subjects",
       "own-value",
+      "image-signatures",
       "client-ip/index",
       "notification-registry/index",
       "request-email-verification/index",

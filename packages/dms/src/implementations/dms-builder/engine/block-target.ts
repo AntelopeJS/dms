@@ -8,6 +8,7 @@ import {
 import { isControllerLeadingBlock } from "./catalog";
 import { type ChainInfo, resolveAndUnwrap } from "./chain";
 import { stringLiteralValue } from "./literals";
+import { findResourceBySymbol } from "./resource-index";
 
 export interface BlockTarget {
   /** The block type its factory names, when the catalog knows it. */
@@ -126,4 +127,18 @@ export function resolveBlockTarget(
     current = next;
   }
   return { ok: true, target: toTarget(current, childCall) };
+}
+
+/** The block's type, and the resource it reads when its leading argument names one. */
+export function typedBlock(target: BlockTarget) {
+  const leading = target.controllerArg
+    ? target.factoryCall.getArguments()[0]
+    : undefined;
+  return {
+    type: target.type,
+    controller:
+      leading && Node.isIdentifier(leading)
+        ? findResourceBySymbol(leading.getText())?.ref
+        : undefined,
+  };
 }

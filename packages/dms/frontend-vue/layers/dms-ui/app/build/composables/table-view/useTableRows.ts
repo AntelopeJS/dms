@@ -49,7 +49,7 @@ export interface TableRowsOptions {
 
 const FILTER_PREFIX = "filter_";
 const SEARCH_KEY = "search";
-const SORT_KEYS = ["sortKey", "sortDirection"];
+const SORT_KEYS = ["sortKey", "sortDirection", "groupOrder"];
 const PAGE_KEYS = ["offset", "limit"];
 const DESCENDING = "desc";
 /**

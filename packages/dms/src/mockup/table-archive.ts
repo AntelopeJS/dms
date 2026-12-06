@@ -3,6 +3,7 @@ import type { TableViewRowActionOptions } from "@antelopejs/interface-dms/base/t
 import { serializeRowActions } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import type { JsonObject, MockupIssue } from "./model";
 import { jsonObjectSchema } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * The row field a mockup table in archive mode reads a row's archived state
@@ -39,6 +40,10 @@ export function archiveActionIssues(
   return ARCHIVE_ACTIONS.filter((key) => isOn(actions?.[key])).map((key) => ({
     path: `${pointer}/rowActions/${key}`,
     message: ARCHIVE_MODE_MESSAGE,
+    ...userText(
+      "Archive needs archive mode",
+      "Set archiveMode, or drop the action",
+    ),
   }));
 }
 
@@ -76,34 +81,5 @@ export function archiveModeRowActions(ruled: DrawnActions): JsonObject {
   const { archive, restore } = serializeRowActions(ruled);
   return jsonObjectSchema.parse(
     JSON.parse(JSON.stringify({ archive, restore, showArchived: true })),
-  );
-}
-
-/** How many of `count` rows a fixture without an archive field gives as archived: a quarter, at least one, never all. */
-function archivedCount(count: number): number {
-  return Math.min(Math.ceil(count / 4), count - 1);
-}
-
-/**
- * The rows with their archived state at {@link ARCHIVE_FIELD}: as written when
- * a row writes it, else made up, the last quarter of the rows archived, so a
- * table in archive mode has rows on both sides of its toggle.
- */
-function withArchiveField(rows: JsonObject[]): JsonObject[] {
-  if (rows.some((row) => Object.hasOwn(row, ARCHIVE_FIELD))) return rows;
-  const firstArchived = rows.length - archivedCount(rows.length);
-  return rows.map((row, index) => ({
-    ...row,
-    [ARCHIVE_FIELD]: index >= firstArchived,
-  }));
-}
-
-/** The rows on one side of the archive toggle: the archived ones, or the others. */
-export function archiveSide(
-  rows: JsonObject[],
-  archived: boolean,
-): JsonObject[] {
-  return withArchiveField(rows).filter(
-    (row) => (row[ARCHIVE_FIELD] === true) === archived,
   );
 }

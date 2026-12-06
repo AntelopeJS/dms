@@ -1,0 +1,298 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { AuditOutcome } from "@antelopejs/interface-dms/audit-trail";
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { z } from "zod";
+import { type McpActionProposal, McpActionProposalModel } from "../../db";
+import type { McpChannel } from "../channel";
+import { type JsonObject, JsonValueSchema } from "../json";
+import type { MemberClient } from "../data/as-member";
+import type { McpMember } from "../member";
+import { auditRan, auditUnrun } from "./audit";
+import { mayAct } from "./availability";
+import {
+  EVERY_LANGUAGE,
+  EXECUTE_WINDOW_MS,
+  EXECUTES_PER_WINDOW,
+} from "./constants";
+import { askMember } from "./elicitation";
+import { PreviewSchema } from "./preview";
+import { rateKeyOf } from "./propose";
+import { ActionRefusal } from "./refusal";
+import { isOk } from "./rows";
+
+const UNDOABLE_KINDS = new Set(["archive", "restore", "edit"]);
+/** The kinds that write a table's fields through its `new` and `edit` routes, `@Localized` ones by language. */
+const WRITING_KINDS = new Set(["add", "edit"]);
+
+/** One row's outcome, as `execute_action` answers it. */
+interface RowResult {
+  rowId?: string;
+  ok: boolean;
+  status: number;
+  error?: JsonValue;
+}
+
+function ranInWindow(
+  member: McpMember,
+  proposal: McpActionProposal,
+  now: Date,
+): Promise<number> {
+  return GetModel(McpActionProposalModel, member.tenantId).countRanSince(
+    proposal.rateKey,
+    new Date(now.getTime() - EXECUTE_WINDOW_MS),
+  );
+}
+
+function rateLimited(): ActionRefusal {
+  return new ActionRefusal(
+    "rate_limited",
+    `This member token ran ${EXECUTES_PER_WINDOW} actions in the past hour: wait before running another.`,
+  );
+}
+
+async function loadProposal(
+  member: McpMember,
+  proposalId: string,
+  now: Date,
+): Promise<McpActionProposal> {
+  const proposal = await GetModel(McpActionProposalModel, member.tenantId).find(
+    proposalId,
+  );
+  if (proposal === undefined || proposal.userId !== String(member.user._id)) {
+    throw new ActionRefusal(
+      "no_proposal",
+      `No proposal ${proposalId} is this member's: call propose_action.`,
+    );
+  }
+  if (proposal.rateKey !== rateKeyOf(member)) {
+    throw new ActionRefusal(
+      "other_token",
+      "This proposal was made with another member token: propose it again with this one.",
+    );
+  }
+  if (proposal.usedAt !== undefined || proposal.answer !== undefined) {
+    throw new ActionRefusal(
+      "used",
+      "This proposal was already answered or run: propose the action again.",
+    );
+  }
+  if (proposal.expiresAt <= now) {
+    throw new ActionRefusal(
+      "expired",
+      "This proposal expired: propose the action again.",
+    );
+  }
+  if ((await ranInWindow(member, proposal, now)) >= EXECUTES_PER_WINDOW) {
+    throw rateLimited();
+  }
+  return proposal;
+}
+
+function confirmTextMatches(
+  proposal: McpActionProposal,
+  typed: JsonValue | undefined,
+): boolean {
+  const dialog = PreviewSchema.safeParse(proposal.preview).data?.dialog;
+  const expected = dialog?.confirmText;
+  if (expected === undefined) return true;
+  const text = z.string().safeParse(typed);
+  if (!text.success) return false;
+  return dialog?.confirmTextCaseInsensitive === true
+    ? text.data.toLowerCase() === expected.toLowerCase()
+    : text.data === expected;
+}
+
+async function run(
+  member: McpMember,
+  reader: MemberClient,
+  proposal: McpActionProposal,
+): Promise<JsonObject> {
+  const results: RowResult[] = [];
+  const headers = WRITING_KINDS.has(proposal.kind) ? EVERY_LANGUAGE : undefined;
+  for (const request of proposal.requests) {
+    const answer = await reader.send(
+      request.method,
+      request.path,
+      request.body,
+      headers,
+    );
+    const ok = isOk(answer.status);
+    if (ok && proposal.kind === "custom")
+      await auditRan(member, proposal, request.rowIds);
+    const rowIds: Array<string | undefined> =
+      request.rowIds.length === 0 ? [undefined] : request.rowIds;
+    for (const rowId of rowIds) {
+      const result: RowResult = { ok, status: answer.status };
+      if (rowId !== undefined) result.rowId = rowId;
+      const error = JsonValueSchema.safeParse(answer.body);
+      if (!ok && error.success) result.error = error.data;
+      results.push(result);
+    }
+  }
+  const ok = results.every((result) => result.ok);
+  const outcome: JsonObject = {
+    ok,
+    results: results.map((result) => ({ ...result })),
+  };
+  if (
+    UNDOABLE_KINDS.has(proposal.kind) &&
+    results.some((result) => result.ok)
+  ) {
+    outcome.undoRef = proposal._id;
+  }
+  return outcome;
+}
+
+function elicitationRequired(): ActionRefusal {
+  return new ActionRefusal(
+    "elicitation_required",
+    "execute_action asks the member to confirm each action in an MCP elicitation form, and this client did not declare the elicitation capability or does not accept text/event-stream: nothing ran. Run dashboard actions from an MCP client that supports elicitation.",
+  );
+}
+
+function proposalModel(member: McpMember) {
+  return GetModel(McpActionProposalModel, member.tenantId);
+}
+
+/** Spends a proposal that did not run and records why in the audit trail. */
+async function spendUnrun(
+  member: McpMember,
+  proposal: McpActionProposal,
+  code: string,
+  outcome: AuditOutcome,
+  now: Date,
+): Promise<void> {
+  await proposalModel(member).transition(proposal, {
+    usedAt: now,
+    outcome: { ok: false, code },
+  });
+  await auditUnrun(member, proposal, outcome);
+}
+
+/** Asks the member and answers the stored proposal they accepted, with what they typed. */
+async function accepted(
+  member: McpMember,
+  channel: McpChannel,
+  proposal: McpActionProposal,
+  now: () => Date,
+): Promise<
+  | { proposal: McpActionProposal; typed: JsonValue | undefined }
+  | { declined: JsonObject }
+> {
+  const model = proposalModel(member);
+  const answered = await askMember(channel, proposal, member.tenantId, () =>
+    now().getTime(),
+  );
+  if (answered === "busy") {
+    throw new ActionRefusal(
+      "pending",
+      "This proposal is already waiting for the member's answer.",
+    );
+  }
+  const stored = await model.find(proposal._id);
+  if (stored === undefined)
+    throw new ActionRefusal("no_proposal", "The proposal is gone.");
+  if (answered === undefined) {
+    await spendUnrun(member, stored, "expired", "expired", now());
+    throw new ActionRefusal(
+      "expired",
+      "The member did not answer before the proposal expired.",
+    );
+  }
+  if (answered === "closed") {
+    await spendUnrun(member, stored, "disconnected", "cancelled", now());
+    return { declined: { ok: false, code: "cancelled" } };
+  }
+  if (answered.answer !== "accept") {
+    const declined = answered.answer === "decline";
+    await spendUnrun(
+      member,
+      stored,
+      answered.answer,
+      declined ? "declined" : "cancelled",
+      now(),
+    );
+    return {
+      declined: { ok: false, code: declined ? "declined" : "cancelled" },
+    };
+  }
+  return { proposal: stored, typed: answered.content?.confirmText };
+}
+
+/**
+ * Runs one proposal as the member, once. It asks the member through an MCP
+ * elicitation first and runs only on accept: a client that cannot be asked is
+ * refused before anything happens. The switch and the act permission are read
+ * again once the member confirmed. The proposal is spent before the first
+ * request leaves, so a failed run spends it too; only a proposal whose
+ * requests left counts toward the rate limit. A proposal the member declined,
+ * cancelled, left unanswered, or confirmed but the DMS then refused is
+ * recorded in the audit trail with that outcome.
+ */
+export async function execute(
+  member: McpMember,
+  reader: MemberClient,
+  proposalId: string,
+  channel: McpChannel | undefined,
+  now: () => Date = () => new Date(),
+): Promise<JsonObject> {
+  if (channel?.canElicit !== true) throw elicitationRequired();
+  const model = proposalModel(member);
+  const answer = await accepted(
+    member,
+    channel,
+    await loadProposal(member, proposalId, now()),
+    now,
+  );
+  if ("declined" in answer) return answer.declined;
+  const { proposal, typed } = answer;
+  if (!(await mayAct(member))) {
+    await spendUnrun(member, proposal, "actions_unavailable", "refused", now());
+    throw new ActionRefusal(
+      "actions_unavailable",
+      "Agent actions are turned off, or this member may no longer run them: nothing ran.",
+    );
+  }
+  if (!confirmTextMatches(proposal, typed)) {
+    await spendUnrun(
+      member,
+      proposal,
+      "confirm_text_mismatch",
+      "refused",
+      now(),
+    );
+    throw new ActionRefusal(
+      "confirm_text_mismatch",
+      "The confirmation text does not match: propose the action again.",
+    );
+  }
+  const ranAt = now();
+  if (!(await model.transition(proposal, { usedAt: ranAt, ranAt }))) {
+    throw new ActionRefusal(
+      "used",
+      "This proposal was already run: propose the action again.",
+    );
+  }
+  const spent = (await model.find(proposal._id)) ?? proposal;
+  if ((await ranInWindow(member, spent, ranAt)) > EXECUTES_PER_WINDOW) {
+    await model.transition(spent, {
+      ranAt: null,
+      outcome: { ok: false, code: "rate_limited" },
+    });
+    await auditUnrun(member, spent, "refused");
+    throw rateLimited();
+  }
+  let outcome: JsonObject;
+  try {
+    outcome = await run(member, reader, spent);
+  } catch (error) {
+    outcome = {
+      ok: false,
+      code: "request_failed",
+      detail: error instanceof Error ? error.message : String(error),
+    };
+  }
+  const latest = (await model.find(proposal._id)) ?? spent;
+  await model.transition(latest, { outcome });
+  return outcome;
+}

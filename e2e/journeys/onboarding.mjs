@@ -100,7 +100,7 @@ export const journeys = [
       await tab.click({ role: "button", name: "Create administrator account" });
       await ctx.verify("the wizard stays on the Administrator step with the rules", [
         tab.shows(/The password doesn’t meet every rule/),
-        tab.shows(/At least 8 characters\s+not met/),
+        tab.shows(/Between 8 and 128 characters\s+not met/),
         tab.visible({ role: "heading", name: "Create the administrator account" }),
       ]);
       const after = await informations(ctx, "nothing was created");
@@ -126,9 +126,9 @@ export const journeys = [
       const admin = wizardAdmin(ctx);
       await fillAdministrator(tab, admin);
       await tab.click({ role: "button", name: "Create administrator account" });
+      await ctx.verify("the wizard reaches the Ready step", [tab.visible({ role: "button", name: "Open the dashboard" })]);
       const after = await informations(ctx, "the platform is onboarded");
       await ctx.verify("the registration went through with the token from the address", [
-        tab.visible({ role: "button", name: "Open the dashboard" }),
         ctx.equal("has_onboarded", booleanIn(after.body, "has_onboarded"), true),
       ]);
     },

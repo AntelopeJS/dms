@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
   createApp,
@@ -20,10 +20,15 @@ import {
   SETTINGS_ROUTE,
 } from "../layers/dms-layout/app/utils/account-menu";
 import { defined } from "./helpers/defined";
+import { previewPreferences } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 
 interface MenuItemStub {
   to?: string;
+  label?: string;
+  checked?: boolean;
+  disabled?: boolean;
   onSelect?: () => void;
+  children?: MenuItemStub[];
 }
 
 const FIRST_KEY = "avatars/first";
@@ -38,6 +43,8 @@ const route = reactive({ path: "/", query: {} });
 const resolved = ref<Record<string, string>>({});
 const states = new Map<string, Ref<StateValue>>();
 let menuItems: MenuItemStub[][] = [];
+const storedColorMode = ref("system");
+const changeLanguage = vi.fn();
 let app: App;
 let host: HTMLDivElement;
 
@@ -53,22 +60,25 @@ function installRuntime(): void {
   vi.stubGlobal("SETTINGS_ROUTE", SETTINGS_ROUTE);
   vi.stubGlobal("useCurrentUser", () => ({ user, refresh: vi.fn() }));
   vi.stubGlobal("useLogout", () => ({ logout: vi.fn() }));
-  vi.stubGlobal("useColorModePreference", () => ref("system"));
-  vi.stubGlobal("useUniqueLocales", () => ({ uniqueLocales: ref([]) }));
-  vi.stubGlobal("useUserLanguage", () => ({ changeLanguage: vi.fn() }));
+  vi.stubGlobal("useColorModePreference", () => storedColorMode);
+  vi.stubGlobal("useUniqueLocales", () => ({
+    uniqueLocales: ref([{ code: "fr-FR", name: "Français" }]),
+  }));
+  vi.stubGlobal("useUserLanguage", () => ({ changeLanguage }));
   vi.stubGlobal("ACCOUNT_MENU_ENTRIES", ACCOUNT_MENU_ENTRIES);
   vi.stubGlobal("useDmsCookie", () => ref(false));
   vi.stubGlobal("useDmsState", sharedDmsState(states));
   vi.stubGlobal("useFileReadUrls", () => ({
-    getUrl: (key: string) => resolved.value[key],
+    getUrl: (key: string) =>
+      Object.hasOwn(resolved.value, key) ? resolved.value[key] : undefined,
     resolve: async (key: keyof typeof READ_URLS) => {
       resolved.value = { ...resolved.value, [key]: READ_URLS[key] };
     },
   }));
 }
 
-function mount(): void {
-  app = createApp(SidebarUserMenu);
+function mount(props: { preview?: boolean } = {}): void {
+  app = createApp(SidebarUserMenu, props);
   app.component(
     "UDropdownMenu",
     defineComponent({
@@ -106,12 +116,22 @@ beforeEach(() => {
   route.path = "/";
   states.clear();
   menuItems = [];
+  storedColorMode.value = "system";
+  changeLanguage.mockClear();
+  previewPreferences.value = undefined;
   host = document.createElement("div");
 });
 afterEach(() => {
   app?.unmount();
+  previewPreferences.value = undefined;
   vi.unstubAllGlobals();
 });
+
+/** The entry labelled `label` of the submenu labelled `menu`. */
+function choice(menu: string, label: string): MenuItemStub {
+  const parent = defined(menuItems.flat().find((item) => item.label === menu));
+  return defined(parent.children?.find((item) => item.label === label));
+}
 
 it("shows the saved picture and follows a refreshed session user", async () => {
   user.value = {
@@ -176,3 +196,95 @@ it.each(ACCOUNT_MENU_ENTRIES.map((entry) => [entry.to]))(
     expect(drawerOpen.value).toBe(false);
   },
 );
+
+describe("the theme and language of a mockup's user menu", () => {
+  it("change the preview alone and write none of the user's settings (fails when a pick in a mockup stores the color mode or the profile's language)", async () => {
+    const preview = {
+      colorMode: ref<"light" | "dark" | "system">("light"),
+      setColorMode: vi.fn(),
+      setLocale: vi.fn(),
+    };
+    previewPreferences.value = preview;
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount();
+    await nextTick();
+
+    expect(
+      choice(
+        "page.settings.appearance.theme_title",
+        "page.settings.appearance.light",
+      ).checked,
+    ).toBe(true);
+    defined(
+      choice(
+        "page.settings.appearance.theme_title",
+        "page.settings.appearance.dark",
+      ).onSelect,
+    )();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
+
+    expect(preview.setColorMode).toHaveBeenCalledWith("dark");
+    expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
+    expect(storedColorMode.value).toBe("system");
+    expect(changeLanguage).not.toHaveBeenCalled();
+  });
+
+  it("act in a mockup's frame and change the frame alone (fails when the frame's menu draws them inert, or a pick there reaches the user's settings)", async () => {
+    const preview = {
+      colorMode: ref<"light" | "dark" | "system">("light"),
+      setColorMode: vi.fn(),
+      setLocale: vi.fn(),
+    };
+    previewPreferences.value = preview;
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount({ preview: true });
+    await nextTick();
+
+    const theme = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.appearance.theme_title"),
+    );
+    const language = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.overview.language"),
+    );
+    expect(theme.disabled).toBeUndefined();
+    expect(language.disabled).toBeUndefined();
+    defined(
+      choice(
+        "page.settings.appearance.theme_title",
+        "page.settings.appearance.dark",
+      ).onSelect,
+    )();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
+
+    expect(preview.setColorMode).toHaveBeenCalledWith("dark");
+    expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
+    expect(storedColorMode.value).toBe("system");
+    expect(changeLanguage).not.toHaveBeenCalled();
+
+    previewPreferences.value = undefined;
+    await nextTick();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
+    expect(changeLanguage).not.toHaveBeenCalled();
+  });
+
+  it("store the user's settings outside a mockup (fails when the dashboard's own menu stops saving them)", async () => {
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount();
+    await nextTick();
+
+    defined(
+      choice(
+        "page.settings.appearance.theme_title",
+        "page.settings.appearance.dark",
+      ).onSelect,
+    )();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
+
+    expect(storedColorMode.value).toBe("dark");
+    expect(changeLanguage).toHaveBeenCalledWith("fr-FR");
+  });
+});

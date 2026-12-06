@@ -15,6 +15,7 @@ import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -134,7 +135,7 @@ describe("[unit] a mockup table without archive mode", () => {
       tableSpec({ rowActions: { archive: true, restore: { rule: {} } } }),
     );
 
-    expect(compiled.issues).to.deep.equal(
+    expect(agentText(compiled.issues)).to.deep.equal(
       ["archive", "restore"].map((key) => ({
         path: `/pages/0/tree/0/options/rowActions/${key}`,
         message:
@@ -154,58 +155,14 @@ describe("[unit] a mockup table without archive mode", () => {
   });
 });
 
-const rowsSchema = z.object({
-  results: z.array(
-    z.object({ _id: z.string(), isArchived: z.boolean().optional() }),
-  ),
-  total: z.number(),
-});
-
-describe("[unit] the rows route of a mockup table in archive mode", () => {
+describe("[unit] the archive routes of a mockup table in archive mode", () => {
   const served = serveMockupRoutes(JSON.stringify(tableSpec({})));
   let owner: AxiosInstance;
   const rows = (key: string) =>
     `${BASE}/desk/pages/orders/fixtures/${key}/rows`;
-  const listed = async (url: string) => {
-    const page = rowsSchema.parse((await owner.get(url)).data);
-    return page.results.map(({ _id, isArchived }) => [_id, isArchived]);
-  };
 
   before(() => {
     ({ owner } = served());
-  });
-
-  it("lists one side of the archive toggle, the last quarter of a fixture with no isArchived made archived (fails when showArchived is ignored)", async () => {
-    expect(await listed(`${rows("orders")}?showArchived=false`)).to.deep.equal([
-      ["o1", false],
-      ["o2", false],
-      ["o3", false],
-    ]);
-    expect(await listed(`${rows("orders")}?showArchived=true`)).to.deep.equal([
-      ["o4", true],
-      ["o5", true],
-    ]);
-    expect(
-      await listed(`${rows("orders")}/list?showArchived=true`),
-    ).to.have.length(2);
-  });
-
-  it("reads the archived state a fixture writes, a row without one not archived", async () => {
-    expect(
-      await listed(`${rows("archived")}?showArchived=false`),
-    ).to.deep.equal([
-      ["a2", undefined],
-      ["a3", false],
-    ]);
-    expect(await listed(`${rows("archived")}?showArchived=true`)).to.deep.equal(
-      [["a1", true]],
-    );
-  });
-
-  it("lists every row as written when the table sends no showArchived", async () => {
-    expect(await listed(rows("orders"))).to.deep.equal(
-      ORDERS.map(({ _id }) => [_id, undefined]),
-    );
   });
 
   it("answers an archive or a restore as done and keeps nothing, and 404 for another change (fails when a mockup's archive cannot be pressed)", async () => {
@@ -221,9 +178,9 @@ describe("[unit] the rows route of a mockup table in archive mode", () => {
 
     expect([archived.status, restored.status]).to.deep.equal([200, 200]);
     expect(archived.data).to.deep.equal({});
+    const kept = await owner.get(`${BASE}/desk/pages/orders/fixtures/orders`);
+
     expect(other.status).to.equal(404);
-    expect(await listed(`${rows("orders")}?showArchived=true`)).to.have.length(
-      2,
-    );
+    expect(kept.data).to.deep.equal(ORDERS);
   });
 });

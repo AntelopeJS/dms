@@ -11,7 +11,9 @@ import {
   TableViewSchema,
   type TableViewSourceOptions,
 } from "@antelopejs/interface-dms/base/table-view";
+import { allowedKeysError } from "../validation";
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
+import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
 import { readOnlyForm, withFieldInputs } from "./form-fields";
@@ -24,7 +26,14 @@ import {
 } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
+import { modeWarnings } from "./resource-form-mode";
+import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
+import {
+  fixtureQueryIssue,
+  paramFilterIssues,
+  paramFilterOptions,
+} from "./table-param-filters";
 import {
   archiveActionIssues,
   archiveModeRowActions,
@@ -32,6 +41,7 @@ import {
   ruleArchiveMode,
 } from "./table-archive";
 import { type FormGroups, tableFormOptions } from "./table-forms";
+import { customRowActionIssues } from "./table-row-actions";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
@@ -44,6 +54,7 @@ import {
   strictTabsSchema,
   tableOptionsSchema,
 } from "./table-options";
+import { unknownKeyWarnings } from "./unknown-keys";
 import {
   componentOptionsOf,
   previewOptionsOf,
@@ -92,6 +103,7 @@ export const TABLE_SOURCE_PICKED = {
   realtimeTopic: true,
   liveHold: true,
   queryParamFilters: true,
+  routeParamFilters: true,
   rowIdKey: true,
   rowActions: true,
   footer: true,
@@ -108,6 +120,8 @@ const columnGroupSchema = z
     order: z.number().optional(),
   })
   .strict() satisfies z.ZodType<ColumnGroupConfig>;
+
+const TABLE_VIEW_TYPE = "TableView";
 
 /** `TableView.fromSource` options as a spec writes them. */
 const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
@@ -152,7 +166,13 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: 'a mockup table reads its rows from "fixture:<key>"',
+      ...userText("Table reads no fixture", "Set fetchUrl to a fixture key"),
     });
+    return undefined;
+  }
+  const query = fixtureQueryIssue(key, at);
+  if (query) {
+    scope.issues.push(query);
     return undefined;
   }
   const source = checkFixture(scope, key, at);
@@ -161,6 +181,10 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: `the fixture "${key}" is not an array of row objects`,
+      ...userText(
+        `Fixture "${key}" is not table rows`,
+        "Make it an array of row objects",
+      ),
     });
     return undefined;
   }
@@ -277,6 +301,7 @@ function buildTable(
     archiveMode,
     archivedCountLabel: _archivedCountLabel,
     columnGroups,
+    routeParamFilters,
     ...fromSource
   } = source;
   const actions = writtenActions(source, written);
@@ -285,11 +310,28 @@ function buildTable(
     { written: source.columns, built: columns },
     pointer,
   );
-  if (checked.issues.length > 0) {
-    scope.issues.push(...checked.issues);
+  const issues = [
+    ...checked.issues,
+    ...paramFilterIssues(source, pointer, scope),
+  ];
+  if (issues.length > 0) {
+    scope.issues.push(...issues);
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
+  scope.warnings.push(
+    ...valuelessQuickFilters(columns, source.quickFilters).map(
+      ({ index, field, message }) => ({
+        path: `${pointer}/quickFilters/${index}/field`,
+        message: `TableView quickFilters: ${message}`,
+        fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
+        ...userText(
+          `Quick filter "${field}" has no values to pick`,
+          "Use a select column, or remove it",
+        ),
+      }),
+    ),
+  );
   const ruled = archiveMode ? ruleArchiveMode(actions) : actions;
   try {
     const built = TableView.fromSource({
@@ -331,6 +373,7 @@ function buildTable(
       ...options.data,
       ...forms,
       ...archiveModeOptions(source),
+      ...(routeParamFilters && { routeParamFilters }),
       rowActions: {
         ...(rowActions.success && rowActions.data),
         ...(formActions.success && formActions.data),
@@ -341,6 +384,7 @@ function buildTable(
     scope.issues.push({
       path: pointer,
       message: error instanceof Error ? error.message : String(error),
+      ...userText("The table cannot be built", "Check the table's options"),
     });
     return undefined;
   }
@@ -362,7 +406,7 @@ const tableView: ControllerBlock = {
       type: "string",
       optional: true,
       description:
-        'The title of the table, such as "Orders". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them.',
+        'The title of the table, such as "Orders". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them.',
     },
     fetchUrl: {
       type: "string",
@@ -402,8 +446,9 @@ const tableView: ControllerBlock = {
       type: "object",
       optional: true,
       description:
-        "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters and queryParamFilters need filter: true.",
+        "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true.",
     },
+    ...paramFilterOptions(descriptor.config),
     ...(descriptor.config.formContainer && {
       formContainer: {
         ...descriptor.config.formContainer,
@@ -424,11 +469,23 @@ const tableView: ControllerBlock = {
     const optionsAt = `${pointer}/options`;
     const written = linkedTableOptions(node.options ?? {}, optionsAt, scope);
     const rows = rowsOf(node, optionsAt, scope);
-    const parsed = tableSourceSchema.safeParse(written);
-    if (!parsed.success)
-      scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    const parsed = tableSourceSchema.safeParse(written, {
+      error: allowedKeysError,
+    });
+    if (parsed.success) {
+      scope.warnings.push(
+        ...unknownKeyWarnings(
+          TABLE_VIEW_TYPE,
+          written,
+          tableSourceSchema,
+          optionsAt,
+        ),
+      );
+    } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    const actions = customRowActionIssues(written.rowActions, optionsAt);
+    scope.issues.push(...actions);
     const options =
-      rows && parsed.success
+      rows && parsed.success && actions.length === 0
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };
@@ -437,8 +494,13 @@ const tableView: ControllerBlock = {
 
 const FORM_TYPE = "Form";
 
+const RESOURCE_FORM_TYPE = "ResourceForm";
+
 /** The `ResourceForm` mode that shows a row read-only. */
 const VIEW_MODE = "view";
+
+/** The `ResourceForm` option a mockup reads itself, which a `Form` lacks. */
+const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
 
 /**
  * A serialized form reading one fixture record and saving nowhere: the
@@ -457,18 +519,26 @@ const resourceForm: ControllerBlock = {
       scope.issues.push({
         path: `${optionsAt}/fetchUrl`,
         message: 'a mockup form reads its record from "fixture:<key>"',
+        ...userText("Form reads no fixture", "Set fetchUrl to a fixture key"),
       });
     }
     if (Object.hasOwn(written, "submitUrl")) {
       scope.issues.push({
         path: `${optionsAt}/submitUrl`,
         message: "a mockup form saves nowhere: leave submitUrl out",
+        ...userText("The form saves nowhere", "Remove submitUrl"),
       });
     }
     const options = rewriteObject(written, optionsAt, scope);
     const form = GetBlockType(FORM_TYPE);
     if (!form) return { ...node, options };
-    validateBlockOptions(form, node, options, optionsAt, scope.issues);
+    validateBlockOptions(form, node, options, optionsAt, {
+      issues: scope.issues,
+      warnings: scope.warnings,
+      blockType: RESOURCE_FORM_TYPE,
+      skip: RESOURCE_FORM_OWN_KEYS,
+    });
+    scope.warnings.push(...modeWarnings(written, optionsAt));
     const filled = withFieldInputs(form, options, optionsAt, scope.issues);
     const drawn = written.mode === VIEW_MODE ? readOnlyForm(filled) : filled;
     return { ...node, options: componentOptionsOf(form, drawn) };
@@ -477,6 +547,6 @@ const resourceForm: ControllerBlock = {
 
 /** The controller blocks a mockup can build, keyed by block type. */
 export const CONTROLLER_BLOCKS = new Map<string, ControllerBlock>([
-  ["TableView", tableView],
-  ["ResourceForm", resourceForm],
+  [TABLE_VIEW_TYPE, tableView],
+  [RESOURCE_FORM_TYPE, resourceForm],
 ]);

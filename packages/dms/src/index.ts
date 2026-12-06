@@ -25,12 +25,16 @@ import {
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import type { ScheduledTask } from "node-cron";
 import {
+  connectTenantProvisioningSource,
+  disconnectTenantProvisioningSource,
+  observeTenantDeletion,
   registerAutomationNodes,
   unregisterAutomationNodes,
 } from "./automation";
 import { startBuilder } from "./builder";
 import {
   applyConfig,
+  assertAuditConfig,
   type Config,
   getConfig,
   getFrontendConfig,
@@ -48,6 +52,8 @@ import {
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
+  registerAuditTrailErasure,
+  registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
 } from "./hooks";
@@ -67,9 +73,11 @@ import {
   startPendingExtensionReport,
   stopPendingExtensionReport,
 } from "./page-extensions";
+import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
   BUILDER_PAGES,
+  defaultMockupsDir,
   endMockupEngine,
   startMockupEngine,
   stopMockupEngine,
@@ -77,6 +85,7 @@ import {
 import { deriveOAuthRelaySecret } from "./routes/oauth";
 import { frontendModule } from "./frontend-module";
 import {
+  assertCurrencyCode,
   assertProductionSecrets,
   resolveClientBaseUrl,
 } from "./config/startup-config";
@@ -95,10 +104,13 @@ let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
+let mcp: typeof import("./mcp") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
 
+  assertCurrencyCode(config.currency);
+  assertAuditConfig(config);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),
@@ -108,7 +120,9 @@ export async function construct(config: Config): Promise<void> {
 
   await setupFrontendBootstrap(dev);
 
-  registerTenantDeletedCleanup();
+  registerTenantDeletedCleanup(observeTenantDeletion);
+  registerAuditTrailExport();
+  registerAuditTrailErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -125,9 +139,11 @@ export async function construct(config: Config): Promise<void> {
       undefined,
       isBuilderEnabled(dev) ? BUILDER_PAGES : undefined,
     );
+    await (await import("./mcp")).startMockupExport(defaultMockupsDir());
   }
 
-  await (await import("./mcp")).startMcp(dev);
+  mcp = await import("./mcp");
+  await mcp.startMcp(dev);
 }
 
 async function setupFrontendBootstrap(dev: boolean): Promise<void> {
@@ -235,6 +251,10 @@ async function implementInterfaces(): Promise<void> {
     await import("./implementations/dms/api-base-url"),
   );
   void ImplementInterface(
+    await import("@antelopejs/interface-dms/audit-trail"),
+    await import("./implementations/dms/audit-trail"),
+  );
+  void ImplementInterface(
     await import("@antelopejs/interface-dms/client-ip"),
     await import("./implementations/dms/client-ip"),
   );
@@ -282,12 +302,14 @@ function cancelDeferredNotifications(): void {
 }
 
 export function destroy(): void {
+  mcp?.stopMcp();
   cancelDeferredNotifications();
   closeDevReloadStreams();
   endMockupEngine();
 }
 
 function onModulesStarted(): void {
+  connectTenantProvisioningSource();
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -315,7 +337,7 @@ export async function start(): Promise<void> {
   void runCleanupUserInvites().catch((error: unknown) => {
     Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
   });
-  await registerAutomationNodes();
+  await registerAutomationNodes(MEMBER_ACTIONS);
   await startModuleUpdateWatcher();
   startPendingExtensionReport();
   Events.ModulesStarted.register(onModulesStarted);
@@ -330,6 +352,7 @@ export async function stop(): Promise<void> {
   stopPendingExtensionReport();
   await stopModuleUpdateWatcher();
   await unregisterAutomationNodes();
+  disconnectTenantProvisioningSource();
   try {
     const teardowns = await Promise.allSettled(
       cronTasks.map(async (task) => task.destroy()),
@@ -345,5 +368,6 @@ export async function stop(): Promise<void> {
     cancelDeferredNotifications();
     closeDevReloadStreams();
     stopMockupEngine();
+    await (await import("./mcp")).stopMockupExport();
   }
 }

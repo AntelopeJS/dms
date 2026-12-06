@@ -3,6 +3,7 @@ import { expect } from "chai";
 import { SessionModel } from "@antelopejs/interface-dms/auth/db";
 import { getAuthConfig } from "../../../config";
 import { runSweepExpiredSessions } from "../../../crons";
+import { MemberTokenModel } from "../../../db/models";
 
 const USER_ID = "session-sweep-user";
 const STALE_SESSION_ID = "session-sweep-stale";
@@ -51,5 +52,43 @@ describe("[unit] session sweep — idle sessions past the refresh token lifetime
     expect((await model.get(ACTIVE_SESSION_ID))?._id).to.equal(
       ACTIVE_SESSION_ID,
     );
+  });
+});
+
+describe("[unit] session sweep — expired member tokens", () => {
+  const tokens = GetModel(MemberTokenModel);
+  const now = new Date();
+  const EXPIRED_TOKEN_ID = "session-sweep-expired-member-token";
+  const LIVE_TOKEN_ID = "session-sweep-live-member-token";
+
+  function insertToken(id: string, expiresAt: Date) {
+    return tokens.insert({
+      _id: id,
+      userId: USER_ID,
+      tenantId: "session-sweep-tenant",
+      scope: "read",
+      expiresAt,
+      createdAt: now,
+    });
+  }
+
+  before(async () => {
+    await insertToken(
+      EXPIRED_TOKEN_ID,
+      new Date(now.getTime() - ONE_MINUTE_MS),
+    );
+    await insertToken(LIVE_TOKEN_ID, new Date(now.getTime() + ONE_MINUTE_MS));
+  });
+
+  after(async () => {
+    await tokens.delete(EXPIRED_TOKEN_ID);
+    await tokens.delete(LIVE_TOKEN_ID);
+  });
+
+  it("deletes a member token past its expiry, and keeps a live one", async () => {
+    await runSweepExpiredSessions(now);
+
+    expect(await tokens.get(EXPIRED_TOKEN_ID)).to.equal(undefined);
+    expect((await tokens.get(LIVE_TOKEN_ID))?._id).to.equal(LIVE_TOKEN_ID);
   });
 });

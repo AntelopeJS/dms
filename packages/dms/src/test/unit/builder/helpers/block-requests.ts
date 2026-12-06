@@ -49,7 +49,7 @@ let app: Fixture;
 let configured: ReturnType<typeof getBuilderConfig>;
 let declaredQueryRoute = "";
 
-/** Calls a builder tool once, as an agent in Safe mode does. */
+/** Calls a builder tool once, as an agent in MCP mode does. */
 export async function call(name: string, args: JsonValue) {
   const answer = await answerMcpMessage(
     { access: "safe", tools: MCP_TOOLS },

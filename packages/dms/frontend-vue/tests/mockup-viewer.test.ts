@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { defined } from "./helpers/defined";
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import {
@@ -63,7 +65,7 @@ describe("live render", () => {
     expect(rendered(posted).at(-1)).toMatchObject({
       tree: [REVENUE],
       theme: "dark",
-      locale: "fr-FR",
+      locale: "fr",
     });
 
     await publish(
@@ -77,7 +79,7 @@ describe("live render", () => {
     expect(rendered(posted)).toHaveLength(2);
     expect(viewer.host.querySelector("iframe")).toBe(iframe);
     expect(iframe.getAttribute("src")).toBe(src);
-    expect(src).toBe("/dms-preview?fixtures=only");
+    expect(src).toBe("/dms-preview?fixtures=only&frame=page");
   });
 
   it("sends each page's padding, padded when the page says nothing", async () => {
@@ -228,10 +230,7 @@ describe("pages, width and size", () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
-    const [, mobile] = viewer.host.querySelectorAll<HTMLElement>(
-      "[data-dms-mockup-width]",
-    );
-    mobile.click();
+    defined(menuItem(viewer.host, MENU_ITEM.mobile)).click();
     await flush();
     expect(viewer.iframe.style.width).toBe("390px");
   });
@@ -247,6 +246,20 @@ describe("pages, width and size", () => {
   });
 });
 
+const UNREADABLE_JSON = {
+  path: "",
+  message: "Unreadable JSON",
+  title: "The spec is not valid JSON",
+  hint: "Fix the syntax of the file",
+};
+
+const REQUIRED_TITLE = {
+  path: "/pages/0/tree/1/options/title",
+  message: "Required",
+  title: 'Wrong kind of value for "title"',
+  hint: "Write the kind of value it takes",
+};
+
 describe("issues", () => {
   it("lists each issue with its path and message, and counts them", async () => {
     stubMockupRuntime();
@@ -254,10 +267,7 @@ describe("issues", () => {
     await viewer.publish(
       "state",
       mockupState({
-        issues: [
-          { path: "/pages/0/tree/1/options/title", message: "Required" },
-          { path: "", message: "Unreadable JSON" },
-        ],
+        issues: [REQUIRED_TITLE, UNREADABLE_JSON],
       }),
     );
     const rows = [
@@ -268,8 +278,97 @@ describe("issues", () => {
       "/ Unreadable JSON",
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
-    ).toContain("2");
+      viewer.host.querySelectorAll('[data-dms-mockup-problem="error"]'),
+    ).toHaveLength(2);
+  });
+
+  it("lists each warning apart from the issues, as a warning row of the Problems group beside the error rows (fails when the viewer drops the warnings or lists them as errors)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({
+        issues: [UNREADABLE_JSON],
+        warnings: [
+          {
+            path: "/pages/0/tree/0/options/to",
+            message: 'KpiCard does not know the key "to"',
+            title: 'KpiCard does not know the key "to"',
+            hint: "Remove the key",
+          },
+        ],
+      }),
+    );
+    const { host } = viewer;
+    const text = (selector: string) =>
+      [...host.querySelectorAll(selector)].map((row) =>
+        row.textContent?.replace(/\s+/g, " ").trim(),
+      );
+    expect(text("[data-dms-mockup-issue]")).toEqual(["/ Unreadable JSON"]);
+    expect(text("[data-dms-mockup-warning]")).toEqual([
+      '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
+    ]);
+    expect(
+      host.querySelectorAll('[data-dms-mockup-problem="error"]'),
+    ).toHaveLength(1);
+    expect(
+      host.querySelectorAll('[data-dms-mockup-problem="warning"]'),
+    ).toHaveLength(1);
+  });
+
+  it("puts a red dot on the menu button for errors, an amber one for warnings alone, and none for a clean spec, with the Problems group only while there are problems (fails when warnings turn the dot red, errors hide behind warnings, or a clean spec keeps a dot)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    const dot = () =>
+      viewer?.host
+        .querySelector("[data-dms-mockup-problem-dot]")
+        ?.getAttribute("data-dms-mockup-problem-dot");
+    const group = () => viewer?.host.querySelector("[data-menu-label]");
+    const warning = {
+      path: "/pages/0/tree/0/options/to",
+      message: 'KpiCard does not know the key "to"',
+      title: 'KpiCard does not know the key "to"',
+      hint: "Remove the key",
+    };
+
+    await viewer.publish(
+      "state",
+      mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
+    );
+    expect(dot()).toBe("warning");
+    expect(group()?.textContent).toBe("dms.mockup.problems");
+    expect(group()?.getAttribute("data-menu-badge")).toBe(
+      "dms.mockup.problems_warnings 2",
+    );
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        issues: [UNREADABLE_JSON],
+        warnings: [warning],
+      }),
+    );
+    expect(dot()).toBe("error");
+
+    await viewer.publish("state", mockupState({ revision: 3 }));
+    expect(dot()).toBeUndefined();
+    expect(group()).toBeNull();
+  });
+
+  it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {
+    const bad = {
+      ...mockupState(),
+      warnings: [{ path: 0, message: "x", title: "x", hint: "x" }],
+    };
+    expect(parseMockupState(bad)).toBeUndefined();
+  });
+
+  it("refuses a state whose warning has no title or hint (fails when the menu can draw a row from the agent's sentence)", () => {
+    const warning = { path: "/pages/0", message: "x", fix: "y" };
+    expect(
+      parseMockupState({ ...mockupState(), warnings: [warning] }),
+    ).toBeUndefined();
   });
 });
 
@@ -389,55 +488,15 @@ describe("one viewer", () => {
   });
 });
 
-describe("side panels of the viewer", () => {
-  beforeEach(() => localStorage.clear());
-
-  const shown = () => ({
-    left: viewer?.host.querySelector("[data-dms-mockup-edit-panel]") !== null,
-    right: viewer?.host.querySelector("[data-dms-mockup-inspector]") !== null,
-  });
-
-  function press(key: string): Promise<void> {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key }));
-    return flush();
-  }
-
-  it("closes and opens each panel from the top bar and from [ and ] (fails when a panel cannot close)", async () => {
-    stubMockupRuntime();
+describe("switching mockup", () => {
+  it("opens the event stream of the mockup the URL's name moves to", async () => {
+    const { route } = stubMockupRuntime();
     viewer = await mountViewer();
-    expect(shown()).toEqual({ left: true, right: true });
-
-    viewer.host
-      .querySelector<HTMLElement>('[data-dms-mockup-panel-toggle="left"]')
-      ?.click();
-    await press("]");
-    expect(shown()).toEqual({ left: false, right: false });
-
-    await press("[");
-    expect(shown()).toEqual({ left: true, right: false });
-  });
-
-  it("keeps the panels as they were left on the next visit, and a selection does not reopen the inspector (fails when the choice is lost on reload)", async () => {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await press("]");
-    viewer.unmount();
-
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await viewer.publish("state", mockupState());
-    await viewer.say({ type: "ready" });
-    await viewer.say({ type: "select", path: "block-0" });
-
-    expect(shown()).toEqual({ left: true, right: false });
-  });
-
-  it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    const root = viewer.host.querySelector<HTMLElement>(
-      "[data-dms-docks-side-panel]",
-    );
-    expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
+    const { stream } = viewer;
+    route.query = { name: "other" };
+    await flush();
+    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
+    const urls = FakeEventSource.instances.map((source) => source.url);
+    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events/);
   });
 });

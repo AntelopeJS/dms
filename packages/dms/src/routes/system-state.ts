@@ -18,7 +18,7 @@ export class PublicSystemStateController extends Controller(
   @Get("/")
   async getSystemState() {
     const state = await this.model.getConfig();
-    assert(state, 428, "System state not found");
+    assert(state, 428, "$dms.refusals.system.state_not_found");
 
     const meta = getConfig().meta;
     return {

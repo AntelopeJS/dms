@@ -25,6 +25,8 @@ const DMS_TESTS = [
   "e2e/pid-reuse",
   "e2e/processes",
   "e2e/renderer",
+  "e2e/reserved-ports",
+  "e2e/restartable-port",
   "e2e/retries",
   "e2e/run-copy",
   "e2e/run-exports",
@@ -35,6 +37,9 @@ const DMS_TESTS = [
   "e2e/tab",
   "e2e/test-journey",
   "e2e/timing",
+  "e2e/weighted-shards",
+  "e2e/weights",
+  "e2e/workers",
   "scripts/backend-automation",
   "scripts/dms-dev",
   "scripts/playground-api",
@@ -78,7 +83,7 @@ const STEPS = [
   },
   {
     when: (selected) => selected.has("e2e"),
-    command: "node --test e2e/rows.test.mjs e2e/weighted-shards.test.mjs",
+    command: "node --test e2e/rows.test.mjs",
   },
   {
     when: (selected) => selected.has("dms"),

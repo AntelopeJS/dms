@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
   annotation,
   flush,
@@ -121,7 +121,7 @@ async function openHistory(): Promise<void> {
 }
 
 async function preview(seq: number): Promise<void> {
-  await click(`[data-dms-mockup-version="${seq}"]`);
+  await click(`[data-dms-mockup-version-preview="${seq}"]`);
 }
 
 function lastTitle() {
@@ -153,17 +153,21 @@ describe("mockup version history: the list", () => {
     expect(rows[1]?.textContent).toContain("dms.mockup.history_by_ai");
     expect(rows[2]?.textContent).toContain("dms.mockup.history_by_disk");
     expect(rows[0]?.textContent).toContain("dms.mockup.history_current");
+    expect(rows[1]?.textContent).not.toContain("dms.mockup.history_current");
     expect(rows[0]?.querySelector("time")?.getAttribute("datetime")).toBe(
       versions[0]?.at,
     );
   });
 
-  it("marks the open panel on its button, and closes it with the close button", async () => {
+  it("marks the open panel on the menu that opened it, and closes it with the close button (fails when the menu looks the same with the panel open)", async () => {
     await mount();
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "ghost",
+    );
     await openHistory();
-    expect(
-      find("[data-dms-mockup-history]")?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "soft",
+    );
 
     await click("[data-dms-mockup-history-close]");
 
@@ -182,6 +186,25 @@ describe("mockup version history: the list", () => {
   });
 });
 
+describe("mockup version history: a past version's data model", () => {
+  it("offers no introspected database for a past version whose connection the current spec no longer names, since the backend reads the current one (fails when the explorer would draw another connection's schema under that version)", async () => {
+    versionState = mockupState({
+      ...stateTitled(OLD_TITLE, 0),
+      connection: "crm",
+    });
+    await mount();
+    await openHistory();
+
+    await preview(1);
+
+    expect(
+      find(
+        '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
+      )?.hasAttribute("disabled"),
+    ).toBe(true);
+  });
+});
+
 describe("mockup version history: previewing a version", () => {
   it("draws it read-only with a banner that names it, in place of the current page", async () => {
     await mount();
@@ -195,7 +218,7 @@ describe("mockup version history: previewing a version", () => {
     );
     expect(find("[data-dms-mockup-overlay]")).toBeNull();
     expect(find("[data-dms-mockup-pin-capture]")).toBeNull();
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("draws the page header of the version, not the current page's, over the previewed blocks (fails when a version is drawn without its header)", async () => {
@@ -286,14 +309,13 @@ describe("mockup version history: previewing a version", () => {
     expect(find("[data-dms-mockup-newer]")).toBeNull();
   });
 
-  it("goes back to the current spec with Back to current, Escape or the newest version", async () => {
+  it("goes back to the current spec with Back to current or Escape", async () => {
     await mount();
     await openHistory();
 
     for (const leave of [
       () => click("[data-dms-mockup-back-to-current]"),
       pressEscape,
-      () => click(`[data-dms-mockup-version="3"]`),
     ]) {
       await preview(1);
       expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
@@ -322,6 +344,26 @@ describe("mockup version history: restoring", () => {
     runtime.authFetch.mock.calls.filter(([url]) =>
       String(url).endsWith("/restore"),
     );
+
+  it("restores a version straight from the list after the confirmation, without previewing it first (fails when the row restores the previewed version or skips the question)", async () => {
+    await mount();
+    await openHistory();
+    await preview(2);
+
+    await click('[data-dms-mockup-version-restore="1"]');
+
+    expect(find("[role=dialog]")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.history_restore_title 1",
+    );
+    expect(restores()).toHaveLength(0);
+
+    await click("[data-dms-mockup-restore-confirm]");
+
+    expect(restores()).toEqual([
+      [`${HISTORY_URL}/1/restore`, { method: "POST" }],
+    ]);
+    expect(find("[data-dms-mockup-version-banner]")).toBeNull();
+  });
 
   it("asks before it restores, and sends nothing when the developer cancels", async () => {
     await mount();
@@ -544,7 +586,7 @@ describe("mockup version history: converted pages", () => {
     await preview(1);
     await viewer.say({ type: "ready" });
 
-    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview");
+    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview?frame=page");
     expect(rendered(viewer.posted).at(-1)?.tree).toEqual(realTree);
   });
 });

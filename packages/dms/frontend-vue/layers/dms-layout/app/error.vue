@@ -31,7 +31,7 @@ const ERROR_CONFIGS: Record<
     tone: "warning",
   },
   403: {
-    icon: "i-ph-prohibition",
+    icon: "i-ph-prohibit",
     titleKey: "error.403.title",
     descriptionKey: "error.403.description",
     tone: "warning",

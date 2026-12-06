@@ -3,6 +3,7 @@ import type {
   PageLive,
   PagePermission,
 } from "@antelopejs/interface-dms-builder";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   type CallExpression,
   type ClassDeclaration,
@@ -13,7 +14,11 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { objectLiteralToValue, optionValue } from "./config-literal";
+import {
+  objectLiteralToValue,
+  optionValue,
+  stringConstant,
+} from "./config-literal";
 import {
   getCalleeName,
   getExtendsCall,
@@ -41,6 +46,8 @@ export interface CategoryRecord {
    * `label` at the top of the sidebar or of a module's.
    */
   section: boolean;
+  /** `"footer"` when the declaration pins the entry in the sidebar footer. */
+  placement?: "footer";
 }
 
 export const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
@@ -95,6 +102,18 @@ function isSection(
   return label && (parent === undefined || isModuleRoot(parent));
 }
 
+function isFooterPlacement(value: unknown): value is "footer" {
+  return value === "footer";
+}
+
+/**
+ * Whether `category` is a section at the top of the sidebar, the only entry
+ * the dashboard pins in its footer: a module's sections stay in its menu.
+ */
+export function isTopLevelSection(category: CategoryRecord): boolean {
+  return category.section && category.parentRef === undefined;
+}
+
 function isModuleRoot(category: CategoryRecord): boolean {
   return category.parentRef === "modules" && category.moduleId !== undefined;
 }
@@ -133,6 +152,18 @@ function readOption<Value>(
 ): Value | undefined {
   const value = optionValue(opts, name);
   return is(value) ? value : undefined;
+}
+
+const reportedSkips = new Set<string>();
+
+/** Says once that `cls` extends `PageController` but the builder cannot list it, since its id or its options are code rather than literals. */
+function warnSkipped(cls: ClassDeclaration): void {
+  const where = `${cls.getSourceFile().getFilePath()}#${cls.getName() ?? "(anonymous)"}`;
+  if (reportedSkips.has(where)) return;
+  reportedSkips.add(where);
+  Logging.Warn(
+    `[DMS] the page ${where} is not listed: its id is not a string literal or a constant of one, or its options are not an object literal`,
+  );
 }
 
 class SourceScanner {
@@ -237,8 +268,9 @@ class SourceScanner {
       return;
     }
     const [idArg, optsArg] = call.getArguments();
-    const id = stringLiteralValue(idArg);
+    const id = stringConstant(idArg);
     if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
+      warnSkipped(cls);
       return;
     }
     const category = this.resolvePageCategory(optsArg);
@@ -367,6 +399,7 @@ class SourceScanner {
       importName: Node.isVariableDeclaration(decl) ? decl.getName() : undefined,
       importModule: decl.getSourceFile().getFilePath(),
       section: isSection(factory, opts, parent),
+      placement: readOption(opts, "placement", isFooterPlacement),
     };
     this.byDecl.set(decl, record);
     this.categories.set(record.ref, record);
