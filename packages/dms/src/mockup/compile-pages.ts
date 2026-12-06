@@ -30,6 +30,7 @@ import { CUSTOM_PAGE_FIELDS } from "./model";
 import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
 import { leadOf, type PlacedEntry, type PlacedExtension } from "./places";
 import { compileSketchPage } from "./sketch";
+import { userText } from "./warning-text";
 
 /** A spec page and where it is in the spec: `/pages/<index>`. */
 export type SpecPage = MockupSpecPage & { pointer: string };
@@ -340,6 +341,10 @@ function unknownAnchorWarning(
       known.length > 0
         ? `set ${side} to one of ${known.join(", ")}, such as { "op": "replace", "path": "${path}", "value": "${known[0]}" }`
         : `remove it, { "op": "remove", "path": "${path}" }`,
+    ...userText(
+      `${anchor.includes(".") ? "Nested anchor" : "Anchor"} "${anchor}" names no block`,
+      known.length > 0 ? "Name a block the page declares" : "Remove it",
+    ),
   };
 }
 
@@ -352,7 +357,11 @@ function unregisteredTargetWarning(
   return {
     path,
     message: `extends "${target}", which no running module registers: the viewer draws the page's blocks alone`,
-    fix: `install the module that registers ${target} (ask the user, then call mockup_install_modules with approved: true), or name a page the project has, { "op": "replace", "path": "${path}", "value": "<full page id>" }`,
+    fix: `install the module that registers ${target}, or name a page the project has, { "op": "replace", "path": "${path}", "value": "<full page id>" }`,
+    ...userText(
+      `Page ${target} is not installed`,
+      "Install the module or pick a page",
+    ),
   };
 }
 

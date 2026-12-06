@@ -7,6 +7,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -44,7 +45,7 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       customers: CUSTOMERS,
     });
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: "/entities/orders/fields/customerId/to",
         message:
@@ -58,10 +59,12 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
 
   it("reports a fixture whose entity is none, at its `entity`, and says so when the spec has no entities (fails when the fixture is read as plain data)", () => {
     expect(
-      issuesOf(
-        specOf(
-          { orders: { fields: {} } },
-          page("orders", { orders: rows("order") }),
+      agentText(
+        issuesOf(
+          specOf(
+            { orders: { fields: {} } },
+            page("orders", { orders: rows("order") }),
+          ),
         ),
       ),
     ).to.deep.equal([
@@ -71,7 +74,9 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       },
     ]);
     expect(
-      issuesOf(specOf({}, page("orders", { orders: rows("orders") }))),
+      agentText(
+        issuesOf(specOf({}, page("orders", { orders: rows("orders") }))),
+      ),
     ).to.deep.equal([
       {
         path: "/pages/0/fixtures/orders/entity",
@@ -88,7 +93,7 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: `${ROW_AT}/1/note`,
         message:
@@ -141,7 +146,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", bad, good, empty) }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal(
+    expect(agentText(issuesOf(spec))).to.deep.equal(
       [
         ["s", "s (string): expected a string, got 1"],
         ["n", 'n (number): expected a finite number, got "1"'],
@@ -188,7 +193,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", order(1, "c9"), order(2, 7)) }),
     );
 
-    expect(issuesOf(known)).to.deep.equal([
+    expect(agentText(issuesOf(known))).to.deep.equal([
       {
         path: `${ROW_AT}/2/customerId`,
         message: 'customerId (ref): no row of customers has the id "c9"',
@@ -207,7 +212,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", { id: 1042 }) }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: `${ROW_AT}/0/id`,
         message: "id (string): expected a string, got 1042",

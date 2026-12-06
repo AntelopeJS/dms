@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
@@ -12,12 +12,16 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { z } from "zod";
 import { narrowedAccess } from "./access";
+import { answerElicitation } from "./actions/elicitation";
 import {
   MCP_CLIENT_ACCESS_HEADER,
+  MCP_CLIENT_CAPABILITIES_HEADER,
   MCP_CLIENT_HEADER,
   MCP_SESSION_HEADER,
   McpClientSchema,
+  declaresElicitation,
 } from "./bridge";
 import { getConfig } from "../config";
 import {
@@ -32,11 +36,16 @@ import {
   MEMBER_CALL_KEYS,
   MEMBER_CALLS_PER_SECOND,
 } from "./data";
-import { JsonValueSchema } from "./json";
+import { acceptsEventStream, streamedAnswer } from "./event-stream";
+import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
+import { sessionCapabilities } from "./session-capabilities";
+import { ACTION_TOOLS } from "./tools/actions";
 import { DATA_TOOLS } from "./tools/data";
 import { unauthorizedWithChallenge } from "./oauth/challenge";
+
+const MEMBER_TOOLS = [...DATA_TOOLS, ...ACTION_TOOLS];
 
 const CONTROLLER_LOCATION = "/dms";
 const HANDLER_LOCATION = "mcp";
@@ -72,6 +81,26 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 const MS_PER_SECOND = 1000;
 const MEMBER_KEY_SEPARATOR = "\u0000";
 const JSON_RPC_PARSE_ERROR = -32700;
+/** The header a server names the session it assigned in, as Streamable HTTP defines it. */
+const ASSIGNED_SESSION_HEADER = "Mcp-Session-Id";
+
+const InitializeMessageSchema = z.object({ method: z.literal("initialize") });
+const ClientResponseSchema = z.union([
+  z
+    .object({
+      jsonrpc: z.literal("2.0"),
+      id: z.union([z.string(), z.number()]),
+      result: JsonObjectSchema,
+    })
+    .strict(),
+  z
+    .object({
+      jsonrpc: z.literal("2.0"),
+      id: z.union([z.string(), z.number()]),
+      error: JsonObjectSchema,
+    })
+    .strict(),
+]);
 
 type LocalSession = Extract<McpSession, { access: unknown }>;
 
@@ -224,7 +253,7 @@ async function sessionOf(
     if (member.binding.kind === "connection") {
       touchAgentConnection(member.binding.connectionId);
     }
-    return throttled(member) ?? { member, tools: DATA_TOOLS };
+    return throttled(member) ?? { member, tools: MEMBER_TOOLS };
   }
   if (bearer === undefined) return unauthorizedWithChallenge(false);
   if (!isDirectLocalCall(request)) {
@@ -254,6 +283,12 @@ const PARSE_ERROR = {
   error: { code: JSON_RPC_PARSE_ERROR, message: "Parse error" },
 };
 
+function closedSignal(ctx: RequestContext): AbortSignal {
+  const closed = new AbortController();
+  ctx.rawResponse.once("close", () => closed.abort());
+  return closed.signal;
+}
+
 export class McpController extends Controller(CONTROLLER_LOCATION) {
   @Post(HANDLER_LOCATION)
   async answer(
@@ -274,14 +309,47 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);
     }
-    const answer = await answerMcpMessage(
-      session,
-      message,
-      sessionId,
-      McpClientSchema.safeParse(client).data,
+    if (!("member" in session)) {
+      const answer = await answerMcpMessage(
+        session,
+        message,
+        sessionId,
+        McpClientSchema.safeParse(client).data,
+      );
+      return answer === undefined
+        ? new HTTPResult(HTTP_ACCEPTED)
+        : new HTTPResult(HTTP_OK, answer);
+    }
+    const { member } = session;
+    if (ClientResponseSchema.safeParse(message).success) {
+      return new HTTPResult(await answerElicitation(member, message));
+    }
+    const assigned =
+      sessionId === undefined &&
+      InitializeMessageSchema.safeParse(message).success
+        ? randomUUID()
+        : undefined;
+    const memberSessionId = sessionId ?? assigned;
+    const canElicit =
+      acceptsEventStream(ctx.rawRequest.headers.accept) &&
+      (declaresElicitation(
+        ctx.rawRequest.headers[MCP_CLIENT_CAPABILITIES_HEADER],
+      ) ||
+        sessionCapabilities.elicits(member, memberSessionId));
+    const result = await streamedAnswer(
+      (channel) =>
+        answerMcpMessage(
+          session,
+          message,
+          memberSessionId,
+          McpClientSchema.safeParse(client).data,
+          channel,
+        ),
+      { canElicit, signal: closedSignal(ctx) },
     );
-    return answer === undefined
-      ? new HTTPResult(HTTP_ACCEPTED)
-      : new HTTPResult(HTTP_OK, answer);
+    if (assigned !== undefined) {
+      result.addHeader(ASSIGNED_SESSION_HEADER, assigned);
+    }
+    return result;
   }
 }

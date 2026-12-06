@@ -1,3 +1,11 @@
+import {
+  toWorld,
+  zoomPercent,
+  type CanvasView,
+  type ViewportPoint,
+  type ViewportSize,
+  type WorldPoint,
+} from "../../components/flow-canvas/canvasCamera";
 import type { PreviewRect } from "./blockPreviewMessages";
 import { MOCKUP_WIDTHS } from "./mockup";
 import type { PagePoint } from "./mockupPins";
@@ -18,67 +26,16 @@ const COLUMN_GAP = 160;
 const ROW_GAP = 400;
 
 /**
- * How far the overview and a page zoom out and in: 100% draws a page at its
- * real size. A mockup too large to fit at `min` zooms out as far as it fits,
- * see {@link zoomFloor}.
- */
-export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
-
-/** How much one step of a zoom button zooms, in the overview and in a page. */
-export const ZOOM_STEP = 1.5;
-
-/**
  * The least zoom, in the percent the zoom control shows, at which a frame
- * hovered or picked shows its Open button: below it the frames are too small
- * for the button, and a double-click or Enter opens the page instead.
+ * that is only hovered shows its Open button: below it the frames are too
+ * small for the button on hover. The picked frame shows Open at every zoom,
+ * and a double-click or Enter opens a page at any zoom.
  */
 export const OVERVIEW_OPEN_BUTTON_MIN_PERCENT = 40;
 
-/** `zoom` in the whole percent the zoom control shows. */
-export function zoomPercent(zoom: number): number {
-  return Math.round(zoom * 100);
-}
-
-/** Whether a frame drawn at `zoom` is large enough to show its Open button. */
+/** Whether a frame drawn at `zoom` is large enough to show its Open button on hover. */
 export function showsOpenButton(zoom: number): boolean {
   return zoomPercent(zoom) >= OVERVIEW_OPEN_BUTTON_MIN_PERCENT;
-}
-
-/** How many screen pixels of wheel turn the zoom by a factor of e. */
-const WHEEL_PIXELS_PER_ZOOM = 100;
-
-/** The wheel delta one event may turn the zoom by: a mouse notch zooms one step, a pinch follows the fingers. */
-const WHEEL_ZOOM_CLAMP = 25;
-
-const LINE_HEIGHT_PX = 16;
-
-/** `WheelEvent.deltaMode` values, which count in lines and in pages. */
-const DELTA_LINE = 1;
-const DELTA_PAGE = 2;
-
-/** A point of the overview's viewport, in CSS pixels from its top left corner. */
-export interface ViewportPoint {
-  x: number;
-  y: number;
-}
-
-/** A point of the overview's canvas, in the frames' own pixels: a frame's top left corner is its page's (0, 0). */
-export interface WorldPoint {
-  x: number;
-  y: number;
-}
-
-/** The size of the overview's viewport, in CSS pixels. */
-export interface ViewportSize {
-  width: number;
-  height: number;
-}
-
-/** Where the overview looks from: the world's origin is drawn at viewport point (x, y), one world pixel `zoom` viewport pixels wide. */
-export interface OverviewCamera {
-  x: number;
-  y: number;
-  zoom: number;
 }
 
 /** A page of the mockup laid out on the overview's canvas. */
@@ -200,80 +157,17 @@ export function framesBounds(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** `zoom` within `floor` and {@link OVERVIEW_ZOOM}'s `max`. */
-export function clampZoom(
-  zoom: number,
-  floor: number = OVERVIEW_ZOOM.min,
-): number {
-  return Math.min(OVERVIEW_ZOOM.max, Math.max(floor, zoom));
-}
-
-/**
- * The least zoom of an overview that `fit` shows whole: {@link OVERVIEW_ZOOM}'s
- * `min`, or the fitted zoom when the pages fit only below it.
- */
-export function zoomFloor(fit: OverviewCamera | undefined): number {
-  return Math.min(OVERVIEW_ZOOM.min, fit?.zoom ?? OVERVIEW_ZOOM.min);
-}
-
-/** The world point drawn at a viewport point. */
-export function toWorld(camera: OverviewCamera, at: ViewportPoint): WorldPoint {
-  return {
-    x: (at.x - camera.x) / camera.zoom,
-    y: (at.y - camera.y) / camera.zoom,
-  };
-}
-
-/** The camera at `zoom`, clamped, that keeps the world point under `at` where it is on the viewport. */
-export function zoomAt(
-  camera: OverviewCamera,
-  zoom: number,
-  at: ViewportPoint,
-  floor: number = OVERVIEW_ZOOM.min,
-): OverviewCamera {
-  const next = clampZoom(zoom, floor);
-  const world = toWorld(camera, at);
-  return { x: at.x - world.x * next, y: at.y - world.y * next, zoom: next };
-}
-
-/** How much a wheel event moves, in CSS pixels, whatever unit it counts in. */
-export function wheelPixels(
-  event: Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" | "shiftKey">,
-  viewport: ViewportSize,
-): ViewportPoint {
-  const unit =
-    event.deltaMode === DELTA_LINE
-      ? LINE_HEIGHT_PX
-      : event.deltaMode === DELTA_PAGE
-        ? viewport.height
-        : 1;
-  const isSideways = event.shiftKey && event.deltaX === 0;
-  return {
-    x: (isSideways ? event.deltaY : event.deltaX) * unit,
-    y: (isSideways ? 0 : event.deltaY) * unit,
-  };
-}
-
-/** The factor a zooming wheel turn of `pixels` multiplies the zoom by: up zooms in. */
-export function wheelZoomFactor(pixels: number): number {
-  const turned = Math.min(
-    WHEEL_ZOOM_CLAMP,
-    Math.max(-WHEEL_ZOOM_CLAMP, pixels),
-  );
-  return Math.exp(-turned / WHEEL_PIXELS_PER_ZOOM);
-}
-
 /**
  * The camera that shows the whole of `bounds` inside the viewport, `padding`
  * pixels off each edge, centred, never past 100%, so a single small page is
- * drawn at its real size. It goes below {@link OVERVIEW_ZOOM}'s `min` when
+ * drawn at its real size. It goes below the canvases' least zoom when
  * the pages fit only there.
  */
 export function fitCamera(
   bounds: PreviewRect,
   viewport: ViewportSize,
   padding: number,
-): OverviewCamera {
+): CanvasView {
   const width = Math.max(1, viewport.width - padding * 2);
   const height = Math.max(1, viewport.height - padding * 2);
   const zoom = Math.min(width / bounds.width, height / bounds.height, 1);
@@ -303,11 +197,11 @@ function panToShow(
  * rect larger than the viewport shows from its top left corner.
  */
 export function revealCamera(
-  camera: OverviewCamera,
+  camera: CanvasView,
   rect: PreviewRect,
   viewport: ViewportSize,
   padding: number,
-): OverviewCamera {
+): CanvasView {
   const { zoom } = camera;
   return {
     x:
@@ -342,7 +236,7 @@ function contains(rect: PreviewRect, point: WorldPoint): boolean {
 /** The page under a viewport point, and the point of its frame there; undefined between frames. */
 export function pageAt(
   frames: readonly OverviewFrame[],
-  camera: OverviewCamera,
+  camera: CanvasView,
   at: ViewportPoint,
 ): PagePoint | undefined {
   const world = toWorld(camera, at);
@@ -369,7 +263,7 @@ export const LIVE_FRAME_MIN_SCREEN_WIDTH = 400;
 /** What decides which pages the live slots draw. */
 export interface LiveView {
   frames: readonly OverviewFrame[];
-  camera: OverviewCamera;
+  camera: CanvasView;
   viewport: ViewportSize;
   /** The page picked with a click, if any. */
   picked: string | undefined;
@@ -465,6 +359,3 @@ export const PAN_DIRECTIONS = new Map<string, readonly [number, number]>([
   ["ArrowUp", [0, 1]],
   ["ArrowDown", [0, -1]],
 ]);
-
-/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
-export const MIDDLE_BUTTON = 1;

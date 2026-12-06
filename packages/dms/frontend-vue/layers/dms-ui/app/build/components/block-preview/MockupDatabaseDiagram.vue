@@ -2,6 +2,7 @@
 import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
 import { computed, provide } from "vue";
 import FlowCanvas from "../../../components/flow-canvas/FlowCanvas.vue";
+import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   layOutTables,
   positionOf,
@@ -45,7 +46,7 @@ const edges = computed(() => relationEdges(props.tables, positions.value));
 
 /** Fits every table on the canvas, never above 100%, so a small schema opens at its true size. */
 function fit({ fitView }: VueFlowStore): void {
-  void fitView({ maxZoom: 1, padding: 0.15 });
+  void fitView(FLOW_FIT_OPTIONS);
 }
 
 function open({ node }: NodeMouseEvent): void {
@@ -61,16 +62,14 @@ function open({ node }: NodeMouseEvent): void {
         :edges="edges"
         :node-types="NODE_TYPES"
         :edge-types="EDGE_TYPES"
-        :min-zoom="0.05"
         :fit-view-on-init="false"
         :nodes-connectable="false"
         :elements-selectable="false"
-        minimap
         @pane-ready="fit"
         @node-click="open"
         @pane-click="table = undefined"
       >
-        <template #bottom-center>
+        <template #bottom-left>
           <div
             class="border-default bg-elevated/90 text-muted flex gap-3 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-medium"
             data-dms-mockup-database-legend

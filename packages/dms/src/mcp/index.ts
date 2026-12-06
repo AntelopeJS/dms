@@ -42,6 +42,8 @@ let stopServingLocalSession: (() => void) | undefined;
  * to the local process when it is enabled.
  */
 export async function startMcp(dev: boolean): Promise<void> {
+  const { registerActPermission } = await import("./actions/availability");
+  registerActPermission();
   const route = await import("./route");
   await import("./oauth/routes");
   stopServingLocalSession = route.stopServingMcpSession;

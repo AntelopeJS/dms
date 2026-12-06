@@ -1,13 +1,26 @@
 import { InterfaceFunction } from "@antelopejs/interface-core";
 import type { JsonValue } from "./json";
 
-/** What a write did to one record. */
+/**
+ * What a write did to one record. `action` is a dashboard action an agent
+ * proposed through `/dms/mcp`: its event names the action in `actionId`. A
+ * custom row action that ran records the route's own changes; one that did not
+ * run, of any kind, records its `outcome` and changes nothing.
+ */
 export type AuditAction =
   | "create"
   | "update"
   | "delete"
   | "archive"
-  | "restore";
+  | "restore"
+  | "action";
+
+/**
+ * How an agent's `action` ended without running: the member declined or
+ * cancelled it, it expired before the member answered, or the DMS refused it
+ * after the member confirmed.
+ */
+export type AuditOutcome = "declined" | "cancelled" | "expired" | "refused";
 
 /**
  * Who made a write: a member through the dashboard (`user`), a member's agent
@@ -49,6 +62,16 @@ export interface AuditPage {
 }
 
 /**
+ * How the audit log writes a field's recorded value: `localized`, texts by
+ * language (`{ en: "Draft", fr: "Brouillon" }`, a `@Localized()` field);
+ * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded.
+ */
+export type AuditValueKind = "localized" | "date" | "secret";
+
+/** A record's name: a text, or texts by language for a `@Localized()` field. */
+export type AuditRecordLabel = string | Record<string, string>;
+
+/**
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
  * option, never for a secret, hashed or encrypted field; `changedFields`
@@ -62,9 +85,20 @@ export interface AuditEvent {
   /** The record's row id in that table. */
   recordId: string;
   action: AuditAction;
+  /** The action an `action` event names, as `list_actions` names it. */
+  actionId?: string;
+  /** Set when the `action` did not run; left out, the write was made. */
+  outcome?: AuditOutcome;
   changedFields: string[];
   before?: Record<string, JsonValue>;
   after?: Record<string, JsonValue>;
+  /** How to write the values of the fields that are not plain values, by field. */
+  valueKinds?: Record<string, AuditValueKind>;
+  /**
+   * The record's name, the value of the table view's `labelKey` field, when
+   * the table view records that field's values.
+   */
+  recordLabel?: AuditRecordLabel;
   actor: AuditActor;
   origin: AuditOrigin;
   /** The page whose table view made the write, when one did. */
@@ -88,12 +122,22 @@ export type AuditTextFilter =
       value: string;
     };
 
+/** How a field of an event with a fixed set of values is matched. */
+export interface AuditChoiceFilter<T extends string> {
+  mode: "is" | "is_not";
+  value: T;
+}
+
 /** Which events {@link ListAuditEvents} returns, newest first. */
 export interface AuditEventQuery {
   tenantId: string;
   table?: AuditTextFilter;
   recordId?: AuditTextFilter;
   actorId?: AuditTextFilter;
+  /** The actor's name, as the event recorded it. */
+  actorName?: AuditTextFilter;
+  actorKind?: AuditChoiceFilter<AuditActorKind>;
+  action?: AuditChoiceFilter<AuditAction>;
   /** Inclusive lower bound on `at`. */
   from?: Date;
   /** Exclusive upper bound on `at`. */

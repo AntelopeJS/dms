@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MockupIndex from "../../build/components/block-preview/MockupIndex.vue";
 import MockupWorkbench from "../../build/components/block-preview/MockupWorkbench.vue";
+import { SIDE_PANEL_ROOM_CLASS } from "../../build/composables/layout/sidePanelState";
 import {
   isMockupDataMode,
   isMockupWidth,
@@ -25,7 +26,7 @@ const tenant = readQueryValue(route.query.tenant);
       :initial-data="isMockupDataMode(data) ? data : undefined"
       :initial-tenant="tenant"
     />
-    <div v-else class="p-4 sm:p-6">
+    <div v-else class="p-4 sm:p-6" :class="SIDE_PANEL_ROOM_CLASS">
       <MockupIndex :base-path="route.path" />
     </div>
   </div>

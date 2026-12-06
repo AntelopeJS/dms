@@ -70,7 +70,7 @@ describe("[unit] mockup fixture answers", () => {
       {
         path: "/pages/0/fixtures/orders-channel",
         message: `fixture "orders-channel" read by ChartCard at /pages/0/tree/0: series must be ${SERIES}, got [{"label":"Web","value":9}]`,
-        fix: "rewrite the fixture at /pages/0/fixtures/orders-channel as ChartCard reads it: { value?, delta?, previousValue?, series, comparisonSeries? }",
+        fix: "rewrite the fixture as { value?, delta?, previousValue?, series, comparisonSeries? }",
       },
     ]);
     expect(JSON.parse(await workspace.specBytes())).to.deep.equal(spec);
@@ -197,7 +197,7 @@ describe("[unit] mockup fixture answers of a missing key, a patch and a clean sp
       {
         path: "/pages/0/fixtures/channels",
         message: `fixture "channels" read by ChartBar at /pages/0/tree/0: series must be ${SERIES}, got [{"x":"Web"}]`,
-        fix: "rewrite the fixture at /pages/0/fixtures/channels as ChartBar reads it: { series }",
+        fix: "rewrite the fixture as { series }",
       },
     ]);
   });

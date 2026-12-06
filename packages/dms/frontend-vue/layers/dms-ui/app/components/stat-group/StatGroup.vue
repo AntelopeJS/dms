@@ -60,6 +60,8 @@ interface StatGroupProps {
   skeletonCount?: number;
   /** Accessible name of the group (announced as a navigation when it links). */
   label?: string;
+  /** Attributes the cell at an index carries on its root element. */
+  itemAttrs?: (index: number) => Record<string, string> | undefined;
 }
 
 const props = withDefaults(defineProps<StatGroupProps>(), {
@@ -70,6 +72,7 @@ const props = withDefaults(defineProps<StatGroupProps>(), {
   loading: false,
   skeletonCount: 4,
   label: undefined,
+  itemAttrs: undefined,
 });
 
 const MIN_COLUMNS = 1;
@@ -186,6 +189,7 @@ function wellTone(item: StatGroupItem): IconWellTone {
           :tone="wellTone(item)"
           :loading="props.loading"
           :class="JOINED_HAIRLINES"
+          v-bind="props.itemAttrs?.(index)"
         />
       </template>
     </div>
@@ -214,6 +218,7 @@ function wellTone(item: StatGroupItem): IconWellTone {
           :tone="wellTone(item)"
           :loading="props.loading"
           stack
+          v-bind="props.itemAttrs?.(index)"
         />
       </template>
     </div>

@@ -133,7 +133,7 @@ describe("[unit] mockup_read_spec", () => {
     expect(text).to.contain("has no spec.json to read");
   });
 
-  it("is served in Safe mode, as a read tool", () => {
+  it("is served in MCP mode, as a read tool", () => {
     expect(read.effect).to.equal("read");
     expect(isToolAllowed(read, "safe")).to.equal(true);
     expect(isToolAllowed(read, "full")).to.equal(true);

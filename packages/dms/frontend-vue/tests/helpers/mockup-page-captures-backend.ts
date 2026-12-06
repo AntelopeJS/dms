@@ -3,6 +3,8 @@ import type { FakeRequest } from "./mockup-notes-backend";
 
 /** The body of a `PUT` of the image the Overview captured of a page. */
 export interface PageCaptureBody {
+  /** The color scheme the page was drawn in. */
+  scheme: "light" | "dark";
   key: string;
   /** The image as a data URL. */
   image: string;
@@ -16,7 +18,7 @@ export interface PageCaptureRequest {
   body?: PageCaptureBody;
 }
 
-/** One capture as `GET /captures` answers it. */
+/** One capture as `GET /captures` answers it, which names no scheme: the answer's shape does. */
 export interface StoredPageCapture {
   key: string;
   /** The image as a data URL. */
@@ -27,8 +29,10 @@ export interface StoredPageCapture {
 
 /** How the fake backend's captures start. */
 export interface FakePageCapturesOptions {
-  /** What the server holds, by page id. */
+  /** What the server holds, by page id, for the light scheme. */
   stored?: Record<string, StoredPageCapture>;
+  /** What the server holds, by page id, for the dark scheme. */
+  storedDark?: Record<string, StoredPageCapture>;
   /** Whether every read waits for {@link FakePageCaptures.releaseReads}. */
   isHeld?: boolean;
   /** Whether every read fails. */
@@ -52,8 +56,10 @@ function isCaptureRequest(
  * answers, kept as the real one keeps them, and every `PUT` it was sent.
  */
 export class FakePageCaptures {
-  /** What the server holds, by page id. */
+  /** What the server holds, by page id, for the light scheme. */
   stored: Record<string, StoredPageCapture>;
+  /** What the server holds, by page id, for the dark scheme. */
+  storedDark: Record<string, StoredPageCapture>;
   readonly uploads: PageCaptureUpload[] = [];
   /** The requests that read the captures. */
   reads = 0;
@@ -69,6 +75,7 @@ export class FakePageCaptures {
     options: FakePageCapturesOptions = {},
   ) {
     this.stored = { ...options.stored };
+    this.storedDark = { ...options.storedDark };
     this.isReadFailing = options.isReadFailing ?? false;
     this.held = options.isHeld
       ? new Promise((resolve) => {
@@ -91,12 +98,25 @@ export class FakePageCaptures {
   async answer(
     url: string,
     init: FakeRequest | PageCaptureRequest | undefined,
-  ): Promise<{ stored: true } | Record<string, StoredPageCapture>> {
+  ): Promise<
+    | { stored: true }
+    | Record<string, Partial<Record<"light" | "dark", StoredPageCapture>>>
+  > {
     if (url === this.base) {
       this.reads += 1;
       await this.held;
       if (this.isReadFailing) throw new Error("The server has no such route");
-      return { ...this.stored };
+      const answer = new Map<
+        string,
+        Partial<Record<"light" | "dark", StoredPageCapture>>
+      >();
+      for (const [page, capture] of Object.entries(this.stored)) {
+        answer.set(page, { light: capture });
+      }
+      for (const [page, capture] of Object.entries(this.storedDark)) {
+        answer.set(page, { ...answer.get(page), dark: capture });
+      }
+      return Object.fromEntries(answer);
     }
     if (!isCaptureRequest(init) || !init.body) {
       throw new Error("The request is not a capture");
@@ -104,8 +124,8 @@ export class FakePageCaptures {
     if (this.isFailing) throw new Error("The server refused the capture");
     const page = decodeURIComponent(url.slice(this.base.length + 1));
     this.uploads.push({ page, body: init.body });
-    const { key, image, height, blocks } = init.body;
-    this.stored[page] = {
+    const { scheme, key, image, height, blocks } = init.body;
+    (scheme === "dark" ? this.storedDark : this.stored)[page] = {
       key,
       src: image,
       ...(height !== undefined && { height }),

@@ -25,8 +25,16 @@ import type { StoredPageCapture } from "./helpers/mockup-page-captures-backend";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, live, measure, bootLive, sayFrom, spyOn, openOverview } =
-  overviewDriver(() => viewer);
+const {
+  find,
+  findAll,
+  live,
+  measure,
+  bootLive,
+  drawFrom,
+  spyOn,
+  openOverview,
+} = overviewDriver(() => viewer);
 
 afterEach(() => {
   viewer.unmount();
@@ -414,7 +422,7 @@ describe("the Overview while a page is open", () => {
       "state",
       mockupState({ revision: 3, pages: overviewPages(3) }),
     );
-    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p1", LAYOUT);
 
     expect(posted).toEqual([]);
 
@@ -424,9 +432,10 @@ describe("the Overview while a page is open", () => {
     expect(posted.map(({ type }) => type)).toContain("capture");
   });
 
-  it("answers Space to the page, not to the hidden canvas (fails when the hidden Overview takes the key to pan)", async () => {
+  it("answers Space to the page on screen, which holds the Hand until the key is up, and not to the hidden canvas (fails when Space is left to the browser's own scroll, or the Hand stays on after the key is up)", async () => {
     await openBoard(ALL_HELD);
     await openPage("p2");
+    expect(find("[data-dms-mockup-page-pan]")).toBeNull();
 
     const event = new KeyboardEvent("keydown", {
       code: "Space",
@@ -435,7 +444,16 @@ describe("the Overview while a page is open", () => {
       cancelable: true,
     });
     window.dispatchEvent(event);
+    await flush();
 
-    expect(event.defaultPrevented).toBe(false);
+    expect(event.defaultPrevented).toBe(true);
+    expect(find("[data-dms-mockup-page-pan]")).not.toBeNull();
+
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { code: "Space", key: " " }),
+    );
+    await flush();
+
+    expect(find("[data-dms-mockup-page-pan]")).toBeNull();
   });
 });

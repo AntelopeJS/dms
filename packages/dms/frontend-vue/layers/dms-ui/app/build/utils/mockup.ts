@@ -50,15 +50,25 @@ export type {
 export interface MockupIssue {
   path: string;
   message: string;
+  /** What is wrong, in a few words: the head of its row in the Problems menu. */
+  title: string;
+  /** The change that clears it, in a few words: the fix line of its row. */
+  hint: string;
 }
+
+/** The pointer and the sentence of a spec the backend refused to write. */
+export type MockupRefusal = Pick<MockupIssue, "path" | "message">;
 
 /** What the spec likely does not show as meant, with the change that clears it. */
 export interface MockupWarning extends MockupIssue {
-  /** The change to the spec that clears it; absent from a backend that sends none. */
+  /** The change to the spec that clears it, as the agent reads it; absent from a backend that sends none. */
   fix?: string;
   /** The pointer of the block it concerns, when `path` is elsewhere, such as the fixture the block reads. */
   block?: string;
 }
+
+/** What a problem row leads to: the pointer it is at and the block it is about; an issue has no block. */
+export type MockupProblemTarget = Pick<MockupWarning, "path" | "block">;
 
 export interface MockupPageOptions {
   theme?: string;
@@ -299,7 +309,13 @@ function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
 }
 
 function isIssue(value: Parameters<typeof isObject>[0]): value is MockupIssue {
-  return isRecord(value) && isString(value.path) && isString(value.message);
+  return (
+    isRecord(value) &&
+    isString(value.path) &&
+    isString(value.message) &&
+    isString(value.title) &&
+    isString(value.hint)
+  );
 }
 
 function isWarning(
@@ -307,8 +323,7 @@ function isWarning(
 ): value is MockupWarning {
   return (
     isRecord(value) &&
-    isString(value.path) &&
-    isString(value.message) &&
+    isIssue(value) &&
     (value.fix === undefined || isString(value.fix)) &&
     (value.block === undefined || isString(value.block))
   );

@@ -146,6 +146,7 @@ describe("[unit] mockup history: recording", () => {
         at: at(1000).toISOString(),
         by: "you",
         summary: "Added B",
+        pages: { added: 1, changed: 0, removed: 0 },
       },
       {
         seq: 1,
@@ -155,6 +156,56 @@ describe("[unit] mockup history: recording", () => {
       },
     ]);
     expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(second);
+  });
+
+  it("stores how many pages each later version added, changed and removed, and none for the first (fails when counts are missing, taken from the summary's page names, or stored on a first version)", async () => {
+    const first = specOf(page("a", "A"), page("b", "B"), page("c", "C"));
+    const second = specOf(
+      page("a", "A", "Sales"),
+      page("c", "C"),
+      page("d", "D"),
+      page("e", "E"),
+    );
+    await recordVersion(mockups, DESK, first, { by: "ai", at: at(0) });
+    await recordVersion(mockups, DESK, second, {
+      by: "you",
+      at: at(1000),
+      summary: "A summary that names no page",
+    });
+
+    const [newest, oldest] = await listVersions(mockups, DESK);
+
+    expect(newest?.pages).to.deep.equal({ added: 2, changed: 1, removed: 1 });
+    expect(oldest).to.not.have.property("pages");
+  });
+
+  it("counts a folded version against the version before the one it replaced, and lists a file without counts as having none (fails when a fold counts only its last write or an older file breaks the list)", async () => {
+    const start = specOf(page("a", "A"));
+    await recordVersion(mockups, DESK, start, { by: "you", at: at(0) });
+    await recordVersion(mockups, DESK, specOf(page("a", "A"), page("b", "B")), {
+      by: "ai",
+      at: at(COALESCE_WINDOW_MS * 5),
+    });
+    await recordVersion(
+      mockups,
+      DESK,
+      specOf(page("a", "A"), page("b", "B"), page("c", "C")),
+      { by: "ai", at: at(COALESCE_WINDOW_MS * 5 + 1000) },
+    );
+
+    const [folded] = await listVersions(mockups, DESK);
+    expect(folded?.pages).to.deep.equal({ added: 2, changed: 0, removed: 0 });
+
+    const stored = await readVersion(mockups, DESK, 2);
+    if (!stored) throw new Error("version 2 was recorded");
+    const { seq, at: when, by, summary, spec } = stored;
+    await writeFile(
+      join(historyDirectory(mockups, DESK), "2.json"),
+      JSON.stringify({ seq, at: when, by, summary, spec }),
+    );
+
+    const [older] = await listVersions(mockups, DESK);
+    expect(older).to.not.have.property("pages");
   });
 
   it("records nothing for a spec equal to the newest version", async () => {

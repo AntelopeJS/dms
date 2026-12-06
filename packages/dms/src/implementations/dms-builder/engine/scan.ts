@@ -3,6 +3,7 @@ import type {
   PageLive,
   PagePermission,
 } from "@antelopejs/interface-dms-builder";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   type CallExpression,
   type ClassDeclaration,
@@ -13,7 +14,11 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import { objectLiteralToValue, optionValue } from "./config-literal";
+import {
+  objectLiteralToValue,
+  optionValue,
+  stringConstant,
+} from "./config-literal";
 import {
   getCalleeName,
   getExtendsCall,
@@ -149,6 +154,18 @@ function readOption<Value>(
   return is(value) ? value : undefined;
 }
 
+const reportedSkips = new Set<string>();
+
+/** Says once that `cls` extends `PageController` but the builder cannot list it, since its id or its options are code rather than literals. */
+function warnSkipped(cls: ClassDeclaration): void {
+  const where = `${cls.getSourceFile().getFilePath()}#${cls.getName() ?? "(anonymous)"}`;
+  if (reportedSkips.has(where)) return;
+  reportedSkips.add(where);
+  Logging.Warn(
+    `[DMS] the page ${where} is not listed: its id is not a string literal or a constant of one, or its options are not an object literal`,
+  );
+}
+
 class SourceScanner {
   private readonly pages = new Map<string, PageRecord>();
   private readonly categories = new Map<string, CategoryRecord>();
@@ -251,8 +268,9 @@ class SourceScanner {
       return;
     }
     const [idArg, optsArg] = call.getArguments();
-    const id = stringLiteralValue(idArg);
+    const id = stringConstant(idArg);
     if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
+      warnSkipped(cls);
       return;
     }
     const category = this.resolvePageCategory(optsArg);

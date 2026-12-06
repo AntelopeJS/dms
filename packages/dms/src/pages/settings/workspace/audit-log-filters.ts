@@ -1,22 +1,53 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import type {
+  AuditAction,
+  AuditActorKind,
+  AuditChoiceFilter,
   AuditEventQuery,
   AuditTextFilter,
 } from "@antelopejs/interface-dms/audit-trail";
+import { z } from "zod";
 
 const HTTP_BAD_REQUEST = 400;
 const FILTER_VALUE = /^(?<mode>[a-z_]+):(?<value>.*)$/s;
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const EPOCH_MILLISECONDS = /^\d+$/;
 const TEXT_MODES = ["is", "is_not", "contains", "not_contains"] as const;
-const TEXT_COLUMNS = ["table", "recordId", "actorId"] as const;
+/** Each text column the audit log filters on, and the query field it sets. */
+const TEXT_COLUMNS = [
+  ["table", "table"],
+  ["recordId", "recordId"],
+  ["actorId", "actorId"],
+  ["actor", "actorName"],
+] as const;
+const CHOICE_MODES = z.enum(["is", "is_not"]);
+const ACTIONS: z.ZodType<AuditAction> = z.enum([
+  "create",
+  "update",
+  "delete",
+  "archive",
+  "restore",
+  "action",
+]);
+const ACTOR_KINDS: z.ZodType<AuditActorKind> = z.enum([
+  "user",
+  "agent",
+  "system",
+]);
 const EMPTY = "is_empty";
 const NOT_EMPTY = "is_not_empty";
 
 /** The part of an audit query the audit log's column filters set. */
 export type AuditLogFilters = Pick<
   AuditEventQuery,
-  "table" | "recordId" | "actorId" | "from" | "to"
+  | "table"
+  | "recordId"
+  | "actorId"
+  | "actorName"
+  | "actorKind"
+  | "action"
+  | "from"
+  | "to"
 >;
 
 /** The filters left no event to list: an `is_empty` on a field every event sets. */
@@ -46,13 +77,28 @@ function isTextMode(mode: string): mode is (typeof TEXT_MODES)[number] {
 
 function textFilterOf(
   query: URLSearchParams,
-  column: (typeof TEXT_COLUMNS)[number],
+  column: string,
 ): AuditTextFilter | typeof NO_EVENTS | undefined {
   const filter = filterOf(query, column);
   if (!filter || filter.mode === NOT_EMPTY) return undefined;
   if (filter.mode === EMPTY) return NO_EVENTS;
   if (!isTextMode(filter.mode)) throw refused(column, filter.mode);
   return { mode: filter.mode, value: filter.value };
+}
+
+function choiceFilterOf<T extends string>(
+  query: URLSearchParams,
+  column: string,
+  values: z.ZodType<T>,
+): AuditChoiceFilter<T> | typeof NO_EVENTS | undefined {
+  const filter = filterOf(query, column);
+  if (!filter || filter.mode === NOT_EMPTY) return undefined;
+  if (filter.mode === EMPTY) return NO_EVENTS;
+  const mode = CHOICE_MODES.safeParse(filter.mode).data;
+  if (!mode) throw refused(column, filter.mode);
+  const value = values.safeParse(filter.value).data;
+  if (value === undefined) throw refused(column, filter.value);
+  return { mode, value };
 }
 
 /** A date filter value, and whether it named a whole calendar day. */
@@ -133,10 +179,15 @@ export function auditLogFiltersOf(
   const range = dateRangeOf(query);
   if (range === NO_EVENTS) return NO_EVENTS;
   const filters: AuditLogFilters = { ...range };
-  for (const column of TEXT_COLUMNS) {
+  for (const [column, field] of TEXT_COLUMNS) {
     const filter = textFilterOf(query, column);
     if (filter === NO_EVENTS) return NO_EVENTS;
-    if (filter !== undefined) filters[column] = filter;
+    if (filter !== undefined) filters[field] = filter;
   }
+  const action = choiceFilterOf(query, "action", ACTIONS);
+  const actorKind = choiceFilterOf(query, "actorKind", ACTOR_KINDS);
+  if (action === NO_EVENTS || actorKind === NO_EVENTS) return NO_EVENTS;
+  if (action) filters.action = action;
+  if (actorKind) filters.actorKind = actorKind;
   return filters;
 }

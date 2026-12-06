@@ -104,6 +104,20 @@ export function runningModuleIds(
   );
 }
 
+/** Why a catalog module is not running: no entry in antelope.config.ts, an entry that disables it, or an entry the backend does not run. */
+export type ModuleNotRunning = "missing" | "disabled" | "stopped";
+
+/** How a catalog module the project does not run is not running; none when it runs. */
+export function moduleNotRunning(
+  { id, package: name }: ListedCatalogModule,
+  installed: InstalledModules,
+): ModuleNotRunning | undefined {
+  if (runningModuleIds(name, installed.runtime).size > 0) return undefined;
+  const declaration = installed.declarations.get(id);
+  if (declaration === undefined) return "missing";
+  return declaration.disabled ? "disabled" : "stopped";
+}
+
 /**
  * The reason, in one line, a catalog module the project does not run is not
  * running, naming how to add, enable or start it; none when it runs. A module
@@ -111,17 +125,18 @@ export function runningModuleIds(
  * working copy.
  */
 export function uninstalledModuleReason(
-  { id, package: name }: ListedCatalogModule,
+  module: ListedCatalogModule,
   installed: InstalledModules,
 ): string | undefined {
-  if (runningModuleIds(name, installed.runtime).size > 0) return undefined;
-  const declaration = installed.declarations.get(id);
+  const state = moduleNotRunning(module, installed);
+  if (state === undefined) return undefined;
+  const { id, package: name } = module;
   const installs = `modules: the mockup installs ${id} (${name})`;
-  if (declaration === undefined) {
+  if (state === "missing") {
     const step = installStep(name, installed.projectKind);
     return `${installs}, which the project does not have: run \`${step.command}\` in the project, then ${step.afterward}`;
   }
-  if (declaration.disabled)
+  if (state === "disabled")
     return `${installs}, which antelope.config.ts disables: enable it from the Modules page or in antelope.config.ts, then restart the backend`;
   return `${installs}, which antelope.config.ts declares but the backend does not run: read the backend log for why it did not start`;
 }

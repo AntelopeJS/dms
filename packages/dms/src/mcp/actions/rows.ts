@@ -1,0 +1,145 @@
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { z } from "zod";
+import { ownValue } from "../../utils/own-value";
+import { JsonObjectSchema } from "../json";
+import type { MemberClient } from "../data/as-member";
+import { DATA_PAGE_SIZE } from "../data/constants";
+import type { ActionTable } from "./catalogue";
+import { EVERY_LANGUAGE, LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
+
+const HTTP_OK_MIN = 200;
+const HTTP_OK_MAX = 299;
+
+/** A row as the table's own routes answer it to the member. */
+export type ActionRow = { [key: string]: JsonValue };
+
+const ListSchema = z.object({ results: z.array(JsonObjectSchema) });
+
+/** Whether a route answered with a 2xx status. */
+export function isOk(status: number): boolean {
+  return status >= HTTP_OK_MIN && status <= HTTP_OK_MAX;
+}
+
+const RowIdSchema = z.union([z.string(), z.number()]).transform(String);
+const LabelSchema = z.string().min(1);
+const TokenValueSchema = z
+  .union([z.string(), z.number(), z.boolean()])
+  .transform(String);
+
+function idOf(row: ActionRow, table: ActionTable): string | undefined {
+  return RowIdSchema.safeParse(ownValue(row, table.rowIdKey)).data;
+}
+
+async function scanList(
+  reader: MemberClient,
+  table: ActionTable,
+  wanted: Set<string>,
+  archived: boolean,
+): Promise<Map<string, ActionRow>> {
+  const found = new Map<string, ActionRow>();
+  for (
+    let offset = 0;
+    offset < LIST_SCAN_ROWS && found.size < wanted.size;
+    offset += DATA_PAGE_SIZE
+  ) {
+    const query = new URLSearchParams({
+      offset: String(offset),
+      limit: String(DATA_PAGE_SIZE),
+    });
+    if (archived) query.set("showArchived", "true");
+    const answer = await reader.send(
+      "GET",
+      `${table.location}/list?${query.toString()}`,
+      undefined,
+      EVERY_LANGUAGE,
+    );
+    const page = ListSchema.safeParse(answer.body);
+    if (!isOk(answer.status) || !page.success) return found;
+    for (const row of page.data.results) {
+      const id = idOf(row, table);
+      if (id !== undefined && wanted.has(id)) found.set(id, row);
+    }
+    if (page.data.results.length < DATA_PAGE_SIZE) return found;
+  }
+  return found;
+}
+
+/**
+ * The rows the member can see among `rowIds`, read through the table's `get`
+ * route, or its list when the member may list rows but not open one, with
+ * every language of their `@Localized` fields. A row missing from the answer
+ * is one the member cannot see.
+ */
+export async function readRows(
+  reader: MemberClient,
+  table: ActionTable,
+  rowIds: readonly string[],
+  archived: boolean,
+): Promise<Map<string, ActionRow>> {
+  const found = new Map<string, ActionRow>();
+  const missing = new Set<string>();
+  for (const rowId of rowIds) {
+    const answer = await reader.send(
+      "GET",
+      `${table.location}/get?id=${encodeURIComponent(rowId)}`,
+      undefined,
+      EVERY_LANGUAGE,
+    );
+    const row = JsonObjectSchema.safeParse(answer.body);
+    if (isOk(answer.status) && row.success) found.set(rowId, row.data);
+    else missing.add(rowId);
+  }
+  if (missing.size > 0) {
+    for (const [id, row] of await scanList(reader, table, missing, archived)) {
+      found.set(id, row);
+    }
+  }
+  return found;
+}
+
+/** The name a preview shows for a row: its label field, else its id. */
+export function rowLabel(
+  row: ActionRow | undefined,
+  table: ActionTable,
+  rowId: string,
+): string {
+  for (const key of [table.labelKey, "label", "name", "title"]) {
+    if (key === undefined || row === undefined) continue;
+    const label = LabelSchema.safeParse(ownValue(row, key));
+    if (label.success) return label.data;
+  }
+  return rowId;
+}
+
+function valueAt(row: ActionRow, path: string): JsonValue | undefined {
+  let value: JsonValue | undefined = row;
+  for (const key of path.split(".")) {
+    const object = JsonObjectSchema.safeParse(value);
+    value = object.success ? ownValue(object.data, key) : undefined;
+  }
+  return value;
+}
+
+/** A target URL with its `{{row.<field>}}` tokens filled from the row; `{{row.id}}` reads the row id. */
+export function fillRowTokens(
+  url: string,
+  row: ActionRow,
+  rowId: string,
+): string {
+  return url.replace(
+    new RegExp(ROW_TOKEN.source, "g"),
+    (_token, path: string) => {
+      if (path === "id") return encodeURIComponent(rowId);
+      return encodeURIComponent(
+        TokenValueSchema.safeParse(valueAt(row, path)).data ?? "",
+      );
+    },
+  );
+}
+
+/** `url` with the selection appended as `ids=`. */
+export function withIds(url: string, rowIds: readonly string[]): string {
+  const separator = url.includes("?") ? "&" : "?";
+  const query = rowIds.map((id) => `ids=${encodeURIComponent(id)}`).join("&");
+  return `${url}${separator}${query}`;
+}

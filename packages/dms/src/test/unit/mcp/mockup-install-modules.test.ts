@@ -87,7 +87,7 @@ function standaloneTool(
 describe("[unit] mockup_install_modules", () => {
   useWorkspace();
 
-  it("changes the project's configuration, so Safe mode does not serve it (fails when the tool is read or builder)", () => {
+  it("changes the project's configuration, so MCP mode does not serve it (fails when the tool is read or builder)", () => {
     expect(registered.effect).to.equal("project");
     expect(isToolAllowed(registered, "safe")).to.equal(false);
     expect(isToolAllowed(registered, "full")).to.equal(true);

@@ -45,7 +45,7 @@ export type DataTypeValue = {
  * cannot model structurally. The referenced symbol must already be importable in
  * the target file; the builder does not add its import.
  *
- * dms-assistant's Safe mode rejects `$expr`, because arbitrary code defeats the
+ * dms-assistant's MCP mode rejects `$expr`, because arbitrary code defeats the
  * structured guarantees. Only dms-assistant's Code mode, which edits project
  * files directly, should use it.
  */
@@ -66,7 +66,7 @@ export type ExprValue = {
  * `as` selects which of the resource's classes: `"dataApi"` (default, the
  * `DataController`), `"table"` (the `Table`), or `"model"` (the `BasicDataModel`).
  * The resource must exist (unknown → `invalid_config`). Unlike `$expr`, this is
- * **allowed in safe mode**.
+ * **allowed in MCP mode**.
  */
 export type RefValue = {
   $ref: {
@@ -87,7 +87,7 @@ export type RefValue = {
  * // → chart: ChartArea({ xaxisType: "datetime" })
  * ```
  *
- * Allowed in safe mode: the type is checked against the catalog and the config
+ * Allowed in MCP mode: the type is checked against the catalog and the config
  * is serialized the same way any other config is.
  */
 export type BlockValue = {

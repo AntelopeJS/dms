@@ -1,4 +1,5 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { RecordAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
@@ -39,6 +40,8 @@ const AuditLogPage = z.object({
     z.object({
       recordId: z.string(),
       action: z.string(),
+      actionId: z.string().optional(),
+      outcome: z.string().optional(),
       actorId: z.string(),
     }),
   ),
@@ -186,6 +189,7 @@ describe("[integration] record audit trail", () => {
       const [, event] = await waitForEvents(id, 2);
       expect(event.action).to.equal("archive");
       expect(event.changedFields).to.deep.equal(["isArchived"]);
+      expect(event.before).to.equal(undefined);
       expect(event.actor.id).to.equal(ownerId);
     }
 
@@ -318,6 +322,34 @@ describe("[integration] the audit log page", () => {
       recordId: id,
       action: "create",
       actorId: ownerId,
+    });
+  });
+
+  it("shows the id and the outcome of an agent's action that did not run", async () => {
+    const recordId = `declined-${Date.now()}`;
+    await RecordAuditEvent({
+      tenantId: DEFAULT_TENANT_ID,
+      table: AUDITED_CONTACTS_TABLE,
+      recordId,
+      action: "action",
+      actionId: "send-reminder",
+      outcome: "declined",
+      changedFields: [],
+      actor: { kind: "agent", id: ownerId, name: "Owner" },
+      origin: { surface: "mcp" },
+    });
+
+    const response = await owner.get(
+      `${EVENTS_URL}?filter_recordId=is:${recordId}&offset=0&limit=10`,
+    );
+
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    const page = AuditLogPage.parse(response.data);
+    expect(page.results).to.have.length(1);
+    expect(page.results[0]).to.include({
+      action: "action",
+      actionId: "send-reminder",
+      outcome: "declined",
     });
   });
 });

@@ -5,9 +5,16 @@ import { useComponentEvent } from "../../../../../dms-core/app/composables/compo
 import { useWatch } from "../../../../../dms-core/app/composables/watch/useWatch";
 import type { WatchAction } from "../../../../../dms-core/app/types/watch";
 import {
+  BLOCK_ITEM_ATTRIBUTE,
+  blockItemAttribute,
+} from "../../utils/blockItems";
+import {
   type FetchNotFound,
   readFetchNotFound,
 } from "../../utils/fetchNotFound";
+
+/** The option of a list block that holds its static items. */
+const ITEMS_OPTION = "items";
 
 /** What a list block's `fetchUrl` answers with. */
 export interface BlockItemsResponse<T> {
@@ -50,6 +57,12 @@ export interface UseBlockItemsReturn<T> {
    */
   notFound: ComputedRef<FetchNotFound | null>;
   refresh: () => Promise<void>;
+  /**
+   * The attributes the root element of the item at `index` carries, which let
+   * the mockup editor select that item; `undefined` for fetched items, which
+   * no spec holds.
+   */
+  itemAttrs: (index: number) => Record<string, string> | undefined;
 }
 
 /**
@@ -103,5 +116,16 @@ export function useBlockItems<T>(
       !notFound.value,
   );
 
-  return { items, count, isPending, hasError, notFound, refresh };
+  function itemAttrs(index: number): Record<string, string> | undefined {
+    return isFetched
+      ? undefined
+      : {
+          [BLOCK_ITEM_ATTRIBUTE]: blockItemAttribute({
+            option: ITEMS_OPTION,
+            index,
+          }),
+        };
+  }
+
+  return { items, count, isPending, hasError, notFound, refresh, itemAttrs };
 }

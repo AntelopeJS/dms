@@ -1,4 +1,5 @@
 import type { MockupSpec, MockupWarning } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * A warning for each page of `spec` with no description, which the built
@@ -14,6 +15,10 @@ export function pageDescriptionWarnings(spec: MockupSpec): MockupWarning[] {
         path,
         message: `page "${page.id}" has no description, so the built page's menu entry and header show none`,
         fix: `add one sentence saying what the page is for, { "op": "add", "path": "${path}/description", "value": "<what the page is for>" }`,
+        ...userText(
+          `Page "${page.id}" has no description`,
+          "Add a one-sentence description",
+        ),
       },
     ];
   });

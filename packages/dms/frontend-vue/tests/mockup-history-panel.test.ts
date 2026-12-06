@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import { createApp, ref } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import MockupHistoryPanel from "../layers/dms-ui/app/entries/components/block-preview/MockupHistoryPanel";
+import type { MockupVersionListEntry } from "../layers/dms-ui/app/entries/utils/mockupVersions";
+import { UButton, UIcon } from "./helpers/mockup-runtime";
+
+const iso = (...parts: [number, number, number, number, number]) =>
+  new Date(...parts).toISOString();
+
+function entry(
+  seq: number,
+  at: string,
+  extra: Partial<MockupVersionListEntry> = {},
+): MockupVersionListEntry {
+  return {
+    seq,
+    at,
+    by: "ai",
+    summary: `Version ${seq}`,
+    comments: 0,
+    ...extra,
+  };
+}
+
+const VERSIONS = [
+  entry(3, iso(2026, 11, 4, 9, 0), { by: "you" }),
+  entry(2, iso(2026, 11, 3, 18, 0), {
+    pages: { added: 27, changed: 21, removed: 1 },
+  }),
+  entry(1, iso(2026, 10, 29, 7, 0), { by: "disk" }),
+];
+
+let host: HTMLElement;
+let unmount = (): void => undefined;
+const previews: number[] = [];
+const restores: number[] = [];
+
+function mount(
+  versions: readonly MockupVersionListEntry[],
+  previewing?: number,
+): void {
+  const app = createApp(MockupHistoryPanel, {
+    versions,
+    previewing,
+    isLoading: false,
+    hasFailed: false,
+    onPreview: (seq: number) => previews.push(seq),
+    onRestore: (seq: number) => restores.push(seq),
+  });
+  app.component("UButton", UButton);
+  app.component("UIcon", UIcon);
+  app.mount(host);
+  unmount = () => app.unmount();
+}
+
+const findAll = (selector: string) => [
+  ...host.querySelectorAll<HTMLElement>(selector),
+];
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 4, 12, 0));
+  vi.stubGlobal("useI18n", () => ({
+    locale: ref("en-GB"),
+    t: (key: string, params?: Record<string, number>) =>
+      params ? `${key} ${Object.values(params).join(",")}` : key,
+  }));
+  host = document.createElement("div");
+  document.body.append(host);
+  previews.length = 0;
+  restores.length = 0;
+});
+
+afterEach(() => {
+  unmount();
+  host.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("mockup history panel: the timeline", () => {
+  it("groups the versions under the day they were written on, and draws only the newest as current (fails when the days run together or an older version is drawn as current)", () => {
+    mount(VERSIONS);
+
+    expect(
+      findAll("[data-dms-mockup-history-day]").map((day) => [
+        day.querySelector("h3")?.textContent?.trim(),
+        [...day.querySelectorAll("[data-dms-mockup-version]")].map((row) =>
+          row.getAttribute("data-dms-mockup-version"),
+        ),
+      ]),
+    ).toEqual([
+      ["dms.mockup.history_today", ["3"]],
+      ["dms.mockup.history_yesterday", ["2"]],
+      [expect.stringContaining("29"), ["1"]],
+    ]);
+    expect(
+      findAll("[data-dms-mockup-version-dot]").map((dot) =>
+        dot
+          .closest("[data-dms-mockup-version]")
+          ?.getAttribute("data-dms-mockup-version"),
+      ),
+    ).toEqual(["3"]);
+  });
+
+  it("says who wrote each version, and which one is current (fails when the author or the Current mark is missing)", () => {
+    mount(VERSIONS);
+
+    const [newest, middle, oldest] = findAll("[data-dms-mockup-version]");
+
+    expect(newest?.textContent).toContain("dms.mockup.history_by_you");
+    expect(newest?.textContent).toContain("dms.mockup.history_current");
+    expect(middle?.textContent).toContain("dms.mockup.history_by_ai");
+    expect(middle?.textContent).not.toContain("dms.mockup.history_current");
+    expect(oldest?.textContent).toContain("dms.mockup.history_by_disk");
+  });
+});
+
+describe("mockup history panel: the page counts", () => {
+  const countsOf = (seq: number) =>
+    findAll(
+      `[data-dms-mockup-version="${seq}"] [data-dms-mockup-version-count]`,
+    ).map((count) => [
+      count.dataset.dmsMockupVersionCount,
+      count.textContent?.trim(),
+      /text-(success|warning|error)/.exec(count.className)?.[1],
+    ]);
+
+  it("shows each non-zero count in its colour, in the order added, changed, removed (fails when a colour or a count is swapped)", () => {
+    mount([
+      entry(3, iso(2026, 11, 4, 9, 0), {
+        pages: { added: 0, changed: 0, removed: 2 },
+      }),
+      ...VERSIONS.slice(1),
+    ]);
+
+    expect(countsOf(3)).toEqual([
+      ["removed", "dms.mockup.history_pages_removed 2", "error"],
+    ]);
+  });
+
+  it("shows added, changed and removed together, each in its colour", () => {
+    mount(VERSIONS);
+
+    expect(countsOf(2)).toEqual([
+      ["added", "dms.mockup.history_pages_added 27", "success"],
+      ["changed", "dms.mockup.history_pages_changed 21", "warning"],
+      ["removed", "dms.mockup.history_pages_removed 1", "error"],
+    ]);
+  });
+
+  it("shows no count line for a version recorded before counts were kept, or one that changed no page (fails when such a version shows zeros)", () => {
+    mount([
+      entry(2, iso(2026, 11, 4, 9, 0), {
+        pages: { added: 0, changed: 0, removed: 0 },
+      }),
+      entry(1, iso(2026, 11, 3, 9, 0)),
+    ]);
+
+    expect(findAll("[data-dms-mockup-version-counts]")).toEqual([]);
+  });
+});
+
+describe("mockup history panel: the actions", () => {
+  const actionsOf = (seq: number) =>
+    findAll(`[data-dms-mockup-version="${seq}"] button`).map((button) =>
+      "dmsMockupVersionPreview" in button.dataset ? "preview" : "restore",
+    );
+
+  it("offers Preview and Restore on every version but the newest (fails when the current version can be restored over itself)", () => {
+    mount(VERSIONS);
+
+    expect(actionsOf(3)).toEqual([]);
+    expect(actionsOf(2)).toEqual(["preview", "restore"]);
+    expect(actionsOf(1)).toEqual(["preview", "restore"]);
+  });
+
+  it("emits the number of the version whose button was pressed (fails when a button acts on another row)", () => {
+    mount(VERSIONS);
+
+    findAll('[data-dms-mockup-version-preview="1"]')[0]?.click();
+    findAll('[data-dms-mockup-version-restore="2"]')[0]?.click();
+
+    expect([previews, restores]).toEqual([[1], [2]]);
+  });
+
+  it("marks the previewed version in the list (fails when nothing shows which version the canvas draws)", () => {
+    mount(VERSIONS, 2);
+
+    expect(
+      findAll("[data-dms-mockup-version-previewing]").map(
+        (row) => row.dataset.dmsMockupVersion,
+      ),
+    ).toEqual(["2"]);
+  });
+});

@@ -8,6 +8,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -242,7 +243,7 @@ function buildsBoardsAndGroups(): void {
       `${at}/kanban/groupByField`,
       `${at}/grouped/groupByField`,
     ]);
-    expect(notOffered.issues).to.deep.equal([
+    expect(agentText(notOffered.issues)).to.deep.equal([
       {
         path: at,
         message:
@@ -387,7 +388,7 @@ function buildsTabsAndViews(): void {
       }),
     );
 
-    expect(plain.issues).to.deep.equal([
+    expect(agentText(plain.issues)).to.deep.equal([
       {
         path: `${at}/tabsFrom/column`,
         message:
@@ -481,7 +482,7 @@ function refusesUnknownTabKeys(): void {
     const wrong = compile(tabs({ color: "error", badge: true }));
     const right = compile(tabs({ textColor: "error", iconColor: "error" }));
 
-    expect(wrong.issues).to.deep.equal([
+    expect(agentText(wrong.issues)).to.deep.equal([
       {
         path: `${at}/1/color`,
         message:

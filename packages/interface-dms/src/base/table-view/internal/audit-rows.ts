@@ -5,10 +5,13 @@ import {
   fromDatabase,
   getModifiedFields,
   HashModifier,
+  LocalizationModifier,
   toPlainData,
 } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
+import type { AuditValueKind } from "../../../audit-trail";
 import type { JsonValue } from "../../../json";
+import { DateType } from "../../data-types/default/numbers";
 import { SecretType } from "../../data-types/field-types";
 import type { fetchRowForGuard } from "../data-functions";
 import type { TableViewMeta } from "../meta";
@@ -52,11 +55,18 @@ export interface AuditedFieldKinds {
   /** Fields whose value is never recorded: hashed, encrypted or `SecretType`. */
   secrets: Set<string>;
   encrypted: string[];
+  /** Fields stored as texts by language: `@Localized()`. */
+  localized: Set<string>;
+  /** Fields the table view shows as dates. */
+  dates: Set<string>;
 }
 
 function modifiedFields(
   tableClass: Constructible | undefined,
-  modifier: typeof HashModifier | typeof EncryptionModifier,
+  modifier:
+    | typeof HashModifier
+    | typeof EncryptionModifier
+    | typeof LocalizationModifier,
 ): string[] {
   if (!tableClass) return [];
   return getModifiedFields(tableClass.prototype, modifier).map(String);
@@ -72,10 +82,32 @@ export function auditedFieldKindsOf(
     ...encrypted,
     ...modifiedFields(tableClass, HashModifier),
   ]);
+  const dates = new Set<string>();
   for (const [field, column] of Object.entries(meta.columns)) {
     if (column.type instanceof SecretType) secrets.add(field);
+    if (column.type instanceof DateType) dates.add(field);
   }
-  return { tableClass, secrets, encrypted };
+  const localized = new Set(modifiedFields(tableClass, LocalizationModifier));
+  return { tableClass, secrets, encrypted, localized, dates };
+}
+
+/**
+ * How the audit log writes each of `fields` that is not a plain value, or
+ * nothing when every one is.
+ *
+ * @internal
+ */
+export function valueKindsOf(
+  fields: string[],
+  kinds: AuditedFieldKinds,
+): Record<string, AuditValueKind> | undefined {
+  const entries = fields.flatMap((field): [string, AuditValueKind][] => {
+    if (kinds.secrets.has(field)) return [[field, "secret"]];
+    if (kinds.localized.has(field)) return [[field, "localized"]];
+    if (kinds.dates.has(field)) return [[field, "date"]];
+    return [];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 function digestOf(value: JsonValue): string {

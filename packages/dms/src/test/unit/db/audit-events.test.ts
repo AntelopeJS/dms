@@ -196,6 +196,109 @@ describe("[unit] audit events — batches and counts", () => {
   });
 });
 
+describe("[unit] audit events — filters", () => {
+  const tenantId = DEFAULT_TENANT_ID;
+  const table = "audit-events-filters";
+
+  function written(
+    recordId: string,
+    action: AuditEvent["action"],
+    actor: AuditEvent["actor"],
+  ): AuditEvent {
+    return {
+      tenantId,
+      table,
+      recordId,
+      action,
+      changedFields: [],
+      actor,
+      origin: { surface: actor.kind === "agent" ? "mcp" : "dashboard" },
+    };
+  }
+
+  before(async () => {
+    const ada: AuditEvent["actor"] = {
+      kind: "user",
+      id: "filters-ada",
+      name: "Ada Lovelace",
+    };
+    const grace: AuditEvent["actor"] = {
+      kind: "user",
+      id: "filters-grace",
+      name: "Grace",
+    };
+    await RecordAuditEvents([
+      written("by-ada", "update", ada),
+      written("archived-by-ada", "archive", ada),
+      written("by-adas-agent", "update", { ...ada, kind: "agent" }),
+      written("by-grace", "delete", grace),
+    ]);
+  });
+
+  async function matching(
+    filters: Partial<Parameters<AuditEventModel["page"]>[0]>,
+  ): Promise<string[]> {
+    const { events } = await GetModel(AuditEventModel, tenantId).page({
+      tenantId,
+      table,
+      limit: 10,
+      ...filters,
+    });
+    return events.map((event) => event.recordId).sort();
+  }
+
+  it("finds a member's events by part of their name, whatever its case", async () => {
+    expect(
+      await matching({ actorName: { mode: "contains", value: "lovel" } }),
+    ).to.deep.equal(["archived-by-ada", "by-ada", "by-adas-agent"]);
+  });
+
+  it("tells a member's own writes from their agent's", async () => {
+    expect(
+      await matching({ actorKind: { mode: "is", value: "agent" } }),
+    ).to.deep.equal(["by-adas-agent"]);
+    expect(
+      await matching({ actorKind: { mode: "is_not", value: "agent" } }),
+    ).to.deep.equal(["archived-by-ada", "by-ada", "by-grace"]);
+  });
+
+  it("keeps the events of one action, or every other", async () => {
+    expect(
+      await matching({ action: { mode: "is", value: "archive" } }),
+    ).to.deep.equal(["archived-by-ada"]);
+    expect(
+      await matching({ action: { mode: "is_not", value: "update" } }),
+    ).to.deep.equal(["archived-by-ada", "by-grace"]);
+  });
+
+  it("gives back the record's label and how to write each value", async () => {
+    await RecordAuditEvents([
+      {
+        ...written("labelled", "update", {
+          kind: "user",
+          id: "filters-ada",
+          name: "Ada",
+        }),
+        changedFields: ["name", "due"],
+        after: { name: { en: "Task" }, due: "2026-12-08T00:00:00.000Z" },
+        valueKinds: { name: "localized", due: "date" },
+        recordLabel: { en: "Task" },
+      },
+    ]);
+    const { events } = await GetModel(AuditEventModel, tenantId).page({
+      tenantId,
+      table,
+      recordId: "labelled",
+      limit: 1,
+    });
+    expect(events[0]?.recordLabel).to.deep.equal({ en: "Task" });
+    expect(events[0]?.valueKinds).to.deep.equal({
+      name: "localized",
+      due: "date",
+    });
+  });
+});
+
 describe("[unit] audit events — indexes", () => {
   let client: MongoClient;
 

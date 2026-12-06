@@ -162,11 +162,11 @@ describe("editing the header through the history", () => {
       description: "All the shelves",
     });
 
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     expect((await written()).pages[0]).not.toHaveProperty("description");
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     expect((await written()).pages[0]).not.toHaveProperty("icon");
-    await click("[data-dms-mockup-redo]");
+    await click("[data-dms-canvas-redo]");
     expect((await written()).pages[0]).toMatchObject({ icon: "i-ph-books" });
   });
 
@@ -215,7 +215,7 @@ describe("editing the header through the history", () => {
     await click("[data-dms-mockup-header-action-remove]");
     expect((await written()).pages[0]).not.toHaveProperty("headerActions");
 
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     expect((await written()).pages[0]?.headerActions).toEqual([
       { label: "New order" },
     ]);

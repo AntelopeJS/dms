@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createHead } from "@unhead/vue/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
@@ -83,6 +84,7 @@ async function mount(component: Component = GithubStarPrompt): Promise<void> {
   document.body.append(host);
   app = createApp(component);
   registerShellUi(app);
+  app.use(createHead());
   app.component("UDashboardGroup", (_, { slots }) =>
     h("div", slots.default?.()),
   );

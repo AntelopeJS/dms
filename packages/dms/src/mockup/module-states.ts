@@ -6,9 +6,12 @@ import type { ModuleContext } from "./module-context";
 import {
   installStep,
   type ListedCatalogModule,
+  moduleNotRunning,
+  type ModuleNotRunning,
   runningModuleIds,
   uninstalledModuleReason,
 } from "./module-install";
+import { userText } from "./warning-text";
 import type { MockupIssue, MockupSpecModule, MockupWarning } from "./model";
 import { catalogModuleIssues, isCatalogModule } from "./modules";
 import type {
@@ -177,6 +180,18 @@ export function hasTenancy(modules: readonly MockupModule[]): boolean {
   );
 }
 
+const MODULE_STATE_TITLE: Readonly<Record<ModuleNotRunning, string>> = {
+  missing: "is not installed",
+  disabled: "is disabled",
+  stopped: "is not running",
+};
+
+const MODULE_STATE_HINT: Readonly<Record<ModuleNotRunning, string>> = {
+  missing: "Install the module",
+  disabled: "Enable the module",
+  stopped: "Read the backend log",
+};
+
 /** What a spec's `modules` make of a compile: their states, what refuses the spec, and what it only warns of. */
 export interface CompiledModules {
   modules: MockupModule[];
@@ -195,17 +210,16 @@ export function compileModules(
 ): CompiledModules {
   const states = moduleStates(modules, context);
   const issues = catalogModuleIssues(modules, context.catalog).map(
-    ({ path, message }) => ({ path: jsonPointer(path), message }),
+    ({ path, ...rest }) => ({ path: jsonPointer(path), ...rest }),
   );
   const warnings = modules.flatMap((entry, index): MockupWarning[] => {
     if (!isCatalogModule(entry)) return [];
     const found = context.catalog.find((candidate) => candidate.id === entry);
     if (found === undefined) return [];
-    const reason = uninstalledModuleReason(
-      { id: found.id, package: found.package },
-      context,
-    );
-    if (reason === undefined) return [];
+    const listed = { id: found.id, package: found.package };
+    const reason = uninstalledModuleReason(listed, context);
+    const state = moduleNotRunning(listed, context);
+    if (reason === undefined || state === undefined) return [];
     const path = jsonPointer(["modules", index]);
     const remedy = context.declarations.has(found.id)
       ? "do what the warning says"
@@ -215,6 +229,10 @@ export function compileModules(
         path,
         message: reason,
         fix: `${remedy}, or remove the module, { "op": "remove", "path": "${path}" }`,
+        ...userText(
+          `Module ${found.id} ${MODULE_STATE_TITLE[state]}`,
+          MODULE_STATE_HINT[state],
+        ),
       },
     ];
   });

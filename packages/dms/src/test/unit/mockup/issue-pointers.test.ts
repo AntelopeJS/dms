@@ -7,6 +7,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -85,7 +86,7 @@ describe("[unit] mockup issues: a column a table option names", () => {
   ];
   for (const [name, options, at] of columnReferences) {
     it(`refuses ${name} naming no column at that key, listing the columns (fails when the refusal stops at the options and names the rows URL)`, () => {
-      expect(issuesOf(table(options))).to.deep.equal([
+      expect(agentText(issuesOf(table(options)))).to.deep.equal([
         { path: `${AT}${at}`, message: NO_PHOTO },
       ]);
     });
@@ -108,7 +109,7 @@ describe("[unit] mockup issues: unknown keys and types list the allowed ones", (
       }),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: `${AT}/columns/customer/display/options`,
         message:
@@ -160,7 +161,7 @@ describe("[unit] mockup issues: unknown keys and types list the allowed ones", (
 
     expect(types).to.contain("string, ");
     expect(
-      issuesOf(table({ columns: { customer: { type: "strng" } } })),
+      agentText(issuesOf(table({ columns: { customer: { type: "strng" } } }))),
     ).to.deep.equal([
       {
         path: `${AT}/columns/customer/type`,
@@ -168,10 +169,12 @@ describe("[unit] mockup issues: unknown keys and types list the allowed ones", (
       },
     ]);
     expect(
-      issuesOf({
-        type: "Form",
-        options: { fields: [{ id: "a", type: "strng" }] },
-      }),
+      agentText(
+        issuesOf({
+          type: "Form",
+          options: { fields: [{ id: "a", type: "strng" }] },
+        }),
+      ),
     ).to.deep.equal([
       {
         path: `${AT}/fields/0/type`,
@@ -201,7 +204,7 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
       },
     });
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: `${AT}/sections/0/fields/0/type`,
         message:
@@ -211,7 +214,7 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
   });
 
   it("refuses a custom row action with no target at its target, listing the target types (fails when the factory's exception reaches the author)", () => {
-    expect(issuesOf(customAction({ label: "Ping" }))).to.deep.equal([
+    expect(agentText(issuesOf(customAction({ label: "Ping" })))).to.deep.equal([
       {
         path: `${AT}/rowActions/custom/0/target`,
         message:
@@ -222,8 +225,10 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
 
   it("refuses a custom row action whose target type is unknown at that type (fails when the action is built with a target the dashboard cannot run)", () => {
     expect(
-      issuesOf(
-        customAction({ label: "Ping", target: { type: "rest", url: "/x" } }),
+      agentText(
+        issuesOf(
+          customAction({ label: "Ping", target: { type: "rest", url: "/x" } }),
+        ),
       ),
     ).to.deep.equal([
       {
@@ -254,7 +259,7 @@ describe("[unit] mockup issues: a missing key the factory needs", () => {
       }),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: `${AT}/rowActions/custom/0/confirm/fields/1/inputComponent`,
         message:

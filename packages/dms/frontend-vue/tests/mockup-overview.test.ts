@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
@@ -138,10 +137,10 @@ describe("opening the overview", () => {
     expect(ids.every(isInView)).toBe(true);
 
     await wheel({ deltaY: 2000 });
-    await click("[data-dms-mockup-overview-fit]");
+    await click("[data-dms-canvas-fit]");
     expect(ids.every(isInView)).toBe(true);
     expect(
-      find("[data-dms-mockup-overview-fit]")
+      find("[data-dms-canvas-fit]")
         ?.closest("[data-tooltip]")
         ?.getAttribute("data-tooltip-kbds"),
     ).toBe('["Shift","1"]');
@@ -222,13 +221,13 @@ describe("moving around", () => {
     expect(after.zoom).toBeGreaterThan(before.zoom);
     expect((at.x - after.x) / after.zoom).toBeCloseTo(worldBefore.x);
     expect((at.y - after.y) / after.zoom).toBeCloseTo(worldBefore.y);
-    expect(
-      find("[data-dms-mockup-overview-zoom-level]")?.textContent?.trim(),
-    ).toBe(`${Math.round(after.zoom * 100)}%`);
+    expect(find("[data-dms-canvas-zoom-level]")?.textContent?.trim()).toBe(
+      `${Math.round(after.zoom * 100)}%`,
+    );
 
-    await click("[data-dms-mockup-overview-zoom-in]");
+    await click("[data-dms-canvas-zoom-in]");
     expect(camera().zoom).toBeCloseTo(after.zoom * 1.5);
-    await click("[data-dms-mockup-overview-zoom-out]");
+    await click("[data-dms-canvas-zoom-out]");
     expect(camera().zoom).toBeCloseTo(after.zoom);
   });
 
@@ -326,7 +325,7 @@ describe("the Overview as the mockup's home", () => {
     const previewToggle = () => find("[data-dms-mockup-preview-toggle]");
     expect(previewToggle()).toBeNull();
     expect(
-      menuItem(viewer.host, MENU_ITEM.editPanel)?.hasAttribute("disabled"),
+      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
     ).toBe(true);
     expect(find("[data-dms-mockup-empty]")).not.toBeNull();
 
@@ -343,8 +342,7 @@ describe("the Overview as the mockup's home", () => {
   it("shows Open on the frame hovered, and on the frame picked with a click, from 40% of zoom, and Open opens its page (fails when Open is missing or opens another page)", async () => {
     await mount(4, { query: HOME });
     await measure();
-    while (camera().zoom < 0.4)
-      await click("[data-dms-mockup-overview-zoom-in]");
+    while (camera().zoom < 0.4) await click("[data-dms-canvas-zoom-in]");
     expect(findAll("[data-dms-mockup-overview-open]")).toEqual([]);
 
     find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(
@@ -485,9 +483,9 @@ describe("editing", () => {
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
     expect(find("[data-dms-mockup-inspector]")).toBeNull();
     expect(
-      menuItem(viewer.host, MENU_ITEM.editPanel)?.hasAttribute("disabled"),
+      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
     ).toBe(true);
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
     for (const key of ["Delete", "Backspace"]) {
       expect(await press(key)).toBe(false);
     }
@@ -537,7 +535,7 @@ describe("a version previewed", () => {
         params ? `${key} ${Object.values(params).join(",")}` : key,
     }));
     await click("[data-dms-mockup-history]");
-    await click('[data-dms-mockup-version="1"]');
+    await click('[data-dms-mockup-version-preview="1"]');
   }
 
   it("lays out the version's pages, read-only: no Comment tool, and Escape leaves the version for the current one, on the Overview (fails when the overview shows the current pages or takes a pin)", async () => {

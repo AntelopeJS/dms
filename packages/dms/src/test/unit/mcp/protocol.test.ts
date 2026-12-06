@@ -265,7 +265,7 @@ function narrowsAccessPerRequest(): void {
         "test-session",
       );
       expect(ErrorAnswerSchema.parse(reply).error.message, name).to.contain(
-        "is not available in Safe mode",
+        "is not available in MCP mode",
       );
     }
     expect(

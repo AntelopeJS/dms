@@ -14,7 +14,7 @@ import { fetchStatus } from "../../utils/fetchStatus";
 import { isObjectValue } from "../../utils/json";
 import {
   mockupEndpoint,
-  type MockupIssue,
+  type MockupRefusal,
   type MockupState,
 } from "../../utils/mockup";
 import {
@@ -48,7 +48,7 @@ export type MockupSpecNotice =
     }
   | {
       kind: "refused";
-      issue: MockupIssue;
+      issue: MockupRefusal;
       /** Edits typed while the refused write was in flight, dropped with it. */
       discarded: boolean;
     }
@@ -147,7 +147,7 @@ function parseSource(value: JsonValue | undefined): SpecSource | undefined {
 }
 
 type WriteAnswer =
-  { ok: true; digest: string } | { ok: false; issue: MockupIssue };
+  { ok: true; digest: string } | { ok: false; issue: MockupRefusal };
 
 function parseWriteAnswer(
   value: JsonValue | undefined,
@@ -341,7 +341,7 @@ class MockupSpecSync {
     if (this.history.value?.present !== this.written.value) this.schedule();
   }
 
-  private revert(issue: MockupIssue, sent: MockupSpecDocument): void {
+  private revert(issue: MockupRefusal, sent: MockupSpecDocument): void {
     const current = this.history.value;
     const discarded = !!current && current.present !== sent;
     if (current && this.written.value) {

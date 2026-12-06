@@ -1,8 +1,13 @@
-import { blockAnchorElements, blockAnchorPaths } from "../page/blockAnchors";
+import {
+  blockAnchorElements,
+  blockAnchorPaths,
+  blockItems,
+} from "../page/blockAnchors";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
 import type {
   PreviewBlockRect,
   PreviewFont,
+  PreviewItemRect,
   PreviewRect,
 } from "../../utils/blockPreviewMessages";
 
@@ -36,6 +41,16 @@ export function blockRects(): PreviewBlockRect[] {
     const rect = unionRect(blockAnchorElements(path));
     return rect ? [{ path, rect }] : [];
   });
+}
+
+/** Where each static item of the list blocks on screen sits, by the layout path of the block that draws it; hidden items left out. */
+export function itemRects(): PreviewItemRect[] {
+  return blockItems(PREVIEW_ROOT_ID_PREFIX).flatMap(
+    ({ anchor, element, option, index }) => {
+      const rect = unionRect([element]);
+      return rect ? [{ path: anchor, option, index, rect }] : [];
+    },
+  );
 }
 
 /** How `element` draws its text. */

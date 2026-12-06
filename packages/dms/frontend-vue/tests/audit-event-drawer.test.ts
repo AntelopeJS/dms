@@ -28,14 +28,23 @@ const ULink = defineComponent({
   },
 });
 
+type Recorded = string | boolean | Record<string, string>;
+
+/** One changed field of an audit log row, as the drawer reads it. */
+interface DrawerChange {
+  field: string;
+  before?: Recorded;
+  after?: Recorded;
+  kind?: "localized" | "date" | "secret";
+}
+
 /** The fields of an audit log row the drawer reads. */
 interface DrawerRow {
   action?: string;
   tableTitle?: string;
   recordId?: string;
   recordUrl?: string;
-  hasValues?: boolean;
-  changes: { field: string; before?: { en: string }; after?: { en: string } }[];
+  changes: DrawerChange[];
 }
 
 async function mount(rowData: DrawerRow): Promise<HTMLElement> {
@@ -49,28 +58,80 @@ async function mount(rowData: DrawerRow): Promise<HTMLElement> {
   return host;
 }
 
-it("shows each changed field's value before and after the write", async () => {
+/** Each line of each change: its field, then language, before and after as shown. */
+function linesOf(host: HTMLElement): (string | undefined)[][] {
+  const text = (item: Element, part: string) =>
+    item.querySelector(`[data-audit-${part}]`)?.textContent?.trim();
+  return [...host.querySelectorAll("[data-audit-change]")].flatMap((item) => {
+    const field = text(item, "field");
+    const lines = [...item.querySelectorAll("[data-audit-line]")];
+    return lines.length === 0
+      ? [[field]]
+      : lines.map((line) => [
+          field,
+          text(line, "language"),
+          text(line, "before"),
+          text(line, "after"),
+        ]);
+  });
+}
+
+it("shows a localized field in the reader's language, not as JSON", async () => {
   const host = await mount({
     action: "update",
-    tableTitle: "$menu.contacts",
-    recordId: "c1",
-    hasValues: true,
     changes: [
-      { field: "name", before: { en: "Ada" }, after: { en: "Ada L." } },
-      { field: "email" },
+      {
+        field: "name",
+        kind: "localized",
+        before: { en: "Task 4", fr: "Tâche 4" },
+        after: { en: "Task 4 renamed", fr: "Tâche 4" },
+      },
+      { field: "email", before: "a@example.test", after: "b@example.test" },
     ],
   });
 
-  const text = (item: Element, part: string) =>
-    item.querySelector(`[data-audit-${part}]`)?.textContent?.trim();
-  const changes = [...host.querySelectorAll("[data-audit-change]")].map(
-    (item) => [text(item, "field"), text(item, "before"), text(item, "after")],
-  );
-  expect(changes).toEqual([
-    ["name", '{"en":"Ada"}', '{"en":"Ada L."}'],
-    ["email", undefined, undefined],
+  expect(linesOf(host)).toEqual([
+    ["name", undefined, "Task 4", "Task 4 renamed"],
+    ["email", undefined, "a@example.test", "b@example.test"],
   ]);
-  expect(host.textContent).toContain("translated:menu.contacts");
+});
+
+it("shows each language of a localized field when several changed", async () => {
+  const host = await mount({
+    action: "update",
+    changes: [
+      {
+        field: "name",
+        kind: "localized",
+        before: { en: "Draft", fr: "Brouillon" },
+        after: { en: "Final", fr: "Définitif" },
+      },
+    ],
+  });
+
+  expect(linesOf(host)).toEqual([
+    ["name", "en", "Draft", "Final"],
+    ["name", "fr", "Brouillon", "Définitif"],
+  ]);
+});
+
+it("titles a delete's values as the values at deletion, each shown once, dates written as dates", async () => {
+  const host = await mount({
+    action: "delete",
+    changes: [
+      { field: "name", kind: "localized", before: { fr: "Tâche", en: "Task" } },
+      { field: "due_date", kind: "date", before: "2026-12-08T22:27:42.317Z" },
+    ],
+  });
+
+  expect(host.querySelector("[data-audit-heading]")?.textContent?.trim()).toBe(
+    "page.settings.audit_log.details.deleted_values",
+  );
+  const [name, dueDate] = linesOf(host);
+  expect(name).toEqual(["name", undefined, "Task", undefined]);
+  expect(dueDate?.[2]).not.toContain("T22:27");
+  expect(dueDate?.[2]).toContain("2026");
+  expect(dueDate?.[3]).toBeUndefined();
 });
 
 it("links to the record only when the page that wrote it is known", async () => {
@@ -84,13 +145,26 @@ it("links to the record only when the page that wrote it is known", async () => 
   expect(unlinked.querySelector("[data-audit-record-link]")).toBeNull();
 });
 
-it("says the values were not recorded when the table view keeps none", async () => {
-  const host = await mount({
-    hasValues: false,
-    changes: [{ field: "status" }],
-  });
-
-  expect(host.textContent).toContain(
+it("says the values were not recorded only when the event holds none", async () => {
+  const notRecorded = await mount({ changes: [{ field: "status" }] });
+  expect(notRecorded.textContent).toContain(
     "page.settings.audit_log.details.values_not_recorded",
   );
+  app?.unmount();
+
+  const archived = await mount({
+    action: "archive",
+    changes: [{ field: "isArchived", before: false, after: true }],
+  });
+  expect(linesOf(archived)).toEqual([
+    ["isArchived", undefined, "false", "true"],
+  ]);
+  expect(archived.textContent).not.toContain("values_not_recorded");
+  app?.unmount();
+
+  const secret = await mount({
+    changes: [{ field: "apiKey", kind: "secret" }],
+  });
+  expect(secret.querySelector("[data-audit-secret]")).not.toBeNull();
+  expect(secret.textContent).not.toContain("values_not_recorded");
 });

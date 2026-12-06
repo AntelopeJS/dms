@@ -11,6 +11,7 @@ import {
   parseSpec,
   writeSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const NAME = mockupNameSchema.parse("crm-desk");
 
@@ -105,7 +106,7 @@ describe("[unit] a mockup over a read-only connection", () => {
       ),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       ...["add", "edit", "duplicate", "delete", "archive", "restore"].map(
         (action) =>
           issue(`0/options/rowActions/${action}`, `rowActions.${action}`),
@@ -173,7 +174,7 @@ describe("[unit] a mockup over a read-only connection", () => {
         { by: "you" },
       );
 
-      expect(refused.ok ? [] : refused.errors).to.deep.equal([
+      expect(agentText(refused.ok ? [] : refused.errors)).to.deep.equal([
         issue(
           "0/options/mode",
           'mode "edit"',
