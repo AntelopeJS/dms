@@ -1,3 +1,4 @@
+export * from "./agentActionSettings.table";
 export * from "./agentConnections.table";
 export * from "./aiExclusions.table";
 export * from "./attachments.table";

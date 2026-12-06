@@ -16,7 +16,7 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
-import { AI_EXCLUSIONS_OWNER_GRANT } from "./mcp/exclusions";
+import { WORKSPACE_OWNER_SETTINGS_GRANT } from "./mcp/workspace-settings";
 import "./routes";
 import {
   Hook,
@@ -129,7 +129,7 @@ export async function construct(config: Config): Promise<void> {
   registerWorkspaceNotifications();
 
   await implementInterfaces();
-  RegisterPermissionsResolver(AI_EXCLUSIONS_OWNER_GRANT);
+  RegisterPermissionsResolver(WORKSPACE_OWNER_SETTINGS_GRANT);
   await startBuilder(dev, env);
   await registerDmsFrontend(dev);
 

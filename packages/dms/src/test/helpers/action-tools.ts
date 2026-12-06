@@ -3,7 +3,7 @@ import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { SystemStateModel } from "../../db";
+import { saveWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
 import { issueMemberToken } from "../../implementations/dms-auth/services";
 import { claimsOf, MCP_ROUTE, mcpPost, type Person } from "./data-tools";
 import { getBaseUrl } from "./http";
@@ -51,6 +51,14 @@ export async function setAgentActions(enabled: boolean): Promise<void> {
   }
   state.agent_actions_enabled = enabled;
   await model.updateConfig(state);
+}
+
+/** Turns one workspace's agent actions switch on or off, in the database. */
+export async function setWorkspaceAgentActions(
+  tenantId: string,
+  enabled: boolean,
+): Promise<void> {
+  await saveWorkspaceAgentActionSettings(tenantId, { enabled });
 }
 
 /** Sends `initialize` in a session, declaring elicitation or not, and answers the session id the server assigned, if any. */
