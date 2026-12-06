@@ -2,11 +2,6 @@
 import { computed } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
-import type {
-  MockupPanelSide,
-  MockupPanelsOpen,
-} from "../../composables/block-preview/useMockupPanels";
-import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
 import {
   MOCKUP_WIDTH_OPTIONS,
@@ -33,7 +28,6 @@ const props = defineProps<{
   /** What the compiler reports on the spec: issues it cannot build, then warnings. A clean spec has none. */
   problems: readonly MockupProblem[];
   isConnected: boolean;
-  panels: MockupPanelsOpen;
   /** Whether the version history panel is open. */
   isHistoryOpen: boolean;
   /** Whether the Overview is on screen in place of a page. */
@@ -59,7 +53,6 @@ const emit = defineEmits<{
   build: [];
   export: [];
   sync: [];
-  panel: [side: MockupPanelSide];
   rename: [title: string];
   shortcuts: [];
   history: [];
@@ -101,20 +94,6 @@ const view = computed<MockupView>({
     if ((next === "database") !== props.isDatabaseOpen) emit("database");
   },
 });
-
-/** The icon toggles of the two side panels: the right one draws the left one mirrored, and both fill while their panel is open. */
-const PANEL_TOGGLES = [
-  { side: "left", label: "dms.mockup.edit_panel", shortcut: "left_panel" },
-  { side: "right", label: "dms.mockup.inspector", shortcut: "right_panel" },
-] as const satisfies readonly {
-  side: MockupPanelSide;
-  label: string;
-  shortcut: MockupShortcutId;
-}[];
-
-function isPanelOpen(side: MockupPanelSide): boolean {
-  return props.panels[side] && !isPageHidden.value;
-}
 
 /** A problem row wraps its message and its location, which a long one would stretch the menu for. */
 const PROBLEM_ROW_UI = {
@@ -288,29 +267,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         >
           {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
         </UButton>
-      </MockupShortcutTip>
-      <MockupShortcutTip
-        v-for="toggle in PANEL_TOGGLES"
-        :key="toggle.side"
-        :label="t(toggle.label)"
-        :shortcut="toggle.shortcut"
-      >
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="isPanelOpen(toggle.side) ? 'soft' : 'ghost'"
-          :icon="
-            isPanelOpen(toggle.side)
-              ? 'i-ph-sidebar-simple-fill'
-              : 'i-ph-sidebar-simple'
-          "
-          :ui="{ leadingIcon: toggle.side === 'right' ? '-scale-x-100' : '' }"
-          :disabled="isPageHidden"
-          :aria-label="t(toggle.label)"
-          :aria-pressed="isPanelOpen(toggle.side)"
-          :data-dms-mockup-panel-toggle="toggle.side"
-          @click="emit('panel', toggle.side)"
-        />
       </MockupShortcutTip>
       <MockupShortcutTip :label="t('dms.mockup.more')">
         <UChip

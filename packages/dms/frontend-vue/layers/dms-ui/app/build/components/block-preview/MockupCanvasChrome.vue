@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import MockupModeBanner from "./MockupModeBanner.vue";
+import MockupPanelHandle from "./MockupPanelHandle.vue";
 import MockupPinTray from "./MockupPinTray.vue";
 import MockupResolveBar from "./MockupResolveBar.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
@@ -14,8 +16,16 @@ defineProps<{
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
   isUnclaimed: boolean;
   isResolving: boolean;
+  /** Which sides show a handle that opens their closed panel. */
+  handles: Record<MockupPanelSide, boolean>;
 }>();
-const emit = defineEmits<{ close: []; resolve: [] }>();
+const emit = defineEmits<{
+  close: [];
+  resolve: [];
+  panel: [side: MockupPanelSide];
+}>();
+
+const SIDES: readonly MockupPanelSide[] = ["left", "right"];
 
 const { t } = useI18n();
 </script>
@@ -38,6 +48,13 @@ const { t } = useI18n();
       />
     </MockupShortcutTip>
   </div>
+  <template v-for="side in SIDES" :key="side">
+    <MockupPanelHandle
+      v-if="handles[side]"
+      :side="side"
+      @open="emit('panel', side)"
+    />
+  </template>
   <template v-if="!isLocked">
     <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
     <div

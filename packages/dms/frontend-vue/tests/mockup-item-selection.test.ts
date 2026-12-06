@@ -359,7 +359,7 @@ describe("stepping back from a picked item", () => {
 
   it("reopens a closed Inspector on the Escape that leaves the item, onto the block's own tabs (fails when Escape leaves the Inspector closed)", async () => {
     await pick("block-0", { option: "items", index: 1 });
-    find('[data-dms-mockup-panel-toggle="right"]')?.click();
+    find('[data-dms-mockup-panel-close="right"]')?.click();
     await flush();
     expect(find("[data-dms-mockup-inspector]")).toBeNull();
 

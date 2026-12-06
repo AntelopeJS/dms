@@ -239,16 +239,18 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-/** The editing panels show on the spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
-const canEdit = computed(
-  () =>
-    !!spec.value &&
-    !isReadOnly.value &&
-    !isOverview.value &&
-    !database.isOpen.value &&
-    !isPreviewing.value &&
-    !isVirtual.value,
-);
+const { canEdit, showsLeft, showsInspector, gridClass, handles, setPanel } =
+  useMockupGridLayout({
+    panels,
+    spec,
+    isReadOnly,
+    isOverview,
+    isDatabase: database.isOpen,
+    isPreviewing,
+    isVirtual,
+    isHistoryOpen: history.isOpen,
+    focusCanvas: () => focusCanvas(),
+  });
 const navigation = useMockupNavigation({
   title,
   categories,
@@ -349,11 +351,6 @@ const { problems, focusProblem } = useMockupPanelReveal({
   focusWarning,
   closeDatabase: database.close,
 });
-const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
-  panels,
-  canEdit,
-  isHistoryOpen: history.isOpen,
-});
 </script>
 
 <template>
@@ -368,7 +365,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :is-database-open="database.isOpen.value"
       :problems="problems"
       :is-connected="isConnected"
-      :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
@@ -380,7 +376,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @build="build"
       @export="pdf.run"
       @sync="syncBuild.sync"
-      @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
       @problem="focusProblem"
@@ -408,6 +403,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
+          @close="setPanel('left', false)"
         />
         <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
@@ -512,8 +508,10 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :mode="mode"
             :is-unclaimed="handoff.isUnclaimed.value"
             :is-resolving="runs.isRunning('resolve-comments')"
+            :handles="handles"
             @close="closePage"
             @resolve="resolveComments"
+            @panel="setPanel($event, true)"
           />
         </div>
         <MockupHistoryPanel
@@ -547,6 +545,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             (pointer, state) =>
               currentPage && sketchStates.pick(currentPage.id, pointer, state)
           "
+          @close="setPanel('right', false)"
         />
       </div>
     </div>
