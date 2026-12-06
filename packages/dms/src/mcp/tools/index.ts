@@ -15,6 +15,7 @@ import { PAGE_TOOLS } from "./pages";
 import { queryLogsTool } from "./query-logs";
 import { typecheckTool } from "./typecheck";
 
+export { ACTION_TOOLS } from "./actions";
 export { judgedWriter } from "./mockup-apply-to-page";
 export { createMockupFromPageTool } from "./mockup-from-page";
 export {

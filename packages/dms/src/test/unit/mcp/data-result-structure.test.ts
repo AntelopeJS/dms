@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { structureOf } from "../../../mcp/data/result-structure";
+import { structureOf } from "../../../mcp/data";
 
 describe("[unit] the structure of a data_compute result", () => {
   for (const [type, value] of [

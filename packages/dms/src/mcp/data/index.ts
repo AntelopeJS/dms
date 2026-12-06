@@ -6,6 +6,7 @@ export * from "./exclusions";
 export * from "./layouts";
 export * from "./rate-limit";
 export * from "./refusal";
+export * from "./result-structure";
 export * from "./rows-request";
 export * from "./sandbox";
 export * from "./slots";

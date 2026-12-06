@@ -1,13 +1,14 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import type { McpChannel } from "../../../mcp/channel";
 import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
-import { ACTION_TOOLS } from "../../../mcp/tools/actions";
+import { ACTION_TOOLS, MCP_TOOLS } from "../../../mcp/tools";
 import type { McpTool } from "../../../mcp/tool";
 import type { McpMember } from "./member-sales";
 
 const SESSION = "formal-strict-mode";
+
+/** The way back to the client while a call runs, as a tool's `call` takes it. */
+type McpChannel = NonNullable<Parameters<McpTool["call"]>[4]>;
 
 const BlockSchema = z.object({
   type: z.literal("text"),

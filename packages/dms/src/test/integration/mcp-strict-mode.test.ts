@@ -4,13 +4,13 @@ import {
   readWorkspaceAiDataSettings,
   saveWorkspaceAiDataSettings,
 } from "../../db";
-import { SITE_LAYOUT_PATH } from "../../mcp/data/constants";
 import {
   PageLayoutSchema,
   readablePages,
+  SITE_LAYOUT_PATH,
   SiteLayoutSchema,
-} from "../../mcp/data/layouts";
-import { AI_EXCLUSIONS_PAGE_PATH } from "../../mcp/exclusions/page";
+} from "../../mcp/data";
+import { AI_EXCLUSIONS_PAGE_PATH } from "../../mcp/exclusions";
 import {
   actionTokenOf,
   setAgentActions,
