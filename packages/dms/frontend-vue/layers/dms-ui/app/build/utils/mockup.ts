@@ -1,8 +1,5 @@
-import {
-  isNumber,
-  isObject,
-  isString,
-} from "../../../../dms-core/app/utils/type-check";
+import type { isObject } from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { isPreviewTree, type PreviewNode } from "./blockPreview";
 import { isPreviewHeader, type PreviewHeaderAction } from "./previewHeader";
 import {
@@ -16,7 +13,11 @@ import {
   type MockupModule,
   type MockupPagePlace,
 } from "./mockupModules";
-import { isOptionalFooterPlacement } from "./recordGuards";
+import {
+  isOptionalFooterPlacement,
+  isOptionalString,
+  isRecord,
+} from "./recordGuards";
 import {
   isMockupSettings,
   isRegisteredPage,
@@ -291,16 +292,6 @@ export function readQueryValue(
 ): string | undefined {
   const first = isString(value) ? value : value?.[0];
   return isString(first) && first !== "" ? first : undefined;
-}
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
 }
 
 function isIssue(value: Parameters<typeof isObject>[0]): value is MockupIssue {
