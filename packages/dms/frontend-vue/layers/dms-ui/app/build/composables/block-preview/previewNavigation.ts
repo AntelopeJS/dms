@@ -27,7 +27,7 @@ export interface PreviewPreferences {
 }
 
 /**
- * Whether sketches are drawn in their frame, hatched and labelled Custom,
+ * Whether sketches are drawn in their frame, hatched and labelled New component,
  * which tells them from blocks while the mockup is edited. The embedding page
  * turns it off while it previews the page, by turning inspecting off, so the
  * page and its sidebar draw their sketches bare, as the built app will.
