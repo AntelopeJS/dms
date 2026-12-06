@@ -9,7 +9,7 @@ import type {
   PreviewStoreModule,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { storeModules } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
-import { isMockupModules } from "../layers/dms-ui/app/build/utils/mockupModules";
+import { isMockupModules } from "../layers/dms-ui/app/entries/utils/mockup";
 import { customModule } from "./helpers/mockup-module-fixtures";
 import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
 

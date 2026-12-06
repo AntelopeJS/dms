@@ -45,7 +45,7 @@ export type {
   MockupModuleSetting,
   MockupPagePlace,
 } from "./mockupModules";
-export { providesTenancy } from "./mockupModules";
+export { isMockupModules, providesTenancy } from "./mockupModules";
 export type {
   MockupEntityField,
   MockupEntityState,
