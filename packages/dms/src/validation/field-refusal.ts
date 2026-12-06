@@ -26,10 +26,12 @@ const COUNTED_ORIGINS: ReadonlySet<unknown> = new Set([
   "set",
 ]);
 
+const OBJECT_TYPES: ReadonlySet<unknown> = new Set(["object", "record"]);
+
 const issueKey: z.core.$ZodErrorMap = (issue) => {
   switch (issue.code) {
     case "invalid_type":
-      if (issue.expected === "object" && !issue.path?.length) {
+      if (OBJECT_TYPES.has(issue.expected) && !issue.path?.length) {
         return VALIDATION_KEYS.notAnObject;
       }
       return issue.input === undefined
