@@ -50,7 +50,7 @@ export default antelopeNuxtConfig().append(dms.configs.recommended, {
 });
 ```
 
-In an e-mail `padding: 12px`, `font-size: 13px` and `box-shadow: 0 1px 2px rgba(0,0,0,.06)` pass, and a value off the scale is reported with the nearest step's value, such as `14px (text-sm)`. `dms/no-unknown-variable` reports every CSS variable the file reads, and `dms/no-hard-colour` points a written colour at `virtual:dms-design/resolved`. A class does not change. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint#e-mail-files) has the details.
+In an e-mail `padding: 12px`, `font-size: 13px` and `box-shadow: 0 1px 2px rgba(0,0,0,.06)` pass, and a value off the scale is reported with the nearest step's value, such as `14px (text-sm)`. `dms/no-unknown-variable` reports every CSS variable the file reads, and `dms/no-hard-colour` points a written colour at `virtual:dms-design/resolved`. A class does not change. The [design-system lint guide](https://dms.antelopejs.com/docs/building/e-mail-lint) has the details.
 
 ## Commands
 
