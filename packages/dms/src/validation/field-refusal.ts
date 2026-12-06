@@ -1,11 +1,7 @@
 import { type HTTPBody, HTTPResult } from "@antelopejs/interface-api";
 import * as z from "zod";
 
-/**
- * Every translation key a refused body answers with. A rule's own key is
- * listed next to the generic ones, so the locales can be checked against one
- * list. The generic keys mirror the dashboard's `FIELD_ERROR_KEYS`.
- */
+/** Every translation key a refused body answers with. */
 export const VALIDATION_KEYS = {
   required: "$dms.field_errors.required",
   invalid: "$dms.field_errors.invalid",
@@ -30,10 +26,6 @@ const COUNTED_ORIGINS: ReadonlySet<unknown> = new Set([
   "set",
 ]);
 
-/**
- * The generic key of an issue whose rule names none, by issue code. A rule's
- * own message takes precedence over this map, so it only sees the rest.
- */
 const issueKey: z.core.$ZodErrorMap = (issue) => {
   switch (issue.code) {
     case "invalid_type":
@@ -75,7 +67,6 @@ function fieldRefusal(cause: unknown): HTTPBody {
  * issue as a translation key: `{ field, message }` when the issue names a
  * field, the bare key string when it names none. A rule's own key is kept; an
  * issue without one answers the generic `VALIDATION_KEYS` entry of its code.
- * The dashboard shows the first under its field and the second as a toast.
  */
 export function validateFields<S extends z.ZodType>(
   body: unknown,

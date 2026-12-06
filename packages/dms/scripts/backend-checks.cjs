@@ -56,10 +56,7 @@ const texts = [
   ]),
 ];
 
-/**
- * The translation keys the built validation answers with.
- * @returns {string[]}
- */
+/** @returns {string[]} */
 function validationKeys() {
   /** @type {unknown} */
   const built = createRequire(__filename)("../dist/validation/field-refusal");

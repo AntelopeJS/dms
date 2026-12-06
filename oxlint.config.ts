@@ -107,10 +107,6 @@ const WILDCARD_GRANT_READ = {
     "A stored '*' grants nothing since #949. Call HasPermission(user, id), or read ownership from user.owner / isPlatformOwner.",
 };
 
-/**
- * A validation rule's message is a translation key, which has no whitespace;
- * zod's own English sentence is what the dashboard would otherwise show.
- */
 const VALIDATION_SENTENCE = {
   selector:
     ":matches(CallExpression[callee.property.name=/^(min|max|length|regex|email|refine|nonempty|int|nonnegative|positive)$/], Property[key.name=/^(message|error)$/]) > Literal[value=/\\s/]",
