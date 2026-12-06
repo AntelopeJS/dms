@@ -129,6 +129,43 @@ describe("where the panel controls live", () => {
     ).toBeNull();
   });
 
+  it("hides both handles in Preview, where no panel can open, and shows them again once Preview ends (fails when a handle offers a panel the view cannot edit in)", async () => {
+    await mountReady();
+    close("left")?.click();
+    close("right")?.click();
+    await flush();
+    const previewToggle = () =>
+      defined(viewer).host.querySelector<HTMLElement>(
+        "[data-dms-mockup-preview-toggle]",
+      );
+
+    previewToggle()?.click();
+    await flush();
+    expect(handles()).toEqual({ left: false, right: false });
+
+    previewToggle()?.click();
+    await flush();
+    expect(handles()).toEqual({ left: true, right: true });
+  });
+
+  it("hands the focus to the canvas when a handle or an X is clicked, since the button unmounts (fails when the focus drops to the page body)", async () => {
+    await mountReady();
+    const canvas = defined(viewer).host.querySelector(
+      "[data-dms-mockup-canvas]",
+    );
+
+    close("left")?.click();
+    await flush();
+    expect(document.activeElement).toBe(canvas);
+
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    handle("left")?.click();
+    await flush();
+    expect(document.activeElement).toBe(canvas);
+  });
+
   it("shows no right handle while the history panel is open, and shows it again once it closes (fails when the handle opens the inspector under the history)", async () => {
     await mountReady();
     close("right")?.click();

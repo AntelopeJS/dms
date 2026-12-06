@@ -9,7 +9,10 @@ import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanelReveal } from "../../composables/block-preview/useMockupPanelReveal";
-import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
+import {
+  useMockupPanels,
+  type MockupPanelSide,
+} from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
@@ -355,6 +358,13 @@ const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
   canEdit,
   isHistoryOpen: history.isOpen,
 });
+
+/** Opens or closes a panel from its handle or its ✕, which unmounts the button, so the canvas takes the focus. */
+function setPanel(side: MockupPanelSide, isOpen: boolean): void {
+  if (isOpen) panels.reveal(side);
+  else panels.close(side);
+  focusCanvas();
+}
 </script>
 
 <template>
@@ -407,7 +417,7 @@ const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
-          @close="panels.close('left')"
+          @close="setPanel('left', false)"
         />
         <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
@@ -518,12 +528,12 @@ const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
           <MockupPanelHandle
             v-if="handles.left"
             side="left"
-            @open="panels.reveal('left')"
+            @open="setPanel('left', true)"
           />
           <MockupPanelHandle
             v-if="handles.right"
             side="right"
-            @open="panels.reveal('right')"
+            @open="setPanel('right', true)"
           />
         </div>
         <MockupHistoryPanel
@@ -557,7 +567,7 @@ const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
             (pointer, state) =>
               currentPage && sketchStates.pick(currentPage.id, pointer, state)
           "
-          @close="panels.close('right')"
+          @close="setPanel('right', false)"
         />
       </div>
     </div>

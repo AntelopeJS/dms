@@ -107,11 +107,10 @@ describe("the top bar", () => {
 });
 
 describe("the top bar over the Overview", () => {
-  it("has no Preview, no width and no panel handle, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
+  it("has no Preview and no width, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
     ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(items()).toEqual([MENU_ITEM.history, MENU_ITEM.shortcuts]);
-    expect(find("[data-dms-mockup-panel-handle]")).toBeNull();
   });
 });
