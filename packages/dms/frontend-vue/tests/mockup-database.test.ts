@@ -253,6 +253,7 @@ describe("the DB explorer's table drawer", () => {
   it("closes the drawer with its ✕ and leaves the explorer open (fails when the ✕ does nothing or closes the explorer)", async () => {
     await openExplorer({ entities: ENTITIES });
     await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
 
     findInDrawers('[aria-label="dms.a11y.close"]')?.click();
     await flush();
@@ -288,11 +289,13 @@ describe("the DB explorer's table drawer", () => {
   it("closes the drawer with the diagram, whether the data view or the Pages view replaces it (fails when the drawer outlives the diagram)", async () => {
     await openExplorer({ entities: ENTITIES });
     await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
     await click(DATA_VIEW);
     expect(findInDrawers(DRAWER)).toBeNull();
 
     await click(DIAGRAM_VIEW);
     await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
     await click(PAGES_SEGMENT);
     expect(findInDrawers(DRAWER)).toBeNull();
   });
