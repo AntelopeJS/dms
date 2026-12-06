@@ -1,14 +1,30 @@
+import { runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
+  RoleModel,
   TenantModel,
   tenantMembersTableName,
 } from "@antelopejs/interface-dms/db";
-import { GetRegisteredHooks, Hook } from "@antelopejs/interface-dms/hooks";
+import {
+  ExecuteHooks,
+  GetRegisteredHooks,
+  Hook,
+} from "@antelopejs/interface-dms/hooks";
+import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
+import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { expect } from "chai";
 import { ERASED_AUDIT_ACTOR_ID } from "../../db/models";
 import { eraseFromAuditTrails } from "../../hooks/audit-trail-erasure";
-import { ERASED_MARKER_EMAIL } from "../attachment-host/observed-notes-deletion-hooks";
+import {
+  DELETED_MARKER_TENANT,
+  ERASED_MARKER_EMAIL,
+} from "../attachment-host/observed-notes-deletion-hooks";
+import {
+  OBSERVED_TENANT_NOTES_TABLE,
+  ObservedTenantNoteModel,
+} from "../attachment-host/observed-notes-table";
 import { OBSERVED_NOTES_TABLE } from "../attachment-host/observed-notes";
 import {
   auditEventsOfTable,
@@ -17,11 +33,18 @@ import {
 } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
+import { captureErrors } from "../helpers/logging";
 import { addMember } from "../helpers/member-action-fixtures";
 
 const HTTP_OK = 200;
 const SETTLE_MS = 300;
 const WORKSPACE = "audit-erased-member-workspace";
+const REFUSED_WORKSPACE = "audit-refused-deletion-workspace";
+const DELETER: AuditSource = {
+  tenantId: DEFAULT_TENANT_ID,
+  actor: { kind: "user", id: "deleter", name: "Deleter" },
+  origin: { surface: "dashboard" },
+};
 const ACCOUNT_DELETION = "/dms/pages/settings/user/profile/account-deletion";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
@@ -103,5 +126,82 @@ describe("[integration] a member who deletes their account leaves the audit trai
       ).to.deep.equal({ kind: "user", id: ERASED_AUDIT_ACTOR_ID, name: "" });
       expect(event.origin).to.deep.equal({ surface: "dashboard" });
     }
+  });
+});
+
+describe("[integration] a deleted workspace leaves no event in the audit trail", () => {
+  const deleteWorkspace = (tenantId: string) =>
+    runWithRequestPrincipal(fixedAuditPrincipal(DELETER), () =>
+      ExecuteHooks(Hook.TENANT_DELETED, tenantId),
+    );
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await GetModel(TenantModel)
+      .table.insert([
+        { _id: DELETED_MARKER_TENANT, name: "Deleted workspace" },
+        { _id: REFUSED_WORKSPACE, name: "Refused workspace" },
+      ])
+      .run();
+    await GetModel(RoleModel, DELETED_MARKER_TENANT).insert({
+      name: "Editor",
+      permissions: [],
+    });
+  });
+
+  it("drops what the deletion and the module handlers after it write, even when a member's request runs it", async () => {
+    await deleteWorkspace(DELETED_MARKER_TENANT);
+
+    expect(
+      await GetModel(ObservedTenantNoteModel, DELETED_MARKER_TENANT).getAll(),
+      "the module handler that writes a row of the deleted workspace",
+    ).to.have.length(1);
+    expect(await auditEventsOfTenant(DELETED_MARKER_TENANT)).to.deep.equal([]);
+    await settle();
+    expect(
+      await auditEventsOfTenant(DELETED_MARKER_TENANT),
+      "an observer that records the writes the purge cannot see coming",
+    ).to.deep.equal([]);
+  });
+
+  it("keeps recording a workspace whose deletion was refused", async () => {
+    const entered = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const paused = runTenantLifecycleOperation(REFUSED_WORKSPACE, async () => {
+      entered.resolve();
+      await resume.promise;
+    });
+    await entered.promise;
+    const logged = captureErrors();
+    let refusal: unknown;
+    try {
+      await deleteWorkspace(REFUSED_WORKSPACE).catch((error: unknown) => {
+        refusal = error;
+      });
+    } finally {
+      logged.restore();
+      resume.resolve();
+      await paused;
+    }
+    expect(
+      refusal,
+      "the deletion the lifecycle barrier refuses",
+    ).to.be.instanceOf(Error);
+
+    await runWithRequestPrincipal(fixedAuditPrincipal(DELETER), () =>
+      GetModel(ObservedTenantNoteModel, REFUSED_WORKSPACE).insert({
+        title: "Still a workspace",
+      }),
+    );
+
+    const events = await waitForTableAuditEvents(
+      OBSERVED_TENANT_NOTES_TABLE,
+      1,
+      REFUSED_WORKSPACE,
+    );
+    expect(
+      events[0].actor.id,
+      "a workspace left marked as deleted after its cleanup threw",
+    ).to.equal(DELETER.actor.id);
   });
 });
