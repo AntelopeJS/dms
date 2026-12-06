@@ -8,6 +8,7 @@ import {
   Put,
 } from "@antelopejs/interface-api";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
+import { internal } from "@antelopejs/interface-dms-automation";
 import {
   recordBusinessEvent,
   runAsCron,
@@ -28,6 +29,10 @@ export const OBSERVED_CRON_NAME = "observed-notes-cron";
 export const OBSERVED_BUSINESS_EVENT = "note-published";
 
 const TitleBody = z.object({ title: z.string() });
+const AutomationStepBody = z.object({
+  procedureId: z.string(),
+  runId: z.string(),
+});
 
 /** Custom routes that write a module table, none of them a table view's. */
 export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
@@ -120,6 +125,20 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
       return { refused: true };
     }
     return { refused: false };
+  }
+
+  /**
+   * Inserts a note the way a dms-automation step does: under its procedure
+   * origin and with no request principal wrapper of the module's own.
+   */
+  @Post("/automation-step")
+  async automationStep(@JSONBody() body: unknown): Promise<{ id: string }> {
+    const { procedureId, runId } = AutomationStepBody.parse(body);
+    const [id] = await internal.RunAsProcedureOrigin(
+      { procedureId, runId, chain: [] },
+      () => this.notes.insert({ title: "From the automation step" }),
+    );
+    return { id };
   }
 
   /** Runs the module's cron job once, as its schedule would. */

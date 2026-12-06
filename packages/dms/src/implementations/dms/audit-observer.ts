@@ -25,6 +25,7 @@ import {
 import { tenantLifecycleTableName } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.table";
 import {
   type AuditPrincipal,
+  automationAuditPrincipal,
   currentAuditPrincipal,
 } from "@antelopejs/interface-dms/internal/audit-principal";
 import { isRecordedByTableView } from "@antelopejs/interface-dms/internal/table-view-recording";
@@ -46,6 +47,7 @@ import {
   userNotificationPreferencesTableName,
   userNotificationsTableName,
 } from "../../db";
+import { currentProcedureOrigin } from "../../automation/automation-interface";
 import { RecordAuditEvents } from "./audit-trail";
 
 type DmsSchema = typeof CORE_SCHEMA_NAME | typeof TENANT_SCHEMA_NAME;
@@ -165,14 +167,17 @@ export async function settleObservedWrites(): Promise<void> {
 /**
  * Records a write a query ran, for the member, agent, cron or automation step
  * whose call chain made it, unless a table view records it or the call chain
- * has none. It runs inside the write and never fails it: the event is stored
+ * has none. A principal the chain bound wins. Without one, a write inside a
+ * dms-automation step is attributed to that step's procedure and run. It runs inside the write and never fails it: the event is stored
  * in the background, and a failure to resolve or store it is logged.
  */
 export function recordObservedWrite(write: WriteEvent): void {
   try {
     if (!isObservedTable(write.schema, write.table)) return;
     if (isRecordedByTableView(write.table)) return;
-    const principal = currentAuditPrincipal();
+    const step = currentProcedureOrigin();
+    const principal =
+      currentAuditPrincipal() ?? (step && automationAuditPrincipal(step));
     if (!principal) return;
     const recording: Promise<void> = recordEvents(principal, write, new Date())
       .catch((error: unknown) => {

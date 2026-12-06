@@ -110,8 +110,9 @@ The DMS records every write a request, a cron or an automation step makes to a m
 with the member, agent or system as actor and the changed fields, and no value. A `TableView`'s own
 routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs once, with the values the
 `audit` option opts in. A route no DMS guard authenticates records nothing, and neither does work
-no request, cron or automation started. Wrap a cron in `runAsCron(name, work)` and an automation
-step in `runAsAutomation({ procedureId, runId }, work)`, both from
+no request, cron or automation started. A write inside a dms-automation step is recorded as its
+procedure and run with no wrapper. Wrap a cron in `runAsCron(name, work)`, and work an automation
+queues and runs later outside a step in `runAsAutomation({ procedureId, runId }, work)`, both from
 `@antelopejs/interface-dms/audit-trail`.
 
 Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an

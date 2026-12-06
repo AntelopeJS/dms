@@ -2,6 +2,7 @@ import { runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { InterfaceFunction } from "@antelopejs/interface-core";
 import { DEFAULT_TENANT_ID } from "./constants";
 import {
+  automationAuditPrincipal,
   currentAuditPrincipal,
   fixedAuditPrincipal,
 } from "./internal/audit-principal";
@@ -59,6 +60,8 @@ export interface AuditOrigin {
   client?: string;
   /** The member token an `mcp` write was made with. */
   tokenId?: string;
+  /** The automation run, for an `automation` write. */
+  runId?: string;
 }
 
 /** The page whose table view made a write, as it was named then. */
@@ -320,8 +323,9 @@ export function runAsCron<T>(name: string, work: () => T): T {
 /**
  * Runs `work` as a step of the automation procedure `step.procedureId`. Every
  * write it makes is recorded with `{ kind: "system", id: procedureId, name:
- * procedureId }` as the actor and `{ surface: "automation" }` as the origin,
- * under the workspace the write names, or the default one when it names none.
+ * procedureId }` as the actor and `{ surface: "automation", runId }` as the
+ * origin, so the run id lands in `origin.runId`. The workspace is the one the
+ * write names, or the default one when it names none.
  *
  * @example
  * ```ts
@@ -334,18 +338,7 @@ export function runAsAutomation<T>(
   step: { procedureId: string; runId: string },
   work: () => T,
 ): T {
-  return runWithRequestPrincipal(
-    fixedAuditPrincipal({
-      tenantId: DEFAULT_TENANT_ID,
-      actor: {
-        kind: "system",
-        id: step.procedureId,
-        name: step.procedureId,
-      },
-      origin: { surface: "automation" },
-    }),
-    work,
-  );
+  return runWithRequestPrincipal(automationAuditPrincipal(step), work);
 }
 
 /**
