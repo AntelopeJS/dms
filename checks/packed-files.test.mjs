@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import {
   packedFiles,
   packedSuppressions,
+  packedWorkspaceSpecs,
+  packageMirror,
   publishablePackages,
 } from "./packed-files.mjs";
 
@@ -100,4 +102,31 @@ await test("a package npm cannot pack fails the check; a check that treats a fai
   mkdirSync(broken);
   writeFileSync(join(broken, "package.json"), "{");
   assert.throws(() => packedFiles(broken), /npm pack failed/);
+});
+
+await test("the packed @antelopejs/dms carries no `workspace:` spec in any manifest; a pack that leaves the layer manifest as it is on disk fails it", () => {
+  const dms = packageMirror(ROOT, join(ROOT, "packages", "dms"), ["scripts"]);
+  assert.deepEqual(
+    packedWorkspaceSpecs(dms, { ...process.env, DMS_PREBUILT: "1" }),
+    [],
+  );
+});
+
+await test("a nested manifest keeps its `workspace:` spec in the tarball; a check that reads only the root manifest passes it", () => {
+  const nested = fixture(
+    "nested-workspace",
+    { files: ["layer"], dependencies: { semver: "^7.0.0" } },
+    [],
+  );
+  mkdirSync(join(nested, "layer"));
+  writeFileSync(
+    join(nested, "layer", "package.json"),
+    JSON.stringify({
+      name: "layer",
+      dependencies: { sibling: "workspace:~", semver: "^7.0.0" },
+    }),
+  );
+  assert.deepEqual(packedWorkspaceSpecs(nested), [
+    "package/layer/package.json dependencies sibling workspace:~",
+  ]);
 });
