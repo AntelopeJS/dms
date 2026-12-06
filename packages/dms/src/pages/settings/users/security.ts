@@ -16,7 +16,11 @@ import {
 } from "@antelopejs/interface-dms/auth/db";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
+import {
+  accountSettingsCategory,
+  PageController,
+  RegisterPage,
+} from "@antelopejs/interface-dms/page";
 import {
   changePassword,
   getSecurityOverview,
@@ -24,7 +28,6 @@ import {
   revokeOtherSessions,
   revokeSession,
 } from "./account-credentials";
-import { userCategory } from "./category";
 import { extractSessionClaims } from "./profile-helpers";
 import {
   cancelEmailChange,
@@ -56,7 +59,7 @@ import { securityAttentionBadge } from "./security-attention";
 @RegisterPage()
 export class SecuritySettingsController extends PageController("security", {
   displayName: "$menu.security",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: "i-ph-shield-check",
   order: 3,
   description: "$page.settings.description.security",

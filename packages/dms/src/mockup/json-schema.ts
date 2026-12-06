@@ -18,6 +18,7 @@ import {
   SPEC_FIXTURES_SCHEMA,
 } from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
+import { SETTINGS_SECTIONS } from "./settings-sections";
 import {
   DOTTED_ID_PATTERN,
   jsonSchema,
@@ -270,9 +271,9 @@ function generateDefinition(): JsonObject {
 /** The properties of a page that place it in a module, under the settings or on an existing page. */
 const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
   settings: {
-    const: true,
+    enum: [true, ...SETTINGS_SECTIONS],
     description:
-      "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.",
+      'Adds the page to the dashboard\'s Settings. true files it directly under the settings root, settingsCategory: its full id is settings.<id> and its path /settings/<id>. "account" files it in the Account section, accountSettingsCategory: settings.user.<id>, /settings/user/<id>. "workspace" files it in the Workspace section, workspaceSettingsCategory: settings.workspace.<id>, /settings/workspace/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.',
   },
   module: {
     type: "string",

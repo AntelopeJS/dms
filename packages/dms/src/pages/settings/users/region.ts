@@ -4,9 +4,12 @@ import { Model } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
+import {
+  accountSettingsCategory,
+  PageController,
+  RegisterPage,
+} from "@antelopejs/interface-dms/page";
 import { regionalPreferencesSchema, validateFields } from "../../../validation";
-import { userCategory } from "./category";
 import {
   applyRegionalPreferences,
   fromRegionFormValues,
@@ -26,7 +29,7 @@ const HTTP_NOT_FOUND = 404;
 @RegisterPage()
 export class RegionSettingsController extends PageController("region", {
   displayName: "$menu.region",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: "i-ph-globe-hemisphere-west",
   order: 2,
   description: "$page.settings.description.region",

@@ -3,6 +3,7 @@ import type {
   MockupSpecModule,
   MockupSpecPagePlacement,
 } from "./model";
+import { settingsFullId } from "./settings-sections";
 import { userText } from "./warning-text";
 
 /** Whether a spec's `modules` entry names a catalog module, as a custom module is an object. */
@@ -94,7 +95,7 @@ function pageIssues(
 ): ModuleIssue[] {
   const at = (field: string): Array<string | number> => ["pages", index, field];
   const issues: ModuleIssue[] = [];
-  if (page.settings === true) {
+  if (page.settings !== undefined) {
     for (const field of SETTINGS_EXCLUDED_FIELDS) {
       if (page[field] !== undefined) {
         issues.push({
@@ -193,7 +194,9 @@ export function moduleIssues(
   );
   const pageIds = new Set(
     pages.flatMap((page) =>
-      page.settings === true ? [page.id, `settings.${page.id}`] : [page.id],
+      page.settings === undefined
+        ? [page.id]
+        : [page.id, settingsFullId(page.settings, page.id)],
     ),
   );
   return [

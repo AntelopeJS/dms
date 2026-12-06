@@ -158,8 +158,9 @@ export function storeModules(
  * The settings navigation beside a page in the settings layout, as the real
  * dashboard builds it from its menu under the settings root: a group for each
  * category in menu order, then the pages filed directly under the root. The
- * spec's settings pages join the root's pages, after the real ones, in the
- * spec's order; a page of the spec that extends a real settings page stands
+ * spec's settings pages join the group of the section they name, the
+ * Account's or the Workspace's (created when the menu lacks it), or the
+ * root's pages, after the real ones, in the spec's order; a page of the spec that extends a real settings page stands
  * in for that entry, under the page's id so it is the active one while the
  * page is open, and one that extends a page the menu lacks is listed with
  * the root's pages. A group with no entry is left out.
@@ -179,13 +180,18 @@ export function settingsNavigation(
   }
   const menu = settingsMenuWith(
     settings?.menu,
-    listed
-      .filter((page) => page.place.kind === "settings")
-      .map(({ id, title, icon }) => ({
-        id,
-        title,
-        ...(icon !== undefined && { icon }),
-      })),
+    listed.flatMap(({ id, title, icon, place }) =>
+      place.kind === "settings"
+        ? [
+            {
+              id,
+              title,
+              ...(icon !== undefined && { icon }),
+              ...(place.section !== undefined && { section: place.section }),
+            },
+          ]
+        : [],
+    ),
   );
   const matched = new Set<string>();
   const groups = buildSettingsGroups(menu).map(

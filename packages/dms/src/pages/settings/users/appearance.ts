@@ -1,7 +1,10 @@
-import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
+import {
+  accountSettingsCategory,
+  PageController,
+  RegisterPage,
+} from "@antelopejs/interface-dms/page";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { Section } from "@antelopejs/interface-dms/base/section";
-import { userCategory } from "./category";
 
 const TEXTS = "$page.settings.appearance";
 
@@ -28,7 +31,7 @@ function appearanceGroup(group: AppearanceGroup) {
 @RegisterPage()
 export class AppearanceSettingsController extends PageController("appearance", {
   displayName: "$menu.appearance",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: "i-ph-swatches",
   order: 5,
   description: "$page.settings.description.appearance",

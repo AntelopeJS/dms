@@ -1,5 +1,6 @@
 import type { RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
+import type { MockupSettingsSection } from "./settings-sections";
 import type {
   MockupCategory,
   MockupFieldType,
@@ -212,15 +213,16 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections, by `category`. `module`:
- * `/modules/<module>/...`, owner only. `settings`: `/settings/<id>`, under
- * the dashboard's Settings. `extension`: the existing page `target`, with
- * the blocks the spec's extending pages inject into it, listed where `menu`
- * says.
+ * `/modules/<module>/...`, owner only. `settings`: `/settings/<id>`, or
+ * `/settings/user/<id>` and `/settings/workspace/<id>` for a `section`, under
+ * the dashboard's Settings; no `section` is a page filed directly under the
+ * settings root. `extension`: the existing page `target`, with the blocks the
+ * spec's extending pages inject into it, listed where `menu` says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */

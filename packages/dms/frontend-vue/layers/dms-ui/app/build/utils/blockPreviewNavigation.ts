@@ -239,8 +239,6 @@ export interface PreviewNavigation {
   title?: string;
   /** The default section first, then each category in the menu's order. */
   sections: PreviewNavigationSection[];
-  /** The pages that extend a page of the dashboard's Settings, under a Settings header after the sections; read-only, never edited. */
-  settings?: PreviewNavigationItem[];
   /** The routes of the app's own pages the spec's pages were converted from: the sidebar leaves their entries out of the app's menu it draws. */
   livePages?: string[];
   /**
@@ -274,7 +272,6 @@ type PreviewNavigationPages = Pick<
   | "active"
   | "editable"
   | "sections"
-  | "settings"
   | "livePages"
   | "settingsNav"
   | "widgets"
@@ -303,7 +300,6 @@ function isNavigationPages(value: unknown): value is PreviewNavigationPages {
     (value.editable === undefined || value.editable === true) &&
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
-    (value.settings === undefined || isNavigationItems(value.settings)) &&
     (value.livePages === undefined ||
       (Array.isArray(value.livePages) && value.livePages.every(isString))) &&
     (value.settingsNav === undefined || isSettingsNav(value.settingsNav)) &&

@@ -67,7 +67,6 @@ const isEditable = computed(() => props.navigation.editable === true);
 const menu = computed(() =>
   mockupMenu(props.navigation, {
     defaultSection: t("menu.section.pages"),
-    settingsSection: t("menu.section.settings"),
     emptySection: t("dms.mockup.section_empty"),
     select: requestPreviewPage,
   }),
@@ -222,16 +221,6 @@ function holdDrop(event: DragEvent): void {
             @click="editing.addPage(entry.category?.id)"
           />
         </template>
-      </template>
-
-      <template #mockup-settings-label="{ item }">
-        <span
-          class="flex min-w-0 items-center gap-1.5"
-          data-dms-preview-settings
-        >
-          <UIcon v-if="item.icon" :name="item.icon" class="size-4 shrink-0" />
-          <span class="truncate">{{ item.label }}</span>
-        </span>
       </template>
 
       <template #mockup-page="{ item, active, ui }">

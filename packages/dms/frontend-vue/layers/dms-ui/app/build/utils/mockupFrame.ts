@@ -3,7 +3,6 @@ import { isPreviewTheme, type PreviewNode } from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
-  type PreviewNavigationItem,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
   type PreviewWorkspace,
@@ -18,7 +17,6 @@ import type {
 import {
   activeModule,
   isAppPage,
-  isSettingsPage,
   settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
@@ -148,24 +146,17 @@ function menuEntryOf(
   return undefined;
 }
 
-/** The Settings section's entries: the spec's settings pages and the pages that extend a Settings page, in the spec's order. */
-function settingsItems(
-  pages: readonly NavigationPage[],
-): PreviewNavigationItem[] {
-  return pages
-    .filter((page) => page.menu !== false && isSettingsPage(page))
-    .map((page) => ({ id: page.id, label: page.title, icon: page.icon }));
-}
-
 /**
  * The mockup's pages as the preview's sidebar lists them: the app's pages
- * under their sections, each with its icon, then the settings pages and the
- * pages that extend a Settings page under a Settings header. A page with `menu: false` is left
- * out, and while it is the current one, its nearest listed parent is. A page
- * of a module is never in the app's menu: while one is current, the sidebar
- * draws as inside that module, its pages in place of the app's menu. The
- * modules the mockup lists fill the Modules button and the module store; the
- * mockup's own sketches follow.
+ * under their sections, each with its icon. A page of Settings, and one that
+ * extends a Settings page, is never in the sidebar, as the dashboard's has no
+ * Settings entry: the settings navigation, which `settingsNav` carries, and
+ * the Overview list them. A page with `menu: false` is left out, and while it
+ * is the current one, its nearest listed parent is. A page of a module is
+ * never in the app's menu: while one is current, the sidebar draws as inside
+ * that module, its pages in place of the app's menu. The modules the mockup
+ * lists fill the Modules button and the module store; the mockup's own
+ * sketches follow.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
@@ -179,7 +170,6 @@ export function mockupNavigation(
     indexed,
     ({ page }) => page.category,
   );
-  const settings = settingsItems(source.pages);
   const livePages = source.pages.flatMap((page) =>
     page.livePage ? [page.livePage.ref] : [],
   );
@@ -198,7 +188,6 @@ export function mockupNavigation(
         icon: sidebarIcon(page, index),
       })),
     })),
-    ...(settings.length > 0 && { settings }),
     ...(livePages.length > 0 && { livePages }),
     ...(settingsNav.length > 0 && { settingsNav }),
     ...(module && { module }),
