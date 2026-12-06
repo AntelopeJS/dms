@@ -76,14 +76,11 @@ describe("DmsRadioRow", () => {
     expect(inputs().map((input) => input.checked)).toEqual([false, true]);
   });
 
-  it("takes the pick only after the click and its microtasks are over, so a browser's restore of the cancelled click cannot undo the render", async () => {
-    const { model, inputs } = mount("a");
+  it("reads as picked on its native radio the moment the click returns, for a driver that checks it right after clicking", () => {
+    const { inputs } = mount("a");
     defined(inputs()[1]).click();
-    await nextTick();
 
-    expect(model.value).toBe("a");
-    await settle();
-    expect(model.value).toBe("b");
+    expect(inputs().map((input) => input.checked)).toEqual([false, true]);
   });
 
   it("reflects the checked state of the model on its input and its frame", () => {
@@ -104,16 +101,17 @@ describe("DmsRadioRow", () => {
     await settle();
 
     expect(model.value).toBe("a");
-    expect(defined(inputs()[1]).checked).toBe(false);
+    expect(inputs().map((input) => input.checked)).toEqual([true, false]);
   });
 
-  it("wraps a visually hidden radio the keyboard reaches", () => {
+  it("wraps a transparent radio covering the row, which the keyboard reaches", () => {
     const { inputs, labels } = mount("a");
     const [input] = inputs();
 
     expect(defined(labels()[0]).contains(defined(input))).toBe(true);
     expect(defined(input).type).toBe("radio");
-    expect(defined(input).classList.contains("sr-only")).toBe(true);
+    expect(defined(input).classList.contains("sr-only")).toBe(false);
+    expect(defined(input).classList.contains("inset-0")).toBe(true);
     expect(defined(input).tabIndex).toBe(0);
   });
 
