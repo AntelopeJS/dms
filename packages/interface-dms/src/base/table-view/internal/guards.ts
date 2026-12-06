@@ -9,6 +9,7 @@ import {
   type DataControllerCallback,
   type DataControllerInstance,
   DefaultRoutes,
+  GetDataControllerMeta,
 } from "@antelopejs/interface-data-api";
 import {
   type Parameters,
@@ -184,9 +185,11 @@ interface GuardInvocationConfig<P, B, A = void> {
   ) => Promise<void | AnsweredWork<A>>;
 }
 
+/** The stored column a table view reads its rows at: its `rowIdKey`'s `dbName`. */
 const getIdField = (controller: GuardedController): string => {
   const meta = GetMetadata(controller.constructor, TableViewMeta);
-  return meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
+  const rowIdKey = meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
+  return GetDataControllerMeta(controller).fields[rowIdKey]?.dbName || rowIdKey;
 };
 
 /**
@@ -289,8 +292,8 @@ function editedRowId(
 }
 
 /**
- * The parameters a write route runs with: an edit reads its row at the table
- * view's row id key, as its guard, row rules and column conditions read it.
+ * The parameters a write route runs with: an edit reads its row at the column
+ * the table view's row id key is stored in, as its guard reads it.
  */
 function writtenParams<P extends GuardedActionParams["new" | "edit"]>(
   controller: GuardedController,
@@ -366,8 +369,9 @@ export const createGuardedConfirmRoute = <
  * `baseRoute` behind the `actionName` guard. A guard receives the body
  * parsed by `Validation.ParseBody`, so one that is not a JSON object is
  * refused with 400 before the guard runs, and the route then writes the body
- * as the guard left it. An edit's `baseRoute` receives the table view's
- * `rowIdKey` as `index`, so it writes the row the guard judged.
+ * as the guard left it. An edit's `baseRoute` receives the column the table
+ * view's `rowIdKey` is stored in as `index`, so it writes the row the guard
+ * judged.
  *
  * @internal
  */

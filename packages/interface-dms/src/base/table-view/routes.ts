@@ -369,8 +369,8 @@ export namespace TableViewRoutes {
    * `Edit` around another write: the permission check, guard, row rules, file
    * promotion and realtime broadcast still wrap it, so it runs only once the
    * edit is allowed. `baseRoute` takes the arguments of `DefaultRoutes.Edit`,
-   * with the table view's `rowIdKey` as `index` (unset for `_id`), and
-   * typically calls it to write the row.
+   * with the column the table view's `rowIdKey` is stored in as `index`
+   * (unset for `_id`), and typically calls it to write the row.
    */
   export const EditWith = createEditRoute;
   export const Delete = withRealtimeMutation(
