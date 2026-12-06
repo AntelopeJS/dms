@@ -1,10 +1,7 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { describe, expect, it, vi } from "vitest";
-import {
-  MOCKUP_SETTINGS_SLOT,
-  mockupMenu,
-} from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
+import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
@@ -118,11 +115,15 @@ describe("the preview's navigation of a mockup with modules", () => {
     expect(navigation.module).toBeUndefined();
   });
 
-  it("lists the pages that extend a Settings page apart, after the sections (fails when a settings extension joins the sections or the Settings list is dropped)", () => {
-    expect(navigationOf("home").settings).toEqual([
-      { id: "members-extra", label: "Seat quota", icon: undefined },
-    ]);
-    expect(navigationOf("home", [], []).settings).toBeUndefined();
+  it("lists the pages that extend a Settings page in no section and in no list of the sidebar (fails when a settings extension joins the sections or a Settings list comes back)", () => {
+    const navigation = navigationOf("home");
+
+    expect(navigation).not.toHaveProperty("settings");
+    expect(
+      navigation.sections.flatMap((section) =>
+        section.items.map((item) => item.id),
+      ),
+    ).not.toContain("members-extra");
   });
 
   it("draws the sidebar as inside the module the current page belongs to, with that module's pages: its own and the ones that extend one of its pages (fails when a page of another module is listed or the module is only a root)", () => {
@@ -300,30 +301,23 @@ function rows(groups: NavigationMenuItem[][]): string[][] {
 
 const OPTIONS = {
   defaultSection: "Pages",
-  settingsSection: "Settings",
   emptySection: "No page yet",
 };
 
 describe("the mockup's menu with modules", () => {
-  it("draws the sections then a Settings group of read-only rows, and no module root (fails when a module header comes back under the app's menu)", () => {
-    const select = vi.fn<(id: string) => void>();
-    const { groups, entries } = mockupMenu(navigationOf("members-extra"), {
+  it("draws the sections alone, with no Settings group while a Settings extension is open, and no module root (fails when a module header comes back under the app's menu or a Settings group returns)", () => {
+    const { groups } = mockupMenu(navigationOf("members-extra"), {
       ...OPTIONS,
-      select,
+      select: () => {},
     });
 
     expect(rows(groups)).toEqual([
       ["#Pages", "Home", "Order tags"],
       ["#Sales", "Orders"],
-      ["#Settings", "Seat quota"],
     ]);
-    const settings = groups[2] ?? [];
-    expect(settings[0]?.slot).toBe(MOCKUP_SETTINGS_SLOT);
-    expect(settings[0]?.icon).toBe("i-ph-gear-light");
-    expect(settings.map((item) => item.active)).toEqual([undefined, true]);
-    settings[1]?.onSelect?.(new Event("select"));
-    expect(select).toHaveBeenCalledWith("members-extra");
-    expect(entries.has(String(settings[1]?.id))).toBe(false);
+    expect(groups.flat().some((item) => item.slot === "mockup-settings")).toBe(
+      false,
+    );
   });
 
   it("draws the current module's pages alone as one group of read-only rows, the active one marked, with no header and no app section (fails when the app's sections stay beside a module's pages)", () => {
@@ -340,22 +334,19 @@ describe("the mockup's menu with modules", () => {
     expect(entries.size).toBe(0);
   });
 
-  it("keeps the Settings rows out of the editing entries while the spec's rows stay entries (fails when a settings page can be dragged or renamed like a spec page)", () => {
-    const { groups, entries } = mockupMenu(
+  it("has no editing entry for a Settings page while the spec's rows stay entries (fails when a settings page is drawn in the editing menu like a spec page)", () => {
+    const { entries } = mockupMenu(
       { ...navigationOf("home"), editable: true },
       { ...OPTIONS, select: () => {} },
     );
 
-    for (const item of groups[groups.length - 1] ?? []) {
-      expect(entries.has(String(item.id))).toBe(false);
-    }
     expect([...entries.keys()].filter((id) => id.includes("members"))).toEqual(
       [],
     );
     expect(entries.has("mockup-page:orders")).toBe(true);
   });
 
-  it("lists a mockup that only extends Settings pages with an empty default section left out (fails when an empty Pages header shows above Settings)", () => {
+  it("lists nothing for a mockup that only extends Settings pages: the default section is left out and no Settings header stands in its place (fails when an empty Pages header or a Settings header shows)", () => {
     const { groups } = mockupMenu(
       navigationOf(
         "members-extra",
@@ -365,6 +356,6 @@ describe("the mockup's menu with modules", () => {
       { ...OPTIONS, select: () => {} },
     );
 
-    expect(rows(groups)).toEqual([["#Settings", "Seat quota"]]);
+    expect(rows(groups)).toEqual([]);
   });
 });

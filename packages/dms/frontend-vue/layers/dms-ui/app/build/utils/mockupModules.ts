@@ -1,5 +1,9 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isOptionalString, isRecord } from "./recordGuards";
+import {
+  isMockupSettingsSection,
+  type MockupSettingsSection,
+} from "./mockupSettingsSections";
 
 /** The root a module registers with `RegisterModule`, as the runtime holds it. */
 export interface MockupModuleRoot {
@@ -94,14 +98,15 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections. `module`: `/modules/<module>`,
- * owner only. `settings`: `/settings/<id>`, listed under the dashboard's
+ * owner only. `settings`: `/settings/<id>`, or `/settings/user/<id>` and
+ * `/settings/workspace/<id>` for a `section`, listed under the dashboard's
  * Settings. `extension`: the existing page `target`, with the blocks the
  * spec's extending pages inject into it, listed where `menu` says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 function isStringList(value: unknown): value is string[] {
@@ -221,7 +226,12 @@ function isExtensionMenu(value: unknown): value is MockupExtensionMenu {
 /** Whether `value` is a page's place. */
 export function isPagePlace(value: unknown): value is MockupPagePlace {
   if (!isRecord(value)) return false;
-  if (value.kind === "app" || value.kind === "settings") return true;
+  if (value.kind === "app") return true;
+  if (value.kind === "settings") {
+    return (
+      value.section === undefined || isMockupSettingsSection(value.section)
+    );
+  }
   if (value.kind === "module") return isString(value.module);
   return (
     value.kind === "extension" &&
