@@ -1,4 +1,16 @@
-import type { ComputedRef, Ref } from "vue";
+import {
+  type MaybeElement,
+  unrefElement,
+  useEventListener,
+  useResizeObserver,
+} from "@vueuse/core";
+import {
+  getCurrentInstance,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import type { JsonValue } from "#dms-core/app/types/json";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import {
@@ -10,17 +22,36 @@ import {
 import { SIDE_RAIL_WIDTH_VARIABLE, useSideRailWidth } from "./useSideRailWidth";
 
 /**
- * Set to the panel's width in px by the panel itself and by the dashboard
- * frame, which keeps that much room free on its right from `lg`. Both cap it
- * at 60vw.
+ * Set to the open panel's width in px on the panel itself and on the root of
+ * every frame that docks it, where {@link SIDE_PANEL_ROOM_CLASS} keeps that
+ * much room free below the header from `lg`. Both cap it at 60vw.
  *
  * @internal
  */
 export const SIDE_PANEL_WIDTH_VARIABLE = "--dms-side-panel-width";
+/**
+ * Set on `<html>` to the bottom edge of the frame's header, in px. From `lg`
+ * the panel, and a module's rail, start there, so the header keeps the full
+ * width of the window and never moves.
+ *
+ * @internal
+ */
+export const SIDE_PANEL_TOP_VARIABLE = "--dms-side-panel-top";
+/**
+ * The classes of each surface of a frame below its header: a margin on the
+ * right as wide as a module's rail at any size, plus the open panel's width
+ * from `lg`. A margin and not a padding, so a surface that scrolls keeps its
+ * scrollbar next to the panel instead of under it.
+ *
+ * @internal
+ */
+export const SIDE_PANEL_ROOM_CLASS =
+  "me-(--dms-side-rail-width,0px) lg:me-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]";
 /** @internal */
 export const SIDE_PANEL_COOKIE = "dms-side-panel";
 const SIDE_PANEL_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const SIDE_PANEL_DRAG_WIDTH_STATE_KEY = "dms:side-panel-drag-width";
+const SIDE_PANEL_SERVED_STATE_KEY = "dms:side-panel-served";
 
 /**
  * What the DMS remembers of the side panels on this device: which one is open
@@ -171,6 +202,12 @@ export function storedSidePanelWidth(
  * registered and a user is signed in. Read by the panel host and by every
  * dashboard frame, which reserves that width next to the page.
  *
+ * A component the browser hydrates draws the panel the server drew, as the
+ * server handed it over, until its own `onMounted`, then the registry as it
+ * is. The panel host is an async component and hydrates once its code
+ * loaded, by which time a module may have withdrawn its panel from a client
+ * plugin: reading the registry then would draw a node the server did not.
+ *
  * @internal
  */
 export function useActiveSidePanel(): ActiveSidePanel {
@@ -178,11 +215,26 @@ export function useActiveSidePanel(): ActiveSidePanel {
   const preferences = useSidePanelPreferences();
   const dragWidth = useSidePanelDragWidth();
   const { loggedIn } = useDmsUserSession();
-  const panel = computed(() => {
+  const registered = computed(() => {
     if (!loggedIn.value) return null;
     const { openId } = readSidePanelPreferences(preferences.value);
     return panels.value.find((entry) => entry.id === openId) ?? null;
   });
+  const served = useDmsState<SidePanel | null>(
+    SIDE_PANEL_SERVED_STATE_KEY,
+    () => registered.value,
+    { transfer: true },
+  );
+  const instance = getCurrentInstance();
+  const hydrating = ref(Boolean(instance?.vnode.el));
+  if (hydrating.value) {
+    onMounted(() => {
+      hydrating.value = false;
+    });
+  }
+  const panel = computed(() =>
+    hydrating.value ? served.value : registered.value,
+  );
   const bounds = computed(() =>
     panel.value ? resolveSidePanelWidthBounds(panel.value) : null,
   );
@@ -195,26 +247,92 @@ export function useActiveSidePanel(): ActiveSidePanel {
   return { panel, bounds, width };
 }
 
+/** @internal */
+export interface SidePanelRoomOptions {
+  /**
+   * Where the panel starts from `lg` until the header is measured, as a CSS
+   * length: the server renders a panel the cookie opens there.
+   */
+  fallbackTop: string;
+}
+
+/** @internal */
+export interface SidePanelRoom {
+  /**
+   * The style of the frame's root: {@link SIDE_PANEL_WIDTH_VARIABLE} while a
+   * panel is open, for the surfaces below the header to inherit.
+   */
+  vars: ComputedRef<Record<string, string>>;
+  /** The template ref of the frame's header: the panel starts under its bottom edge. */
+  headerRef: ShallowRef<MaybeElement>;
+}
+
+const SIDE_PANEL_HEADER_KEY: InjectionKey<ShallowRef<MaybeElement>> = Symbol(
+  "dms-side-panel-header",
+);
+
+function useHeaderBottom(
+  header: ShallowRef<MaybeElement>,
+  fallbackTop: string,
+): Readonly<Ref<string>> {
+  const bottom = ref(fallbackTop);
+
+  function measure(): void {
+    const element = unrefElement(header);
+    bottom.value = `${element?.getBoundingClientRect().bottom ?? 0}px`;
+  }
+
+  onMounted(measure);
+  watch(header, measure, { flush: "post" });
+  useResizeObserver(header, measure);
+  useEventListener("resize", measure, { passive: true });
+  return bottom;
+}
+
 /**
- * The attributes of a surface that keeps room free on its right for what
- * the DMS draws there: the open side panel's width, from `lg`, and the width
- * of a module's folded rail, at any size. Both reach `roomClass` as the
- * variables {@link SIDE_PANEL_WIDTH_VARIABLE} and {@link SIDE_RAIL_WIDTH_VARIABLE}.
- * It is empty while there is neither, so the surface keeps its own layout.
+ * The room a frame keeps for the side panel, which docks below the frame's
+ * header so the header keeps the full width. The frame puts `vars` on its
+ * root, binds `headerRef` to its header, and gives
+ * {@link SIDE_PANEL_ROOM_CLASS} to each surface below the header.
+ *
+ * `<html>` carries what the panel and a module's rail read outside the frame:
+ * {@link SIDE_PANEL_TOP_VARIABLE}, `fallbackTop` on the server and then the
+ * header's bottom edge, `0px` once the frame mounted with no header, and
+ * {@link SIDE_RAIL_WIDTH_VARIABLE}, `0px` while no rail is drawn.
  *
  * @internal
  */
-export function useSidePanelRoom(
-  roomClass: string,
-): ComputedRef<{ class?: string; style?: Record<string, string> }> {
+export function useSidePanelRoom(options: SidePanelRoomOptions): SidePanelRoom {
   const { panel, width } = useActiveSidePanel();
   const railWidth = useSideRailWidth();
-  return computed(() => {
-    const hasRail = railWidth.value > 0;
-    if (!panel.value && !hasRail) return {};
-    const style: Record<string, string> = {};
-    if (panel.value) Object.assign(style, sidePanelWidthStyle(width.value));
-    if (hasRail) style[SIDE_RAIL_WIDTH_VARIABLE] = `${railWidth.value}px`;
-    return { class: roomClass, style };
+  const headerRef = shallowRef<MaybeElement>(null);
+  provide(SIDE_PANEL_HEADER_KEY, headerRef);
+  const top = useHeaderBottom(headerRef, options.fallbackTop);
+  useHead({
+    htmlAttrs: {
+      style: computed(() => ({
+        [SIDE_PANEL_TOP_VARIABLE]: top.value,
+        [SIDE_RAIL_WIDTH_VARIABLE]: `${railWidth.value}px`,
+      })),
+    },
   });
+  const vars = computed(() =>
+    panel.value ? sidePanelWidthStyle(width.value) : {},
+  );
+  return { vars, headerRef };
+}
+
+/**
+ * The header ref of the frame around the caller, for a header the frame's
+ * page draws rather than the frame itself. Outside a frame it is a ref
+ * nothing reads.
+ *
+ * @internal
+ */
+export function useSidePanelHeaderRef(): ShallowRef<MaybeElement> {
+  return inject(
+    SIDE_PANEL_HEADER_KEY,
+    () => shallowRef<MaybeElement>(null),
+    true,
+  );
 }

@@ -41,7 +41,7 @@ function compile(
   return compileSpec(DEMO, read.spec, undefined, live);
 }
 
-function pathsOf(issues: readonly MockupIssue[]): string[] {
+function pathsOf(issues: readonly Pick<MockupIssue, "path">[]): string[] {
   return issues.map((issue) => issue.path);
 }
 
@@ -236,12 +236,16 @@ describe("mockup compiler warnings: a page with no description", () => {
         message:
           'page "bare" has no description, so the built page\'s menu entry and header show none',
         fix: ADD_DESCRIPTION,
+        title: 'Page "bare" has no description',
+        hint: "Add a one-sentence description",
       },
       {
         path: "/pages/2",
         message:
           'page "blank" has no description, so the built page\'s menu entry and header show none',
         fix: ADD_DESCRIPTION.replace("/pages/1/", "/pages/2/"),
+        title: 'Page "blank" has no description',
+        hint: "Add a one-sentence description",
       },
     ]);
   });

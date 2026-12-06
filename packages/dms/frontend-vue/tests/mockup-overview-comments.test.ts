@@ -27,6 +27,7 @@ const {
   pointer,
   spyOn,
   sayFrom,
+  drawFrom,
   answerCapture,
   bootLive,
   click,
@@ -87,7 +88,7 @@ describe("the frames drawn live", () => {
       for (const frame of findAll("[data-dms-mockup-overview-slot]")) {
         const page = frame.getAttribute("data-dms-mockup-overview-slot");
         if (!page) continue;
-        await sayFrom(page, { type: "layout", blocks: [block] });
+        await drawFrom(page, [block]);
         await failCapture(page);
       }
       await bootLive();
@@ -169,11 +170,12 @@ describe("the frames drawn live", () => {
     );
   });
 
-  it("draws each frame as tall as its page reported (fails when a long page is cut at the least height)", async () => {
+  it("draws each frame as tall as its page reported once it is drawn (fails when a long page is cut at the least height)", async () => {
     await mount(3);
     await openOverview();
 
     await sayFrom("p3", { type: "resize", height: 2100 });
+    await drawFrom("p3", LAYOUT);
 
     expect(frameRect("p3").height).toBe(2100);
     expect(frameRect("p1").height).toBe(800);
@@ -186,7 +188,7 @@ const LAYOUT = [
 
 async function drawLive(page: string): Promise<void> {
   await sayFrom(page, { type: "ready" });
-  await sayFrom(page, { type: "layout", blocks: LAYOUT });
+  await drawFrom(page, LAYOUT);
 }
 
 describe("comments in the overview", () => {

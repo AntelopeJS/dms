@@ -232,7 +232,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     if (issues.length) {
       return {
         ok: false,
-        errors: issues.map(({ path, message }) => ({ path, message })),
+        errors: issues,
         warnings,
       };
     }

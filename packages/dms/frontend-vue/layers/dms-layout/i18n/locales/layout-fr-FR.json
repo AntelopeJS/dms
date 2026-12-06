@@ -41,7 +41,9 @@
       "settings": "Paramètres"
     },
     "security": "Sécurité",
-    "ai_exclusions": "Champs masqués à l'IA"
+    "ai_exclusions": "Champs masqués à l'IA",
+    "audit_log": "Journal d'audit",
+    "agent_actions": "Actions des agents"
   },
   "footer": {
     "french": "Français",
@@ -125,7 +127,9 @@
         "preset_store": "Découvrez les préréglages disponibles",
         "module_store": "Découvrez les modules disponibles",
         "component_store": "Découvrez les composants disponibles",
-        "ai_exclusions": "Les champs des données de cet espace qu'aucun agent IA ne lit, dans toutes les tables qui les affichent."
+        "ai_exclusions": "Les champs des données de cet espace qu'aucun agent IA ne lit, dans toutes les tables qui les affichent.",
+        "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent.",
+        "agent_actions": "Si les agents qui agissent pour les membres, dans le chat ou dans un client MCP externe, peuvent lancer des actions du tableau de bord, dans tous les espaces de travail de la plateforme. Le membre confirme chaque action d'abord."
       },
       "region": {
         "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu. Choisissez-en un dans la liste.",
@@ -757,6 +761,74 @@
           "none": "Aucune page que vous pouvez ouvrir n'affiche de table.",
           "load_failed": "Les pages et les tables n'ont pas pu être lues : rien ne peut être enregistré."
         }
+      },
+      "audit_log": {
+        "caption": "Journal d'audit",
+        "columns": {
+          "at": "Quand",
+          "actor": "Membre",
+          "actor_kind": "Par",
+          "action": "Action",
+          "action_id": "Action de l'agent",
+          "outcome": "Issue",
+          "table": "Table",
+          "record": "Enregistrement",
+          "changed_fields": "Champs",
+          "surface": "Source",
+          "client": "Client",
+          "ip": "Adresse IP",
+          "actor_id": "ID du membre"
+        },
+        "when": "{at}",
+        "erased_member": "Membre supprimé",
+        "permission_description": "Affiche l'activité de tous les tableaux de l'espace de travail, y compris ceux que ce rôle ne peut pas ouvrir : qui a modifié quel enregistrement, quand et depuis où.",
+        "empty": {
+          "title": "Aucune activité enregistrée pour le moment",
+          "description": "Chaque modification faite dans un tableau, par un membre ou son agent, apparaît ici."
+        },
+        "details": {
+          "open": "Détails",
+          "title": "Activité",
+                    "open_record": "Ouvrir l'enregistrement",
+          "changes": "Champs modifiés",
+          "deleted_values": "Valeurs à la suppression",
+          "secret": "Jamais enregistré : ce champ contient un secret.",
+          "no_changes": "Cette modification ne nomme aucun champ.",
+          "values_not_recorded": "Ce tableau enregistre les champs modifiés, pas leurs valeurs."
+        },
+        "kind": {
+          "user": "Membre",
+          "agent": "Agent",
+          "system": "Système"
+        },
+        "action": {
+          "create": "Créé",
+          "update": "Modifié",
+          "delete": "Supprimé",
+          "archive": "Archivé",
+          "restore": "Restauré",
+          "action": "Action d'agent"
+        },
+        "outcome": {
+          "declined": "Refusée",
+          "cancelled": "Annulée",
+          "expired": "Expirée",
+          "refused": "Rejetée par le DMS"
+        },
+        "surface": {
+          "dashboard": "Tableau de bord",
+          "mcp": "Agent IA (MCP)",
+          "automation": "Automatisation",
+          "cron": "Tâche planifiée"
+        }
+      },
+      "agent_actions": {
+        "section_title": "Actions du tableau de bord",
+        "section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",
+        "enabled_title": "Autoriser les agents à lancer des actions dans tous les espaces de travail",
+        "enabled_description": "Ajouter, modifier, archiver, restaurer et actions de ligne personnalisées, en tant que membre, avec ses permissions.",
+        "permission_title": "Lancer des actions du tableau de bord par un agent",
+        "permission_description": "Un agent qui agit pour le membre peut lancer les actions du tableau de bord que le membre détient, une fois que le membre a confirmé chacune."
       }
     },
     "dms_preview": {

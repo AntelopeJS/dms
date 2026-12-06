@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { JsonObject, MockupIssue, MockupNode, MockupSpec } from "./model";
 import { jsonPointer, pageIdSchema } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * The block a note is about: the one node whose id is `block`, then down
@@ -244,6 +245,10 @@ export function stampedIdIssues(tree: BlockTree): MockupIssue[] {
       issues.push({
         path: `${pointer}/id`,
         message: `another block, at ${earlier}, already has the id "${node.id}", which anchors its notes: give the copy a new id or none`,
+        ...userText(
+          "Two blocks share an id",
+          "Give the copy a new id, or none",
+        ),
       });
     }
   }

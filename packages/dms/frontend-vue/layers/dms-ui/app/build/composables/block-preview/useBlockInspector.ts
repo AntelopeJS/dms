@@ -1,5 +1,10 @@
 import { onBeforeUnmount, watch, type Ref } from "vue";
-import { blockAnchorAt, blockAnchorElements } from "../page/blockAnchors";
+import {
+  blockAnchorAt,
+  blockAnchorElements,
+  blockItemAt,
+} from "../page/blockAnchors";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
 import { hasOpenDialog } from "../containers/closingLayers";
 import {
@@ -27,8 +32,8 @@ const SWALLOWED_EVENTS = [
 
 interface InspectorOptions {
   enabled: Readonly<Ref<boolean>>;
-  /** Called with the layout path of the block a click landed in. */
-  onSelect: (path: string) => void;
+  /** Called with the layout path of the block a click landed in, and the item of its static items the click landed in, when it did. */
+  onSelect: (path: string, item?: BlockItemAddress) => void;
   /** Called when a click landed on the page and in no block: its header, or the empty space around its blocks. */
   onSelectPage?: () => void;
   /** Called with the layout path and the element of a text double-clicked in a block. */
@@ -84,6 +89,8 @@ function sameElements(left: Element[], right: Element[]): boolean {
 /**
  * Lets the page's blocks be picked by clicking. While `enabled`, the block
  * under the pointer is outlined and a click selects it instead of reaching it;
+ * over an item of a list block's static items, the item is outlined and picked
+ * in its block's place;
  * a Ctrl or ⌘ click on a link follows it instead. A click on the page that
  * lands on no block, its header or the empty space around its blocks, picks the
  * page.
@@ -111,7 +118,12 @@ export function useBlockInspector(options: InspectorOptions): void {
       return;
     }
     const path = blockAnchorAt(event.target, PREVIEW_ROOT_ID_PREFIX);
-    outline(path ? blockAnchorElements(path) : []);
+    if (!path) {
+      outline([]);
+      return;
+    }
+    const item = blockItemAt(event.target, path);
+    outline(item ? [item.element] : blockAnchorElements(path));
   }
 
   function onPointerLeave(): void {
@@ -128,7 +140,13 @@ export function useBlockInspector(options: InspectorOptions): void {
       if (event.type === "click") options.onSelectPage?.();
       return;
     }
-    if (event.type === "click") options.onSelect(path);
+    if (event.type === "click") {
+      const item = blockItemAt(event.target, path);
+      options.onSelect(
+        path,
+        item && { option: item.option, index: item.index },
+      );
+    }
     const { target } = event;
     if (
       event.type === "dblclick" &&

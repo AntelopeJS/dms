@@ -110,6 +110,8 @@ describe("[unit] mockup modules", () => {
         message:
           "modules: the mockup installs mailing (@antelopejs/dms-mailing), which the project does not have: run `ajs project modules add @antelopejs/dms-mailing` in the project, then restart the backend",
         fix: 'ask the user, then call mockup_install_modules with approved: true, which runs `ajs project modules add @antelopejs/dms-mailing`, or remove the module, { "op": "remove", "path": "/modules/0" }',
+        title: "Module mailing is not installed",
+        hint: "Install the module",
       },
     ]);
   });

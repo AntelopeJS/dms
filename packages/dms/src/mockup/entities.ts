@@ -16,6 +16,7 @@ import type {
   MockupSpecEntityField,
 } from "./model";
 import { TENANT_ID_FIELD } from "./tenant-rows";
+import { userText } from "./warning-text";
 
 /** The key of a fixture value that points at an entity. */
 export const ENTITY_KEY = "entity";
@@ -282,13 +283,26 @@ function rowIssues(
           {
             path,
             message: `the entity "${fixture.entity}" has no field "${name}": its fields are ${fields.map((declared) => declared.name).join(", ")}`,
+            ...userText(
+              `Unknown field "${name}"`,
+              "Declare it on the entity, or remove it",
+            ),
           },
         ];
       }
       if (value === null) return [];
       const problem = complaintAbout(value, check.schema);
       return problem
-        ? [{ path, message: `${name} (${check.type}): ${problem}` }]
+        ? [
+            {
+              path,
+              message: `${name} (${check.type}): ${problem}`,
+              ...userText(
+                `Wrong value for "${name}"`,
+                `Write a ${check.type} value`,
+              ),
+            },
+          ]
         : [];
     }),
   );
@@ -313,6 +327,10 @@ export function entityIssues(spec: MockupSpec): MockupIssue[] {
             {
               path: jsonPointer(["entities", name, "fields", field, "to"]),
               message: unknownEntity(declared.to, entities),
+              ...userText(
+                `Unknown entity "${declared.to}"`,
+                "Declare the entity, or point to another",
+              ),
             },
           ]
         : [],
@@ -331,6 +349,10 @@ export function entityIssues(spec: MockupSpec): MockupIssue[] {
             ENTITY_KEY,
           ]),
           message: unknownEntity(fixture.entity, entities),
+          ...userText(
+            `Unknown entity "${fixture.entity}"`,
+            "Declare the entity, or point to another",
+          ),
         },
       ];
     }

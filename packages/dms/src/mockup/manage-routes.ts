@@ -10,6 +10,7 @@ import {
 import { z } from "zod";
 import { type CreateRefusal, createMockup, MOCKUP_TEMPLATES } from "./create";
 import { MOCKUP_API } from "./fixtures";
+import { type LivePages } from "./live-page";
 import {
   deleteMockup,
   duplicateMockup,
@@ -84,11 +85,13 @@ function badBody(error: z.ZodError): HTTPResult {
  * the Mockups page's "New mockup" card and card menu call. Development
  * only, and platform owners only, like the rest of the mockup API. A mockup
  * deleted, or renamed to another name, takes the images the Overview drew of
- * its pages with it, so one made later under its name draws its own.
+ * its pages with it, so one made later under its name draws its own. A blank
+ * mockup starts from the pages `pages` reads.
  */
 export function registerManageRoutes(
   mockupsDir: string,
   captures: PageCaptureStore,
+  pages: LivePages,
 ) {
   function nameOf(raw: string) {
     const name = parseMockupName(raw);
@@ -105,7 +108,7 @@ export function registerManageRoutes(
       await this.assertOwner();
       const request = createBodySchema.safeParse(body);
       if (!request.success) throw badBody(request.error);
-      const created = await createMockup(mockupsDir, request.data);
+      const created = await createMockup(mockupsDir, request.data, pages);
       if (created.kind !== "done") throw createRefusal(created);
       return { name: created.name };
     }

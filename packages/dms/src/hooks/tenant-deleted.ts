@@ -11,6 +11,7 @@ import {
   type TenantDeletionContext,
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { AuditEventModel } from "../db/models";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(
@@ -27,6 +28,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
   await deleteAllExportsForTenant(tenantId);
+  await GetModel(AuditEventModel, tenantId).purgeAll();
 }
 
 /**

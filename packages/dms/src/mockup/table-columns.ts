@@ -20,6 +20,7 @@ import { displayRefusal } from "../implementations/dms-builder/engine/column-dis
 import { displayValuesDataType } from "./display-values";
 import type { MockupIssue } from "./model";
 import { zodIssues } from "./model";
+import { userText } from "./warning-text";
 
 const badgeItemSchema = z
   .object({ value: z.string(), label: z.string(), tone: z.enum(TONES) })
@@ -116,8 +117,12 @@ type BuiltColumn =
   | { ok: true; column: TableViewSourceColumn }
   | { ok: false; issues: MockupIssue[] };
 
-function refused(path: string, message: string): BuiltColumn {
-  return { ok: false, issues: [{ path, message }] };
+function refused(
+  path: string,
+  message: string,
+  text: Pick<MockupIssue, "title" | "hint">,
+): BuiltColumn {
+  return { ok: false, issues: [{ path, message, ...text }] };
 }
 
 type WrittenDataType = ReturnType<typeof displayValuesDataType>;
@@ -143,6 +148,10 @@ function withType(
     return refused(
       `${pointer}/type`,
       `no data type is registered as "${column.type}"; the data types are ${registeredDataTypeIds().join(", ")}`,
+      userText(
+        `Unknown data type "${column.type}"`,
+        "Use a registered data type",
+      ),
     );
   }
   const { display: _display, group: _group, ...options } = column;
@@ -157,7 +166,16 @@ function mappedColumn(
 ): BuiltColumn {
   const declared = DECLARATION_OF_TYPE.get(column.type) ?? column.type;
   const refusal = displayRefusal(display, declared);
-  if (refusal) return refused(`${pointer}/display`, refusal);
+  if (refusal) {
+    return refused(
+      `${pointer}/display`,
+      refusal,
+      userText(
+        "The display does not fit the column",
+        "Use a display its type takes",
+      ),
+    );
+  }
   const written = displayValuesDataType(display);
   return withType(
     column,
@@ -181,6 +199,12 @@ function cellColumn(
       issues: issues.map((issue) => ({
         path: `${pointer}/display${issue.path}`,
         message: issue.message,
+        ...(issue.path === "/type"
+          ? userText("Unknown cell display", "Use a display the DMS draws")
+          : userText(
+              "The display refuses its options",
+              "Use the options the display takes",
+            )),
       })),
     };
   }

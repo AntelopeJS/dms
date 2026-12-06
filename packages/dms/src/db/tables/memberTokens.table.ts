@@ -41,4 +41,10 @@ export class MemberToken extends Table {
   @Field("string") declare sessionId?: string;
 
   @Field("date") declare createdAt: Date;
+
+  /** The token's public id: what the audit trail records, never the secret. */
+  @Field("string") declare tokenId?: string;
+
+  /** The agent's client the token was issued to. */
+  @Field("string") declare client?: string;
 }

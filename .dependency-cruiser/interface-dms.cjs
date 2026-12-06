@@ -31,6 +31,7 @@ const tiers = [
   ["hooks.ts"],
   [
     "tenant-export.ts",
+    "audit-trail.ts",
     "attachments.ts",
     "realtime.ts",
     "uploads.ts",

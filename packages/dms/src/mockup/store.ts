@@ -58,6 +58,7 @@ import {
   type MockupStatePatch,
 } from "./state-patch";
 import { listMockups, type MockupSummary } from "./store-list";
+import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
@@ -124,9 +125,11 @@ interface Watch {
   watcher?: FSWatcher;
 }
 
-const MISSING_SPEC: MockupIssue = {
+/** The issue of a mockup whose `spec.json` is gone. */
+export const MISSING_SPEC: MockupIssue = {
   path: "",
   message: `${SPEC_FILE} is missing`,
+  ...userText("The spec file is missing", "Write the spec"),
 };
 
 /** `entry` with the route of its fixture batch on each page that reads a fixture. */

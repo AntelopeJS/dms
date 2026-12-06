@@ -68,12 +68,12 @@ describe("[unit] builder_configure_project never raises a connection's access", 
     );
   });
 
-  it("is not served in safe mode", async () => {
+  it("is not served in MCP mode", async () => {
     setConnectionAccess({ erp: "read" });
     const { error } = ErrorReplySchema.parse(
       await reply("safe", accessSteps({ erp: "read-write" })),
     );
-    expect(error.message).to.include("not available in Safe mode");
+    expect(error.message).to.include("not available in MCP mode");
     expect(refusalOf(await MapResources(countries(true)))).to.include(
       READ_ONLY,
     );

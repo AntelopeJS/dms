@@ -25,6 +25,7 @@ const {
   spyOn,
   postedTo,
   sayFrom,
+  drawFrom,
   answerCapture,
   bootLive,
   measure,
@@ -86,7 +87,7 @@ const restAfterMove = async () => {
 async function captureEveryPage(count: number): Promise<void> {
   for (let round = 0; round < count; round += 1) {
     for (const page of livePages()) {
-      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+      await drawFrom(page, LAYOUT);
       await answerCapture(page, webp(`${page}-${round}`));
     }
     await bootLive();
@@ -98,7 +99,7 @@ describe("capturing the pages of the Overview", () => {
     await openBoard(3);
     const posted = spyOn("p2");
 
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
 
     expect(posted).toContainEqual(expect.objectContaining({ type: "capture" }));
     expect(imageOf("p2")).toBeNull();
@@ -120,7 +121,7 @@ describe("capturing the pages of the Overview", () => {
     expect(asked()).toHaveLength(0);
 
     await wheel({ deltaX: 20 });
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
     expect(asked()).toHaveLength(0);
 
     await restAfterMove();
@@ -161,14 +162,38 @@ describe("the frames of the Overview as pages come and go from the live set", ()
     expect(iframe?.hasAttribute("data-drawn")).toBe(false);
     expect(imageOf(far)?.getAttribute("src")).toBe(image);
 
-    await sayFrom(far, { type: "layout", blocks: LAYOUT });
+    await drawFrom(far, LAYOUT);
 
     expect(iframeOf(far)?.classList).not.toContain("invisible");
     expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(true);
     expect(imageOf(far)?.getAttribute("src")).toBe(image);
   });
 
-  it("keeps a slot invisible when the layout it hears answers a render it was handed before (fails when a layout the preview posted for the page it drew before turns the slot visible over the next page)", async () => {
+  it("keeps a slot invisible while its page is laid out and not drawn, so a live frame that still loads never covers the final image (fails when the slot shows its iframe at the first layout)", async () => {
+    await openBoard(12);
+    await captureEveryPage(12);
+    const far = defined(
+      findAll("[data-dms-mockup-overview-frame]")
+        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
+        .find((page) => page && !livePages().includes(page)),
+    );
+    const image = imageOf(far)?.getAttribute("src");
+
+    await click(`[data-dms-mockup-overview-frame="${far}"]`);
+    await bootLive();
+    await sayFrom(far, { type: "layout", blocks: LAYOUT });
+
+    expect(iframeOf(far)?.classList).toContain("invisible");
+    expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);
+    expect(imageOf(far)?.getAttribute("src")).toBe(image);
+
+    await drawFrom(far, LAYOUT);
+
+    expect(iframeOf(far)?.classList).not.toContain("invisible");
+    expect(iframeOf(far)?.getAttribute("data-drawn")).toBe(far);
+  });
+
+  it("keeps a slot invisible when the drawn it hears answers a render it was handed before (fails when a drawn the preview posted for the page it drew before turns the slot visible over the next page)", async () => {
     await openBoard(12);
     await captureEveryPage(12);
     const far = defined(
@@ -182,19 +207,20 @@ describe("the frames of the Overview as pages come and go from the live set", ()
 
     const target = defined(iframeOf(far)?.contentWindow);
     const renders = postedTo(target).messages.flatMap((message) =>
-      message.type === "render" ? [message.renderId] : [],
+      message.type === "render" ? [message] : [],
     );
     expect(renders.length).toBeGreaterThan(1);
     const [before, now] = [renders.at(-2), renders.at(-1)];
     expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);
 
-    const stale = { type: "layout" as const, blocks: LAYOUT, renderId: before };
+    const scope = defined(now?.scope);
+    const stale = { type: "drawn" as const, scope, renderId: before?.renderId };
     await sayFrom(far, stale);
 
     expect(iframeOf(far)?.classList).toContain("invisible");
     expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);
 
-    await sayFrom(far, { ...stale, renderId: now });
+    await sayFrom(far, { ...stale, renderId: now?.renderId });
 
     expect(iframeOf(far)?.classList).not.toContain("invisible");
     expect(iframeOf(far)?.getAttribute("data-drawn")).toBe(far);
@@ -252,7 +278,7 @@ describe("keeping the images current", () => {
     expect(imageOf("p2")?.getAttribute("src")).toBe(first);
     await bootLive();
     for (const page of ["p1", "p2", "p3"]) {
-      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+      await drawFrom(page, LAYOUT);
     }
 
     expect(requests("p2")).toBe(1);
@@ -267,7 +293,7 @@ describe("keeping the images current", () => {
   it("does not ask again for a page whose capture failed, and gives its slot to a page that has none (fails when a failing page is captured in a loop or holds its slot)", async () => {
     await openBoard(12);
     const posted = spyOn("p3");
-    await sayFrom("p3", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p3", LAYOUT);
     expect(livePages()).toContain("p3");
 
     await answerCapture("p3", "The page is still loading");
@@ -286,7 +312,7 @@ describe("keeping the images current", () => {
     try {
       await openBoard(3);
       const posted = spyOn("p2");
-      await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+      await drawFrom("p2", LAYOUT);
       await answerCapture("p2", "The page is still loading");
       await restAfterMove();
       const asked = () =>
@@ -295,7 +321,7 @@ describe("keeping the images current", () => {
 
       vi.advanceTimersByTime(60_000);
       await flush();
-      await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+      await drawFrom("p2", LAYOUT);
 
       expect(asked()).toBe(2);
     } finally {
@@ -306,7 +332,7 @@ describe("keeping the images current", () => {
   it("drops the answer to a capture asked before its preview was handed another render, and asks again (fails when an answer that may show another drawing is stored as the page's image)", async () => {
     await openBoard(3);
     const posted = spyOn("p2");
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
     const asked = () => posted.filter(({ type }) => type === "capture").length;
     expect(asked()).toBe(1);
 
@@ -319,7 +345,7 @@ describe("keeping the images current", () => {
         ),
       }),
     );
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
     await answerCapture("p2", webp("late"));
 
     expect(imageOf("p2")).toBeNull();
@@ -336,7 +362,7 @@ describe("a viewer built again", () => {
     for (let round = 0; round < 12; round += 1) {
       for (const page of livePages()) {
         await sayFrom(page, { type: "resize", height: 2400 });
-        await sayFrom(page, { type: "layout", blocks: LAYOUT });
+        await drawFrom(page, LAYOUT);
         await answerCapture(page, webp(page));
       }
       await bootLive();
@@ -407,7 +433,7 @@ describe("storing the image of the first page", () => {
     );
     await measure();
     await bootLive();
-    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p1", LAYOUT);
     await answerCapture("p1", webp("edited"));
     await vi.waitFor(() => expect(sentPages()).toEqual(["p1", "p1"]));
 

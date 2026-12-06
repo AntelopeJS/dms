@@ -7,6 +7,7 @@ import {
   type JsonObject,
 } from "../../../mockup";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { agentText } from "../../helpers/mockup";
 
 const NAME = mockupNameSchema.parse("books");
 
@@ -98,7 +99,7 @@ describe("[unit] mockup header button targets and confirmations", () => {
     });
     if (!read.ok) throw new Error("the spec did not parse");
     const state = compileSpec(NAME, read.spec);
-    expect(state.issues).to.deep.equal([
+    expect(agentText(state.issues)).to.deep.equal([
       {
         path: "/pages/0/headerActions/0/target/url",
         message: 'no page has the id "nowhere": the pages are books',

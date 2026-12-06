@@ -1,7 +1,12 @@
 import { computed, type Ref } from "vue";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
-import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import {
+  captureKey,
+  findCapture,
+  mockupCaptures,
+} from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { useMockupActivation } from "./useMockupActivation";
 
 /** What opening a page, or the module store, in the page view is driven by. */
@@ -15,6 +20,8 @@ interface ViewerActivationOptions {
   /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
   realData: Readonly<Ref<boolean>>;
+  /** What the sidebar of each page draws besides its menu, by page id, which its capture is drawn with. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   width: Readonly<Ref<MockupWidth>>;
   /** The URL the page view's frame loads. */
   document: Readonly<Ref<string>>;
@@ -49,9 +56,14 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (!page || options.isStoreOpen.value) return undefined;
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
-      const capture = captures.value.get(page.id);
-      const key = captureKey(page, options.realData.value, locale.value);
-      return capture?.key === key ? capture : undefined;
+      const key = captureKey(
+        page,
+        options.realData.value,
+        locale.value,
+        undefined,
+        options.sidebars.value.get(page.id),
+      );
+      return findCapture(captures.value, page.id, key);
     }),
     isRequested: computed(
       () => options.isRequested.value || options.isStoreOpen.value,

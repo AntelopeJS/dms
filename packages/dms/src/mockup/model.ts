@@ -29,6 +29,7 @@ import {
   pageLayoutSchema,
 } from "./layout-model";
 import { layoutIssues } from "./layouts";
+import { checkCustomPages, checkParents, type Issue } from "./page-rules";
 import { pageIdSchema, SLUG_PATTERN } from "./slug";
 import {
   SKETCH_MAX_CAPTION,
@@ -36,6 +37,7 @@ import {
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
 } from "./sketch-limits";
+import { userText, zodIssueText } from "./warning-text";
 
 /**
  * `text` as a run of ASCII letters and digits joined by single dashes, cut at
@@ -251,6 +253,10 @@ const pageSchema = z
             code: z.ZodIssueCode.custom,
             path: ["fixtures", key, ...issue.path],
             message: issue.message,
+            params: zodIssueText(
+              issue,
+              jsonPointer(["fixtures", key, ...issue.path]),
+            ),
           });
         }
       }
@@ -291,78 +297,7 @@ export type MockupCustomModule = z.infer<typeof customModuleSchema>;
 /** An entry of a spec's `modules`: a catalog id, or a custom module. */
 export type MockupSpecModule = string | MockupCustomModule;
 
-type Issue = (path: (string | number)[], message: string) => void;
-
-/** The fields of a custom page that make it one sketch, which a page of blocks has none of. */
-export const CUSTOM_PAGE_FIELDS = ["html", "css", "height", "states"] as const;
-
-/**
- * Reports a custom page holding blocks or no `html`, and a page of blocks
- * holding a custom page's sketch fields, each at its field.
- */
-function checkCustomPages(
-  pages: readonly MockupSpecPage[],
-  issue: Issue,
-): void {
-  pages.forEach((page, index) => {
-    if (page.custom === true) {
-      if (page.tree.length > 0) {
-        issue(
-          ["pages", index, "tree"],
-          "a custom page is one sketch: write it in html, and leave tree out or empty",
-        );
-      }
-      if (page.html === undefined) {
-        issue(
-          ["pages", index, "html"],
-          "a custom page draws its html: write it",
-        );
-      }
-      return;
-    }
-    for (const field of CUSTOM_PAGE_FIELDS) {
-      if (page[field] !== undefined) {
-        issue(
-          ["pages", index, field],
-          `${field} belongs to a custom page: set custom to true, or move it into a sketch block`,
-        );
-      }
-    }
-  });
-}
-
-/**
- * Reports each page whose `parent` no page has, or whose parents lead back to
- * it, at its `parent`, and each `route` of a page without a parent.
- */
-function checkParents(pages: readonly MockupSpecPage[], issue: Issue): void {
-  const parentOf = new Map(pages.map((page) => [page.id, page.parent]));
-  pages.forEach((page, index) => {
-    if (page.route !== undefined && page.parent === undefined) {
-      issue(
-        ["pages", index, "route"],
-        "a route parameter names a row of the parent's rows: give the page a parent",
-      );
-    }
-    if (page.parent === undefined) return;
-    if (!parentOf.has(page.parent)) {
-      issue(["pages", index, "parent"], `no page has the id "${page.parent}"`);
-      return;
-    }
-    const seen = new Set<string>();
-    for (let at: string | undefined = page.parent; at; at = parentOf.get(at)) {
-      if (at === page.id) {
-        issue(
-          ["pages", index, "parent"],
-          `the parents of "${page.id}" lead back to it`,
-        );
-        return;
-      }
-      if (seen.has(at)) return;
-      seen.add(at);
-    }
-  });
-}
+export { CUSTOM_PAGE_FIELDS } from "./page-rules";
 
 /** Who writes a mockup: the dashboard chat, Claude Code or Codex. */
 export const MOCKUP_SOURCES = ["chat", "claude-code", "codex"] as const;
@@ -477,8 +412,13 @@ export const specSchema = z
   })
   .strict()
   .superRefine((spec, context) => {
-    const issue: Issue = (path, message) =>
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message });
+    const issue: Issue = (path, message, text) =>
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message,
+        params: text,
+      });
     checkParents(spec.pages, issue);
     checkCustomPages(spec.pages, issue);
     const categories = new Set<string>();
@@ -487,6 +427,10 @@ export const specSchema = z
         issue(
           ["categories", index, "id"],
           `another category already has the id "${category.id}"`,
+          userText(
+            `Two categories share the id "${category.id}"`,
+            "Give one of them another id",
+          ),
         );
       }
       categories.add(category.id);
@@ -497,21 +441,25 @@ export const specSchema = z
         issue(
           ["sidebar", "widgets", index, "id"],
           `another sidebar widget already has the id "${widget.id}"`,
+          userText(
+            `Two widgets share the id "${widget.id}"`,
+            "Give one of them another id",
+          ),
         );
       }
       widgets.add(widget.id);
     });
-    for (const { path, message } of moduleIssues(
+    for (const { path, message, title, hint } of moduleIssues(
       spec.modules ?? [],
       spec.pages,
     )) {
-      issue(path, message);
+      issue(path, message, { title, hint });
     }
-    for (const { path, message } of layoutIssues(
+    for (const { path, message, title, hint } of layoutIssues(
       spec.layouts ?? [],
       spec.pages,
     )) {
-      issue(path, message);
+      issue(path, message, { title, hint });
     }
     const known = categories.size
       ? `the categories are ${[...categories].join(", ")}`
@@ -522,6 +470,10 @@ export const specSchema = z
         issue(
           ["pages", index, "id"],
           `another page already has the id "${page.id}"`,
+          userText(
+            `Two pages share the id "${page.id}"`,
+            "Give one of them another id",
+          ),
         );
       }
       seen.add(page.id);
@@ -529,6 +481,10 @@ export const specSchema = z
         issue(
           ["pages", index, "category"],
           `no category has the id "${page.category}": ${known}`,
+          userText(
+            `No category has the id "${page.category}"`,
+            "Name a category of the spec",
+          ),
         );
       }
     });
@@ -540,7 +496,12 @@ export type MockupSpec = z.infer<typeof specSchema>;
 export interface MockupIssue {
   /** `""` names the whole file. */
   path: string;
+  /** What is wrong, for the agent, in a sentence. */
   message: string;
+  /** What is wrong, in a few words, as the Problems menu heads its row; at most 48 characters, on one line. */
+  title: string;
+  /** The change that clears it, in a few words, as the Problems menu shows it; at most 60 characters, on one line. */
+  hint: string;
 }
 
 /** What a spec likely does not show as meant, and the change that clears it. */
@@ -571,8 +532,12 @@ export function specValueAt(value: Json, pointer: string): Json | undefined {
 
 /** The issues of a failed zod parse, each prefixed with `base`. */
 export function zodIssues(base: string, error: z.ZodError): MockupIssue[] {
-  return error.issues.map((issue) => ({
-    path: `${base}${jsonPointer(issue.path)}`,
-    message: issue.message,
-  }));
+  return error.issues.map((issue) => {
+    const path = `${base}${jsonPointer(issue.path)}`;
+    return {
+      path,
+      message: issue.message,
+      ...zodIssueText(issue, path),
+    };
+  });
 }

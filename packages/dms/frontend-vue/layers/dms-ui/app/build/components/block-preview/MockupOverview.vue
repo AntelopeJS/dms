@@ -8,6 +8,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
+import { overviewCamera } from "../../composables/block-preview/mockupCanvasCameras";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
@@ -19,35 +20,43 @@ import type {
   MockupSettings,
 } from "../../utils/mockup";
 import { dotGridStyle } from "../../utils/dotGrid";
-import { mockupPageIcon } from "../../utils/mockupFrame";
+import {
+  mockupPageIcon,
+  type MockupSidebarExtras,
+} from "../../utils/mockupFrame";
 import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
   ARROW_PAN_FAST_PX,
   ARROW_PAN_PX,
-  MIDDLE_BUTTON,
   OVERVIEW_FRAME_WIDTH,
   PAN_DIRECTIONS,
   sectionLabelScale,
   showsOpenButton,
-  wheelPixels,
-  wheelZoomFactor,
 } from "../../utils/mockupOverview";
+import { shownCapture } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
-import { isFieldKey } from "../../utils/mockupShortcuts";
+import { currentSketchScheme } from "../../utils/sketch";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
+import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
+import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
+import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
- * real size with its title and its open comments above it, on a canvas that
- * pans with Space and a drag, a middle-button drag, the wheel or the arrow
- * keys, and zooms around the pointer with Ctrl or ⌘ and the wheel, or a
- * pinch. A mockup with sections lays each section's frames out in rows of
+ * real size with its title and its open comments above it, on a canvas the
+ * shared input handler drives (`useCanvasInput`, without keys: the viewer's
+ * own key handler reads them): a two-finger scroll or a wheel pans, Ctrl or ⌘
+ * and the wheel or a pinch zooms around the pointer, a left drag pans while
+ * the toolbar's Hand is chosen or Space is held, and so does a middle-button
+ * drag. The arrow keys pan too. The minimap sits in its bottom right corner
+ * while `hasMinimap`. A mockup with sections lays each section's frames out in rows of
  * their own, under the section's title. Each page is drawn live once and
  * captured as an image, which its frame shows from then on, so no page ever
  * goes blank: a frame shows the page's image until its live drawing covers it,
@@ -55,10 +64,12 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * page, and the frames in view while they are wide enough to read, are drawn
  * live. Every frame draws its pins, over its image or its live drawing,
  * and the Comment tool adds to them. Nothing is edited
- * here. A frame hovered, or picked with a click, is outlined and, from
- * the zoom {@link showsOpenButton} allows, shows Open in its bottom
- * right corner, which opens its page, as a double-click on it or Enter on it
- * focused do at every zoom.
+ * here. While the Hand is on, a click picks and opens nothing. A frame
+ * hovered, or picked with a click, is outlined. The picked frame shows Open
+ * in its bottom right corner at every zoom, and a hovered one that is not
+ * picked shows it from the zoom {@link showsOpenButton} allows. Open opens
+ * the page, as a double-click on a frame or Enter on it focused do at every
+ * zoom; a single click only picks.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
  * link to. Every arrow shows at all times, quiet and dashed under the frames
@@ -75,6 +86,12 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 const props = defineProps<{
   overview: MockupOverview;
   pins: MockupPins;
+  /** The mockup's name, which a tenant's fixture routes are under. */
+  name: string;
+  /** The tenant each page is drawn as in SaaS mode; none in single-tenant mode. */
+  tenant?: string;
+  /** What the sidebar of each page draws besides its menu, by page id: the spec's sketches and the workspace switcher. */
+  sidebars: ReadonlyMap<string, MockupSidebarExtras>;
   pages: readonly MockupPageState[];
   /** The sidebar's sections. */
   categories: readonly MockupCategory[];
@@ -86,22 +103,30 @@ const props = defineProps<{
   navigationTitle: string;
   /** The developer's Real data choice, if any: each page draws by it. */
   dataMode?: MockupDataMode;
+  /** The viewer's tool: a left drag pans while its Hand is on. */
+  tool: CanvasTool;
+  /** Whether the minimap shows: not while the DB explorer covers the canvas. */
+  hasMinimap: boolean;
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
 
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
-const isSpaceHeld = ref(false);
 const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
-const panning = ref<{ pointerId: number; x: number; y: number }>();
-/** Whether the frames are large enough for Open: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. */
+/** Whether the frames are large enough for Open to show on a hovered frame: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. The picked frame shows Open at any zoom. */
 const isOpenShown = computed(() =>
   showsOpenButton(props.overview.camera.value.zoom),
 );
 
 const world = useTemplateRef<HTMLElement>("world");
+const input = useCanvasInput({
+  target: viewport,
+  camera: overviewCamera(props.overview),
+  tool: props.tool,
+  hasKeys: false,
+});
 
 /** Draws a label at its own size on the screen, however far the canvas is zoomed out: one frame wide, above it. */
 const labelStyle = {
@@ -177,12 +202,6 @@ const live = computed(
       ),
     ),
 );
-/** Whether the page `id` has no capture for the way it draws now, and no failed try for it. */
-function wantsCapture(id: string): boolean {
-  const key = props.overview.captureKeys.value.get(id);
-  return key !== undefined && props.overview.needsCapture(id, key);
-}
-
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
 const raised = computed(
   () =>
@@ -234,23 +253,6 @@ function rectStyle(rect: PreviewRect) {
   };
 }
 
-function onWheel(event: WheelEvent): void {
-  event.preventDefault();
-  const box = viewport.value?.getBoundingClientRect();
-  const moved = wheelPixels(event, {
-    width: box?.width ?? 0,
-    height: box?.height ?? 0,
-  });
-  if (event.ctrlKey || event.metaKey) {
-    props.overview.zoomBy(wheelZoomFactor(moved.y), {
-      x: event.clientX,
-      y: event.clientY,
-    });
-  } else {
-    props.overview.panBy(-moved.x, -moved.y);
-  }
-}
-
 /** Whether a press is on the canvas itself or a frame, which leave the focus to the canvas, rather than on a pin or a card. */
 function isOnCanvas(target: EventTarget | null): boolean {
   return (
@@ -263,27 +265,6 @@ function isOnCanvas(target: EventTarget | null): boolean {
 function onPointerDown(event: PointerEvent): void {
   if (isOnCanvas(event.target)) viewport.value?.focus({ preventScroll: true });
   if (event.target === viewport.value) props.overview.pick(undefined);
-  const isPan =
-    event.button === MIDDLE_BUTTON || (event.button === 0 && isSpaceHeld.value);
-  if (!isPan) return;
-  event.preventDefault();
-  viewport.value?.setPointerCapture?.(event.pointerId);
-  panning.value = {
-    pointerId: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-  };
-}
-
-function onPointerMove(event: PointerEvent): void {
-  const from = panning.value;
-  if (!from || from.pointerId !== event.pointerId) return;
-  props.overview.panBy(event.clientX - from.x, event.clientY - from.y);
-  panning.value = { ...from, x: event.clientX, y: event.clientY };
-}
-
-function stopPanning(event: PointerEvent): void {
-  if (panning.value?.pointerId === event.pointerId) panning.value = undefined;
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -292,17 +273,6 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault();
   const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;
   props.overview.panBy(direction[0] * distance, direction[1] * distance);
-}
-
-function onSpace(event: KeyboardEvent): void {
-  if (!props.overview.isOpen.value) return;
-  if (event.code !== "Space" || isFieldKey(event.target)) return;
-  event.preventDefault();
-  isSpaceHeld.value = event.type === "keydown";
-}
-
-function releaseSpace(): void {
-  isSpaceHeld.value = false;
 }
 
 watch(viewport, (element) => props.overview.attach(element), {
@@ -322,18 +292,10 @@ watch([() => props.overview.camera.value, viewport, world], drawCamera, {
 });
 
 onMounted(() => {
-  viewport.value?.addEventListener("wheel", onWheel, { passive: false });
-  window.addEventListener("keydown", onSpace);
-  window.addEventListener("keyup", onSpace);
-  window.addEventListener("blur", releaseSpace);
   viewport.value?.focus({ preventScroll: true });
 });
 
 onBeforeUnmount(() => {
-  viewport.value?.removeEventListener("wheel", onWheel);
-  window.removeEventListener("keydown", onSpace);
-  window.removeEventListener("keyup", onSpace);
-  window.removeEventListener("blur", releaseSpace);
   props.overview.attach(null);
 });
 </script>
@@ -347,9 +309,6 @@ onBeforeUnmount(() => {
     :aria-label="t('dms.mockup.overview_canvas')"
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="stopPanning"
-    @pointercancel="stopPanning"
     @keydown="onKeydown"
   >
     <div
@@ -391,13 +350,20 @@ onBeforeUnmount(() => {
           />
         </div>
         <MockupOverviewFrameImage
-          :capture="overview.captures.value.get(frame.id)"
+          :capture="
+            shownCapture(
+              overview.captures.value,
+              frame.id,
+              currentSketchScheme(),
+              overview.captureKeys.value.get(frame.id),
+            )
+          "
           :current-key="overview.captureKeys.value.get(frame.id)"
           :blocks="blocksById.get(frame.id) ?? []"
           :icon="pageById.get(frame.id)?.icon"
         />
         <div
-          v-if="isOpenShown && (hovered === frame.id || picked === frame.id)"
+          v-if="picked === frame.id || (isOpenShown && hovered === frame.id)"
           class="dms-overview-open-corner pointer-events-none absolute inset-0 z-20 flex items-end justify-end"
         >
           <UButton
@@ -441,9 +407,11 @@ onBeforeUnmount(() => {
             :settings="settings"
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
+            :mockup="name"
+            :tenant="tenant"
+            :sidebar="sidebars.get(slot.page.id) ?? {}"
             :height="slot.frame.rect.height"
-            :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
-            :wants-capture="wantsCapture(slot.page.id)"
+            :drawing="overview.drawingOf(slot.page.id)"
             :is-moving="overview.isMoving"
             :is-active="overview.isOpen.value"
             @report="overview.report"
@@ -469,10 +437,15 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div
-      v-if="isSpaceHeld || panning"
+      v-if="tool.isHand.value || input.isPanning.value"
       class="absolute inset-0 z-40"
-      :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
+      :class="input.isPanning.value ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan
+    />
+    <MockupOverviewMinimap
+      v-if="hasMinimap && overview.isOpen.value"
+      class="absolute right-4 bottom-4 z-50"
+      :overview="overview"
     />
   </div>
 </template>

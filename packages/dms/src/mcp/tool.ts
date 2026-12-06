@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import type { McpClient } from "./bridge";
+import type { McpChannel } from "./channel";
 import { containsHiddenValue, HIDDEN_VALUE_REFUSAL } from "./hidden-values";
 import { JsonObjectSchema } from "./json";
 import type { McpMember } from "./member";
@@ -51,6 +52,11 @@ export interface McpTool {
   readOnly?: boolean;
   inputSchema: McpInputSchema;
   /**
+   * Whether the member may list and call the tool right now, checked on every
+   * request. Left out, the tool's effect and the token's scope alone decide.
+   */
+  available?: (member: McpMember) => Promise<boolean>;
+  /**
    * Parses the arguments against the tool's schema, then runs it.
    *
    * @param sessionId The MCP session that made the call, as its bridge names
@@ -59,12 +65,15 @@ export interface McpTool {
    * dashboard chat; `undefined` for a coding agent's own session.
    * @param member The member a member token acts as; `undefined` for the
    * local process token.
+   * @param channel The way back to the client while the call runs, when the
+   * transport has one.
    */
   call(
     args: JsonValue,
     sessionId?: string,
     client?: McpClient,
     member?: McpMember,
+    channel?: McpChannel,
   ): Promise<McpToolResult>;
 }
 
@@ -84,12 +93,15 @@ export interface McpToolSpec<Fields extends McpInputFields> {
   alwaysLoad?: boolean;
   /** Whether a `data` tool only reads; see {@link McpTool.readOnly}. */
   readOnly?: boolean;
+  /** See {@link McpTool.available}. */
+  available?: (member: McpMember) => Promise<boolean>;
   input: z.ZodObject<Fields>;
   run(
     args: z.infer<z.ZodObject<Fields>>,
     sessionId: string | undefined,
     client: McpClient | undefined,
     member: McpMember | undefined,
+    channel?: McpChannel,
   ): Promise<McpToolResult>;
 }
 
@@ -163,7 +175,7 @@ function inputSchemaOf<Fields extends McpInputFields>(
 export function defineTool<Fields extends McpInputFields>(
   spec: McpToolSpec<Fields>,
 ): McpTool {
-  return {
+  const tool: McpTool = {
     name: spec.name,
     title: spec.title,
     description: spec.description,
@@ -171,7 +183,7 @@ export function defineTool<Fields extends McpInputFields>(
     alwaysLoad: spec.alwaysLoad === true,
     readOnly: spec.readOnly === true,
     inputSchema: inputSchemaOf(spec.input),
-    async call(args, sessionId, client, member) {
+    async call(args, sessionId, client, member, channel) {
       const parsed = spec.input.safeParse(args ?? {});
       if (!parsed.success) return textResult(issuesText(parsed.error), true);
       if (
@@ -181,7 +193,9 @@ export function defineTool<Fields extends McpInputFields>(
       ) {
         return textResult(HIDDEN_VALUE_REFUSAL, true);
       }
-      return spec.run(parsed.data, sessionId, client, member);
+      return spec.run(parsed.data, sessionId, client, member, channel);
     },
   };
+  if (spec.available !== undefined) tool.available = spec.available;
+  return tool;
 }

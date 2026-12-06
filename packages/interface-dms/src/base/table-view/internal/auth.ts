@@ -53,6 +53,20 @@ export const GATE_BYPASSABLE_ACTIONS = [
 
 const HTTP_FORBIDDEN = 403;
 
+const authorizedRequestUsers = new WeakMap<object, User>();
+
+/**
+ * The user a table-view write route authorized for the request `ctx`
+ * serves, once {@link withActionCheck} let it through.
+ *
+ * @internal
+ */
+export function getAuthorizedRequestUser(
+  ctx: RequestContext,
+): User | undefined {
+  return authorizedRequestUsers.get(ctx.rawRequest);
+}
+
 const missingPermissionRefusal = (permissionIds: string[]) =>
   new HTTPResult(
     HTTP_FORBIDDEN,
@@ -148,6 +162,7 @@ export function withActionCheck<O, R, P, B>(
       user: User,
     ) {
       await authorizeAction(this, actionId, user, getRequestTenantId(ctx));
+      authorizedRequestUsers.set(ctx.rawRequest, user);
       return baseRoute.func.call(this, ctx, params, body);
     },
   };
