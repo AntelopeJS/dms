@@ -36,7 +36,7 @@ import {
 } from "./audit-rows";
 import { getAuthorizedRequestUser } from "./auth";
 import { getTableViewMetaFor } from "./meta";
-import { writingTableViewPage } from "./writer";
+import { writingTableViewId, writingTableViewPage } from "./writer";
 
 const USER_AGENT_MAX_LENGTH = 512;
 const SNAPSHOT_READS_AT_ONCE = 16;
@@ -93,6 +93,8 @@ function auditPageOf(meta: TableViewMeta): AuditPage | undefined {
   if (!info) return undefined;
   const page: AuditPage = { title: info.displayName };
   if (!info.fullSlug.includes(PATH_PARAMETER)) page.path = info.fullSlug;
+  const tableId = writingTableViewId(meta);
+  if (tableId) page.tableId = tableId;
   return page;
 }
 
