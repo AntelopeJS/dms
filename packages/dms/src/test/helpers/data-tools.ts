@@ -276,3 +276,47 @@ export async function addLedger(owner: Person): Promise<void> {
 export function freshTenantId(name: string): string {
   return `data-tools-${name}-${randomUUID().slice(0, 8)}`;
 }
+
+/** The two table views over the vault model, whose `code` the model keeps from AI. */
+export const VAULT_PAGE = "data-tools-test-vault";
+export const STRONGBOX_PAGE = "data-tools-test-strongbox";
+/** The table view whose column joins the vault's `code`. */
+export const DOSSIERS_PAGE = "data-tools-test-dossiers";
+export const VAULT_ROUTE = "/api/data-tools-test/vault";
+export const STRONGBOX_ROUTE = "/api/data-tools-test/strongbox";
+export const DOSSIERS_ROUTE = "/api/data-tools-test/dossiers";
+
+/** One vault entry: its label, and the `code` its model keeps from AI. */
+export interface VaultRow {
+  label: string;
+  code: string;
+}
+
+const VaultListSchema = z.object({
+  results: z.array(z.object({ _id: z.string(), label: z.string() })),
+});
+
+export async function addVault(
+  owner: Person,
+  rows: readonly VaultRow[],
+): Promise<void> {
+  for (const row of rows) {
+    const added = await clientOf(owner).post(`${VAULT_ROUTE}/new`, row);
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/** Adds one dossier per vault entry, each pointing at its entry. */
+export async function addDossiers(owner: Person): Promise<void> {
+  const client = clientOf(owner);
+  const listed = VaultListSchema.parse(
+    (await client.get(`${VAULT_ROUTE}/list?limit=100`)).data,
+  );
+  for (const entry of listed.results) {
+    const added = await client.post(`${DOSSIERS_ROUTE}/new`, {
+      title: `dossier-${entry.label}`,
+      vaultId: entry._id,
+    });
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}

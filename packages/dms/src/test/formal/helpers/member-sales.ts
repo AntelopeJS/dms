@@ -7,11 +7,15 @@ import type { McpTool } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import {
   addSales,
+  addVault,
   freshTenantId,
   memberTokenOf,
   newMember,
+  type Person,
   SALES_PAGE,
   SALES_ROUTE,
+  STRONGBOX_PAGE,
+  VAULT_PAGE,
 } from "../../helpers/data-tools";
 import { getBaseUrl } from "../../helpers/http";
 
@@ -20,6 +24,7 @@ export type McpMember = NonNullable<Parameters<McpTool["call"]>[3]>;
 
 /** More rows than one data_read_rows call answers, so its cap binds. */
 export const MEMBER_SALES_ROWS = DATA_ROW_CAP + 5;
+const VAULT_ROWS = 3;
 const LABEL_PREFIX = "zq_sale_";
 const AMOUNT_BASE = 7300.25;
 const COST_BASE = 913.75;
@@ -85,13 +90,26 @@ export async function memberSales(
   const owner = await newMember(freshTenantId("formal"), "owner");
   await addSales(owner, SALES);
   await saveAiExclusion(owner.tenantId, SALES_ROUTE, hidden);
-  const member: McpMember = {
+  const member = await mcpMemberOf(owner);
+  return { member, ...(await tableOn(member, SALES_PAGE)) };
+}
+
+/** The owner as an MCP member of their workspace. */
+async function mcpMemberOf(owner: Person): Promise<McpMember> {
+  return {
     ...(await verifyMemberToken(await memberTokenOf(owner))),
     origin: new URL(getBaseUrl()).origin,
   };
+}
+
+/** Where the data tools name the one table of the page whose path holds `pageName`. */
+async function tableOn(
+  member: McpMember,
+  pageName: string,
+): Promise<{ page: string; table: string }> {
   const { pages } = await answerOf("data_list_pages", {}, member, PagesSchema);
-  const page = pages.find((candidate) => candidate.path.includes(SALES_PAGE));
-  expect(page, "the sales page is not listed").to.not.equal(undefined);
+  const page = pages.find((candidate) => candidate.path.includes(pageName));
+  expect(page, `${pageName} is not listed`).to.not.equal(undefined);
   const path = page?.path ?? "";
   const { tables } = await answerOf(
     "data_describe_page",
@@ -100,5 +118,48 @@ export async function memberSales(
     TablesSchema,
   );
   expect(tables).to.have.length(1);
-  return { member, page: path, table: tables[0]?.id ?? "" };
+  return { page: path, table: tables[0]?.id ?? "" };
+}
+
+/** One table view over the vault entries, as a member's data tools name it. */
+export interface VaultTable {
+  page: string;
+  table: string;
+  /** The name a `data_load` of the table gives its dataset. */
+  dataset: string;
+}
+
+/** A member of a fresh workspace that hides nothing from AI, and the vault entries' table views. */
+export interface MemberVault {
+  member: McpMember;
+  tables: VaultTable[];
+}
+
+const VAULT = Array.from({ length: VAULT_ROWS }, (_, index) => ({
+  label: `zq_vault_${String(index).padStart(2, "0")}`,
+  code: `zq_vault_code_${String(index).padStart(2, "0")}`,
+}));
+
+/** The canaries of the vault's `code` field, which its model declares hidden from AI. */
+export const MEMBER_CODE_VALUES: readonly string[] = VAULT.map(
+  (row) => row.code,
+);
+
+/**
+ * Seeds a workspace owner, whose workspace hides nothing from AI, with
+ * {@link VAULT_ROWS} vault entries, and finds the two table views over them.
+ */
+export async function memberVault(): Promise<MemberVault> {
+  const owner = await newMember(freshTenantId("formal-vault"), "owner");
+  await addVault(owner, VAULT);
+  const member = await mcpMemberOf(owner);
+  const views = [
+    { name: VAULT_PAGE, dataset: "vault" },
+    { name: STRONGBOX_PAGE, dataset: "strongbox" },
+  ];
+  const tables: VaultTable[] = [];
+  for (const { name, dataset } of views) {
+    tables.push({ ...(await tableOn(member, name)), dataset });
+  }
+  return { member, tables };
 }
