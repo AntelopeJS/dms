@@ -6,7 +6,6 @@ import {
 import {
   columnIcon,
   entitiesRows,
-  entitiesSpec,
   entitiesTables,
   parseExplorerTables,
 } from "../layers/dms-ui/app/entries/utils/mockupSchema";
@@ -200,34 +199,5 @@ describe("the tables of a connected database", () => {
     ]) {
       expect(parseExplorerTables(answer)).toBeUndefined();
     }
-  });
-});
-
-describe("the entities as the spec writes them", () => {
-  it("keys each entity and each field by its name and keeps only what the spec's fields carry (fails when `to` or `values` leaks onto another type, or tenantScoped shows on an entity that is not)", () => {
-    expect(
-      JSON.parse(JSON.stringify(entitiesSpec([CUSTOMERS, ORDERS]))),
-    ).toEqual({
-      customers: {
-        fields: {
-          id: { type: "string" },
-          name: { type: "string" },
-          email: { type: "email" },
-        },
-      },
-      orders: {
-        tenantScoped: true,
-        fields: {
-          id: { type: "number" },
-          customerId: { type: "ref", to: "customers" },
-          total: { type: "price" },
-          status: {
-            type: "enum",
-            values: ["pending", "in_transit", "delivered"],
-          },
-          placedAt: { type: "date" },
-        },
-      },
-    });
   });
 });

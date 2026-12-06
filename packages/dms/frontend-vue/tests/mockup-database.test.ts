@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { CUSTOMERS, ORDERS } from "./helpers/mockup-entities";
+import { ORDERS } from "./helpers/mockup-entities";
 import {
   all,
   click,
@@ -11,7 +11,6 @@ import {
   drawnTables,
   ENTITIES,
   find,
-  handlesOf,
   listedTables,
   mount,
   openData,
@@ -27,15 +26,9 @@ import {
   typeInto,
   unmount,
   viewer,
-  answerDatabase,
   cellsOf,
-  AWKWARD,
 } from "./helpers/mockup-database";
 import { mockupState } from "./helpers/mockup-runtime";
-import {
-  layOutTables,
-  relationEdges,
-} from "../layers/dms-ui/app/entries/utils/mockupDiagram";
 
 /** The viewer's own toolbar: the diagram of the explorer draws the shared one too, which stays while the explorer shows. */
 const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
@@ -43,7 +36,7 @@ const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
 afterEach(unmount);
 
 describe("the Pages / Database switch of the top bar", () => {
-  it("enables the Database segment while the state has entities or a connection, and disables it otherwise (fails when it is enabled for a mockup with no data model, or disabled for a connection with no entities)", async () => {
+  it("enables the Database segment while the state has entities, and disables it otherwise (fails when it is enabled for a mockup with no entities, including one with only a connection)", async () => {
     await mount({});
     expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
 
@@ -57,10 +50,10 @@ describe("the Pages / Database switch of the top bar", () => {
       "state",
       mockupState({ pages: PAGES, connection: "crm" }),
     );
-    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(false);
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
   });
 
-  it("opens the explorer over the canvas on Database and closes it on Pages, and the explorer's own ✕ closes it too (fails when Pages does not close it, or the segment stays on Database after the ✕)", async () => {
+  it("opens the explorer over the canvas on Database and closes it on Pages, and it has no ✕ of its own (fails when Pages does not close it, or the explorer draws a close button)", async () => {
     await mount({ entities: ENTITIES });
     expect(find("[data-dms-mockup-database]")).toBeNull();
     expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
@@ -74,9 +67,9 @@ describe("the Pages / Database switch of the top bar", () => {
     expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
 
     await click(DATABASE_SEGMENT);
-    await click("[data-dms-mockup-database-close]");
-    expect(find("[data-dms-mockup-database]")).toBeNull();
-    expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
+    expect(find("[data-dms-mockup-database-close]")).toBeNull();
+    expect(find("[data-dms-mockup-database-json-toggle]")).toBeNull();
+    expect(find("[data-dms-mockup-database-source]")).toBeNull();
   });
 
   it("hides the viewer toolbar while the explorer shows, and brings it back with the pages (fails when the viewer toolbar floats over the explorer)", async () => {
@@ -128,24 +121,6 @@ describe("the DB explorer's diagram", () => {
     expect(
       find('[data-dms-mockup-database-node="customers"]')?.textContent,
     ).not.toContain("Tenant-scoped");
-  });
-
-  it("draws every handle its edges name, a key's target handles, the source handles of a column with a target, key or not, and a node's, so no edge hangs loose (fails when a node lacks a handle an edge ties to, which VueFlow answers by not drawing the edge)", async () => {
-    await mount({ connection: "crm" });
-    answerDatabase(async () => ({ tables: AWKWARD }));
-    await click(DATABASE_SEGMENT);
-
-    const edges = relationEdges(AWKWARD, layOutTables(AWKWARD));
-    expect(edges.map((edge) => edge.id)).toEqual([
-      "post_tags.tag",
-      "nodes.parent",
-      "node_details.node",
-    ]);
-    for (const edge of edges) {
-      expect(handlesOf(edge.source)).toContain(edge.sourceHandle);
-      expect(handlesOf(edge.target)).toContain(edge.targetHandle);
-    }
-    expect(drawnEdges()).toHaveLength(3);
   });
 
   it("opens the table a click lands on, and closes it on a click of the canvas (fails when a click opens another table, or the canvas keeps the table open)", async () => {
@@ -299,43 +274,6 @@ describe("the DB explorer's data, paged and searched", () => {
       "dms.mockup.database_no_rows",
     );
     expect(all("[data-dms-mockup-database-column]")).toHaveLength(5);
-  });
-});
-
-describe("the DB explorer's JSON", () => {
-  it("prints the spec's entities as spec.json writes them, pretty-printed and read-only, with no explorer (fails when the JSON is the state's flat list, not indented, or an editable field)", async () => {
-    await openExplorer({ entities: [CUSTOMERS] });
-
-    await click("[data-dms-mockup-database-json-toggle]");
-    expect(
-      find("[data-dms-mockup-database-json-toggle]")?.getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
-
-    const json = find("[data-dms-mockup-database-json]");
-    expect(json?.tagName).toBe("PRE");
-    expect(json?.textContent).toBe(
-      JSON.stringify(
-        {
-          customers: {
-            fields: {
-              id: { type: "string" },
-              name: { type: "string" },
-              email: { type: "email" },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-    );
-    expect(find("[data-dms-mockup-database-diagram]")).toBeNull();
-    expect(
-      viewer().host.querySelector(
-        "[data-dms-mockup-database] textarea, [data-dms-mockup-database] input",
-      ),
-    ).toBeNull();
   });
 });
 

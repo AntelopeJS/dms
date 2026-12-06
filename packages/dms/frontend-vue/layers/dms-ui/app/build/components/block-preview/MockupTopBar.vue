@@ -33,8 +33,6 @@ const props = defineProps<{
   /** What the compiler reports on the spec: issues it cannot build, then warnings. A clean spec has none. */
   problems: readonly MockupProblem[];
   isConnected: boolean;
-  /** Whether the page has live routes to read: the Real data item acts only then, and is drawn off and disabled otherwise. */
-  hasRealData: boolean;
   panels: MockupPanelsOpen;
   /** Whether the version history panel is open. */
   isHistoryOpen: boolean;
@@ -56,7 +54,6 @@ const props = defineProps<{
   isSyncing: boolean;
 }>();
 const width = defineModel<MockupWidth>("width", { required: true });
-const realData = defineModel<boolean>("realData", { required: true });
 const isPreviewing = defineModel<boolean>("previewing", { required: true });
 const emit = defineEmits<{
   build: [];
@@ -170,16 +167,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       onSelect: () => emit("history"),
     },
   ];
-  session.push({
-    type: "checkbox",
-    label: t("dms.mockup.real_data"),
-    icon: "i-ph-database",
-    checked: props.hasRealData && realData.value,
-    disabled: !props.hasRealData,
-    onUpdateChecked: (checked: boolean) => {
-      realData.value = checked;
-    },
-  });
   const groups: DropdownMenuItem[][] = props.problems.length
     ? [problemsGroup(), session]
     : [session];

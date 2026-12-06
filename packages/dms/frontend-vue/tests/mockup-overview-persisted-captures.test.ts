@@ -8,7 +8,6 @@ import {
 import { defined } from "./helpers/defined";
 import {
   flush,
-  mockupPage,
   VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
@@ -213,29 +212,6 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
             image: `data:image/webp;base64,${btoa("p3")}`,
           },
         },
-      ]),
-    );
-  });
-
-  it("sends an image of a page that reads real data to nobody, since the server keeps what it is sent on disk (fails when a drawing of live rows is uploaded)", async () => {
-    const real = mockupPage({
-      id: "live",
-      title: "Live",
-      tree: [{ type: "KpiCard", options: { title: "Sample" } }],
-      realTree: [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }],
-      livePage: { ref: "/orders" },
-    });
-    const made = mockupPage({ id: "made", title: "Made" });
-    await openBoard({}, [real, made]);
-
-    await drawFrom("live", LAYOUT);
-    await answerCapture("live", webp("live"));
-    await drawFrom("made", LAYOUT);
-    await answerCapture("made", webp("made"));
-
-    await vi.waitFor(() =>
-      expect(runtime.pageCaptures.uploads.map(({ page }) => page)).toEqual([
-        "made",
       ]),
     );
   });
