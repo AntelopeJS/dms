@@ -129,6 +129,58 @@ export async function callTool(
   return { isError: result.isError === true, text, body: JSON.parse(text) };
 }
 
+const BlocksAnswerSchema = z.object({
+  result: z.object({
+    content: z.array(
+      z.object({
+        type: z.literal("text"),
+        text: z.string(),
+        annotations: z.object({ audience: z.array(z.string()) }).optional(),
+      }),
+    ),
+    isError: z.boolean().optional(),
+  }),
+});
+
+/** One text block of a tool's answer, with the audience its annotation names, if any. */
+export interface AnswerBlock {
+  text: string;
+  audience?: string[];
+}
+
+/**
+ * Calls one tool on `/dms/mcp` with `headers` added and reads every block of
+ * its answer, for a tool that answers more than one.
+ */
+export async function callToolBlocks(
+  bearer: string,
+  name: string,
+  args: { [key: string]: JsonValue } = {},
+  headers: Record<string, string> = {},
+  sessionId = "data-tools-test",
+): Promise<{ isError: boolean; blocks: AnswerBlock[] }> {
+  const response = await mcpPost(
+    bearer,
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
+    { "mcp-session-id": sessionId, ...headers },
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  const { result } = BlocksAnswerSchema.parse(response.data);
+  return {
+    isError: result.isError === true,
+    blocks: result.content.map(({ text, annotations }) =>
+      annotations === undefined
+        ? { text }
+        : { text, audience: annotations.audience },
+    ),
+  };
+}
+
 /** The tool names `tools/list` hands the bearer. */
 export async function listedTools(
   bearer: string,
