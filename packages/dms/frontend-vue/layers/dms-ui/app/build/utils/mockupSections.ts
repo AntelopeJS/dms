@@ -16,6 +16,12 @@ type MoveCategoryEdit = { kind: "moveCategory"; category: string; to: number };
 
 /** One change to the sidebar's sections, from the left panel or the preview's sidebar. */
 export type MockupSectionEdit =
+  | {
+      kind: "addPage";
+      title: string;
+      /** The section it is added last to: none for the default one. */
+      category?: string;
+    }
   | { kind: "addCategory"; title: string }
   | {
       kind: "updateCategory";
@@ -246,10 +252,10 @@ export function sectionCoalesceKey(
     : undefined;
 }
 
-/** Applies a section edit; the very spec when it changes nothing. */
+/** Applies a section edit but `addPage`, which `applyMockupEdit` applies; the very spec when it changes nothing. */
 export function applySectionEdit(
   spec: MockupSpecDocument,
-  edit: MockupSectionEdit,
+  edit: Exclude<MockupSectionEdit, { kind: "addPage" }>,
 ): MockupSpecDocument {
   switch (edit.kind) {
     case "addCategory":

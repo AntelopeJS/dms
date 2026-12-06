@@ -20,8 +20,9 @@ import MockupIconInput from "./MockupIconInput.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
- * The mockup's pages under their sections: open one, add, rename, reorder or
- * remove pages, and add, rename, give an icon to, reorder or delete the
+ * The mockup's pages under their sections: open one, add one to a section,
+ * rename, reorder or remove pages, and add, rename, give an icon to, reorder
+ * or delete the
  * sections, a page or a section dragged into place. The first page is the
  * mockup's home. A sub-page is listed under its parent, and moves with it; a
  * page the sidebar leaves out is marked hidden.
@@ -88,10 +89,6 @@ function commitRename(): void {
 /** Moves the page by one place within its section. */
 function move(page: string, category: string | null, index: number): void {
   writeSection({ kind: "movePageTo", page, category, index });
-}
-
-function addPage(): void {
-  emit("edit", { kind: "addPage", title: t("dms.mockup.new_page_title") });
 }
 
 function isPageDropAt(section: number, index: number): boolean {
@@ -175,6 +172,15 @@ const isLast = computed(() => props.pages.length <= 1);
               data-dms-mockup-section-menu
             />
           </UDropdownMenu>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-ph-plus"
+            :aria-label="t('dms.mockup.add_page')"
+            :data-dms-mockup-section-add-page="section.category?.id ?? ''"
+            @click="editing.addPage(section.category?.id)"
+          />
         </template>
       </div>
       <div
@@ -393,7 +399,7 @@ const isLast = computed(() => props.pages.length <= 1);
         variant="ghost"
         icon="i-ph-plus"
         data-dms-mockup-add-page
-        @click="addPage"
+        @click="editing.addPage()"
       >
         {{ t("dms.mockup.add_page") }}
       </UButton>

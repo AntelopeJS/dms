@@ -1111,6 +1111,7 @@
       "database_previous_page": "Previous page",
       "database_next_page": "Next page",
       "section_new": "New section",
+      "section_empty": "No page yet",
       "section_name": "Section name",
       "section_actions": "Section actions",
       "section_rename": "Rename",

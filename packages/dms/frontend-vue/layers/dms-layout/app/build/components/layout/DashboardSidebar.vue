@@ -14,6 +14,7 @@ import { useKeyboardPlatform } from "#dms-ui/app/composables/global/keyboardPlat
 import { useMediaQuery } from "@vueuse/core";
 import DmsSidebarUserMenu from "./SidebarUserMenu.vue";
 import MockupSidebarMenu from "./MockupSidebarMenu.vue";
+import { withoutLivePages } from "./mockupMenu";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
@@ -33,8 +34,9 @@ import { provide } from "vue";
 /**
  * The dashboard's sidebar: the brand, the sidebar widgets, the search, the
  * menu and the account. Given a mockup's `navigation`, the app's own menu is
- * drawn first and acts on nothing, then the mockup's menu: its sections and
- * the pages that extend a Settings page. The sections whose category is
+ * drawn first and acts on nothing, less the pages the mockup copies, then
+ * the mockup's menu: its sections and the pages that extend a Settings page.
+ * The sections whose category is
  * placed in the footer are pinned at the bottom, above Back and Modules, as
  * the dashboard pins its footer categories. The Modules button is live: it
  * counts the modules the mockup installs and opens their store. While a page
@@ -273,11 +275,13 @@ function withRouteState(menuItems: NavigationMenuItem[][]) {
 
 const items = computed((): NavigationMenuItem[][] => {
   if (isMockup.value && isInModule.value) return [];
-  return withRouteState(
+  const menu = withRouteState(
     isInModule.value
       ? convertSiteLayoutTreeToTreeItemsForModule(moduleRootNode.value)
       : convertSiteLayoutTreeToTreeItems(siteLayout.siteLayoutTree.value),
   );
+  const livePages = props.navigation?.livePages;
+  return livePages ? withoutLivePages(menu, livePages) : menu;
 });
 
 const pinnedItems = computed((): NavigationMenuItem[][] =>
