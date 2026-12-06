@@ -59,6 +59,8 @@ export interface AuditPage {
   title: string;
   /** The page's path in the dashboard, such as `/contacts`; left out for a page whose path takes parameters. */
   path?: string;
+  /** The key the table view is mounted under in the page: the URL addresses its open record as `?<tableId>.record=`. */
+  tableId?: string;
 }
 
 /**

@@ -136,6 +136,7 @@ describe("[integration] audit trail of fields stored by a modifier", () => {
     expect(removal.recordLabel).to.deep.equal({ en: "Gone", fr: "Parti" });
     expect(removal.page?.title).to.equal(AUDITED_NOTES_PAGE_TITLE);
     expect(removal.page?.path).to.match(/audited-notes$/);
+    expect(removal.page?.tableId).to.equal("content");
   });
 });
 
