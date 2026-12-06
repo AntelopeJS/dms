@@ -107,7 +107,8 @@ export function resolvedInterfaceDatabase(): string | undefined {
 /**
  * The range of a driver's releases built for `interfaceDatabase`: from its first such segment to
  * the start of the segment after its last one. The newest segment stops at the driver's next
- * minor, since no later release is known to be built for that version.
+ * minor, since no later release is known to be built for that version. A preview of a version
+ * is matched as that version.
  */
 function rangeFor(
   { segments }: Driver,
@@ -119,7 +120,9 @@ function rangeFor(
       needs,
       until: segments[index + 1]?.from ?? semver.inc(from, "minor") ?? from,
     }))
-    .filter(({ needs }) => semver.satisfies(interfaceDatabase, needs));
+    .filter(({ needs }) =>
+      semver.satisfies(interfaceDatabase, needs, { includePrerelease: true }),
+    );
   const first = fitting.at(0);
   const last = fitting.at(-1);
   return first && last ? `>=${first.from} <${last.until}` : undefined;

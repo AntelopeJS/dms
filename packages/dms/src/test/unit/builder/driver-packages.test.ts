@@ -91,6 +91,12 @@ describe("the driver range a project can install (fails on an open driver range,
   it("offers nothing when the project resolves no interface-database", () => {
     expect(driverPackages(undefined)).to.deep.equal({});
   });
+
+  it("offers a project on a preview of interface-database the drivers of the version it previews", () => {
+    const preview = driverPackages("0.4.6-next.159.g6a5311e");
+    expect(preview, "no driver for a prerelease").to.not.deep.equal({});
+    expect(preview).to.deep.equal(driverPackages("0.4.6"));
+  });
 });
 
 describe("connecting a driver to the project (fails on a project state that reads another interface-database than the one core resolves, or answers an open range)", function () {
@@ -108,7 +114,10 @@ describe("connecting a driver to the project (fails on a project state that read
   it("answers and writes the range of the drivers built for the 0.4 line the fixture's MongoDB module resolves, closed before the next line", async () => {
     const project = await GetDatabaseProject();
     const resolved = project.ok ? project.data.interfaceDatabase : undefined;
-    expect(semver.satisfies(resolved ?? "", "0.4.x"), resolved).to.equal(true);
+    expect(
+      semver.satisfies(resolved ?? "", "0.4.x", { includePrerelease: true }),
+      resolved,
+    ).to.equal(true);
     const postgres = project.ok ? project.data.drivers.postgres : undefined;
     expect(postgres).to.deep.equal(driverPackages(resolved).postgres);
     expectOk(
