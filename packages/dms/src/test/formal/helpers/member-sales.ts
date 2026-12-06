@@ -1,6 +1,7 @@
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { expect } from "chai";
 import { z } from "zod";
-import { saveAiExclusion } from "../../../db";
+import { saveAiExclusion, saveWorkspaceAiDataSettings } from "../../../db";
 import { verifyMemberToken } from "../../../implementations/dms-auth/services";
 import { DATA_ROW_CAP } from "../../../mcp/data";
 import type { McpTool } from "../../../mcp/tool";
@@ -79,6 +80,14 @@ async function answerOf<T>(
   return schema.parse(JSON.parse(text));
 }
 
+/** How a seeded workspace differs from the plain one. */
+export interface MemberSalesOptions {
+  /** Whether the workspace is in strict mode: AI sees its data's structure and no value. */
+  strict?: boolean;
+  /** The scope of the member's token: `read-write` reaches the action tools. */
+  scope?: MemberTokenScope;
+}
+
 /**
  * Seeds a workspace owner with {@link MEMBER_SALES_ROWS} sales, the workspace
  * hiding the `hidden` fields of the sales from AI, and finds the sales table
@@ -86,18 +95,23 @@ async function answerOf<T>(
  */
 export async function memberSales(
   hidden: readonly string[] = [],
+  { strict = false, scope = "read" }: MemberSalesOptions = {},
 ): Promise<MemberSales> {
   const owner = await newMember(freshTenantId("formal"), "owner");
   await addSales(owner, SALES);
   await saveAiExclusion(owner.tenantId, SALES_ROUTE, hidden);
-  const member = await mcpMemberOf(owner);
+  if (strict) await saveWorkspaceAiDataSettings(owner.tenantId, { strict });
+  const member = await mcpMemberOf(owner, scope);
   return { member, ...(await tableOn(member, SALES_PAGE)) };
 }
 
 /** The owner as an MCP member of their workspace. */
-async function mcpMemberOf(owner: Person): Promise<McpMember> {
+async function mcpMemberOf(
+  owner: Person,
+  scope: MemberTokenScope = "read",
+): Promise<McpMember> {
   return {
-    ...(await verifyMemberToken(await memberTokenOf(owner))),
+    ...(await verifyMemberToken(await memberTokenOf(owner, scope))),
     origin: new URL(getBaseUrl()).origin,
   };
 }

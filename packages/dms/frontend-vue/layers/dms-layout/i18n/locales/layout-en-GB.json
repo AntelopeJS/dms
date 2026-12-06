@@ -711,6 +711,12 @@
         "two_factor_on_short": "On"
       },
       "ai_exclusions": {
+        "strict": {
+          "section_title": "Strict mode",
+          "section_description": "Applies to this workspace only. Off by default.",
+          "title": "Keep every value of this workspace's data from AI",
+          "description": "AI agents get the structure of the data (pages, columns, types, row counts) and no value. A computed result goes to your chat only. Agents cannot read rows or run dashboard actions."
+        },
         "caption": "Fields hidden from AI",
         "column": {
           "tables": "Tables",

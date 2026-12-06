@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readWorkspaceAiDataSettings } from "../../db";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {
@@ -37,7 +38,13 @@ import {
 import type { DataPage, DataTable } from "../data/layouts";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { DataRefusal } from "../data/refusal";
-import { runDataScript } from "../data/sandbox";
+import { type JsonType, jsonTypeOf } from "../data/result-structure";
+import { runDataScript, type SandboxOutcome } from "../data/sandbox";
+import {
+  type DatasetNotices,
+  strictComputeResult,
+  strictDeliveryOf,
+} from "../data/strict-compute";
 import {
   defineTool,
   type McpTool,
@@ -157,13 +164,6 @@ interface LoadAnswer {
   columns: LoadedColumn[];
 }
 
-/** The datasets a run could not read, and why. */
-interface DatasetNotices {
-  evicted?: string[];
-  revoked?: string[];
-  warning?: string;
-}
-
 interface ComputeAnswer extends DatasetNotices {
   result: JsonValue;
 }
@@ -197,19 +197,30 @@ function answerOf(value: DataAnswer): McpToolResult {
 /**
  * Runs a read as the member, and answers a refusal as a failure the agent
  * reads: no member, a DMS route that refused, or a request the table cannot
- * answer.
+ * answer. The read answers the whole result, for a tool whose answer is not a
+ * single block of JSON.
  */
-async function asMember(
+async function asMemberResult(
   member: McpMember | undefined,
-  read: (reader: MemberReader, member: McpMember) => Promise<DataAnswer>,
+  read: (reader: MemberReader, member: McpMember) => Promise<McpToolResult>,
 ): Promise<McpToolResult> {
   if (member === undefined) return answerOf(NO_MEMBER_ANSWER);
   try {
-    return answerOf(await read(memberReader(member), member));
+    return await read(memberReader(member), member);
   } catch (error) {
     if (error instanceof DataRefusal) return answerOf(refusalAnswer(error));
     throw error;
   }
+}
+
+/** {@link asMemberResult} for a read whose answer is one block of JSON. */
+function asMember(
+  member: McpMember | undefined,
+  read: (reader: MemberReader, member: McpMember) => Promise<DataAnswer>,
+): Promise<McpToolResult> {
+  return asMemberResult(member, async (reader, caller) =>
+    answerOf(await read(reader, caller)),
+  );
 }
 
 function rowsQuery(selection: RowsSelection): RowsQuery {
@@ -251,24 +262,6 @@ function describedTable({
     canViewArchived: archive?.canView,
     followsPeriod: source?.periodScope === undefined ? undefined : true,
   };
-}
-
-/** The JSON types a loaded value is told apart by, tried in order; anything else is an `object`. */
-const JSON_TYPES = [
-  ["null", z.null()],
-  ["array", z.array(z.unknown())],
-  ["string", z.string()],
-  ["number", z.number()],
-  ["boolean", z.boolean()],
-] as const;
-
-type JsonType = (typeof JSON_TYPES)[number][0] | "object";
-
-function jsonTypeOf(value: JsonValue): JsonType {
-  const found = JSON_TYPES.find(
-    ([, schema]) => schema.safeParse(value).success,
-  );
-  return found === undefined ? "object" : found[0];
 }
 
 /**
@@ -346,6 +339,20 @@ function noticesOf(
   return notices;
 }
 
+/** What data_compute answers a member of a workspace that is not strict: the result itself, or the script's failure. */
+function plainComputeAnswer(
+  outcome: SandboxOutcome,
+  notices: DatasetNotices,
+): ComputeAnswer | DataFailure {
+  if (outcome.ok) return { result: outcome.value, ...notices };
+  return failure(
+    "script_failed",
+    notices.warning === undefined
+      ? outcome.error
+      : `${outcome.error} ${notices.warning}`,
+  );
+}
+
 const listPagesTool = defineTool({
   name: DATA_LIST_PAGES_TOOL_NAME,
   title: "List data pages",
@@ -386,6 +393,8 @@ const readRowsTool = defineTool({
   description: `Shows the member rows they asked to see, exactly as the member sees them on that page: only its columns that are not \`redacted\`, and only the rows the member may list. Every row it returns leaves the DMS for the AI provider: call it only when the user asks to see specific rows, never to explore a table, look at examples, count, sum or average. For anything computed, load the rows with ${DATA_LOAD_TOOL_NAME} and compute with ${DATA_COMPUTE_TOOL_NAME} instead; ${DATA_DESCRIBE_PAGE_TOOL_NAME} and ${DATA_LOAD_TOOL_NAME} already give a table's columns and types. Filter with \`filters\` ({ field, mode, value } using a mode the column accepts), search with \`search\`, sort on a sortable column; a filter, search or sort the table does not serve is refused. On a table with \`hasArchive\`, \`archived: "archived"\` reads the archived rows instead of the active ones. Up to ${DATA_ROW_CAP} rows per call, paged from \`offset\`; \`total\` is the number of matching rows.`,
   effect: "data",
   readOnly: true,
+  available: async (member) =>
+    !(await readWorkspaceAiDataSettings(member.tenantId)).strict,
   input: z.object({
     ...ROWS_SELECTION,
     offset: z.number().int().min(0).optional(),
@@ -457,7 +466,7 @@ const loadTool = defineTool({
 const computeTool = defineTool({
   name: DATA_COMPUTE_TOOL_NAME,
   title: "Compute over datasets",
-  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it.`,
+  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer holds the result's \`structure\` (its type, an array's length and item types, an object's key count) and where its value went, never the value: the user sees it in their chat when their client shows it, and the message of an error the script threw is kept from you the same way.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -468,18 +477,21 @@ const computeTool = defineTool({
         "The body of an async function over the loaded datasets, ending in `return <value>`.",
       ),
   }),
-  run: ({ code }, sessionId, _client, member) =>
-    asMember(member, async (reader, caller) => {
+  run: ({ code }, sessionId, _client, member, channel) =>
+    asMemberResult(member, async (reader, caller) => {
       const datasets = datasetsOf(caller, sessionId);
       const revoked = await dropRevoked(reader, datasets);
       const outcome = await runDataScript(datasets.all(), code);
       const notices = noticesOf(datasets.evicted(), revoked);
-      if (outcome.ok) return { result: outcome.value, ...notices };
-      return failure(
-        "script_failed",
-        notices.warning === undefined
-          ? outcome.error
-          : `${outcome.error} ${notices.warning}`,
+      const plain = plainComputeAnswer(outcome, notices);
+      if (!(await readWorkspaceAiDataSettings(caller.tenantId)).strict) {
+        return answerOf(plain);
+      }
+      return strictComputeResult(
+        outcome,
+        notices,
+        strictDeliveryOf(channel),
+        JSON.stringify(plain),
       );
     }),
 });

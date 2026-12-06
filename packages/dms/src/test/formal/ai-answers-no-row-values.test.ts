@@ -5,6 +5,7 @@ import { z } from "zod";
 import { DATA_ROW_CAP } from "../../mcp/data";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { redactVerifyReport } from "../../mcp/page-verify";
+import { setAgentActions } from "../helpers/action-tools";
 import { useWorkspace } from "../helpers/mockup-mcp";
 import { useMockupEngine } from "./helpers/mockup-engine";
 import {
@@ -26,6 +27,10 @@ import {
   memberVault,
 } from "./helpers/member-sales";
 import { argumentsOf, type GeneratorOptions } from "./helpers/schema-arbitrary";
+import {
+  expectNoRowOrActionToolOffered,
+  expectStrictAnswersKeepValuesFromModel,
+} from "./helpers/strict-checks";
 import { verifyReports } from "./helpers/verify-reports";
 
 const SEED = 1065;
@@ -86,6 +91,7 @@ const RowsSchema = z.object({ rows: z.array(z.unknown()), total: z.number() });
 let project: MappedProject;
 let sales: MemberSales;
 let hiding: MemberSales;
+let strict: MemberSales;
 let vault: MemberVault;
 
 const DATA_TOOLS = MCP_TOOLS.filter(({ effect }) => effect === "data");
@@ -101,7 +107,10 @@ interface HiddenTarget {
 }
 
 /** The scripts that return a dataset, its values of the hidden field and its fields. */
-function plainScripts({ dataset, field }: HiddenTarget): string[] {
+function plainScripts({
+  dataset,
+  field,
+}: Pick<HiddenTarget, "dataset" | "field">): [string, string, string] {
   return [
     "return datasets;",
     `return ${dataset}.map((row) => row.${field});`,
@@ -332,6 +341,29 @@ function modelHidden(): HiddenTarget[] {
   }));
 }
 
+/** The strict workspace's sales table, where the data tools read it. */
+function strictTarget() {
+  return {
+    page: strict.page,
+    table: strict.table,
+    dataset: "sales",
+    field: "amount",
+  };
+}
+
+async function expectStrictAnswersHoldNoValue(): Promise<void> {
+  const on = strictTarget();
+  const [whole, amounts, fields] = plainScripts(on);
+  await expectStrictAnswersKeepValuesFromModel({
+    strict,
+    quoting: [whole, amounts],
+    quiet: [fields],
+    generator: dataOptions(on),
+    seed: SEED,
+    runs: READ_RUNS,
+  });
+}
+
 async function expectModelHiddenFieldNeverAnswered(): Promise<void> {
   expect(vault.tables, "the vault has no two table views").to.have.length(2);
   for (const on of modelHidden()) await expectHiddenFieldNeverAnswered(on);
@@ -347,11 +379,14 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     project = await mapOrders();
     sales = await memberSales();
     hiding = await memberSales(["amount"]);
+    strict = await memberSales([], { strict: true, scope: "read-write" });
     vault = await memberVault();
+    await setAgentActions(true);
   });
 
-  after(() => {
+  after(async () => {
     project.destroy();
+    await setAgentActions(false);
   });
 
   it("names every tool of the registry as driven here or driven apart", () => {
@@ -408,6 +443,14 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
   it(
     `data_read_rows answers a member at most ${DATA_ROW_CAP} rows a call for the arguments it accepts`,
     readRowsStaysUnderCap,
+  );
+
+  it("data_read_rows and the action tools are not offered to a workspace in strict mode, which is offered them before strict mode, and are refused when it calls them", () =>
+    expectNoRowOrActionToolOffered(strict));
+
+  it(
+    "data_compute and every other data tool answer the model of a workspace in strict mode no value of a row in any block it reads, whether the client shows the user their block or not, and the user's block of a script holds the value it returned",
+    expectStrictAnswersHoldNoValue,
   );
 
   it("page_verify answers a report of a page no value of a row, whatever the page quoted", () => {

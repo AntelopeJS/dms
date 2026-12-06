@@ -29,6 +29,7 @@ function eventOf(message: JsonValue): string {
 /** How one message's answer may reach the client. */
 export interface StreamOptions {
   canElicit: boolean;
+  showsUserContent: boolean;
   /** Aborted once the request closes. */
   signal: AbortSignal;
   heartbeatMs?: number;
@@ -71,6 +72,7 @@ export async function streamedAnswer(
   });
   const channel: McpChannel = {
     canElicit: options.canElicit,
+    showsUserContent: options.showsUserContent,
     signal: options.signal,
     send(message) {
       if (stream === undefined) {

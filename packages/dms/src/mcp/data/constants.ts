@@ -151,6 +151,25 @@ export const DATA_READ_ROWS_TOOL_NAME = "data_read_rows";
 export const DATA_LOAD_TOOL_NAME = "data_load";
 export const DATA_COMPUTE_TOOL_NAME = "data_compute";
 
+/**
+ * What a strict workspace's `data_compute` answer to the model says the result
+ * became, by who it was delivered to: `user` when the client shows the user
+ * what is meant for them, `none` when it shows them nothing.
+ */
+export const STRICT_COMPUTE_NOTES = {
+  user: "This workspace is in strict mode. The value of the result went to the user, who sees it in their chat, and not to you: you hold its structure only. Say what you computed and that the result is shown to the user; never guess or restate the value.",
+  none: "This workspace is in strict mode, and this client shows no result to the user: nobody saw the value of the result, and you hold its structure only. Tell the user that the workspace's strict mode keeps values from AI, so this result cannot be shown here.",
+} as const;
+
+/** What a strict workspace's `data_compute` failure says of a script that threw while it ran, by who the message went to. */
+export const STRICT_SCRIPT_THREW = {
+  user: "The script threw while it ran. Its message may quote a value of the data, so strict mode keeps it from you; the user sees it.",
+  none: "The script threw while it ran. Its message may quote a value of the data, so strict mode keeps it from you.",
+} as const;
+
+/** How a strict workspace's `data_compute` result reached the user. */
+export type StrictDelivery = keyof typeof STRICT_COMPUTE_NOTES;
+
 export const DATASETS_EVICTED_MESSAGE =
   "These datasets were dropped to free memory and must be loaded again:";
 export const DATASETS_REVOKED_MESSAGE =

@@ -5,7 +5,11 @@ import {
   HasPermission,
   RegisterPermission,
 } from "@antelopejs/interface-dms/permissions";
-import { readWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
+import {
+  readWorkspaceAgentActionSettings,
+  readWorkspaceAiDataSettings,
+  SystemStateModel,
+} from "../../db";
 import type { McpMember } from "../member";
 import { ACT_PERMISSION_ID } from "./constants";
 
@@ -45,12 +49,17 @@ export async function permissionsOf(member: McpMember): Promise<Set<string>> {
 }
 
 /**
- * Whether the member may use the action tools now: the platform's and the workspace's switches are on and they
- * hold the act permission, and an agent connection was granted `read-write`.
- * Read anew on every request.
+ * Whether the member may use the action tools now: the platform's and the
+ * workspace's switches are on, the workspace is not in strict mode (a
+ * proposal's preview names rows and their values), they hold the act
+ * permission, and an agent connection was granted `read-write`. Read anew on
+ * every request.
  */
 export async function mayAct(member: McpMember): Promise<boolean> {
   if (member.binding.kind === "connection" && member.scope !== "read-write") {
+    return false;
+  }
+  if ((await readWorkspaceAiDataSettings(member.tenantId)).strict) {
     return false;
   }
   if (!(await agentActionsEnabled(member.tenantId))) return false;

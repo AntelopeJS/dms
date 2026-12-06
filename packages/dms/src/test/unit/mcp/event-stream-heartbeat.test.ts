@@ -26,6 +26,7 @@ describe("[unit] mcp event stream — heartbeat", () => {
       },
       {
         canElicit: true,
+        showsUserContent: false,
         signal: new AbortController().signal,
         heartbeatMs: HEARTBEAT_MS,
       },
@@ -43,6 +44,7 @@ describe("[unit] mcp event stream — heartbeat", () => {
   it("answers plain JSON, with no heartbeat, when the tool sends the client nothing (fails if every answer becomes a stream)", async () => {
     const result = await streamedAnswer(() => Promise.resolve(ANSWER), {
       canElicit: true,
+      showsUserContent: false,
       signal: new AbortController().signal,
       heartbeatMs: HEARTBEAT_MS,
     });

@@ -16,17 +16,24 @@ import {
 import { DataRefusal } from "./refusal";
 import { createSlots } from "./slots";
 import {
+  NO_RESULT,
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,
   type SandboxJob,
   type SandboxReply,
+  type ScriptErrorName,
   TIME_LIMIT_ERROR,
 } from "./sandbox-protocol";
 
-/** What a script run gives back: its JSON result, or why it has none. */
+/**
+ * What a script run gives back: its JSON result, or why it has none. A failure
+ * carries `thrown`, the name of what the script threw, when its message may
+ * quote a dataset value, a failure the script forged in the sandbox's answer
+ * included; every other failure's text is the DMS's own.
+ */
 export type SandboxOutcome =
   | { ok: true; value: JsonValue }
-  | { ok: false; error: string };
+  | { ok: false; error: string; thrown?: ScriptErrorName };
 
 const WORKER_FILE = join(__dirname, "sandbox-worker.js");
 const HTTP_SERVICE_UNAVAILABLE = 503;
@@ -52,12 +59,20 @@ function envelopeOf(text: string): Envelope | undefined {
 }
 
 function outcomeOf(reply: SandboxReply): SandboxOutcome {
-  if ("error" in reply) return { ok: false, error: reply.error };
+  if ("error" in reply) {
+    return reply.thrown === undefined
+      ? { ok: false, error: reply.error }
+      : { ok: false, error: reply.error, thrown: reply.thrown };
+  }
   const envelope = envelopeOf(reply.envelope);
   if (envelope === undefined) {
     return sandboxFailure("its answer is not readable.");
   }
-  if (!envelope.ok) return envelope;
+  if (!envelope.ok) {
+    return envelope.error === NO_RESULT
+      ? envelope
+      : { ...envelope, thrown: "Error" };
+  }
   return JSON.stringify(envelope.value).length > COMPUTE_RESULT_CHARS
     ? { ok: false, error: RESULT_SIZE_ERROR }
     : envelope;

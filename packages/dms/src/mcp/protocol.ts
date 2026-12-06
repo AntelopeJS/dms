@@ -12,6 +12,7 @@ import type { McpMember } from "./member";
 import { sessionCapabilities } from "./session-capabilities";
 import {
   type McpInputSchema,
+  type McpTextContent,
   type McpTool,
   type McpToolResult,
   ThrownReasonSchema,
@@ -155,6 +156,13 @@ interface McpCaller {
   channel?: McpChannel;
 }
 
+/** One text block as `tools/call` answers it, its annotations kept: they say who the block is for. */
+function contentBlock({ type, text, annotations }: McpTextContent): JsonValue {
+  return annotations === undefined
+    ? { type, text }
+    : { type, text, annotations };
+}
+
 async function callTool(
   session: McpSession,
   params: JsonValue | undefined,
@@ -184,7 +192,7 @@ async function callTool(
     ...caller,
     member: memberOf(session),
   });
-  const content = result.content.map(({ type, text }) => ({ type, text }));
+  const content = result.content.map(contentBlock);
   return result.isError === true ? { content, isError: true } : { content };
 }
 

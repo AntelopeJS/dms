@@ -12,6 +12,12 @@ export interface McpChannel {
    * header, and the request accepts an event stream.
    */
   canElicit: boolean;
+  /**
+   * Whether the request declared `user-content` in its
+   * `mcp-client-capabilities` header, meaning the client shows the user each
+   * content block annotated `audience: ["user"]` and keeps it from its model.
+   */
+  showsUserContent: boolean;
   /** Aborted once the request closes, answered or not: a call waiting on the client stops waiting. */
   signal: AbortSignal;
   /** Sends one JSON-RPC message ahead of the call's result, opening the stream on the first. */

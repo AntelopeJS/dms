@@ -16,19 +16,27 @@ export const MCP_SESSION_HEADER = "mcp-session-id";
 /** The header that names which client a relayed message comes from, when the bridge was started for one. */
 export const MCP_CLIENT_HEADER = "mcp-client";
 
-/** The header a client declares its capabilities on with every request, comma-separated: `elicitation` lets a call ask the member, like the `initialize` record does. */
+/** The header a client declares its capabilities on with every request, comma-separated: `elicitation` lets a call ask the member, like the `initialize` record does, and `user-content` says the client shows the user what is meant for them. */
 export const MCP_CLIENT_CAPABILITIES_HEADER = "mcp-client-capabilities";
 
-const ELICITATION_CAPABILITY = "elicitation";
+/** The capability that lets a call ask the member a question. */
+export const ELICITATION_CAPABILITY = "elicitation";
 
-/** Whether a {@link MCP_CLIENT_CAPABILITIES_HEADER} value declares `elicitation`. */
-export function declaresElicitation(
+/**
+ * The capability a client declares when it shows the user each content block
+ * annotated `audience: ["user"]` and keeps it from its model.
+ */
+export const USER_CONTENT_CAPABILITY = "user-content";
+
+/** Whether a {@link MCP_CLIENT_CAPABILITIES_HEADER} value declares `capability`. */
+export function declaresCapability(
   header: string | string[] | undefined,
+  capability: string,
 ): boolean {
   return [header ?? []]
     .flat()
     .flatMap((value) => value.split(","))
-    .some((value) => value.trim().toLowerCase() === ELICITATION_CAPABILITY);
+    .some((value) => value.trim().toLowerCase() === capability);
 }
 
 /** The header that names the access the bridge's client asked for: the server narrows the session to it, never widens it. */
