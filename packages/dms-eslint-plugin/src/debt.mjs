@@ -22,6 +22,7 @@ import {
 } from "./scales.mjs";
 import {
   colourLiteralIn,
+  colourLiteralsIn,
   either,
   hasColourLiteral,
   isSingleColour,
@@ -562,13 +563,21 @@ export function declarationDebts(property, value, email = false) {
 /**
  * @param {string} text
  * @param {boolean} email Whether the string is in an e-mail, which reads no theme variable.
- * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use, or in an e-mail the resolved design.
+ * @returns {{ found: Debt, index: number, length: number }[]} The debt of each colour literal in a string, in the order of the text, naming the theme variables to use, or in an e-mail the resolved design. A colour inside `[…]` is the class reader's.
  */
-export function colourValueDebt(text, email) {
-  const withoutArbitraryValues = text.replace(/\[[^\]]*\]/g, "[]");
-  if (!hasColourLiteral(withoutArbitraryValues)) return undefined;
-  return debt(
-    "no-hard-colour",
-    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${email ? EMAIL_COLOURS : THEME_VARIABLES}.`,
+export function colourValueDebts(text, email) {
+  const withoutArbitraryValues = text.replace(
+    /\[[^\]]*\]/g,
+    (match) => `[${" ".repeat(match.length - 2)}]`,
+  );
+  return colourLiteralsIn(withoutArbitraryValues).map(
+    ({ text: literal, index }) => ({
+      index,
+      length: literal.length,
+      found: debt(
+        "no-hard-colour",
+        `'${literal.trim()}' hard-codes a colour: use ${email ? EMAIL_COLOURS : THEME_VARIABLES}.`,
+      ),
+    }),
   );
 }

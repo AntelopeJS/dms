@@ -263,6 +263,26 @@ export function isSingleColour(value) {
 
 /**
  * @param {string} value
+ * @returns {{ text: string, index: number }[]} Every hex colour and colour function `value` writes, as written, with its offset, in the order of the text.
+ */
+export function colourLiteralsIn(value) {
+  const hexes = [...value.matchAll(new RegExp(HEX_COLOUR, "gi"))].map(
+    (match) => {
+      const lead = /^[\s_,(:'"]/.test(match[0]) ? 1 : 0;
+      return { text: match[0].slice(lead), index: match.index + lead };
+    },
+  );
+  const calls = [...value.matchAll(new RegExp(COLOUR_FUNCTION, "gi"))].map(
+    (match) => {
+      const call = COLOUR_CALL.exec(value.slice(match.index));
+      return { text: call?.[0] ?? match[0], index: match.index };
+    },
+  );
+  return [...hexes, ...calls].sort((a, b) => a.index - b.index);
+}
+
+/**
+ * @param {string} value
  * @returns {string} The first colour literal in `value`, as written.
  */
 export function colourLiteralIn(value) {
