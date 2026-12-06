@@ -94,13 +94,11 @@ export function widgetBelongsTo(widget: ModuleWidget, id: string): boolean {
   return widget.module === id || widget.id.startsWith(`${id}:`);
 }
 
-/** The page as a card lists it: owner only for a spec page the module's root holds, registered for one the viewer draws read-only from the registries. */
+/** The page as a card lists it: owner only for a spec page the module's root holds, not for one the viewer draws read-only from the registries. */
 function storePage(page: ModulePage): PreviewStorePage {
-  const isRegistered = page.generated === true;
   return {
     ...itemOf(page),
-    ownerOnly: page.place.kind === "module" && !isRegistered,
-    ...(isRegistered && { registered: true as const }),
+    ownerOnly: page.place.kind === "module" && page.generated !== true,
   };
 }
 

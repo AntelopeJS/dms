@@ -176,14 +176,13 @@ describe("the module store's cards of the mockup's modules", () => {
     expect(cards[2]).not.toHaveProperty("command");
   });
 
-  it("lists a registered page once, as registered and not owner only, and a spec page of the module's root as owner only (fails when a page is listed twice, or the viewer's own drawing is taken for the spec's)", () => {
+  it("lists a registered page once, not owner only, and a spec page of the module's root as owner only (fails when a page is listed twice, or the viewer's own drawing is taken for the spec's)", () => {
     expect(cards[0]?.pages).toEqual([
       {
         id: "modules.saas.workspaces",
         label: "Workspaces",
         icon: "i-ph-buildings",
         ownerOnly: false,
-        registered: true,
       },
     ]);
     expect(cards[2]?.pages).toEqual([

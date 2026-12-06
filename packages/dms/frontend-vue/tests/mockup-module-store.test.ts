@@ -67,7 +67,6 @@ const SAAS: PreviewStoreModule = {
       id: "modules.saas.workspaces",
       label: "Workspaces",
       ownerOnly: false,
-      registered: true,
     },
   ],
   settings: [{ title: "Billing" }],

@@ -273,9 +273,13 @@ interface Screened {
   isSettings: boolean;
 }
 
-/** The pages the viewer draws, one per entry, with where each is listed. */
-function screensOf(spec: MockupSpec): Screened[] {
-  return placePages(spec.modules ?? [], spec.pages).map((entry): Screened => {
+/** The pages the viewer draws, one per entry, with where each is listed among the mockup's `modules`. */
+function screensOf(
+  spec: MockupSpec,
+  modules: readonly MockupModule[],
+): Screened[] {
+  const ids = modules.map((module) => module.id);
+  return placePages(ids, spec.pages).map((entry): Screened => {
     const page = leadOf(entry);
     if (entry.kind === "page") {
       return {
@@ -309,7 +313,8 @@ function printedTitle(module: MockupModule): string {
 
 /**
  * The menu groups of `spec`, in contents order: the app's own pages first,
- * then each module in the spec's order, each page followed by its sub-pages.
+ * then each of the mockup's modules in its order, each page followed by its
+ * sub-pages.
  * A module's pages are those added to it and those that extend one of its
  * pages; a sub-page a module holds prints there, not under its parent.
  */
@@ -403,12 +408,12 @@ function tenantOf(
 
 /**
  * What the PDF of `spec` prints, in order: the cover and its contents, one
- * screen per page grouped by module (the app's own pages, then each module in
- * the spec's order, each group's pages in menu order, a page a group already
+ * screen per page grouped by module (the app's own pages, then each of the
+ * mockup's modules in its order, each group's pages in menu order, a page a group already
  * holds left out of the others), then the data model
  * when asked and the spec has entities. `notes` are the mockup's
  * annotations; only the open ones print, and only when asked. `modules` are
- * the spec's modules as the viewer draws them: see `moduleStates`.
+ * the mockup's modules as the viewer draws them: see `moduleStates`.
  */
 export function planExport(
   spec: MockupSpec,
@@ -419,7 +424,7 @@ export function planExport(
 ): PlanResult {
   const tenant = tenantOf(spec, modules, options.saasTenant);
   if (!("ok" in tenant)) return { ok: false, refusal: tenant };
-  const screened = screensOf(spec);
+  const screened = screensOf(spec, modules);
   const drafts = draftGroups(spec, modules, screened);
   const unknown = refuseUnknownPages(drafts, options.pages);
   if (unknown) return { ok: false, refusal: unknown };

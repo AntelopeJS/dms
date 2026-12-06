@@ -61,12 +61,9 @@ export interface PreviewStoreSetting {
 /**
  * A page a module's store card lists: a sidebar entry, marked owner only when
  * the module's root holds it and not when it extends a page elsewhere.
- * `registered` marks a page the module registers in the DMS runtime, which the
- * viewer draws read-only as the dashboard serves it.
  */
 export interface PreviewStorePage extends PreviewNavigationItem {
   ownerOnly: boolean;
-  registered?: true;
 }
 
 /**
@@ -192,10 +189,7 @@ function isStoreSetting(value: unknown): value is PreviewStoreSetting {
 
 function isStorePage(value: unknown): value is PreviewStorePage {
   return (
-    isNavigationItem(value) &&
-    isRecord(value) &&
-    isBoolean(value.ownerOnly) &&
-    (value.registered === undefined || value.registered === true)
+    isNavigationItem(value) && isRecord(value) && isBoolean(value.ownerOnly)
   );
 }
 

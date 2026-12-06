@@ -1063,7 +1063,7 @@
       "store_empty": "The project has no module and the mockup adds none.",
       "store_custom_module": "Custom module",
       "store_pages": "Pages",
-      "store_no_pages": "Adds no page.",
+      "store_no_pages": "No page.",
       "store_settings": "Settings pages",
       "store_widgets": "Sidebar widgets",
       "store_owner_only": "Owner only",
