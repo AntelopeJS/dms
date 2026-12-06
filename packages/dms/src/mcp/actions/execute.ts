@@ -204,6 +204,13 @@ function elicitationRequired(): ActionRefusal {
   );
 }
 
+function alreadyRun(): ActionRefusal {
+  return new ActionRefusal(
+    "used",
+    "This proposal was already run: propose the action again.",
+  );
+}
+
 function approvalPending(proposal: McpActionProposal): ActionRefusal {
   return new ActionRefusal(
     APPROVAL_PENDING_CODE,
@@ -247,6 +254,9 @@ async function approved(
   const model = proposalModel(member);
   const requested = await requestApproval(member.tenantId, proposal, now());
   if (requested.approvalRequestedAt === undefined) {
+    if (requested.usedAt !== undefined || requested.answer !== undefined) {
+      throw alreadyRun();
+    }
     throw new ActionRefusal(
       "pending",
       "This proposal is already waiting for the member's answer in an MCP elicitation.",
@@ -363,6 +373,7 @@ export async function execute(
     : await accepted(member, channel, loaded, now);
   if ("declined" in answer) return answer.declined;
   const { proposal, typed } = answer;
+  if (proposal.usedAt !== undefined) throw alreadyRun();
   if (!(await mayAct(member))) {
     await spendUnrun(member, proposal, "actions_unavailable", "refused", now());
     throw new ActionRefusal(
@@ -390,10 +401,7 @@ export async function execute(
   }
   const ranAt = now();
   if (!(await model.transition(proposal, { usedAt: ranAt, ranAt }))) {
-    throw new ActionRefusal(
-      "used",
-      "This proposal was already run: propose the action again.",
-    );
+    throw alreadyRun();
   }
   const spent = (await model.find(proposal._id)) ?? proposal;
   if ((await ranInWindow(member, spent, ranAt)) > EXECUTES_PER_WINDOW) {

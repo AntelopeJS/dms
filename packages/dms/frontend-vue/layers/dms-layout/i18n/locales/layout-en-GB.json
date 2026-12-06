@@ -899,6 +899,7 @@
           "confirm_text_label": "Type this text to confirm"
         },
         "error": {
+          "agent": "Only you, signed in to the dashboard, approve or deny an agent's action. An agent cannot.",
           "not_found": "This action is not waiting for you.",
           "gone": "This action was already answered, run or has expired.",
           "confirm_text": "The text you typed does not match."

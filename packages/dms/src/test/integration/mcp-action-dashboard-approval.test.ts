@@ -20,7 +20,6 @@ import {
   isArchived,
   OutcomeAnswer,
   ProposalCallSchema,
-  proposed,
   RefusalAnswer,
   refusalCode,
   SETTINGS_URL,
@@ -32,6 +31,7 @@ import {
   actionEventsOf,
   addTask,
   APPROVALS_PAGE_PATH,
+  archiveProposal,
   approveUrl,
   denyUrl,
   dialogUrl,
@@ -90,14 +90,6 @@ const TASKS = [
 
 function settle(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function archiveProposal(w: World, label: string, token = w.ownerToken) {
-  const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
-  return proposed(token.token, {
-    actionId: archive,
-    input: { rowIds: [idOf(w, label)] },
-  });
 }
 
 function outcomeOf(messages: StreamedMessage[]) {

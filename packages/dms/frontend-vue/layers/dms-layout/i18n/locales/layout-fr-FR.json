@@ -899,6 +899,7 @@
           "confirm_text_label": "Tapez ce texte pour confirmer"
         },
         "error": {
+          "agent": "Vous seul, connecté au tableau de bord, approuvez ou refusez l'action d'un agent. Un agent ne le peut pas.",
           "not_found": "Cette action n'attend pas votre réponse.",
           "gone": "Cette action a déjà reçu une réponse, a été exécutée ou a expiré.",
           "confirm_text": "Le texte saisi ne correspond pas."

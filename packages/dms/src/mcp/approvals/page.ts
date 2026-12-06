@@ -36,6 +36,7 @@ import {
   McpActionProposalModel,
 } from "../../db";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
+import { isAgentBearerToken } from "../../implementations/dms-auth";
 import { userCategory } from "../../pages";
 import { AGENT_APPROVALS_PAGE_PATH } from "../actions/approval";
 import { confirmTextMatches } from "../actions/execute";
@@ -52,6 +53,7 @@ const APPROVALS_ROUTE = "/approvals";
 const APPROVALS_ORDER = 5.5;
 const SOON_WITHIN_MS = 3 * 60 * 1000;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const USER_AGENT_MAX_LENGTH = 512;
@@ -254,6 +256,11 @@ export class AgentApprovalsSettingsController extends PageController(
     ctx: RequestContext,
     id: string,
   ): Promise<McpActionProposal> {
+    assert(
+      !isAgentBearerToken(ctx.rawRequest.headers.authorization),
+      HTTP_FORBIDDEN,
+      `${TEXTS}.error.agent`,
+    );
     const proposal = await GetModel(
       McpActionProposalModel,
       getRequestTenantId(ctx),

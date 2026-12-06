@@ -280,6 +280,19 @@ export async function isRejectedBearerToken(
   }
 }
 
+/**
+ * Whether a request's bearer token is one the DMS signed for an agent acting
+ * for a member through `/dms/mcp`: it carries the agent claim, which a
+ * browser's token never does.
+ *
+ * @param authorization The raw `authorization` header, possibly absent
+ */
+export function isAgentBearerToken(authorization: string | undefined): boolean {
+  const token = authorization?.match(BEARER_SCHEME)?.[1];
+  if (!token) return false;
+  return verifyUserToken(token)?.[AGENT_TOKEN_CLAIM] !== undefined;
+}
+
 function requireSessionId(sessionId: string | undefined): string {
   if (!sessionId) {
     throw new Error(MISSING_SESSION_ID_ERROR);

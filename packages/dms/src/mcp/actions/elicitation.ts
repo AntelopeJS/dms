@@ -110,15 +110,20 @@ export async function waitForAnswer(
   const { signal } = channel;
   while (now() < proposal.expiresAt.getTime()) {
     await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
-    const stored = await model.find(proposal._id);
-    if (stored?.answer !== undefined) {
-      return stored.answerContent === undefined
-        ? { answer: stored.answer }
-        : { answer: stored.answer, content: stored.answerContent };
-    }
+    const answer = answerOf(await model.find(proposal._id));
+    if (answer !== undefined) return answer;
     if (signal.aborted) return "closed";
   }
-  return undefined;
+  return answerOf(await model.find(proposal._id));
+}
+
+function answerOf(
+  stored: McpActionProposal | undefined,
+): MemberAnswer | undefined {
+  if (stored?.answer === undefined) return undefined;
+  return stored.answerContent === undefined
+    ? { answer: stored.answer }
+    : { answer: stored.answer, content: stored.answerContent };
 }
 
 /**

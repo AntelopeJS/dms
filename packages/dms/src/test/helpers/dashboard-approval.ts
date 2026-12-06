@@ -2,9 +2,19 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
 import { ListAuditEvents } from "../../implementations/dms/audit-trail";
-import { AGENT_TASKS_ROUTE } from "../attachment-host/agent-tasks";
+import {
+  AGENT_TASKS_PAGE,
+  AGENT_TASKS_ROUTE,
+} from "../attachment-host/agent-tasks";
 import { callTool, clientOf, type Person } from "./data-tools";
-import { HTTP_OK, SETTINGS_URL, type World } from "./action-world";
+import {
+  actionId,
+  HTTP_OK,
+  idOf,
+  proposed,
+  SETTINGS_URL,
+  type World,
+} from "./action-world";
 
 const APPROVALS_PAGE = "/settings/user/agent-approvals";
 const TASK_LIST = `${AGENT_TASKS_ROUTE}/list?limit=100`;
@@ -79,6 +89,19 @@ export async function actionEventsOf(tenantId: string, recordId: string) {
       actorKind: event.actor.kind,
       surface: event.origin.surface,
     }));
+}
+
+/** Proposes archiving the agent task `label` with `token`, the owner's by default. */
+export async function archiveProposal(
+  w: World,
+  label: string,
+  token = w.ownerToken,
+) {
+  const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
+  return proposed(token.token, {
+    actionId: archive,
+    input: { rowIds: [idOf(w, label)] },
+  });
 }
 
 const AddedTask = z.looseObject({ _id: z.string() });
