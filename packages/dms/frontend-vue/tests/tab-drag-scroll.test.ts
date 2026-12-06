@@ -252,7 +252,7 @@ describe("table tabs on a bar that overflows", () => {
   }> {
     useLayout(ITEMS.length, (element) => element.tagName === "NAV");
     const { default: TableTabs } =
-      await import("../layers/dms-ui/app/build/components/table/TableTabs.vue");
+      await import("../layers/dms-ui/app/entries/components/table/TableTabs");
     const active = vue.ref("one");
     app = vue.createApp({
       render: () =>
