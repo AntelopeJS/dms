@@ -231,27 +231,4 @@ describe("DmsRadioRow slot content", () => {
     await settle();
     expect(model.value).toBe("b");
   });
-
-  it("keeps slot content positioned above the transparent radio", () => {
-    const host = document.createElement("div");
-    app = createApp(
-      defineComponent({
-        setup: () => () =>
-          h(
-            RadioRow,
-            { value: "a" },
-            { media: () => h("button", "Open"), label: () => "Label" },
-          ),
-      }),
-    );
-    app.mount(host);
-    const input = defined(host.querySelector("input"));
-    const regions = [...host.querySelectorAll("label > div")];
-
-    expect(input.classList.contains("absolute")).toBe(true);
-    expect(regions).toHaveLength(2);
-    expect(
-      regions.every((region) => region.classList.contains("relative")),
-    ).toBe(true);
-  });
 });

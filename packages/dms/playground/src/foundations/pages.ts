@@ -66,7 +66,7 @@ export class PageFoundationsSurfaces extends PageController(
   {
     displayName: "Cards & controls",
     description:
-      "DmsCardPanel, DmsNavCard, DmsRecordCard, DmsSegmentedControl, DmsSectionPanel and the settings rows (DmsFieldRow, DmsSaveStatus, DmsInstantSaveBadge, DmsSaveBar). Edit a settings field to bring up the save bar",
+      "DmsCardPanel, DmsNavCard, DmsRecordCard, DmsSegmentedControl, DmsSectionPanel, DmsRadioRow and the settings rows (DmsFieldRow, DmsSaveStatus, DmsInstantSaveBadge, DmsSaveBar). Edit a settings field to bring up the save bar",
     icon: "i-ph-cards-three",
     category: foundationsCategory,
     order: 30,
