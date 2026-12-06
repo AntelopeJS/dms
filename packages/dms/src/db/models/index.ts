@@ -1,5 +1,6 @@
 export * from "./agentActionSettings.model";
 export * from "./agentConnections.model";
+export * from "./aiDataSettings.model";
 export * from "./aiExclusions.model";
 export * from "./attachments.model";
 export * from "./auditEvents.model";
