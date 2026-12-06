@@ -109,7 +109,7 @@ const WILDCARD_GRANT_READ = {
 
 const VALIDATION_SENTENCE = {
   selector:
-    ":matches(CallExpression[callee.property.name=/^(min|max|length|regex|email|refine|nonempty|int|nonnegative|positive)$/], Property[key.name=/^(message|error)$/]) > Literal[value=/\\s/]",
+    ":matches(CallExpression[callee.property.name=/^(min|max|length|gt|gte|lt|lte|multipleOf|regex|email|url|uuid|refine|nonempty|int|nonnegative|positive)$/], Property[key.name=/^(message|error)$/]) > Literal[value=/\\s/]",
   message:
     "A validation rule's message is a translation key (VALIDATION_KEYS or an existing $dms key), never an English sentence.",
 };

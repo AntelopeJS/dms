@@ -103,6 +103,7 @@ await test("reports an English sentence as a validation rule's message, in a cal
         'z.string().regex(/^a b$/, "has an invalid format");',
         'z.number().int({ message: "Whole numbers only" });',
         'z.string({ error: "Not a string" });',
+        'z.number().gte(1, "At least one");',
       ].join("\n"),
     }),
     [
@@ -111,6 +112,7 @@ await test("reports an English sentence as a validation rule's message, in a cal
       "packages/dms/src/validation/a.schema.ts:3",
       "packages/dms/src/validation/a.schema.ts:4",
       "packages/dms/src/validation/a.schema.ts:5",
+      "packages/dms/src/validation/a.schema.ts:6",
     ],
   );
 });
