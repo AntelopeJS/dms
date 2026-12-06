@@ -133,6 +133,9 @@ const favoritePages = useFavoritePages();
 
 const isMockup = computed(() => props.navigation !== undefined);
 
+/** Whether the app's own menu has not arrived yet, which a capture of a page waits on (`aria-busy`). */
+const isMenuLoading = computed(() => !siteLayout.siteLayoutTree.value);
+
 provide(
   MOCKUP_SECTION_EDITING,
   useMockupSectionEditing({
@@ -377,6 +380,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
   <UDashboardSidebar
     v-model:collapsed="sidebarCollapsed"
     data-dms-persistent-sidebar
+    :aria-busy="isMenuLoading ? 'true' : undefined"
     v-bind="mockupAttrs"
     :open="false"
     :default-size="SIDEBAR_DEFAULT_WIDTH_PX"
