@@ -16,6 +16,7 @@ import {
 } from "./compile-nodes";
 import { readOnlyConnectionIssues } from "./data-access";
 import { compileEntities, entityIssues } from "./entities";
+import { entityWarnings } from "./entity-warnings";
 import { fixtureAnswers, sampleAnswer } from "./fixture-answers";
 import { formPageModeIssues } from "./form-page-modes";
 import { materializeFixtures } from "./generate";
@@ -202,6 +203,7 @@ export function compileSpec(
     ],
     warnings: [
       ...pageDescriptionWarnings(spec),
+      ...entityWarnings(spec),
       ...scope.warnings,
       ...scope.answers.warnings,
     ],

@@ -84,4 +84,16 @@ describe("mockup spec JSON Schema entities", () => {
       validate(specWith(FIELDS, { $generate: { fields: { id: "id" } } })),
     ).to.equal(true);
   });
+
+  it("takes an entity's own rows as an array of objects and refuses anything else (fails when an entity refuses `rows`, or takes rows that are not objects)", () => {
+    const withRows = (rows: Json): JsonObject => ({
+      version: 1,
+      entities: { orders: { fields: FIELDS, rows } },
+      pages: [],
+    });
+
+    expect(validate(withRows([ORDER]))).to.equal(true);
+    expect(validate(withRows([1]))).to.equal(false);
+    expect(validate(withRows({ id: 1 }))).to.equal(false);
+  });
 });

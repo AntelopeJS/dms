@@ -143,6 +143,44 @@ describe("[unit] mockup entities: the compiled state", () => {
     ]);
   });
 
+  it("joins an entity's own rows ahead of its fixtures' rows, once per id, and leaves its pages to the fixtures (fails when own rows come last, a fixture row repeating an own id stays, or an own row adds a page)", () => {
+    const result = compiled({
+      version: 1,
+      entities: {
+        customers: {
+          fields: { name: { type: "string" } },
+          rows: [
+            { id: "c0", name: "Own" },
+            { id: "c1", name: "Own wins" },
+          ],
+        },
+      },
+      pages: [
+        {
+          id: "customers",
+          title: "Customers",
+          fixtures: {
+            people: {
+              entity: "customers",
+              rows: [
+                { id: "c1", name: "Dropped" },
+                { id: "c2", name: "Fixture" },
+              ],
+            },
+          },
+          tree: [],
+        },
+      ],
+    });
+
+    expect(result.entities?.[0].rows).to.deep.equal([
+      { id: "c0", name: "Own" },
+      { id: "c1", name: "Own wins" },
+      { id: "c2", name: "Fixture" },
+    ]);
+    expect(result.entities?.[0].pages).to.deep.equal(["customers"]);
+  });
+
   it("has no entities for a spec that declares none, and none for an empty block (fails when it answers an empty list)", () => {
     expect(compiled({ version: 1, pages: [] })).to.not.have.property(
       "entities",
