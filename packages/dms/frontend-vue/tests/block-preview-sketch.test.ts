@@ -362,7 +362,7 @@ describe("sketch links and framing", () => {
     );
   });
 
-  it("draws a sketch bare while the page is previewed: no hatched frame and no Custom label (fails when Preview still shows the editing frame)", async () => {
+  it("draws a sketch bare while the page is previewed: no hatched frame and no New component label (fails when Preview still shows the editing frame)", async () => {
     previewSketchesFramed.value = false;
     mountSketch({ html: "<p>x</p>", height: 320, caption: "Hero idea" });
     await settle();

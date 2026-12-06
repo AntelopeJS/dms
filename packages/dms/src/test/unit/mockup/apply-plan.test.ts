@@ -43,7 +43,7 @@ describe("[unit] mockup apply: what a page left alone writes", () => {
     expect(plan.summary.removed).to.deep.equal([]);
   });
 
-  it("keeps a block a Custom sketch stands for even when the sketch was edited, and lists the edit (fails a plan that writes the sketch or drops the block)", () => {
+  it("keeps a block a New component sketch stands for even when the sketch was edited, and lists the edit (fails a plan that writes the sketch or drops the block)", () => {
     const plan = planEdited(PAGE, (page) => {
       const options = nodeAt(page, "custom").options ?? {};
       options.html = "<p>a new chart</p>";
@@ -252,7 +252,7 @@ describe("[unit] mockup apply: what it leaves for wiring", () => {
     ]);
   });
 
-  it("lists a new Custom sketch and writes nothing of it (fails a plan that writes a sketch as a block)", () => {
+  it("lists a new New component sketch and writes nothing of it (fails a plan that writes a sketch as a block)", () => {
     const plan = planEdited(PAGE, (page) => {
       page.tree.unshift({
         id: "map",

@@ -28,7 +28,7 @@ export interface ConvertEnv {
   readonly now?: number;
 }
 
-/** A block of the live page drawn as a Custom sketch, and why. */
+/** A block of the live page drawn as a New component sketch, and why. */
 export type SketchNote = {
   /** The block's builder path, `<pageRef>#<name>[/<childId>...]`. */
   path: string;
@@ -303,7 +303,7 @@ function candidateOf(
 
 /**
  * The spec node standing for `block`: the block itself when the compiler
- * admits it, else a Custom sketch at its place that names it and the blocks
+ * admits it, else a New component sketch at its place that names it and the blocks
  * under it. Total: every block gives a node.
  */
 function convertBlock(

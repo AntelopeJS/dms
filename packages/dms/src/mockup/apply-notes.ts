@@ -16,7 +16,7 @@ export type WiringReason =
 export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
   data: "it reads data the live page does not serve: a fixture: reference standing for none of the page's liveRoutes, or a static* option its live block lacks. Wire it to a route or a query.",
   "custom-component":
-    "a Custom sketch that is new, edited, or put in place of a block. Build it as a custom component, or with blocks.",
+    "a New component sketch that is new, edited, or put in place of a block. Build it as a custom component, or with blocks.",
   table:
     "a table the mockup added, retyped, or whose columns, rows or source changed. Bind it to its resource with builder_configure_table_view.",
   "held-block":

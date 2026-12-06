@@ -167,7 +167,7 @@ describe("[formal] every tool that writes blocks refuses options aimed outside t
     expect(sorted).to.deep.equal(writing);
   });
 
-  it("carries a Form through a mockup as a custom sketch, so mockup_apply_to_page keeps its options as the page has them", async () => {
+  it("carries a Form through a mockup as a new component sketch, so mockup_apply_to_page keeps its options as the page has them", async () => {
     const [form] = SHOP_BLOCKS;
     const { text, isError } = await applyThroughMockup(form, {
       submitUrl: "/api/builder/new",
