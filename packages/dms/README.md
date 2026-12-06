@@ -80,11 +80,11 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported                 | Tested with               |
 | ------------------------------------------- | ------------------------- | ------------------------- |
 | `@antelopejs/core`                          | `~1.25.0`                 | `1.25.3`                  |
-| `@antelopejs/interface-api`                 | `~0.3.5`                  | `0.3.5`                   |
+| `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66` | `0.3.6-next.144.gd69ab66` |
 | `@antelopejs/interface-api-util`            | `~0.3.3`                  | `0.3.3`                   |
 | `@antelopejs/interface-core`                | `~0.5.2`                  | `0.5.4`                   |
 | `@antelopejs/interface-data-api`            | `~0.8.2`                  | `0.8.3`                   |
-| `@antelopejs/interface-database`            | `~0.4.5`                  | `0.4.5`                   |
+| `@antelopejs/interface-database`            | `0.4.6-next.159.g6a5311e` | `0.4.6-next.159.g6a5311e` |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`                  | `0.1.2`                   |
 | `@antelopejs/interface-database-decorators` | `0.5.5-next.166.gb31e846` | `0.5.5-next.166.gb31e846` |
 | `@antelopejs/interface-dms`                 | `~0.17.7`                 | `0.17.7`                  |

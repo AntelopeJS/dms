@@ -2,7 +2,9 @@ import { ImplementInterface } from "@antelopejs/interface-core";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { Events } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import { WriteObservers } from "@antelopejs/interface-database";
 import { RegisterSchema } from "@antelopejs/interface-database-decorators";
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -52,6 +54,10 @@ import {
   SWEEP_STALE_EXPORTS_CRON_NAME,
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
+import {
+  recordObservedWrite,
+  settleObservedWrites,
+} from "./implementations/dms/audit-observer";
 import {
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
@@ -334,14 +340,20 @@ export async function start(): Promise<void> {
   await registerExistingTenantInstances();
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
-  staleExportsSweep = runSweepStaleExports().catch((error: unknown) => {
+  WriteObservers.register(recordObservedWrite);
+  staleExportsSweep = runAsCron(
+    SWEEP_STALE_EXPORTS_CRON_NAME,
+    runSweepStaleExports,
+  ).catch((error: unknown) => {
     Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
   cronTasks = registerDmsCrons();
 
-  void runCleanupUserInvites().catch((error: unknown) => {
-    Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
-  });
+  void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
+    (error: unknown) => {
+      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
+    },
+  );
   await registerAutomationNodes(MEMBER_ACTIONS);
   await startModuleUpdateWatcher();
   startPendingExtensionReport();
@@ -349,6 +361,8 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  WriteObservers.unregister(recordObservedWrite);
+  await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();
   await defaultTenantProvisioning;

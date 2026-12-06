@@ -104,14 +104,19 @@ A route you write for a `periodScope` widget reads its period with `@Period() pe
 (`/period-request`), never `from` / `to` / `preset` read by hand: it gets the windows the
 selector resolved in the browser's zone, and a malformed period answers 400.
 
-## Audit trail — record the writes a table view does not make
+## Audit trail — every write is recorded, you add events and values
 
-Writes through a `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) are
-recorded in the workspace's audit trail automatically. Nothing else is, for now: a custom route
-or row action that writes a record, a cron, an automation, or a business event on a record (an
-invoice sent) must call `RecordAuditEvent` (`RecordAuditEvents` for a batch) from
-`@antelopejs/interface-dms/audit-trail` once the write succeeded, with the member as `actor`
-(`kind: "system"` for a cron) and no value of a secret field. Example and fields:
+The DMS records every write a request, a cron or an automation step makes to a module's table,
+with the member, agent or system as actor and the changed fields, and no value. A `TableView`'s own
+routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs once, with the values the
+`audit` option opts in. A route no DMS guard authenticates records nothing, and neither does work
+no request, cron or automation started. Wrap a cron in `runAsCron(name, work)` and an automation
+step in `runAsAutomation({ procedureId, runId }, work)`, both from
+`@antelopejs/interface-dms/audit-trail`.
+
+Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an
+invoice sent). Call `RecordAuditEvent` with the actor and origin of `currentAuditSource()` only to
+add the values of a write, leaving out any secret field. Example and fields:
 `docs/03.auth-and-tenancy/07.audit-trail.md`.
 
 ## Navigation & access — module pages are owner-only

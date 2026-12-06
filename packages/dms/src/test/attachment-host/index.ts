@@ -14,3 +14,13 @@ import "./audited";
 import "./audited-notes";
 import "./agent-tasks";
 import "./row-id-key";
+import "./observed-notes";
+import { registerObservedDeletionHooks } from "./observed-notes-deletion-hooks";
+
+/**
+ * Registers from `start()`, after every module constructed, so its handlers run
+ * after the DMS's own, as a module installed beside the DMS's would.
+ */
+export function start(): void {
+  registerObservedDeletionHooks();
+}

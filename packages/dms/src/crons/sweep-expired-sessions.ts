@@ -1,3 +1,4 @@
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { SessionModel } from "@antelopejs/interface-dms/auth/db";
@@ -40,7 +41,10 @@ export async function runSweepExpiredSessions(now = new Date()): Promise<void> {
 
 export function scheduleSweepExpiredSessions(): ScheduledTask {
   return cron.schedule(SWEEP_EXPIRED_SESSIONS_SCHEDULE, () => {
-    void runSweepExpiredSessions().catch((error: unknown) => {
+    void runAsCron(
+      SWEEP_EXPIRED_SESSIONS_CRON_NAME,
+      runSweepExpiredSessions,
+    ).catch((error: unknown) => {
       Logging.Error(
         `Cron '${SWEEP_EXPIRED_SESSIONS_CRON_NAME}' failed:`,
         error,

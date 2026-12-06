@@ -9,8 +9,10 @@ import {
   Hook,
   RegisterHook,
   type TenantDeletionContext,
+  type TenantProvisioningHookPayload,
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { markTenantBeingDeleted, unmarkTenantBeingDeleted } from "../db";
 import { AuditEventModel } from "../db/models";
 import { deleteAllExportsForTenant } from "../utils";
 
@@ -47,9 +49,11 @@ export function registerTenantDeletedCleanup(
     Hook.TENANT_DELETED,
     async (tenantId: string, context?: TenantDeletionContext) => {
       const announce = observe ? await observe(tenantId, context) : undefined;
+      markTenantBeingDeleted(tenantId);
       try {
         await cleanupTenantData(tenantId);
       } catch (error) {
+        unmarkTenantBeingDeleted(tenantId);
         Logging.Error(
           `[dms] tenant-deleted cleanup failed for tenant '${tenantId}':`,
           error,
@@ -60,4 +64,9 @@ export function registerTenantDeletedCleanup(
       return undefined;
     },
   );
+  RegisterHook(Hook.TENANT_BEING_PROVISIONED, recordProvisionedTenant);
+}
+
+function recordProvisionedTenant({ tenantId }: TenantProvisioningHookPayload) {
+  unmarkTenantBeingDeleted(tenantId);
 }

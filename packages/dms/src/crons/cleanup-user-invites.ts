@@ -1,3 +1,4 @@
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
@@ -90,8 +91,13 @@ export async function runCleanupUserInvites(): Promise<void> {
 /** Schedules replayable invitation work on every process, without fleet ownership. */
 export function scheduleCleanupUserInvites(): ScheduledTask {
   return cron.schedule(CLEANUP_USER_INVITES_SCHEDULE, () => {
-    void runCleanupUserInvites().catch((error: unknown) => {
-      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
-    });
+    void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
+      (error: unknown) => {
+        Logging.Error(
+          `Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`,
+          error,
+        );
+      },
+    );
   });
 }

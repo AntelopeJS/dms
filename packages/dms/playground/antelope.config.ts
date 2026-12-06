@@ -58,7 +58,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/mongodb",
-        version: "~1.8.13",
+        version: "1.8.16-next.263.g5cd92d8",
       },
       config: {
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
@@ -81,7 +81,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "~1.7.9",
+        version: "1.7.13-next.204.g50cf018",
       },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],
