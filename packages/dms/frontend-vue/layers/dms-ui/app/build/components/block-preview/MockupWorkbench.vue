@@ -9,10 +9,7 @@ import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanelReveal } from "../../composables/block-preview/useMockupPanelReveal";
-import {
-  useMockupPanels,
-  type MockupPanelSide,
-} from "../../composables/block-preview/useMockupPanels";
+import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
@@ -43,7 +40,6 @@ import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
-import MockupPanelHandle from "./MockupPanelHandle.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
@@ -243,16 +239,18 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-/** The editing panels show on the spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
-const canEdit = computed(
-  () =>
-    !!spec.value &&
-    !isReadOnly.value &&
-    !isOverview.value &&
-    !database.isOpen.value &&
-    !isPreviewing.value &&
-    !isVirtual.value,
-);
+const { canEdit, showsLeft, showsInspector, gridClass, handles, setPanel } =
+  useMockupGridLayout({
+    panels,
+    spec,
+    isReadOnly,
+    isOverview,
+    isDatabase: database.isOpen,
+    isPreviewing,
+    isVirtual,
+    isHistoryOpen: history.isOpen,
+    focusCanvas: () => focusCanvas(),
+  });
 const navigation = useMockupNavigation({
   title,
   categories,
@@ -353,18 +351,6 @@ const { problems, focusProblem } = useMockupPanelReveal({
   focusWarning,
   closeDatabase: database.close,
 });
-const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
-  panels,
-  canEdit,
-  isHistoryOpen: history.isOpen,
-});
-
-/** Opens or closes a panel from its handle or its ✕, which unmounts the button, so the canvas takes the focus. */
-function setPanel(side: MockupPanelSide, isOpen: boolean): void {
-  if (isOpen) panels.reveal(side);
-  else panels.close(side);
-  focusCanvas();
-}
 </script>
 
 <template>
@@ -522,18 +508,10 @@ function setPanel(side: MockupPanelSide, isOpen: boolean): void {
             :mode="mode"
             :is-unclaimed="handoff.isUnclaimed.value"
             :is-resolving="runs.isRunning('resolve-comments')"
+            :handles="handles"
             @close="closePage"
             @resolve="resolveComments"
-          />
-          <MockupPanelHandle
-            v-if="handles.left"
-            side="left"
-            @open="setPanel('left', true)"
-          />
-          <MockupPanelHandle
-            v-if="handles.right"
-            side="right"
-            @open="setPanel('right', true)"
+            @panel="setPanel($event, true)"
           />
         </div>
         <MockupHistoryPanel

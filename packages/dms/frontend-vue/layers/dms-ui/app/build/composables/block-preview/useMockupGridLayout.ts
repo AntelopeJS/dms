@@ -1,4 +1,5 @@
 import { computed, type Ref } from "vue";
+import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupPanels, MockupPanelSide } from "./useMockupPanels";
 
 const GRID_COLUMNS = {
@@ -10,27 +11,45 @@ const GRID_COLUMNS = {
 
 interface GridLayoutOptions {
   panels: MockupPanels;
-  /** The editing panels show on the current spec's page view alone. */
-  canEdit: Readonly<Ref<boolean>>;
+  spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  isReadOnly: Readonly<Ref<boolean>>;
+  isOverview: Readonly<Ref<boolean>>;
+  isDatabase: Readonly<Ref<boolean>>;
+  isPreviewing: Readonly<Ref<boolean>>;
+  isVirtual: Readonly<Ref<boolean>>;
   isHistoryOpen: Readonly<Ref<boolean>>;
+  focusCanvas: () => void;
 }
 
 /**
- * Which side panels the viewer shows, and the grid columns they leave the
- * canvas: the block panels on the left and the inspector on the right when
- * they are open and the spec can be edited, the history in place of the
- * inspector while it is open. `handles` says which canvas-edge handles show:
- * one per closed panel the spec can edit, none for the inspector while the
- * history holds its place.
+ * Whether the spec can be edited, which side panels the viewer shows, and the
+ * grid columns they leave the canvas. `canEdit` holds on the spec's page view
+ * alone: the Overview, the DB explorer, Preview, a past version and a
+ * generated form page edit nothing. The block panels show on the left and the
+ * inspector on the right when they are open and the spec can be edited, the
+ * history in place of the inspector while it is open. `handles` says which
+ * canvas-edge handles show: one per closed panel the spec can edit, none for
+ * the inspector while the history holds its place. `setPanel` opens or closes
+ * a panel from its handle or its ✕, then focuses the canvas, since the button
+ * it came from unmounts.
  */
 export function useMockupGridLayout(options: GridLayoutOptions) {
+  const canEdit = computed(
+    () =>
+      !!options.spec.value &&
+      !options.isReadOnly.value &&
+      !options.isOverview.value &&
+      !options.isDatabase.value &&
+      !options.isPreviewing.value &&
+      !options.isVirtual.value,
+  );
   const showsLeft = computed(
-    () => options.panels.open.value.left && options.canEdit.value,
+    () => options.panels.open.value.left && canEdit.value,
   );
   const showsInspector = computed(
     () =>
       options.panels.open.value.right &&
-      options.canEdit.value &&
+      canEdit.value &&
       !options.isHistoryOpen.value,
   );
   const showsRight = computed(
@@ -42,11 +61,16 @@ export function useMockupGridLayout(options: GridLayoutOptions) {
     return showsRight.value ? GRID_COLUMNS.right : GRID_COLUMNS.none;
   });
   const handles = computed<Record<MockupPanelSide, boolean>>(() => ({
-    left: options.canEdit.value && !options.panels.open.value.left,
+    left: canEdit.value && !options.panels.open.value.left,
     right:
-      options.canEdit.value &&
+      canEdit.value &&
       !options.panels.open.value.right &&
       !options.isHistoryOpen.value,
   }));
-  return { showsLeft, showsInspector, gridClass, handles };
+  function setPanel(side: MockupPanelSide, isOpen: boolean): void {
+    if (isOpen) options.panels.reveal(side);
+    else options.panels.close(side);
+    options.focusCanvas();
+  }
+  return { canEdit, showsLeft, showsInspector, gridClass, handles, setPanel };
 }
