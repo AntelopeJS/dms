@@ -89,6 +89,24 @@ describe("[unit] observedEventsOf", () => {
     expect(events[0].changedFields).to.deep.equal([]);
   });
 
+  it("records an update that set no field, one event per written row", () => {
+    const events = observedEventsOf(
+      write({ operation: "update", ids: ["a", "b"], fields: [] }),
+      SOURCE,
+      AT,
+    );
+    expect(
+      events.map(({ recordId, action }) => [recordId, action]),
+      "an observer that drops a write whose fields are empty",
+    ).to.deep.equal([
+      ["a", "update"],
+      ["b", "update"],
+    ]);
+    for (const event of events) {
+      expect(event.changedFields).to.deep.equal([]);
+    }
+  });
+
   it("names no changed field for a delete", () => {
     const [event] = observedEventsOf(
       write({ operation: "delete", fields: [] }),
