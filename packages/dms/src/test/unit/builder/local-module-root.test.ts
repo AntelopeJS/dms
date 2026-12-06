@@ -37,6 +37,17 @@ RegisterModule({
 });
 `;
 
+/** The project as its own and only local module, so the builder's project keeps its `rootDir`. */
+const PROJECT_CONFIG = `import { defineConfig } from "@antelopejs/interface-core/config";
+
+export default defineConfig({
+  name: "fixture",
+  modules: {
+    app: { source: { type: "local", path: "." } },
+  },
+});
+`;
+
 let app: Fixture;
 
 function createFleet(root: LocalModuleRoot = FLEET) {
@@ -50,15 +61,12 @@ function createFleet(root: LocalModuleRoot = FLEET) {
   ]);
 }
 
-describe("a local module created with a DMS module root: its entry registers the root and a page under that root is written into it, since a module a mockup declares must exist as a real module that holds its pages", function () {
+describe("a local module created with a DMS module root, in a project with no other local module: the module registers the root and a page under that root is written into it, since a module a mockup declares must exist as a real module that holds its pages", function () {
   this.timeout(OP_TIMEOUT);
 
   beforeEach(() => {
-    app = createFixture({ modules: [TAKEN] });
-    fs.writeFileSync(
-      path.join(app.root, "modules", TAKEN, "src", "index.ts"),
-      TAKEN_SOURCE,
-    );
+    app = createFixture();
+    fs.writeFileSync(path.join(app.root, "antelope.config.ts"), PROJECT_CONFIG);
   });
 
   after(destroyFixture);
@@ -163,6 +171,7 @@ export async function start(): Promise<void> {}
   });
 
   it("refuses a root whose id a RegisterModule call of the project already registers, and leaves the configuration and the folder as they were (fails when a second root with that id is written, which throws at startup)", async () => {
+    fs.writeFileSync(path.join(app.root, "src", `${TAKEN}.ts`), TAKEN_SOURCE);
     const before = projectFile(app.root, "antelope.config.ts");
     const result = await ConfigureProject([
       {

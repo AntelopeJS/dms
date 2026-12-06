@@ -97,12 +97,15 @@ function insideScaffold(draft: ConfigDraft, file: string): boolean {
 /**
  * Stages the scaffolds' sources and typechecks them; none, when there are none. Only the new
  * modules' own files are checked: an error elsewhere in the project is not this batch's to refuse.
+ * The new modules lie outside the project's `rootDir`, so the check sets none, as
+ * `createModulesProject` does once they are configured; a refused check drops that project.
  */
 function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
   if (draft.scaffolds.length === 0) {
     return { ok: true };
   }
   const project = getWritableProject();
+  project.compilerOptions.set({ rootDir: undefined });
   const transaction = new Transaction(project);
   for (const scaffold of draft.scaffolds) {
     for (const [file, text] of scaffold.sources) {
@@ -114,6 +117,7 @@ function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
     .filter((error) => insideScaffold(draft, error.file));
   if (errors.length > 0) {
     transaction.rollback();
+    resetWritableProject();
     return {
       ok: false,
       result: {
