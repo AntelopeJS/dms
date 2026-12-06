@@ -23,10 +23,13 @@ import { excludedRelationsOf } from "./mapped-modules";
 import { targetModule } from "./modules";
 import { invalidConfig, notFound } from "./ops";
 import { mappedRecordsOf } from "./resource-index";
+import { runInBatches } from "../../../utils/run-in-batches/index";
 
 const DESCRIBE_BATCH = 20;
 /** Above this many relations to profile, the analysis asks which schemas matter first. */
 const PROFILE_LIMIT = 200;
+/** How many profiles, or reference checks, run on the catalog at once. */
+const MEASURE_CONCURRENCY = 4;
 
 const jobs = new Map<string, AnalysisState>();
 /** Each connection's latest job, by id: the running one, or else the last to finish. */
@@ -88,12 +91,16 @@ async function profileAll(
 ): Promise<RelationProfile[]> {
   progress.toProfile = relations.length;
   const profiles: RelationProfile[] = [];
-  for (const relation of relations) {
-    const profile = await catalog.Profile({ relation });
-    profiles.push(profile);
-    progress.profiled = profiles.length;
-    progress.timeouts += timeoutsOf(profile);
-  }
+  await runInBatches(
+    relations.map((relation, index) => ({ relation, index })),
+    MEASURE_CONCURRENCY,
+    async ({ relation, index }) => {
+      const profile = await catalog.Profile({ relation });
+      profiles[index] = profile;
+      progress.profiled += 1;
+      progress.timeouts += timeoutsOf(profile);
+    },
+  );
   return profiles;
 }
 
@@ -106,9 +113,13 @@ async function checkReferences(
     (check) => !settled.mapped.has(check.from.relation),
   );
   const checked: ImpliedReference[] = [];
-  for (const check of checks) {
-    checked.push({ ...check, match: await catalog.CheckReference(check) });
-  }
+  await runInBatches(
+    checks.map((check, index) => ({ check, index })),
+    MEASURE_CONCURRENCY,
+    async ({ check, index }) => {
+      checked[index] = { ...check, match: await catalog.CheckReference(check) };
+    },
+  );
   return checked;
 }
 

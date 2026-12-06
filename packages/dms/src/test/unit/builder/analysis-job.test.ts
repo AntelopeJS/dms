@@ -40,6 +40,7 @@ import { defined } from "../../helpers/defined";
 const MODULE = "erp-tables";
 const OP_TIMEOUT = 120_000;
 const POLL_MS = 5;
+const MEASURE_CONCURRENCY = 4;
 
 const ORDER_CUSTOMER = Reference(
   "erp.orders",
@@ -222,6 +223,50 @@ function proposesWhatIsMappable(): void {
           call.startsWith("Profile:") || call.startsWith("CheckReference:"),
       ),
     ).to.deep.equal([]);
+  });
+}
+
+function boundsItsCatalogCalls(): void {
+  it("profiles at most 4 relations at once", async () => {
+    const wide = Array.from({ length: 10 }, (_, index) =>
+      Relation({
+        relation: `wide.t${index}`,
+        key: ["id"],
+        columns: [Column("id", "number")],
+      }),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    const base = catalogOver(wide);
+    setCatalogConnectionsForTests({
+      erp: {
+        ...base,
+        async DescribeRelations(names: string[]) {
+          return names.map((name) =>
+            defined(
+              wide.find(
+                (candidate) => `${candidate.schema}.${candidate.name}` === name,
+              ),
+            ),
+          );
+        },
+        async Profile(request) {
+          inFlight += 1;
+          peak = Math.max(peak, inFlight);
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          inFlight -= 1;
+          return defined(base.Profile)(request);
+        },
+      },
+    });
+    try {
+      const state = await analysed(["wide"]);
+      expect(state.status).to.equal("done");
+      expect(state.progress).to.include({ toProfile: 10, profiled: 10 });
+      expect(peak).to.equal(MEASURE_CONCURRENCY);
+    } finally {
+      setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
+    }
   });
 }
 
@@ -410,6 +455,7 @@ describe("an analysis job", function () {
   });
 
   proposesWhatIsMappable();
+  boundsItsCatalogCalls();
   answersLaterAnalyses();
   tellsMappedFromUnreadable();
   keepsOneJobPerConnection();
