@@ -51,7 +51,7 @@ function assertSameDecision(
 ): void {
   assert(
     resolution.reason === input.reason &&
-      resolution.userId === (input.userId ?? null),
+      (resolution.userId ?? null) === (input.userId ?? null),
     HTTP_CONFLICT,
     "$dms.refusals.invite.different_decision",
   );
