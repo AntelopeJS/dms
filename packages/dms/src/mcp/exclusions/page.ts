@@ -5,13 +5,16 @@ import {
   HTTPResult,
   JSONBody,
   Parameter,
+  Post,
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { assertValidation } from "@antelopejs/interface-api-util";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import { DefaultDisplays } from "@antelopejs/interface-dms/base";
+import { DefaultDisplays, HttpMethod } from "@antelopejs/interface-dms/base";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import { Form } from "@antelopejs/interface-dms/base/form";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import type { TableViewSourceColumn } from "@antelopejs/interface-dms/base/table-view/source";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
@@ -23,7 +26,13 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { z } from "zod";
-import { readAiExclusions, removeAiExclusion, saveAiExclusion } from "../../db";
+import {
+  readAiExclusions,
+  readWorkspaceAiDataSettings,
+  removeAiExclusion,
+  saveAiExclusion,
+  saveWorkspaceAiDataSettings,
+} from "../../db";
 import { routePath } from "../data/exclusions";
 import {
   type AiExclusionCandidates,
@@ -44,11 +53,19 @@ const TABLES_COLUMN_WIDTH = 200;
 
 const ENTRIES_URL = pageRoutePath(AI_EXCLUSIONS_PAGE_PATH, "/entries");
 const REMOVE_URL = pageRoutePath(AI_EXCLUSIONS_PAGE_PATH, "/{{row._id}}");
+const STRICT_URL = pageRoutePath(AI_EXCLUSIONS_PAGE_PATH, "/strict");
 
 const SavedExclusionSchema = z.object({
   route: z.string().trim().min(1),
   fields: z.array(z.string().trim().min(1)),
 });
+
+const StrictSettingSchema = z.strictObject({ strict: z.boolean() });
+
+/** The workspace's strict mode, as the page's form reads and saves it. */
+interface StrictSetting {
+  strict: boolean;
+}
 
 const STATUSES = ["active", "not_found"] as const;
 
@@ -125,6 +142,34 @@ export class AiExclusionsSettingsController extends PageController(
     description: "$page.settings.description.ai_exclusions",
   },
 ) {
+  static strict = Form({
+    saveMode: "instant",
+    sectionNav: "none",
+    fetchUrl: STRICT_URL,
+    submitUrl: STRICT_URL,
+    submitUrlMethod: HttpMethod.post,
+    sections: [
+      {
+        id: "strict",
+        label: `${TEXTS}.strict.section_title`,
+        description: `${TEXTS}.strict.section_description`,
+        fields: [
+          {
+            id: "strict",
+            type: new DefaultDataTypes.BooleanType({
+              display: "card",
+              icon: "i-ph-shield-check",
+              label: `${TEXTS}.strict.title`,
+              description: `${TEXTS}.strict.description`,
+            }),
+            required: true,
+            defaultValue: false,
+          },
+        ],
+      },
+    ],
+  }).meta({ name: `${TEXTS}.strict.section_title`, icon: "i-ph-shield-check" });
+
   static entries = TableView.fromSource({
     fetchUrl: ENTRIES_URL,
     caption: `${TEXTS}.caption`,
@@ -219,6 +264,34 @@ export class AiExclusionsSettingsController extends PageController(
       };
     });
     return { results, total: results.length };
+  }
+
+  /** Whether the workspace is in strict mode. */
+  @Get("strict")
+  async getStrict(@Context() ctx: RequestContext): Promise<StrictSetting> {
+    const { strict } = await readWorkspaceAiDataSettings(
+      getRequestTenantId(ctx),
+    );
+    return { strict };
+  }
+
+  /**
+   * Turns strict mode on or off for the request workspace. A body that is not
+   * exactly `{ strict: boolean }` is refused with a 400 and nothing is written.
+   */
+  @Post("strict")
+  async saveStrict(
+    @Context() ctx: RequestContext,
+    @JSONBody() body: unknown,
+  ): Promise<StrictSetting> {
+    const patch = assertValidation(body, (value) =>
+      StrictSettingSchema.parse(value),
+    );
+    const { strict } = await saveWorkspaceAiDataSettings(
+      getRequestTenantId(ctx),
+      patch,
+    );
+    return { strict };
   }
 
   /** The pages and tables the editor offers, and each route's fields. */
