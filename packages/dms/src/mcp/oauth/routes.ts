@@ -13,6 +13,7 @@ import {
   AUTHORIZATION_SERVER_METADATA_PATH,
   AUTHORIZE_PATH,
   authorizationServerMetadata,
+  isClientIdUrl,
   MCP_RESOURCE_PATH,
   noStore,
   OAUTH_ROUTE_PREFIX,
@@ -41,6 +42,17 @@ const WELL_KNOWN = "/.well-known";
 /** Registrations one address may make: 60 at once, then 60 an hour. */
 const registrations = new CallLimiter({
   burst: 60,
+  perSecond: 60 / SECONDS_PER_HOUR,
+  maxKeys: 10_000,
+});
+
+/**
+ * Authorizations naming a metadata document one address may start: 120 at
+ * once, then 60 an hour, as registrations earn them back. Each may fetch a
+ * document and keep its client.
+ */
+const documentAuthorizations = new CallLimiter({
+  burst: 120,
   perSecond: 60 / SECONDS_PER_HOUR,
   maxKeys: 10_000,
 });
@@ -129,8 +141,18 @@ export class OAuthController extends Controller(OAUTH_ROUTE_PREFIX) {
     return registerClient(jsonOf(body.toString("utf8")));
   }
 
+  /**
+   * Starts an authorization. One that names a metadata document is counted
+   * per address, because it may fetch the document and keep its client as a
+   * registration does.
+   */
   @Get(AUTHORIZE_PATH)
-  authorize(@Context() ctx: RequestContext): Promise<HTTPResult> {
+  async authorize(@Context() ctx: RequestContext): Promise<HTTPResult> {
+    const clientIds = ctx.url.searchParams.getAll("client_id");
+    if (clientIds.some(isClientIdUrl)) {
+      const throttled = throttledBy(documentAuthorizations, ctx);
+      if (throttled) return throttled;
+    }
     return startAuthorization(ctx.url.searchParams);
   }
 

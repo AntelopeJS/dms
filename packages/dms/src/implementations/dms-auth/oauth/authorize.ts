@@ -3,8 +3,9 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { getClientBaseUrl } from "../../../config";
-import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
-import type { OAuthAuthorization, OAuthClient } from "../../../db/tables";
+import { OAuthAuthorizationModel } from "../../../db/models";
+import type { OAuthAuthorization } from "../../../db/tables";
+import { type ResolvedClient, resolveClient } from "./client-resolution";
 import { namesThisResource, oauthIssuer } from "./endpoints";
 import { type OAuthErrorCode, redirectTo } from "./http";
 import { isS256Challenge, PKCE_METHOD } from "./pkce";
@@ -73,7 +74,7 @@ function single(query: URLSearchParams, name: string): string | undefined {
 
 /** The redirect URI the request sent, when the client registered it; one is always required. */
 function redirectUriOf(
-  client: OAuthClient,
+  client: ResolvedClient,
   presented: string | undefined,
 ): string | undefined {
   if (presented === undefined) return undefined;
@@ -121,7 +122,8 @@ function refusalOf(
 
 /**
  * Starts an authorization request of the code flow (RFC 6749 §4.1.1): checks
- * the client and its redirect URI, which an error is never sent back to, then
+ * the client, registered or named by a metadata document, and its redirect
+ * URI, which an error is never sent back to, then
  * the response type, the S256 PKCE challenge and the resource, which an error
  * is sent back to; then keeps the request and sends the browser to the
  * dashboard's consent page.
@@ -131,11 +133,12 @@ export async function startAuthorization(
   now = new Date(),
 ): Promise<HTTPResult> {
   const clientId = single(query, "client_id");
-  const client =
-    clientId === undefined
-      ? undefined
-      : await GetModel(OAuthClientModel).get(clientId);
-  if (!client) return errorPage("invalid_client", "Unknown client_id");
+  if (clientId === undefined) {
+    return errorPage("invalid_client", "Unknown client_id");
+  }
+  const resolution = await resolveClient(clientId, now);
+  if (!resolution.found) return errorPage("invalid_client", resolution.refusal);
+  const client = resolution.client;
   const redirectUri = redirectUriOf(client, single(query, "redirect_uri"));
   if (redirectUri === undefined) {
     return errorPage(

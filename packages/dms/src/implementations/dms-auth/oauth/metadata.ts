@@ -28,8 +28,9 @@ export function protectedResourceMetadata() {
 
 /**
  * The authorization server metadata of the DMS (RFC 8414 §2): the code flow
- * with S256 PKCE for public clients, dynamic registration, refresh and
- * revocation, and the issuer in every authorization response (RFC 9207).
+ * with S256 PKCE for public clients, dynamic registration and client ID
+ * metadata documents, refresh and revocation, and the issuer in every
+ * authorization response (RFC 9207).
  */
 export function authorizationServerMetadata() {
   return {
@@ -46,5 +47,6 @@ export function authorizationServerMetadata() {
     revocation_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: [PKCE_METHOD],
     authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true,
   };
 }
