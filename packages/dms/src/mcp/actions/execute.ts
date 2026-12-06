@@ -179,7 +179,11 @@ function proposalModel(member: McpMember) {
   return GetModel(McpActionProposalModel, member.tenantId);
 }
 
-/** Spends a proposal that did not run and records why in the audit trail. */
+/**
+ * Spends a proposal that did not run and records why in the audit trail,
+ * unless another writer, such as the expiry sweep, spent it first and
+ * recorded it.
+ */
 async function spendUnrun(
   member: McpMember,
   proposal: McpActionProposal,
@@ -187,11 +191,11 @@ async function spendUnrun(
   outcome: AuditOutcome,
   now: Date,
 ): Promise<void> {
-  await proposalModel(member).transition(proposal, {
+  const spent = await proposalModel(member).transition(proposal, {
     usedAt: now,
     outcome: { ok: false, code },
   });
-  await auditUnrun(member, proposal, outcome);
+  if (spent) await auditUnrun(member, proposal, outcome);
 }
 
 /** Asks the member and answers the stored proposal they accepted, with what they typed. */
