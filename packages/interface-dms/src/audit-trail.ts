@@ -324,8 +324,8 @@ export function runAsCron<T>(name: string, work: () => T): T {
  * Runs `work` as a step of the automation procedure `step.procedureId`. Every
  * write it makes is recorded with `{ kind: "system", id: procedureId, name:
  * procedureId }` as the actor and `{ surface: "automation", runId }` as the
- * origin, so the run id lands in `origin.runId`. The workspace is the one the
- * write names, or the default one when it names none.
+ * origin, under the workspace the write names, or the default one when it
+ * names none. A write inside a dms-automation step is recorded so without it.
  *
  * @example
  * ```ts

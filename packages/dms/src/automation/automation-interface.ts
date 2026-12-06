@@ -2,7 +2,8 @@ import type { ProcedureOrigin } from "@antelopejs/interface-dms-automation";
 
 const AUTOMATION_INTERFACE_PACKAGE = "@antelopejs/interface-dms-automation";
 
-type AutomationInterface =
+/** The module of the optional automation interface package. */
+export type AutomationInterface =
   typeof import("@antelopejs/interface-dms-automation");
 
 interface ModuleLoadError extends Error {

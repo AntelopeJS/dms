@@ -1,6 +1,9 @@
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { ACTIONS } from "./actions";
-import { getAutomationInterface } from "./automation-interface";
+import {
+  type AutomationInterface,
+  getAutomationInterface,
+} from "./automation-interface";
 import { AutomationRegistrationLifecycle } from "./registration-lifecycle";
 import {
   connectAutomationEventSources,
@@ -9,9 +12,6 @@ import {
 import { TRIGGERS } from "./triggers";
 
 export * from "./events";
-
-type AutomationInterface =
-  typeof import("@antelopejs/interface-dms-automation");
 
 let registeredActions: ActionType[] = [];
 const automationLifecycle = new AutomationRegistrationLifecycle();
