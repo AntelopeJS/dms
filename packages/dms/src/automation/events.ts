@@ -3,9 +3,8 @@ import type {
   InviteDeletedReason,
   UserDeletionReason,
 } from "@antelopejs/interface-dms/hooks";
-import type { AutomationOriginFields } from "./origin";
 
-export type MemberAddedEvent = AutomationOriginFields & {
+export type MemberAddedEvent = {
   tenantId: string;
   userId: string;
   isTenantOwner: boolean;
@@ -14,13 +13,13 @@ export type MemberAddedEvent = AutomationOriginFields & {
   at: string;
 };
 
-export type MemberRemovedEvent = AutomationOriginFields & {
+export type MemberRemovedEvent = {
   tenantId: string;
   userIds: string[];
   at: string;
 };
 
-export type InviteCreatedEvent = AutomationOriginFields & {
+export type InviteCreatedEvent = {
   tenantId: string;
   inviteId: string;
   email: string;
@@ -51,7 +50,7 @@ export type RecordMutationEvent = {
   at: string;
 };
 
-export type InviteResolvedEvent = AutomationOriginFields & {
+export type InviteResolvedEvent = {
   tenantId: string;
   inviteId: string;
   email: string;
@@ -68,7 +67,7 @@ export type MemberChangeOrigin =
   | "role-deleted"
   | "automation";
 
-export type MemberRolesChangedEvent = AutomationOriginFields & {
+export type MemberRolesChangedEvent = {
   tenantId: string;
   userId: string;
   roleIds: string[];

@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { TenantMember } from "@antelopejs/interface-dms/db";
-import type { MemberChangeOrigin, MemberRolesChangedEvent } from "./events";
-import { emitOriginatedEvent } from "./loop-guard";
+import {
+  emitAutomationEvent,
+  type MemberChangeOrigin,
+  type MemberRolesChangedEvent,
+} from "./events";
 
 /** A membership's roles and owner flag, as read on one side of a write. */
 export type MemberAccess = Pick<
@@ -63,11 +66,6 @@ export function announceMemberChanges(
 ): void {
   for (const change of changes) {
     const event = memberRolesChanged(tenantId, change, origin, actorId);
-    if (event)
-      emitOriginatedEvent(
-        "dms.member-roles-changed",
-        `${tenantId}:${event.userId}`,
-        event,
-      );
+    if (event) emitAutomationEvent("dms.member-roles-changed", event);
   }
 }

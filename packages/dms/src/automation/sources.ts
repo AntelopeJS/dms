@@ -23,7 +23,6 @@ import {
   emitAutomationEvent,
   listenersFor,
 } from "./events";
-import { emitOriginatedEvent } from "./loop-guard";
 
 const now = (): string => new Date().toISOString();
 
@@ -35,40 +34,28 @@ const onMemberAdded: HookHandler<Hook.MEMBER_ADDED> = (payload) => {
     at: now(),
   };
   if (payload.deliveryId) event.deliveryId = payload.deliveryId;
-  emitOriginatedEvent(
-    "dms.member-added",
-    `${payload.tenantId}:${payload.userId}`,
-    event,
-  );
+  emitAutomationEvent("dms.member-added", event);
   return undefined;
 };
 
 const onMemberRemoved: HookHandler<Hook.MEMBER_REMOVED> = (payload) => {
-  emitOriginatedEvent(
-    "dms.member-removed",
-    `${payload.tenantId}:${[...payload.userIds].sort().join(",")}`,
-    {
-      tenantId: payload.tenantId,
-      userIds: payload.userIds,
-      at: now(),
-    },
-  );
+  emitAutomationEvent("dms.member-removed", {
+    tenantId: payload.tenantId,
+    userIds: payload.userIds,
+    at: now(),
+  });
   return undefined;
 };
 
 const onInviteDeleted: HookHandler<Hook.INVITE_DELETED> = (payload) => {
-  emitOriginatedEvent(
-    "dms.invite-resolved",
-    `${payload.tenantId}:${payload.inviteId}`,
-    {
-      tenantId: payload.tenantId,
-      inviteId: payload.inviteId,
-      email: payload.email,
-      reason: payload.reason,
-      deliveryId: payload.deliveryId ?? `${payload.inviteId}:${payload.reason}`,
-      at: now(),
-    },
-  );
+  emitAutomationEvent("dms.invite-resolved", {
+    tenantId: payload.tenantId,
+    inviteId: payload.inviteId,
+    email: payload.email,
+    reason: payload.reason,
+    deliveryId: payload.deliveryId ?? `${payload.inviteId}:${payload.reason}`,
+    at: now(),
+  });
   return undefined;
 };
 
@@ -120,11 +107,7 @@ const onInviteCreated: HookHandler<Hook.INVITE_CREATED> = (payload) => {
     at: now(),
   };
   if (payload.deliveryId) event.deliveryId = payload.deliveryId;
-  emitOriginatedEvent(
-    "dms.invite-created",
-    `${payload.tenantId}:${payload.email}`,
-    event,
-  );
+  emitAutomationEvent("dms.invite-created", event);
   return undefined;
 };
 

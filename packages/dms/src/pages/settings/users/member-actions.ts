@@ -2,6 +2,7 @@ import type {
   ActionType,
   ExecutionCtx,
 } from "@antelopejs/interface-dms-automation";
+import { runAsAutomation } from "@antelopejs/interface-dms/audit-trail";
 import {
   type MemberRolesMode,
   type MemberRolesResult,
@@ -22,14 +23,13 @@ import {
   fieldHint,
   nodeText,
   requireTenant,
-  runAsAutomation,
   titledProperties,
 } from "../../../automation";
 
 const STRINGS = { type: "array", items: { type: "string" } } as const;
 const TENANT_ID_INPUT = { type: "string", maxLength: 128 } as const;
 
-/** Checks the tenant, then runs the write as the procedure step's own. */
+/** Checks the tenant, then runs the write as the procedure step's own, for the audit trail. */
 async function automationWrite<T>(
   actionId: string,
   tenantId: string,

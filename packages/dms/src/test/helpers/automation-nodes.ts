@@ -1,8 +1,10 @@
-import type {
-  ActionType,
-  ExecutionCtx,
-  JsonObject,
-  JsonValue,
+import {
+  type ActionType,
+  type ExecutionCtx,
+  internal,
+  type JsonObject,
+  type JsonValue,
+  type ProcedureOrigin,
 } from "@antelopejs/interface-dms-automation";
 import {
   isBoolean,
@@ -14,6 +16,8 @@ import { MEMBER_ACTIONS } from "../../pages/members";
 
 export interface ArmedTrigger {
   events: JsonObject[];
+  /** The origin each event was emitted with, in the order of `events`. */
+  origins: (ProcedureOrigin | undefined)[];
   disarm: () => Promise<void>;
 }
 
@@ -46,10 +50,12 @@ export async function armTrigger(
   const trigger = TRIGGERS.find((candidate) => candidate.id === id);
   if (!trigger) throw new Error(`no trigger ${id}`);
   const events: JsonObject[] = [];
-  const handle = await trigger.activate(config, (payload) =>
-    events.push(asObject(payload)),
-  );
-  return { events, disarm: () => trigger.deactivate(handle) };
+  const origins: (ProcedureOrigin | undefined)[] = [];
+  const handle = await trigger.activate(config, (payload, origin) => {
+    events.push(asObject(payload));
+    origins.push(origin);
+  });
+  return { events, origins, disarm: () => trigger.deactivate(handle) };
 }
 
 export function findAction(id: string): ActionType {
@@ -81,10 +87,13 @@ export async function runAction(
 ): Promise<JsonObject> {
   const action = findAction(id);
   const ctx = stepContext(options.procedureId, options.dryRun);
-  const output =
-    options.dryRun && action.dryRun
-      ? await action.dryRun(input, ctx)
-      : await action.execute(input, ctx);
+  const output = await internal.RunAsProcedureOrigin(
+    { procedureId: ctx.procedureId, runId: ctx.runId, chain: [] },
+    async () =>
+      options.dryRun && action.dryRun
+        ? action.dryRun(input, ctx)
+        : action.execute(input, ctx),
+  );
   if (!output) throw new Error(`${id} resolved with no output`);
   return output;
 }

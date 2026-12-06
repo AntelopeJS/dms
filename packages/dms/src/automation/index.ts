@@ -120,9 +120,7 @@ function cleanupAutomationNodes(
 export * from "./action-support";
 export * from "./actions";
 export * from "./i18n";
-export * from "./loop-guard";
 export * from "./member-events";
-export * from "./origin";
 export * from "./registration-lifecycle";
 export * from "./send-notification";
 export * from "./sources";
