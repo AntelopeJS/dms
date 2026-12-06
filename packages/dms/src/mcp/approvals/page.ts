@@ -342,10 +342,10 @@ export class AgentApprovalsSettingsController extends PageController(
     @Parameter("id", "param") id: string,
     @JSONBody() body: unknown,
   ): Promise<{ approved: true }> {
+    const proposal = await this.waitingProposal(ctx, id);
     const { confirmText } = assertValidation(body ?? {}, (value) =>
       ApproveSchema.parse(value),
     );
-    const proposal = await this.waitingProposal(ctx, id);
     assert(
       confirmTextMatches(proposal, confirmText),
       HTTP_BAD_REQUEST,
