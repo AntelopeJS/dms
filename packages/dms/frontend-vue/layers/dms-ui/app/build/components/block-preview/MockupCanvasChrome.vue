@@ -18,10 +18,13 @@ defineProps<{
   isResolving: boolean;
   /** Which sides show a handle that opens their closed panel. */
   handles: Record<MockupPanelSide, boolean>;
+  /** Set while the open page differs from its built page: the badge that syncs it shows, loading while it syncs. */
+  outOfSync?: { isSyncing: boolean };
 }>();
 const emit = defineEmits<{
   close: [];
   resolve: [];
+  sync: [];
   panel: [side: MockupPanelSide];
 }>();
 
@@ -58,10 +61,36 @@ const { t } = useI18n();
   <template v-if="!isLocked">
     <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
     <div
-      v-if="mode"
-      class="pointer-events-none absolute inset-x-0 top-3 z-40 flex justify-center"
+      v-if="mode || outOfSync"
+      class="pointer-events-none absolute inset-x-0 top-3 z-40 flex flex-col items-center gap-2"
     >
-      <MockupModeBanner :mode="mode" />
+      <MockupModeBanner v-if="mode" :mode="mode" />
+      <div
+        v-if="outOfSync"
+        role="status"
+        class="bg-default ring-warning/40 text-highlighted pointer-events-auto flex items-center gap-2 rounded-full py-1 ps-3 pe-1 text-sm shadow-md ring-1"
+        data-dms-mockup-out-of-sync
+      >
+        <UIcon
+          name="i-ph-warning-circle"
+          class="text-warning size-4 shrink-0"
+        />
+        <span>{{ t("dms.mockup.out_of_sync_badge") }}</span>
+        <span aria-hidden="true" class="text-dimmed">·</span>
+        <UButton
+          size="xs"
+          color="warning"
+          variant="soft"
+          icon="i-ph-arrows-clockwise"
+          class="rounded-full"
+          :loading="outOfSync.isSyncing"
+          :disabled="outOfSync.isSyncing"
+          data-dms-mockup-sync-build
+          @click="emit('sync')"
+        >
+          {{ t("dms.mockup.resync_action") }}
+        </UButton>
+      </div>
     </div>
     <div
       class="pointer-events-none absolute inset-x-0 bottom-20 z-40 flex justify-center"

@@ -20,7 +20,7 @@ const SAMPLE_TREE = [
 
 const CONVERTED = mockupPage({
   tree: SAMPLE_TREE,
-  livePage: { ref: "/orders" },
+  livePage: { ref: "/orders", version: "v1" },
 });
 
 let viewer: MountedViewer;

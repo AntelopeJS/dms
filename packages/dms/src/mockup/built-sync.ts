@@ -19,6 +19,16 @@ const linkedPageSchema = z.object({
   livePage: z.object({ ref: z.string(), version: z.string() }),
 });
 
+type LinkedPage = z.infer<typeof linkedPageSchema>;
+
+/** The spec pages linked to a live page, in spec order. */
+function linkedPagesOf(specPages: readonly unknown[]): LinkedPage[] {
+  return specPages.flatMap((page) => {
+    const read = linkedPageSchema.safeParse(page);
+    return read.success ? [read.data] : [];
+  });
+}
+
 /** One listing's reads of the builder, each made once however many mockups ask. */
 export class BuilderReads {
   private pageList: Promise<readonly PageSummary[]> | undefined;
@@ -62,10 +72,7 @@ export async function builtPageSync(
   specPages: readonly unknown[],
   reads: BuilderReads | undefined,
 ): Promise<BuiltPageSync> {
-  const linkedPages = specPages.flatMap((page) => {
-    const read = linkedPageSchema.safeParse(page);
-    return read.success ? [read.data] : [];
-  });
+  const linkedPages = linkedPagesOf(specPages);
   if (!reads || linkedPages.length === 0) return { changed: false };
   const ref = resolvePageRef(path, await reads.pages());
   const linked = linkedPages.find((page) => page.livePage.ref === ref);
@@ -75,4 +82,25 @@ export async function builtPageSync(
     pageId: linked.id,
     changed: current !== undefined && current !== linked.livePage.version,
   };
+}
+
+/**
+ * The ids of the spec pages whose linked live page no longer has the version
+ * the spec page records, in spec order. A page the builder cannot read is
+ * never listed.
+ */
+export async function outOfSyncPages(
+  specPages: readonly unknown[],
+  reads: BuilderReads,
+): Promise<string[]> {
+  const linkedPages = linkedPagesOf(specPages);
+  const changed = await Promise.all(
+    linkedPages.map(async ({ livePage }) => {
+      const current = await reads.version(livePage.ref);
+      return current !== undefined && current !== livePage.version;
+    }),
+  );
+  return linkedPages.flatMap((page, index) =>
+    changed[index] ? [page.id] : [],
+  );
 }

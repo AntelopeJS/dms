@@ -67,7 +67,8 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * in its bottom right corner at every zoom, and a hovered one that is not
  * picked shows it from the zoom {@link showsOpenButton} allows. Open opens
  * the page, as a double-click on a frame or Enter on it focused do at every
- * zoom; a single click only picks.
+ * zoom; a single click only picks. Under Open, a page that differs from its
+ * built page shows Sync from build.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
  * link to. Every arrow shows at all times, quiet and dashed under the frames
@@ -103,9 +104,13 @@ const props = defineProps<{
   tool: CanvasTool;
   /** Whether the minimap shows: not while the DB explorer covers the canvas. */
   hasMinimap: boolean;
+  /** The pages that differ from their built page: Sync from build shows under Open on each. */
+  outOfSync: ReadonlySet<string>;
+  /** The page being synced from its built page, while one is. */
+  syncing?: string;
 }>();
 
-const emit = defineEmits<{ open: [page: string] }>();
+const emit = defineEmits<{ open: [page: string]; sync: [page: string] }>();
 
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -362,16 +367,33 @@ onBeforeUnmount(() => {
           v-if="picked === frame.id || (isOpenShown && hovered === frame.id)"
           class="dms-overview-open-corner pointer-events-none absolute inset-0 z-20 flex items-end justify-end"
         >
-          <UButton
-            size="sm"
-            icon="i-ph-arrow-square-out"
-            class="dms-overview-open pointer-events-auto shadow-md"
-            tabindex="-1"
-            data-dms-mockup-overview-open
-            @click="emit('open', frame.id)"
-          >
-            {{ t("dms.mockup.overview_open_button") }}
-          </UButton>
+          <div class="dms-overview-open flex flex-col items-end gap-1.5">
+            <UButton
+              size="sm"
+              icon="i-ph-arrow-square-out"
+              class="pointer-events-auto shadow-md"
+              tabindex="-1"
+              data-dms-mockup-overview-open
+              @click="emit('open', frame.id)"
+            >
+              {{ t("dms.mockup.overview_open_button") }}
+            </UButton>
+            <UButton
+              v-if="outOfSync.has(frame.id)"
+              size="sm"
+              color="neutral"
+              variant="outline"
+              icon="i-ph-arrows-clockwise"
+              class="bg-default pointer-events-auto shadow-md"
+              tabindex="-1"
+              :loading="syncing === frame.id"
+              :disabled="syncing !== undefined"
+              data-dms-mockup-overview-sync
+              @click="emit('sync', frame.id)"
+            >
+              {{ t("dms.mockup.resync") }}
+            </UButton>
+          </div>
         </div>
       </div>
       <div

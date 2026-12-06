@@ -79,6 +79,8 @@ export interface MockupPageOptions {
 export interface MockupLivePage {
   /** Its builder ref, the page "Build it" updates. */
   ref: string;
+  /** The version of the live page the spec page records: the live page is out of sync once its own version moves on. */
+  version: string;
 }
 
 /** A section of the sidebar: a category of the dashboard's menu, its pages under its header. */
@@ -357,7 +359,9 @@ function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
     isPreviewTree(value.tree) &&
     isOptionalString(value.fixtures) &&
     (value.livePage === undefined ||
-      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
+      (isRecord(value.livePage) &&
+        isString(value.livePage.ref) &&
+        isString(value.livePage.version))) &&
     isRecord(value.paths) &&
     Object.values(value.paths).every((pointer) => isString(pointer))
   );

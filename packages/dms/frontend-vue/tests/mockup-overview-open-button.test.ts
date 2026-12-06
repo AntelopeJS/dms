@@ -123,8 +123,9 @@ describe("Open on a frame of the Overview", () => {
     const button = openButton("p2");
     expect(button?.textContent?.trim()).toBe("dms.mockup.overview_open_button");
     expect(button?.getAttribute("aria-label")).toBeNull();
-    expect(button?.classList).toContain("dms-overview-open");
-    const corner = button?.parentElement;
+    const group = button?.parentElement;
+    expect(group?.classList).toContain("dms-overview-open");
+    const corner = group?.parentElement;
     expect(corner?.classList).toContain("dms-overview-open-corner");
     expect(corner?.classList).toContain("items-end");
     expect(corner?.classList).toContain("justify-end");

@@ -57,7 +57,12 @@ import {
   type MockupStateDigest,
   type MockupStatePatch,
 } from "./state-patch";
-import { listMockups, type MockupSummary } from "./store-list";
+import {
+  listMockups,
+  type MockupListing,
+  type MockupSummary,
+  outOfSyncOf,
+} from "./store-list";
 import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -208,11 +213,20 @@ export class MockupStore {
    * and by name among those changed at the same time.
    */
   list(): Promise<MockupSummary[]> {
-    return listMockups({
+    return listMockups(this.listing());
+  }
+
+  /** The pages of `name` that differ from their live page: see {@link outOfSyncOf}. */
+  outOfSync(name: MockupName): Promise<string[] | undefined> {
+    return outOfSyncOf(this.listing(), name);
+  }
+
+  private listing(): MockupListing {
+    return {
       mockupsDir: this.mockupsDir,
       livePages: this.livePages,
       readSpec: (name) => this.readSpec(name),
-    });
+    };
   }
 
   /** The mockup now, or undefined when its spec does not exist. */

@@ -198,6 +198,19 @@ describe("[unit] mockup out of sync against the builder, over one built mockup o
     ).to.deep.equal([HAND, BUILT].sort());
   });
 
+  it("lists the pages of one mockup whose live page changed, and none of a mockup linked to none (fails when every linked page is listed, or a hand-drawn page is)", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(await store.outOfSync(BUILT)).to.deep.equal([]);
+
+    retitle(STOCK.file, "Stock, edited");
+
+    expect(await store.outOfSync(BUILT)).to.deep.equal(["shop-stock"]);
+    expect(await store.outOfSync(HAND)).to.deep.equal([]);
+    expect(await store.outOfSync(mockupNameSchema.parse("missing"))).to.equal(
+      undefined,
+    );
+  });
+
   it("never marks a built page no spec page is linked to, and refuses to update that mockup from the page (fails a fallback that makes a second mockup)", async function () {
     this.timeout(OP_TIMEOUT);
     retitle(ORDERS.file, "Orders, edited");

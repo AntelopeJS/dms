@@ -61,7 +61,8 @@ export interface MockupPageState {
    * Absent when the page reads none.
    */
   fixtures?: string;
-  livePage?: Pick<MockupLivePage, "ref">;
+  /** The live page it was converted from or built into, and the version of it the spec records. */
+  livePage?: MockupLivePage;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
 }
