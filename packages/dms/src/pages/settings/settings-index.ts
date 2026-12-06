@@ -11,6 +11,7 @@ import {
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { NavCardGrid } from "@antelopejs/interface-dms/base/nav-card-grid";
 import {
+  accountSettingsCategory,
   pageRoutePath,
   RegisterPage,
   settingsCategory,
@@ -23,7 +24,6 @@ import {
   loadAccountSummary,
 } from "./overview/account-summary";
 import { ACCOUNT_ACTIVITY_LIMIT } from "./users/account-activity";
-import { userCategory } from "./users/category";
 import { extractSessionClaims } from "./users/profile-helpers";
 
 const TEXTS = "$page.settings.overview";
@@ -82,10 +82,10 @@ export class SettingsIndexPage extends settingsCategory {
     .meta({ name: `${TEXTS}.your_account`, icon: "i-ph-user-circle" });
 
   static accountPages = NavCardGrid({
-    title: userCategory.displayName,
-    description: userCategory.description,
-    category: userCategory,
-  }).meta({ name: userCategory.displayName, icon: "i-ph-user" });
+    title: accountSettingsCategory.displayName,
+    description: accountSettingsCategory.description,
+    category: accountSettingsCategory,
+  }).meta({ name: accountSettingsCategory.displayName, icon: "i-ph-user" });
 
   static workspacePages = NavCardGrid({
     title: workspaceSettingsCategory.displayName,

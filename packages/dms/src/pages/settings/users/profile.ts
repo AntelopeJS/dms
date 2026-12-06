@@ -11,6 +11,7 @@ import { Model } from "@antelopejs/interface-database-decorators";
 import { SaveComponentFiles } from "@antelopejs/interface-dms/attachments";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
+  accountSettingsCategory,
   GetComponentPermissionIds,
   PageController,
   pageRoutePath,
@@ -38,7 +39,6 @@ import {
   requireStoredUser,
 } from "./account-data-store";
 import { accountDeletionSchema } from "../../../validation";
-import { userCategory } from "./category";
 import { loadProfileAccess, type ProfileAccess } from "./profile-access";
 import {
   AVATAR_ATTACHMENT_FIELD,
@@ -131,7 +131,7 @@ function profileRefusal(error: z.ZodError): HTTPResult {
 @RegisterPage()
 export class ProfileSettingsController extends PageController("profile", {
   displayName: "$menu.profile",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: "i-ph-user-circle",
   order: 1,
   description: "$page.settings.description.profile",

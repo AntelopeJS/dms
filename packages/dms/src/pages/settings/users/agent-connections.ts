@@ -16,6 +16,7 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { ButtonVariant } from "@antelopejs/interface-dms/base/types";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
+  accountSettingsCategory,
   PageController,
   pageRoutePath,
   RegisterPage,
@@ -34,7 +35,6 @@ import {
   revokeMemberConnection,
   revokeWorkspaceConnection,
 } from "./agent-connections-store";
-import { userCategory } from "./category";
 
 const CONNECTED_AGENTS_SLUG = "connected-agents";
 const WORKSPACE_AGENTS_SLUG = "agent-connections";
@@ -161,7 +161,7 @@ export class ConnectedAgentsSettingsController extends PageController(
   CONNECTED_AGENTS_SLUG,
   {
     displayName: "$page.settings.connected_agents.title",
-    category: userCategory,
+    category: accountSettingsCategory,
     icon: AGENT_ICON,
     order: CONNECTED_AGENTS_ORDER,
     description: "$page.settings.connected_agents.description",
@@ -269,7 +269,7 @@ export class WorkspaceAgentConnectionsController extends PageController(
 @RegisterPage()
 export class AgentConsentController extends PageController("agent-consent", {
   displayName: "$page.settings.agent_consent.title",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: AGENT_ICON,
   hidden: true,
   parent: ConnectedAgentsSettingsController,

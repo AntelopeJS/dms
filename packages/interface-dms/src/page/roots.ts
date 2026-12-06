@@ -101,3 +101,21 @@ export const workspaceSettingsCategory = Category("workspace", {
   icon: "i-ph-buildings",
   order: 2,
 });
+
+/**
+ * The account settings each user keeps for themselves (profile, security,
+ * notifications), listed first among the settings, before the workspace ones.
+ * `memberAccess: true` makes every page filed under it open to every member of
+ * the workspace, with no grant of its own: file only a page every member may
+ * reach here (`category: accountSettingsCategory`), and give a page that needs
+ * a grant a category of your own or `workspaceSettingsCategory`.
+ */
+export const accountSettingsCategory = Category("user", {
+  category: settingsCategory,
+  displayName: "$page.settings.shell.account",
+  description: "$page.settings.overview.account_description",
+  urlSlug: "user",
+  icon: "i-ph-users",
+  order: 1,
+  memberAccess: true,
+});

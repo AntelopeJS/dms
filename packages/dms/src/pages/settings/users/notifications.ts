@@ -16,6 +16,7 @@ import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
+  accountSettingsCategory,
   PageController,
   pageRoutePath,
   RegisterPage,
@@ -57,7 +58,6 @@ import {
   publishNotificationsUnread,
 } from "../../../implementations/dms-notifications";
 import { userNotificationPreferencesPatchSchema } from "../../../validation";
-import { userCategory } from "./category";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -247,7 +247,7 @@ export class NotificationsSettingsController extends PageController(
   "notifications",
   {
     displayName: "$menu.notifications",
-    category: userCategory,
+    category: accountSettingsCategory,
     icon: "i-ph-bell",
     order: 4,
     description: "$page.settings.notifications.description",
