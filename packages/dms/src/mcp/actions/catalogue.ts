@@ -104,20 +104,21 @@ const CustomActionSchema = z.looseObject({
     .catch(undefined),
 });
 
+const FormFieldSchema = z.looseObject({
+  id: z.string(),
+  label: z.string().optional().catch(undefined),
+  localized: z.boolean().optional().catch(undefined),
+  fields: z.array(z.unknown()).optional().catch(undefined),
+});
+
 const FormSchema = z.looseObject({
   options: z.looseObject({
     schema: JsonObjectSchema,
-    fields: z
-      .array(
-        z.looseObject({
-          id: z.string(),
-          label: z.string().optional().catch(undefined),
-        }),
-      )
-      .optional()
-      .catch(undefined),
+    fields: z.array(FormFieldSchema).optional().catch(undefined),
   }),
 });
+
+type FormFieldEntry = z.infer<typeof FormFieldSchema>;
 
 const TableOptionsSchema = z.looseObject({
   location: z.string(),
@@ -184,6 +185,8 @@ export interface CatalogueAction {
   valuesSchema?: JsonObject;
   /** The labels of the form's fields, by field id. */
   fieldLabels: ReadonlyMap<string, string>;
+  /** The form's `@Localized` fields, whose values are written by language. */
+  localizedFields: ReadonlySet<string>;
   custom?: CustomCall;
 }
 
@@ -256,11 +259,28 @@ function customCallOf(action: CustomAction): CustomCall | undefined {
   return call;
 }
 
-function labelsOf(form: z.infer<typeof FormSchema> | undefined) {
+/** A form's fields, those of its groups included. */
+function formFieldsOf(
+  entries: readonly unknown[] | undefined,
+): FormFieldEntry[] {
+  return (entries ?? []).flatMap((entry) => {
+    const field = FormFieldSchema.safeParse(entry).data;
+    if (field === undefined) return [];
+    return field.fields === undefined ? [field] : formFieldsOf(field.fields);
+  });
+}
+
+function labelsOf(fields: readonly FormFieldEntry[]) {
   return new Map(
-    (form?.options.fields ?? []).flatMap((field) =>
+    fields.flatMap((field) =>
       field.label === undefined ? [] : [[field.id, field.label] as const],
     ),
+  );
+}
+
+function localizedOf(fields: readonly FormFieldEntry[]): Set<string> {
+  return new Set(
+    fields.flatMap((field) => (field.localized === true ? [field.id] : [])),
   );
 }
 
@@ -292,13 +312,15 @@ function builtInAction(
   form?: z.infer<typeof FormSchema>,
 ): CatalogueAction {
   const config = configOf(served);
+  const fields = formFieldsOf(form?.options.fields);
   const action: CatalogueAction = {
     id: idOf(context, kind),
     label: config?.label ?? BUILT_IN_LABELS[kind],
     kind,
     page: context.page,
     table: context.table,
-    fieldLabels: labelsOf(form),
+    fieldLabels: labelsOf(fields),
+    localizedFields: localizedOf(fields),
   };
   if (form !== undefined) action.valuesSchema = form.options.schema;
   if (config?.rule !== undefined) action.rule = config.rule;
@@ -346,6 +368,7 @@ function customActions(
       page: context.page,
       table: context.table,
       fieldLabels: new Map(),
+      localizedFields: new Set(),
       custom: call,
     };
     if (custom.rule !== undefined) action.rule = custom.rule;

@@ -9,7 +9,11 @@ import type { MemberClient } from "../data/as-member";
 import type { McpMember } from "../member";
 import { auditRan, auditUnrun } from "./audit";
 import { mayAct } from "./availability";
-import { EXECUTE_WINDOW_MS, EXECUTES_PER_WINDOW } from "./constants";
+import {
+  EVERY_LANGUAGE,
+  EXECUTE_WINDOW_MS,
+  EXECUTES_PER_WINDOW,
+} from "./constants";
 import { askMember } from "./elicitation";
 import { PreviewSchema } from "./preview";
 import { rateKeyOf } from "./propose";
@@ -17,6 +21,8 @@ import { ActionRefusal } from "./refusal";
 import { isOk } from "./rows";
 
 const UNDOABLE_KINDS = new Set(["archive", "restore", "edit"]);
+/** The kinds that write a table's fields through its `new` and `edit` routes, `@Localized` ones by language. */
+const WRITING_KINDS = new Set(["add", "edit"]);
 
 /** One row's outcome, as `execute_action` answers it. */
 interface RowResult {
@@ -102,11 +108,13 @@ async function run(
   proposal: McpActionProposal,
 ): Promise<JsonObject> {
   const results: RowResult[] = [];
+  const headers = WRITING_KINDS.has(proposal.kind) ? EVERY_LANGUAGE : undefined;
   for (const request of proposal.requests) {
     const answer = await reader.send(
       request.method,
       request.path,
       request.body,
+      headers,
     );
     const ok = isOk(answer.status);
     if (ok && proposal.kind === "custom")

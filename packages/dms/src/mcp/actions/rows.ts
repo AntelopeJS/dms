@@ -5,7 +5,7 @@ import { JsonObjectSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import { DATA_PAGE_SIZE } from "../data/constants";
 import type { ActionTable } from "./catalogue";
-import { LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
+import { EVERY_LANGUAGE, LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
@@ -50,6 +50,8 @@ async function scanList(
     const answer = await reader.send(
       "GET",
       `${table.location}/list?${query.toString()}`,
+      undefined,
+      EVERY_LANGUAGE,
     );
     const page = ListSchema.safeParse(answer.body);
     if (!isOk(answer.status) || !page.success) return found;
@@ -64,8 +66,9 @@ async function scanList(
 
 /**
  * The rows the member can see among `rowIds`, read through the table's `get`
- * route, or its list when the member may list rows but not open one. A row
- * missing from the answer is one the member cannot see.
+ * route, or its list when the member may list rows but not open one, with
+ * every language of their `@Localized` fields. A row missing from the answer
+ * is one the member cannot see.
  */
 export async function readRows(
   reader: MemberClient,
@@ -79,6 +82,8 @@ export async function readRows(
     const answer = await reader.send(
       "GET",
       `${table.location}/get?id=${encodeURIComponent(rowId)}`,
+      undefined,
+      EVERY_LANGUAGE,
     );
     const row = JsonObjectSchema.safeParse(answer.body);
     if (isOk(answer.status) && row.success) found.set(rowId, row.data);
