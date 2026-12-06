@@ -1,5 +1,6 @@
 import { extensionMenu } from "./extensions";
 import { isCatalogModule } from "./modules";
+import { settingsSectionOf } from "./settings-sections";
 import type {
   MockupExtensionMenu,
   MockupPagePlace,
@@ -47,7 +48,12 @@ function homeOf(
     if (page.module !== undefined) {
       return { kind: "module", module: page.module };
     }
-    if (page.settings === true) return { kind: "settings" };
+    if (page.settings !== undefined) {
+      const section = settingsSectionOf(page.settings);
+      return section === undefined
+        ? { kind: "settings" }
+        : { kind: "settings", section };
+    }
     seen.add(page.id);
   }
   return undefined;
@@ -56,7 +62,7 @@ function homeOf(
 /**
  * Where each spec page lives, in the spec's order. A page that names a
  * `module` is at that module's root, and a page with `settings` is under
- * the Settings, and so is each of their sub-pages. The
+ * the Settings, in the section it names, and so is each of their sub-pages. The
  * pages that extend one target become one entry, at the place of the first of
  * them. Any other page is in the app's menu.
  */

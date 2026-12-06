@@ -30,6 +30,7 @@ import {
 } from "./layout-model";
 import { layoutIssues } from "./layouts";
 import { checkCustomPages, checkParents, type Issue } from "./page-rules";
+import { SETTINGS_SECTIONS } from "./settings-sections";
 import { pageIdSchema, SLUG_PATTERN } from "./slug";
 import {
   SKETCH_MAX_CAPTION,
@@ -228,7 +229,7 @@ const pageSchema = z
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
-    settings: z.literal(true).optional(),
+    settings: z.union([z.literal(true), z.enum(SETTINGS_SECTIONS)]).optional(),
     layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),

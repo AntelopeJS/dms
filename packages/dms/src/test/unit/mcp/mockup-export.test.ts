@@ -380,7 +380,7 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
 });
 
 describe("[unit] mockup_export_pdf plan of settings pages", () => {
-  it("prints a settings page of the spec under Settings, after the app's own pages, as the viewer's Settings group lists it (fails when a settings page prints as an app page under its category or the default section)", () => {
+  it("prints a settings page of the spec under Settings, after the app's own pages, whether it names a section or not (fails when a settings page prints as an app page under its category or the default section, or a page that names a section is not a settings page)", () => {
     const printed = plan(ALL, [], {
       version: 1,
       pages: [
@@ -391,6 +391,12 @@ describe("[unit] mockup_export_pdf plan of settings pages", () => {
           settings: true,
           tree: [{ type: "KpiCard" }],
         },
+        {
+          id: "billing",
+          title: "Billing",
+          settings: "workspace",
+          tree: [{ type: "KpiCard" }],
+        },
       ],
     });
 
@@ -398,10 +404,14 @@ describe("[unit] mockup_export_pdf plan of settings pages", () => {
     expect(screens.map((screen) => screen.pageId)).to.deep.equal([
       "orders",
       "notifications",
+      "billing",
     ]);
     expect(
       screens.find((screen) => screen.pageId === "notifications")?.path,
     ).to.deep.equal(["Settings", "Notifications"]);
+    expect(
+      screens.find((screen) => screen.pageId === "billing")?.path,
+    ).to.deep.equal(["Settings", "Billing"]);
     expect(
       screens.find((screen) => screen.pageId === "orders")?.path,
     ).to.not.include("Settings");
