@@ -25,6 +25,7 @@ import {
   readProjectKind,
   runningModuleIds,
 } from "./module-install";
+import { moduleStates } from "./module-states";
 import { isCatalogModule } from "./modules";
 
 /**
@@ -52,6 +53,12 @@ export interface ModuleContext {
   live: ReadonlyMap<string, RegisteredPage>;
   /** The real dashboard's settings; absent while the settings root is not registered. */
   settings?: RegisteredSettings;
+  /**
+   * The pages the installed modules own, by full id, each with every
+   * extension assembled in, and none of the pages `live` already holds. Absent
+   * unless the loader was asked for them ({@link ModuleLoadOptions.withModulePages}).
+   */
+  modulePages?: ReadonlyMap<string, RegisteredPage>;
 }
 
 /**
@@ -87,7 +94,9 @@ export interface ModuleLoadOptions {
   targets?: readonly string[];
   /** Reads the real dashboard's settings as `settings`, which a mockup's state carries. */
   withSettings?: boolean;
-  /** Reads the npm description of the catalog modules the spec lists; without it none is read. */
+  /** Reads the pages the installed modules own as `modulePages`, which a mockup's state carries. */
+  withModulePages?: boolean;
+  /** Reads the npm description of the catalog modules the spec lists or the project runs; without it none is read. */
   describe?: (
     entries: readonly StoreCatalogEntry[],
     projectPath: string,
@@ -155,55 +164,92 @@ async function readLivePages(
   return new Map(pages.flatMap((page) => (page ? [[page.id, page]] : [])));
 }
 
+/** The catalog ids `catalog` lists that `runtime` runs, in the catalog's order. */
+export function runningCatalogIds(
+  catalog: readonly StoreCatalogEntry[],
+  runtime: readonly RuntimeModule[],
+): string[] {
+  return catalog
+    .filter((entry) => runningModuleIds(entry.package, runtime).size > 0)
+    .map((entry) => entry.id);
+}
+
+const keepEveryExtension: ExtensionFilter = () => true;
+
+/** The pages the installed modules of `context` own and `context.live` lacks, read with every extension. */
+export async function readModulePages(
+  modules: readonly MockupSpecModule[],
+  context: ModuleContext,
+): Promise<ReadonlyMap<string, RegisteredPage>> {
+  const ids = moduleStates(modules, context).flatMap((state) =>
+    state.kind === "catalog" && state.installed
+      ? state.pages.map((page) => page.id)
+      : [],
+  );
+  return readLivePages(
+    ids.filter((id) => !context.live.has(id)),
+    keepEveryExtension,
+  );
+}
+
 /**
  * Loads what `modules` are read against. The catalog comes from the store's
- * one loader, the remote `store.catalogUrl` one when it answers. A spec with
- * no module reads no catalog, and one with custom modules only reads the
- * catalog alone, unless it extends pages: the pages of `targets` are read
- * against the catalog and the runtime, to leave the project's own extensions
- * out of them. The real settings are read when `withSettings` is set.
+ * one loader, the remote `store.catalogUrl` one when it answers, and the
+ * runtime and the registries are read with it: the modules the project runs
+ * belong to every mockup, whether the spec lists them or not. The
+ * declarations and the project kind, which only the commands and warnings of
+ * a listed module need, are read when the spec lists a catalog module. The
+ * pages of `targets` are read against the catalog and the runtime, to leave
+ * the project's own extensions out of them. The real settings are read when
+ * `withSettings` is set, and the pages the installed modules own when
+ * `withModulePages` is.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
-  { describe, targets = [], withSettings = false }: ModuleLoadOptions = {},
+  {
+    describe,
+    targets = [],
+    withSettings = false,
+    withModulePages = false,
+  }: ModuleLoadOptions = {},
 ): Promise<ModuleContext> {
   const listed = new Set(modules.filter(isCatalogModule));
-  const readsTargets = targets.length > 0;
-  const catalog =
-    modules.length > 0 || readsTargets ? await loadStoreCatalog() : [];
-  const runtime =
-    listed.size > 0 || readsTargets ? await listRuntimeModules() : undefined;
+  const [catalog, runtimeModules] = await Promise.all([
+    loadStoreCatalog(),
+    listRuntimeModules(),
+  ]);
+  const runtime = [...runtimeModules.values()];
   const [live, settings] = await Promise.all([
-    readLivePages(
-      targets,
-      shippedExtensions(catalog, [...(runtime?.values() ?? [])]),
-    ),
+    readLivePages(targets, shippedExtensions(catalog, runtime)),
     withSettings ? readRegisteredSettings() : undefined,
   ]);
-  const read = { live, ...(settings && { settings }) };
-  if (listed.size === 0) {
-    return { ...NO_MODULES, ...(modules.length > 0 && { catalog }), ...read };
-  }
-  const { projectPath } = await GetRuntimeInfo();
+  const shown = new Set([...listed, ...runningCatalogIds(catalog, runtime)]);
+  const projectPath =
+    describe || listed.size > 0 ? (await GetRuntimeInfo()).projectPath : "";
   const [described, declarations, projectKind] = await Promise.all([
     describe
       ? describe(
-          catalog.filter((entry) => listed.has(entry.id)),
+          catalog.filter((entry) => shown.has(entry.id)),
           projectPath,
         )
       : [],
-    listCatalogDeclarations(catalog).catch(
-      () => new Map<string, StoreDeclaration>(),
-    ),
-    readProjectKind(projectPath),
+    listed.size > 0
+      ? listCatalogDeclarations(catalog).catch(
+          () => new Map<string, StoreDeclaration>(),
+        )
+      : NO_MODULES.declarations,
+    listed.size > 0 ? readProjectKind(projectPath) : NO_MODULES.projectKind,
   ]);
   const byId = new Map(described.map((entry) => [entry.id, entry]));
-  return {
+  const context: ModuleContext = {
     catalog: catalog.map((entry) => byId.get(entry.id) ?? entry),
-    runtime: [...(runtime?.values() ?? [])],
+    runtime,
     declarations,
     projectKind,
     registry: readRegistrySnapshot(),
-    ...read,
+    live,
+    ...(settings && { settings }),
   };
+  if (!withModulePages) return context;
+  return { ...context, modulePages: await readModulePages(modules, context) };
 }

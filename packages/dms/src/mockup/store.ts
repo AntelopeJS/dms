@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
+import type { RegisteredPage } from "../types";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
 import { firstPageDrawing } from "./capture-drawing";
@@ -108,6 +109,8 @@ interface Entry {
   tenants?: MockupTenant[];
   connection?: string;
   settings?: MockupSettings;
+  modulePages?: RegisteredPage[];
+  absentModules?: string[];
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
@@ -163,6 +166,8 @@ function lastGood(
     tenants: previous?.tenants,
     connection: previous?.connection,
     settings: previous?.settings,
+    modulePages: previous?.modulePages,
+    absentModules: previous?.absentModules,
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
@@ -201,6 +206,7 @@ export class MockupStore {
         describe: describeWithinBudget,
         targets,
         withSettings: true,
+        withModulePages: true,
       }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>

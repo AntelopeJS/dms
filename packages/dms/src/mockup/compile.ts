@@ -121,6 +121,10 @@ export interface CompiledSpec {
   connection?: string;
   /** The dashboard's real settings, read from the registries. */
   settings?: MockupSettings;
+  /** The pages the installed modules own, read from the registries. */
+  modulePages?: RegisteredPage[];
+  /** The catalog modules the mockup lacks: neither run by the project nor listed by the spec. */
+  absentModules?: string[];
   pages: MockupPageState[];
   /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
@@ -138,13 +142,16 @@ export interface CompiledSpec {
  * emitted, and its issues are listed. `now` anchors the dates a `$generate`
  * fixture makes up: the last 30 days before it. `live` holds the pages the
  * project registers that the spec extends: a page it extends that `live` lacks
- * is drawn from the extending pages alone.
+ * is drawn from the extending pages alone. `installed` holds the ids of the
+ * catalog modules the project runs: a page extending one of theirs is listed
+ * in the module's root, as one extending a module the spec lists is.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
   now: number = Date.now(),
   live: ReadonlyMap<string, RegisteredPage> = new Map(),
+  installed: readonly string[] = [],
 ): CompiledSpec {
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
@@ -152,7 +159,7 @@ export function compileSpec(
       pointer: `/pages/${index}`,
     })),
   );
-  const entries = placePages(spec.modules ?? [], pages);
+  const entries = placePages([...(spec.modules ?? []), ...installed], pages);
   const fixtures = new Map(
     pages.map((page) => [
       page.id,
