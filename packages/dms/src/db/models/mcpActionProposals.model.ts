@@ -61,10 +61,10 @@ export class McpActionProposalModel extends BasicDataModel(
     return row;
   }
 
-  /** The proposals that expired before `now` unspent: neither run nor recorded as not run. */
-  async expiredUnspent(now: Date): Promise<McpActionProposal[]> {
+  /** The proposals that expired before `before` unspent: neither run nor recorded as not run. */
+  async expiredUnspent(before: Date): Promise<McpActionProposal[]> {
     const rows = await this.table
-      .between(EXPIRES_AT_INDEX, EPOCH, now)
+      .between(EXPIRES_AT_INDEX, EPOCH, before)
       .filter((row) => row.key("usedAt").default(null).eq(null))
       .run();
     return rows

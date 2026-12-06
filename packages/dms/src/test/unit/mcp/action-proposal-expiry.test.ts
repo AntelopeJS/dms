@@ -55,7 +55,7 @@ async function eventsOf(proposalId: string): Promise<StoredAuditEvent[]> {
 
 describe("[unit] mcp action proposals — the expiry sweep", () => {
   const now = new Date();
-  const expiredAt = new Date(now.getTime() - MINUTE_MS);
+  const expiredAt = new Date(now.getTime() - 2 * MINUTE_MS);
   const model = () => GetModel(McpActionProposalModel, DEFAULT_TENANT_ID);
   let memberId = "";
 
@@ -69,6 +69,7 @@ describe("[unit] mcp action proposals — the expiry sweep", () => {
       proposal("sweep-expired", memberId, expiredAt),
       proposal("sweep-gone-member", GONE_USER_ID, expiredAt),
       proposal("sweep-live", memberId, new Date(now.getTime() + MINUTE_MS)),
+      proposal("sweep-just-expired", memberId, new Date(now.getTime() - 1000)),
       proposal("sweep-spent", memberId, expiredAt, { usedAt: expiredAt }),
     ]);
     await runSweepExpiredProposals(now);
@@ -101,18 +102,22 @@ describe("[unit] mcp action proposals — the expiry sweep", () => {
   });
 
   it("records an expired proposal once, however often the sweep runs (fails if a second sweep records it again)", async () => {
-    await runSweepExpiredProposals(new Date(now.getTime() + MINUTE_MS));
+    await runSweepExpiredProposals(now);
 
     expect(await eventsOf("sweep-expired")).to.have.length(1);
   });
 
-  it("leaves a live proposal and one already spent unrecorded (fails if the sweep records a proposal still open or already recorded)", async () => {
+  it("leaves a live proposal, one expired under a minute ago and one already spent unrecorded (fails if the sweep records a proposal still open, still running or already recorded)", async () => {
     expect(await eventsOf("sweep-live")).to.have.length(0);
+    expect(await eventsOf("sweep-just-expired")).to.have.length(0);
+    expect((await model().find("sweep-just-expired"))?.usedAt).to.equal(
+      undefined,
+    );
     expect(await eventsOf("sweep-spent")).to.have.length(0);
     expect((await model().find("sweep-live"))?.usedAt).to.equal(undefined);
   });
 
-  it("names the erased member for a proposal whose member was deleted (fails if the sweep writes a deleted member's id back into the trail)", async () => {
+  it("names the erased member, without their token and client, for a proposal whose member was deleted (fails if the sweep writes what names a deleted member back into the trail)", async () => {
     const [event] = await eventsOf("sweep-gone-member");
 
     expect(event?.actor).to.deep.equal({
@@ -120,5 +125,6 @@ describe("[unit] mcp action proposals — the expiry sweep", () => {
       id: ERASED_AUDIT_ACTOR_ID,
       name: "",
     });
+    expect(event?.origin).to.deep.equal({ surface: "mcp" });
   });
 });

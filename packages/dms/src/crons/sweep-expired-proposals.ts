@@ -15,18 +15,26 @@ import {
 export const SWEEP_EXPIRED_PROPOSALS_CRON_NAME = "sweep-expired-proposals";
 
 const SWEEP_EXPIRED_PROPOSALS_SCHEDULE = "*/5 * * * *";
+/**
+ * How long after its expiry a proposal is left to `execute_action`, which may
+ * still run one the member accepted just before it expired.
+ */
+const EXPIRY_GRACE_MS = 60 * 1000;
 
-/** The member who proposed `proposal`, or the erased member once their account is gone. */
+/**
+ * The member who proposed `proposal`, or the erased member once their account
+ * is gone, without the token and client that would name them.
+ */
 async function proposerOf(
   tenantId: string,
   proposal: McpActionProposal,
 ): Promise<Proposer> {
   const user = await GetModel(UserModel).get(proposal.userId);
+  if (!user)
+    return { tenantId, user: { _id: ERASED_AUDIT_ACTOR_ID, name: "" } };
   const proposer: Proposer = {
     tenantId,
-    user: user
-      ? { _id: user._id, name: user.name }
-      : { _id: ERASED_AUDIT_ACTOR_ID, name: "" },
+    user: { _id: user._id, name: user.name },
   };
   if (proposal.client !== undefined) proposer.client = proposal.client;
   if (proposal.tokenId !== undefined) proposer.tokenId = proposal.tokenId;
@@ -35,7 +43,8 @@ async function proposerOf(
 
 async function sweepTenant(tenantId: string, now: Date): Promise<void> {
   const model = GetModel(McpActionProposalModel, tenantId);
-  for (const proposal of await model.expiredUnspent(now)) {
+  const before = new Date(now.getTime() - EXPIRY_GRACE_MS);
+  for (const proposal of await model.expiredUnspent(before)) {
     const spent = await model.transition(proposal, {
       usedAt: now,
       outcome: { ok: false, code: "expired" },
@@ -53,9 +62,9 @@ async function sweepTenant(tenantId: string, now: Date): Promise<void> {
 }
 
 /**
- * Spends, in every tenant, the agent action proposals that expired without
- * being run or answered, and records each in the audit trail as `expired`,
- * dated when it expired. A proposal `execute_action` spent first is left to
+ * Spends, in every tenant, the agent action proposals that expired a minute
+ * ago or more without being run or answered, and records each in the audit
+ * trail as `expired`, dated when it expired. A proposal `execute_action` spent first is left to
  * the event it recorded.
  */
 export async function runSweepExpiredProposals(

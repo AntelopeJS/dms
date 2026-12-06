@@ -48,7 +48,10 @@ export interface TableRecordLink {
  * forward), as a fresh load would. The visit is followed rather than the
  * route's value: the table writes and removes the key in place, so a link to
  * a row closed meanwhile leaves the route's value unchanged. A link naming no
- * row removes the key and tells the user.
+ * row removes the key and tells the user. Without a `deepLink` action, the
+ * row opens as a click on it does and the key goes at once; a later visit may
+ * name it again once the task that opened it ended, since one visit announces
+ * itself twice within its task (the route, then Inertia's `navigate`).
  */
 export function useTableRecordLink<T>(
   options: TableRecordLinkOptions<T>,
@@ -63,12 +66,19 @@ export function useTableRecordLink<T>(
     if (linkedId === id) linkedId = undefined;
   };
 
+  const releaseAfterVisit = (id: string) => {
+    writeRecordId(urlScope);
+    setTimeout(() => {
+      if (linkedId === id) linkedId = undefined;
+    });
+  };
+
   const settle = async (id: string) => {
     const found = await options.resolve(id);
     const outcome = deepLinkOutcome(found, action);
     if (outcome === "open") {
       if (found.row) options.open(found.row);
-      if (!action) forget(id);
+      if (!action) releaseAfterVisit(id);
       return;
     }
     if (outcome === "missingPanel") return options.showMissing(id);

@@ -42,8 +42,9 @@ const mounted: Array<{ unmount: () => void }> = [];
 
 const flush = () => new Promise<void>((done) => setTimeout(done));
 
-/** A visit of the page: Inertia pushes its URL, then announces it. */
+/** A visit of the page, in a task of its own: Inertia pushes its URL, then announces it. */
 async function visit(route: { query: Record<string, string> }, url: string) {
+  await flush();
   window.history.pushState({}, "", url);
   route.query = Object.fromEntries(new URL(url, "http://x").searchParams);
   await nextTick();
@@ -168,6 +169,15 @@ describe("a record link on a table without a deepLink action", () => {
 
     await visit(route, "/sends?tab=all&record=r1");
     expect(opened).toEqual(["r1", "r1"]);
+  });
+
+  it("opens another row a visit to the same page names, once", async () => {
+    const { route, opened } = mountTable("/sends?record=r1", {
+      withDeepLink: false,
+    });
+    await flush();
+    await visit(route, "/sends?record=r2");
+    expect(opened).toEqual(["r1", "r2"]);
   });
 
   it("tells the user a link names no row", async () => {
