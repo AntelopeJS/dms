@@ -9,10 +9,23 @@ import {
   pagesCategory,
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
+import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { expect } from "chai";
-import { assertPermissionGuardsResolve } from "../../../../implementations/dms/guards";
+import {
+  assertPermissionGuardsResolve,
+  internal as guardsImpl,
+} from "../../../../implementations/dms/guards";
+import { internal as dmsAuthImpl } from "../../../../implementations/dms-auth";
 import { internal as pageImplInternal } from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
+import { httpRejectionOf } from "../../../helpers/http-rejection";
+
+const HTTP_FORBIDDEN = 403;
+const MEMBER_TOKEN: TenantTokenInput = {
+  id: "guard-request-member",
+  rawToken: "guard-request-token",
+  tenantId: "",
+};
 
 /** The message the start refuses with, or `""` when it starts. */
 function refusal(): string {
@@ -77,5 +90,59 @@ describe("[unit] interfaces/dms/guards — the start refuses a permission guard 
     } finally {
       page.Dispose();
     }
+  });
+});
+
+/** The refusal key a request on `target` answers with; fails when it admits the member. */
+async function refusalOf(
+  target: Parameters<typeof guardsImpl.AuthUserWithPermissionValidator>[0],
+): Promise<string> {
+  const error = await httpRejectionOf(
+    guardsImpl.AuthUserWithPermissionValidator(target, MEMBER_TOKEN),
+  );
+  expect(error.getStatus()).to.equal(HTTP_FORBIDDEN);
+  return String(error.getBody());
+}
+
+describe("[unit] interfaces/dms/guards — a request refuses a permission guard whose target resolves to no permission", () => {
+  const signedIn = dmsAuthImpl.AuthUserValidator;
+
+  before(() => {
+    ImplementInterface(permissionsInterface, permissionsImpl);
+    ImplementInterface(pageInterfaceInternal, pageImplInternal);
+    Object.defineProperty(dmsAuthImpl, "AuthUserValidator", {
+      configurable: true,
+      value: async () => ({ _id: MEMBER_TOKEN.id }),
+    });
+  });
+
+  after(() => {
+    Object.defineProperty(dmsAuthImpl, "AuthUserValidator", {
+      configurable: true,
+      value: signedIn,
+    });
+  });
+
+  it("refuses a signed-in member on a component no page holds (fails when the guard admits them)", async () => {
+    const panel = CustomComponent("GuardRequestPanel").meta({ name: "Panel" });
+
+    expect(await refusalOf(panel)).to.contain(
+      "$dms.refusals.permissions.guard_resolves_to_no_permission",
+    );
+  });
+
+  it("refuses a signed-in member on a page whose module unloaded it (fails when the guard admits them)", async () => {
+    class ArchivePage extends PageController("guard-request-unloaded", {
+      displayName: "Archive",
+      description: "Pages a reload took away.",
+      category: pagesCategory,
+    }) {}
+    const page = GetMetadata(ArchivePage, PageMetadata);
+    await page.Register();
+    page.Dispose();
+
+    expect(await refusalOf(ArchivePage)).to.contain(
+      "$dms.refusals.permissions.guard_resolves_to_no_permission",
+    );
   });
 });

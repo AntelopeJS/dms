@@ -7,8 +7,8 @@ import type { RowActionRule } from "../../types/row-action";
 import { validateRowsAgainstRule } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import type { TableViewRowActionOptions } from "../options";
-import { DEFAULT_ROW_ID_FIELD } from "../options";
 import { isObject } from "../../../utils/internal/type-check";
+import { storedRowIdKey } from "./meta";
 
 type ValidatedActionName = "delete" | "edit" | "archive" | "restore";
 
@@ -94,7 +94,7 @@ const getValidationContext = (
   return {
     rule: extractRuleFromConfig(meta.controllerRowActionRules, actionName),
     strictMode: meta.options.strictRuleValidation ?? false,
-    idField: meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD,
+    idField: storedRowIdKey(controller),
   };
 };
 

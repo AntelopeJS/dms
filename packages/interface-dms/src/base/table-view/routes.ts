@@ -31,6 +31,7 @@ import {
 import {
   archiveRows,
   countWithSearch,
+  deleteRows,
   downloadExport,
   getExportStatus,
   listWithSearch,
@@ -118,6 +119,15 @@ function buildBatchCountContext(
 type BulkOperationResult =
   | ReturnType<typeof archiveRows>
   | ReturnType<typeof restoreRows>;
+
+/** `DefaultRoutes.Delete` at the table view's row id key. */
+const deleteRoute: typeof DefaultRoutes.Delete = {
+  func: function (ctx: RequestContext, params: Parameters.DeleteParameters) {
+    return deleteRows(this, ctx, params.id);
+  },
+  args: DefaultRoutes.Delete.args,
+  method: DefaultRoutes.Delete.method,
+};
 
 const createBulkOperationRoute = (
   operationFunc: (...args: RowBulkOperationParams) => BulkOperationResult,
@@ -373,16 +383,17 @@ export namespace TableViewRoutes {
    * (unset for `_id`), and typically calls it to write the row.
    */
   export const EditWith = createEditRoute;
+  /**
+   * `DELETE <location>/delete?id=<id>`: deletes the rows whose `rowIdKey`
+   * (`_id` by default) is one of the `id`s.
+   */
   export const Delete = withRealtimeMutation(
     { eventType: "deleted", extractIds: extractMultiParamId },
     withActionCheck(
       "delete",
       createGuardedConfirmRoute(
         createValidatedRoute(
-          withAuditedRows(
-            withFilePromotion(DefaultRoutes.Delete, "delete"),
-            "delete",
-          ),
+          withAuditedRows(withFilePromotion(deleteRoute, "delete"), "delete"),
           "delete",
         ),
         "delete",
