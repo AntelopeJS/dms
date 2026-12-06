@@ -1,14 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type {
-  ProfileRequest,
-  ReferenceCheck,
-  RelationDescription,
-} from "@antelopejs/interface-database-catalog";
-import type {
-  AnalysisState,
-  OpResult,
-} from "@antelopejs/interface-dms-builder";
 import {
   AnalyseDatabase,
   GetAnalysis,
@@ -16,18 +8,26 @@ import {
 } from "../../../implementations/dms-builder";
 import {
   latestAnalysis,
-  type CatalogConnection,
   setCatalogConnectionsForTests,
   setModuleReloadForTests,
 } from "../../../implementations/dms-builder/engine";
-import {
-  Column,
-  INFO,
-  Profiled,
-  Reference,
-  Relation,
-} from "./analysis-catalog";
+import { Column, Relation } from "./analysis-catalog";
 import { projectDirectory } from "./helpers/project-files";
+import {
+  analysed,
+  calls,
+  catalogOver,
+  damageKeptProfiles,
+  finished,
+  jobOf,
+  LABELS,
+  MEASURE_CONCURRENCY,
+  MODULE,
+  POLL_MS,
+  profiled,
+  RELATIONS,
+  restartedAnalysis,
+} from "./helpers/analysis-job";
 import {
   createFixture,
   destroyFixture,
@@ -37,146 +37,9 @@ import {
 import { reloadedAtOnce } from "./reload-stub";
 import { defined } from "../../helpers/defined";
 
-const MODULE = "erp-tables";
 const OP_TIMEOUT = 120_000;
-const POLL_MS = 5;
-const MEASURE_CONCURRENCY = 4;
-
-const ORDER_CUSTOMER = Reference(
-  "erp.orders",
-  "customer_code",
-  "erp.customers",
-  "code",
-);
-
-const RELATIONS: RelationDescription[] = [
-  Relation({
-    relation: "erp.customers",
-    key: ["code"],
-    columns: [Column("code", "string"), Column("name", "string")],
-    referencedBy: [ORDER_CUSTOMER],
-  }),
-  Relation({
-    relation: "erp.orders",
-    key: ["id"],
-    columns: [
-      Column("id", "string"),
-      Column("customer_code", "string"),
-      Column("reference", "string"),
-    ],
-    references: [ORDER_CUSTOMER],
-  }),
-  Relation({
-    relation: "erp.invoices",
-    key: ["id"],
-    columns: [
-      Column("id", "number"),
-      Column("number", "string"),
-      Column("order_id", "string"),
-    ],
-  }),
-  Relation({
-    relation: "erp.people",
-    key: ["id"],
-    columns: [Column("id", "number")],
-    unmappable: "SELECT is granted on some columns only",
-  }),
-];
-
-const LABELS = new Map([
-  ["erp.customers", "name"],
-  ["erp.orders", "reference"],
-  ["erp.invoices", "number"],
-]);
-
-function described(relation: string): RelationDescription {
-  const found = RELATIONS.find(
-    (candidate) => `${candidate.schema}.${candidate.name}` === relation,
-  );
-  if (!found) {
-    throw new Error(`No relation ${relation}`);
-  }
-  return found;
-}
 
 let app: Fixture;
-
-/** The calls the analysis made, in order, by function. */
-const calls: string[] = [];
-
-function catalogOver(
-  relations: RelationDescription[],
-): Partial<CatalogConnection> {
-  return {
-    async Info() {
-      calls.push("Info");
-      return INFO;
-    },
-    async ListRelations() {
-      calls.push("ListRelations");
-      return relations;
-    },
-    async DescribeRelations(names: string[]) {
-      calls.push(`DescribeRelations:${names.join(",")}`);
-      return names.map(described);
-    },
-    async Profile(request: ProfileRequest) {
-      calls.push(`Profile:${request.relation}`);
-      const label = LABELS.get(request.relation);
-      return Profiled(
-        request.relation,
-        10,
-        label ? { [label]: { traits: ["label-candidate"] } } : {},
-      );
-    },
-    async CheckReference(check: ReferenceCheck) {
-      calls.push(`CheckReference:${check.from.relation}.${check.from.column}`);
-      return {
-        status: "ok",
-        value: {
-          containment: 1,
-          checkedRows: 10,
-          sampled: false,
-          targetIsKey: true,
-        },
-      };
-    },
-  };
-}
-
-async function finished(started: AnalysisState): Promise<AnalysisState> {
-  for (;;) {
-    const state = await GetAnalysis(started.id);
-    expectOk(state, "GetAnalysis");
-    if (state.ok && state.data.status !== "running") {
-      return state.data;
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-}
-
-function jobOf(result: OpResult<AnalysisState>): AnalysisState {
-  if (!result.ok) {
-    throw new Error(`no job: ${JSON.stringify(result.error)}`);
-  }
-  return result.data;
-}
-
-function profiled(): string[] {
-  return calls.filter((call) => call.startsWith("Profile:"));
-}
-
-async function analysed(schemas?: string[]): Promise<AnalysisState> {
-  const started = await AnalyseDatabase({
-    connection: "erp",
-    module: MODULE,
-    schemas,
-  });
-  if (!started.ok) {
-    throw new Error(`AnalyseDatabase: ${JSON.stringify(started.error)}`);
-  }
-  return finished(started.data);
-}
 
 function proposesWhatIsMappable(): void {
   it("answers its job at once, then a proposal that writes nothing", async () => {
@@ -226,6 +89,68 @@ function proposesWhatIsMappable(): void {
   });
 }
 
+function keepsItsMeasuresOnDisk(): void {
+  it("reuses the measures after a restart", async () => {
+    const first = await analysed(["erp", "restart"]);
+    expect(profiled()).to.have.length(3);
+    calls.length = 0;
+    const restarted = await restartedAnalysis();
+    const started = jobOf(
+      restarted.startAnalysis({
+        connection: "erp",
+        module: MODULE,
+        schemas: ["erp", "restart"],
+      }),
+    );
+    let second = jobOf(restarted.analysisState(started.id));
+    while (second.status === "running") {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      second = jobOf(restarted.analysisState(started.id));
+    }
+    expect(second.status).to.equal("done");
+    expect(second.proposal).to.deep.equal(first.proposal);
+    expect(
+      calls.filter(
+        (call) =>
+          call.startsWith("Profile:") || call.startsWith("CheckReference:"),
+      ),
+    ).to.deep.equal([]);
+  });
+}
+
+function distrustsADamagedFile(): void {
+  it("measures again when a kept profile is damaged", async () => {
+    await analysed(["erp", "damaged"]);
+    damageKeptProfiles(app.root);
+    calls.length = 0;
+    const state = await analysed(["erp", "damaged"]);
+    expect(state.status).to.equal("done");
+    expect(profiled()).to.have.length(3);
+  });
+}
+
+function keepsGoingWithoutADisk(): void {
+  it("finishes an analysis whose measures cannot be kept", async () => {
+    const folder = path.join(app.root, ".antelope");
+    const aside = `${folder}.aside`;
+    const existed = fs.existsSync(folder);
+    if (existed) {
+      fs.renameSync(folder, aside);
+    }
+    fs.writeFileSync(folder, "not a folder");
+    try {
+      const state = await analysed(["erp", "unwritable"]);
+      expect(state.status).to.equal("done");
+      expect(state.progress).to.include({ profiled: 3 });
+    } finally {
+      fs.rmSync(folder, { force: true });
+      if (existed) {
+        fs.renameSync(aside, folder);
+      }
+    }
+  });
+}
+
 function boundsItsCatalogCalls(): void {
   it("profiles at most 4 relations at once", async () => {
     const wide = Array.from({ length: 10 }, (_, index) =>
@@ -271,27 +196,30 @@ function boundsItsCatalogCalls(): void {
 }
 
 function answersLaterAnalyses(): void {
-  it("profiles again after an analysis whose measures timed out", async () => {
+  it("profiles again only the relation whose measures timed out", async () => {
     const slow = catalogOver(RELATIONS);
     setCatalogConnectionsForTests({
       erp: {
         ...slow,
         async Profile(request) {
           const profile = await defined(slow.Profile)(request);
-          return { ...profile, rows: { status: "timeout" } };
+          return request.relation === "erp.invoices"
+            ? { ...profile, rows: { status: "timeout" } }
+            : profile;
         },
       },
     });
     try {
       expect((await analysed(["erp", "timeouts"])).progress.timeouts).to.equal(
-        3,
+        1,
       );
     } finally {
       setCatalogConnectionsForTests({ erp: catalogOver(RELATIONS) });
     }
     calls.length = 0;
-    await analysed(["erp", "timeouts"]);
-    expect(profiled()).to.have.length(3);
+    const next = await analysed(["erp", "timeouts"]);
+    expect(profiled()).to.deep.equal(["Profile:erp.invoices"]);
+    expect(next.progress).to.include({ profiled: 3, timeouts: 0 });
   });
 
   it("profiles again once the database's catalog changed", async () => {
@@ -456,6 +384,9 @@ describe("an analysis job", function () {
 
   proposesWhatIsMappable();
   boundsItsCatalogCalls();
+  keepsItsMeasuresOnDisk();
+  distrustsADamagedFile();
+  keepsGoingWithoutADisk();
   answersLaterAnalyses();
   tellsMappedFromUnreadable();
   keepsOneJobPerConnection();

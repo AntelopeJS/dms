@@ -14,6 +14,7 @@ import type {
   OpenItem,
   OpResult,
 } from "@antelopejs/interface-dms-builder";
+import { AnalysisStore } from "./analysis-cache";
 import { impliedReferenceChecks, proposeMapping } from "./analysis";
 import { type ReferenceTarget, referenceTarget } from "./analysis-fields";
 import { type ImpliedReference, relationName } from "./analysis-input";
@@ -34,16 +35,6 @@ const MEASURE_CONCURRENCY = 4;
 const jobs = new Map<string, AnalysisState>();
 /** Each connection's latest job, by id: the running one, or else the last to finish. */
 const latestByConnection = new Map<string, string>();
-
-/** A finished proposal, with the key of everything it was computed from. */
-interface Reusable {
-  read: string;
-  proposal: MappingProposal;
-  progress: AnalysisProgress;
-}
-
-/** Each connection's last finished proposal, which the next analysis reuses when it reads the same. */
-const reusableByConnection = new Map<string, Reusable>();
 
 function jobOf(connection: string): AnalysisState | undefined {
   const id = latestByConnection.get(connection);
@@ -88,6 +79,7 @@ async function profileAll(
   catalog: CatalogConnection,
   relations: string[],
   progress: AnalysisProgress,
+  store: AnalysisStore,
 ): Promise<RelationProfile[]> {
   progress.toProfile = relations.length;
   const profiles: RelationProfile[] = [];
@@ -95,10 +87,19 @@ async function profileAll(
     relations.map((relation, index) => ({ relation, index })),
     MEASURE_CONCURRENCY,
     async ({ relation, index }) => {
-      const profile = await catalog.Profile({ relation });
-      profiles[index] = profile;
+      const kept = store.profile(relation);
+      if (kept) {
+        profiles[index] = kept;
+      } else {
+        const profile = await catalog.Profile({ relation });
+        profiles[index] = profile;
+        const timeouts = timeoutsOf(profile);
+        progress.timeouts += timeouts;
+        if (timeouts === 0) {
+          store.keepProfile(relation, profile);
+        }
+      }
       progress.profiled += 1;
-      progress.timeouts += timeoutsOf(profile);
     },
   );
   return profiles;
@@ -108,6 +109,7 @@ async function checkReferences(
   catalog: CatalogConnection,
   descriptions: RelationDescription[],
   settled: Settled,
+  store: AnalysisStore,
 ): Promise<ImpliedReference[]> {
   const checks = impliedReferenceChecks(descriptions).filter(
     (check) => !settled.mapped.has(check.from.relation),
@@ -117,7 +119,12 @@ async function checkReferences(
     checks.map((check, index) => ({ check, index })),
     MEASURE_CONCURRENCY,
     async ({ check, index }) => {
-      checked[index] = { ...check, match: await catalog.CheckReference(check) };
+      const kept = store.reference(check);
+      const match = kept ?? (await catalog.CheckReference(check));
+      if (!kept && match.status !== "timeout") {
+        store.keepReference(check, match);
+      }
+      checked[index] = { ...check, match };
     },
   );
   return checked;
@@ -201,8 +208,7 @@ async function analyse(
   input: AnalyseDatabaseInput,
   catalog: CatalogConnection,
   progress: AnalysisProgress,
-  previous: Reusable | undefined,
-): Promise<Reusable> {
+): Promise<MappingProposal> {
   const settled = settledIn(input.module);
   const info = await catalog.Info();
   const summaries = await catalog.ListRelations(input.schemas);
@@ -223,11 +229,7 @@ async function analyse(
       references: [],
       mapped: {},
     });
-    return {
-      read: readKey(input, settled, info, summaries, []),
-      proposal: { ...proposal, open: [schemasQuestion(input, mappable)] },
-      progress,
-    };
+    return { ...proposal, open: [schemasQuestion(input, mappable)] };
   }
   const toDescribe = [
     ...mappable.map(relationName),
@@ -236,28 +238,31 @@ async function analyse(
       .filter((relation) => settled.mapped.has(relation)),
   ];
   const described = await describeAll(catalog, toDescribe, progress);
-  const read = readKey(input, settled, info, summaries, described);
-  if (previous?.read === read) {
-    Object.assign(progress, previous.progress);
-    return { ...previous, progress };
+  const store = AnalysisStore.load(
+    input.connection,
+    readKey(input, settled, info, summaries, described),
+  );
+  try {
+    const descriptions = described.filter(
+      (description) => !settled.mapped.has(relationName(description)),
+    );
+    const profiles = await profileAll(
+      catalog,
+      descriptions.map(relationName),
+      progress,
+      store,
+    );
+    return proposeMapping({
+      ...base,
+      summaries: pending,
+      descriptions,
+      profiles,
+      references: await checkReferences(catalog, described, settled, store),
+      mapped: mappedTargets(described, settled),
+    });
+  } finally {
+    store.save();
   }
-  const descriptions = described.filter(
-    (description) => !settled.mapped.has(relationName(description)),
-  );
-  const profiles = await profileAll(
-    catalog,
-    descriptions.map(relationName),
-    progress,
-  );
-  const proposal = proposeMapping({
-    ...base,
-    summaries: pending,
-    descriptions,
-    profiles,
-    references: await checkReferences(catalog, described, settled),
-    mapped: mappedTargets(described, settled),
-  });
-  return { read, proposal, progress };
 }
 
 function run(
@@ -265,23 +270,10 @@ function run(
   input: AnalyseDatabaseInput,
   catalog: CatalogConnection,
 ): void {
-  analyse(
-    input,
-    catalog,
-    job.progress,
-    reusableByConnection.get(input.connection),
-  ).then(
-    (finished) => {
+  analyse(input, catalog, job.progress).then(
+    (proposal) => {
       job.status = "done";
-      job.proposal = finished.proposal;
-      if (finished.progress.timeouts > 0) {
-        reusableByConnection.delete(input.connection);
-        return;
-      }
-      reusableByConnection.set(input.connection, {
-        ...finished,
-        progress: { ...finished.progress },
-      });
+      job.proposal = proposal;
     },
     (error: unknown) => {
       job.status = "failed";
@@ -301,8 +293,9 @@ function snapshot(job: AnalysisState): OpResult<AnalysisState> {
 /**
  * Starts an analysis of one of the builder's connections, or answers the one running on it. A
  * finished job is replaced by the next one on its connection, which reads the catalog again and
- * reuses the finished proposal, profiling nothing, when the module's mapping, the schemas and the
- * catalog's relations and descriptions are unchanged.
+ * reuses the measures kept in the project's `.antelope` folder, across restarts, while the
+ * module's mapping, the schemas and the catalog's relations and descriptions are unchanged. A
+ * measure that timed out is not kept: the next analysis measures it again.
  */
 export function startAnalysis(
   input: AnalyseDatabaseInput,
