@@ -7,6 +7,10 @@ import {
 } from "@antelopejs/interface-dms/component";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { TenantGuardOptions } from "@antelopejs/interface-dms/guards";
+import {
+  type PermissionGuard,
+  permissionGuards,
+} from "@antelopejs/interface-dms/internal/permission-guards";
 import { GetPermissionId } from "@antelopejs/interface-dms/page";
 import {
   GetEffectiveUserPermissions,
@@ -25,6 +29,31 @@ function forbiddenMissingPermission(permissionId: string): HTTPResult {
   });
 }
 
+/** The permission `target` requires, or `undefined` when it resolves to none. */
+function permissionIdOf(target: PermissionGuard["target"]): string | undefined {
+  if (target === undefined) return undefined;
+  return IsAction(target) ? target.permissionId : GetPermissionId(target);
+}
+
+/**
+ * Refuses to start while an `AuthUserWithPermission` resolves to no
+ * permission, which would let any signed-in member through.
+ *
+ * @throws Naming each such guard, as `Class.member`
+ */
+export function assertPermissionGuardsResolve(): void {
+  const sites = new Set(
+    permissionGuards
+      .values()
+      .filter(({ target }) => !permissionIdOf(target))
+      .map(({ site }) => site),
+  );
+  if (sites.size === 0) return;
+  throw new Error(
+    `[DMS] AuthUserWithPermission on ${[...sites].join(", ")} resolves to no permission and would let any signed-in member through. Give it a page registered with @RegisterPage, a component of one or one of its actions; an import cycle can leave the target undefined when the decorator runs.`,
+  );
+}
+
 export namespace internal {
   export const AuthUserWithPermissionValidator = async (
     target: ComponentTargetInput | ControllerClass | Action,
@@ -40,9 +69,7 @@ export namespace internal {
       await AssertTenantAccess(user._id, data.tenantId);
     }
 
-    const permissionId = IsAction(target)
-      ? target.permissionId
-      : GetPermissionId(target);
+    const permissionId = permissionIdOf(target);
     if (!permissionId) {
       return user;
     }

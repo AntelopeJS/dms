@@ -65,6 +65,7 @@ import {
   initFrontendBootstrapSecret,
   registerDevReloadRoute,
 } from "./store/frontend";
+import { assertPermissionGuardsResolve } from "./implementations/dms/guards";
 import { publishDevBootstrapCredential } from "./implementations/dms/services";
 import {
   cancelMissingCategoryCheck,
@@ -323,6 +324,7 @@ function onModulesStarted(): void {
 }
 
 export async function start(): Promise<void> {
+  assertPermissionGuardsResolve();
   await allowClientOrigin();
   await configureRealtime(globalRealtimeConfig);
   await RegisterSchema(CORE_SCHEMA_NAME);
