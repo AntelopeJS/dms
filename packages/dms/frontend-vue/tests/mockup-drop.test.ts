@@ -250,6 +250,23 @@ describe("layerDrop", () => {
     });
   });
 
+  it("draws the line after a container below the last row of its subtree, where the node lands (fails when the line sits under the container's own row, above its children)", () => {
+    expect(layerDrop(SPEC, CATALOG, CHART, GRID, 0.9)).toEqual({
+      parent: null,
+      index: 1,
+      over: ORDERS,
+      zone: "after",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, TOOLBAR, 0.9)).toMatchObject({
+      over: LIVE,
+      zone: "after",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, TOOLBAR, 0.1)).toMatchObject({
+      over: TOOLBAR,
+      zone: "before",
+    });
+  });
+
   it("takes a node out of its container by a row of the page root (fails when the parent of the row is taken from the dragged node)", () => {
     expect(layerDrop(SPEC, CATALOG, REVENUE, CHART, 0.9)).toEqual({
       parent: null,

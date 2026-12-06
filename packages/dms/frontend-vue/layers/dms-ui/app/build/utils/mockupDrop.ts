@@ -8,6 +8,7 @@ import type { MockupEdit } from "./mockupEdit";
 import {
   isWithinPointer,
   nodeAt,
+  nodePointer,
   parentPointer,
   parseNodePointer,
   type MockupSpecDocument,
@@ -226,11 +227,19 @@ export function dropEdit(
       ...newBlock(),
     };
   }
-  const from = parseNodePointer(drag.pointer)?.steps.at(-1) ?? 0;
-  const isSameList = parentPointer(drag.pointer) === target.parent;
+  return moveEdit(drag.pointer, target);
+}
+
+/** The edit that moves the node at `pointer` to `target`, whose index counts the node where it is now. */
+export function moveEdit(
+  pointer: string,
+  target: Pick<MockupDropTarget, "parent" | "index">,
+): Extract<MockupEdit, { kind: "moveNode" }> {
+  const from = parseNodePointer(pointer)?.steps.at(-1) ?? 0;
+  const isSameList = parentPointer(pointer) === target.parent;
   return {
     kind: "moveNode",
-    from: drag.pointer,
+    from: pointer,
     parent: target.parent,
     index: isSameList && from < target.index ? target.index - 1 : target.index,
   };
@@ -244,7 +253,7 @@ export interface MockupLayerDrop {
   parent: string | null;
   /** Same convention as `MockupDropTarget.index`: the list as it is now, the dragged node included. */
   index: number;
-  /** The row the indicator is drawn on. */
+  /** The row the indicator is drawn on: the last row of the target's subtree for `after`. */
   over: string;
   /** How the indicator is drawn on that row. */
   zone: MockupLayerZone;
@@ -299,9 +308,27 @@ export function layerDrop(
   if (takes(context, parent, type)) {
     return fraction < 0.5
       ? { parent, index, over, zone: "before" }
-      : { parent, index: index + 1, over, zone: "after" };
+      : {
+          parent,
+          index: index + 1,
+          over: lastRowOf(spec, over),
+          zone: "after",
+        };
   }
   return canEnter ? inside : undefined;
+}
+
+/** The last row the Layers tab lists in the subtree of the node at `pointer`. */
+function lastRowOf(spec: MockupSpecDocument, pointer: string): string {
+  const address = parseNodePointer(pointer);
+  if (!address) return pointer;
+  const steps = [...address.steps];
+  let node = nodeAt(spec, pointer);
+  while (node?.children?.length) {
+    steps.push(node.children.length - 1);
+    node = node.children.at(-1);
+  }
+  return nodePointer({ page: address.page, steps });
 }
 
 /**

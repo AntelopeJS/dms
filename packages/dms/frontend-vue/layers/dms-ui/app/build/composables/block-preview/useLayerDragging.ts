@@ -1,12 +1,11 @@
 import { ref, type Ref } from "vue";
-import type { MockupNewBlock } from "../../utils/mockupCatalog";
 import {
-  dropEdit,
   layerDrop,
+  moveEdit,
   type MockupLayerDrop,
 } from "../../utils/mockupDrop";
 import { editTargets, type MockupEdit } from "../../utils/mockupEdit";
-import { nodeAt, type MockupSpecDocument } from "../../utils/mockupSpec";
+import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
 
 interface LayerDraggingCore {
@@ -17,8 +16,6 @@ interface LayerDraggingCore {
   catalog: MockupCatalog;
   spec: Ref<MockupSpecDocument | undefined>;
   edit: (next: MockupEdit) => void;
-  newNode: (type: string) => MockupNewBlock;
-  pageId: () => string | undefined;
 }
 
 /** The Layers tab's drag, as the panel drives it. */
@@ -41,19 +38,9 @@ export interface LayerDragging {
 
 /** The Layers tab's drag: a node of the page dragged onto a row moves beside or into it through the same edit as the canvas's. */
 export function useLayerDragging(core: LayerDraggingCore): LayerDragging {
-  const { options, catalog, spec, edit, newNode, pageId } = core;
+  const { options, catalog, spec, edit } = core;
   const layerDrag = ref<string>();
   const landing = ref<MockupLayerDrop>();
-
-  function moveEdit(from: string, target: MockupLayerDrop): MockupEdit {
-    const type = (spec.value && nodeAt(spec.value, from)?.type) ?? "";
-    return dropEdit(
-      { kind: "move", pointer: from, type },
-      target,
-      pageId() ?? "",
-      () => newNode(type),
-    );
-  }
 
   function startLayerDrag(pointer: string): void {
     layerDrag.value = pointer;

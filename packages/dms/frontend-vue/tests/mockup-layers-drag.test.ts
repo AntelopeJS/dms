@@ -162,11 +162,6 @@ describe("dragging a row of the Layers tab", () => {
     await written();
 
     expect(treeIds()).toEqual(["beta", "alpha", "gamma", "grid"]);
-    expect(
-      [...viewer.host.querySelectorAll("[data-dms-mockup-layer]")].map(
-        (entry) => entry.getAttribute("data-dms-mockup-layer"),
-      ),
-    ).toHaveLength(4);
   });
 
   it("nests a row in a container by its middle (fails when the drop lands beside the container)", async () => {

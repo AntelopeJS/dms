@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MockupLayerDrop } from "../../utils/mockupDrop";
 import type { MockupOutlineRow } from "../../utils/mockupOutline";
+import { parseNodePointer } from "../../utils/mockupSpec";
 
 const props = defineProps<{
   rows: readonly MockupOutlineRow[];
@@ -26,8 +27,14 @@ const DEFAULT_ICON = "i-ph-square";
 
 const { t } = useI18n();
 
-function indent(row: MockupOutlineRow): string {
-  return `${BASE_REM + row.depth * INDENT_REM}rem`;
+function indent(depth: number): string {
+  return `${BASE_REM + depth * INDENT_REM}rem`;
+}
+
+function landingDepth(drop: MockupLayerDrop): number {
+  return drop.parent === null
+    ? 0
+    : (parseNodePointer(drop.parent)?.steps.length ?? 0);
 }
 
 function zoneOf(row: MockupOutlineRow): string | undefined {
@@ -85,7 +92,7 @@ function onDragLeave(event: DragEvent): void {
             'bg-primary/10 ring-primary ring-2 ring-inset',
           row.pointer === dragging && 'opacity-50',
         ]"
-        :style="{ paddingInlineStart: indent(row) }"
+        :style="{ paddingInlineStart: indent(row.depth) }"
         :aria-current="row.pointer === selection || undefined"
         :draggable="!row.heldBy"
         :data-dms-mockup-layer="row.pointer"
@@ -112,10 +119,10 @@ function onDragLeave(event: DragEvent): void {
         </span>
       </button>
       <span
-        v-if="zoneOf(row) === 'before' || zoneOf(row) === 'after'"
+        v-if="drop && (zoneOf(row) === 'before' || zoneOf(row) === 'after')"
         class="bg-primary pointer-events-none absolute end-0 h-0.5 rounded-full"
         :class="zoneOf(row) === 'before' ? 'top-0' : 'bottom-0'"
-        :style="{ insetInlineStart: indent(row) }"
+        :style="{ insetInlineStart: indent(landingDepth(drop)) }"
         data-dms-mockup-layer-line
       />
     </li>
