@@ -129,7 +129,7 @@
         "component_store": "Découvrez les composants disponibles",
         "ai_exclusions": "Les champs des données de cet espace qu'aucun agent IA ne lit, dans toutes les tables qui les affichent.",
         "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent.",
-        "agent_actions": "Si les agents qui agissent pour les membres, dans le chat ou dans un client MCP externe, peuvent lancer des actions du tableau de bord, dans tous les espaces de travail de la plateforme. Le membre confirme chaque action d'abord."
+        "agent_actions": "Si les agents qui agissent pour les membres, dans le chat ou dans un client MCP externe, peuvent lancer des actions du tableau de bord, dans cet espace de travail et, pour les propriétaires de la plateforme, dans tous les espaces de travail de la plateforme. Le membre confirme chaque action d'abord."
       },
       "region": {
         "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu. Choisissez-en un dans la liste.",
@@ -902,9 +902,13 @@
       },
       "agent_actions": {
         "section_title": "Actions du tableau de bord",
-        "section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",
-        "enabled_title": "Autoriser les agents à lancer des actions dans tous les espaces de travail",
+        "section_description": "S'applique uniquement à cet espace de travail. Activé par défaut, et sans effet tant que la plateforme n'autorise pas les actions des agents. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",
+        "enabled_title": "Autoriser les agents à lancer des actions dans cet espace de travail",
         "enabled_description": "Ajouter, modifier, archiver, restaurer et actions de ligne personnalisées, en tant que membre, avec ses permissions.",
+        "platform_section_title": "Plateforme",
+        "platform_section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Seuls les propriétaires de la plateforme le modifient.",
+        "platform_enabled_title": "Autoriser les agents à lancer des actions sur la plateforme",
+        "platform_enabled_description": "Pour tous les espaces de travail de la plateforme ; seuls les propriétaires de la plateforme le modifient. Un espace de travail peut toujours désactiver les actions des agents pour lui-même.",
         "permission_title": "Lancer des actions du tableau de bord par un agent",
         "permission_description": "Un agent qui agit pour le membre peut lancer les actions du tableau de bord que le membre détient, une fois que le membre a confirmé chacune."
       }

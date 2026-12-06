@@ -129,7 +129,7 @@
         "component_store": "Discover available components",
         "ai_exclusions": "Fields of this workspace's data that no AI agent reads, in any table that shows them.",
         "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent.",
-        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions, in every workspace of the platform. Each action is confirmed by the member first."
+        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions, in this workspace and, for platform owners, in every workspace of the platform. Each action is confirmed by the member first."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -902,9 +902,13 @@
       },
       "agent_actions": {
         "section_title": "Dashboard actions",
-        "section_description": "Applies to every workspace on this platform, not only this one. Off by default. Members also need the \"Run dashboard actions through an agent\" permission.",
-        "enabled_title": "Let agents run dashboard actions in every workspace",
+        "section_description": "Applies to this workspace only. On by default, and it takes effect only while the platform allows agent actions. Members also need the \"Run dashboard actions through an agent\" permission.",
+        "enabled_title": "Let agents run dashboard actions in this workspace",
         "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
+        "platform_section_title": "Platform",
+        "platform_section_description": "Applies to every workspace on this platform, not only this one. Off by default. Only platform owners change it.",
+        "platform_enabled_title": "Let agents run dashboard actions on the platform",
+        "platform_enabled_description": "For every workspace of the platform; only platform owners change it. A workspace can still turn agent actions off for itself.",
         "permission_title": "Run dashboard actions through an agent",
         "permission_description": "An agent acting for the member may run the dashboard actions the member holds, once the member confirms each one."
       }
