@@ -63,7 +63,14 @@ export function mockupPageIcon(
 
 type NavigationPage = Pick<
   MockupPageState,
-  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
+  | "id"
+  | "title"
+  | "icon"
+  | "category"
+  | "menu"
+  | "parent"
+  | "place"
+  | "livePage"
 >;
 
 /**
@@ -173,6 +180,9 @@ export function mockupNavigation(
     ({ page }) => page.category,
   );
   const settings = settingsItems(source.pages);
+  const livePages = source.pages.flatMap((page) =>
+    page.livePage ? [page.livePage.ref] : [],
+  );
   const settingsNav = settingsNavigation(source.settings, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore
@@ -189,6 +199,7 @@ export function mockupNavigation(
       })),
     })),
     ...(settings.length > 0 && { settings }),
+    ...(livePages.length > 0 && { livePages }),
     ...(settingsNav.length > 0 && { settingsNav }),
     ...(module && { module }),
     ...(modules.length > 0 && {

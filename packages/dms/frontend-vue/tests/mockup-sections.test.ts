@@ -325,7 +325,56 @@ describe("the preview's sidebar and the Overview", () => {
     expect(top("invoices")).toBe(top("orders"));
     expect(top("users")).toBeGreaterThan((top("orders") ?? 0) + 1200);
   });
+});
 
+describe("adding a page to a section", () => {
+  it("adds a page last to the section it names, or to the default one when it names none, and opens it (fails when the page lands outside its section)", () => {
+    const sales = applyMockupEdit(spec(), {
+      kind: "addPage",
+      title: "Refunds",
+      category: "sales",
+    });
+    const root = applyMockupEdit(spec(), { kind: "addPage", title: "Notes" });
+
+    expect(sales.page).toBe("refunds");
+    expect(sales.spec.pages.at(-1)).toEqual({
+      id: "refunds",
+      title: "Refunds",
+      category: "sales",
+      tree: [],
+    });
+    expect(root.spec.pages.at(-1)).toEqual({
+      id: "notes",
+      title: "Notes",
+      tree: [],
+    });
+  });
+});
+
+describe("the app pages a mockup copies", () => {
+  it("names the routes of the app pages the spec's pages were converted from, so the sidebar leaves them out of the app's menu (fails when a copied page shows twice)", () => {
+    const navigation = mockupNavigation({
+      title: "Shop",
+      categories: [],
+      pages: [
+        { id: "home", title: "Home", place: APP, livePage: { ref: "/home" } },
+        { id: "notes", title: "Notes", place: APP },
+      ],
+      active: "home",
+    });
+    const drawn = mockupNavigation({
+      title: "Shop",
+      categories: [],
+      pages: [{ id: "notes", title: "Notes", place: APP }],
+      active: "notes",
+    });
+
+    expect(navigation.livePages).toEqual(["/home"]);
+    expect(drawn).not.toHaveProperty("livePages");
+  });
+});
+
+describe("the section edits a sidebar posts", () => {
   it("reads a section edit a sidebar posts and refuses a malformed one (fails when a bad edit reaches the spec)", () => {
     const read = (edit: JsonValue) =>
       parsePreviewOutboundMessage({
@@ -347,6 +396,15 @@ describe("the preview's sidebar and the Overview", () => {
     expect(
       read({ kind: "moveCategory", category: "a", to: 1.5 }),
     ).toBeUndefined();
+    expect(read({ kind: "addPage", title: "New", category: "sales" })).toEqual({
+      channel: PREVIEW_CHANNEL,
+      type: "section-edit",
+      edit: { kind: "addPage", title: "New", category: "sales" },
+    });
+    expect(
+      read({ kind: "addPage", title: "New", category: 3 }),
+    ).toBeUndefined();
+    expect(read({ kind: "addPage" })).toBeUndefined();
     expect(read({ kind: "dropTables" })).toBeUndefined();
     expect(read({ kind: "updateCategory", category: 3 })).toBeUndefined();
   });

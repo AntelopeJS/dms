@@ -1,4 +1,6 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
+import { stripQueryAndHash } from "#dms-core/app/utils/routePath";
+import { isString } from "#dms-core/app/utils/type-check";
 import type {
   PreviewNavigation,
   PreviewNavigationCategory,
@@ -15,7 +17,11 @@ export const MOCKUP_PAGE_SLOT = "mockup-page";
 /** The menu slot drawing the header of the read-only Settings group. */
 export const MOCKUP_SETTINGS_SLOT = "mockup-settings";
 
+/** The menu slot drawing the placeholder row of a section with no page. */
+const MOCKUP_EMPTY_SLOT = "mockup-empty";
+
 const SECTION_ID_PREFIX = "mockup-section:";
+const EMPTY_ID_PREFIX = "mockup-empty:";
 const PAGE_ID_PREFIX = "mockup-page:";
 const SETTINGS_ID = "mockup-settings";
 const SETTINGS_ICON = "i-ph-gear-light";
@@ -44,7 +50,8 @@ export type MockupMenuEntry = MockupMenuSection | MockupMenuPage;
 
 /**
  * A mockup's menu: the groups the sidebar draws, and what each entry of the
- * spec's own sections stands for. `footer` holds the sections whose category
+ * spec's own sections stands for, an empty section's placeholder standing
+ * for its section. `footer` holds the sections whose category
  * has `placement: "footer"`, which the sidebar pins at its bottom, and
  * `groups` the others. The rows of a module and of Settings are in `groups`
  * alone: they are read-only, so no entry stands for them.
@@ -60,6 +67,8 @@ interface MockupMenuOptions {
   defaultSection: string;
   /** The header of the group of pages that extend a page of Settings. */
   settingsSection: string;
+  /** The placeholder row of a section with no page. */
+  emptySection: string;
   /** Picks the page `id`. */
   select: (id: string) => void;
 }
@@ -153,7 +162,8 @@ function settingsGroup(
  * pages, the default one (pages without category) under the real menu's
  * Pages header, and each page a row with its icon, the active one
  * highlighted. A section with no page is left out,
- * except while editing, when every category is listed. The default section
+ * except while editing, when every category is listed, an empty one over a
+ * placeholder row. The default section
  * is the root category: it shows only when it holds a page. The pages that
  * extend a page of Settings follow under a Settings header, read-only: a row
  * picks its page and highlights while active, but is not draggable, and no
@@ -174,13 +184,24 @@ export function mockupMenu(
     const isListed = !isEmpty || (isEditable && section.category !== undefined);
     if (!isListed) return;
     const id = `${SECTION_ID_PREFIX}${index}`;
-    entries.set(id, {
+    const entry: MockupMenuSection = {
       kind: "section",
       section: index,
       category: section.category,
       isEmpty,
-    });
+    };
+    entries.set(id, entry);
     const group = [headerItem(id, section.category, options.defaultSection)];
+    if (isEmpty) {
+      const emptyId = `${EMPTY_ID_PREFIX}${index}`;
+      entries.set(emptyId, entry);
+      group.push({
+        id: emptyId,
+        type: "label",
+        label: options.emptySection,
+        slot: MOCKUP_EMPTY_SLOT,
+      });
+    }
     section.items.forEach((item, at) => {
       const pageId = `${PAGE_ID_PREFIX}${item.id}`;
       entries.set(pageId, {
@@ -211,4 +232,39 @@ export function mockupMenu(
     groups.push(settingsGroup(navigation.settings, navigation.active, options));
   }
   return { groups, footer, entries };
+}
+
+/** The path a menu entry links to, none for a section without a page. */
+function routeOf(item: NavigationMenuItem): string | undefined {
+  return isString(item.to) ? stripQueryAndHash(item.to) : undefined;
+}
+
+function withoutRoutes(
+  items: readonly NavigationMenuItem[],
+  routes: ReadonlySet<string>,
+): NavigationMenuItem[] {
+  return items.flatMap((item) => {
+    const route = routeOf(item);
+    if (route !== undefined && routes.has(route)) return [];
+    if (!item.children?.length) return [item];
+    const children = withoutRoutes(item.children, routes);
+    if (children.length === 0 && route === undefined) return [];
+    return [{ ...item, children: children.length > 0 ? children : undefined }];
+  });
+}
+
+/**
+ * The app's own menu `groups` without the entries of the pages at `routes`,
+ * the ones a mockup's spec copies, so the sidebar lists each page once. An
+ * entry that is no page goes once its children are gone, and a group once
+ * its label is all that is left.
+ */
+export function withoutLivePages(
+  groups: readonly NavigationMenuItem[][],
+  routes: readonly string[],
+): NavigationMenuItem[][] {
+  const copied = new Set(routes);
+  return groups
+    .map((group) => withoutRoutes(group, copied))
+    .filter((group) => group.some((item) => item.type !== "label"));
 }

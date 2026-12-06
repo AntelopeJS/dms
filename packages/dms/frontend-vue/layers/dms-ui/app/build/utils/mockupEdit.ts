@@ -57,7 +57,6 @@ export type MockupEdit =
       fixtures?: JsonObject;
     }
   | { kind: "setTitle"; title: string }
-  | { kind: "addPage"; title: string }
   | {
       kind: "updatePage";
       page: string;
@@ -384,8 +383,16 @@ function setTitle(spec: MockupSpecDocument, title: string): MockupEditResult {
   return spec.title === title ? { spec } : { spec: { ...spec, title } };
 }
 
-function addPage(spec: MockupSpecDocument, title: string): MockupEditResult {
-  const page: MockupSpecPage = { id: pageIdFor(spec, title), title, tree: [] };
+function addPage(
+  spec: MockupSpecDocument,
+  { title, category }: Extract<MockupEdit, { kind: "addPage" }>,
+): MockupEditResult {
+  const page: MockupSpecPage = {
+    id: pageIdFor(spec, title),
+    title,
+    ...(category !== undefined && { category }),
+    tree: [],
+  };
   return { spec: { ...spec, pages: [...spec.pages, page] }, page: page.id };
 }
 
@@ -504,7 +511,7 @@ export function applyMockupEdit(
     case "setTitle":
       return setTitle(spec, edit.title);
     case "addPage":
-      return addPage(spec, edit.title);
+      return addPage(spec, edit);
     case "updatePage":
       return updatePage(spec, edit);
     case "removePage":

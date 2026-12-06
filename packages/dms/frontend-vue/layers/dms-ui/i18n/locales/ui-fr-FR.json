@@ -1101,6 +1101,7 @@
       "database_previous_page": "Page précédente",
       "database_next_page": "Page suivante",
       "section_new": "Nouvelle section",
+      "section_empty": "Aucune page pour l'instant",
       "section_name": "Nom de la section",
       "section_actions": "Actions de la section",
       "section_rename": "Renommer",

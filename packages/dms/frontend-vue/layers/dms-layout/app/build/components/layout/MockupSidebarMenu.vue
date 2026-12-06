@@ -25,9 +25,10 @@ import {
  * as the dashboard draws a module's menu (see `mockupMenu`). Picking a page
  * tells the embedding page, which draws it. While the navigation is
  * `editable`, the spec's sections are edited in place, as in the viewer's
- * page list, and each change is handed to the embedding page, which writes
- * the spec; the module and Settings rows are never edited. Otherwise the
- * menu only navigates. With `placement="footer"` it draws the sections whose
+ * page list, each with a button that adds a page to it and an empty one over
+ * a placeholder row, and each change is handed to the embedding page, which
+ * writes the spec; the module and Settings rows are never edited.
+ * Otherwise the menu only navigates. With `placement="footer"` it draws the sections whose
  * category is placed in the footer instead, and no button to add a section:
  * the sidebar draws that menu pinned at its bottom, as the dashboard does its
  * footer categories. It edits through the sidebar's provided
@@ -67,6 +68,7 @@ const menu = computed(() =>
   mockupMenu(props.navigation, {
     defaultSection: t("menu.section.pages"),
     settingsSection: t("menu.section.settings"),
+    emptySection: t("dms.mockup.section_empty"),
     select: requestPreviewPage,
   }),
 );
@@ -176,6 +178,19 @@ function holdDrop(event: DragEvent): void {
         </template>
       </template>
 
+      <template #mockup-empty="{ item }">
+        <template v-for="entry in [sectionOf(item)]" :key="entry?.section">
+          <span
+            v-if="entry"
+            class="border-default text-dimmed block w-full rounded-md border border-dashed px-2 py-1 font-sans text-xs font-normal tracking-normal normal-case"
+            data-dms-preview-section-empty
+            @dragover="editing.overSection($event, entry.section)"
+          >
+            {{ item.label }}
+          </span>
+        </template>
+      </template>
+
       <template v-if="isEditable" #mockup-section-trailing="{ item }">
         <template v-for="entry in [sectionOf(item)]" :key="entry?.section">
           <UDropdownMenu
@@ -195,6 +210,17 @@ function holdDrop(event: DragEvent): void {
               data-dms-preview-section-menu
             />
           </UDropdownMenu>
+          <UButton
+            v-if="entry"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-ph-plus"
+            class="text-dimmed hover:text-default"
+            :aria-label="t('dms.mockup.add_page')"
+            :data-dms-preview-section-add-page="entry.category?.id ?? ''"
+            @click="editing.addPage(entry.category?.id)"
+          />
         </template>
       </template>
 
@@ -246,7 +272,10 @@ function holdDrop(event: DragEvent): void {
       </template>
     </DmsNavigationMenu>
 
-    <div v-if="isEditable && !collapsed && !placement" class="relative mt-1">
+    <div
+      v-if="isEditable && !collapsed && !placement"
+      class="border-default relative mt-3 border-t pt-3"
+    >
       <span
         v-if="isSectionDropBefore(navigation.sections.length)"
         :class="DROP_LINE_CLASS"
@@ -269,8 +298,9 @@ function holdDrop(event: DragEvent): void {
         v-else
         size="xs"
         color="neutral"
-        variant="ghost"
+        variant="outline"
         icon="i-ph-plus"
+        block
         data-dms-preview-section-new
         @click="editing.startNew"
       >

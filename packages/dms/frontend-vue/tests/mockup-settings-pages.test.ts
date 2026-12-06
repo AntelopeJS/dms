@@ -142,6 +142,7 @@ describe("where the viewer lists a settings page", () => {
     const { groups } = mockupMenu(navigation, {
       defaultSection: "Pages",
       settingsSection: "Settings",
+      emptySection: "No page yet",
       select,
     });
 
