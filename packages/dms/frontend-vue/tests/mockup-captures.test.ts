@@ -45,10 +45,10 @@ describe("the key of a page's capture", () => {
 
     expect(keyOf({ ...page })).toBe(key);
     expect(
-      keyOf(
-        { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
-        false,
-      ),
+      keyOf({
+        ...page,
+        tree: [{ type: "KpiCard", options: { title: "Edited" } }],
+      }),
     ).not.toBe(key);
     expect(
       keyOf({ ...page, options: { ...page.options, theme: "light" } }),
@@ -104,10 +104,10 @@ describe("the key of a page's capture", () => {
 
     expect(keyOf({ ...rows })).toBe(keyOf(rows));
     expect(
-      keyOf(
-        { ...rows, fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2" },
-        false,
-      ),
+      keyOf({
+        ...rows,
+        fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2",
+      }),
     ).not.toBe(keyOf(rows));
     expect(keyOf(rows)).not.toBe(keyOf(page));
   });

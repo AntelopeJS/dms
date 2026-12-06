@@ -211,7 +211,7 @@ describe("the render a mockup page posts to its frame", () => {
 
     expect(scope("home", "acme")).toBe(scope("home", "acme"));
     expect(scope("home", "acme")).not.toBe(scope("home", undefined));
-    expect(scope("home", "1,2", false)).not.toBe(scope("home,1", "2", false));
+    expect(scope("home", "1,2")).not.toBe(scope("home,1", "2"));
     expect(scope("home", undefined)).not.toBe(
       scope("home", undefined, [
         { type: "KpiCard", options: { title: "Revenue" } },
