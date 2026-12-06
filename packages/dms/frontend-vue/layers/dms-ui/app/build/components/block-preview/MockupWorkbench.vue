@@ -76,9 +76,10 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
- * `mockup_export_pdf` does. A page linked to a built page shows Sync from
- * build in the top bar, which converts that page from the built page again
- * (`useMockupSyncFromBuild`).
+ * `mockup_export_pdf` does. A page that differs from its built page shows
+ * Sync from build under Open in the Overview, and a badge over the canvas
+ * while it is open; either converts that page from the built page again,
+ * once confirmed (`useMockupSyncFromBuild`).
  */
 const props = defineProps<{
   name: string;
@@ -152,11 +153,11 @@ const { sidebars, sidebarOf } = useMockupSidebars(shown, tenant, pages);
 const syncBuild = useMockupSyncFromBuild({
   name: props.name,
   viewer: session.viewer,
-  pageRef: computed(() =>
-    isOverview.value || database.isOpen.value || isReadOnly.value
-      ? undefined
-      : viewedPage.value?.livePage?.ref,
+  pages,
+  openPage: computed(() =>
+    isOverview.value ? undefined : viewedPage.value?.id,
   ),
+  isReadOnly,
 });
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
@@ -368,13 +369,10 @@ const { problems, focusProblem } = useMockupPanelReveal({
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
       :export-progress="pdf.progress.value"
-      :can-sync="syncBuild.canSync.value"
-      :is-syncing="syncBuild.isSyncing.value"
       @history="history.toggle"
       @database="database.toggle"
       @build="build"
       @export="pdf.run"
-      @sync="syncBuild.sync"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
       @problem="focusProblem"
@@ -477,7 +475,10 @@ const { problems, focusProblem } = useMockupPanelReveal({
             :navigation-title="title"
             :tool="viewerTool"
             :has-minimap="!database.isOpen.value"
+            :out-of-sync="syncBuild.outOfSync.value"
+            :syncing="syncBuild.syncing.value"
             @open="openPage"
+            @sync="syncBuild.sync"
           />
           <MockupToolbar
             v-if="pages.length && !database.isOpen.value"
@@ -508,7 +509,9 @@ const { problems, focusProblem } = useMockupPanelReveal({
             :is-unclaimed="handoff.isUnclaimed.value"
             :is-resolving="runs.isRunning('resolve-comments')"
             :handles="handles"
+            :out-of-sync="syncBuild.open.value"
             @close="closePage"
+            @sync="syncBuild.syncOpen"
             @resolve="resolveComments"
             @panel="setPanel($event, true)"
           />

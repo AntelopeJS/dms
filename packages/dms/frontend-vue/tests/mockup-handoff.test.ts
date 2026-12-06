@@ -157,7 +157,9 @@ describe("Build it", () => {
     await viewer.publish(
       "state",
       mockupState({
-        pages: [{ ...STATE.pages[0], livePage: { ref: "/orders" } }],
+        pages: [
+          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
+        ],
       }),
     );
     await click("[data-dms-mockup-build]");
@@ -173,7 +175,9 @@ describe("Build it", () => {
     await viewer.publish(
       "state",
       mockupState({
-        pages: [{ ...STATE.pages[0], livePage: { ref: "/orders" } }],
+        pages: [
+          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
+        ],
       }),
     );
     await viewer.say({ type: "modules" });
@@ -186,7 +190,7 @@ describe("Build it", () => {
       "state",
       mockupState({
         pages: [
-          { ...STATE.pages[0], livePage: { ref: "/orders" } },
+          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
           mockupPage({ id: "forecast", title: "Forecast" }),
           mockupPage({ id: "order-form", title: "Order", generated: true }),
         ],

@@ -283,7 +283,7 @@ function compilePage(
   if (place.kind === "app" && page.category !== undefined) {
     state.category = page.category;
   }
-  if (page.livePage) state.livePage = { ref: page.livePage.ref };
+  if (page.livePage) state.livePage = { ...page.livePage };
   return state;
 }
 

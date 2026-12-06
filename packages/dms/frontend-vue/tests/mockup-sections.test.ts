@@ -357,7 +357,12 @@ describe("the app pages a mockup copies", () => {
       title: "Shop",
       categories: [],
       pages: [
-        { id: "home", title: "Home", place: APP, livePage: { ref: "/home" } },
+        {
+          id: "home",
+          title: "Home",
+          place: APP,
+          livePage: { ref: "/home", version: "v1" },
+        },
         { id: "notes", title: "Notes", place: APP },
       ],
       active: "home",

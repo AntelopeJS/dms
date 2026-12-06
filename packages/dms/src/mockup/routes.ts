@@ -139,6 +139,16 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return state;
     }
 
+    @Get(":name/out-of-sync")
+    async outOfSync(
+      @Parameter("name") rawName: string,
+    ): Promise<{ pages: string[] }> {
+      await this.assertOwner();
+      const pages = await store.outOfSync(nameOf(rawName));
+      if (!pages) throw notFound("mockup");
+      return { pages };
+    }
+
     @Get(":name/events")
     async events(
       @Parameter("name") rawName: string,

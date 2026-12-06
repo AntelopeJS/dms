@@ -76,7 +76,10 @@ describe("[unit] mockup live routes", () => {
       "block-0": "/pages/0/tree/0",
       "block-1": "/pages/0/tree/1",
     });
-    expect(page.livePage).to.deep.equal({ ref: "/books" });
+    expect(page.livePage).to.deep.equal({
+      ref: "/books",
+      version: "9f2c1a7b3d0e4a55",
+    });
   });
 
   it("reads the fixtures alone from a hand-made page", () => {
