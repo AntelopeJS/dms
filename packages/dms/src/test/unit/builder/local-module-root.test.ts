@@ -39,10 +39,6 @@ RegisterModule({
 
 let app: Fixture;
 
-function configFile(): string {
-  return path.join(app.root, "antelope.config.ts");
-}
-
 function createFleet(root: LocalModuleRoot = FLEET) {
   return ConfigureProject([
     {
@@ -67,7 +63,7 @@ describe("a local module created with a DMS module root: its entry registers the
 
   after(destroyFixture);
 
-  it("writes the module's entry as a local source and an entry file that registers the root", async () => {
+  it("writes the module's entry as a local source and an entry file that registers the root (fails when the root is dropped or the module is not wired in antelope.config.ts)", async () => {
     expectOk(await createFleet(), "CreateLocalModule with a root");
     const config = projectFile(app.root, "antelope.config.ts");
     expect(config).to.match(
@@ -90,7 +86,7 @@ export async function start(): Promise<void> {}
     );
   });
 
-  it("writes the entry file of a module with no root as it always was", async () => {
+  it("writes the entry file of a module with no root as it always was (fails when a module with no root gains a RegisterModule call)", async () => {
     expectOk(
       await ConfigureProject([
         { op: "CreateLocalModule", id: "plain", path: "modules/plain" },
@@ -102,7 +98,7 @@ export async function start(): Promise<void> {}
     );
   });
 
-  it("writes a page created under the root, with no module named, into the module that registers it", async () => {
+  it("writes a page created under the root, with no module named, into the module that registers it (fails when the page lands in the project's own module or misses /modules/fleet)", async () => {
     expectOk(await createFleet(), "CreateLocalModule with a root");
     expectOk(
       await CreatePage({
@@ -128,7 +124,7 @@ export async function start(): Promise<void> {}
     );
   });
 
-  it("writes a composed page created under the root into the module that registers it", async () => {
+  it("writes a composed page created under the root into the module that registers it (fails when ComposePage keeps the project's own module as its default)", async () => {
     expectOk(await createFleet(), "CreateLocalModule with a root");
     expectOk(
       await ComposePage({
@@ -148,17 +144,16 @@ export async function start(): Promise<void> {}
     );
   });
 
-  it("refuses a root whose id is not a slug, and leaves the configuration and the folder as they were", async () => {
+  it("refuses a root whose id is not a slug, and leaves the configuration and the folder as they were (fails when an id that cannot be a path segment is written)", async () => {
     const before = projectFile(app.root, "antelope.config.ts");
     const result = await createFleet({ ...FLEET, id: "Fleet Ops" });
     expect(result.ok).to.equal(false);
     expect(!result.ok && result.error.code).to.equal("invalid_config");
     expect(projectFile(app.root, "antelope.config.ts")).to.equal(before);
     expect(fs.existsSync(path.join(app.root, "modules/fleet"))).to.equal(false);
-    expect(fs.existsSync(configFile())).to.equal(true);
   });
 
-  it("refuses a root whose id a RegisterModule call of the project already registers, and leaves the configuration and the folder as they were", async () => {
+  it("refuses a root whose id a RegisterModule call of the project already registers, and leaves the configuration and the folder as they were (fails when a second root with that id is written, which throws at startup)", async () => {
     const before = projectFile(app.root, "antelope.config.ts");
     const result = await ConfigureProject([
       {
