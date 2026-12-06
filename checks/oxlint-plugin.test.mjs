@@ -10,13 +10,13 @@ import config from "../oxlint.config.ts";
 const repo = fileURLToPath(new URL("..", import.meta.url));
 
 const RULE = "dms/no-restricted-syntax";
-const wildcardOverride = config.overrides?.find(
+const restrictedSyntaxOverrides = (config.overrides ?? []).filter(
   (override) => override.rules?.[RULE],
 );
 
 /**
- * Lints `files` (path to source) with only the wildcard override of the
- * repo's config, from a directory laid out like the repo.
+ * Lints `files` (path to source) with only the restricted-syntax overrides of
+ * the repo's config, from a directory laid out like the repo.
  * @param {Record<string, string>} files
  * @returns {string[]} `path:line` of each report
  */
@@ -31,7 +31,7 @@ function reports(files) {
     JSON.stringify({
       jsPlugins: [join(repo, "checks/oxlint-plugin.mjs")],
       categories: { correctness: "off" },
-      overrides: [wildcardOverride],
+      overrides: restrictedSyntaxOverrides,
     }),
   );
   const run = spawnSync(
@@ -89,6 +89,46 @@ await test("leaves other ids, other methods, permissions.ts and the browser copy
       "packages/interface-dms/src/permissions.ts": 'set.has("*");',
       "packages/dms/frontend-vue/layers/dms-core/app/composables/auth/usePermissions.ts":
         'set.has("*");',
+    }),
+    [],
+  );
+});
+
+await test("reports an English sentence as a validation rule's message, in a call argument or a message or error property (catches a selector that misses one)", () => {
+  assert.deepEqual(
+    reports({
+      "packages/dms/src/validation/a.schema.ts": [
+        'z.string().min(1, "Name is required");',
+        'z.string().refine(isOk, "must be relative");',
+        'z.string().regex(/^a b$/, "has an invalid format");',
+        'z.number().int({ message: "Whole numbers only" });',
+        'z.string({ error: "Not a string" });',
+        'z.number().gte(1, "At least one");',
+      ].join("\n"),
+    }),
+    [
+      "packages/dms/src/validation/a.schema.ts:1",
+      "packages/dms/src/validation/a.schema.ts:2",
+      "packages/dms/src/validation/a.schema.ts:3",
+      "packages/dms/src/validation/a.schema.ts:4",
+      "packages/dms/src/validation/a.schema.ts:5",
+      "packages/dms/src/validation/a.schema.ts:6",
+    ],
+  );
+});
+
+await test("leaves translation keys, regexes with spaces and other code alone (catches a selector that reports a key or a pattern)", () => {
+  assert.deepEqual(
+    reports({
+      "packages/dms/src/validation/b.schema.ts": [
+        'z.string().min(1, "$dms.field_errors.required");',
+        "z.string().regex(/^a b$/);",
+        'z.string().refine(isOk, { message: "error.invalid_time_zone" });',
+        'z.string({ error: "$dms.field_errors.password_rules" });',
+        'logger.info("a sentence outside a rule");',
+        'const label = { text: "Some words" };',
+      ].join("\n"),
+      "packages/dms/src/routes/c.ts": 'z.string().min(1, "Name is required");',
     }),
     [],
   );

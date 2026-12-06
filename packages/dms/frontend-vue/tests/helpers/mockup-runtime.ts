@@ -345,6 +345,11 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   }
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
+  vi.stubGlobal("useDrawer", () => ({
+    open: () => {
+      throw new Error("No drawer is mounted: call mountDrawers()");
+    },
+  }));
   return {
     authFetch,
     notes,

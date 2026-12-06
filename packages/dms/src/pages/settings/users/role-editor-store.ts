@@ -3,7 +3,7 @@ import type {
   AfterWrite,
   DeleteGuardArgs,
 } from "@antelopejs/interface-dms/base/types/guards";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
@@ -33,7 +33,11 @@ import {
 } from "../../../implementations/dms/page";
 import { haveSameMembers } from "../../../utils";
 import { announceMemberChanges } from "../../../automation";
-import { type RoleEditorInput, roleDeleteSchema } from "../../../validation";
+import {
+  type RoleEditorInput,
+  roleDeleteSchema,
+  validateFields,
+} from "../../../validation";
 import {
   applyPermissionWarnings,
   resolvePermissionWarnings,
@@ -458,9 +462,7 @@ export async function prepareRoleDeletion(
     for (const roleId of roleIds) await assertRoleUnused(tenantId, roleId);
     return undefined;
   }
-  const { reassignTo } = assertValidation(values, (v) =>
-    roleDeleteSchema.parse(v),
-  );
+  const { reassignTo } = validateFields(values, roleDeleteSchema);
   if (reassignTo) {
     if (roleIds.includes(reassignTo)) {
       throw new HTTPResult(HTTP_CONFLICT, {

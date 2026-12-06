@@ -90,6 +90,16 @@ export function authorize(query: Record<string, string>) {
   });
 }
 
+/** Sends the authorization request of `clientId` with a fresh PKCE challenge. */
+export function authorizeClient(
+  clientId: string,
+  overrides: Record<string, string | undefined> = {},
+) {
+  return authorize(
+    authorizationQuery(clientId, pkcePair().challenge, overrides),
+  );
+}
+
 /** The consent request id the authorization endpoint sent the browser to. */
 export async function consentRequestOf(
   query: Record<string, string>,
@@ -130,16 +140,15 @@ export function parseTokens(data: unknown): IssuedTokens {
 }
 
 /**
- * Runs the whole code flow for `person` in their tenant: registration,
- * authorization, consent at `scope`, code exchange. Answers the client and
- * its tokens.
+ * Runs the code flow of the client `clientId` for `person` in their tenant:
+ * authorization, consent at `scope`, code exchange. Answers its tokens.
  */
-export async function connectAgent(
+export async function connectAs(
   person: Person,
+  clientId: string,
   scope: "read" | "read-write" = "read",
   requested = "read",
-): Promise<{ clientId: string; tokens: IssuedTokens }> {
-  const clientId = await registerAgent();
+): Promise<IssuedTokens> {
   const { verifier, challenge } = pkcePair();
   const requestId = await consentRequestOf(
     authorizationQuery(clientId, challenge, { scope: requested }),
@@ -157,7 +166,24 @@ export async function connectAgent(
     code_verifier: verifier,
   });
   expect(exchanged.status, JSON.stringify(exchanged.data)).to.equal(HTTP_OK);
-  return { clientId, tokens: parseTokens(exchanged.data) };
+  return parseTokens(exchanged.data);
+}
+
+/**
+ * Runs the whole code flow for `person` in their tenant: registration,
+ * authorization, consent at `scope`, code exchange. Answers the client and
+ * its tokens.
+ */
+export async function connectAgent(
+  person: Person,
+  scope: "read" | "read-write" = "read",
+  requested = "read",
+): Promise<{ clientId: string; tokens: IssuedTokens }> {
+  const clientId = await registerAgent();
+  return {
+    clientId,
+    tokens: await connectAs(person, clientId, scope, requested),
+  };
 }
 
 /** Refreshes the client's tokens. */

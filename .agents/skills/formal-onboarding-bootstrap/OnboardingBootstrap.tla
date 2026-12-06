@@ -57,7 +57,7 @@ Init ==
 (* postRegister reads one users row and refuses when it finds one. *)
 RegReadUsers(r) ==
   /\ rpc[r] = "idle"
-  /\ IF NoUsers                                      \* onboarding.ts:53-55
+  /\ IF NoUsers                                      \* onboarding.ts:52-54
      THEN /\ rpc' = [rpc EXCEPT ![r] = "claim"]
           /\ UNCHANGED answer
      ELSE /\ rpc' = [rpc EXCEPT ![r] = "done"]
@@ -70,7 +70,7 @@ RegReadUsers(r) ==
 (* delete removes nothing is refused with 403 and creates no user.        *)
 RegClaim(r) ==
   /\ rpc[r] = "claim"
-  /\ IF tokenRow                                     \* onboarding.ts:57-58
+  /\ IF tokenRow                                     \* onboarding.ts:56-57
      THEN /\ tokenRow' = FALSE
           /\ rpc' = [rpc EXCEPT ![r] = "insert"]
           /\ UNCHANGED answer
@@ -84,7 +84,7 @@ RegClaim(r) ==
 (* so no existing row refuses it.                                           *)
 RegInsert(r) ==
   /\ rpc[r] = "insert"
-  /\ ownerRows' = ownerRows \cup {r}                 \* onboarding.ts:79-89
+  /\ ownerRows' = ownerRows \cup {r}                 \* onboarding.ts:78-88
   /\ rpc' = [rpc EXCEPT ![r] = "tenant"]
   /\ UNCHANGED <<onboarded, answer, ppc, oauth, tokenRow>>
 
@@ -93,13 +93,13 @@ RegInsert(r) ==
 (* finds owner already true, so its awaits are one step here.             *)
 RegTenant(r) ==
   /\ rpc[r] = "tenant"
-  /\ rpc' = [rpc EXCEPT ![r] = "readState"]          \* onboarding.ts:94-97
+  /\ rpc' = [rpc EXCEPT ![r] = "readState"]          \* onboarding.ts:93-96
   /\ UNCHANGED <<ownerRows, onboarded, answer, ppc, oauth, tokenRow>>
 
 (* completeOnboarding reads system_state and refuses when it is onboarded. *)
 RegReadState(r) ==
   /\ rpc[r] = "readState"
-  /\ IF onboarded                                    \* onboarding.ts:102-105
+  /\ IF onboarded                                    \* onboarding.ts:101-104
      THEN /\ rpc' = [rpc EXCEPT ![r] = "done"]
           /\ answer' = [answer EXCEPT ![r] = "412"]  \* error.onboarding_already_completed
      ELSE /\ rpc' = [rpc EXCEPT ![r] = "writeState"]
@@ -110,9 +110,9 @@ RegReadState(r) ==
 (* the inserted ids.                                                       *)
 RegWriteState(r) ==
   /\ rpc[r] = "writeState"
-  /\ onboarded' = TRUE                               \* onboarding.ts:107-113
+  /\ onboarded' = TRUE                               \* onboarding.ts:106-112
   /\ rpc' = [rpc EXCEPT ![r] = "done"]
-  /\ answer' = [answer EXCEPT ![r] = "200"]          \* onboarding.ts:63
+  /\ answer' = [answer EXCEPT ![r] = "200"]          \* onboarding.ts:62
   /\ UNCHANGED <<ownerRows, ppc, oauth, tokenRow>>
 
 (* A database call after the claim throws: the insert, a write of         *)
@@ -126,7 +126,7 @@ RegFails(r) ==
   /\ rpc[r] \in {"insert", "tenant", "readState", "writeState"}
   /\ rpc' = [rpc EXCEPT ![r] = "done"]
   /\ answer' = [answer EXCEPT ![r] = "500"]
-  /\ tokenRow' = (tokenRow \/ NoUsers)             \* onboarding.ts:64-73
+  /\ tokenRow' = (tokenRow \/ NoUsers)             \* onboarding.ts:63-72
   /\ UNCHANGED <<ownerRows, onboarded, ppc, oauth>>
 
 (* --------------------- GET /api/onboarding/informations ---------------- *)
@@ -135,7 +135,7 @@ RegFails(r) ==
 (* A poll that answered is "open" or "onboarded", as the wizard reads it.  *)
 PollReadState(p) ==
   /\ ppc[p] = "idle"
-  /\ ppc' = [ppc EXCEPT ![p] = IF onboarded THEN "onboarded" ELSE "readUsers"] \* onboarding.ts:31-37
+  /\ ppc' = [ppc EXCEPT ![p] = IF onboarded THEN "onboarded" ELSE "readUsers"] \* onboarding.ts:32-38
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, oauth, tokenRow>>
 
 (* It reads one users row, whoever owns it, and answers onboarded when it *)
@@ -143,13 +143,13 @@ PollReadState(p) ==
 (* has_onboarded.                                                           *)
 PollReadUsers(p) ==
   /\ ppc[p] = "readUsers"
-  /\ ppc' = [ppc EXCEPT ![p] = IF NoUsers THEN "open" ELSE "onboarded"]  \* onboarding.ts:39-41
+  /\ ppc' = [ppc EXCEPT ![p] = IF NoUsers THEN "open" ELSE "onboarded"]  \* onboarding.ts:40-42
   /\ UNCHANGED <<ownerRows, onboarded, rpc, answer, oauth, tokenRow>>
 
 (* ---------------------------- OAuth sign-in ---------------------------- *)
 
 (* An unknown provider identity signs in: oauthCallback calls             *)
-(* resolveOAuthUser (callback.ts:84-90). Before it creates an account it   *)
+(* resolveOAuthUser (callback.ts:82-88). Before it creates an account it   *)
 (* reads has_onboarded, then counts owners when the flag is false, and     *)
 (* refuses while neither shows an owner.                                    *)
 OAuthReadState ==

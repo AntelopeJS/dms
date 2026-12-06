@@ -6,7 +6,7 @@ import {
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { IfAuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
@@ -15,7 +15,11 @@ import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model
 import { isPlatformOwner } from "../implementations/dms/page";
 import { buildStoreListing, startStoreOperation } from "../store";
 import type { StoreListing, StoreOperationKind } from "../store";
-import { storeInstallSchema, storeOperationSchema } from "../validation";
+import {
+  storeInstallSchema,
+  storeOperationSchema,
+  validateFields,
+} from "../validation";
 
 const HTTP_FORBIDDEN = 403;
 const ERROR_UNAUTHORIZED = "error.unauthorized";
@@ -67,9 +71,7 @@ export class ModuleStoreController extends Controller("/dms/store") {
   @Post("/install")
   async install(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    const { id, dependencies } = assertValidation(body, (value) =>
-      storeInstallSchema.parse(value),
-    );
+    const { id, dependencies } = validateFields(body, storeInstallSchema);
     await startStoreOperation("install", id, { dependencies });
     return buildStoreListing();
   }
@@ -77,45 +79,30 @@ export class ModuleStoreController extends Controller("/dms/store") {
   @Post("/update")
   async update(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    return this.run(
-      "update",
-      assertValidation(body, (value) => storeOperationSchema.parse(value)),
-    );
+    return this.run("update", validateFields(body, storeOperationSchema));
   }
 
   @Post("/enable")
   async enable(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    return this.run(
-      "enable",
-      assertValidation(body, (value) => storeOperationSchema.parse(value)),
-    );
+    return this.run("enable", validateFields(body, storeOperationSchema));
   }
 
   @Post("/disable")
   async disable(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    return this.run(
-      "disable",
-      assertValidation(body, (value) => storeOperationSchema.parse(value)),
-    );
+    return this.run("disable", validateFields(body, storeOperationSchema));
   }
 
   @Post("/uninstall")
   async uninstall(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    return this.run(
-      "uninstall",
-      assertValidation(body, (value) => storeOperationSchema.parse(value)),
-    );
+    return this.run("uninstall", validateFields(body, storeOperationSchema));
   }
 
   @Post("/apply")
   async apply(@JSONBody() body: unknown): Promise<StoreListing> {
     await this.assertOwner();
-    return this.run(
-      "apply",
-      assertValidation(body, (value) => storeOperationSchema.parse(value)),
-    );
+    return this.run("apply", validateFields(body, storeOperationSchema));
   }
 }

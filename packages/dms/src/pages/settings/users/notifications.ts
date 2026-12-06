@@ -11,7 +11,7 @@ import {
   type RequestContext,
   Route,
 } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
@@ -57,7 +57,10 @@ import {
   publishNotificationsRead,
   publishNotificationsUnread,
 } from "../../../implementations/dms-notifications";
-import { userNotificationPreferencesPatchSchema } from "../../../validation";
+import {
+  userNotificationPreferencesPatchSchema,
+  validateFields,
+} from "../../../validation";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -303,8 +306,9 @@ export class NotificationsApiController extends Controller(NOTIFICATIONS_API) {
     @Model(UserNotificationPreferencesModel)
     preferencesModel: UserNotificationPreferencesModel,
   ) {
-    const changes = assertValidation(body, (v) =>
-      userNotificationPreferencesPatchSchema.parse(v),
+    const changes = validateFields(
+      body,
+      userNotificationPreferencesPatchSchema,
     );
     assertChangesAllowed(changes);
 

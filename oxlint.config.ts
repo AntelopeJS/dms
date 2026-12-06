@@ -107,6 +107,13 @@ const WILDCARD_GRANT_READ = {
     "A stored '*' grants nothing since #949. Call HasPermission(user, id), or read ownership from user.owner / isPlatformOwner.",
 };
 
+const VALIDATION_SENTENCE = {
+  selector:
+    ":matches(CallExpression[callee.property.name=/^(min|max|length|gt|gte|lt|lte|multipleOf|regex|email|url|uuid|refine|nonempty|int|nonnegative|positive)$/], Property[key.name=/^(message|error)$/]) > Literal[value=/\\s/]",
+  message:
+    "A validation rule's message is a translation key (VALIDATION_KEYS or an existing $dms key), never an English sentence.",
+};
+
 /**
  * The one browser exception: `hasPermission` cannot import `permissions.ts`.
  * `frontend-vue/tests/permissions-wildcard-parity.test.ts` holds it to
@@ -160,6 +167,16 @@ export default defineConfig({
         BROWSER_WILDCARD_COPY,
       ],
       rules: { "dms/no-restricted-syntax": ["error", WILDCARD_GRANT_READ] },
+    },
+    {
+      files: ["packages/dms/src/validation/**/*.ts"],
+      rules: {
+        "dms/no-restricted-syntax": [
+          "error",
+          WILDCARD_GRANT_READ,
+          VALIDATION_SENTENCE,
+        ],
+      },
     },
     {
       files: ["packages/dms/**"],

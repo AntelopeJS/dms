@@ -161,3 +161,11 @@ await test("backend-checks: still fails when the renderer range is missing", () 
   assert.equal(status, 1);
   assert.match(stderr, /frontend-vue renderer range/);
 });
+
+await test("backend-checks: fails when no locale translates a key the validation answers with", () => {
+  const { status, stderr } = runWithLocales((messages) => {
+    delete group(group(messages, "dms"), "field_errors").unsafe_path;
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /must translate dms\.field_errors\.unsafe_path/);
+});

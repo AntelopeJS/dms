@@ -12,6 +12,7 @@ import type { Action, ComponentTargetInput } from "./component";
 import { TenantMemberModel } from "./db";
 import { AssertTenantAccess } from "./tenant-access";
 import { authenticateRequestPrincipal } from "./auth/internal/request-principal";
+import { permissionGuards } from "./internal/permission-guards";
 import {
   internal as authInternal,
   type RequestAuthenticator,
@@ -47,7 +48,10 @@ export namespace internal {
 }
 
 /**
- * Authentication decorator that validates both user authentication and permission
+ * Authentication decorator that validates both user authentication and permission.
+ * The DMS refuses to start, naming the guard, when `target` is a page nobody
+ * registered, or is `undefined` when the decorator runs, as an import cycle
+ * can leave it.
  * @param target The component, child target, or page to check permission for
  * @param options Tenant guard options, e.g. to skip the tenant access gate
  * @returns Authentication decorator
@@ -60,6 +64,7 @@ export const AuthUserWithPermission = (
     authenticator: authInternal.AuthUserAuthenticator,
     validator: (data) =>
       internal.AuthUserWithPermissionValidator(target, data, options),
+    applied: (site) => permissionGuards.add({ site, target }),
   });
   return decorator();
 };

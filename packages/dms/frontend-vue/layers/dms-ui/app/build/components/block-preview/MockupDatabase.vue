@@ -67,6 +67,7 @@ const viewItems = computed(() => [
       v-else-if="view === 'diagram'"
       v-model:table="table"
       :tables="database.tables.value"
+      :rows="database.rows.value"
     />
     <template v-else>
       <div
