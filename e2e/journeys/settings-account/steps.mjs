@@ -95,9 +95,9 @@ export async function submitEmailForm(/** @type {Tab} */ tab, /** @type {{ addre
   await tab.click({ role: "button", name: "Change email", within: { role: "form", name: "Changing email" } });
 }
 
-/** Ticks a visually hidden radio or switch of the Appearance tiles through its label. */
+/** Ticks a radio of the Appearance tiles through its role, and a visually hidden switch through its label. */
 export async function tick(/** @type {Tab} */ tab, /** @type {Parameters<Tab["page"]["getByRole"]>[0]} */ role, /** @type {string | RegExp} */ name) {
-  await tab.page.getByRole(role, { name }).check({ force: true });
+  await tab.page.getByRole(role, { name }).check(role === "radio" ? {} : { force: true });
 }
 
 export async function expandSystem(/** @type {Tab} */ tab) {

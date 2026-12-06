@@ -35,8 +35,9 @@ const slots = defineSlots<RadioRowSlots>();
 
 const theme = tv({
   slots: {
-    root: "group flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
-    input: "sr-only",
+    root: "group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
+    input:
+      "absolute inset-0 m-0 size-full cursor-[inherit] appearance-none opacity-0",
     row: "flex items-center gap-2.5 px-1",
     leading: "text-muted flex shrink-0 items-center",
     text: "min-w-0 flex-1",
@@ -70,15 +71,31 @@ const ui = computed(() =>
 );
 
 /**
- * Cancels the native toggle and takes the pick in a later task, once the
- * browser has restored the group of the cancelled click, so the radios change
- * only when the model does.
+ * Takes the pick the moment the browser toggles the radio, so the native state
+ * already reads as picked when a click returns. Once the parent has rendered,
+ * every radio of the group is set back to its row's own state: a pick the
+ * parent refused leaves the radios as the model says.
  */
-function pick(event: MouseEvent) {
-  event.preventDefault();
+function pick(event: Event) {
+  const input = event.currentTarget;
+  model.value = props.value;
+  if (!(input instanceof HTMLInputElement)) return;
   setTimeout(() => {
-    model.value = props.value;
+    for (const radio of groupOf(input)) {
+      radio.checked = radio.dataset.dmsChecked === "true";
+    }
   });
+}
+
+function groupOf(input: HTMLInputElement): HTMLInputElement[] {
+  if (!input.name) return [input];
+  const scope = input.form ?? input.getRootNode();
+  if (!(scope instanceof Document || scope instanceof Element)) return [input];
+  return [
+    ...scope.querySelectorAll<HTMLInputElement>(
+      "input[type=radio][data-dms-checked]",
+    ),
+  ].filter((radio) => radio.name === input.name && radio.form === input.form);
 }
 </script>
 
@@ -94,8 +111,9 @@ function pick(event: MouseEvent) {
       :checked="checked"
       :disabled="disabled"
       :class="ui.input()"
+      :data-dms-checked="checked"
       data-dms-atom="radioRow"
-      @click="pick"
+      @change="pick"
     />
     <slot name="media" />
     <div :class="ui.row()">
