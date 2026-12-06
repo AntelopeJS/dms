@@ -108,6 +108,17 @@ const WILDCARD_GRANT_READ = {
 };
 
 /**
+ * A validation rule's message is a translation key, which has no whitespace;
+ * zod's own English sentence is what the dashboard would otherwise show.
+ */
+const VALIDATION_SENTENCE = {
+  selector:
+    ":matches(CallExpression[callee.property.name=/^(min|max|length|regex|email|refine|nonempty|int|nonnegative|positive)$/], Property[key.name=/^(message|error)$/]) > Literal[value=/\\s/]",
+  message:
+    "A validation rule's message is a translation key (VALIDATION_KEYS or an existing $dms key), never an English sentence.",
+};
+
+/**
  * The one browser exception: `hasPermission` cannot import `permissions.ts`.
  * `frontend-vue/tests/permissions-wildcard-parity.test.ts` holds it to
  * `GrantsEveryPermission`.
@@ -160,6 +171,16 @@ export default defineConfig({
         BROWSER_WILDCARD_COPY,
       ],
       rules: { "dms/no-restricted-syntax": ["error", WILDCARD_GRANT_READ] },
+    },
+    {
+      files: ["packages/dms/src/validation/**/*.ts"],
+      rules: {
+        "dms/no-restricted-syntax": [
+          "error",
+          WILDCARD_GRANT_READ,
+          VALIDATION_SENTENCE,
+        ],
+      },
     },
     {
       files: ["packages/dms/**"],
