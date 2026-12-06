@@ -54,7 +54,10 @@ import {
   SWEEP_STALE_EXPORTS_CRON_NAME,
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
-import { recordObservedWrite } from "./implementations/dms/audit-observer";
+import {
+  recordObservedWrite,
+  settleObservedWrites,
+} from "./implementations/dms/audit-observer";
 import {
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
@@ -359,6 +362,7 @@ export async function start(): Promise<void> {
 
 export async function stop(): Promise<void> {
   WriteObservers.unregister(recordObservedWrite);
+  await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();
   await defaultTenantProvisioning;

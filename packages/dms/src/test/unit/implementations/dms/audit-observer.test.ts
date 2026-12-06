@@ -13,6 +13,7 @@ import {
   isObservedTable,
   observedEventsOf,
   recordObservedWrite,
+  settleObservedWrites,
 } from "../../../../implementations/dms/audit-observer";
 import { captureErrors } from "../../../helpers/logging";
 
@@ -25,6 +26,7 @@ const AT = new Date("2026-01-02T03:04:05.000Z");
 const FAILURE_LOG = /the audit trail could not/;
 const LOG_WAIT_MS = 2000;
 const POLL_MS = 10;
+const SETTLE_WAIT_MS = 50;
 
 function write(overrides: Partial<WriteEvent> = {}): WriteEvent {
   return {
@@ -241,6 +243,36 @@ describe("[unit] recordObservedWrite", () => {
       await untilLogged(logged.messages);
       expect(
         logged.messages.some((message) => FAILURE_LOG.test(message)),
+      ).to.equal(true);
+    } finally {
+      logged.restore();
+    }
+  });
+});
+
+describe("[unit] settleObservedWrites", () => {
+  it("waits for a recording that has not resolved its source, and answers once it logged its failure", async () => {
+    const logged = captureErrors();
+    const source = Promise.withResolvers<AuditSource>();
+    const principal = { id: "slow", auditSource: () => source.promise };
+    try {
+      runWithRequestPrincipal(principal, () => recordObservedWrite(write()));
+      let settled = false;
+      const settling = settleObservedWrites().then(() => {
+        settled = true;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_WAIT_MS));
+      expect(
+        settled,
+        "a settle that answers while a recording is still pending",
+      ).to.equal(false);
+
+      source.reject(new Error("user lookup failed"));
+      await settling;
+      expect(
+        logged.messages.some((message) => FAILURE_LOG.test(message)),
+        "a settle that answers before the recording finished",
       ).to.equal(true);
     } finally {
       logged.restore();

@@ -167,6 +167,17 @@ async function recordEvents(
   if (events.length > 0) await RecordAuditEvents(events);
 }
 
+const pendingRecordings = new Set<Promise<void>>();
+
+/**
+ * Resolves once every recording the observer started has stored its events or
+ * logged why it could not. The module awaits it on `stop()`, after it
+ * unregistered the observer, so no insert outlives the module's context.
+ */
+export async function settleObservedWrites(): Promise<void> {
+  await Promise.allSettled(pendingRecordings);
+}
+
 /**
  * Records a write a query ran, for the member, agent, cron or automation step
  * whose call chain made it, unless a table view records it or the call chain
@@ -179,12 +190,15 @@ export function recordObservedWrite(write: WriteEvent): void {
     if (isRecordedByTableView(write.table)) return;
     const principal = currentAuditPrincipal();
     if (!principal) return;
-    void recordEvents(principal, write, new Date()).catch((error: unknown) => {
-      logFailure(
-        `record a ${write.operation} of ${write.table}`,
-        error instanceof Error ? error : String(error),
-      );
-    });
+    const recording: Promise<void> = recordEvents(principal, write, new Date())
+      .catch((error: unknown) => {
+        logFailure(
+          `record a ${write.operation} of ${write.table}`,
+          error instanceof Error ? error : String(error),
+        );
+      })
+      .finally(() => pendingRecordings.delete(recording));
+    pendingRecordings.add(recording);
   } catch (error) {
     logFailure(
       `observe a ${write.operation} of ${write.table}`,
