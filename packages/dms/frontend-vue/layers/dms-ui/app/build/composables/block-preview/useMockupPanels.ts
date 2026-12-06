@@ -11,6 +11,8 @@ export interface MockupPanels {
   toggle: (side: MockupPanelSide) => void;
   /** Opens the panel when it is closed, and leaves it open otherwise. */
   reveal: (side: MockupPanelSide) => void;
+  /** Closes the panel when it is open, and leaves it closed otherwise. */
+  close: (side: MockupPanelSide) => void;
 }
 
 /** Which side panels of the viewer are open: both on every load, nothing is remembered between visits. */
@@ -25,5 +27,9 @@ export function useMockupPanels(): MockupPanels {
     if (!open.value[side]) toggle(side);
   }
 
-  return { open, toggle, reveal };
+  function close(side: MockupPanelSide): void {
+    if (open.value[side]) toggle(side);
+  }
+
+  return { open, toggle, reveal, close };
 }

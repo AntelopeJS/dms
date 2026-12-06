@@ -177,7 +177,7 @@ describe("the Problems group of the menu", () => {
     items()[1]?.click();
     await flush();
     await viewer.say({ type: "layout", blocks: RECTS });
-    find('[data-dms-mockup-panel-toggle="right"]')?.click();
+    find('[data-dms-mockup-panel-close="right"]')?.click();
     await flush();
     expect(inspector()).toBeNull();
 

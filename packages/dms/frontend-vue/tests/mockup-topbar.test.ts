@@ -51,13 +51,7 @@ describe("the top bar", () => {
         segment.getAttribute("aria-label"),
       ),
     ).toEqual(["dms.mockup.view_pages", "dms.mockup.view_database"]);
-    for (const control of [
-      "preview-toggle",
-      "export-pdf",
-      "build",
-      "panel-toggle",
-      "more",
-    ]) {
+    for (const control of ["preview-toggle", "export-pdf", "build", "more"]) {
       expect(
         right?.querySelector(`[data-dms-mockup-${control}]`),
         control,
@@ -113,15 +107,11 @@ describe("the top bar", () => {
 });
 
 describe("the top bar over the Overview", () => {
-  it("has no Preview and no width, and its panel toggles are off, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
+  it("has no Preview, no width and no panel handle, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
     ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(items()).toEqual([MENU_ITEM.history, MENU_ITEM.shortcuts]);
-    for (const side of ["left", "right"]) {
-      const toggle = find(`[data-dms-mockup-panel-toggle="${side}"]`);
-      expect(toggle?.hasAttribute("disabled")).toBe(true);
-      expect(toggle?.getAttribute("aria-pressed")).toBe("false");
-    }
+    expect(find("[data-dms-mockup-panel-handle]")).toBeNull();
   });
 });

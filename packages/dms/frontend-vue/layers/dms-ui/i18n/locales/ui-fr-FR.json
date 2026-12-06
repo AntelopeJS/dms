@@ -953,6 +953,8 @@
       "overview_fit": "Ajuster à toutes les pages",
       "page_fit": "Ajuster la page au canevas",
       "history_close": "Fermer l’historique",
+      "edit_panel_close": "Fermer le panneau d’édition",
+      "inspector_close": "Fermer l’inspecteur",
       "history_empty": "Aucune version pour l’instant. Chaque enregistrement de la maquette en ajoute une.",
       "history_failed": "L’historique n’a pas pu être chargé.",
       "history_current": "Actuelle",

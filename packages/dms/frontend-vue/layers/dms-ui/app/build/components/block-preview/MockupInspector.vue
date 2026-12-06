@@ -61,6 +61,7 @@ const emit = defineEmits<{
   askAi: [pointer: string];
   replace: [pointer: string];
   sketchState: [pointer: string, state: string | undefined];
+  close: [];
 }>();
 
 const TABS: readonly MockupInspectorTab[] = ["content", "style"];
@@ -148,6 +149,22 @@ function setOption(key: string, value: JsonValue | undefined): void {
     :aria-label="t('dms.mockup.inspector')"
     data-dms-mockup-inspector
   >
+    <header
+      class="border-default bg-default sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2"
+    >
+      <h2 class="text-highlighted flex-1 text-sm font-semibold">
+        {{ t("dms.mockup.inspector") }}
+      </h2>
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        icon="i-ph-x"
+        :aria-label="t('dms.mockup.inspector_close')"
+        data-dms-mockup-panel-close="right"
+        @click="emit('close')"
+      />
+    </header>
     <div v-if="node && selection" class="space-y-4 p-4">
       <header class="space-y-1">
         <h2 class="text-highlighted text-sm font-semibold">

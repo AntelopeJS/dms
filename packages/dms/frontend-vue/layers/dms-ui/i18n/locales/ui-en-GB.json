@@ -953,6 +953,8 @@
       "overview_fit": "Fit every page",
       "page_fit": "Fit the page to the canvas",
       "history_close": "Close history",
+      "edit_panel_close": "Close the edit panel",
+      "inspector_close": "Close the inspector",
       "history_empty": "No version yet. Each save of the mockup adds one.",
       "history_failed": "The history could not be loaded.",
       "history_current": "Current",

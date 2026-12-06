@@ -30,6 +30,7 @@ const emit = defineEmits<{
   open: [page: string];
   edit: [edit: MockupEdit];
   section: [edit: MockupSectionEdit];
+  close: [];
 }>();
 
 const TABS: readonly PanelTab[] = ["add", "layers", "pages"];
@@ -62,6 +63,16 @@ const tab = ref<PanelTab>("add");
       >
         {{ t(`dms.mockup.tab_${entry}`) }}
       </button>
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        icon="i-ph-x"
+        class="mx-1 self-center"
+        :aria-label="t('dms.mockup.edit_panel_close')"
+        data-dms-mockup-panel-close="left"
+        @click="emit('close')"
+      />
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto p-3">
       <template v-if="tab === 'add'">

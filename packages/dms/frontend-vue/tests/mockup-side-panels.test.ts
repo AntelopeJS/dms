@@ -17,69 +17,111 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const shown = () => ({
+  left: viewer?.host.querySelector("[data-dms-mockup-edit-panel]") !== null,
+  right: viewer?.host.querySelector("[data-dms-mockup-inspector]") !== null,
+});
+const handle = (side: "left" | "right") =>
+  defined(viewer).host.querySelector<HTMLElement>(
+    `[data-dms-mockup-panel-handle="${side}"]`,
+  );
+const close = (side: "left" | "right") =>
+  defined(viewer).host.querySelector<HTMLElement>(
+    `[data-dms-mockup-panel-close="${side}"]`,
+  );
+const handles = () => ({
+  left: handle("left") !== null,
+  right: handle("right") !== null,
+});
+
+function press(key: string): Promise<void> {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  return flush();
+}
+
+async function mountReady(): Promise<void> {
+  stubMockupRuntime();
+  viewer = await mountViewer();
+  await viewer.publish("state", mockupState());
+  await viewer.say({ type: "ready" });
+}
+
 describe("side panels of the viewer", () => {
-  const shown = () => ({
-    left: viewer?.host.querySelector("[data-dms-mockup-edit-panel]") !== null,
-    right: viewer?.host.querySelector("[data-dms-mockup-inspector]") !== null,
-  });
-  const toggle = (side: "left" | "right") =>
-    defined(viewer).host.querySelector<HTMLElement>(
-      `[data-dms-mockup-panel-toggle="${side}"]`,
-    );
-
-  function press(key: string): Promise<void> {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key }));
-    return flush();
-  }
-
-  async function mountReady(): Promise<void> {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await viewer.publish("state", mockupState());
-    await viewer.say({ type: "ready" });
-  }
-
-  it("closes and opens each panel from its icon toggle and from [ and ], the toggle pressed while the panel is open and its tooltip naming the key (fails when a panel cannot close, a toggle does not show its state, or a toggle has no key tooltip)", async () => {
+  it("opens both panels on every load with no handle, and the X of each panel closes it and shows its handle (fails when a panel starts closed, a handle shows over an open panel, or an X leaves its panel open)", async () => {
     await mountReady();
     expect(shown()).toEqual({ left: true, right: true });
-    expect(toggle("left")?.getAttribute("aria-pressed")).toBe("true");
-    expect(toggle("right")?.getAttribute("aria-pressed")).toBe("true");
-    expect(
-      toggle("left")
-        ?.closest("[data-tooltip-kbds]")
-        ?.getAttribute("data-tooltip-kbds"),
-    ).toBe('["["]');
-    expect(
-      toggle("right")
-        ?.closest("[data-tooltip-kbds]")
-        ?.getAttribute("data-tooltip-kbds"),
-    ).toBe('["]"]');
+    expect(handles()).toEqual({ left: false, right: false });
 
-    toggle("left")?.click();
+    close("left")?.click();
+    await flush();
+    expect(shown()).toEqual({ left: false, right: true });
+    expect(handles()).toEqual({ left: true, right: false });
+
+    close("right")?.click();
+    await flush();
+    expect(shown()).toEqual({ left: false, right: false });
+    expect(handles()).toEqual({ left: true, right: true });
+  });
+
+  it("opens a panel from its handle, which then goes away, and leaves the other panel as it was (fails when a handle toggles the wrong side, or stays after its panel opens)", async () => {
+    await mountReady();
+    close("left")?.click();
+    close("right")?.click();
+    await flush();
+
+    handle("right")?.click();
+    await flush();
+    expect(shown()).toEqual({ left: false, right: true });
+    expect(handles()).toEqual({ left: true, right: false });
+
+    handle("left")?.click();
+    await flush();
+    expect(shown()).toEqual({ left: true, right: true });
+    expect(handles()).toEqual({ left: false, right: false });
+  });
+
+  it("keeps [ and ] toggling both panels, whether the handle shows or not (fails when a shortcut only closes, only opens, or is dropped with the top bar toggle)", async () => {
+    await mountReady();
+
+    await press("[");
     await press("]");
     expect(shown()).toEqual({ left: false, right: false });
-    expect(toggle("left")?.getAttribute("aria-pressed")).toBe("false");
-    expect(toggle("right")?.getAttribute("aria-pressed")).toBe("false");
+    expect(handles()).toEqual({ left: true, right: true });
 
     await press("[");
     expect(shown()).toEqual({ left: true, right: false });
+    await press("]");
+    expect(shown()).toEqual({ left: true, right: true });
   });
 
-  it("draws the two panel toggles left of the menu button, with no panel items left in the menu (fails when the checkboxes stay in the menu or the toggles sit after it)", async () => {
+  it("names the key in the tooltip of each handle (fails when a handle has no key tooltip)", async () => {
     await mountReady();
-    const toggles = defined(viewer).host.querySelectorAll(
-      "[data-dms-mockup-panel-toggle]",
-    );
-    const more = defined(
-      defined(viewer).host.querySelector("[data-dms-mockup-more]"),
-    );
+    await press("[");
+    await press("]");
 
-    expect(toggles).toHaveLength(2);
-    for (const item of toggles) {
-      expect(
-        item.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
+    const keys = (side: "left" | "right") =>
+      handle(side)
+        ?.closest("[data-tooltip-kbds]")
+        ?.getAttribute("data-tooltip-kbds");
+    expect(keys("left")).toBe('["["]');
+    expect(keys("right")).toBe('["]"]');
+    expect(handle("left")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.edit_panel",
+    );
+    expect(handle("right")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.inspector",
+    );
+  });
+});
+
+describe("where the panel controls live", () => {
+  it("draws no panel toggle in the top bar (fails when the icon toggles stay beside the menu button)", async () => {
+    await mountReady();
+    expect(
+      defined(viewer).host.querySelector(
+        '[data-dms-mockup-topbar] [aria-label="dms.mockup.edit_panel"], [data-dms-mockup-topbar] [aria-label="dms.mockup.inspector"]',
+      ),
+    ).toBeNull();
     expect(
       defined(viewer).host.querySelector(
         '[data-menu-item="dms.mockup.edit_panel"], [data-menu-item="dms.mockup.inspector"]',
@@ -87,9 +129,31 @@ describe("side panels of the viewer", () => {
     ).toBeNull();
   });
 
+  it("shows no right handle while the history panel is open, and shows it again once it closes (fails when the handle opens the inspector under the history)", async () => {
+    await mountReady();
+    close("right")?.click();
+    await flush();
+    expect(handles().right).toBe(true);
+
+    defined(viewer)
+      .host.querySelector<HTMLElement>("[data-dms-mockup-history]")
+      ?.click();
+    await flush();
+    expect(
+      defined(viewer).host.querySelector("[data-dms-mockup-history-panel]"),
+    ).not.toBeNull();
+    expect(handles().right).toBe(false);
+
+    defined(viewer)
+      .host.querySelector<HTMLElement>("[data-dms-mockup-history-close]")
+      ?.click();
+    await flush();
+    expect(handles().right).toBe(true);
+  });
+
   it("opens both panels on every load, whatever a visit before left closed (fails when the choice is remembered in this browser)", async () => {
     await mountReady();
-    toggle("right")?.click();
+    close("right")?.click();
     await press("[");
     expect(shown()).toEqual({ left: false, right: false });
     defined(viewer).unmount();
@@ -97,19 +161,20 @@ describe("side panels of the viewer", () => {
     await mountReady();
 
     expect(shown()).toEqual({ left: true, right: true });
+    expect(handles()).toEqual({ left: false, right: false });
     expect(localStorage.getItem("dms-mockup-panels")).toBeNull();
   });
 
   it("reopens the inspector when a block is selected on the page, and again when the block already selected is picked once more (fails when a closed inspector stays closed on a selection)", async () => {
     await mountReady();
-    toggle("right")?.click();
+    close("right")?.click();
     await flush();
     expect(shown().right).toBe(false);
 
     await defined(viewer).say({ type: "select", path: "block-0" });
     expect(shown().right).toBe(true);
 
-    toggle("right")?.click();
+    close("right")?.click();
     await flush();
     expect(shown().right).toBe(false);
 

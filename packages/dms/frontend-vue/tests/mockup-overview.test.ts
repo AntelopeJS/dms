@@ -324,9 +324,7 @@ describe("the Overview as the mockup's home", () => {
     await mount(0, { query: HOME });
     const previewToggle = () => find("[data-dms-mockup-preview-toggle]");
     expect(previewToggle()).toBeNull();
-    expect(
-      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
-    ).toBe(true);
+    expect(find("[data-dms-mockup-panel-handle]")).toBeNull();
     expect(find("[data-dms-mockup-empty]")).not.toBeNull();
 
     await viewer.publish("state", mockupState({ pages: overviewPages(3) }));
@@ -482,9 +480,7 @@ describe("editing", () => {
 
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
     expect(find("[data-dms-mockup-inspector]")).toBeNull();
-    expect(
-      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
-    ).toBe(true);
+    expect(find("[data-dms-mockup-panel-handle]")).toBeNull();
     expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
     for (const key of ["Delete", "Backspace"]) {
       expect(await press(key)).toBe(false);

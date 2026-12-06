@@ -40,6 +40,7 @@ import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupPanelHandle from "./MockupPanelHandle.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
@@ -349,7 +350,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
   focusWarning,
   closeDatabase: database.close,
 });
-const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
+const { showsLeft, showsInspector, gridClass, handles } = useMockupGridLayout({
   panels,
   canEdit,
   isHistoryOpen: history.isOpen,
@@ -368,7 +369,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :is-database-open="database.isOpen.value"
       :problems="problems"
       :is-connected="isConnected"
-      :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
@@ -380,7 +380,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @build="build"
       @export="pdf.run"
       @sync="syncBuild.sync"
-      @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
       @problem="focusProblem"
@@ -408,6 +407,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
+          @close="panels.close('left')"
         />
         <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
@@ -515,6 +515,16 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             @close="closePage"
             @resolve="resolveComments"
           />
+          <MockupPanelHandle
+            v-if="handles.left"
+            side="left"
+            @open="panels.reveal('left')"
+          />
+          <MockupPanelHandle
+            v-if="handles.right"
+            side="right"
+            @open="panels.reveal('right')"
+          />
         </div>
         <MockupHistoryPanel
           v-if="history.isOpen.value"
@@ -547,6 +557,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             (pointer, state) =>
               currentPage && sketchStates.pick(currentPage.id, pointer, state)
           "
+          @close="panels.close('right')"
         />
       </div>
     </div>
