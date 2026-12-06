@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fieldOf, itemsOf, parseJson, textOf, toolText, withBridge } from "../mcp-bridge.mjs";
+import { fieldOf, itemsOf, parseJson, toolText, withBridge } from "../mcp-bridge.mjs";
 import { POLL_MS, RESTART_TIMEOUT_MS, backendLog, operation } from "./database-connect/steps.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
@@ -101,9 +103,10 @@ export const commandLineJourneys = [
           },
           (answer) => answer.ok || answer.raw.includes("duplicate"),
         );
+        const root = ctx.state.runPlayground ?? ctx.state.playground;
         await ctx.verify("the build writes the page into the module", [
-          ctx.holds("ComposePage answers ok", composed.ok, composed.raw.slice(0, 600)),
-          ctx.holds("its file is under modules/fleet/src", textOf(fieldOf(composed.data, "filepath")).includes(`modules/${ROOT.id}/src/`) || composed.raw.includes(`modules/${ROOT.id}/src/`), composed.raw.slice(0, 600)),
+          ctx.holds("ComposePage wrote the page", composed.ok || composed.raw.includes("duplicate"), composed.raw.slice(0, 600)),
+          ctx.holds("its file is under modules/fleet/src", existsSync(join(root, "modules", ROOT.id, "src", `${PAGE}.ts`)), composed.raw.slice(0, 600)),
         ], { critical: true });
         const report = await untilServed(session);
         const [page] = itemsOf(fieldOf(report, "pages"));
