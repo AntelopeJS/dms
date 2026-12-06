@@ -16,11 +16,15 @@ import type { LocationQuery } from "#dms/frontend-module";
 export interface TableRecordLinkOptions<T> {
   route: { query: LocationQuery };
   urlScope: TableUrlScope;
-  /** The table's `deepLink` action: the container a link opens. */
-  action: CustomRowAction;
+  /**
+   * The table's `deepLink` action: the container a link opens, which keeps
+   * the row in the URL while open. Left out, the row opens as a click on it
+   * does, and the key goes once it opened.
+   */
+  action: CustomRowAction | undefined;
   /** Finds the row a link names, once the list is loaded. */
   resolve: (id: string) => Promise<DeepLinkedRow<T>>;
-  /** Opens the row found in the action's container. */
+  /** Opens the row found, in the action's container or as a click on it does. */
   open: (row: T) => void;
   /** Opens a side panel's own "no longer available" state on the id. */
   showMissing: (id: string) => void;
@@ -54,16 +58,21 @@ export function useTableRecordLink<T>(
 
   let linkedId: string | undefined;
 
+  const forget = (id: string) => {
+    writeRecordId(urlScope);
+    if (linkedId === id) linkedId = undefined;
+  };
+
   const settle = async (id: string) => {
     const found = await options.resolve(id);
     const outcome = deepLinkOutcome(found, action);
     if (outcome === "open") {
       if (found.row) options.open(found.row);
+      if (!action) forget(id);
       return;
     }
     if (outcome === "missingPanel") return options.showMissing(id);
-    writeRecordId(urlScope);
-    if (linkedId === id) linkedId = undefined;
+    forget(id);
     if (outcome === "notifyFailed")
       errorPresenter.presentError(found.error, {
         fallbackKey: "dms.table.load_error_title",
