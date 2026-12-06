@@ -137,11 +137,13 @@ interface RowsAnswer {
 
 /**
  * A loaded dataset's column: its field, the DMS type its table declares for
- * it, and the JSON types its loaded values hold.
+ * it, whether it holds texts by language, and the JSON types its loaded
+ * values hold.
  */
 interface LoadedColumn {
   field: string;
   type?: string;
+  localized?: true;
   valueTypes: JsonType[];
 }
 
@@ -284,11 +286,12 @@ function columnsOf(table: DataTable, rows: readonly DataRow[]): LoadedColumn[] {
     }
   }
   const declared = new Map(
-    table.columns.map((column) => [column.field, column.type]),
+    table.columns.map((column) => [column.field, column]),
   );
   return [...valueTypes].map(([field, types]) => ({
     field,
-    type: declared.get(field),
+    type: declared.get(field)?.type,
+    localized: declared.get(field)?.localized,
     valueTypes: [...types].sort(),
   }));
 }
@@ -406,7 +409,7 @@ const readRowsTool = defineTool({
 const loadTool = defineTool({
   name: DATA_LOAD_TOOL_NAME,
   title: "Load a dataset",
-  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows stay in the DMS and are never shown: the answer gives the row count, the matching \`total\`, and each column's field, its DMS \`type\` and the JSON \`valueTypes\` its values hold, which is what a ${DATA_COMPUTE_TOOL_NAME} script needs. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
+  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows stay in the DMS and are never shown: the answer gives the row count, the matching \`total\`, and each column's field, its DMS \`type\` and the JSON \`valueTypes\` its values hold, which is what a ${DATA_COMPUTE_TOOL_NAME} script needs. A \`localized\` column, as ${DATA_DESCRIBE_PAGE_TOOL_NAME} also marks it, holds a translated text: each row, in ${DATA_READ_ROWS_TOOL_NAME} too, gives it as its texts by language code, such as \`{"en":"Shoes","fr":"Chaussures"}\`, and the table neither sorts nor filters on it, so sort, filter and group on it in ${DATA_COMPUTE_TOOL_NAME}, reading the user's language, else another language the row has. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
   effect: "data",
   readOnly: true,
   input: z.object({

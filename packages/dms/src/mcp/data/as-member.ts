@@ -19,7 +19,12 @@ export interface MemberAnswer {
 
 /** Reads the DMS's own routes as one member, with one credential for every read. */
 export interface MemberReader {
-  get<T>(pathAndQuery: string, schema: z.ZodType<T>): Promise<T>;
+  /** Reads one route as the member, with `headers` added. */
+  get<T>(
+    pathAndQuery: string,
+    schema: z.ZodType<T>,
+    headers?: Readonly<Record<string, string>>,
+  ): Promise<T>;
 }
 
 /** Calls the DMS's own routes as one member, reads and writes alike. */
@@ -119,10 +124,10 @@ export function memberReader(member: McpMember): MemberClient {
       const answer = await fetchAs(url, token, { method, body, headers });
       return { status: answer.status, body: parseJson(answer.text) };
     },
-    async get(pathAndQuery, schema) {
+    async get(pathAndQuery, schema, headers) {
       const url = urlOf(pathAndQuery);
       token ??= memberAccessToken(member);
-      const answer = await fetchAs(url, token);
+      const answer = await fetchAs(url, token, { headers });
       if (answer.status < 200 || answer.status >= 300) {
         throw new DataRefusal(answer.status, `dms_refused:${answer.status}`);
       }
