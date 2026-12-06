@@ -74,13 +74,13 @@ describe("[unit] the client_id URL rules of a metadata document", () => {
     }
   });
 
-  it("refuses a URL longer than 2000 characters and accepts one of exactly 2000 (fails if the cap is missing or off by one)", () => {
+  it("refuses a URL longer than 127 characters and accepts one of exactly 127, the longest key every database stores (fails if the cap is missing or off by one)", () => {
     const prefix = "https://agent.example/";
     expect(
-      clientIdUrlRefusal(`${prefix}${"a".repeat(2000 - prefix.length)}`),
+      clientIdUrlRefusal(`${prefix}${"a".repeat(127 - prefix.length)}`),
     ).to.equal(undefined);
     expect(
-      clientIdUrlRefusal(`${prefix}${"a".repeat(2001 - prefix.length)}`),
+      clientIdUrlRefusal(`${prefix}${"a".repeat(128 - prefix.length)}`),
     ).to.equal(CLIENT_ID_URL_RULE);
   });
 

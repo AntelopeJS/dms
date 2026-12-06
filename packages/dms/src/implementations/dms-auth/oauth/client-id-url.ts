@@ -1,8 +1,9 @@
-const MAX_CLIENT_ID_LENGTH = 2000;
+/** The longest primary key every supported database stores (RethinkDB's 127 characters), since the URL is the client's `_id`. */
+const MAX_CLIENT_ID_LENGTH = 127;
 
 /** What a `client_id` URL must be (CIMD §3), as the member's agent developer reads it. */
 export const CLIENT_ID_URL_RULE =
-  "client_id must be a normalized https URL with a path, no fragment and no credentials";
+  "client_id must be a normalized https URL of at most 127 characters, with a path, no fragment and no credentials";
 
 /**
  * Whether a `client_id` names a metadata document rather than a registered
@@ -15,8 +16,8 @@ export function isClientIdUrl(clientId: string): boolean {
 
 /**
  * What a `client_id` URL gets wrong (CIMD §3), or undefined when it is an
- * `https` URL with a path, no fragment and no credentials, written exactly
- * as `URL` serializes it. The comparison is the specification's simple string
+ * `https` URL of at most 127 characters with a path, no fragment and no
+ * credentials, written exactly as `URL` serializes it. The comparison is the specification's simple string
  * comparison, so the form is checked rather than normalized: an upper-case
  * host, a default port, a dot segment or an escaped one is refused.
  */

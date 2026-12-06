@@ -1,4 +1,8 @@
-import { lookup as resolveName } from "node:dns";
+import {
+  type LookupAddress,
+  type LookupOptions,
+  lookup as resolveName,
+} from "node:dns";
 import { get } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { isLoopbackAddress, isPublicAddress } from "./public-address";
@@ -22,6 +26,13 @@ export interface FetchedDocument {
   freshForMs: number;
 }
 
+/** Answers every address of a host name to `done`, as `dns.lookup` with `all` does. */
+export type Resolve = (
+  hostname: string,
+  options: LookupOptions,
+  done: (error: Error | null, addresses: LookupAddress[]) => void,
+) => void;
+
 /** What a spec may change about the fetch; production changes none of it. */
 export interface MetadataDocumentFetchOverrides {
   /** PEM certificates trusted in place of the system's roots. */
@@ -29,9 +40,20 @@ export interface MetadataDocumentFetchOverrides {
   /** Lets `127.0.0.0/8` and `::1` pass the address policy (CIMD §10.7 allows it in development and test only). */
   allowLoopback?: boolean;
   timeoutMs?: number;
+  /** Resolves host names in place of the system's resolver. */
+  resolve?: Resolve;
 }
 
 let overrides: MetadataDocumentFetchOverrides = {};
+
+/**
+ * The most host name lookups of documents in flight at once. A lookup holds
+ * one of the 4 threads of libuv's pool until the resolver answers, past the
+ * fetch's deadline, so a name server that never answers could otherwise stall
+ * every file, crypto and DNS call of the process.
+ */
+const MAX_PENDING_LOOKUPS = 2;
+let pendingLookups = 0;
 
 /**
  * Changes what the metadata document fetch trusts and how long it waits, for
@@ -51,34 +73,49 @@ function mayConnectTo(address: string): boolean {
   );
 }
 
+const systemResolve: Resolve = (hostname, options, done) => {
+  resolveName(hostname, { ...options, all: true }, done);
+};
+
 /**
  * Resolves a host name and refuses it when any address it resolves to is
  * outside the policy, so the socket connects only to vetted addresses and a
  * DNS answer that changes between a check and the connection cannot matter.
+ * Refuses at once while {@link MAX_PENDING_LOOKUPS} lookups are in flight.
  */
 const vettedLookup: LookupFunction = (hostname, options, callback) => {
-  resolveName(hostname, { ...options, all: true }, (error, addresses) => {
-    if (error) {
-      callback(error, []);
-      return;
-    }
-    const [first] = addresses;
-    if (
-      first === undefined ||
-      addresses.some(({ address }) => !mayConnectTo(address))
-    ) {
-      callback(
-        new Error(`${hostname} resolves outside the public addresses`),
-        [],
-      );
-      return;
-    }
-    if (options.all) {
-      callback(null, addresses);
-      return;
-    }
-    callback(null, first.address, first.family);
-  });
+  if (pendingLookups >= MAX_PENDING_LOOKUPS) {
+    callback(new Error("Too many metadata document lookups in flight"), []);
+    return;
+  }
+  pendingLookups += 1;
+  (overrides.resolve ?? systemResolve)(
+    hostname,
+    options,
+    (error, addresses) => {
+      pendingLookups -= 1;
+      if (error) {
+        callback(error, []);
+        return;
+      }
+      const [first] = addresses;
+      if (
+        first === undefined ||
+        addresses.some(({ address }) => !mayConnectTo(address))
+      ) {
+        callback(
+          new Error(`${hostname} resolves outside the public addresses`),
+          [],
+        );
+        return;
+      }
+      if (options.all) {
+        callback(null, addresses);
+        return;
+      }
+      callback(null, first.address, first.family);
+    },
+  );
 };
 
 function addressOfLiteral(hostname: string): string {

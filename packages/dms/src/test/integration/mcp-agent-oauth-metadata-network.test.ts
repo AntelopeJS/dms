@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 import { expect } from "chai";
+import { getAuthConfig } from "../../config";
 import {
   CLIENT_ID_URL_RULE,
   DOCUMENT_NOT_FETCHED,
@@ -17,9 +18,18 @@ import {
   respondWith,
   selfUrl,
 } from "../helpers/metadata-document-server";
+import {
+  authorizationQuery,
+  OAUTH_AUTHORIZE,
+  pkcePair,
+} from "../helpers/agent-oauth";
+import { createClient } from "../helpers/http";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_FOUND = 302;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const DOCUMENT_AUTHORIZATION_BURST = 120;
 const MAX_BYTES = 5 * 1024;
 const SLOW_MS = 300;
 
@@ -38,6 +48,51 @@ describe("[integration] the address a client metadata document is fetched from",
       DOCUMENT_NOT_FETCHED,
     );
     expect(server.requests).to.have.length(0);
+  });
+
+  it("refuses a name when any address it resolves to is outside the policy, though the first one passes (fails if only the first address is checked, which the socket may skip for the next)", async () => {
+    const server = await documents.serve(validDocument);
+    documents.configure({
+      resolve: (_hostname, _options, done) =>
+        done(null, [
+          { address: "127.0.0.1", family: 4 },
+          { address: "10.0.0.5", family: 4 },
+        ]),
+    });
+    await expectClientRefused(
+      server.url(documentPath(), "localhost"),
+      DOCUMENT_NOT_FETCHED,
+    );
+    expect(server.requests).to.have.length(0);
+  });
+
+  it("refuses a fetch while two lookups still wait on a name server, past their deadline, and fetches again once they answer (fails if lookups in flight are not capped, or a lookup that answers late is never counted out)", async () => {
+    const server = await documents.serve(validDocument);
+    const stalled: Array<() => void> = [];
+    documents.configure({
+      timeoutMs: SLOW_MS,
+      resolve: (hostname, _options, done) => {
+        const answer = () => done(null, [{ address: "127.0.0.1", family: 4 }]);
+        if (hostname === "localhost") answer();
+        else stalled.push(answer);
+      },
+    });
+    try {
+      for (const host of ["stalled-1.example", "stalled-2.example"]) {
+        await expectClientRefused(
+          `https://${host}${documentPath()}`,
+          DOCUMENT_NOT_FETCHED,
+        );
+      }
+      await expectClientRefused(
+        server.url(documentPath(), "localhost"),
+        DOCUMENT_NOT_FETCHED,
+      );
+      expect(server.requests).to.have.length(0);
+    } finally {
+      for (const answer of stalled.splice(0)) answer();
+    }
+    await expectClientAccepted(server.url(documentPath(), "localhost"));
   });
 
   it("refuses an IPv4 literal on loopback before any request, because a socket never looks an IP literal up (fails if the policy is applied only inside the DNS lookup)", async () => {
@@ -206,5 +261,40 @@ describe("[integration] what a client metadata document fetch accepts as an answ
     const started = Date.now();
     await expectClientRefused(server.url(documentPath()), DOCUMENT_NOT_FETCHED);
     expect(Date.now() - started).to.be.lessThan(5 * SLOW_MS);
+  });
+});
+
+describe("[integration] the authorizations that name a metadata document, per client address", function () {
+  this.timeout(60_000);
+
+  it("are counted per address, so one address past its budget leaves another served and its registered clients uncounted (fails if a URL client_id is not counted, the budget is shared, or a registered client_id is counted)", async () => {
+    const previous = getAuthConfig().trustedProxies;
+    getAuthConfig().trustedProxies = 1;
+    try {
+      const authorizeFrom = (address: string, clientId: string) =>
+        createClient().get(OAUTH_AUTHORIZE, {
+          params: authorizationQuery(clientId, pkcePair().challenge),
+          maxRedirects: 0,
+          headers: { "x-forwarded-for": address },
+        });
+      const refusedUrl = `http://agent.example${documentPath()}`;
+      let status = HTTP_BAD_REQUEST;
+      for (
+        let call = 0;
+        call <= DOCUMENT_AUTHORIZATION_BURST && status === HTTP_BAD_REQUEST;
+        call++
+      ) {
+        status = (await authorizeFrom("203.0.113.7", refusedUrl)).status;
+      }
+      expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
+      expect((await authorizeFrom("203.0.113.8", refusedUrl)).status).to.equal(
+        HTTP_BAD_REQUEST,
+      );
+      expect(
+        (await authorizeFrom("203.0.113.7", "unregistered-client")).status,
+      ).to.equal(HTTP_BAD_REQUEST);
+    } finally {
+      getAuthConfig().trustedProxies = previous;
+    }
   });
 });
