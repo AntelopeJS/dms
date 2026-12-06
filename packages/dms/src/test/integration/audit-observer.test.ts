@@ -376,24 +376,30 @@ describe("[integration] a table view's write is recorded once, by the table view
     expect(events[1].before).to.deep.equal({ name: "Grace" });
   });
 
-  it("leaves exactly one more event for a delete, the table view's own", async () => {
+  it("leaves exactly one more event for an archive and a delete, the table view's own", async () => {
     const created = await owner.post(`${AUDITED_CONTACTS_LOCATION}/new`, {
       name: "Linus",
     });
     const { _id } = ContactCreated.parse(created.data);
     await settledEvents(_id, 1);
 
-    const response = await owner.delete(
+    const archived = await owner.put(
+      `${AUDITED_CONTACTS_LOCATION}/archive?ids=${_id}`,
+    );
+    expect(archived.status, JSON.stringify(archived.data)).to.equal(HTTP_OK);
+    await settledEvents(_id, 2);
+    const deleted = await owner.delete(
       `${AUDITED_CONTACTS_LOCATION}/delete?id=${_id}`,
     );
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    expect(deleted.status, JSON.stringify(deleted.data)).to.equal(HTTP_OK);
 
-    const events = await settledEvents(_id, 2);
+    const events = await settledEvents(_id, 3);
     expect(events.map((event) => event.action)).to.deep.equal([
       "create",
+      "archive",
       "delete",
     ]);
-    expect(events[1].before).to.deep.equal({ name: "Linus" });
+    expect(events[2].before).to.deep.equal({ name: "Linus" });
   });
 });
 
