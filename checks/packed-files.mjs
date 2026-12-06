@@ -1,7 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 const SUPPRESSIONS_FILE = "eslint-suppressions.json";
 
@@ -167,4 +176,44 @@ export const packedWorkspaceSpecs = (directory, env = process.env) => {
   } finally {
     rmSync(destination, { recursive: true, force: true });
   }
+};
+
+/**
+ * A copy of a workspace package in a new folder, so that `pnpm pack` and its
+ * lifecycle scripts run without touching the checkout, where the other checks
+ * read the manifests at the same time. It holds the workspace file, the
+ * manifest of each folder of `packages`, each manifest the package packs, the
+ * `support` paths its lifecycle scripts need and a link to its `node_modules`.
+ *
+ * @param {string} root The repository root.
+ * @param {string} directory The package folder.
+ * @param {string[]} support Paths under the package folder to copy as well.
+ * @returns {string} The package folder of the copy.
+ */
+export const packageMirror = (root, directory, support) => {
+  const mirror = mkdtempSync(join(tmpdir(), "packed-mirror-"));
+  process.once("exit", () => rmSync(mirror, { recursive: true, force: true }));
+  /** @param {string} file */
+  const copy = (file) => {
+    const target = join(mirror, relative(root, file));
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(file, target, { recursive: true });
+  };
+  const workspace = join(root, "pnpm-workspace.yaml");
+  if (existsSync(workspace)) copy(workspace);
+  for (const entry of readdirSync(join(root, "packages"))) {
+    const manifest = join(root, "packages", entry, "package.json");
+    if (existsSync(manifest)) copy(manifest);
+  }
+  for (const path of packedFiles(directory)) {
+    if (path.split("/").at(-1) === "package.json") copy(join(directory, path));
+  }
+  for (const path of support) copy(join(directory, path));
+  const packageMirrored = join(mirror, relative(root, directory));
+  symlinkSync(
+    join(directory, "node_modules"),
+    join(packageMirrored, "node_modules"),
+    "junction",
+  );
+  return packageMirrored;
 };

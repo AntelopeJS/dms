@@ -8,6 +8,7 @@ import {
   packedFiles,
   packedSuppressions,
   packedWorkspaceSpecs,
+  packageMirror,
   publishablePackages,
 } from "./packed-files.mjs";
 
@@ -103,13 +104,10 @@ await test("a package npm cannot pack fails the check; a check that treats a fai
   assert.throws(() => packedFiles(broken), /npm pack failed/);
 });
 
-await test("no publishable workspace package packs a `workspace:` spec in any manifest; a pack that leaves the layer manifest as it is on disk fails it", () => {
+await test("the packed @antelopejs/dms carries no `workspace:` spec in any manifest; a pack that leaves the layer manifest as it is on disk fails it", () => {
+  const dms = packageMirror(ROOT, join(ROOT, "packages", "dms"), ["scripts"]);
   assert.deepEqual(
-    publishablePackages(ROOT)
-      .filter((directory) => directory.endsWith(join("packages", "dms")))
-      .flatMap((directory) =>
-        packedWorkspaceSpecs(directory, { ...process.env, DMS_PREBUILT: "1" }),
-      ),
+    packedWorkspaceSpecs(dms, { ...process.env, DMS_PREBUILT: "1" }),
     [],
   );
 });

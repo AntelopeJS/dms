@@ -18,6 +18,14 @@ const NESTED_MANIFESTS = ["frontend-vue/package.json"];
 
 const WORKSPACE = "workspace:";
 
+/**
+ * The package manager commands that run `prepack`, pack the folder and then
+ * run `postpack`, which restores the manifests. A bare `pnpm run prepack`, as
+ * `antelopejs-checks` runs it to build, has no `postpack` after it, so it
+ * leaves the manifests alone.
+ */
+const PACKING_COMMANDS = new Set(["pack", "publish"]);
+
 const Specs = z.record(z.string(), z.string()).optional();
 
 const Manifest = z
@@ -129,7 +137,10 @@ if (import.meta.main) {
     }
   };
   restore();
-  if (process.argv[2] !== "--restore") {
+  if (
+    process.argv[2] !== "--restore" &&
+    PACKING_COMMANDS.has(process.env["npm_command"] ?? "")
+  ) {
     const root = readManifest(path.join(packageRoot, "package.json"));
     const versions = workspaceVersions(path.join(packageRoot, ".."));
     for (const manifest of NESTED_MANIFESTS) {
