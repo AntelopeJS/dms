@@ -37,7 +37,11 @@ import {
   staticPropertyNames,
 } from "./ops";
 import { moduleOfFile } from "./modules";
-import { pageDescriptionWarnings, stagePage } from "./ops-blocks";
+import {
+  declaringModule,
+  pageDescriptionWarnings,
+  stagePage,
+} from "./ops-blocks";
 import { isIdentifier, parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
 import { requestIssues } from "./request-targets";
@@ -315,7 +319,8 @@ function stageEntry(
 
 /**
  * The module a page created with no `module` goes into: the one that declares
- * its category and every resource its blocks read, when that is one module.
+ * its category (or, for a module's root, registers it) and every resource its
+ * blocks read, when that is one module.
  * Elsewhere its imports would reach into another module's sources.
  */
 function owningModule(
@@ -330,6 +335,8 @@ function owningModule(
   const category = findCategoryRecord(create.category);
   if (category?.importModule?.endsWith(".ts")) {
     files.push(category.importModule);
+  } else if (category?.registeredIn && declaringModule(category)) {
+    files.push(category.registeredIn);
   }
   const owners = new Set(files.map((file) => moduleOfFile(file)));
   const [owner] = owners;

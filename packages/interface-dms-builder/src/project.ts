@@ -49,11 +49,25 @@ export interface ConfigureModuleStep {
 }
 
 /**
+ * The DMS module a local module registers, as `RegisterModule` of `@antelopejs/interface-dms/page`
+ * takes it: a root of the dashboard's modules at `/modules/<id>`, which only the platform owner reaches.
+ */
+export interface LocalModuleRoot {
+  /** A slug no `RegisterModule` call of the project registers yet: it is the root's path segment. */
+  id: string;
+  title: string;
+  icon: string;
+  description: string;
+}
+
+/**
  * Scaffolds a local module at `path` (relative to the project root) and adds its entry: a
  * `package.json` carrying the project's interface dependencies, a `tsconfig.json` with the
  * project's compiler options, and an `src/index.ts`. The entry watches and rebuilds it as the
  * project's own module is. With `connection`, its `dmsBuilder.database` record names that
  * connection: the module holds that connection's tables, and goes with it when it is removed.
+ * With `root`, the entry registers that DMS module root, and a page created under the category
+ * `modules.<root.id>` without a `module` is written into this module.
  */
 export interface CreateLocalModuleStep {
   op: "CreateLocalModule";
@@ -61,6 +75,7 @@ export interface CreateLocalModuleStep {
   path: string;
   entry?: ModuleEntryInput;
   connection?: string;
+  root?: LocalModuleRoot;
 }
 
 /**
@@ -96,6 +111,8 @@ export interface ProjectConfigOpts {
 export interface CreateLocalModuleOpts extends ProjectConfigOpts {
   /** The connection whose tables the module holds, as `CreateLocalModuleStep.connection`. */
   connection?: string;
+  /** The DMS module root the entry registers, as `CreateLocalModuleStep.root`. */
+  root?: LocalModuleRoot;
 }
 
 /** A variable's development value, sent with the batch that maps it. */

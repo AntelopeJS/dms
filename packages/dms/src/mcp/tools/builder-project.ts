@@ -49,6 +49,23 @@ const STEP = z.discriminatedUnion("op", [
       .describe(
         "The catalog connection whose tables the module holds, e.g. `erp`: the Builder's Database panel then edits and removes the module with that connection.",
       ),
+    root: z
+      .object({
+        id: z
+          .string()
+          .describe(
+            "A slug (lowercase letters, digits, dashes) no RegisterModule call of the project registers yet; the module's path is `/modules/<id>`.",
+          ),
+        title: z.string().describe("The module's name in the sidebar."),
+        icon: z.string().describe("An icon class, e.g. `i-ph-squares-four`."),
+        description: z
+          .string()
+          .describe("One sentence saying what the module is for."),
+      })
+      .optional()
+      .describe(
+        "The DMS module the local module registers: its entry calls RegisterModule with this root, and a page created under the category `modules.<id>` is written into it. Only the platform owner reaches a DMS module.",
+      ),
   }),
 ]);
 
@@ -56,7 +73,7 @@ const configureProject = defineTool({
   name: "builder_configure_project",
   title: "Configure project",
   description:
-    "Edits antelope.config.ts in one step: adds modules (AddModule), merges into existing ones (ConfigureModule: config, importOverrides pins and connections, exportPriority, env variable names) and scaffolds local modules (CreateLocalModule). To connect a database, plan the batch from database_project: its driver package and range, a tables module pinned to the driver, the catalog connection on `self`, the dms-database step registering the connection with `config.externalConnections.<id>.access` set to `read`, and the pins it names. Before you connect one, ask the person whether the dashboard may only read that database or also change its rows: write `read` either way, and if they chose read & write, call builder_set_connection_access once the restarted project lists the connection in database_connections. Every step is validated before anything is written, and a refused step writes nothing. The user always approves the change, shown as a diff. A restart is needed before new modules load. It never raises an external connection's access: a step that sets `config.externalConnections.<id>.access` to `read-write` where the module's entry in antelope.config.ts does not already hold the literal string `read-write`, to anything else but `read`, supplies it from a variable, or rebinds a variable `envOverrides` maps to it, is refused. Keeping, lowering or removing an access works, so restate the connections you do not change. Raise one with builder_set_connection_access, once the person agrees; a person also grants writes in the Database module's Data browser or the assistant's connect step. A database driver's connection target is never written as a value: a step that writes anything at an option of a driver's config that names a server or an account (its `url`, or a host, port, socket, user or password among the client options it passes on) is refused; map the variable instead, with `env: { url: \"<VARIABLE>\" }`.",
+    'Edits antelope.config.ts in one step: adds modules (AddModule), merges into existing ones (ConfigureModule: config, importOverrides pins and connections, exportPriority, env variable names) and scaffolds local modules (CreateLocalModule). A mockup\'s custom module is built as `{ op: "CreateLocalModule", id: "<id>", path: "modules/<id>", root: { id, title, icon, description } }` (icon `i-ph-squares-four` when the spec names none, a one-sentence description written from its pages when it has none), then each of its pages with builder_create_page or builder_compose_page under category `modules.<id>`, which writes it into that module. To connect a database, plan the batch from database_project: its driver package and range, a tables module pinned to the driver, the catalog connection on `self`, the dms-database step registering the connection with `config.externalConnections.<id>.access` set to `read`, and the pins it names. Before you connect one, ask the person whether the dashboard may only read that database or also change its rows: write `read` either way, and if they chose read & write, call builder_set_connection_access once the restarted project lists the connection in database_connections. Every step is validated before anything is written, and a refused step writes nothing. The user always approves the change, shown as a diff. A restart is needed before new modules load. It never raises an external connection\'s access: a step that sets `config.externalConnections.<id>.access` to `read-write` where the module\'s entry in antelope.config.ts does not already hold the literal string `read-write`, to anything else but `read`, supplies it from a variable, or rebinds a variable `envOverrides` maps to it, is refused. Keeping, lowering or removing an access works, so restate the connections you do not change. Raise one with builder_set_connection_access, once the person agrees; a person also grants writes in the Database module\'s Data browser or the assistant\'s connect step. A database driver\'s connection target is never written as a value: a step that writes anything at an option of a driver\'s config that names a server or an account (its `url`, or a host, port, socket, user or password among the client options it passes on) is refused; map the variable instead, with `env: { url: "<VARIABLE>" }`.',
   effect: "project",
   input: z.object({ steps: z.array(STEP).min(1) }),
   async run({ steps }, sessionId) {
