@@ -264,9 +264,14 @@ export interface BusinessAuditEvent {
  * request the chain serves, or the cron or automation step it runs for.
  * Undefined outside such a chain, such as in a timer started at boot.
  *
- * A request is bound to a member once a DMS guard or auth decorator verified
- * it (`AuthUser`, `AuthTenantMember`, `authenticateTenantRequest`, ...); the
- * source follows the chain through every `await` below that point.
+ * A request is bound to a member once a DMS guard or auth decorator in the
+ * route's parameters verified it (`AuthUser`, `AuthTenantMember`, ...); the
+ * source follows the chain through every `await` below that point. A
+ * credential the route checks in its body (`authenticateTenantRequest`,
+ * `authenticateRequestUser`) binds the request after the route started: the
+ * writes that follow have no source unless the rest of the route runs under
+ * `runWithRequestPrincipal(ctx.principal, ...)` from
+ * `@antelopejs/interface-api`.
  *
  * @example
  * ```ts
