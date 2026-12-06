@@ -25,10 +25,3 @@ export const PREVIEW_META_KEY = "antelopejs.dms/actionPreview";
 export const ROW_TOKEN = /\{\{row\.([\w.]+)\}\}/g;
 export const PAGE_TOKEN = /\{\{(?:params|query)\./;
 export const DESTRUCTIVE_TONE = "error";
-
-/**
- * The header a table's routes read and write `@Localized` fields in every
- * language with, as the dashboard's forms send it: a localized field is a
- * record of its texts by language.
- */
-export const EVERY_LANGUAGE = { "x-content-language": "*" } as const;

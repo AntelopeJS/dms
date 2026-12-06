@@ -3,6 +3,7 @@ import type { MemberReader } from "./as-member";
 import {
   DATA_PAGE_CONCURRENCY,
   DATA_PAGE_SIZE,
+  EVERY_LANGUAGE,
   ROW_ID_FIELD,
   SITE_LAYOUT_PATH,
 } from "./constants";
@@ -98,8 +99,8 @@ export function aiReadableFields(table: DataTable): Set<string> {
  * One page of a table view's rows through its own list route, or a source
  * table's route, as the member: only filters on the columns it serves, a sort
  * only on a sortable one, and only the fields of its listed columns that are
- * not redacted in each row. A source route that answers every row at once is
- * sliced here.
+ * not redacted in each row, a `@Localized` one as its texts by language. A
+ * source route that answers every row at once is sliced here.
  */
 async function readTableRows(
   reader: MemberReader,
@@ -107,7 +108,11 @@ async function readTableRows(
   query: URLSearchParams,
 ): Promise<DataRows> {
   const request = rowsRequest(table, query);
-  const answer = await reader.get(request.pathAndQuery, ListAnswerSchema);
+  const answer = await reader.get(
+    request.pathAndQuery,
+    ListAnswerSchema,
+    EVERY_LANGUAGE,
+  );
   const fields = aiReadableFields(table);
   const { slice } = request;
   const results =

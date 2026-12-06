@@ -23,6 +23,13 @@ export const SOURCE_URL_TOKEN = "{{";
 export const DATA_FETCH_TIMEOUT_MS = 30_000;
 
 /**
+ * The header a table's routes read and write `@Localized` fields in every
+ * language with, as the dashboard's forms send it: a localized field is a
+ * record of its texts by language.
+ */
+export const EVERY_LANGUAGE = { "x-content-language": "*" } as const;
+
+/**
  * One list request: the most a table view's list route answers at once, as
  * its `limit` parameter is capped to 100 rows.
  */
