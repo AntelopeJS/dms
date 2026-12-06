@@ -252,6 +252,41 @@ describe("capturing a frame", () => {
   });
 });
 
+describe("capturing a frame with a sidebar", () => {
+  beforeEach(() => {
+    stubFetch();
+    stubBrowser();
+    drawn.length = 0;
+    document.head.innerHTML = "";
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
+  });
+
+  it("waits while the sidebar's menu is still loading, and draws it once the menu has arrived (fails when a capture is taken before the menu is drawn)", async () => {
+    const frame = frameWith(
+      `<div data-dms-preview-block>Page</div><aside data-dms-persistent-sidebar aria-busy="true"></aside>`,
+    );
+    let isDone = false;
+
+    const capture = capturePreviewFrame(frame, keepSvg).then((blob) => {
+      isDone = true;
+      return blob;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(isDone).toBe(false);
+
+    const sidebar = defined(frame.querySelector("aside"));
+    sidebar.removeAttribute("aria-busy");
+    sidebar.textContent = "Live orders";
+    await capture;
+
+    expect(drawn[0]?.svg).toContain("Live orders");
+  });
+});
+
 describe("when the blocks of a frame are drawn", () => {
   beforeEach(stubBrowser);
 
