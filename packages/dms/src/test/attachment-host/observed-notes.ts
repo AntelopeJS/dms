@@ -10,6 +10,7 @@ import {
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import { internal } from "@antelopejs/interface-dms-automation";
 import {
+  currentAuditSource,
   recordBusinessEvent,
   runAsCron,
 } from "@antelopejs/interface-dms/audit-trail";
@@ -139,6 +140,26 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
       () => this.notes.insert({ title: "From the automation step" }),
     );
     return { id };
+  }
+
+  /** Reads the audit source and records a business event inside a step with no wrapper. */
+  @Post("/automation-step-event")
+  async automationStepEvent(
+    @JSONBody() body: unknown,
+  ): Promise<{ source: unknown }> {
+    const { procedureId, runId } = AutomationStepBody.parse(body);
+    return internal.RunAsProcedureOrigin(
+      { procedureId, runId, chain: [] },
+      async () => {
+        const source = await currentAuditSource();
+        await recordBusinessEvent({
+          table: OBSERVED_NOTES_TABLE,
+          recordId: "step-event",
+          name: OBSERVED_BUSINESS_EVENT,
+        });
+        return { source };
+      },
+    );
   }
 
   /** Runs the module's cron job once, as its schedule would. */
