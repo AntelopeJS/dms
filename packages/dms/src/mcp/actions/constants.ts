@@ -1,9 +1,11 @@
+import { AGENT_WRITE_PERMISSION_ID } from "../../implementations/dms-auth/services";
+
 export const LIST_ACTIONS_TOOL_NAME = "list_actions";
 export const PROPOSE_ACTION_TOOL_NAME = "propose_action";
 export const EXECUTE_ACTION_TOOL_NAME = "execute_action";
 
-/** The permission every execute needs, on top of the action's own. */
-export const ACT_PERMISSION_ID = "mcp.act";
+/** The permission every execute needs, on top of the action's own: the one a member grants an agent connection write access with. */
+export const ACT_PERMISSION_ID = AGENT_WRITE_PERMISSION_ID;
 
 /** The `client` the dashboard chat's member tokens are issued to: all of a member's count as one. */
 export const CHAT_TOKEN_CLIENT = "dashboard-chat";

@@ -20,7 +20,6 @@ import {
   issueConnectionMemberToken,
   revokeMemberTokenIf,
 } from "./member-tokens";
-import { ACT_PERMISSION_ID } from "../../mcp/actions/constants";
 
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
@@ -30,6 +29,12 @@ export const AGENT_ACCESS_TOKEN_TTL_MS = 60 * MS_PER_MINUTE;
 
 /** How long a connection lives without a refresh: each refresh moves its expiry this far ahead. */
 export const AGENT_CONNECTION_IDLE_TTL_MS = 30 * MS_PER_DAY;
+
+/**
+ * The permission a member needs to grant an agent `read-write`, and the one
+ * the agent action tools require. Platform owners hold it through `*`.
+ */
+export const AGENT_WRITE_PERMISSION_ID = "mcp.act";
 
 /** How often `lastUsedAt` is written at most, so a busy agent does not write on every call. */
 const LAST_USED_RESOLUTION_MS = MS_PER_MINUTE;
@@ -80,11 +85,7 @@ export function connectionIdOfRefreshToken(token: string): string | undefined {
   return REFRESH_TOKEN_PATTERN.exec(token)?.[1];
 }
 
-/**
- * Whether the member may grant an agent `read-write` in the tenant now: they
- * hold {@link ACT_PERMISSION_ID}, the permission the agent action tools
- * require. Platform owners hold it through `*`.
- */
+/** Whether the member may grant an agent `read-write` in the tenant now. */
 export async function mayGrantWrite(
   user: User,
   tenantId: string,
@@ -98,7 +99,7 @@ export async function mayGrantWrite(
     member?.roleIds ?? [],
     GetModel(RoleModel, tenantId),
   );
-  return HasPermission(permissions, ACT_PERMISSION_ID);
+  return HasPermission(permissions, AGENT_WRITE_PERMISSION_ID);
 }
 
 /**
