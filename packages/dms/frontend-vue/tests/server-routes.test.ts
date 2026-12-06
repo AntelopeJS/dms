@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { IncomingMessage } from "node:http";
+import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { matchBackendProxy } from "@antelopejs/dms-frontend/templates/vue/server/backend-proxies.mjs";
 import { serveModuleRoutes } from "@antelopejs/dms-frontend/templates/vue/server/module-testing.mjs";
 import { proxyAccess } from "@antelopejs/dms-frontend/templates/vue/server/public-endpoints.mjs";
+import { isServerRequest } from "@antelopejs/dms-frontend/templates/vue/server/request-target.mjs";
 import dmsServer from "../dms.server";
 import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import { createServerRoutesFixture } from "./helpers/server-routes-fixture";
@@ -66,7 +69,11 @@ function registerRouteDeclarationAndLoginTests(
     );
     expect(proxy?.path).toBe("/dms/oauth/**");
     if (proxy === undefined) return;
-    const agentCall = { method: "POST", url: "/dms/oauth/token", headers: {} };
+    const agentCall = new IncomingMessage(new Socket());
+    agentCall.method = "POST";
+    agentCall.url = "/dms/oauth/token";
+    expect(isServerRequest(agentCall)).toBe(true);
+    if (!isServerRequest(agentCall)) return;
     expect(proxyAccess(agentCall, new Set(["GET", "HEAD"]), proxy)).toEqual({
       anonymous: true,
       headers: [],

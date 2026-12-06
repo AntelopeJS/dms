@@ -28,7 +28,7 @@ import {
   TOKEN_PATH,
 } from "../../implementations/dms-auth/services";
 import { getAuthConfig } from "../../config";
-import { resolveRequestClientIp } from "../../utils/client-ip";
+import { resolveRequestClientIp } from "../../utils";
 import { CallLimiter } from "../data";
 import { JsonValueSchema } from "../json";
 
