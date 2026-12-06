@@ -60,7 +60,7 @@
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "~0.8.2",
     "@antelopejs/interface-database": "~0.4.5",
-    "@antelopejs/interface-database-decorators": "~0.5.4",
+    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
     "@antelopejs/interface-file-storage": "~0.1.10",
     "@antelopejs/tooling-configs": "~0.10.21",
     "@types/node": "^24.19.4",
