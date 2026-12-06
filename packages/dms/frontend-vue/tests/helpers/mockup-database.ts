@@ -4,6 +4,7 @@ import type {
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
+import { mountDrawers, unmountDrawers } from "./mockup-drawers";
 import {
   flush,
   mockupPage,
@@ -55,6 +56,7 @@ export function viewer(): MountedViewer {
 
 /** Unmounts the viewer, and the globals the tests stubbed. */
 export function unmount(): void {
+  unmountDrawers();
   mountedViewer?.unmount();
   mountedViewer = undefined;
   mountedRuntime = undefined;
@@ -83,8 +85,20 @@ export async function click(selector: string): Promise<void> {
   await flush();
 }
 
+/** A double-click as a browser sends it: two clicks, then the double-click. */
+export async function doubleClick(selector: string): Promise<void> {
+  const target = find(selector);
+  target?.click();
+  target?.click();
+  target?.dispatchEvent(
+    new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
+  );
+  await flush();
+}
+
+/** Presses a key on the page, as the browser does: from the body, up through the document to the window. */
 export async function press(key: string): Promise<void> {
-  window.dispatchEvent(
+  document.body.dispatchEvent(
     new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
   await flush();
@@ -150,6 +164,7 @@ export async function mount(state: Partial<MockupState>): Promise<void> {
   );
   mountedRuntime = stubMockupRuntime({ spec: mockupSpec(), blocks: [] });
   mountedViewer = await mountViewer();
+  await mountDrawers();
   await viewer().publish("state", mockupState({ pages: PAGES, ...state }));
   await viewer().say({ type: "ready" });
 }
