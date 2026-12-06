@@ -32,14 +32,19 @@ function isVerifiedUser(value: unknown): value is { _id: string } {
  * the tenant of a checked credential, never one read from an unverified token.
  * Applies to a parameter, a property or a class, like `CreateAuthDecorator`;
  * a validator passed to the decorator replaces the configured one, and then
- * binds nothing.
+ * binds nothing. `applied` learns where each decorator lands, as `Class` or
+ * `Class.member`.
  *
  * @internal
  */
 export function CreateJwtAuthDecorator<
   T extends VerifiedToken | undefined,
   R,
->(callbacks: { authenticator: Authenticator<T>; validator: Validator<T, R> }) {
+>(callbacks: {
+  authenticator: Authenticator<T>;
+  validator: Validator<T, R>;
+  applied?: (site: string) => void;
+}) {
   return MakeParameterAndPropertyAndClassDecorator(
     (target, key, index, validator?: Validator<T, R>) => {
       const validate = validator ?? callbacks.validator;
@@ -58,6 +63,7 @@ export function CreateJwtAuthDecorator<
         if (!isClass(target)) {
           throw new TypeError("A class decorator applies to a class.");
         }
+        callbacks.applied?.(target.name);
         SetParameterProvider(
           prototypeOf(target),
           Symbol(CLASS_PROVIDER_DESCRIPTION),
@@ -66,6 +72,8 @@ export function CreateJwtAuthDecorator<
         );
         return;
       }
+      const owner = isClass(target) ? target : target.constructor;
+      callbacks.applied?.(`${owner.name}.${String(key)}`);
       SetParameterProvider(target, key, index, provider);
     },
   );

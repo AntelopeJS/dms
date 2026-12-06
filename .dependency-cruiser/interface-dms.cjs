@@ -65,6 +65,7 @@ const internals = new Map(
       "component-watches",
       "own-entry",
     ],
+    "guards.ts": ["permission-guards"],
     "invite-resolution.ts": [
       "invite-content",
       "invite-membership",

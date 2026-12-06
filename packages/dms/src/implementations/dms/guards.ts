@@ -7,12 +7,17 @@ import {
 } from "@antelopejs/interface-dms/component";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { TenantGuardOptions } from "@antelopejs/interface-dms/guards";
+import {
+  type PermissionGuard,
+  permissionGuards,
+} from "@antelopejs/interface-dms/internal/permission-guards";
 import { GetPermissionId } from "@antelopejs/interface-dms/page";
 import {
   GetEffectiveUserPermissions,
   HasPermission,
 } from "@antelopejs/interface-dms/permissions";
 import { AssertTenantAccess } from "@antelopejs/interface-dms/tenant-access";
+import { isClass } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { internal as authInternal } from "../dms-auth";
 
@@ -23,6 +28,44 @@ function forbiddenMissingPermission(permissionId: string): HTTPResult {
     message: "$dms.refusals.permissions.missing_permission",
     params: { permissionId },
   });
+}
+
+/** The permission `target` requires, or `undefined` when it resolves to none. */
+function permissionIdOf(target: PermissionGuard["target"]): string | undefined {
+  if (target === undefined) return undefined;
+  return IsAction(target) ? target.permissionId : GetPermissionId(target);
+}
+
+/**
+ * Whether `target` resolves before any module starts: `undefined`, which an
+ * import cycle leaves, or a page class, which `@RegisterPage` maps as it
+ * decorates. A component or an action can resolve later, once a page
+ * extension grafts it onto a page that registered.
+ */
+function resolvesBeforeStart(target: PermissionGuard["target"]): boolean {
+  return target === undefined || isClass(target);
+}
+
+/**
+ * Refuses to start while an `AuthUserWithPermission` on a page class, or on a
+ * target an import cycle left undefined, resolves to no permission, which
+ * would let any signed-in member through.
+ *
+ * @throws Naming each such guard, as `Class.member`
+ */
+export function assertPermissionGuardsResolve(): void {
+  const sites = new Set(
+    permissionGuards
+      .values()
+      .filter(
+        ({ target }) => resolvesBeforeStart(target) && !permissionIdOf(target),
+      )
+      .map(({ site }) => site),
+  );
+  if (sites.size === 0) return;
+  throw new Error(
+    `[DMS] AuthUserWithPermission on ${[...sites].join(", ")} resolves to no permission and would let any signed-in member through. Give it a page registered with @RegisterPage, a component of one or one of its actions; an import cycle can leave the target undefined when the decorator runs.`,
+  );
 }
 
 export namespace internal {
@@ -40,9 +83,7 @@ export namespace internal {
       await AssertTenantAccess(user._id, data.tenantId);
     }
 
-    const permissionId = IsAction(target)
-      ? target.permissionId
-      : GetPermissionId(target);
+    const permissionId = permissionIdOf(target);
     if (!permissionId) {
       return user;
     }
