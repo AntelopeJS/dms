@@ -2,7 +2,7 @@ import { expect } from "chai";
 import {
   isLoopbackAddress,
   isPublicAddress,
-} from "../../implementations/dms-auth/oauth/public-address";
+} from "../../implementations/dms-auth/services";
 
 const PUBLIC_IPV4 = [
   "93.184.216.34",

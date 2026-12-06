@@ -3,7 +3,7 @@ import {
   CLIENT_ID_URL_RULE,
   clientIdUrlRefusal,
   isClientIdUrl,
-} from "../../implementations/dms-auth/oauth/client-id-url";
+} from "../../implementations/dms-auth/services";
 
 describe("[unit] the client_id URL rules of a metadata document", () => {
   it("accepts an https URL with a path, a port or a query, written as a URL serializes it (fails if a valid form is refused)", () => {

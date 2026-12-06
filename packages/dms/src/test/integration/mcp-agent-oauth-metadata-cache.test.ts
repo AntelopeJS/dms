@@ -2,7 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { z } from "zod";
 import { OAuthClientModel } from "../../db/models";
-import { DOCUMENT_NOT_FETCHED } from "../../implementations/dms-auth/oauth/client-resolution";
+import { DOCUMENT_NOT_FETCHED } from "../../implementations/dms-auth/services";
 import {
   authorizationQuery,
   authorizeClient,

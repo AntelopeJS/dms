@@ -33,7 +33,7 @@ import {
   respondWith,
   selfUrl,
 } from "../helpers/metadata-document-server";
-import { DOCUMENT_NOT_FETCHED } from "../../implementations/dms-auth/oauth/client-resolution";
+import { DOCUMENT_NOT_FETCHED } from "../../implementations/dms-auth/services";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;

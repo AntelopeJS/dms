@@ -1,4 +1,3 @@
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { displayedClientName, MAX_REDIRECT_URIS } from "./register";
 import { isAllowedRedirectUri } from "./redirect-uri";
@@ -14,6 +13,8 @@ export type DocumentValidation =
   | { valid: true; metadata: DocumentMetadata }
   | { valid: false; refusal: string };
 
+/** The refusal of a document served with a body that is not JSON. */
+export const NOT_JSON = "The client's metadata document is not JSON";
 const SECRET_MEMBERS = ["client_secret", "client_secret_expires_at"];
 const NO_AUTHENTICATION = "none";
 
@@ -31,6 +32,15 @@ type Document = z.infer<typeof DocumentSchema>;
 
 function refused(refusal: string): DocumentValidation {
   return { valid: false, refusal };
+}
+
+/** The body read as client metadata, or undefined when it is not JSON. */
+function documentOf(body: string) {
+  try {
+    return DocumentSchema.safeParse(JSON.parse(body));
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -66,7 +76,7 @@ function flowRefusal(document: Document): string | undefined {
 }
 
 /**
- * Checks a fetched document (CIMD §4, §5, §6): a JSON object whose
+ * Checks a fetched document's body (CIMD §4, §5, §6): a JSON object whose
  * `client_id` is exactly the URL it was fetched from, with no client secret,
  * which allows `none` as its authentication, the code flow, and at least one
  * redirect URI a client may register. The redirect URIs the DMS would refuse
@@ -74,9 +84,12 @@ function flowRefusal(document: Document): string | undefined {
  */
 export function validateMetadataDocument(
   clientId: string,
-  document: JsonValue,
+  body: string,
 ): DocumentValidation {
-  const parsed = DocumentSchema.safeParse(document);
+  const parsed = documentOf(body);
+  if (parsed === undefined) {
+    return refused(NOT_JSON);
+  }
   if (!parsed.success) {
     const member = parsed.error.issues[0]?.path.join(".") ?? "";
     return refused(

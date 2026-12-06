@@ -3,7 +3,7 @@ import {
   DEFAULT_FRESH_MS,
   freshForMs,
   MAX_FRESH_MS,
-} from "../../implementations/dms-auth/oauth/metadata-document-fetch";
+} from "../../implementations/dms-auth/services";
 
 describe("[unit] how long a metadata document stays fresh", () => {
   it("is not reused after no-store or no-cache, whatever else the header says (fails if a max-age beside no-cache keeps the copy)", () => {

@@ -1,7 +1,10 @@
 import type { ServerResponse } from "node:http";
-import { CLIENT_ID_URL_RULE } from "../../implementations/dms-auth/oauth/client-id-url";
-import { DOCUMENT_NOT_FETCHED } from "../../implementations/dms-auth/oauth/client-resolution";
 import { expect } from "chai";
+import {
+  CLIENT_ID_URL_RULE,
+  DOCUMENT_NOT_FETCHED,
+  NOT_JSON,
+} from "../../implementations/dms-auth/services";
 import {
   documentPath,
   expectClientAccepted,
@@ -152,7 +155,7 @@ describe("[integration] what a client metadata document fetch accepts as an answ
       response.writeHead(200, { "Content-Type": "text/html" });
       response.end("<html>not a document</html>");
     });
-    await expectClientRefused(server.url(documentPath()), DOCUMENT_NOT_FETCHED);
+    await expectClientRefused(server.url(documentPath()), NOT_JSON);
   });
 
   it("reads up to 5 KB and refuses one byte more, sent in chunks with no Content-Length (fails if the byte limit is missing, off by one, or only trusts Content-Length)", async () => {

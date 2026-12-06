@@ -90,7 +90,7 @@ async function documentClient(
   }
   const fetched = await fetchMetadataDocument(clientId);
   if (fetched === undefined) return notFound(DOCUMENT_NOT_FETCHED);
-  const validation = validateMetadataDocument(clientId, fetched.document);
+  const validation = validateMetadataDocument(clientId, fetched.body);
   if (!validation.valid) return notFound(validation.refusal);
   const expiresAt = new Date(now.getTime() + fetched.freshForMs);
   await storeDocumentClient(

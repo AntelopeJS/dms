@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "chai";
-import { setMetadataDocumentFetchForTests } from "../../implementations/dms-auth/oauth/metadata-document-fetch";
-import type { MetadataDocumentFetchOverrides } from "../../implementations/dms-auth/oauth/metadata-document-fetch";
+import {
+  type MetadataDocumentFetchOverrides,
+  setMetadataDocumentFetchForTests,
+} from "../../implementations/dms-auth/services";
 import { authorizeClient } from "./agent-oauth";
 import { resetDatabase } from "./db";
 import {
