@@ -51,6 +51,7 @@ const ColumnSchema = z.object({
   id: z.string(),
   accessorKey: z.string().optional().catch(undefined),
   header: z.string().optional().catch(undefined),
+  localized: z.boolean().optional().catch(undefined),
   listable: z.boolean().optional().catch(undefined),
   enableSorting: z.boolean().optional().catch(undefined),
   enableColumnFilter: z.boolean().optional().catch(undefined),
@@ -110,6 +111,11 @@ export interface DataColumn {
   field: string;
   header?: string;
   type?: string;
+  /**
+   * A `@Localized` field, read as its texts by language, which the list
+   * route neither sorts nor filters on.
+   */
+  localized?: true;
   sortable: boolean;
   filterModes: string[];
 }
@@ -160,13 +166,15 @@ function listedColumns(columns: unknown[]): DataColumn[] {
     const column = ColumnSchema.safeParse(entry);
     if (!column.success || column.data.listable === false) continue;
     const { data } = column;
+    const localized = data.localized === true;
     listed.push({
       field: data.accessorKey ?? data.id,
       header: data.header,
       type: data.type?.id,
-      sortable: data.enableSorting === true,
+      ...(localized && { localized }),
+      sortable: data.enableSorting === true && !localized,
       filterModes:
-        data.enableColumnFilter === false
+        data.enableColumnFilter === false || localized
           ? []
           : (data.type?.compareModes ?? []),
     });

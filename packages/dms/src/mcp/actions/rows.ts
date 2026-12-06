@@ -3,9 +3,9 @@ import { z } from "zod";
 import { ownValue } from "../../utils/own-value";
 import { JsonObjectSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
-import { DATA_PAGE_SIZE } from "../data/constants";
+import { DATA_PAGE_SIZE, EVERY_LANGUAGE } from "../data/constants";
 import type { ActionTable } from "./catalogue";
-import { EVERY_LANGUAGE, LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
+import { LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;

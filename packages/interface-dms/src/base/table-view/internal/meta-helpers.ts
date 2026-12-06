@@ -9,6 +9,7 @@ import {
   Validator,
 } from "@antelopejs/interface-data-api/metadata";
 import {
+  type Constructible,
   getModifiedFields,
   LocalizationModifier,
 } from "@antelopejs/interface-database-decorators";
@@ -45,12 +46,21 @@ type FieldDecoratorArguments = Parameters<
   Parameters<typeof MakeMethodAndPropertyDecorator>[0]
 >;
 
+/** The `@Localized` fields of a table view's table, none when it has no table. */
+function localizedFieldsOf(
+  tableClass: Constructible | undefined,
+): PropertyKey[] {
+  if (!tableClass) return [];
+  return getModifiedFields(tableClass.prototype, LocalizationModifier);
+}
+
 /** @internal */
 export function buildTableConfig(
   view: TableViewMeta,
   serialize: typeof serializeType,
 ) {
   const datameta = GetMetadata(view.target, DataAPIMeta);
+  const localized = localizedFieldsOf(datameta.tableClass);
 
   return {
     location: GetMetadata(view.target, ControllerMeta).location,
@@ -64,6 +74,7 @@ export function buildTableConfig(
           header: options.name ?? key,
           isVisible: options.isVisible,
           type: serialize(options.type),
+          ...(localized.includes(key) && { localized: true }),
           accessorKey: key,
           listable: !!meta.listable?.list,
           enableSorting: meta.sortable !== undefined,
