@@ -9,7 +9,6 @@ import {
   type QueryValue,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assertValidation } from "@antelopejs/interface-api-util";
 import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { readAttachment, createAttachmentUpload } from "../attachments";
@@ -18,7 +17,11 @@ import {
   queryText,
   verifyUploadToken,
 } from "../utils";
-import { metadataQuerySchema, presignBodySchema } from "../validation";
+import {
+  metadataQuerySchema,
+  presignBodySchema,
+  validateFields,
+} from "../validation";
 
 const UPLOAD_REJECTED_STATUS = 400;
 const UPLOAD_TOKEN_REJECTED_STATUS = 403;
@@ -29,9 +32,9 @@ export class FilesController extends Controller("/api/files") {
 
   @Post("/presign")
   async presign(@Context() context: RequestContext, @JSONBody() body: unknown) {
-    const { filename, size, mimetype, uploadToken } = assertValidation(
+    const { filename, size, mimetype, uploadToken } = validateFields(
       body,
-      (v) => presignBodySchema.parse(v),
+      presignBodySchema,
     );
     const claims = verifyUploadToken(uploadToken);
     if (!claims?.field) {
@@ -69,9 +72,9 @@ export class FilesController extends Controller("/api/files") {
     @Parameter("resourceKey", "query") resourceKey: QueryValue,
     @Parameter("storage", "query") storage: QueryValue,
   ) {
-    const query = assertValidation(
+    const query = validateFields(
       { resourceKey: queryText(resourceKey), storage: queryText(storage) },
-      (value) => metadataQuerySchema.parse(value),
+      metadataQuerySchema,
     );
     return readAttachment(context, query.resourceKey, query.storage);
   }

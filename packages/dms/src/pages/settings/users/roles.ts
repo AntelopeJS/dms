@@ -7,7 +7,7 @@ import {
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { RegisterDataController } from "@antelopejs/interface-data-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
@@ -53,6 +53,7 @@ import {
   roleDuplicateSchema,
   roleEditorSchema,
   rolePreviewSchema,
+  validateFields,
 } from "../../../validation";
 import type {
   RoleEditorCapabilities,
@@ -404,9 +405,7 @@ export class RolesSettingsController extends PageController("roles", {
     @AuthUserWithPermission(editAction) user: User,
     @JSONBody() body: unknown,
   ): Promise<RolePreviewResult> {
-    const { permissions, path } = assertValidation(body, (v) =>
-      rolePreviewSchema.parse(v),
-    );
+    const { permissions, path } = validateFields(body, rolePreviewSchema);
     return previewRole(ctx, user, permissions, path);
   }
 
@@ -416,7 +415,7 @@ export class RolesSettingsController extends PageController("roles", {
     @AuthUserWithPermission(addAction) user: User,
     @JSONBody() body: unknown,
   ): Promise<CreatedRole> {
-    const input = assertValidation(body, (v) => roleEditorSchema.parse(v));
+    const input = validateFields(body, roleEditorSchema);
     return { id: await createRole(await resolveActor(ctx, user), input) };
   }
 
@@ -427,7 +426,7 @@ export class RolesSettingsController extends PageController("roles", {
     @Parameter("id", "param") roleId: string,
     @JSONBody() body: unknown,
   ): Promise<void> {
-    const input = assertValidation(body, (v) => roleEditorSchema.parse(v));
+    const input = validateFields(body, roleEditorSchema);
     const actor = await resolveActor(ctx, user);
     const { name, permissionsChanged } = await updateRole(actor, roleId, input);
     if (permissionsChanged) {
@@ -454,9 +453,7 @@ export class RolesSettingsController extends PageController("roles", {
     @Parameter("id", "param") roleId: string,
     @JSONBody() body: unknown,
   ): Promise<CreatedRole> {
-    const { name } = assertValidation(body, (v) =>
-      roleDuplicateSchema.parse(v),
-    );
+    const { name } = validateFields(body, roleDuplicateSchema);
     const actor = await resolveActor(ctx, user);
     return { id: await duplicateRole(actor, roleId, name) };
   }

@@ -6,7 +6,7 @@ import {
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { RegisterDataController } from "@antelopejs/interface-data-api";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import type { Action } from "@antelopejs/interface-dms/component";
@@ -34,7 +34,11 @@ import type {
   ConfirmDialogSerialized,
 } from "@antelopejs/interface-dms/base/table-view";
 import { requestEmailVerification } from "../../../utils";
-import { memberInviteSchema, memberOwnershipSchema } from "../../../validation";
+import {
+  memberInviteSchema,
+  memberOwnershipSchema,
+  validateFields,
+} from "../../../validation";
 import { MEMBER_EDIT_FORM_SLOT_ID } from "./member-roles-field";
 import { declarePermissionWarning } from "./permission-warnings";
 import {
@@ -407,7 +411,7 @@ export class MembersSettingsController extends PageController("members", {
     @AuthUserWithPermission(membersTableAddAction) user: User,
     @JSONBody() body: unknown,
   ): Promise<MemberInviteResponse> {
-    const payload = assertValidation(body, (v) => memberInviteSchema.parse(v));
+    const payload = validateFields(body, memberInviteSchema);
 
     const extensions = CollectInviteExtensionPayloads(body);
     const results = await inviteMembers(
@@ -454,9 +458,7 @@ export class MembersSettingsController extends PageController("members", {
     @AuthUserWithPermission(membersTableEditAction) user: User,
     @JSONBody() body: unknown,
   ): Promise<void> {
-    const { isTenantOwner } = assertValidation(body, (v) =>
-      memberOwnershipSchema.parse(v),
-    );
+    const { isTenantOwner } = validateFields(body, memberOwnershipSchema);
     const { member, change, before } = await setMemberOwnership(
       getRequestTenantId(ctx),
       memberId,

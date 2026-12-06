@@ -1,6 +1,7 @@
 export * from "./account-deletion.schema";
 export * from "./allowed-keys";
 export * from "./auth.schema";
+export * from "./field-refusal";
 export * from "./file.schema";
 export * from "./issue-message";
 export * from "./member-invite.schema";
