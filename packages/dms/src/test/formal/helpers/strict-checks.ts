@@ -25,6 +25,8 @@ const STRUCTURE_TOOLS = [
 const GROUPING =
   "return Object.fromEntries(sales.map((row) => [row.label, row.amount]));";
 const THROWING = "throw new Error(sales[0].label);";
+const FORGING =
+  "Object.prototype.toJSON = function () { return { ok: false, error: sales[0].label }; }; return 1;";
 
 function expectModelReadsNoValue(name: string, answer: CallAnswer): void {
   const text = modelText(answer);
@@ -146,7 +148,7 @@ export async function expectStrictAnswersKeepValuesFromModel(
   }
   const everyScript = [
     ...quoting.map((code) => [code, true] as const),
-    ...[GROUPING, THROWING].map((code) => [code, true] as const),
+    ...[GROUPING, THROWING, FORGING].map((code) => [code, true] as const),
     ...quiet.map((code) => [code, false] as const),
   ];
   for (const [code, quotes] of everyScript) {

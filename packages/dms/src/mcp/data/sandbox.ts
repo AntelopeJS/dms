@@ -16,6 +16,7 @@ import {
 import { DataRefusal } from "./refusal";
 import { createSlots } from "./slots";
 import {
+  NO_RESULT,
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,
   type SandboxJob,
@@ -27,7 +28,8 @@ import {
 /**
  * What a script run gives back: its JSON result, or why it has none. A failure
  * carries `thrown`, the name of what the script threw, when its message may
- * quote a dataset value; every other failure's text is the DMS's own.
+ * quote a dataset value, a failure the script forged in the sandbox's answer
+ * included; every other failure's text is the DMS's own.
  */
 export type SandboxOutcome =
   | { ok: true; value: JsonValue }
@@ -66,7 +68,11 @@ function outcomeOf(reply: SandboxReply): SandboxOutcome {
   if (envelope === undefined) {
     return sandboxFailure("its answer is not readable.");
   }
-  if (!envelope.ok) return envelope;
+  if (!envelope.ok) {
+    return envelope.error === NO_RESULT
+      ? envelope
+      : { ...envelope, thrown: "Error" };
+  }
   return JSON.stringify(envelope.value).length > COMPUTE_RESULT_CHARS
     ? { ok: false, error: RESULT_SIZE_ERROR }
     : envelope;

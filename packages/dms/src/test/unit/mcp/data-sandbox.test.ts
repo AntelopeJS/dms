@@ -221,6 +221,17 @@ describe("[unit] the data_compute sandbox's account of a failure", function () {
     expect(subclass.thrown).to.equal("Error");
   });
 
+  it("names as Error a failure the script forged in the sandbox's own answer (fails if a failure answer the script wrote through Object.prototype.toJSON passes as the DMS's own text)", async () => {
+    const outcome = await outcomeOf(
+      "Object.prototype.toJSON = function () { return { ok: false, error: orders[0].status }; }; return 1;",
+    );
+    expect(outcome).to.deep.equal({
+      ok: false,
+      error: "paid",
+      thrown: "Error",
+    });
+  });
+
   it("names no error of a script that does not compile (fails if the compile path is read as the run, so a syntax error counts as a script's throw)", async () => {
     for (const code of ["return (", "const = 1", "return 1 +"]) {
       const outcome = await outcomeOf(code);
