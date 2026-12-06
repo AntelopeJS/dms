@@ -9,6 +9,7 @@ import {
   Hook,
   RegisterHook,
   type TenantDeletionContext,
+  type TenantProvisioningHookPayload,
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { markTenantBeingDeleted, unmarkTenantBeingDeleted } from "../db";
@@ -63,7 +64,9 @@ export function registerTenantDeletedCleanup(
       return undefined;
     },
   );
-  RegisterHook(Hook.TENANT_BEING_PROVISIONED, ({ tenantId }) => {
-    unmarkTenantBeingDeleted(tenantId);
-  });
+  RegisterHook(Hook.TENANT_BEING_PROVISIONED, recordProvisionedTenant);
+}
+
+function recordProvisionedTenant({ tenantId }: TenantProvisioningHookPayload) {
+  unmarkTenantBeingDeleted(tenantId);
 }

@@ -105,7 +105,9 @@ describe("[integration] automation trigger dms.tenant-created", () => {
     const [cleanup] = GetRegisteredHooks(Hook.TENANT_DELETED);
     const owned = GetRegisteredHooks(Hook.TENANT_BEING_PROVISIONED).filter(
       (entry) =>
-        entry.moduleId !== undefined && entry.moduleId === cleanup?.moduleId,
+        entry.moduleId !== undefined &&
+        entry.moduleId === cleanup?.moduleId &&
+        entry.handler.name === "onTenantBeingProvisioned",
     );
     expect(cleanup?.moduleId).to.be.a("string");
     expect(owned).to.have.length(1);
