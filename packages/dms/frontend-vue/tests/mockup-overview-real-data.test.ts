@@ -1,18 +1,12 @@
 // @vitest-environment jsdom
-import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
-import {
-  flush,
-  mockupPage,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
+import { mockupPage, type MountedViewer } from "./helpers/mockup-runtime";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
 const SAMPLE_TREE = [{ type: "KpiCard", options: { title: "Sample" } }];
 const REAL_TREE = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
 const SAMPLE_SRC = "/dms-preview?fixtures=only&frame=overview";
-const REAL_SRC = "/dms-preview?frame=overview";
 
 const CONVERTED = mockupPage({
   id: "live",
@@ -54,37 +48,13 @@ async function drawnTree(page: string) {
   return posted.find((message) => message.type === "render")?.tree;
 }
 
-describe("the Overview board on real data", () => {
-  it("draws a page converted from a live page with its live tree in the frame that allows live routes, and a hand-made one on its fixtures (fails when every slot is fixtures-only)", async () => {
+describe("the Overview board", () => {
+  it("draws a page converted from a live page on its fixtures like a hand-made one, in the fixtures-only frame (fails when a converted slot draws its live tree)", async () => {
     await openBoard([CONVERTED, HAND_MADE]);
 
-    expect(frameSrc("live")).toBe(REAL_SRC);
-    expect(await drawnTree("live")).toEqual(REAL_TREE);
-    expect(frameSrc("made")).toBe(SAMPLE_SRC);
-    expect(await drawnTree("made")).toEqual(SAMPLE_TREE);
-  });
-
-  it("shows the Real data switch on the Overview, and turning it off draws the converted page on its fixtures (fails when the switch stays hidden or the slots ignore it)", async () => {
-    await openBoard([CONVERTED, HAND_MADE]);
-
-    const toggle = menuItem(viewer.host, MENU_ITEM.realData);
-    expect(toggle?.getAttribute("aria-checked")).toBe("true");
-    toggle?.click();
-    await flush();
-    await bootLive();
-
-    expect(
-      menuItem(viewer.host, MENU_ITEM.realData)?.getAttribute("aria-checked"),
-    ).toBe("false");
     expect(frameSrc("live")).toBe(SAMPLE_SRC);
     expect(await drawnTree("live")).toEqual(SAMPLE_TREE);
-  });
-
-  it("draws the Real data switch off and disabled on a board without a live tree (fails when the switch acts for hand-made pages)", async () => {
-    await openBoard([HAND_MADE]);
-
-    const toggle = menuItem(viewer.host, MENU_ITEM.realData);
-    expect(toggle?.hasAttribute("disabled")).toBe(true);
-    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    expect(frameSrc("made")).toBe(SAMPLE_SRC);
+    expect(await drawnTree("made")).toEqual(SAMPLE_TREE);
   });
 });

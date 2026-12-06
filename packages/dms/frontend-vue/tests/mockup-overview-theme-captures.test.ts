@@ -8,7 +8,6 @@ import {
 import { defined } from "./helpers/defined";
 import {
   flush,
-  mockupPage,
   VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
@@ -231,43 +230,5 @@ describe("the idle capture of the theme the dashboard is not in", () => {
     );
 
     expect(livePages()).toEqual([]);
-  });
-
-  it("captures the other theme of a page on real data but sends it to nobody, as it does the current one (fails when a drawing of live rows reaches the server's cache)", async () => {
-    const real = mockupPage({
-      id: "live",
-      title: "Live",
-      options: {},
-      tree: [{ type: "KpiCard", options: { title: "Sample" } }],
-      realTree: [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }],
-      livePage: { ref: "/orders" },
-    });
-    const made = mockupPage({ id: "made", title: "Made", options: {} });
-    await openBoard(
-      {
-        stored: { made: held(made, "light") },
-      },
-      [real, made],
-    );
-    expect(livePages().sort()).toEqual(["live", "made"]);
-    await drawFrom("live", LAYOUT);
-    expect(await answerCapture("live", webp("live-light"))).toBe(true);
-    await flush();
-    await bootLive();
-    await flush();
-    expect(livePages().sort()).toEqual(["live", "made"]);
-    for (const page of ["live", "made"]) {
-      await drawFrom(page, LAYOUT);
-      expect(await answerCapture(page, webp(`${page}-dark`))).toBe(true);
-    }
-
-    await vi.waitFor(() =>
-      expect(
-        runtime.pageCaptures.uploads.map(({ page, body }) => [
-          page,
-          body.scheme,
-        ]),
-      ).toEqual([["made", "dark"]]),
-    );
   });
 });

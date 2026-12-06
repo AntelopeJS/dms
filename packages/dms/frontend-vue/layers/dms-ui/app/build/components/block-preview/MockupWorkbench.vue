@@ -29,7 +29,7 @@ import {
   SIDE_PANEL_ROOM_CLASS,
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
-import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
+import type { MockupWidth } from "../../utils/mockup";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -83,7 +83,6 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
 const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
-  initialData?: MockupDataMode;
   /** The tenant SaaS mode starts on, as the page's query names it. */
   initialTenant?: string;
 }>();
@@ -139,19 +138,9 @@ const {
   isVirtual,
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
-const database = useMockupDatabase({
-  name: props.name,
-  shown,
-  current: state,
-  openPage,
-  authFetch: $authFetch,
-});
-const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
-  currentPage,
+const database = useMockupDatabase({ shown, openPage });
+const { choice, realData, previewSrc } = useMockupRealData(
   computed(() => (isStoreOpen.value ? undefined : framePage.value)),
-  pages,
-  isOverview,
-  props.initialData,
 );
 const { tenant, pickTenant } = useMockupTenancy(
   modules,
@@ -372,9 +361,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
     <MockupTopBar
       ref="headerRef"
       v-model:width="width"
-      v-model:real-data="realData"
       v-model:previewing="isPreviewing"
-      :has-real-data="hasRealData"
       :title="title"
       :is-overview="isOverview"
       :has-database="database.isAvailable.value"

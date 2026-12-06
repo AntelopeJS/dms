@@ -3,7 +3,6 @@ import type {
   MockupEntityState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
-import type { ExplorerTable } from "../../layers/dms-ui/app/entries/utils/mockupSchema";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
 import {
   flush,
@@ -38,63 +37,6 @@ export function partsOf(count: number): MockupEntityState {
     pages: [],
   };
 }
-
-/** The tables of a connected database, as `GET /api/mockup/demo/database` answers them. */
-export const CONNECTED: ExplorerTable[] = [
-  {
-    name: "public.customers",
-    badges: [],
-    columns: [
-      { name: "id", type: "uuid", role: "key" },
-      { name: "name", type: "text", role: "plain" },
-    ],
-  },
-  {
-    name: "public.orders",
-    badges: [],
-    columns: [
-      { name: "id", type: "uuid", role: "key" },
-      {
-        name: "customer_id",
-        type: "public.customers",
-        role: "relation",
-        to: "public.customers",
-      },
-    ],
-  },
-];
-
-/** Tables the diagram must tie with handles the nodes draw: a table with no key that is pointed at, a self-reference, and a key that is also a foreign key. */
-export const AWKWARD: ExplorerTable[] = [
-  {
-    name: "tags",
-    badges: [],
-    columns: [{ name: "label", type: "string", role: "plain" }],
-  },
-  {
-    name: "post_tags",
-    badges: [],
-    columns: [
-      { name: "id", type: "string", role: "key" },
-      { name: "tag", type: "tags", role: "relation", to: "tags" },
-    ],
-  },
-  {
-    name: "nodes",
-    badges: [],
-    columns: [
-      { name: "id", type: "string", role: "key" },
-      { name: "parent", type: "nodes", role: "relation", to: "nodes" },
-    ],
-  },
-  {
-    name: "node_details",
-    badges: [],
-    columns: [{ name: "node", type: "integer", role: "key", to: "nodes" }],
-  },
-];
-
-export const DATABASE_URL = "/api/mockup/demo/database";
 
 let mountedRuntime: MockupRuntime | undefined;
 let mountedViewer: MountedViewer | undefined;
@@ -191,23 +133,11 @@ export const listedTables = () =>
 
 export const rowCount = () => all("[data-dms-mockup-database-row]").length;
 
-let answerOfDatabase: () => Promise<object> = async () => ({
-  tables: CONNECTED,
-});
-
-/** Answers the introspection of the connected database from now on, in place of the answer before. */
-export function answerDatabase(answer: () => Promise<object>): void {
-  answerOfDatabase = answer;
-}
-
 /** The cells of a row of a grid or of a node, as text, the icons' empty ones left out. */
 export const cellsOf = (row: Element | null | undefined) =>
   [...(row?.querySelectorAll("td, span") ?? [])]
     .map((cell) => cell.textContent?.trim() ?? "")
     .filter((cell) => cell !== "");
-
-export const databaseReads = () =>
-  runtime().authFetch.mock.calls.filter(([url]) => url === DATABASE_URL).length;
 
 export async function mount(state: Partial<MockupState>): Promise<void> {
   vi.stubGlobal(
@@ -219,10 +149,6 @@ export async function mount(state: Partial<MockupState>): Promise<void> {
     },
   );
   mountedRuntime = stubMockupRuntime({ spec: mockupSpec(), blocks: [] });
-  answerDatabase(async () => ({ tables: CONNECTED }));
-  runtime().intercept((url) =>
-    url === DATABASE_URL ? answerOfDatabase() : undefined,
-  );
   mountedViewer = await mountViewer();
   await viewer().publish("state", mockupState({ pages: PAGES, ...state }));
   await viewer().say({ type: "ready" });
