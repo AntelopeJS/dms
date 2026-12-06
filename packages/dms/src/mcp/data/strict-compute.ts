@@ -3,7 +3,6 @@ import { textResult, type McpToolResult } from "../tool";
 import {
   STRICT_COMPUTE_NOTES,
   STRICT_SCRIPT_THREW,
-  STRICT_STRUCTURE_KEY,
   type StrictDelivery,
 } from "./constants";
 import { type ResultStructure, structureOf } from "./result-structure";
@@ -17,10 +16,11 @@ export interface DatasetNotices {
 }
 
 /** What a strict workspace's data_compute answer to the model holds of a result: where its value went and its structure, never the value. */
-type StrictComputeAnswer = DatasetNotices & {
+interface StrictComputeAnswer extends DatasetNotices {
   delivery: StrictDelivery;
+  structure: ResultStructure;
   note: string;
-} & { [Key in typeof STRICT_STRUCTURE_KEY]: ResultStructure };
+}
 
 /** What a strict workspace's data_compute answer to the model holds of a failure: its error, which no value of the data can be in. */
 interface StrictComputeFailure {
@@ -77,7 +77,7 @@ export function strictComputeResult(
     ? textResult(
         JSON.stringify({
           delivery,
-          [STRICT_STRUCTURE_KEY]: structureOf(outcome.value),
+          structure: structureOf(outcome.value),
           note: STRICT_COMPUTE_NOTES[delivery],
           ...notices,
         } satisfies StrictComputeAnswer),

@@ -32,6 +32,7 @@ import {
   removeAiExclusion,
   saveAiExclusion,
   saveWorkspaceAiDataSettings,
+  type WorkspaceAiDataSettings,
 } from "../../db";
 import { routePath } from "../data/exclusions";
 import {
@@ -61,11 +62,6 @@ const SavedExclusionSchema = z.object({
 });
 
 const StrictSettingSchema = z.strictObject({ strict: z.boolean() });
-
-/** The workspace's strict mode, as the page's form reads and saves it. */
-interface StrictSetting {
-  strict: boolean;
-}
 
 const STATUSES = ["active", "not_found"] as const;
 
@@ -268,11 +264,8 @@ export class AiExclusionsSettingsController extends PageController(
 
   /** Whether the workspace is in strict mode. */
   @Get("strict")
-  async getStrict(@Context() ctx: RequestContext): Promise<StrictSetting> {
-    const { strict } = await readWorkspaceAiDataSettings(
-      getRequestTenantId(ctx),
-    );
-    return { strict };
+  getStrict(@Context() ctx: RequestContext): Promise<WorkspaceAiDataSettings> {
+    return readWorkspaceAiDataSettings(getRequestTenantId(ctx));
   }
 
   /**
@@ -283,15 +276,11 @@ export class AiExclusionsSettingsController extends PageController(
   async saveStrict(
     @Context() ctx: RequestContext,
     @JSONBody() body: unknown,
-  ): Promise<StrictSetting> {
+  ): Promise<WorkspaceAiDataSettings> {
     const patch = assertValidation(body, (value) =>
       StrictSettingSchema.parse(value),
     );
-    const { strict } = await saveWorkspaceAiDataSettings(
-      getRequestTenantId(ctx),
-      patch,
-    );
-    return { strict };
+    return saveWorkspaceAiDataSettings(getRequestTenantId(ctx), patch);
   }
 
   /** The pages and tables the editor offers, and each route's fields. */

@@ -51,10 +51,9 @@ const StrictAnswer = z.strictObject({ strict: z.boolean() });
 const TablesAnswer = z.object({
   tables: z.array(z.object({ id: z.string() })),
 });
-const STRUCTURE_FIELD = "shape";
 const ForModel = z.object({
   delivery: z.enum(["user", "none"]),
-  [STRUCTURE_FIELD]: z.object({
+  structure: z.object({
     type: z.string(),
     keyCount: z.number().optional(),
   }),
@@ -200,7 +199,7 @@ async function sendsTheValueToNoneWithoutTheCapability(): Promise<void> {
   expectNoLabel(text);
   const parsed = ForModel.parse(JSON.parse(text));
   expect(parsed.delivery).to.equal("none");
-  expect(parsed[STRUCTURE_FIELD]).to.deep.equal({
+  expect(parsed.structure).to.deep.equal({
     type: "object",
     keyCount: 2,
   });
@@ -322,7 +321,7 @@ describe("[integration] /dms/mcp strict mode", function () {
   );
 
   it(
-    "answers the model of a strict workspace its shape and the user's block the value when the client declares user-content (fails if the user block is missing, not annotated for the user, or the model's block holds the value)",
+    "answers the model of a strict workspace its structure and the user's block the value when the client declares user-content (fails if the user block is missing, not annotated for the user, or the model's block holds the value)",
     sendsTheValueToTheUserWithTheCapability,
   );
 
