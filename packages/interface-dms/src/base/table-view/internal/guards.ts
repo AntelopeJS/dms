@@ -288,6 +288,22 @@ function editedRowId(
   return isObject(params) && "id" in params ? String(params.id) : undefined;
 }
 
+/**
+ * The parameters a write route runs with: an edit reads its row at the table
+ * view's row id key, as its guard, row rules and column conditions read it.
+ */
+function writtenParams<P extends GuardedActionParams["new" | "edit"]>(
+  controller: GuardedController,
+  params: P,
+): P {
+  if (!isObject(params) || !("id" in params)) return params;
+  const idField = getIdField(controller);
+  return {
+    ...params,
+    index: idField === DEFAULT_ROW_ID_FIELD ? undefined : idField,
+  };
+}
+
 async function runAfterWrite(
   afterWrite: () => void | Promise<void>,
   actionName: GuardedActionName,
@@ -350,7 +366,8 @@ export const createGuardedConfirmRoute = <
  * `baseRoute` behind the `actionName` guard. A guard receives the body
  * parsed by `Validation.ParseBody`, so one that is not a JSON object is
  * refused with 400 before the guard runs, and the route then writes the body
- * as the guard left it.
+ * as the guard left it. An edit's `baseRoute` receives the table view's
+ * `rowIdKey` as `index`, so it writes the row the guard judged.
  *
  * @internal
  */
@@ -391,12 +408,13 @@ export const createGuardedWriteRoute = <
         actionName === "new" ? "create" : "update",
         editedRowId(params),
       );
+      const written = writtenParams(this, params);
       const guard = getGuardForAction(this, actionName);
       if (!guard) {
         const result = await baseRoute.func.call(
           this,
           ctx,
-          params,
+          written,
           body,
           ...rest,
         );
@@ -414,7 +432,7 @@ export const createGuardedWriteRoute = <
       const result = await baseRoute.func.call(
         this,
         ctx,
-        params,
+        written,
         writtenBody,
         ...rest,
       );

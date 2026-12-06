@@ -359,7 +359,8 @@ export namespace TableViewRoutes {
     ),
   );
   /**
-   * `PUT <location>/edit`: a partial update. Only the fields the body carries
+   * `PUT <location>/edit?id=<id>`: a partial update of the row whose
+   * `rowIdKey` (`_id` by default) is `id`. Only the fields the body carries
    * change: a field left out keeps its stored value, `null` (or an empty
    * value) clears it. A mandatory field may be left out but not cleared.
    */
@@ -368,7 +369,8 @@ export namespace TableViewRoutes {
    * `Edit` around another write: the permission check, guard, row rules, file
    * promotion and realtime broadcast still wrap it, so it runs only once the
    * edit is allowed. `baseRoute` takes the arguments of `DefaultRoutes.Edit`,
-   * and typically calls it to write the row.
+   * with the table view's `rowIdKey` as `index` (unset for `_id`), and
+   * typically calls it to write the row.
    */
   export const EditWith = createEditRoute;
   export const Delete = withRealtimeMutation(
