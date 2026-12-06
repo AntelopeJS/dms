@@ -38,12 +38,11 @@ import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
 } from "../../utils/mockupOverview";
-import { mockupPreviewPath } from "../../utils/mockupRealData";
+import { mockupPreviewPath } from "../../utils/mockupPreview";
 
 /**
  * One live frame of the Overview: the real `/dms-preview`, on the mockup's
- * fixtures or, for a page on real data, its live routes, drawing `page` at
- * the desktop width and its full height, at least a desktop window's. The
+ * fixtures, drawing `page` at the desktop width and its full height, at least a desktop window's. The
  * iframe stays when `page` changes and redraws in place, so the Overview
  * moves a few iframes around instead of booting one per page. It reports where
  * the page's blocks sit, for its pins, and the page's height once the page is
@@ -81,8 +80,6 @@ const props = defineProps<{
   settings?: MockupSettings;
   /** The mockup's title, at the top of the sidebar. */
   title: string;
-  /** Whether `page` is drawn on its live routes, with its live tree. */
-  realData: boolean;
   /** The mockup's name, which a tenant's fixture routes are under. */
   mockup: string;
   /** The tenant `page` is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
@@ -174,7 +171,7 @@ async function sync(): Promise<void> {
     tenant === undefined
       ? data
       : withTenantFixtures(data, props.mockup, tenant);
-  const scope = mockupRenderScope(page.id, tenant, props.realData, tree);
+  const scope = mockupRenderScope(page.id, tenant, tree);
   asked = { page: page.id, key: props.drawing.key, render, scope };
   drawTimeout.start();
   const read = await fixturesForRender(batches, page, tenant, reportFailure);
@@ -191,7 +188,7 @@ async function sync(): Promise<void> {
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
 
-const src = computed(() => mockupPreviewPath(props.realData, "overview"));
+const src = computed(() => mockupPreviewPath("overview"));
 
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 
@@ -261,7 +258,6 @@ function askCapture(): void {
 watch(
   [
     () => props.page,
-    () => props.realData,
     () => props.drawing.key,
     () => props.drawing.scheme,
     navigation,

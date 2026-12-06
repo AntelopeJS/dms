@@ -11,8 +11,8 @@ const IDLE: Activation = { phase: "idle" };
 
 /** The document the frame loads for a page on its fixtures. */
 const PAGE_DOCUMENT = "/dms-preview?mockup=page";
-/** The document the frame loads for a page on real data. */
-const REAL_DATA_DOCUMENT = "/dms-preview?mockup=page&real=1";
+/** Another document the frame loads a page in. */
+const OTHER_DOCUMENT = "/dms-preview?mockup=page&other=1";
 
 function after(events: ActivationEvent[], from: Activation = IDLE): Activation {
   return events.reduce(nextActivation, from);
@@ -146,7 +146,7 @@ describe("swapping and reopening a page", () => {
     });
   });
 
-  it("renders a page opened in another document from a drawn page, since the new frame has drawn nothing to keep on screen (fails when Real data switched on a converted page swaps and shows the frame as it boots)", () => {
+  it("renders a page opened in another document from a drawn page, since the new frame has drawn nothing to keep on screen (fails when a page opened in another document swaps and shows the frame as it boots)", () => {
     const drawn = after([
       { type: "open", scope: "orders", document: PAGE_DOCUMENT },
       { type: "drawn", scope: "orders" },
@@ -156,12 +156,12 @@ describe("swapping and reopening a page", () => {
       nextActivation(drawn, {
         type: "open",
         scope: "orders-real",
-        document: REAL_DATA_DOCUMENT,
+        document: OTHER_DOCUMENT,
       }),
     ).toEqual({
       phase: "rendering",
       scope: "orders-real",
-      document: REAL_DATA_DOCUMENT,
+      document: OTHER_DOCUMENT,
     });
   });
 
@@ -204,15 +204,14 @@ describe("swapping and reopening a page", () => {
 });
 
 describe("the scope of what the frame draws", () => {
-  it("tells a page, a tenant and the use of real data apart, and a page from itself never (fails when a tenant or Real data switch keeps the frame of the other)", () => {
-    const scope = activationScope("orders", undefined, false);
+  it("tells a page and a tenant apart, and a page from itself never (fails when a tenant switch keeps the frame of the other)", () => {
+    const scope = activationScope("orders", undefined);
 
-    expect(activationScope("orders", undefined, false)).toBe(scope);
-    expect(activationScope("stock", undefined, false)).not.toBe(scope);
-    expect(activationScope("orders", "acme", false)).not.toBe(scope);
-    expect(activationScope("orders", undefined, true)).not.toBe(scope);
-    expect(activationScope("orders", "acme", false)).not.toBe(
-      activationScope("orders", "globex", false),
+    expect(activationScope("orders", undefined)).toBe(scope);
+    expect(activationScope("stock", undefined)).not.toBe(scope);
+    expect(activationScope("orders", "acme")).not.toBe(scope);
+    expect(activationScope("orders", "acme")).not.toBe(
+      activationScope("orders", "globex"),
     );
   });
 });
@@ -223,13 +222,10 @@ describe("what the frame acknowledges", () => {
     const acknowledgments = renderAcknowledgments(told);
 
     acknowledgments.posted(
-      activationScope("orders", undefined, false),
+      activationScope("orders", undefined),
       "render-orders",
     );
-    acknowledgments.posted(
-      activationScope("stock", undefined, false),
-      "render-stock",
-    );
+    acknowledgments.posted(activationScope("stock", undefined), "render-stock");
     acknowledgments.drawn("render-orders");
 
     expect(told).not.toHaveBeenCalled();
@@ -237,7 +233,7 @@ describe("what the frame acknowledges", () => {
     acknowledgments.drawn("render-stock");
 
     expect(told).toHaveBeenCalledExactlyOnceWith(
-      activationScope("stock", undefined, false),
+      activationScope("stock", undefined),
     );
   });
 
@@ -245,16 +241,11 @@ describe("what the frame acknowledges", () => {
     const told = vi.fn<(activation: string) => void>();
     const acknowledgments = renderAcknowledgments(told);
 
-    acknowledgments.posted(
-      activationScope("orders", "acme", true),
-      "render-orders",
-    );
+    acknowledgments.posted(activationScope("orders", "acme"), "render-orders");
     acknowledgments.drawn("render-orders");
     acknowledgments.drawn("render-orders");
 
     expect(told).toHaveBeenCalledTimes(2);
-    expect(told).toHaveBeenLastCalledWith(
-      activationScope("orders", "acme", true),
-    );
+    expect(told).toHaveBeenLastCalledWith(activationScope("orders", "acme"));
   });
 });

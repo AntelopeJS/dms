@@ -18,7 +18,6 @@ export function useCaptureKeys(options: OverviewCaptureOptions) {
         page.id,
         captureKey(
           page,
-          false,
           locale.value,
           inScheme,
           options.sidebars.value.get(page.id),

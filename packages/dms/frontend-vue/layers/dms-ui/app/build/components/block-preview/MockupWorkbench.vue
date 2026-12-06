@@ -11,7 +11,7 @@ import { useMockupPageFrame } from "../../composables/block-preview/useMockupPag
 import { useMockupPanelReveal } from "../../composables/block-preview/useMockupPanelReveal";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
-import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
+import { useMockupPreviewSrc } from "../../composables/block-preview/useMockupPreviewSrc";
 import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
@@ -54,8 +54,7 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * to another spot at any time, and "Resolve with AI" hands the open ones to
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
- * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, the default; any other reads its
+ * but handed to the AI. A page, a converted one included, reads its
  * fixtures alone. Only the open comments show on the spec. The
  * History panel lists the versions of the spec, with how many comments were
  * pinned on each; one picked is drawn read-only in place of the open
@@ -141,7 +140,7 @@ const {
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
 const database = useMockupDatabase({ shown, openPage });
-const { realData, previewSrc } = useMockupRealData(
+const { previewSrc } = useMockupPreviewSrc(
   computed(() => (isStoreOpen.value ? undefined : framePage.value)),
 );
 const { tenant, pickTenant } = useMockupTenancy(
@@ -293,7 +292,6 @@ const activation = useMockupViewerActivation({
   framePage,
   isStoreOpen,
   tenant,
-  realData,
   sidebars,
   width,
   document: previewSrc,
@@ -328,7 +326,6 @@ const {
   requested: requestedPage,
   record,
   query,
-  realData,
   tenant,
   navigation,
   isStoreOpen,

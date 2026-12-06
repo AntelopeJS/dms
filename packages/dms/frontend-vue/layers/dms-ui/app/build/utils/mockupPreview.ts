@@ -12,17 +12,13 @@ const PREVIEW_PATH = "/dms-preview";
 export type MockupFrameRole = "page" | "overview";
 
 /**
- * The preview document for a page: one that loads no live resource unless
- * `realData`, marked as a frame of the viewer, the page view's or the
- * Overview's, by `role`. Its document is the same whatever page it draws, so
- * it reloads only when the data mode changes.
+ * The preview document for a page: one that loads no live resource, marked as
+ * a frame of the viewer, the page view's or the Overview's, by `role`. Its
+ * document is the same whatever page it draws.
  */
-export function mockupPreviewPath(
-  realData: boolean,
-  role: MockupFrameRole,
-): string {
+export function mockupPreviewPath(role: MockupFrameRole): string {
   const query = new URLSearchParams();
-  if (!realData) query.set(FIXTURES_ONLY_QUERY, FIXTURES_ONLY_VALUE);
+  query.set(FIXTURES_ONLY_QUERY, FIXTURES_ONLY_VALUE);
   query.set(
     MOCKUP_PAGE_FRAME_QUERY,
     role === "page" ? MOCKUP_PAGE_FRAME_VALUE : MOCKUP_OVERVIEW_FRAME_VALUE,

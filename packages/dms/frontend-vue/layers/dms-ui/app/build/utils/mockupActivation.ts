@@ -35,16 +35,15 @@ export type ActivationEvent =
 
 /**
  * The identity of what the page view's frame draws: the page, the tenant it
- * is drawn for and whether it reads real data. A render of the same scope
+ * is drawn for. A render of the same scope
  * redraws the page in place, so it fades nothing; another scope draws
  * something else, which the frame shows once it acknowledged that render.
  */
 export function activationScope(
   page: string,
   tenant: string | undefined,
-  realData: boolean,
 ): string {
-  return JSON.stringify([page, tenant ?? null, realData]);
+  return JSON.stringify([page, tenant ?? null]);
 }
 
 /**

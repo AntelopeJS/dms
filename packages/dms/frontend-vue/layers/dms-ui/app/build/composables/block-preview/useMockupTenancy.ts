@@ -9,8 +9,7 @@ import type { MockupTenant } from "../../utils/mockupTenants";
  * workspace of the app sees it. SaaS mode is there while some installed
  * module owns a tenant access gate, whatever page is open. The tenant is the one
  * picked, else the first of the spec's tenants, and the first again once the
- * one picked leaves them. The pick is kept in memory, as the Real data one
- * is; `initial` is the tenant the page's query starts on.
+ * one picked leaves them. The pick is kept in memory; `initial` is the tenant the page's query starts on.
  */
 export function useMockupTenancy(
   modules: Readonly<Ref<readonly MockupModule[]>>,
