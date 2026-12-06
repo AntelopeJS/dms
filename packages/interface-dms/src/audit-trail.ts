@@ -219,3 +219,39 @@ export const RecordAuditEvents =
 /** Lists a tenant's audit events, newest first, narrowed by `query`. */
 export const ListAuditEvents =
   InterfaceFunction<(query: AuditEventQuery) => Promise<AuditEventPage>>();
+
+/** Who the writes of a call chain are attributed to. */
+export interface AuditSource {
+  tenantId: string;
+  actor: AuditActor;
+  origin: AuditOrigin;
+}
+
+/** The audit source of the call chain running now; undefined outside one. */
+export function currentAuditSource(): Promise<AuditSource | undefined> {
+  return Promise.resolve(undefined);
+}
+
+/** Runs `work` as the cron `name`. */
+export function runAsCron<T>(_name: string, work: () => T): T {
+  return work();
+}
+
+/** Runs `work` as the step of an automation. */
+export function runAsAutomation<T>(
+  _step: { procedureId: string; runId: string },
+  work: () => T,
+): T {
+  return work();
+}
+
+/** Records a business event of a record. */
+export function recordBusinessEvent(_event: {
+  table: string;
+  recordId: string;
+  name: string;
+  recordLabel?: AuditRecordLabel;
+  tenantId?: string;
+}): Promise<void> {
+  return Promise.reject(new Error("not implemented"));
+}
