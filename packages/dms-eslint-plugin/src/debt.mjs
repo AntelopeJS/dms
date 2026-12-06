@@ -8,6 +8,7 @@ import {
   classOf,
   classSubject,
   declarationSubject,
+  emailSubject,
   stepOf,
 } from "./subjects.mjs";
 import {
@@ -29,6 +30,7 @@ import {
   measure,
   namedColourIn,
 } from "./values.mjs";
+import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
 import {
   ROLE_OF_PALETTE,
@@ -56,6 +58,8 @@ const TYPOGRAPHY_REASON =
   "weights, line heights and letter spacing come from the type scale";
 const THEME_VARIABLES =
   "a theme variable such as var(--ui-primary), var(--ui-bg-elevated), var(--ui-text-muted) or var(--ui-chart-1)";
+const EMAIL_COLOURS =
+  "a light colour of the design that virtual:dms-design/resolved gives, since a mail client reads no theme variable";
 
 const COLOUR_ROOT =
   "bg|text|border(?:-[xytrblse])?|divide|ring(?:-offset)?|inset-ring|outline|decoration|accent|caret|fill|stroke|from|via|to|placeholder|(?:inset-|drop-|text-)?shadow";
@@ -116,12 +120,14 @@ function textDebt(subject, _root, value, modifier) {
   if (readsVariable(value) || isZeroLength(value)) return undefined;
   const measured = measureText(value, modifier);
   if (!measured) return undefined;
+  if (!("off" in measured) && subject.writes(measured.fix, value))
+    return undefined;
   const addStep = `or add a step to the type scale in design/`;
   if ("off" in measured)
     return debt(
       "no-off-scale-text",
       measured.off === "smallest"
-        ? `'${subject.quoted}' is under the smallest text step: use ${subject.step("text", "3xs")} (10 px), ${addStep}.`
+        ? `'${subject.quoted}' is under the smallest text step: use ${subject.step("text", "3xs")}${subject.email ? "" : " (10 px)"}, ${addStep}.`
         : `'${subject.quoted}' is off the type scale: use ${either(TEXT_STEPS.map((name) => subject.step("text", name)))} ${TEXT_SCALE}, ${addStep}.`,
     );
   return debt(
@@ -136,7 +142,7 @@ function textDebt(subject, _root, value, modifier) {
 /** @type {Readonly<Record<"weight" | "leading" | "tracking", (subject: Subject) => string>>} */
 const TYPOGRAPHY_ADVICE = {
   weight: (subject) =>
-    `use ${either(["normal", "medium", "semibold"].map((name) => subject.step("font", name)))} (400, 500 or 600)`,
+    `use ${either(["normal", "medium", "semibold"].map((name) => subject.step("font", name)))}${subject.email ? "" : " (400, 500 or 600)"}`,
   leading: (subject) =>
     `use ${either(["none", "tight", "snug", "normal", "relaxed"].map((name) => subject.step("leading", name)))} or a spacing step such as ${subject.step("leading", "5")}`,
   tracking: (subject) =>
@@ -158,23 +164,12 @@ function typographyDebt(scale, measureValue) {
         "no-off-scale-typography",
         `'${subject.quoted}' is off the type scale: ${TYPOGRAPHY_ADVICE[scale](subject)}.`,
       );
-    if (subject.fix(measured.fix) === value) return undefined;
+    if (subject.writes(measured.fix, value)) return undefined;
     return debt(
       "no-off-scale-typography",
       subject.replace([{ text: value, fix: measured.fix }], TYPOGRAPHY_REASON),
     );
   };
-}
-
-/**
- * @param {Subject} subject
- * @param {Fix} fix
- * @param {string} text
- * @returns {boolean} Whether `text` already writes `fix`: the same text, or a zero where the fix is a zero, as `margin: 0px` is in a declaration.
- */
-function writes(subject, fix, text) {
-  const written = subject.fix(fix);
-  return written === text || (isZeroLength(written) && isZeroLength(text));
 }
 
 /**
@@ -192,7 +187,7 @@ function radiusDebt(subject, root, value) {
       continue;
     const measured = measureRadius(text, root);
     if ("off" in measured) off = true;
-    else if (!writes(subject, measured.fix, text))
+    else if (!subject.writes(measured.fix, text))
       replacements.push({ text, fix: measured.fix });
   }
   if (off)
@@ -219,14 +214,16 @@ function spacingDebt(subject, root, value) {
   const replacements = [];
   for (const text of subject.components(value)) {
     const fix = spacingFix(text, root);
-    if (fix && !writes(subject, fix, text)) replacements.push({ text, fix });
+    if (fix && !subject.writes(fix, text)) replacements.push({ text, fix });
   }
   return replacements.length
     ? debt(
         "no-off-scale-spacing",
         subject.replace(
           replacements,
-          "spacing comes from the spacing scale, a multiple of 0.25 times --spacing",
+          subject.email
+            ? "spacing comes from the spacing scale, a whole number of pixels"
+            : "spacing comes from the spacing scale, a multiple of 0.25 times --spacing",
         ),
       )
     : undefined;
@@ -252,6 +249,10 @@ export function haloStepOf(width) {
  */
 function shadowDebt(subject, root, value) {
   if (isTokenReference(value) || NO_SHADOW.test(value)) return undefined;
+  if (subject.email) {
+    const message = emailShadowMessage(subject.quoted, root, value);
+    return message ? debt("no-raw-shadow", message) : undefined;
+  }
   const halo = root === "shadow" ? HALO.exec(value) : null;
   if (!halo)
     return debt(
@@ -285,7 +286,8 @@ function shadowDebt(subject, root, value) {
 function literalColourDebt(subject, root, found, within) {
   const tokens = THEME_TOKENS[root.replace(/-[xytrblse]$/, "")];
   let choices = THEME_VARIABLES;
-  if (tokens)
+  if (subject.email) choices = EMAIL_COLOURS;
+  else if (tokens)
     choices = `a role such as ${root}-primary, or ${either(tokens.map((name) => `${root}-${name}`))}`;
   else if (root)
     choices = `a role such as ${root}-primary, or a theme variable such as ${root}-(--ui-primary)`;
@@ -529,10 +531,13 @@ function fontDebts(subject, value) {
 /**
  * @param {string} property
  * @param {string} value
+ * @param {boolean} email
  * @returns {Debt[]} The debts of the declaration.
  */
-function findDeclarationDebts(property, value) {
-  const subject = declarationSubject(property, value);
+function findDeclarationDebts(property, value, email) {
+  const subject = email
+    ? emailSubject(property, value)
+    : declarationSubject(property, value);
   if (property.toLowerCase() === "font") return fontDebts(subject, value);
   const found = propertyDebt(subject, property, value);
   return found ? [found] : [];
@@ -541,13 +546,14 @@ function findDeclarationDebts(property, value) {
 /**
  * @param {string} property A CSS property, in CSS or script spelling.
  * @param {string} value
- * @returns {Debt[]} The debts of the declaration, with messages that name the variable to use: one at most, and one per value of a `font` shorthand.
+ * @param {boolean} [email] Whether the declaration is in an e-mail, where a step is written as its concrete value.
+ * @returns {Debt[]} The debts of the declaration, with messages that name the variable to use, or the value in an e-mail: one at most, and one per value of a `font` shorthand.
  */
-export function declarationDebts(property, value) {
-  const key = `${property}\u0000${value}`;
+export function declarationDebts(property, value, email = false) {
+  const key = `${email ? "email" : "css"}\u0000${property}\u0000${value}`;
   let found = declarationDebtCache.get(key);
   if (!found) {
-    found = findDeclarationDebts(property, value);
+    found = findDeclarationDebts(property, value, email);
     declarationDebtCache.set(key, found);
   }
   return found;
@@ -555,24 +561,14 @@ export function declarationDebts(property, value) {
 
 /**
  * @param {string} text
- * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use.
+ * @param {boolean} email Whether the string is in an e-mail, which reads no theme variable.
+ * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use, or in an e-mail the resolved design.
  */
-export function colourValueDebt(text) {
+export function colourValueDebt(text, email) {
   const withoutArbitraryValues = text.replace(/\[[^\]]*\]/g, "[]");
   if (!hasColourLiteral(withoutArbitraryValues)) return undefined;
   return debt(
     "no-hard-colour",
-    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${THEME_VARIABLES}.`,
-  );
-}
-
-/**
- * @param {string} name
- * @returns {Debt} The debt of a CSS variable that the design, the settings and the file do not name.
- */
-export function unknownVariableDebt(name) {
-  return debt(
-    "no-unknown-variable",
-    `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
+    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${email ? EMAIL_COLOURS : THEME_VARIABLES}.`,
   );
 }

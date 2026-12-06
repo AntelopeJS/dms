@@ -39,6 +39,19 @@ export default antelopeNuxtConfig().append(dms.configs.recommended, {
 });
 ```
 
+## E-mail files
+
+A mail client drops CSS variables, so in a file that renders an e-mail the rules accept the concrete value of a step in a declaration and never ask for a `var()`. `settings.dms.email` decides when it is `true` or `false`. Otherwise a file is an e-mail when a folder of its path under the working directory is named `emails`, when it imports `vue-email` or `@vue-email/…`, or when a `.vue` template uses one of its components, such as `<EHtml>`. Mark the others in a flat-config object, which merges with `settings.dms.variables`:
+
+```js [frontend-vue/eslint.config.mjs]
+export default antelopeNuxtConfig().append(dms.configs.recommended, {
+  files: ["server/mail/**"],
+  settings: { dms: { email: true } },
+});
+```
+
+In an e-mail `padding: 12px`, `font-size: 13px` and `box-shadow: 0 1px 2px rgba(0,0,0,.06)` pass, and a value off the scale is reported with the nearest step's value, such as `14px (text-sm)`. `dms/no-unknown-variable` reports every CSS variable the file reads, and `dms/no-hard-colour` points a written colour at `virtual:dms-design/resolved`. A class does not change. The [design-system lint guide](https://dms.antelopejs.com/docs/building/e-mail-lint) has the details.
+
 ## Commands
 
 The package ships two commands. Neither adds a dependency: `dms-design-lint` uses the `eslint` peer.
