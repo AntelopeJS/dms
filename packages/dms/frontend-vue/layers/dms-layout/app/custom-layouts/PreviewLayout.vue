@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
 import EmptyLayoutBrand from "../build/components/layout/EmptyLayoutBrand.vue";
+import LayoutContainer from "../build/components/layout/LayoutContainer.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
@@ -46,8 +47,8 @@ providePageFillHeight(computed(() => frame.value.fillHeight));
 const FLEX_COLUMN_CLASS = "flex flex-col";
 /** `EmptyLayout`'s stage, which fills the frame as it fills the window. */
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
-/** `FormPageLayout`'s readable column, the width of `UContainer`. */
-const READABLE_COLUMN_CLASS = "mx-auto w-full max-w-(--ui-container)";
+/** `DashboardFrame`'s region: the container's side gutters and its bottom padding. */
+const REGION_PADDING_CLASS = "pb-12 lg:pb-16";
 
 const settingsNav = computed(() => previewSettingsNav(previewNavigation.value));
 
@@ -72,7 +73,7 @@ const bodyClass = computed(() => {
   return frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column;
 });
 const columnClass = computed(() => [
-  !frame.value.fullWidth && READABLE_COLUMN_CLASS,
+  frame.value.dashboard && REGION_PADDING_CLASS,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
   customAside.value && "min-w-0 flex-1",
 ]);
@@ -121,7 +122,10 @@ const columnClass = computed(() => [
           >
             <BlockPreviewSketch :sketch="customAside" />
           </aside>
-          <div :class="columnClass">
+          <LayoutContainer
+            :full-width="frame.dashboard && frame.fullWidth"
+            :class="columnClass"
+          >
             <SettingsShell
               :nav="frame.settings ? 'live' : 'none'"
               :fill-height="frame.fillHeight"
@@ -130,7 +134,7 @@ const columnClass = computed(() => [
             >
               <slot />
             </SettingsShell>
-          </div>
+          </LayoutContainer>
           <aside
             v-if="customAside?.side === 'end'"
             class="shrink-0"
