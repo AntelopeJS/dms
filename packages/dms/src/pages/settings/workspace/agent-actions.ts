@@ -24,6 +24,7 @@ import {
   readWorkspaceAgentActionSettings,
   saveWorkspaceAgentActionSettings,
   SystemStateModel,
+  type WorkspaceAgentActionSettings,
 } from "../../../db";
 
 const TEXTS = "$page.settings.agent_actions";
@@ -39,10 +40,13 @@ const SettingsSchema = z
   .strictObject({
     enabled: z.boolean().optional(),
     platform_enabled: z.boolean().optional(),
+    approval_required: z.boolean().optional(),
   })
   .refine(
-    ({ enabled, platform_enabled }) =>
-      enabled !== undefined || platform_enabled !== undefined,
+    ({ enabled, platform_enabled, approval_required }) =>
+      enabled !== undefined ||
+      platform_enabled !== undefined ||
+      approval_required !== undefined,
     "at least one switch",
   );
 
@@ -50,6 +54,8 @@ const SettingsSchema = z
 interface AgentActionsSettings {
   /** The request workspace's switch. */
   enabled: boolean;
+  /** Whether the request workspace's agent actions wait for the member's approval in the dashboard. */
+  approval_required: boolean;
   /** The platform's switch. */
   platform_enabled: boolean;
   /** Whether the user may change the platform's switch. */
@@ -98,6 +104,17 @@ export class AgentActionsSettingsController extends PageController(
             required: true,
             defaultValue: true,
           },
+          {
+            id: "approval_required",
+            type: new DefaultDataTypes.BooleanType({
+              display: "card",
+              icon: "i-ph-hand-pointing",
+              label: `${TEXTS}.approval_required_title`,
+              description: `${TEXTS}.approval_required_description`,
+            }),
+            required: true,
+            defaultValue: false,
+          },
         ],
       },
       {
@@ -132,6 +149,7 @@ export class AgentActionsSettingsController extends PageController(
     ]);
     return {
       enabled: workspace.enabled,
+      approval_required: workspace.approvalRequired,
       platform_enabled: state?.agent_actions_enabled === true,
       platform_owner: this.user.owner === true,
     };
@@ -152,8 +170,9 @@ export class AgentActionsSettingsController extends PageController(
     @Context() ctx: RequestContext,
     @JSONBody() body: unknown,
   ): Promise<AgentActionsSettings> {
-    const { enabled, platform_enabled } = assertValidation(body, (value) =>
-      SettingsSchema.parse(value),
+    const { enabled, platform_enabled, approval_required } = assertValidation(
+      body,
+      (value) => SettingsSchema.parse(value),
     );
     assert(
       platform_enabled === undefined || this.user.owner === true,
@@ -173,8 +192,13 @@ export class AgentActionsSettingsController extends PageController(
       await model.updateConfig(state);
     }
     const tenantId = getRequestTenantId(ctx);
-    if (enabled !== undefined) {
-      await saveWorkspaceAgentActionSettings(tenantId, { enabled });
+    const workspace: Partial<WorkspaceAgentActionSettings> = {};
+    if (enabled !== undefined) workspace.enabled = enabled;
+    if (approval_required !== undefined) {
+      workspace.approvalRequired = approval_required;
+    }
+    if (Object.keys(workspace).length > 0) {
+      await saveWorkspaceAgentActionSettings(tenantId, workspace);
     }
     return this.settingsOf(tenantId);
   }

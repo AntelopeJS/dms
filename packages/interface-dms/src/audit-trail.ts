@@ -25,11 +25,17 @@ export type AuditAction =
   | "action";
 
 /**
- * How an agent's `action` ended without running: the member declined or
- * cancelled it, it expired before the member answered, or the DMS refused it
- * after the member confirmed.
+ * What happened to an agent's `action` before it ran, or without it running:
+ * the member declined or cancelled it, it expired before the member answered,
+ * the DMS refused it after the member confirmed, or the member approved it in
+ * the dashboard (`approved`: the run that follows records its own writes).
  */
-export type AuditOutcome = "declined" | "cancelled" | "expired" | "refused";
+export type AuditOutcome =
+  | "declined"
+  | "cancelled"
+  | "expired"
+  | "refused"
+  | "approved";
 
 /**
  * Who made a write: a member through the dashboard (`user`), a member's agent
@@ -100,7 +106,10 @@ export interface AuditEvent {
   action: AuditAction;
   /** The action an `action` event names, as `list_actions` names it. */
   actionId?: string;
-  /** Set when the `action` did not run; left out, the write was made. */
+  /**
+   * Set when the `action` did not run, or when the member approved it in the
+   * dashboard before it ran; left out, the write was made.
+   */
   outcome?: AuditOutcome;
   changedFields: string[];
   before?: Record<string, JsonValue>;

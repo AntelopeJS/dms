@@ -1,5 +1,6 @@
 import type {
   AuditEvent,
+  AuditOrigin,
   AuditOutcome,
 } from "@antelopejs/interface-dms/audit-trail";
 import type { User } from "@antelopejs/interface-dms/auth/db";
@@ -43,6 +44,13 @@ export function proposalEventOf(
   };
 }
 
+function recordIdsOf(proposal: McpActionProposal): string[] {
+  const rowIds = [
+    ...new Set(proposal.requests.flatMap((request) => request.rowIds)),
+  ];
+  return rowIds.length === 0 ? [NO_RECORD] : rowIds;
+}
+
 /**
  * The events that record `proposal` did not run: one per row it names, or
  * one with an empty record id when it names none, dated `at` when given.
@@ -53,10 +61,7 @@ export function unrunEventsOf(
   outcome: AuditOutcome,
   at?: Date,
 ): AuditEvent[] {
-  const rowIds = [
-    ...new Set(proposal.requests.flatMap((request) => request.rowIds)),
-  ];
-  return (rowIds.length === 0 ? [NO_RECORD] : rowIds).map((recordId) => {
+  return recordIdsOf(proposal).map((recordId) => {
     const event: AuditEvent = {
       ...proposalEventOf(proposer, proposal, recordId),
       outcome,
@@ -64,4 +69,28 @@ export function unrunEventsOf(
     if (at !== undefined) event.at = at;
     return event;
   });
+}
+
+/**
+ * The events that record the member's decision on `proposal` in the
+ * dashboard, one per row it names, or one with an empty record id when it
+ * names none: the member is the actor and `origin` the request they decided
+ * in, where {@link unrunEventsOf} names the agent.
+ */
+export function decisionEventsOf(
+  decider: Proposer,
+  proposal: McpActionProposal,
+  outcome: "approved" | "declined",
+  origin: AuditOrigin,
+): AuditEvent[] {
+  return recordIdsOf(proposal).map((recordId) => ({
+    ...proposalEventOf(decider, proposal, recordId),
+    outcome,
+    actor: {
+      kind: "user",
+      id: String(decider.user._id),
+      name: decider.user.name,
+    },
+    origin,
+  }));
 }

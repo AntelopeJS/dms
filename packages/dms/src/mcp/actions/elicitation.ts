@@ -65,7 +65,6 @@ export async function answerElicitation(
     : HTTP_CONFLICT;
 }
 
-/** The member's answer, or `undefined` when none came before the proposal expired. */
 export interface MemberAnswer {
   answer: McpProposalAnswer;
   content?: { [key: string]: JsonValue };
@@ -92,6 +91,39 @@ function requestedSchemaOf(proposal: McpActionProposal) {
     },
     required: ["confirmText"],
   } satisfies JsonObject;
+}
+
+/**
+ * Waits for the member's answer on the proposal's row, wherever it came from,
+ * until the proposal expires or the request closes.
+ *
+ * @returns The answer, `undefined` when none came before the proposal expired,
+ * or `"closed"` when the request closed first
+ */
+export async function waitForAnswer(
+  channel: McpChannel,
+  proposal: McpActionProposal,
+  tenantId: string,
+  now: () => number = Date.now,
+): Promise<MemberAnswer | "closed" | undefined> {
+  const model = GetModel(McpActionProposalModel, tenantId);
+  const { signal } = channel;
+  while (now() < proposal.expiresAt.getTime()) {
+    await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
+    const answer = answerOf(await model.find(proposal._id));
+    if (answer !== undefined) return answer;
+    if (signal.aborted) return "closed";
+  }
+  return answerOf(await model.find(proposal._id));
+}
+
+function answerOf(
+  stored: McpActionProposal | undefined,
+): MemberAnswer | undefined {
+  if (stored?.answer === undefined) return undefined;
+  return stored.answerContent === undefined
+    ? { answer: stored.answer }
+    : { answer: stored.answer, content: stored.answerContent };
 }
 
 /**
@@ -128,16 +160,5 @@ export async function askMember(
       _meta: { [PREVIEW_META_KEY]: proposal.preview },
     },
   });
-  const { signal } = channel;
-  while (now() < proposal.expiresAt.getTime()) {
-    await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
-    const stored = await model.find(proposal._id);
-    if (stored?.answer !== undefined) {
-      return stored.answerContent === undefined
-        ? { answer: stored.answer }
-        : { answer: stored.answer, content: stored.answerContent };
-    }
-    if (signal.aborted) return "closed";
-  }
-  return undefined;
+  return waitForAnswer(channel, proposal, tenantId, now);
 }

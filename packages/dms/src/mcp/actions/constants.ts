@@ -20,6 +20,9 @@ export const ANSWER_POLL_MS = 500;
 /** How far a row that `get` does not answer is looked for in the list: ten pages. */
 export const LIST_SCAN_ROWS = 1000;
 
+/** The refusal code of an `execute_action` that cannot wait for the member's decision on their Agent approvals page. */
+export const APPROVAL_PENDING_CODE = "approval_pending";
+
 export const ELICITATION_ID_PREFIX = "dms-elicit:";
 /** The `_meta` key of an elicitation that carries the action's preview as JSON. */
 export const PREVIEW_META_KEY = "antelopejs.dms/actionPreview";

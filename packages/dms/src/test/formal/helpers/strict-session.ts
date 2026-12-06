@@ -55,9 +55,11 @@ export function sessionOf(member: McpMember): MemberSession {
 export function channelOf(showsUserContent: boolean): McpChannel {
   return {
     canElicit: false,
+    canStream: false,
     showsUserContent,
     signal: new AbortController().signal,
     send: () => undefined,
+    open: () => undefined,
   };
 }
 

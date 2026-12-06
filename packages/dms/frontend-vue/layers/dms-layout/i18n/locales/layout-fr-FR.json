@@ -819,7 +819,8 @@
           "declined": "Refusée",
           "cancelled": "Annulée",
           "expired": "Expirée",
-          "refused": "Rejetée par le DMS"
+          "refused": "Rejetée par le DMS",
+          "approved": "Approuvée"
         },
         "surface": {
           "dashboard": "Tableau de bord",
@@ -861,6 +862,48 @@
         },
         "error": {
           "gone": "Cette connexion n'existe plus."
+        }
+      },
+      "agent_approvals": {
+        "title": "Approbations des agents",
+        "description": "Les actions que vos agents ont proposées et qui attendent votre approbation. Seule votre réponse ici, une fois connecté, permet d'en lancer une.",
+        "table": {
+          "caption": "Actions d'agents en attente de votre approbation"
+        },
+        "search": "Rechercher une action",
+        "footer_count": "Rien en attente | {count} action en attente | {count} actions en attente",
+        "column": {
+          "action": "Action",
+          "rows": "Lignes",
+          "agent": "Agent",
+          "requested": "Demandée",
+          "expires": "Expire"
+        },
+        "rows": "Aucune ligne | {count} ligne | {count} lignes",
+        "rows_more": "{names} et {count} autres",
+        "empty": {
+          "title": "Aucune action d'agent n'attend votre réponse",
+          "description": "Les actions que vos agents proposent apparaissent ici quand votre espace de travail exige une approbation dans le tableau de bord."
+        },
+        "action": {
+          "approve": "Approuver",
+          "approve_success": "Action approuvée",
+          "deny": "Refuser",
+          "deny_success": "Action refusée",
+          "deny_confirm_title": "Refuser cette action ?",
+          "deny_confirm_description": "L'agent est informé que vous l'avez refusée, et rien ne s'exécute."
+        },
+        "dialog": {
+          "title": "Approuver cette action ?",
+          "description": "Votre agent demande à exécuter cette action en votre nom. Approuvez-la seulement si vous l'avez demandée.",
+          "more_rows": "Autres lignes",
+          "confirm_text_label": "Tapez ce texte pour confirmer"
+        },
+        "error": {
+          "agent": "Vous seul, connecté au tableau de bord, approuvez ou refusez l'action d'un agent. Un agent ne le peut pas.",
+          "not_found": "Cette action n'attend pas votre réponse.",
+          "gone": "Cette action a déjà reçu une réponse, a été exécutée ou a expiré.",
+          "confirm_text": "Le texte saisi ne correspond pas."
         }
       },
       "workspace_agents": {
@@ -911,6 +954,8 @@
         "section_description": "S'applique uniquement à cet espace de travail. Activé par défaut, et sans effet tant que la plateforme n'autorise pas les actions des agents. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",
         "enabled_title": "Autoriser les agents à lancer des actions dans cet espace de travail",
         "enabled_description": "Ajouter, modifier, archiver, restaurer et actions de ligne personnalisées, en tant que membre, avec ses permissions.",
+        "approval_required_title": "Exiger une approbation dans le tableau de bord",
+        "approval_required_description": "Chaque action attend sur la page Approbations des agents du membre, où lui seul, connecté, l'approuve ou la refuse. Sans cette option, le membre confirme dans l'invite MCP de son agent, à laquelle un hook du client peut répondre sans personne.",
         "platform_section_title": "Plateforme",
         "platform_section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Seuls les propriétaires de la plateforme le modifient.",
         "platform_enabled_title": "Autoriser les agents à lancer des actions sur la plateforme",
