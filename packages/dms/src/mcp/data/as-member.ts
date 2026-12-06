@@ -4,6 +4,7 @@ import { JsonValueSchema } from "../json";
 import { generateMemberAccessToken } from "../../implementations/dms-auth";
 import type { McpMember } from "../member";
 import { DATA_FETCH_TIMEOUT_MS } from "./constants";
+import { type ExcludedFields, readExcludedFields } from "./exclusions";
 import { DataRefusal } from "./refusal";
 
 const HTTP_BAD_REQUEST = 400;
@@ -25,6 +26,12 @@ export interface MemberReader {
     schema: z.ZodType<T>,
     headers?: Readonly<Record<string, string>>,
   ): Promise<T>;
+  /**
+   * The fields the member's workspace keeps from AI, read once per reader.
+   *
+   * @throws DataRefusal when they cannot be read.
+   */
+  excludedFields(): Promise<ExcludedFields>;
 }
 
 /** Calls the DMS's own routes as one member, reads and writes alike. */
@@ -107,6 +114,7 @@ async function fetchAs(
  */
 export function memberReader(member: McpMember): MemberClient {
   let token: string | undefined;
+  let excluded: Promise<ExcludedFields> | undefined;
   const base = new URL(member.origin);
   const urlOf = (pathAndQuery: string): URL => {
     const url = new URL(pathAndQuery, base);
@@ -119,6 +127,10 @@ export function memberReader(member: McpMember): MemberClient {
     return url;
   };
   return {
+    excludedFields() {
+      excluded ??= readExcludedFields(member.tenantId);
+      return excluded;
+    },
     async send(method, pathAndQuery, body, headers) {
       const url = urlOf(pathAndQuery);
       token ??= memberAccessToken(member);

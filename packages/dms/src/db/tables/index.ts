@@ -1,4 +1,5 @@
 export * from "./agentConnections.table";
+export * from "./aiExclusions.table";
 export * from "./attachments.table";
 export * from "./auditEvents.table";
 export * from "./memberTokens.table";

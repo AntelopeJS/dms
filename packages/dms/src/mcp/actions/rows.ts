@@ -6,6 +6,7 @@ import type { MemberClient } from "../data/as-member";
 import { DATA_PAGE_SIZE, EVERY_LANGUAGE } from "../data/constants";
 import type { ActionTable } from "./catalogue";
 import { LIST_SCAN_ROWS, ROW_TOKEN } from "./constants";
+import { reachesHidden } from "./hidden";
 
 const HTTP_OK_MIN = 200;
 const HTTP_OK_MAX = 299;
@@ -97,7 +98,7 @@ export async function readRows(
   return found;
 }
 
-/** The name a preview shows for a row: its label field, else its id. */
+/** The name a preview shows for a row: its label field, else its id, never a field hidden from AI. */
 export function rowLabel(
   row: ActionRow | undefined,
   table: ActionTable,
@@ -105,6 +106,7 @@ export function rowLabel(
 ): string {
   for (const key of [table.labelKey, "label", "name", "title"]) {
     if (key === undefined || row === undefined) continue;
+    if (reachesHidden(key, table.hidden)) continue;
     const label = LabelSchema.safeParse(ownValue(row, key));
     if (label.success) return label.data;
   }

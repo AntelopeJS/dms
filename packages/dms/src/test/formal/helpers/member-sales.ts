@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
+import { saveAiExclusion } from "../../../db";
 import { verifyMemberToken } from "../../../implementations/dms-auth/services";
 import { DATA_ROW_CAP } from "../../../mcp/data";
 import type { McpTool } from "../../../mcp/tool";
@@ -10,6 +11,7 @@ import {
   memberTokenOf,
   newMember,
   SALES_PAGE,
+  SALES_ROUTE,
 } from "../../helpers/data-tools";
 import { getBaseUrl } from "../../helpers/http";
 
@@ -34,6 +36,11 @@ export const MEMBER_ROW_VALUES: readonly string[] = SALES.flatMap((sale) => [
   String(sale.amount),
   String(sale.costPrice),
 ]);
+
+/** The canaries of the sales' `amount` field, which a workspace may hide from AI. */
+export const MEMBER_AMOUNT_VALUES: readonly string[] = SALES.map((sale) =>
+  String(sale.amount),
+);
 
 const PagesSchema = z.object({
   pages: z.array(z.object({ path: z.string() })),
@@ -67,10 +74,17 @@ async function answerOf<T>(
   return schema.parse(JSON.parse(text));
 }
 
-/** Seeds a workspace owner with {@link MEMBER_SALES_ROWS} sales, and finds the sales table as the data tools name it. */
-export async function memberSales(): Promise<MemberSales> {
+/**
+ * Seeds a workspace owner with {@link MEMBER_SALES_ROWS} sales, the workspace
+ * hiding the `hidden` fields of the sales from AI, and finds the sales table
+ * as the data tools name it.
+ */
+export async function memberSales(
+  hidden: readonly string[] = [],
+): Promise<MemberSales> {
   const owner = await newMember(freshTenantId("formal"), "owner");
   await addSales(owner, SALES);
+  await saveAiExclusion(owner.tenantId, SALES_ROUTE, hidden);
   const member: McpMember = {
     ...(await verifyMemberToken(await memberTokenOf(owner))),
     origin: new URL(getBaseUrl()).origin,

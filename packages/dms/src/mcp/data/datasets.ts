@@ -43,6 +43,8 @@ export interface DatasetSource {
   page: string;
   table: string;
   query: RowsQuery;
+  /** The fields its rows hold, which must all still be readable by AI. */
+  fields: readonly string[];
 }
 
 /** Rows and bytes of JSON, as a cap, a budget, or what datasets hold. */

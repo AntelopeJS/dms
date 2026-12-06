@@ -17,6 +17,7 @@ const SOURCE: DatasetSource = {
   page: "/sales",
   table: "content",
   query: () => new URLSearchParams(),
+  fields: ["_id"],
 };
 
 function rows(count: number): DataRow[] {

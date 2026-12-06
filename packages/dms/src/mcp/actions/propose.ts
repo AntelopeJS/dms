@@ -11,6 +11,7 @@ import type { McpMember } from "../member";
 import { canonicalJson } from "./canonical";
 import { type CatalogueAction, catalogueOf } from "./catalogue";
 import { CHAT_TOKEN_CLIENT, PROPOSAL_TTL_MS } from "./constants";
+import { refuseHiddenFields } from "./hidden";
 import {
   type Drafted,
   draft,
@@ -39,7 +40,7 @@ export function rateKeyOf(member: McpMember): string {
   return `token:${member.tokenId ?? String(member.user._id)}`;
 }
 
-/** The actions of one page served to the member. */
+/** The actions of one page served to the member, none of them reaching a field hidden from AI. */
 export async function pageActions(
   reader: MemberClient,
   path: string,
@@ -52,10 +53,12 @@ export async function pageActions(
     );
   }
   const layout = await reader.get(page.layoutUrl, PageLayoutSchema);
-  return { title: page.title, actions: catalogueOf(path, layout) };
+  const excluded = await reader.excludedFields();
+  return { title: page.title, actions: catalogueOf(path, layout, excluded) };
 }
 
-async function findAction(
+/** One action served to the member, by its id. */
+export async function findAction(
   reader: MemberClient,
   actionId: string,
 ): Promise<{ action: CatalogueAction; title?: string }> {
@@ -175,6 +178,9 @@ async function draftUndo(
       succeeded.has(rowId),
     ),
   );
+  for (const values of Object.values(edits)) {
+    refuseHiddenFields(Object.keys(values), action.table.hidden);
+  }
   const rows = await visibleRows(reader, action, Object.keys(edits));
   return {
     action,

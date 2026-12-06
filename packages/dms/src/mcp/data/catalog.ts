@@ -7,6 +7,7 @@ import {
   ROW_ID_FIELD,
   SITE_LAYOUT_PATH,
 } from "./constants";
+import { EXCLUSIONS_UNAVAILABLE, withExclusions } from "./exclusions";
 import {
   type DatasetSource,
   type DataRow,
@@ -42,7 +43,13 @@ export async function describePage(
 ): Promise<{ page: DataPage; tables: DataTable[] }> {
   const page = await findPage(reader, path);
   const layout = await reader.get(page.layoutUrl, PageLayoutSchema);
-  return { page, tables: servedTables(layout) };
+  const excluded = await reader.excludedFields();
+  return {
+    page,
+    tables: servedTables(layout).map((table) =>
+      withExclusions(table, excluded),
+    ),
+  };
 }
 
 /** A table of a page, as the page served to the member shows it. */
@@ -78,12 +85,22 @@ function project(row: DataRow, fields: Set<string>): DataRow {
   );
 }
 
+/** The fields a table's rows carry to an AI agent: its id and its columns that are not redacted. */
+export function aiReadableFields(table: DataTable): Set<string> {
+  return new Set([
+    ROW_ID_FIELD,
+    ...table.columns
+      .filter((column) => column.redacted !== true)
+      .map((column) => column.field),
+  ]);
+}
+
 /**
  * One page of a table view's rows through its own list route, or a source
  * table's route, as the member: only filters on the columns it serves, a sort
- * only on a sortable one, and only the fields of its listed columns in each
- * row, a `@Localized` one as its texts by language. A source route that
- * answers every row at once is sliced here.
+ * only on a sortable one, and only the fields of its listed columns that are
+ * not redacted in each row, a `@Localized` one as its texts by language. A
+ * source route that answers every row at once is sliced here.
  */
 async function readTableRows(
   reader: MemberReader,
@@ -96,7 +113,7 @@ async function readTableRows(
     ListAnswerSchema,
     EVERY_LANGUAGE,
   );
-  const fields = new Set([ROW_ID_FIELD, ...table.columns.map((c) => c.field)]);
+  const fields = aiReadableFields(table);
   const { slice } = request;
   const results =
     slice === undefined
@@ -183,8 +200,11 @@ export async function readRows(
 
 /**
  * Whether the member may still read a dataset's rows: its page still shows
- * them the table, and its list route still answers them a row for the query
- * that loaded it. A refusal of either answers false.
+ * them the table, no field the dataset holds is redacted since it was loaded,
+ * and its list route still answers them a row for the query that loaded it.
+ * A refusal of either answers false.
+ *
+ * @throws DataRefusal when the workspace's exclusions cannot be read.
  */
 export async function canStillRead(
   reader: MemberReader,
@@ -192,10 +212,13 @@ export async function canStillRead(
 ): Promise<boolean> {
   try {
     const table = await findTable(reader, source.page, source.table);
+    const readable = aiReadableFields(table);
+    if (source.fields.some((field) => !readable.has(field))) return false;
     await readRows(reader, table, source.query, { start: 0, wanted: 1 });
     return true;
   } catch (error) {
-    if (error instanceof DataRefusal) return false;
+    if (error instanceof DataRefusal && error.reason !== EXCLUSIONS_UNAVAILABLE)
+      return false;
     throw error;
   }
 }

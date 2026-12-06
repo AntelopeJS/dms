@@ -4,16 +4,18 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { type McpActionProposal, McpActionProposalModel } from "../../db";
 import type { McpChannel } from "../channel";
-import { type JsonObject, JsonValueSchema } from "../json";
+import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import { EVERY_LANGUAGE } from "../data/constants";
+import { DataRefusal } from "../data/refusal";
 import type { McpMember } from "../member";
 import { auditRan, auditUnrun } from "./audit";
 import { mayAct } from "./availability";
 import { EXECUTE_WINDOW_MS, EXECUTES_PER_WINDOW } from "./constants";
 import { askMember } from "./elicitation";
+import { refuseHiddenFields } from "./hidden";
 import { PreviewSchema } from "./preview";
-import { rateKeyOf } from "./propose";
+import { findAction, rateKeyOf } from "./propose";
 import { ActionRefusal } from "./refusal";
 import { isOk } from "./rows";
 
@@ -97,6 +99,32 @@ function confirmTextMatches(
   return dialog?.confirmTextCaseInsensitive === true
     ? text.data.toLowerCase() === expected.toLowerCase()
     : text.data === expected;
+}
+
+/**
+ * Why a proposal that writes fields can no longer run: its action is gone, or
+ * it writes a field hidden from AI since it was proposed. `undefined` when it
+ * still may.
+ */
+async function hiddenWriteRefusal(
+  reader: MemberClient,
+  proposal: McpActionProposal,
+): Promise<ActionRefusal | undefined> {
+  if (!WRITING_KINDS.has(proposal.kind)) return undefined;
+  try {
+    const { action } = await findAction(reader, proposal.actionId);
+    for (const request of proposal.requests) {
+      const body = JsonObjectSchema.safeParse(request.body).data ?? {};
+      refuseHiddenFields(Object.keys(body), action.table.hidden);
+    }
+    return undefined;
+  } catch (error) {
+    if (error instanceof ActionRefusal) return error;
+    if (error instanceof DataRefusal) {
+      return new ActionRefusal(error.reason, error.detail ?? error.reason);
+    }
+    throw error;
+  }
 }
 
 async function run(
@@ -219,8 +247,8 @@ async function accepted(
 /**
  * Runs one proposal as the member, once. It asks the member through an MCP
  * elicitation first and runs only on accept: a client that cannot be asked is
- * refused before anything happens. The switch and the act permission are read
- * again once the member confirmed. The proposal is spent before the first
+ * refused before anything happens. The switch, the act permission and the
+ * fields hidden from AI are read again once the member confirmed. The proposal is spent before the first
  * request leaves, so a failed run spends it too; only a proposal whose
  * requests left counts toward the rate limit. A proposal the member declined,
  * cancelled, left unanswered, or confirmed but the DMS then refused is
@@ -262,6 +290,11 @@ export async function execute(
       "confirm_text_mismatch",
       "The confirmation text does not match: propose the action again.",
     );
+  }
+  const hidden = await hiddenWriteRefusal(reader, proposal);
+  if (hidden !== undefined) {
+    await spendUnrun(member, proposal, hidden.code, "refused", now());
+    throw hidden;
   }
   const ranAt = now();
   if (!(await model.transition(proposal, { usedAt: ranAt, ranAt }))) {

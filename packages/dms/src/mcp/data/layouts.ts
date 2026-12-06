@@ -55,6 +55,7 @@ const ColumnSchema = z.object({
   listable: z.boolean().optional().catch(undefined),
   enableSorting: z.boolean().optional().catch(undefined),
   enableColumnFilter: z.boolean().optional().catch(undefined),
+  ai: z.boolean().optional().catch(undefined),
   type: z
     .object({
       id: z.string().optional().catch(undefined),
@@ -79,6 +80,7 @@ const SourceSchema = z.object({
 
 const TableViewOptionsSchema = z.object({
   location: z.string(),
+  caption: z.string().optional().catch(undefined),
   columns: z.array(z.unknown()),
   searchable: z.boolean().optional().catch(undefined),
   archiveMode: z.boolean().optional().catch(undefined),
@@ -118,6 +120,8 @@ export interface DataColumn {
   localized?: true;
   sortable: boolean;
   filterModes: string[];
+  /** No AI agent reads its values: its code or its workspace keeps it from AI. */
+  redacted?: true;
 }
 
 /**
@@ -142,10 +146,24 @@ export interface DataSource {
 export interface DataTable {
   id: string;
   location: string;
+  /** The table's caption, a translation key when it starts with `$`. */
+  caption?: string;
   searchable: boolean;
   columns: DataColumn[];
   archive?: { canView: boolean };
   source?: DataSource;
+}
+
+/** A column whose values no AI agent reads: no sort, no filter. */
+export function redactedColumn(column: DataColumn): DataColumn {
+  return {
+    field: column.field,
+    header: column.header,
+    type: column.type,
+    sortable: false,
+    filterModes: [],
+    redacted: true,
+  };
 }
 
 function sourceOf(source: z.infer<typeof SourceSchema>): DataSource {
@@ -166,6 +184,18 @@ function listedColumns(columns: unknown[]): DataColumn[] {
     const column = ColumnSchema.safeParse(entry);
     if (!column.success || column.data.listable === false) continue;
     const { data } = column;
+    if (data.ai === false) {
+      listed.push(
+        redactedColumn({
+          field: data.accessorKey ?? data.id,
+          header: data.header,
+          type: data.type?.id,
+          sortable: false,
+          filterModes: [],
+        }),
+      );
+      continue;
+    }
     const localized = data.localized === true;
     listed.push({
       field: data.accessorKey ?? data.id,
@@ -192,6 +222,7 @@ function tableOf(
     return {
       id,
       location: options.location,
+      caption: options.caption,
       searchable: source.search,
       columns: columns.map((column) => ({
         ...column,
@@ -203,6 +234,7 @@ function tableOf(
   return {
     id,
     location: options.location,
+    caption: options.caption,
     searchable: options.searchable === true,
     columns,
     archive:

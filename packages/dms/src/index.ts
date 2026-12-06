@@ -16,6 +16,7 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
+import { AI_EXCLUSIONS_OWNER_GRANT } from "./mcp/exclusions";
 import "./routes";
 import {
   Hook,
@@ -23,6 +24,7 @@ import {
   UnsettleHook,
 } from "@antelopejs/interface-dms/hooks";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
+import { RegisterPermissionsResolver } from "@antelopejs/interface-dms/permissions-resolver";
 import type { ScheduledTask } from "node-cron";
 import {
   connectTenantProvisioningSource,
@@ -127,6 +129,7 @@ export async function construct(config: Config): Promise<void> {
   registerWorkspaceNotifications();
 
   await implementInterfaces();
+  RegisterPermissionsResolver(AI_EXCLUSIONS_OWNER_GRANT);
   await startBuilder(dev, env);
   await registerDmsFrontend(dev);
 

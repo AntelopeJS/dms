@@ -13,6 +13,7 @@ import {
   AccessMode,
   Listable,
   ModelReference,
+  Sortable,
 } from "@antelopejs/interface-data-api/metadata";
 import {
   BasicDataModel,
@@ -197,6 +198,97 @@ export class FeedPage extends RootPageController("data-tools-test-feed", {
         sortable: true,
       },
       amount: { name: "Amount", type: new DefaultDataTypes.NumberType() },
+    },
+  });
+}
+
+const CUSTOMERS_TABLE = "data_tools_test_customers";
+
+@RegisterTable(CUSTOMERS_TABLE, TENANT_SCHEMA_NAME)
+export class Customer extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare name: string;
+  @Field("string") declare email: string;
+  @Field("string") declare city: string;
+}
+
+export class CustomerModel extends BasicDataModel(Customer, CUSTOMERS_TABLE) {}
+
+/** A tenant's customers, whose `email` the code keeps from AI in every workspace. */
+@RegisterDataController()
+export class CustomersDataAPI extends DataController(
+  Customer,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/customers"),
+) {
+  @ModelReference()
+  @TenantScopedModel(CustomerModel)
+  declare model: CustomerModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Searchable()
+  @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare name: string;
+
+  @Listable()
+  @Searchable()
+  @Sortable()
+  @Column({
+    name: "Email",
+    type: new DefaultDataTypes.StringType(),
+    filterable: true,
+    ai: false,
+  })
+  @Access(AccessMode.ReadWrite)
+  declare email: string;
+
+  @Listable()
+  @Sortable()
+  @Column({
+    name: "City",
+    type: new DefaultDataTypes.StringType(),
+    filterable: true,
+  })
+  @Access(AccessMode.ReadWrite)
+  declare city: string;
+}
+
+/** The custom action of the customers table, whose rule reads the city. */
+export const CUSTOMER_VISIT_ACTION = "visit";
+
+/**
+ * A table view with a column its code hides from AI, named by its customers'
+ * names, whose rows agents may add and edit.
+ */
+@RegisterPage()
+export class CustomersPage extends RootPageController(
+  "data-tools-test-customers",
+  { displayName: "Customers" },
+) {
+  static content = TableView(CustomersDataAPI, {
+    realtime: false,
+    labelKey: "name",
+    rowActions: {
+      add: true,
+      edit: true,
+      custom: [
+        {
+          id: CUSTOMER_VISIT_ACTION,
+          label: "Plan a visit",
+          rule: { field: "city", notEquals: "" },
+          target: {
+            type: "api",
+            url: "/api/data-tools-test/customers/visit",
+            method: "POST",
+            successMessage: "Visit planned",
+          },
+        },
+      ],
     },
   });
 }

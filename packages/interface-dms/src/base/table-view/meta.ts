@@ -135,6 +135,14 @@ export interface ColumnOptions {
    * @example disabledWhen: { field: "stage", in: ["won", "lost"] }
    */
   disabledWhen?: FieldCondition;
+  /**
+   * `false` keeps the column's values from every AI agent, in every
+   * workspace: the DMS's MCP data tools mark the column `redacted`, leave its
+   * values out of every row they answer or load, and refuse a filter or a
+   * sort on it and a search of its table. The table itself shows it as usual.
+   * Set it on every table view that lists the field.
+   */
+  ai?: boolean;
 }
 
 /**

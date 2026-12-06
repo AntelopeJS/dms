@@ -41,6 +41,7 @@
       "settings": "Paramètres"
     },
     "security": "Sécurité",
+    "ai_exclusions": "Champs masqués à l'IA",
     "audit_log": "Journal d'audit",
     "agent_actions": "Actions des agents"
   },
@@ -126,6 +127,7 @@
         "preset_store": "Découvrez les préréglages disponibles",
         "module_store": "Découvrez les modules disponibles",
         "component_store": "Découvrez les composants disponibles",
+        "ai_exclusions": "Les champs des données de cet espace qu'aucun agent IA ne lit, dans toutes les tables qui les affichent.",
         "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent.",
         "agent_actions": "Si les agents qui agissent pour les membres, dans le chat ou dans un client MCP externe, peuvent lancer des actions du tableau de bord, dans tous les espaces de travail de la plateforme. Le membre confirme chaque action d'abord."
       },
@@ -707,6 +709,58 @@
         "roles": "Rôles",
         "member": "Membre",
         "two_factor_on_short": "Activée"
+      },
+      "ai_exclusions": {
+        "caption": "Champs masqués à l'IA",
+        "column": {
+          "tables": "Tables",
+          "fields": "Champs masqués",
+          "route": "Route de données",
+          "status": "Statut"
+        },
+        "status": {
+          "active": "Actif",
+          "not_found": "Introuvable"
+        },
+        "no_table": "Aucune table visible",
+        "editor": {
+          "name": "Éditeur des champs masqués",
+          "description": "Choisissez une table, puis cochez les champs qu'aucun agent IA ne doit lire"
+        },
+        "add": "Masquer des champs",
+        "add_title": "Masquer des champs à l'IA",
+        "add_description": "Les agents IA ne lisent jamais un champ coché : il est retiré de chaque ligne qu'ils lisent, et ils ne peuvent ni filtrer, ni trier, ni chercher sur lui.",
+        "edit": "Modifier",
+        "edit_title": "Modifier les champs masqués",
+        "remove": "Montrer à nouveau à l'IA",
+        "remove_confirm": {
+          "title": "Montrer à nouveau ces champs à l'IA ?",
+          "description": "Les agents IA liront à nouveau tous les champs de cette route de données."
+        },
+        "removed": "Les champs sont à nouveau montrés à l'IA",
+        "count": "Aucune route de données | {count} route de données | {count} routes de données",
+        "empty": {
+          "title": "L'IA lit tous les champs",
+          "description": "Masquez les champs que les agents IA ne doivent jamais lire, comme les données personnelles. Les champs que le projet masque dans son code restent masqués dans tous les espaces."
+        },
+        "error": {
+          "title": "Les champs masqués n'ont pas pu être chargés",
+          "description": "Rechargez la page. Les champs restent masqués à l'IA en attendant."
+        },
+        "invalid": "Choisissez une route de données et ses champs.",
+        "not_found": "Cette route de données ne masque aucun champ.",
+        "editor_ui": {
+          "page": "Page",
+          "table": "Table",
+          "route": "Route de données",
+          "existing": "Cette route de données masque déjà des champs : vous les modifiez.",
+          "not_found": "Introuvable",
+          "in_code": "Masqué dans le code",
+          "save": "Enregistrer",
+          "failed": "Les champs masqués n'ont pas été enregistrés",
+          "none": "Aucune page que vous pouvez ouvrir n'affiche de table.",
+          "load_failed": "Les pages et les tables n'ont pas pu être lues : rien ne peut être enregistré."
+        }
       },
       "audit_log": {
         "caption": "Journal d'audit",
