@@ -29,11 +29,15 @@ function linkTarget(to: ButtonProps["to"]): string | undefined {
  * The buttons page data hands a block, as the block may bind them: a button
  * with an option {@link unsafeOptionKey} refuses is left out,
  * and a link leads only where {@link safeLinkTarget} allows.
+ *
+ * A value that is not an array binds no button: a custom table view card
+ * rooted on a block that takes `actions` passes it the row actions object of
+ * `TableViewCardProps` through its attributes.
  */
 export function boundButtons(
   buttons: readonly ButtonProps[] | undefined,
 ): ButtonProps[] {
-  return (buttons ?? []).flatMap((button) =>
+  return (buttons instanceof Array ? buttons : []).flatMap((button) =>
     unsafeOptionKey(button)
       ? []
       : [
