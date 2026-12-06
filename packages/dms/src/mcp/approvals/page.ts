@@ -25,6 +25,7 @@ import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import { getClientIp } from "@antelopejs/interface-dms/client-ip";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
+  accountSettingsCategory,
   PageController,
   pageRoutePath,
   RegisterPage,
@@ -38,7 +39,6 @@ import {
 } from "../../db";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
 import { isAgentBearerToken } from "../../implementations/dms-auth";
-import { userCategory } from "../../pages";
 import { AGENT_APPROVALS_PAGE_PATH } from "../actions/approval";
 import { confirmTextMatches } from "../actions/execute";
 import {
@@ -221,7 +221,7 @@ export class AgentApprovalsSettingsController extends PageController(
   "agent-approvals",
   {
     displayName: `${TEXTS}.title`,
-    category: userCategory,
+    category: accountSettingsCategory,
     icon: ICON,
     order: APPROVALS_ORDER,
     description: `${TEXTS}.description`,
