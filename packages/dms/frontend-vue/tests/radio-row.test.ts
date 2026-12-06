@@ -169,3 +169,89 @@ describe("DmsRadioRow", () => {
     expect(defined(inputs()[0]).getAttribute("data-dms-atom")).toBe("radioRow");
   });
 });
+
+describe("DmsRadioRow slot content", () => {
+  it("leaves a button in a slot clickable without changing the pick, while the row's text and radio role still pick", async () => {
+    const model = ref<string | undefined>("a");
+    const onButton = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    app = createApp(
+      defineComponent({
+        setup: () => () =>
+          ["a", "b"].map((value) =>
+            h(
+              RadioRow,
+              {
+                key: value,
+                modelValue: model.value,
+                "onUpdate:modelValue": (next: string | number | undefined) => {
+                  model.value = String(next);
+                },
+                name: "group",
+                value,
+              },
+              {
+                media: () =>
+                  h(
+                    "button",
+                    { type: "button", onClick: onButton },
+                    `Media ${value}`,
+                  ),
+                leading: () =>
+                  h(
+                    "button",
+                    { type: "button", onClick: onButton },
+                    `Lead ${value}`,
+                  ),
+                label: () => `Label ${value}`,
+              },
+            ),
+          ),
+      }),
+    );
+    app.mount(host);
+    const inputs = () => [...host.querySelectorAll("input")];
+    const buttons = [...host.querySelectorAll("button")];
+
+    for (const button of buttons.filter((_, index) => index >= 2)) {
+      button.click();
+    }
+    await settle();
+    expect(onButton).toHaveBeenCalledTimes(2);
+    expect(model.value).toBe("a");
+    expect(inputs().map((input) => input.checked)).toEqual([true, false]);
+
+    const text = defined(
+      [...host.querySelectorAll("div")].find(
+        (node) => node.textContent === "Label b" && node.children.length === 0,
+      ),
+    );
+    text.click();
+    await settle();
+    expect(model.value).toBe("b");
+  });
+
+  it("keeps slot content positioned above the transparent radio", () => {
+    const host = document.createElement("div");
+    app = createApp(
+      defineComponent({
+        setup: () => () =>
+          h(
+            RadioRow,
+            { value: "a" },
+            { media: () => h("button", "Open"), label: () => "Label" },
+          ),
+      }),
+    );
+    app.mount(host);
+    const input = defined(host.querySelector("input"));
+    const regions = [...host.querySelectorAll("label > div")];
+
+    expect(input.classList.contains("absolute")).toBe(true);
+    expect(regions).toHaveLength(2);
+    expect(
+      regions.every((region) => region.classList.contains("relative")),
+    ).toBe(true);
+  });
+});

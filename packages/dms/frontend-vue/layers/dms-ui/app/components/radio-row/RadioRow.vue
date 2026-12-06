@@ -15,9 +15,9 @@ interface RadioRowProps {
 }
 
 interface RadioRowSlots {
-  /** Content above the row, inside the frame (a preview). */
+  /** Content above the row, inside the frame (a preview). It paints above the radio, so a button or link in it takes its own click. */
   media?: () => ReturnType<Slot>;
-  /** Before the text: an icon or an avatar. */
+  /** Before the text: an icon or an avatar. A button or link here takes its own click. */
   leading?: () => ReturnType<Slot>;
   /** The row's title. */
   label?: () => ReturnType<Slot>;
@@ -38,7 +38,8 @@ const theme = tv({
     root: "group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
     input:
       "absolute inset-0 m-0 size-full cursor-[inherit] appearance-none opacity-0",
-    row: "flex items-center gap-2.5 px-1",
+    media: "relative",
+    row: "relative flex items-center gap-2.5 px-1",
     leading: "text-muted flex shrink-0 items-center",
     text: "min-w-0 flex-1",
     label: "text-md text-highlighted font-semibold",
@@ -115,7 +116,7 @@ function groupOf(input: HTMLInputElement): HTMLInputElement[] {
       data-dms-atom="radioRow"
       @change="pick"
     />
-    <slot name="media" />
+    <div v-if="slots.media" :class="ui.media()"><slot name="media" /></div>
     <div :class="ui.row()">
       <span v-if="slots.leading" :class="ui.leading()">
         <slot name="leading" />
