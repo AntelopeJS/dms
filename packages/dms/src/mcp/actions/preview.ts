@@ -98,7 +98,8 @@ function shown(value: JsonValue): string {
   return value === null ? "(empty)" : JSON.stringify(value);
 }
 
-function placeOf(preview: ActionPreview): string {
+/** Where the action acts, as a person reads it: the table, and its page when the page is named otherwise. */
+export function previewPlace(preview: ActionPreview): string {
   const page = preview.page.title ?? preview.page.path;
   return preview.table.title === page
     ? page
@@ -125,7 +126,7 @@ function dialogLines(dialog: ActionPreview["dialog"]): string[] {
 /** The preview as plain text, for a client that shows only an elicitation's `message`. */
 export function previewText(preview: ActionPreview): string {
   const lines = [
-    `Run "${preview.action.label}" (${preview.action.kind}) on ${placeOf(preview)}?`,
+    `Run "${preview.action.label}" (${preview.action.kind}) on ${previewPlace(preview)}?`,
   ];
   if (preview.rows.count > 0) {
     const names = preview.rows.named.map((row) => row.label).join(", ");

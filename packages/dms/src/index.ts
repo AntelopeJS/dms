@@ -18,6 +18,7 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
+import "./mcp/approvals";
 import { WORKSPACE_OWNER_SETTINGS_GRANT } from "./mcp/workspace-settings";
 import "./routes";
 import {
