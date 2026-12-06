@@ -277,7 +277,7 @@ const wrapperProps = computed(() =>
               v-for="row in day"
               :key="row"
               class="px-4.5 py-2.5"
-              well="size-[30px] rounded-lg"
+              well="size-7.5 rounded-lg"
               :lines="[
                 `my-0.75 h-3 ${SKELETON_TITLE_WIDTHS[row % SKELETON_TITLE_WIDTHS.length]}`,
                 'my-0.75 h-2.5 w-1/3',
