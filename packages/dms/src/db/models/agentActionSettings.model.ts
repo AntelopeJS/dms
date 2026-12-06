@@ -13,20 +13,27 @@ class AgentActionSettingsModel extends BasicDataModel(
 export interface WorkspaceAgentActionSettings {
   /** Whether agents may run dashboard actions in the workspace, within the platform's switch. */
   enabled: boolean;
+  /** Whether an agent action waits for the member's approval in the dashboard, not in an MCP elicitation. */
+  approvalRequired: boolean;
 }
 
 /**
  * What a workspace without a row, or without a value, holds: agent actions on,
- * so the platform's switch alone decides until an owner turns the workspace's off.
+ * so the platform's switch alone decides until an owner turns the workspace's
+ * off, and confirmed in an MCP elicitation until an owner requires the
+ * dashboard's approval.
  */
 export const DEFAULT_WORKSPACE_AGENT_ACTION_SETTINGS: WorkspaceAgentActionSettings =
-  { enabled: true };
+  { enabled: true, approvalRequired: false };
 
 function withDefaults(
   row: AgentActionSettings | undefined,
 ): WorkspaceAgentActionSettings {
   return {
     enabled: row?.enabled ?? DEFAULT_WORKSPACE_AGENT_ACTION_SETTINGS.enabled,
+    approvalRequired:
+      row?.approvalRequired ??
+      DEFAULT_WORKSPACE_AGENT_ACTION_SETTINGS.approvalRequired,
   };
 }
 

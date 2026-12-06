@@ -19,4 +19,10 @@ export class AgentActionSettings extends Table {
 
   /** Whether agents may run dashboard actions in the workspace, within the platform's switch. */
   @Field("boolean") declare enabled?: boolean;
+
+  /**
+   * Whether an agent action waits for the member's approval in the dashboard,
+   * signed in, instead of an MCP elicitation a client hook can answer.
+   */
+  @Field("boolean") declare approvalRequired?: boolean;
 }

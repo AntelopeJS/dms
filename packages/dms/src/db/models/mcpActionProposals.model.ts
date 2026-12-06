@@ -7,6 +7,7 @@ const EXPIRES_AT_INDEX = "expiresAt";
 /** How long a proposal is kept past its expiry, so its undo can still be proposed, before the nightly purge deletes it. */
 export const PROPOSAL_UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const EPOCH = new Date(0);
+const END_OF_TIME = new Date(8_640_000_000_000_000);
 
 /** What a reused proposal must match: its member, action and canonical input. */
 export interface OpenProposalKey {
@@ -59,6 +60,31 @@ export class McpActionProposalModel extends BasicDataModel(
       .map((stored) => McpActionProposalModel.fromDatabase(stored))
       .filter((stored) => stored !== undefined);
     return row;
+  }
+
+  /**
+   * The proposals of `userId` on the Agent approvals page at `now`: put there,
+   * and neither answered, spent nor expired.
+   */
+  async waitingForApproval(
+    userId: string,
+    now: Date,
+  ): Promise<McpActionProposal[]> {
+    const rows = await this.table
+      .between(EXPIRES_AT_INDEX, now, END_OF_TIME)
+      .filter((row) =>
+        row
+          .key("userId")
+          .eq(userId)
+          .and(row.key("expiresAt").gt(now))
+          .and(row.key("approvalRequestedAt").default(null).ne(null))
+          .and(row.key("usedAt").default(null).eq(null))
+          .and(row.key("answer").default(null).eq(null)),
+      )
+      .run();
+    return rows
+      .map((stored) => McpActionProposalModel.fromDatabase(stored))
+      .filter((stored) => stored !== undefined);
   }
 
   /** The proposals that expired before `before` unspent: neither run nor recorded as not run. */

@@ -819,7 +819,8 @@
           "declined": "Declined",
           "cancelled": "Cancelled",
           "expired": "Expired",
-          "refused": "Refused by the DMS"
+          "refused": "Refused by the DMS",
+          "approved": "Approved"
         },
         "surface": {
           "dashboard": "Dashboard",
@@ -861,6 +862,45 @@
         },
         "error": {
           "gone": "This connection no longer exists."
+        }
+      },
+      "agent_approvals": {
+        "title": "Agent approvals",
+        "description": "The actions your agents proposed that wait for your approval. Only your answer here, signed in, lets one run.",
+        "table": {
+          "caption": "Agent actions waiting for your approval"
+        },
+        "search": "Search actions",
+        "footer_count": "Nothing waiting | {count} action waiting | {count} actions waiting",
+        "column": {
+          "action": "Action",
+          "rows": "Rows",
+          "agent": "Agent",
+          "requested": "Requested",
+          "expires": "Expires"
+        },
+        "rows": "No row | {count} row | {count} rows",
+        "rows_more": "{names} and {count} more",
+        "empty": {
+          "title": "No agent action waits for you",
+          "description": "Actions your agents propose appear here when your workspace requires approval in the dashboard."
+        },
+        "action": {
+          "approve": "Approve",
+          "approve_success": "Action approved",
+          "deny": "Deny",
+          "deny_success": "Action denied",
+          "deny_confirm_title": "Deny this action?",
+          "deny_confirm_description": "The agent is told you declined it, and nothing runs."
+        },
+        "dialog": {
+          "title": "Approve this action?",
+          "description": "{preview}"
+        },
+        "error": {
+          "not_found": "This action is not waiting for you.",
+          "gone": "This action was already answered, run or has expired.",
+          "confirm_text": "The text you typed does not match."
         }
       },
       "workspace_agents": {
@@ -911,6 +951,8 @@
         "section_description": "Applies to this workspace only. On by default, and it takes effect only while the platform allows agent actions. Members also need the \"Run dashboard actions through an agent\" permission.",
         "enabled_title": "Let agents run dashboard actions in this workspace",
         "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
+        "approval_required_title": "Require approval in the dashboard",
+        "approval_required_description": "Each action waits on the member's Agent approvals page, where only they, signed in, approve or deny it. Without it, the member confirms in their agent's own MCP prompt, which a client hook can answer with no person.",
         "platform_section_title": "Platform",
         "platform_section_description": "Applies to every workspace on this platform, not only this one. Off by default. Only platform owners change it.",
         "platform_enabled_title": "Let agents run dashboard actions on the platform",

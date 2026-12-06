@@ -110,6 +110,7 @@ async function letsOnlyAPlatformOwnerTurnThe(): Promise<void> {
   });
   expect(on.data).to.deep.equal({
     enabled: true,
+    approval_required: false,
     platform_enabled: true,
     platform_owner: true,
   });
