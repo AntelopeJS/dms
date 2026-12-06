@@ -12,6 +12,7 @@ import type { AuditOrigin } from "@antelopejs/interface-dms/audit-trail";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { DefaultDisplays } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import type { ConfirmDialogImpact } from "@antelopejs/interface-dms/component-options/confirm-dialog";
 import {
   type ConfirmDialog,
   type ConfirmDialogSerialized,
@@ -42,13 +43,16 @@ import { AGENT_APPROVALS_PAGE_PATH } from "../actions/approval";
 import { confirmTextMatches } from "../actions/execute";
 import {
   type ActionPreview,
+  previewDetails,
   PreviewSchema,
-  previewPlace,
-  previewText,
 } from "../actions/preview";
 
 const TEXTS = "$page.settings.agent_approvals";
 const ICON = "i-ph-hand-pointing";
+const ACTION_ICON = "i-ph-lightning";
+const TABLE_ICON = "i-ph-table";
+const ROW_ICON = "i-ph-rows";
+const CHANGE_ICON = "i-ph-pencil-simple";
 const APPROVALS_ROUTE = "/approvals";
 const APPROVALS_ORDER = 5.5;
 const SOON_WITHIN_MS = 3 * 60 * 1000;
@@ -67,10 +71,10 @@ const ApproveSchema = z.strictObject({ confirmText: z.string().optional() });
 /** One agent action waiting for the member's decision, as the page's table lists it. */
 export interface AgentApprovalRow {
   _id: string;
-  /** The action's label, as the preview words it. */
-  action: string;
-  /** The line under it: the table and its page. */
-  place: string;
+  /** The action's label, as the preview words it: a `$` key comes as a composed text, so the dashboard translates it. */
+  action: ComposedText | string;
+  /** The line under it: the table's title, worded the same way. */
+  place: ComposedText | string;
   /** How many rows it acts on. */
   rows: ComposedText;
   /** The line under the count: the rows it names. */
@@ -93,12 +97,16 @@ function rowsOf(preview: ActionPreview | undefined) {
   };
 }
 
+function shownText(text: string): ComposedText | string {
+  return text.startsWith("$") ? { key: text } : text;
+}
+
 function rowOf(proposal: McpActionProposal): AgentApprovalRow {
   const preview = PreviewSchema.safeParse(proposal.preview).data;
   return {
     _id: proposal._id,
-    action: preview?.action.label ?? proposal.actionId,
-    place: preview === undefined ? "" : previewPlace(preview),
+    action: shownText(preview?.action.label ?? proposal.actionId),
+    place: shownText(preview?.table.title ?? ""),
     ...rowsOf(preview),
     agent: proposal.client ?? "",
     requestedAt: (
@@ -106,6 +114,34 @@ function rowOf(proposal: McpActionProposal): AgentApprovalRow {
     ).toISOString(),
     expiresAt: proposal.expiresAt.toISOString(),
   };
+}
+
+/**
+ * What the Approve dialog lists, one line each: the action, its table, the
+ * rows it names and what it writes. A `$` key is translated by the dashboard,
+ * any other text is shown as written.
+ */
+function impactOf(preview: ActionPreview): ConfirmDialogImpact[] {
+  const lines: ConfirmDialogImpact[] = [
+    { icon: ACTION_ICON, label: preview.action.label },
+    { icon: TABLE_ICON, label: preview.table.title },
+    ...preview.rows.named.map((row) => ({ icon: ROW_ICON, label: row.label })),
+  ];
+  const more = preview.rows.count - preview.rows.named.length;
+  if (more > 0) {
+    lines.push({
+      icon: ROW_ICON,
+      label: `${TEXTS}.dialog.more_rows`,
+      count: more,
+    });
+  }
+  for (const line of previewDetails(preview)) {
+    lines.push({ icon: CHANGE_ICON, label: line });
+  }
+  return lines.filter(
+    (line, index) =>
+      lines.findIndex((other) => other.label === line.label) === index,
+  );
 }
 
 async function dashboardOrigin(ctx: RequestContext): Promise<AuditOrigin> {
@@ -137,12 +173,8 @@ const COLUMNS = {
     name: `${TEXTS}.column.action`,
     order: 1,
     type: new DefaultDataTypes.StringType(),
-    sortable: true,
     size: ACTION_COLUMN_WIDTH,
-    display: new DefaultDisplays.IdentityDisplay({
-      icon: ICON,
-      subtitleField: "place",
-    }),
+    display: new DefaultDisplays.TwoLineDisplay({ subField: "place" }),
   },
   rows: {
     name: `${TEXTS}.column.rows`,
@@ -314,12 +346,12 @@ export class AgentApprovalsSettingsController extends PageController(
     const dialog: ConfirmDialog = {
       title: `${TEXTS}.dialog.title`,
       description: `${TEXTS}.dialog.description`,
-      params: {
-        preview:
-          preview === undefined ? proposal.actionId : previewText(preview),
-      },
       icon: ICON,
       confirmLabel: `${TEXTS}.action.approve`,
+      impact:
+        preview === undefined
+          ? [{ icon: ACTION_ICON, label: proposal.actionId }]
+          : impactOf(preview),
     };
     if (confirmText !== undefined) {
       dialog.fields = [

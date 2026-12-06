@@ -98,8 +98,7 @@ function shown(value: JsonValue): string {
   return value === null ? "(empty)" : JSON.stringify(value);
 }
 
-/** Where the action acts, as a person reads it: the table, and its page when the page is named otherwise. */
-export function previewPlace(preview: ActionPreview): string {
+function placeOf(preview: ActionPreview): string {
   const page = preview.page.title ?? preview.page.path;
   return preview.table.title === page
     ? page
@@ -126,13 +125,20 @@ function dialogLines(dialog: ActionPreview["dialog"]): string[] {
 /** The preview as plain text, for a client that shows only an elicitation's `message`. */
 export function previewText(preview: ActionPreview): string {
   const lines = [
-    `Run "${preview.action.label}" (${preview.action.kind}) on ${previewPlace(preview)}?`,
+    `Run "${preview.action.label}" (${preview.action.kind}) on ${placeOf(preview)}?`,
   ];
   if (preview.rows.count > 0) {
     const names = preview.rows.named.map((row) => row.label).join(", ");
     const more = preview.rows.count - preview.rows.named.length;
     lines.push(`Rows: ${names}${more > 0 ? ` and ${more} more` : ""}.`);
   }
+  lines.push(...previewDetails(preview), ...dialogLines(preview.dialog));
+  return lines.join("\n");
+}
+
+/** What the action writes, one line each: an edit's changes by row, an add's values and the dialog fields the agent filled in. */
+export function previewDetails(preview: ActionPreview): string[] {
+  const lines: string[] = [];
   for (const row of preview.diff ?? []) {
     for (const change of row.changes) {
       const language =
@@ -148,6 +154,5 @@ export function previewText(preview: ActionPreview): string {
   for (const field of preview.fields ?? []) {
     lines.push(`${field.label ?? field.id}: ${shown(field.value)}`);
   }
-  lines.push(...dialogLines(preview.dialog));
-  return lines.join("\n");
+  return lines;
 }

@@ -1,5 +1,8 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { z } from "zod";
+import { McpActionProposalModel } from "../../db";
+import { JsonObjectSchema } from "../../mcp/json";
 import {
   generateMemberAccessToken,
   verifyMemberToken,
@@ -26,11 +29,13 @@ import {
   dialogUrl,
   executeOnce,
   setApprovalRequired,
+  waitingFor,
   waitingIds,
 } from "../helpers/dashboard-approval";
 import { clientOf } from "../helpers/data-tools";
 
-const TASKS = ["G-twice", "G-agent"] as const;
+const TASKS = ["G-twice", "G-agent", "G-label"] as const;
+const KEY_LABEL = "$page.tasks.archive_one";
 
 const ToolText = z.object({
   content: z.array(z.object({ text: z.string() })).min(1),
@@ -90,7 +95,36 @@ async function refusesTheDecisionRoutesToAnAgentToken(): Promise<void> {
   expect(await actionEventsOf(w.tenant, idOf(w, "G-agent"))).to.deep.equal([]);
 }
 
-describe("[integration] /dms/mcp dashboard actions: approval guards", function () {
+const ImpactAnswer = z.object({
+  impact: z.array(z.object({ label: z.string() })),
+});
+
+async function sendsATranslationKeyForTheDashboardToTranslate(): Promise<void> {
+  const w = await world();
+  await setApprovalRequired(w.owner, true);
+  const preview = await archiveProposal(w, "G-label");
+  const model = GetModel(McpActionProposalModel, w.tenant);
+  const stored = await model.find(preview.proposalId);
+  expect(stored).to.not.equal(undefined);
+  if (stored === undefined) return;
+  const action = JsonObjectSchema.parse(stored.preview.action);
+  await model.transition(stored, {
+    preview: { ...stored.preview, action: { ...action, label: KEY_LABEL } },
+  });
+
+  const row = (await waitingFor(w.owner)).find(
+    (entry) => entry._id === preview.proposalId,
+  );
+  expect(row?.action).to.deep.equal({ key: KEY_LABEL });
+  const dialog = await clientOf(w.owner).get(dialogUrl(preview.proposalId));
+  expect(dialog.status, JSON.stringify(dialog.data)).to.equal(HTTP_OK);
+  const labels = ImpactAnswer.parse(dialog.data).impact.map(
+    (line) => line.label,
+  );
+  expect(labels).to.include(KEY_LABEL).and.include("G-label");
+}
+
+describe("[integration] /dms/mcp dashboard actions: approval guards and rows", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
   before(async () => {
@@ -116,5 +150,10 @@ describe("[integration] /dms/mcp dashboard actions: approval guards", function (
   it(
     "refuses the dialog, approve and deny routes to a token the DMS signed for an agent, and leaves the proposal waiting (fails if an agent can approve its own action through the page's row actions)",
     refusesTheDecisionRoutesToAnAgentToken,
+  );
+
+  it(
+    "sends an action label that is a translation key to the page as a composed text and to the Approve dialog as its own line (fails if the member reads the raw `$` key in the table or the dialog)",
+    sendsATranslationKeyForTheDashboardToTranslate,
   );
 });

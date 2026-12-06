@@ -34,12 +34,14 @@ export function dialogUrl(proposalId: string): string {
   return pageRoutePath(APPROVALS_PAGE, `/approvals/${proposalId}/dialog`);
 }
 
+const ShownText = z.union([z.string(), z.object({ key: z.string() })]);
+
 const WaitingAnswer = z.object({
   results: z.array(
     z.looseObject({
       _id: z.string(),
-      action: z.string(),
-      place: z.string(),
+      action: ShownText,
+      place: ShownText,
       agent: z.string(),
       requestedAt: z.string(),
       expiresAt: z.string(),

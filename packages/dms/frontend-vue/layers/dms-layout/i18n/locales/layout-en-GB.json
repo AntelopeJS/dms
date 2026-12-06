@@ -895,7 +895,8 @@
         },
         "dialog": {
           "title": "Approve this action?",
-          "description": "{preview}",
+          "description": "Your agent asks to run this action as you. Approve it only if you asked for it.",
+          "more_rows": "More rows",
           "confirm_text_label": "Type this text to confirm"
         },
         "error": {

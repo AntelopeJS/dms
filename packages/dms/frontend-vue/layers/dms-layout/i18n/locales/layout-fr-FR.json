@@ -895,7 +895,8 @@
         },
         "dialog": {
           "title": "Approuver cette action ?",
-          "description": "{preview}",
+          "description": "Votre agent demande à exécuter cette action en votre nom. Approuvez-la seulement si vous l'avez demandée.",
+          "more_rows": "Autres lignes",
           "confirm_text_label": "Tapez ce texte pour confirmer"
         },
         "error": {
