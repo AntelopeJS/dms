@@ -49,7 +49,7 @@ function resolvesBeforeStart(target: PermissionGuard["target"]): boolean {
 /**
  * Refuses to start while an `AuthUserWithPermission` on a page class, or on a
  * target an import cycle left undefined, resolves to no permission, which
- * would let any signed-in member through.
+ * would refuse every request.
  *
  * @throws Naming each such guard, as `Class.member`
  */
@@ -64,7 +64,7 @@ export function assertPermissionGuardsResolve(): void {
   );
   if (sites.size === 0) return;
   throw new Error(
-    `[DMS] AuthUserWithPermission on ${[...sites].join(", ")} resolves to no permission and would let any signed-in member through. Give it a page registered with @RegisterPage, a component of one or one of its actions; an import cycle can leave the target undefined when the decorator runs.`,
+    `[DMS] AuthUserWithPermission on ${[...sites].join(", ")} resolves to no permission and would refuse every request. Give it a page registered with @RegisterPage, a component of one or one of its actions; an import cycle can leave the target undefined when the decorator runs.`,
   );
 }
 
@@ -85,7 +85,10 @@ export namespace internal {
 
     const permissionId = permissionIdOf(target);
     if (!permissionId) {
-      return user;
+      throw new HTTPResult(
+        HTTP_FORBIDDEN_STATUS,
+        "$dms.refusals.permissions.guard_resolves_to_no_permission",
+      );
     }
 
     const { tenantId } = data;

@@ -51,7 +51,8 @@ export namespace internal {
  * Authentication decorator that validates both user authentication and permission.
  * The DMS refuses to start, naming the guard, when `target` is a page nobody
  * registered, or is `undefined` when the decorator runs, as an import cycle
- * can leave it.
+ * can leave it. A request is refused with 403 while `target` resolves to no
+ * permission, as a component no page holds does.
  * @param target The component, child target, or page to check permission for
  * @param options Tenant guard options, e.g. to skip the tenant access gate
  * @returns Authentication decorator

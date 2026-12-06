@@ -789,7 +789,8 @@
       "permissions": {
         "missing_permission": "Interdit : permission {permissionId} manquante",
         "missing_any_permission": "Interdit : il manque l'une des permissions {permissionIds}",
-        "action_declares_no_permission": "Interdit : l'action \"{actionId}\" ne déclare aucune permission"
+        "action_declares_no_permission": "Interdit : l'action \"{actionId}\" ne déclare aucune permission",
+        "guard_resolves_to_no_permission": "Interdit : cette route exige une permission qui n'existe pas"
       },
       "table": {
         "row_not_found": "Ligne introuvable",

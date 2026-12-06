@@ -143,6 +143,15 @@ export const downloadExport =
     ) => void
   >();
 
+/**
+ * Deletes the rows stored at the table view's row id key, the rows its row
+ * rules, audit and file promotion read, and answers how many it deleted.
+ *
+ * @internal
+ */
+export const deleteRows =
+  InterfaceFunction<(...args: RowBulkOperationParams) => number>();
+
 /** @internal */
 export const archiveRows = InterfaceFunction<
   (...args: RowBulkOperationParams) => {

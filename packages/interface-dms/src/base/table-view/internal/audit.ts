@@ -35,7 +35,7 @@ import {
   valuesOf,
 } from "./audit-rows";
 import { getAuthorizedRequestUser } from "./auth";
-import { getTableViewMetaFor } from "./meta";
+import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 import { writingTableViewId, writingTableViewPage } from "./writer";
 
 const USER_AGENT_MAX_LENGTH = 512;
@@ -66,6 +66,7 @@ type AuditedController = globalThis.Parameters<typeof fetchRowForGuard>[0] & {
 /** What a table view's write route needs to record one write. */
 interface AuditedTable {
   table: string;
+  /** The stored column of the table view's row id key, which a request names rows by. */
   idField: string;
   archiveField?: string;
   /** The field naming a row, when the table view records its values. */
@@ -109,7 +110,7 @@ function auditedTableOf(controller: AuditedController): AuditedTable {
   const { labelKey } = meta.options;
   return {
     table: dataMeta.tableName || dataMeta.target.name,
-    idField: meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD,
+    idField: storedRowIdKey(controller),
     archiveField: meta.archiveField,
     labelField: labelKey && valueFields(labelKey) ? labelKey : undefined,
     page: auditPageOf(meta),
@@ -221,8 +222,9 @@ async function readRow(
   controller: AuditedController,
   audited: AuditedTable,
   id: string,
+  column: string,
 ): Promise<AuditedRow | undefined> {
-  const row = await fetchRowForGuard(controller, id, DEFAULT_ROW_ID_FIELD);
+  const row = await fetchRowForGuard(controller, id, column);
   return row ? auditedRowOf(row, audited.fieldKinds) : undefined;
 }
 
@@ -258,7 +260,7 @@ async function rowBefore(
   id: string,
 ): Promise<AuditedRow | undefined> {
   try {
-    return await readRow(controller, audited, id);
+    return await readRow(controller, audited, id, audited.idField);
   } catch (error) {
     logFailure(
       "read the row before a write",
@@ -324,7 +326,12 @@ export async function beginAuditedRowWrite(
             ? createdKey
             : rowIdOf(before, DEFAULT_ROW_ID_FIELD);
         if (!base || key === undefined) return [];
-        const after = await readRow(controller, audited, key);
+        const after = await readRow(
+          controller,
+          audited,
+          key,
+          DEFAULT_ROW_ID_FIELD,
+        );
         if (!after) return [];
         const event = rowWriteEvent(base, audited, { before, after, key });
         return event ? [event] : [];

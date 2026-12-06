@@ -4,12 +4,10 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { assert as throwHttpAssert } from "@antelopejs/interface-api-util";
-import { GetMetadata } from "@antelopejs/interface-core";
 import {
   type DataControllerCallback,
   type DataControllerInstance,
   DefaultRoutes,
-  GetDataControllerMeta,
 } from "@antelopejs/interface-data-api";
 import {
   type Parameters,
@@ -24,7 +22,7 @@ import { fetchRowForGuard } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
 import { beginAuditedRowWrite, CREATED_ROW } from "./audit";
-import { getTableViewMetaFor } from "./meta";
+import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
 
@@ -185,13 +183,6 @@ interface GuardInvocationConfig<P, B, A = void> {
   ) => Promise<void | AnsweredWork<A>>;
 }
 
-/** The stored column a table view reads its rows at: its `rowIdKey`'s `dbName`. */
-const getIdField = (controller: GuardedController): string => {
-  const meta = GetMetadata(controller.constructor, TableViewMeta);
-  const rowIdKey = meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
-  return GetDataControllerMeta(controller).fields[rowIdKey]?.dbName || rowIdKey;
-};
-
 /**
  * The row stored under the primary key `key`, read back for an after-write.
  *
@@ -215,7 +206,7 @@ type GuardInvocationConfigs = {
 const ACTION_GUARD_CONFIGS: GuardInvocationConfigs = {
   edit: {
     invokeGuard: async (controller, ctx, params, body, guard) => {
-      const idField = getIdField(controller);
+      const idField = storedRowIdKey(controller);
       const id = String(params.id);
       const current = await fetchRowForGuard(controller, id, idField);
       throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
@@ -300,7 +291,7 @@ function writtenParams<P extends GuardedActionParams["new" | "edit"]>(
   params: P,
 ): P {
   if (!isObject(params) || !("id" in params)) return params;
-  const idField = getIdField(controller);
+  const idField = storedRowIdKey(controller);
   return {
     ...params,
     index: idField === DEFAULT_ROW_ID_FIELD ? undefined : idField,

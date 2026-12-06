@@ -1,4 +1,7 @@
-import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
+import {
+  getTableViewMetaFor,
+  storedRowIdKey,
+} from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import {
   ControllerMeta,
   HTTPResult,
@@ -21,7 +24,6 @@ import type {
 } from "@antelopejs/interface-data-api/metadata";
 import type { Stream, ValueProxy } from "@antelopejs/interface-database";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view";
 import { readExportJobContext } from "@antelopejs/interface-dms/base/internal/export-jobs";
 import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-action";
 import {
@@ -131,7 +133,7 @@ async function resolveIdsExportScope(
 ): Promise<IdsExportScope> {
   const model = Query.GetModel(controller, controllerMetadata);
   const tableViewMetadata = getTableViewMetaFor(controller);
-  const idField = tableViewMetadata.options?.rowIdKey || DEFAULT_ROW_ID_FIELD;
+  const idField = storedRowIdKey(controller);
   const archiveField = tableViewMetadata.archiveField;
   if (!archiveField) {
     return { model, ids, idField, archive: undefined };
@@ -488,36 +490,46 @@ export async function validateRowsAgainstRule(
 const updatedRowCount = (updated: number, ids: string[]): number =>
   isNumber(updated) ? updated : ids.length;
 
-export async function archiveRows(
+export async function deleteRows(
   controller: DataControllerInstance,
   _ctx: RequestContext,
   ids: string | string[],
-) {
-  const controllerMetadata = GetDataControllerMeta(controller);
-  const tableViewMetadata = getTableViewMetaFor(controller);
-  const idField = tableViewMetadata.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
-  const archiveField = tableViewMetadata.archiveField;
-  const model = Query.GetModel(controller, controllerMetadata);
+): Promise<number> {
   const idArray = Array.isArray(ids) ? ids : [ids];
+  if (idArray.length === 0) return 0;
+  const model = Query.GetModel(controller, GetDataControllerMeta(controller));
+  return model.table.getAll(idArray, storedRowIdKey(controller)).delete().run();
+}
 
+/** Sets the archive flag of the rows stored at the row id key, and answers how many it set. */
+async function writeArchived(
+  controller: DataControllerInstance,
+  ids: string | string[],
+  archived: boolean,
+): Promise<number> {
+  const { archiveField } = getTableViewMetaFor(controller);
   if (!archiveField) {
     throw new Error(
       "Archive field not configured. Use @ArchiveField decorator on the data controller.",
     );
   }
-
-  if (idArray.length === 0) {
-    return { success: true, archivedCount: 0 };
-  }
-
+  const idArray = Array.isArray(ids) ? ids : [ids];
+  if (idArray.length === 0) return 0;
+  const model = Query.GetModel(controller, GetDataControllerMeta(controller));
   const updated = await model.table
-    .getAll(idArray, idField)
-    .update({
-      [archiveField]: true,
-    })
+    .getAll(idArray, storedRowIdKey(controller))
+    .update({ [archiveField]: archived })
     .run();
+  return updatedRowCount(updated, idArray);
+}
 
-  return { success: true, archivedCount: updatedRowCount(updated, idArray) };
+export async function archiveRows(
+  controller: DataControllerInstance,
+  _ctx: RequestContext,
+  ids: string | string[],
+) {
+  const archivedCount = await writeArchived(controller, ids, true);
+  return { success: true, archivedCount };
 }
 
 export async function restoreRows(
@@ -525,31 +537,8 @@ export async function restoreRows(
   _ctx: RequestContext,
   ids: string | string[],
 ) {
-  const controllerMetadata = GetDataControllerMeta(controller);
-  const tableViewMetadata = getTableViewMetaFor(controller);
-  const idField = tableViewMetadata.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
-  const archiveField = tableViewMetadata.archiveField;
-  const model = Query.GetModel(controller, controllerMetadata);
-  const idArray = Array.isArray(ids) ? ids : [ids];
-
-  if (!archiveField) {
-    throw new Error(
-      "Archive field not configured. Use @ArchiveField decorator on the data controller.",
-    );
-  }
-
-  if (idArray.length === 0) {
-    return { success: true, restoredCount: 0 };
-  }
-
-  const updated = await model.table
-    .getAll(idArray, idField)
-    .update({
-      [archiveField]: false,
-    })
-    .run();
-
-  return { success: true, restoredCount: updatedRowCount(updated, idArray) };
+  const restoredCount = await writeArchived(controller, ids, false);
+  return { success: true, restoredCount };
 }
 
 export const listWithSearch = listWithSearchFunc;
