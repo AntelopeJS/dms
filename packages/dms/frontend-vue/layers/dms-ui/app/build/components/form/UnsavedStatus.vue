@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<UnsavedStatusProps>(), {
     role="status"
   >
     <span
-      class="bg-warning size-[7px] shrink-0 rounded-full"
-      :class="props.isBand && 'ring-warning/15 ring-3'"
+      class="text-warning size-[7px] shrink-0 rounded-full bg-current"
+      :class="props.isBand && 'shadow-halo-sm'"
       aria-hidden="true"
     />
     <span class="truncate">{{ props.text }}</span>

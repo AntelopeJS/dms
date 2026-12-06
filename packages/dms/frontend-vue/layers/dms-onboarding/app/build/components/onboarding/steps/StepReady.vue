@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "vue";
 import { TILE_ROW_INTERACTIVE_CLASS } from "#dms-ui/app/entries/utils/tileRow";
 import type { KeyValueItem } from "#dms-ui/app/components/key-value-list/KeyValueList.vue";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
@@ -61,11 +60,6 @@ const NEXT_ACTIONS: NextAction[] = [
 
 const ACTION_CLASS = `${TILE_ROW_INTERACTIVE_CLASS} w-full py-2.75 text-start text-md`;
 
-const EXTERNAL_LINK_ATTRIBUTES = {
-  target: "_blank",
-  rel: "noopener noreferrer",
-};
-
 const { t } = useI18n();
 const { uniqueLocales } = useUniqueLocales();
 const { siteLayoutTree } = useSiteLayout();
@@ -91,15 +85,6 @@ const recapItems = computed<KeyValueItem[]>(() => [
     value: languageName.value,
   },
 ]);
-
-function actionAttributes(
-  action: NextAction,
-): AnchorHTMLAttributes | ButtonHTMLAttributes {
-  if (action.isExternal) {
-    return { href: action.to, ...EXTERNAL_LINK_ATTRIBUTES };
-  }
-  return { type: "button", disabled: isOpening.value };
-}
 
 async function open(destination?: string) {
   if (isOpening.value) return;
@@ -146,9 +131,12 @@ async function open(destination?: string) {
 
     <ul class="mt-5.5 grid gap-2">
       <li v-for="action in NEXT_ACTIONS" :key="action.id">
-        <component
-          :is="action.isExternal ? 'a' : 'button'"
-          v-bind="actionAttributes(action)"
+        <ULink
+          raw
+          :to="action.isExternal ? action.to : undefined"
+          :external="action.isExternal"
+          :target="action.isExternal ? '_blank' : undefined"
+          :disabled="!action.isExternal && isOpening"
           :class="ACTION_CLASS"
           @click="action.isExternal || open(action.to)"
         >
@@ -171,7 +159,7 @@ async function open(destination?: string) {
             "
             class="text-dimmed size-4"
           />
-        </component>
+        </ULink>
       </li>
     </ul>
 

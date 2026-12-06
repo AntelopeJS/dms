@@ -93,7 +93,7 @@ const declarationDebtCache = new Map();
  * @param {Within} [within] Where in the declaration's value the debt sits, when it is a part of it.
  * @returns {Debt} The debt.
  */
-function debt(rule, message, within) {
+export function debt(rule, message, within) {
   return within ? { rule, message, within } : { rule, message };
 }
 
@@ -236,7 +236,7 @@ function spacingDebt(subject, root, value) {
  * @param {number} width A halo's width in pixels.
  * @returns {string} The name of the halo step nearest to `width`, the wider one on a tie.
  */
-function haloStepOf(width) {
+export function haloStepOf(width) {
   let nearest = HALO_STEPS[0];
   for (const step of HALO_STEPS)
     if (Math.abs(step.width - width) <= Math.abs(nearest.width - width))
@@ -347,7 +347,7 @@ function propertyDebt(subject, property, value) {
  * @param {string} token
  * @returns {ClassParts} The parts of `token`.
  */
-function partsOf(token) {
+export function partsOf(token) {
   let depth = 0;
   let cut = 0;
   for (let index = 0; index < token.length; index++) {
