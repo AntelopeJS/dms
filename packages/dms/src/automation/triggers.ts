@@ -1,6 +1,7 @@
-import type {
-  JsonSchema,
-  TriggerType,
+import {
+  GetProcedureOrigin,
+  type JsonSchema,
+  type TriggerType,
 } from "@antelopejs/interface-dms-automation";
 import {
   type AutomationEventName,
@@ -77,15 +78,6 @@ function tenantFilter(
   return !tenantId || payload.tenantId === tenantId;
 }
 
-function automationWriteFilter(
-  config: EventTriggerConfig,
-  payload: AutomationEventPayload<AutomationEventName>,
-): boolean {
-  const caused =
-    "originProcedureId" in payload && payload.originProcedureId !== undefined;
-  return !caused || config.includeAutomationWrites === true;
-}
-
 const tenantConfigProperty = () => ({
   tenantId: {
     type: "string",
@@ -141,10 +133,24 @@ function createEventTrigger<E extends AutomationEventName>(
     async activate(config, emit) {
       const settings = config ?? {};
       const listener = (payload: AutomationEventPayload<E>) => {
-        if (spec.automationWrites && !automationWriteFilter(settings, payload))
+        const origin = GetProcedureOrigin();
+        if (
+          spec.automationWrites &&
+          origin &&
+          settings.includeAutomationWrites !== true
+        )
           return;
         if (spec.filter && !spec.filter(settings, payload)) return;
-        emit(payload);
+        if (spec.automationWrites && origin)
+          emit(
+            {
+              ...payload,
+              originProcedureId: origin.procedureId,
+              originRunId: origin.runId,
+            },
+            origin,
+          );
+        else emit(payload, origin);
       };
       listenersFor(spec.event).add(listener);
       return listener;
@@ -193,7 +199,7 @@ function createRecordTrigger(spec: {
       const listener = (payload: AutomationEventPayload<RecordEventName>) => {
         if (location && payload.location !== location) return;
         if (!tenantFilter(settings, payload)) return;
-        emit(payload);
+        emit(payload, GetProcedureOrigin());
       };
       listenersFor(spec.event).add(listener);
       return listener;

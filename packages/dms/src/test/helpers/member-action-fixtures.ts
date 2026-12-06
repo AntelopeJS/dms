@@ -17,7 +17,6 @@ import {
   pauseTenantLifecycleAdmission,
 } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { expect } from "chai";
-import { automationLoopGuard } from "../../automation";
 import { resetDatabase } from "./db";
 
 export const TENANT = "automation-member-actions";
@@ -85,11 +84,10 @@ export async function withHook<H extends Hook>(
 
 /**
  * Two tenants: an owner and a viewer member in {@link TENANT}, the same
- * member in {@link OTHER_TENANT}, and the loop guard reset.
+ * member in {@link OTHER_TENANT},.
  */
 export async function seedMemberTenants(): Promise<MemberTenants> {
   await resetDatabase();
-  automationLoopGuard.reset();
   await GetModel(TenantModel)
     .table.insert([
       { _id: TENANT, name: "Members" },
