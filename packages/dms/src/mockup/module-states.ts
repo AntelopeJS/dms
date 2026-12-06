@@ -123,18 +123,20 @@ function installedModule(
 }
 
 /**
- * The modules of a spec as the viewer draws them, in the spec's order. A
- * catalog module the runtime runs takes what it registers from the registries
- * the real menu is built from; one it does not run is a store entry with the
- * command that installs it. An id the catalog lacks and a catalog id listed
- * again are left out: the spec is refused for either.
+ * The modules of a mockup as the viewer draws them: the spec's, in its order,
+ * then each catalog module the runtime runs that the spec does not list, in
+ * the catalog's order. A catalog module the runtime runs takes what it
+ * registers from the registries the real menu is built from; one it does not
+ * run is a store entry with the command that installs it. An id the catalog
+ * lacks and a catalog id listed again are left out: the spec is refused for
+ * either.
  */
 export function moduleStates(
   modules: readonly MockupSpecModule[],
   context: ModuleContext,
 ): MockupModule[] {
   const seen = new Set<string>();
-  return modules.flatMap((entry): MockupModule[] => {
+  const listed = modules.flatMap((entry): MockupModule[] => {
     if (!isCatalogModule(entry)) {
       return [
         {
@@ -170,6 +172,12 @@ export function moduleStates(
       },
     ];
   });
+  const unlisted = context.catalog.flatMap((entry): MockupModule[] => {
+    if (modules.includes(entry.id)) return [];
+    const owners = runningModuleIds(entry.package, context.runtime);
+    return owners.size > 0 ? [installedModule(entry, owners, context)] : [];
+  });
+  return [...listed, ...unlisted];
 }
 
 /** Whether a module of `modules` makes the app multi-tenant, so the viewer shows it in SaaS mode. */

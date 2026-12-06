@@ -1,8 +1,5 @@
-import {
-  isNumber,
-  isObject,
-  isString,
-} from "../../../../dms-core/app/utils/type-check";
+import type { isObject } from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { isPreviewTree, type PreviewNode } from "./blockPreview";
 import { isPreviewHeader, type PreviewHeaderAction } from "./previewHeader";
 import {
@@ -16,8 +13,17 @@ import {
   type MockupModule,
   type MockupPagePlace,
 } from "./mockupModules";
-import { isOptionalFooterPlacement } from "./recordGuards";
-import { isMockupSettings, type MockupSettings } from "./mockupSettings";
+import {
+  isOptionalFooterPlacement,
+  isOptionalString,
+  isRecord,
+} from "./recordGuards";
+import {
+  isMockupSettings,
+  isRegisteredPage,
+  type MockupRegisteredPage,
+  type MockupSettings,
+} from "./mockupSettings";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
@@ -167,7 +173,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
   sidebar?: MockupSidebar;
-  /** Absent when the spec lists no module. */
+  /** The mockup's modules: the catalog modules the project runs, then the spec's own; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
@@ -177,6 +183,10 @@ export interface MockupState {
   connection?: string;
   /** The dashboard's real settings: its menu and its pages, which the viewer draws as they are. Absent while no settings root is registered. */
   settings?: MockupSettings;
+  /** The pages the installed modules own outside the settings, as the real dashboard serves them: the viewer draws them read-only. Absent when no installed module owns one. */
+  modulePages?: MockupRegisteredPage[];
+  /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when there is none. */
+  absentModules?: string[];
   pages: MockupPageState[];
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; absent from a backend that reports none. */
@@ -282,16 +292,6 @@ export function readQueryValue(
 ): string | undefined {
   const first = isString(value) ? value : value?.[0];
   return isString(first) && first !== "" ? first : undefined;
-}
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
 }
 
 function isIssue(value: Parameters<typeof isObject>[0]): value is MockupIssue {
@@ -420,7 +420,9 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
     (value.modules === undefined || isMockupModules(value.modules)) &&
     (value.entities === undefined || isMockupEntities(value.entities)) &&
     (value.tenants === undefined || isMockupTenants(value.tenants)) &&
-    (value.settings === undefined || isMockupSettings(value.settings))
+    (value.settings === undefined || isMockupSettings(value.settings)) &&
+    isOptionalList(value.modulePages, isRegisteredPage) &&
+    isOptionalList(value.absentModules, isString)
   );
 }
 

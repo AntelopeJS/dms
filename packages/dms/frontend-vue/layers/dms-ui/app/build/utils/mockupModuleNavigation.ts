@@ -13,7 +13,7 @@ import { buildSettingsGroups } from "./settingsGroups";
 /** The fields of a page the module views read. */
 export type ModulePage = Pick<
   MockupPageState,
-  "id" | "title" | "icon" | "menu" | "place"
+  "id" | "title" | "icon" | "menu" | "place" | "generated"
 >;
 
 /** The module a page is listed under: its own, or the one its extended target belongs to; none for a page of the app or of Settings. */
@@ -94,20 +94,12 @@ export function widgetBelongsTo(widget: ModuleWidget, id: string): boolean {
   return widget.module === id || widget.id.startsWith(`${id}:`);
 }
 
-function specPage(page: ModulePage): PreviewStorePage {
-  return { ...itemOf(page), ownerOnly: page.place.kind === "module" };
-}
-
-/** The pages an installed module registers in the DMS runtime, listed on its card after the spec's own. */
-function registeredPages(module: MockupModule): PreviewStorePage[] {
-  if (module.kind !== "catalog" || !module.installed) return [];
-  return module.pages.map((page) => ({
-    id: page.id,
-    label: page.title,
-    ...(page.icon !== undefined && { icon: page.icon }),
-    ownerOnly: false,
-    registered: true as const,
-  }));
+/** The page as a card lists it: owner only for a spec page the module's root holds, not for one the viewer draws read-only from the registries. */
+function storePage(page: ModulePage): PreviewStorePage {
+  return {
+    ...itemOf(page),
+    ownerOnly: page.place.kind === "module" && page.generated !== true,
+  };
 }
 
 /** The settings entries of an installed module: the pages it adds under `/settings`, in the registry's order. */
@@ -119,10 +111,11 @@ function settingsPages(
 }
 
 /**
- * The cards of the module store, one per module the mockup lists, in the
- * spec's order. A catalog module the project does not run is a card to
- * install: it carries the command that adds it, and lists what the spec's
- * pages add to it.
+ * The cards of the module store, one per module of the mockup, in its order.
+ * A catalog module the project runs is installed and lists its pages the
+ * viewer draws, those the spec adds or extends among them. A module to install,
+ * a catalog module the project does not run or a custom one, lists what the
+ * spec's pages add to it; a catalog one carries the command that adds it.
  */
 export function storeModules(
   modules: readonly MockupModule[],
@@ -136,17 +129,14 @@ export function storeModules(
       description: module.description,
     }),
     ...(module.kind === "catalog" && { package: module.package }),
-    installed: module.kind === "custom" || module.installed,
+    installed: module.kind === "catalog" && module.installed,
     ...(module.kind === "catalog" &&
       !module.installed && {
         command: module.command,
         ...(module.manual !== undefined && { manual: module.manual }),
       }),
     ...(providesTenancy(module) && { tenancy: true as const }),
-    pages: [
-      ...listedPages(module, pages).map(specPage),
-      ...registeredPages(module),
-    ],
+    pages: listedPages(module, pages).map(storePage),
     settings: settingsPages(module).map(({ title, icon }) => ({
       title,
       ...(icon !== undefined && { icon }),

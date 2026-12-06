@@ -21,6 +21,7 @@ import {
   type MockupInstalledModule,
   moduleStates,
   NO_MODULES,
+  readModulePages,
 } from "../../../mockup";
 import { moduleContext, runningModule } from "../../helpers/mockup-modules";
 
@@ -247,6 +248,29 @@ describe("[unit] mockup modules read from the DMS registries", () => {
     expect(warnings[0]?.path).to.equal("/modules/0");
     expect(warnings[0]?.message).to.contain(
       `ajs project modules add ${PACKAGE}`,
+    );
+  });
+
+  it("reads the pages an installed module owns from the registries and leaves out the ones the spec's extensions already read, and reads none for a module the project does not run (fails when a page of an installed module is not read, one already in `live` is read twice, or a missing module's pages are read)", async () => {
+    const page = `modules.${ID}.mreg-workspaces`;
+    const running = {
+      ...moduleContext({ catalog: CATALOG }),
+      runtime: [runningModule(PACKAGE, OWNER)],
+      registry: readRegistrySnapshot(),
+    };
+    const missing = { ...running, runtime: [] };
+
+    const read = await readModulePages([ID], running);
+    const extended = await readModulePages([ID], {
+      ...running,
+      live: new Map(read),
+    });
+
+    expect([...read.keys()]).to.deep.equal([page]);
+    expect(read.get(page)?.title).to.equal("Workspaces");
+    expect([...extended.keys()]).to.deep.equal([]);
+    expect([...(await readModulePages([ID], missing)).keys()]).to.deep.equal(
+      [],
     );
   });
 

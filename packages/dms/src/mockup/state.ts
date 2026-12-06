@@ -1,4 +1,4 @@
-import type { RegisteredSettings } from "../types";
+import type { RegisteredPage, RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
 import type { MockupSettingsSection } from "./settings-sections";
 import type {
@@ -275,7 +275,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
   sidebar?: MockupSidebarState;
-  /** The modules the spec installs, in its order: the module store lists them; absent when the spec lists none. */
+  /** The mockup's modules: the catalog modules the project runs, then the spec's own, in its order, those the project does not run marked to install. The module store lists them; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
@@ -285,6 +285,10 @@ export interface MockupState {
   connection?: string;
   /** The dashboard's real settings, read from the registries: its menu and its pages, which the viewer draws as they are, the spec's settings pages among them. Absent while the settings root is not registered. */
   settings?: MockupSettings;
+  /** The pages the installed modules own outside the settings, read from the registries with every extension assembled in, which the viewer draws read-only as they are. Absent when no installed module owns one. */
+  modulePages?: RegisteredPage[];
+  /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when the mockup has them all, or the catalog was not read. */
+  absentModules?: string[];
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
@@ -303,6 +307,8 @@ export type MockupStateParts = Pick<
   | "tenants"
   | "connection"
   | "settings"
+  | "modulePages"
+  | "absentModules"
 >;
 
 /** The parts `source` sets, without a key for one it leaves undefined. */
@@ -316,5 +322,9 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.tenants !== undefined) parts.tenants = source.tenants;
   if (source.connection !== undefined) parts.connection = source.connection;
   if (source.settings !== undefined) parts.settings = source.settings;
+  if (source.modulePages !== undefined) parts.modulePages = source.modulePages;
+  if (source.absentModules !== undefined) {
+    parts.absentModules = source.absentModules;
+  }
   return parts;
 }

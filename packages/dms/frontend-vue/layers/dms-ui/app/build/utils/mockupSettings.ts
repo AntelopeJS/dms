@@ -2,7 +2,7 @@ import type { SiteLayoutTree } from "#dms-core/app/types/page";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import type { PreviewChildNode } from "./blockPreview";
 import { isJsonWritableObject, type JsonWritableObject } from "./json";
-import type { MockupPageState } from "./mockup";
+import type { MockupModule, MockupPageState } from "./mockup";
 import { isOptionalString, isRecord } from "./recordGuards";
 import {
   MOCKUP_SETTINGS_SECTION_CATEGORIES,
@@ -98,7 +98,10 @@ function isRegisteredBlock(value: unknown): value is MockupRegisteredBlock {
   );
 }
 
-function isRegisteredPage(value: unknown): value is MockupRegisteredPage {
+/** Whether `value` is a page as the real dashboard serves it, every block read. */
+export function isRegisteredPage(
+  value: unknown,
+): value is MockupRegisteredPage {
   return (
     isRecord(value) &&
     isString(value.id) &&
@@ -165,6 +168,43 @@ export function settingsPageStates(
     tree: page.components.map((block) => liveNodeOf(block, page)),
     paths: {},
   }));
+}
+
+/**
+ * The pages the installed modules own as the viewer draws them: each module's
+ * `pages` that `served` holds, read-only as the real dashboard serves them,
+ * its blocks real, at the module's root under their full ids. Like the
+ * settings pages they are the viewer's own, marked `generated`, but they are
+ * listed in the menu, so the sidebar inside the module lists them.
+ */
+export function modulePageStates(
+  modules: readonly MockupModule[] | undefined,
+  served: readonly MockupRegisteredPage[] | undefined,
+): MockupPageState[] {
+  const byId = new Map((served ?? []).map((page) => [page.id, page]));
+  return (modules ?? []).flatMap((module) => {
+    if (module.kind !== "catalog" || !module.installed) return [];
+    return module.pages.flatMap(({ id }): MockupPageState[] => {
+      const page = byId.get(id);
+      if (!page) return [];
+      return [
+        {
+          id: page.id,
+          title: page.title,
+          place: { kind: "module", module: module.id },
+          generated: true,
+          links: [],
+          ...(page.icon !== undefined && { icon: page.icon }),
+          ...(page.description !== undefined && {
+            description: page.description,
+          }),
+          options: {},
+          tree: page.components.map((block) => liveNodeOf(block, page)),
+          paths: {},
+        },
+      ];
+    });
+  });
 }
 
 /** The settings menu of a project that registers none: the root alone, which lists the spec's pages. */

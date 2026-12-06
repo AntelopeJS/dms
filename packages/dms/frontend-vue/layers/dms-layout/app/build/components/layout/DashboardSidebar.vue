@@ -46,7 +46,9 @@ import { provide } from "vue";
  * widgets are the ones the dashboard has registered, as the real menu draws
  * them; in SaaS mode a workspace switcher over the spec's tenants is drawn
  * above them in place of the widgets of the modules that provide tenancy, and
- * the mockup's own sketches follow them. Everything else is drawn as in the
+ * the mockup's own sketches follow them. A widget of a catalog module the
+ * mockup lacks (`absentModules`: neither run by the project nor listed by the
+ * spec) is not drawn. Everything else is drawn as in the
  * dashboard and acts on nothing. With `lockedCollapsed` it is the real sidebar
  * fixed to its icon rail: no fold control, the size and the mobile menu
  * ignored, and the dashboard's persisted collapsed state read and written by
@@ -195,7 +197,10 @@ const visibleSidebarWidgets = computed(() =>
   sidebarWidgets.value.filter(
     (widget) =>
       isSidebarWidgetVisible(widget, sidebarModule.value?.id) &&
-      !tenancyModuleIds.value.some((id) => widgetBelongsTo(widget, id)),
+      !tenancyModuleIds.value.some((id) => widgetBelongsTo(widget, id)) &&
+      !(props.navigation?.absentModules ?? []).some((id) =>
+        widgetBelongsTo(widget, id),
+      ),
   ),
 );
 const widgetsAtPosition = (position: SidebarWidgetPosition) =>
