@@ -1,5 +1,5 @@
 import type { Data } from "../../components/table/Table.types";
-import { onMounted, ref, watch, type ComputedRef, type Ref } from "vue";
+import { onMounted, watch, type ComputedRef, type Ref } from "vue";
 import type { BlockText } from "#dms-core/app/types/composed-text";
 import type {
   AgendaEventActionSerialized,
@@ -48,6 +48,8 @@ export interface AgendaInteractionSetup {
   apply: AgendaContext["apply"];
   refresh: () => Promise<void>;
   text: (value: BlockText | undefined) => string;
+  /** The details open: the save core reads it to tell whether a form shows a refusal. */
+  details: Ref<AgendaDetailsState | null>;
 }
 
 type RunTarget = (
@@ -124,9 +126,8 @@ function useAgendaCreate(
  * and opened again on load.
  */
 export function useAgendaInteractions(setup: AgendaInteractionSetup) {
-  const { raw, options } = setup;
+  const { raw, options, details } = setup;
   const { t } = useI18n();
-  const details = ref<AgendaDetailsState | null>(null);
   const timeZone = () => options.value.timeZone;
   const runTarget = useTargetRunner(setup);
   const create = useAgendaCreate(setup, details);

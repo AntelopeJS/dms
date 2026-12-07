@@ -8,7 +8,7 @@ import type {
   AgendaRecurringScope,
 } from "../../../types/full-agenda-save.generated";
 import type { FieldCondition } from "../../../composables/form/types/field";
-import type { AgendaOccurrence } from "./agendaModel";
+import type { AgendaDetailsState, AgendaOccurrence } from "./agendaModel";
 import { zonedDayKey, zonedEpoch, zonedIso, zonedMinutes } from "./agendaTime";
 import {
   copyField,
@@ -178,6 +178,24 @@ export function updateChange(
       scope: scope ?? "occurrence",
     }),
   };
+}
+
+/**
+ * Whether the details show the form of the event a change edits: the form of
+ * a new event for a `create`, else the form of the occurrence the change names
+ * (its series and day when it is one of a recurring event).
+ */
+export function isFormOf(
+  details: AgendaDetailsState | null,
+  change: AgendaChange,
+): boolean {
+  if (details?.mode !== "edit") return false;
+  const { occurrence } = details;
+  if (!occurrence) return change.kind === "create";
+  return (
+    change.id === (occurrence.recurring?.seriesId ?? occurrence.event.id) &&
+    change.occurrence === occurrence.recurring?.occurrence
+  );
 }
 
 /** The change that deletes an occurrence (or its series). */

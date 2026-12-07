@@ -11,7 +11,11 @@ import {
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import { useDeleteQuestion } from "./useAgendaDetails";
 import { followRefresh } from "./agendaDetailsSync";
-import type { AgendaContext, AgendaOccurrence } from "./agendaModel";
+import type {
+  AgendaContext,
+  AgendaDetailsState,
+  AgendaOccurrence,
+} from "./agendaModel";
 import type { AgendaDragController } from "./agendaDragModel";
 import { useConfirm } from "../../../composables/confirm/useConfirm";
 import { useAgendaDrag } from "./useAgendaDrag";
@@ -129,9 +133,9 @@ function useInteractionsPart(
   parts: Pick<
     AgendaParts,
     "props" | "frame" | "state" | "source" | "save" | "shown" | "text"
-  >,
+  > & { details: Ref<AgendaDetailsState | null> },
 ) {
-  const { props, frame, state, source, save, shown, text } = parts;
+  const { props, frame, state, source, save, shown, text, details } = parts;
   const { raw, navigation, options } = frame;
   const interactions = useAgendaInteractions({
     raw,
@@ -152,6 +156,7 @@ function useInteractionsPart(
     apply: save.apply,
     refresh: source.refresh,
     text,
+    details,
   });
   watch(shown.occurrences, (list) => {
     const loaded = source.isLoading.value
@@ -208,6 +213,7 @@ export function useAgenda(
     watchKey,
     isReady: () => frame.layout.isMeasured.value,
   });
+  const details = ref<AgendaDetailsState | null>(null);
   const save = useAgendaSave({
     raw,
     options,
@@ -215,6 +221,7 @@ export function useAgenda(
     source,
     range: navigation.range,
     view: navigation.view,
+    details,
   });
   const shown = useAgendaOccurrences({
     options,
@@ -235,6 +242,7 @@ export function useAgenda(
     save,
     shown,
     text,
+    details,
   });
   const drag = useAgendaDrag({
     options,

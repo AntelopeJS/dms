@@ -15,6 +15,7 @@ import { resolveUrlVariables } from "../../utils/urlVariables";
 import { useBlockSave } from "../block-save/useBlockSave";
 import { useRecurringScope } from "./useAgendaDetails";
 import type {
+  AgendaDetailsState,
   AgendaEdit,
   AgendaOccurrence,
   AgendaRange,
@@ -34,6 +35,7 @@ import {
   previousOf,
 } from "./agendaChanges";
 import { agendaNewId, completeChange } from "./agendaApply";
+import { isFormOf } from "./agendaFormChanges";
 import { occurrenceKey } from "./agendaRecurrence";
 import { needsRefresh } from "./agendaData";
 import type { AgendaDataSource } from "./useAgendaData";
@@ -45,25 +47,34 @@ export interface AgendaSaveSetup {
   source: AgendaDataSource;
   range: ComputedRef<AgendaRange>;
   view: ComputedRef<ResolvedAgendaView>;
+  /** The details open, whose form shows the refusal of its own change under a field. */
+  details: Ref<AgendaDetailsState | null>;
 }
 
-/** The kinds of change the details form sends: the form is open to show a refusal under its field. */
+/** The kinds of change the details form sends. */
 const FORM_KINDS: ReadonlySet<AgendaChangeKind> = new Set(["create", "update"]);
 
 /**
- * The answer with the `field` of each refusal of a drag or a key left out: no
- * form is open to show it under that field, so the refusal toast shows it.
+ * The answer with the `field` of each refusal left only where a form shows it
+ * under that field: the refusal of a change the form sent, while the form of
+ * its event is still open. Every other refusal (a drag, a key, a form saved
+ * behind another write and closed since) has no field, so the refusal toast
+ * shows it.
  */
 function withFormFields(
   answer: AgendaSaveResponse | null,
   changes: AgendaChange[],
+  details: AgendaDetailsState | null,
 ): AgendaSaveResponse | null {
   if (!answer?.errors) return answer;
   return {
     ...answer,
     errors: answer.errors.map(({ field, ...refusal }) => {
-      const kind = changes[refusal.index]?.kind;
-      return field !== undefined && kind !== undefined && FORM_KINDS.has(kind)
+      const change = changes[refusal.index];
+      return field !== undefined &&
+        change !== undefined &&
+        FORM_KINDS.has(change.kind) &&
+        isFormOf(details, change)
         ? { ...refusal, field }
         : refusal;
     }),
@@ -97,7 +108,7 @@ function useSaveRequest(setup: AgendaSaveSetup) {
       method: HttpMethod.post,
       body,
     });
-    return withFormFields(answer, body.changes);
+    return withFormFields(answer, body.changes, setup.details.value);
   };
 }
 

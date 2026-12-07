@@ -178,6 +178,32 @@ describe("an edit that the route refuses with a field", () => {
     expect(toasts.filter((toast) => toast.color === "warning")).toHaveLength(0);
   });
 
+  it("raises the refusal in a toast when the form closed meanwhile: an edit saved behind a drag still written; fails on a refusal that names a field and is shown nowhere", async () => {
+    const dragAnswer = Promise.withResolvers<Record<string, never>>();
+    const seen = new AgendaRoute({ events: [SPRINT], calendars: CALENDARS });
+    seen.willAnswer(dragAnswer.promise);
+    seen.willAnswer({
+      errors: [{ index: 0, message: "That title is taken", field: "title" }],
+    });
+    const { el, settle, toasts } = await mountAgenda(seen, OPTIONS);
+    stubGridGeometry(el);
+    await dragThrough(
+      one(el, "[data-agenda-occurrence=e1]"),
+      weekPoint(0, 9 * 60 + 10),
+      weekPoint(1, 11 * 60 + 10),
+    );
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    expect(all(el, "[data-agenda-event-form]")).toHaveLength(0);
+    dragAnswer.resolve({});
+    await settle();
+    expect(seen.posts).toHaveLength(2);
+    expect(toasts.filter((toast) => toast.color === "warning")).toMatchObject([
+      { description: "That title is taken" },
+    ]);
+  });
+
   it("saves the edit once the field is corrected: one update with the new title and the old one as previous", async () => {
     const seen = new AgendaRoute({ events: [SPRINT], calendars: CALENDARS });
     seen.willAnswer({
