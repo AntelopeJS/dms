@@ -462,6 +462,10 @@ function compileExtension(
   if (entry.menu === "app" && lead.category !== undefined) {
     state.category = lead.category;
   }
+  const recorded = entry.pages.find((page) => page.sourceVersion !== undefined);
+  if (recorded?.sourceVersion !== undefined) {
+    state.sourceVersion = recorded.sourceVersion;
+  }
   return state;
 }
 

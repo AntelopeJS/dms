@@ -835,6 +835,7 @@
       "resync_failed": "The mockup could not be synced from the build.",
       "resync_confirm_title": "Sync {title} from the build?",
       "resync_confirm_description": "The mockup page is converted again from the built page. What the mockup shows of this page is replaced.",
+      "resync_extension_description": "The built page this page extends changed. The mockup takes its new version and keeps what this page adds on top of it.",
       "resync_action": "Sync",
       "out_of_sync_badge": "Out of sync with the built page",
       "card_pages": "{count} page | {count} pages",

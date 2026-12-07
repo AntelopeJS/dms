@@ -10,6 +10,7 @@ import {
   type PageReader,
 } from "./built-sync";
 import { currentCaptureUpdatedAt } from "./capture";
+import { recordSourceVersions } from "./extension-sync";
 import {
   MISSING_FILE,
   mockupDirectory,
@@ -165,8 +166,10 @@ export async function listMockups(
 
 /**
  * The ids of the pages of `name` whose live page changed since they were
- * converted or built, or undefined when its spec does not exist. Without
- * `livePages`, none.
+ * converted or built, or whose extended page changed since the extension was
+ * last in sync, or undefined when its spec does not exist. Without
+ * `livePages`, none. An extension that records no version yet records the one
+ * its page has now.
  */
 export async function outOfSyncOf(
   listing: MockupListing,
@@ -175,8 +178,10 @@ export async function outOfSyncOf(
   const text = await listing.readSpec(name);
   if (text === undefined) return undefined;
   if (!listing.livePages) return [];
+  const reads = new BuilderReads(listing.livePages);
+  await recordSourceVersions(listing.mockupsDir, name, reads);
   return outOfSyncPages(
-    readSummaryFields(text).pages,
-    new BuilderReads(listing.livePages),
+    readSummaryFields((await listing.readSpec(name)) ?? text).pages,
+    reads,
   );
 }

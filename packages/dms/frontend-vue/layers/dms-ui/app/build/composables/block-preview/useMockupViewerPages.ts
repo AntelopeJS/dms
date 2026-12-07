@@ -113,7 +113,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),
     ),
-    /** A table's generated form page, or the module store: the mockup draws it, no spec page holds it, so nothing on it is edited or commented. */
+    /** A table's generated form page, a settings or module page, or the module store: the mockup draws it, no spec page holds it, so nothing on it is edited. A page of them, the store excepted, is commented as a whole. */
     isVirtual: computed(
       () => isStoreOpen.value || currentPage.value?.generated === true,
     ),
