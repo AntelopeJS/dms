@@ -1,5 +1,6 @@
 import { ref, shallowRef, watch, type Ref, type ShallowRef } from "vue";
 import type { MockupState } from "../../utils/mockup";
+import { useVersionDeletion } from "./useVersionDeletion";
 import {
   headKey,
   mockupHistoryEndpoint,
@@ -21,6 +22,10 @@ interface MockupVersionsOptions {
   onRestored: (seq: number) => void;
   /** Called when a restore was refused, with the reason, or failed. */
   onRestoreFailed: (reason: { message: string } | { error: unknown }) => void;
+  /** Called when a version was deleted, with its number. */
+  onDeleted: (seq: number) => void;
+  /** Called when a deletion failed. */
+  onDeleteFailed: (reason: { error: unknown }) => void;
 }
 
 /** A mockup's version history, and the read-only preview of one of its versions. */
@@ -36,6 +41,8 @@ export interface MockupVersions {
   isRestoring: Readonly<Ref<boolean>>;
   /** The number of the version whose restore waits for the developer's confirmation. */
   confirming: Ref<number | undefined>;
+  /** The number of the version whose deletion waits for the developer's confirmation. */
+  confirmingDelete: Ref<number | undefined>;
   toggle: () => void;
   close: () => void;
   /** Shows version `seq` read-only in the canvas. */
@@ -43,6 +50,8 @@ export interface MockupVersions {
   backToCurrent: () => void;
   /** Writes the confirmed version as the current spec. */
   restore: () => Promise<void>;
+  /** Deletes the confirmed version; the others keep their numbers. */
+  remove: () => Promise<void>;
 }
 
 /**
@@ -92,6 +101,7 @@ export function useMockupVersions(
   function close(): void {
     isOpen.value = false;
     confirming.value = undefined;
+    deletion.confirming.value = undefined;
     backToCurrent();
   }
 
@@ -112,6 +122,8 @@ export function useMockupVersions(
       if (ticket === requested) hasFailed.value = true;
     }
   }
+
+  const deletion = useVersionDeletion(options, previewing, backToCurrent, load);
 
   async function restore(): Promise<void> {
     const seq = confirming.value;
@@ -165,10 +177,12 @@ export function useMockupVersions(
     hasNewer,
     isRestoring,
     confirming,
+    confirmingDelete: deletion.confirming,
     toggle,
     close,
     preview,
     backToCurrent,
     restore,
+    remove: deletion.remove,
   };
 }

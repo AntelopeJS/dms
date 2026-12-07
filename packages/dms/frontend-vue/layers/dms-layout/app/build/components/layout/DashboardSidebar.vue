@@ -14,7 +14,7 @@ import { useKeyboardPlatform } from "#dms-ui/app/composables/global/keyboardPlat
 import { useMediaQuery } from "@vueuse/core";
 import DmsSidebarUserMenu from "./SidebarUserMenu.vue";
 import MockupSidebarMenu from "./MockupSidebarMenu.vue";
-import { withoutLivePages } from "./mockupMenu";
+import { withoutLivePages, withoutPagesHeader } from "./mockupMenu";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
@@ -288,8 +288,15 @@ const items = computed((): NavigationMenuItem[][] => {
       ? convertSiteLayoutTreeToTreeItemsForModule(moduleRootNode.value)
       : convertSiteLayoutTreeToTreeItems(siteLayout.siteLayoutTree.value),
   );
-  const livePages = props.navigation?.livePages;
-  return livePages ? withoutLivePages(menu, livePages) : menu;
+  const navigation = props.navigation;
+  if (!navigation) return menu;
+  const copied = navigation.livePages
+    ? withoutLivePages(menu, navigation.livePages)
+    : menu;
+  const [pages] = navigation.sections;
+  return pages?.category === undefined && pages.items.length > 0
+    ? withoutPagesHeader(copied)
+    : copied;
 });
 
 const pinnedItems = computed((): NavigationMenuItem[][] =>

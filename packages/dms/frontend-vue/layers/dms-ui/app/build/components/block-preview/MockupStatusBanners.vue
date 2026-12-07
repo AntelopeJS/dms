@@ -11,7 +11,13 @@ const { history } = defineProps<{
 
 const { t } = useI18n();
 
-const { confirming } = history;
+const { confirming, confirmingDelete } = history;
+const isConfirmingDelete = computed({
+  get: () => confirmingDelete.value !== undefined,
+  set: (open) => {
+    if (!open) confirmingDelete.value = undefined;
+  },
+});
 const isConfirming = computed({
   get: () => confirming.value !== undefined,
   set: (open) => {
@@ -73,6 +79,37 @@ const isConfirming = computed({
         @click="history.restore"
       >
         {{ t("dms.mockup.history_restore") }}
+      </UButton>
+    </template>
+  </UModal>
+  <UModal
+    v-model:open="isConfirmingDelete"
+    :title="
+      t('dms.mockup.history_delete_title', {
+        number: confirmingDelete,
+      })
+    "
+  >
+    <template #body>
+      <p class="text-default text-sm">
+        {{ t("dms.mockup.history_delete_body") }}
+      </p>
+    </template>
+    <template #footer>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        data-dms-mockup-delete-cancel
+        @click="confirmingDelete = undefined"
+      >
+        {{ t("dms.mockup.history_cancel") }}
+      </UButton>
+      <UButton
+        color="error"
+        data-dms-mockup-delete-confirm
+        @click="history.remove"
+      >
+        {{ t("dms.mockup.history_delete") }}
       </UButton>
     </template>
   </UModal>

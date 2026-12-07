@@ -49,10 +49,9 @@ describe("live render", () => {
 
   it("follows the mockup's events on a feed of the realtime connection, naming its viewer (fails when it opens a stream of its own)", async () => {
     viewer = await mountViewer();
-    expect(viewer.stream.url).toBe(
-      "http://backend/api/mockup/demo/events/feed",
-    );
-    expect(viewer.stream.viewer).toMatch(/^[0-9a-f-]{36}$/);
+    const { stream } = viewer;
+    expect(stream.url).toBe("http://backend/api/mockup/demo/events/feed");
+    expect(stream.viewer).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("posts the page's tree, theme and locale on each state, leaving the iframe alone", async () => {
@@ -163,6 +162,7 @@ describe("pages, width and size", () => {
           ],
         },
       ],
+      livePages: ["/"],
       active: "orders",
       editable: true,
     });

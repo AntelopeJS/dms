@@ -30,7 +30,12 @@ import type {
   MockupName,
   MockupSpec,
 } from "./model";
-import { jsonPointer, pageIdSchema, specValueAt } from "./model";
+import {
+  isHeldOutsideSpec,
+  jsonPointer,
+  pageRefSchema,
+  specValueAt,
+} from "./model";
 import { SKETCH_STATE_PATTERN } from "./sketch";
 import {
   readSpecSource,
@@ -57,12 +62,13 @@ const sketchStateSchema = z.string().regex(SKETCH_STATE_PATTERN);
 /**
  * Where a reviewer puts a pin: on the node at the spec pointer `path` of the
  * page `page`, or on the page itself when there is no `path`, at `offset`.
+ * A page the mockup draws without holding has no `path` and is named by its ref.
  * `state` names the state of the sketch drawn there, absent for its default
  * `html` and for any other block.
  */
 export const annotationPlaceSchema = z
   .object({
-    page: pageIdSchema,
+    page: pageRefSchema,
     path: pointerSchema.optional(),
     offset: pinOffsetSchema,
     state: sketchStateSchema.optional(),
@@ -313,8 +319,9 @@ async function anchorPlace(
 ): Promise<Anchoring> {
   const { page, path } = place;
   if (path === undefined) {
-    const tree = await currentTree(held.mockupsDir, held.name);
     const anchor = { page };
+    if (isHeldOutsideSpec(page)) return { kind: "anchored", anchor };
+    const tree = await currentTree(held.mockupsDir, held.name);
     return tree && locateAnchor(tree, anchor)
       ? { kind: "anchored", anchor }
       : { kind: "no_node" };

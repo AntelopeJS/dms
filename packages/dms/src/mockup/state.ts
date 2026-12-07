@@ -63,6 +63,8 @@ export interface MockupPageState {
   fixtures?: string;
   /** The live page it was converted from or built into, and the version of it the spec records. */
   livePage?: MockupLivePage;
+  /** The version of the extended page the extension was last in sync with; set on a page that extends one. */
+  sourceVersion?: string;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
 }

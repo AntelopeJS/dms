@@ -3,6 +3,7 @@ import {
   NO_DEFINITIONS,
 } from "../utils/named-compositions";
 import { type CompiledSpec, compileSpec } from "./compile";
+import { targetModule } from "./extensions";
 import type {
   MockupName,
   MockupSpec,
@@ -42,7 +43,7 @@ function withoutCoveredTargets(
     const index = EXTENDS_WARNING_PATH.exec(warning.path)?.[1];
     const target =
       index === undefined ? undefined : spec.pages[Number(index)]?.extends;
-    return target === undefined || !missing.has(target.split(".")[0] ?? target);
+    return target === undefined || !missing.has(targetModule(target));
   });
 }
 

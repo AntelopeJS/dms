@@ -115,7 +115,7 @@ export interface MockupPageState {
   menu?: false;
   /** The page is one sketch, its whole `tree`, drawn inside the real page header and sidebar. */
   custom?: true;
-  /** The mockup drew the page, not the spec: a table's generated form page, which no spec page holds, so nothing on it is edited or commented. */
+  /** The mockup drew the page, not the spec: a table's generated form page, a settings page or a module page, which no spec page holds, so nothing on it is edited; it is commented as a whole. */
   generated?: true;
   /** The page it is a sub-page of. */
   parent?: string;
@@ -140,6 +140,8 @@ export interface MockupPageState {
    */
   fixtures?: string;
   livePage?: MockupLivePage;
+  /** The version of the page it extends that the extension was last in sync with; set on an extension. */
+  sourceVersion?: string;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
 }
@@ -366,6 +368,7 @@ function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
       (isRecord(value.livePage) &&
         isString(value.livePage.ref) &&
         isString(value.livePage.version))) &&
+    isOptionalString(value.sourceVersion) &&
     isRecord(value.paths) &&
     Object.values(value.paths).every((pointer) => isString(pointer))
   );

@@ -45,6 +45,7 @@ const {
   isEmpty,
   pageIndex,
   isVirtual,
+  isStoreOpen,
   closePage,
   database,
   previewSrc,
@@ -175,7 +176,7 @@ function tune(): void {
               @tune="tune"
             />
             <MockupPinLayer
-              v-if="currentPage && !isVirtual && !isOverview"
+              v-if="currentPage && !isStoreOpen && !isOverview"
               :pins="pins"
               :page="currentPage.id"
               :scale="scale"
@@ -242,6 +243,7 @@ function tune(): void {
       :has-failed="history.hasFailed.value"
       @preview="history.preview"
       @restore="history.confirming.value = $event"
+      @delete="history.confirmingDelete.value = $event"
       @close="history.close"
     />
     <MockupInspector

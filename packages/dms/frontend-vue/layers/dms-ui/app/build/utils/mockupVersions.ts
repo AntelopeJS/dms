@@ -25,6 +25,8 @@ export interface MockupVersionSummary {
   summary: string;
   /** Absent for a version recorded before counts were kept, and for a mockup's first. */
   pages?: MockupVersionPageCounts;
+  /** The version it was made from; absent for the oldest version kept. */
+  parent?: number;
 }
 
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
@@ -76,7 +78,8 @@ function isSummary(
     isString(value.at) &&
     isAuthor(value.by) &&
     isString(value.summary) &&
-    (value.pages === undefined || isPageCounts(value.pages))
+    (value.pages === undefined || isPageCounts(value.pages)) &&
+    (value.parent === undefined || isNumber(value.parent))
   );
 }
 
@@ -122,6 +125,14 @@ export function parseRestore(
   return isString(path) && isString(message)
     ? { ok: false, message: path ? `${path}: ${message}` : message }
     : undefined;
+}
+
+/** The answer of `DELETE .../history/:seq`: whether the version is gone. */
+export function parseDeletion(
+  value: Parameters<typeof isObject>[0],
+): boolean | undefined {
+  if (!isRecord(value)) return undefined;
+  return value.ok === true ? true : value.ok === false ? false : undefined;
 }
 
 /** The key that names the newest version as written: it changes when a write folds into it. */

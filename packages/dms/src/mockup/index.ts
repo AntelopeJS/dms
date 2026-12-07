@@ -37,6 +37,8 @@ export * from "./design-import";
 export * from "./design-routes";
 export * from "./example";
 export * from "./compile-modules";
+export { BuilderReads } from "./built-sync";
+export * from "./extension-sync";
 export * from "./extensions";
 export * from "./parse-spec";
 export * from "./create";

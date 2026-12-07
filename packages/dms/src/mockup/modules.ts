@@ -82,7 +82,12 @@ export function catalogModuleIssues(
 }
 
 /** The fields of a page that place an extension, and mean nothing on a page that extends none. */
-const EXTENSION_ONLY_FIELDS = ["before", "after", "order"] as const;
+const EXTENSION_ONLY_FIELDS = [
+  "before",
+  "after",
+  "order",
+  "sourceVersion",
+] as const;
 
 /** The fields of a page that place it elsewhere than under the settings. */
 const SETTINGS_EXCLUDED_FIELDS = ["category", "module", "extends"] as const;
@@ -144,7 +149,7 @@ function pageIssues(
       if (page[field] !== undefined) {
         issues.push({
           path: at(field),
-          message: `${field} places an extension of an existing page: set extends, or leave ${field} out`,
+          message: `${field} belongs to an extension of an existing page: set extends, or leave ${field} out`,
           ...userText(
             `${field} needs extends`,
             `Set extends, or leave ${field} out`,

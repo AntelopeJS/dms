@@ -29,6 +29,8 @@ import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
 
 const HOME_ICON = "i-ph-house-light";
+/** The route of the real menu's Home, which the mockup's first page stands for, so Home is a page that opens. */
+const HOME_ROUTE = "/";
 /** What the preview's sidebar draws for a page without an icon. */
 const PAGE_ICON = "i-ph-file-light";
 
@@ -175,9 +177,17 @@ export function mockupNavigation(
     indexed,
     ({ page }) => page.category,
   );
-  const livePages = source.pages.flatMap((page) =>
-    page.livePage ? [page.livePage.ref] : [],
-  );
+  const [home] = sections;
+  const hasHome = home !== undefined && home.pages.length > 0;
+  const livePages = [
+    ...source.pages.flatMap((page) => {
+      if (page.livePage) return [page.livePage.ref];
+      return page.place.kind === "extension" && page.place.menu === "app"
+        ? [page.place.target]
+        : [];
+    }),
+    ...(hasHome ? [HOME_ROUTE] : []),
+  ];
   const settingsNav = settingsNavigation(source.settings, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore

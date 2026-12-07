@@ -1,6 +1,7 @@
 import {
   Context,
   Controller,
+  Delete,
   Get,
   type HTTPResult,
   Parameter,
@@ -22,6 +23,7 @@ import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { parseSpec } from "./parse-spec";
 import {
+  deleteVersion,
   listVersions,
   type MockupVersion,
   type MockupVersionSummary,
@@ -66,6 +68,11 @@ export interface MockupVersionListEntry extends MockupVersionSummary {
 export interface MockupVersionList {
   versions: MockupVersionListEntry[];
 }
+
+/** What `DELETE /api/mockup/:name/history/:seq` answers: it is gone, or it is the current version, which stays. */
+export type MockupVersionDeletion =
+  | { ok: true }
+  | { ok: false; reason: "current" };
 
 /** What `GET /api/mockup/:name/history/:seq` answers: the version, and how it draws. */
 export interface MockupVersionAnswer extends MockupVersionSummary {
@@ -270,18 +277,32 @@ function restoreVersion(
       by: "you",
       summary: `Restored version ${version.seq}`,
       sealed: true,
+      parent: version.seq,
     });
     if (written.ok) presence.settle(name, viewOf(version.spec));
     return written;
   });
 }
 
+/** Deletes version `seq` of `name`: a 404 for none, a refusal for the current one. */
+async function removeVersion(
+  mockupsDir: string,
+  name: MockupName,
+  seq: number,
+): Promise<MockupVersionDeletion> {
+  const outcome = await withSpecLock(mockupsDir, name, () =>
+    deleteVersion(mockupsDir, name, seq),
+  );
+  if (outcome === "missing") throw notFound("version");
+  return outcome === "deleted" ? { ok: true } : { ok: false, reason: outcome };
+}
+
 /**
  * The routes of a mockup's version history: the versions listed without their
  * specs, one version with the spec and how it draws, the fixtures that
- * version's blocks read, and a restore; and those of the histories of the
- * named compositions the mockups use. Development only, and platform owners
- * only, like the rest of the mockup API.
+ * version's blocks read, a restore and a deletion; and those of the
+ * histories of the named compositions the mockups use. Development only, and
+ * platform owners only, like the rest of the mockup API.
  */
 export function registerHistoryRoutes(
   mockupsDir: string,
@@ -364,6 +385,15 @@ export function registerHistoryRoutes(
       await this.assertOwner();
       const { name, version } = await versionOf(rawName, rawSeq);
       return restoreVersion(mockupsDir, presence, name, version);
+    }
+
+    @Delete(":name/history/:seq")
+    async remove(
+      @Parameter("name") rawName: string,
+      @Parameter("seq") rawSeq: string,
+    ): Promise<MockupVersionDeletion> {
+      await this.assertOwner();
+      return removeVersion(mockupsDir, nameOf(rawName), seqOf(rawSeq));
     }
 
     @Get(":name/history/:seq/pages/:page/fixtures/:key")

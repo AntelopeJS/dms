@@ -259,6 +259,7 @@ describe("the preview's sidebar and the Overview", () => {
           items: [{ id: "orders", label: "Orders", icon: "i-ph-cart" }],
         },
       ],
+      livePages: ["/"],
       active: "orders",
       editable: true,
     });
@@ -374,8 +375,33 @@ describe("the app pages a mockup copies", () => {
       active: "notes",
     });
 
-    expect(navigation.livePages).toEqual(["/home"]);
-    expect(drawn).not.toHaveProperty("livePages");
+    expect(navigation.livePages).toEqual(["/home", "/"]);
+    expect(drawn.livePages).toEqual(["/"]);
+  });
+
+  it("leaves the real Home to the mockup's first page and the real entry of an extended app page to its extension (fails when Home stays inert beside the mockup's pages or an extended page shows twice)", () => {
+    const extended = mockupNavigation({
+      title: "Shop",
+      categories: [],
+      pages: [
+        { id: "start", title: "Start", place: APP },
+        {
+          id: "orders-plus",
+          title: "Orders",
+          place: { kind: "extension", target: "orders.list", menu: "app" },
+        },
+      ],
+      active: "start",
+    });
+    const noPage = mockupNavigation({
+      title: "Shop",
+      categories: [],
+      pages: [],
+      active: undefined,
+    });
+
+    expect(extended.livePages).toEqual(["orders.list", "/"]);
+    expect(noPage).not.toHaveProperty("livePages");
   });
 });
 

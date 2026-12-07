@@ -1,26 +1,35 @@
 import type { LiveChild } from "../types";
 import type { MockupExtensionMenu, MockupSpecPage } from "./model";
 
-/** The first segment of a page id that is a module's: where `module.page` ids start. */
-function firstSegment(id: string): string {
-  return id.split(".")[0] ?? id;
-}
+/** The segment before a module's own page ids: `modules.<module>.<page>`. */
+const MODULE_PAGE_PREFIX = "modules.";
 
 /** The section of the real dashboard's menu that holds the pages of the DMS itself. */
 const SETTINGS_PREFIX = "settings.";
 
 /**
+ * The module a page id names: the one after `modules.` for a registered
+ * module page, else the first segment, where a spec writes `module.page`.
+ */
+export function targetModule(id: string): string {
+  const segments = id.split(".");
+  const named = id.startsWith(MODULE_PAGE_PREFIX) ? segments[1] : segments[0];
+  return named || id;
+}
+
+/**
  * Where the menu lists an extended page: the Settings section for a page of
- * `settings.`, the module's root for a page whose first segment is a listed
- * module's id, else the app's own menu.
+ * `settings.`, the module's root for a page of `modules.<module>.`, listed or
+ * not, or whose first segment is a listed module's id, else the app's own menu.
  */
 export function extensionMenu(
   target: string,
   moduleIds: ReadonlySet<string>,
 ): MockupExtensionMenu {
   if (target.startsWith(SETTINGS_PREFIX)) return "settings";
-  const first = firstSegment(target);
-  return moduleIds.has(first) ? { module: first } : "app";
+  const module = targetModule(target);
+  const isRegistered = target.startsWith(MODULE_PAGE_PREFIX);
+  return isRegistered || moduleIds.has(module) ? { module } : "app";
 }
 
 /** The module whose root lists an extended page; none for a page of the app's menu or of Settings. */

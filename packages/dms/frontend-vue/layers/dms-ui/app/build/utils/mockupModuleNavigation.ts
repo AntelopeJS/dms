@@ -80,7 +80,9 @@ function moduleSections(
   );
   const known = new Set(module.categories.map(({ id }) => id));
   const categoryOf = (page: ModulePage): string | undefined => {
-    const category = filed.get(page.id);
+    const category = filed.get(
+      page.place.kind === "extension" ? page.place.target : page.id,
+    );
     return category !== undefined && known.has(category) ? category : undefined;
   };
   const sections: PreviewNavigationSection[] = [

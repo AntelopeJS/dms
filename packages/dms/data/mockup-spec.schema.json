@@ -621,6 +621,11 @@
           "type": "number",
           "description": "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order."
         },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Needs `extends`. The version of the extended page's built source the extension was last in sync with: the viewer records it, and offers Sync from build once the built page moves past it. Leave it out when you write an extension."
+        },
         "menu": {
           "type": "boolean",
           "default": true,
