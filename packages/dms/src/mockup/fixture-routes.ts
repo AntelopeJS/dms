@@ -139,6 +139,13 @@ function fixtureController(store: MockupStore, prefix: string) {
       return readFixture(store, context);
     }
 
+    /** The first row of the fixture's rows, or an empty record while it holds none: what a form over an entity fixture reads. */
+    @Get(`${fixtures}/first`)
+    async first(@Context() context: RequestContext): Promise<JsonObject> {
+      await this.assertOwner();
+      return (await readRows(store, context)).at(0) ?? {};
+    }
+
     /** Where a table's add and edit forms save: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
     @Put(`${fixtures}/rows`)
     async save(

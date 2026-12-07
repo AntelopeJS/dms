@@ -211,17 +211,18 @@ export interface TableViewAuditOptions {
  *
  * @example
  * ```ts
- * await RecordAuditEvent({
- *   tenantId,
- *   table: "invoices",
- *   recordId: invoice._id,
- *   action: "update",
- *   changedFields: ["status"],
- *   before: { status: "draft" },
- *   after: { status: "sent" },
- *   actor: { kind: "user", id: user._id, name: user.name },
- *   origin: { surface: "dashboard" },
- * });
+ * const source = await currentAuditSource();
+ * if (source) {
+ *   await RecordAuditEvent({
+ *     ...source,
+ *     table: "invoices",
+ *     recordId: invoice._id,
+ *     action: "update",
+ *     changedFields: ["status"],
+ *     before: { status: "draft" },
+ *     after: { status: "sent" },
+ *   });
+ * }
  * ```
  *
  * @throws Error when the event cannot be stored

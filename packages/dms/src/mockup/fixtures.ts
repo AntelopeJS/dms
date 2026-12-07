@@ -81,6 +81,9 @@ export type DataKind = "fixture" | "rows";
 
 const ROWS_SUFFIX = "/rows";
 
+/** The route answering the first row of a fixture's rows, or an empty record while it holds none. */
+const FIRST_SUFFIX = "/first";
+
 /** The route answering one row of a fixture's rows, by `?id=`. */
 const RECORD_SUFFIX = "/record";
 
@@ -125,6 +128,23 @@ export function recordUrl(
   param: string,
 ): string {
   return `${fixtureUrl(name, pageId, key)}${RECORD_SUFFIX}?id={{params.${param}}}`;
+}
+
+/**
+ * The route a form reads its record from when it names the fixture `key`: the
+ * first row of the fixture's rows, as the spec check reads it, for a fixture
+ * that is a rows list the page reads whole. Undefined for any other fixture,
+ * which the form reads as it is.
+ */
+export function firstRowUrl(
+  scope: FixtureScope,
+  key: string,
+): string | undefined {
+  const source = fixtureSource(scope, key);
+  if (!source || rowsReadOneByOne(scope, source)) return undefined;
+  return parseRows(source.value) === undefined
+    ? undefined
+    : `${dataUrl(scope, key, "fixture")}${FIRST_SUFFIX}`;
 }
 
 /** The fixture `key` a page reads, and the page holding it: its own, else its nearest ancestor holding it. */

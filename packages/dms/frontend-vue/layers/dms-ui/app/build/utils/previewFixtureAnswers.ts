@@ -36,7 +36,7 @@ const ROWS_NOT_FOUND = "$dms.refusals.mockup.rows_not_found";
 const ROW_NOT_FOUND = "$dms.refusals.mockup.row_not_found";
 
 /** What a read of a fixture asks for, by the route's suffix after the fixture's own. */
-type Read = "fixture" | "rows" | "record";
+type Read = "fixture" | "rows" | "record" | "first";
 
 /** The suffixes a fixture's routes carry after its own, longest first. */
 const SUFFIXES: ReadonlyArray<readonly [string, Read]> = [
@@ -44,6 +44,7 @@ const SUFFIXES: ReadonlyArray<readonly [string, Read]> = [
   ["/rows/get", "record"],
   ["/rows", "rows"],
   ["/record", "record"],
+  ["/first", "first"],
 ];
 
 const notFound = (message: string): LocalFetchAnswer => ({
@@ -100,6 +101,7 @@ function answerRows(
 ): LocalFetchAnswer {
   const rows = parseRows(fixture);
   if (!rows) return notFound(ROWS_NOT_FOUND);
+  if (read === "first") return { data: copyOf(rows.at(0) ?? {}) };
   if (read === "rows") {
     const { results, total } = listRows(rows, parseRowsQuery(query));
     return { data: copyOf({ results, total }) };
