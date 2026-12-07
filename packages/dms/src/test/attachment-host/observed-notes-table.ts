@@ -4,6 +4,7 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
+import { ExcludeFromAuditTrail } from "@antelopejs/interface-dms/audit-trail";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -19,6 +20,20 @@ export class ObservedNote extends Table {
 export class ObservedNoteModel extends BasicDataModel(
   ObservedNote,
   OBSERVED_NOTES_TABLE,
+) {}
+
+export const OBSERVED_LEDGER_TABLE = "observed-ledger";
+
+/** A module's bookkeeping table, left out of the audit trail. */
+@ExcludeFromAuditTrail()
+@RegisterTable(OBSERVED_LEDGER_TABLE, CORE_SCHEMA_NAME)
+export class ObservedLedgerEntry extends Table {
+  @Field("string") declare noteId: string;
+}
+
+export class ObservedLedgerModel extends BasicDataModel(
+  ObservedLedgerEntry,
+  OBSERVED_LEDGER_TABLE,
 ) {}
 
 export const OBSERVED_TENANT_NOTES_TABLE = "observed-tenant-notes";

@@ -12,6 +12,7 @@ import { internal } from "@antelopejs/interface-dms-automation";
 import {
   currentAuditSource,
   recordBusinessEvent,
+  runAsAutomation,
   runAsCron,
 } from "@antelopejs/interface-dms/audit-trail";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
@@ -19,12 +20,14 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
 import { z } from "zod";
 import {
+  ObservedLedgerModel,
   ObservedNoteModel,
+  OBSERVED_LEDGER_TABLE,
   OBSERVED_NOTES_TABLE,
 } from "./observed-notes-table";
 import { renameNoteAfterHops } from "./observed-notes-service";
 
-export { OBSERVED_NOTES_TABLE };
+export { OBSERVED_LEDGER_TABLE, OBSERVED_NOTES_TABLE };
 export const OBSERVED_NOTES_ROUTE = "/api/observed/notes";
 export const OBSERVED_CRON_NAME = "observed-notes-cron";
 export const OBSERVED_BUSINESS_EVENT = "note-published";
@@ -167,6 +170,33 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
   async cron(): Promise<{ id: string }> {
     return { id: await runObservedNotesCron() };
   }
+
+  @Post("/ledgered")
+  async createLedgered(@AuthUser() _user: User): Promise<{ id: string }> {
+    return { id: await insertLedgeredNote() };
+  }
+
+  @Post("/ledgered-cron")
+  async createLedgeredAsCron(): Promise<{ id: string }> {
+    return { id: await runAsCron(OBSERVED_CRON_NAME, insertLedgeredNote) };
+  }
+
+  @Post("/ledgered-automation")
+  async createLedgeredAsAutomation(
+    @JSONBody() body: unknown,
+  ): Promise<{ id: string }> {
+    const step = AutomationStepBody.parse(body);
+    return { id: await runAsAutomation(step, insertLedgeredNote) };
+  }
+}
+
+/** Inserts a note and its entry in the module's ledger, which the audit trail leaves out. */
+async function insertLedgeredNote(): Promise<string> {
+  const [id] = await GetModel(ObservedNoteModel).insert({
+    title: "Ledgered",
+  });
+  await GetModel(ObservedLedgerModel).insert({ noteId: id });
+  return id;
 }
 
 /** The module's cron job: inserts a note under the cron's name. */
