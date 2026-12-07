@@ -31,3 +31,23 @@ describe("[unit] audit log record link", () => {
     expect(row.recordUrl).to.equal("/work?record=r+1");
   });
 });
+
+/** `value` as a postgres row reads it back: an unset column is `null`, not absent. */
+function readBackWithNull<T extends object>(value: T, column: keyof T): T {
+  return Object.defineProperty({ ...value }, column, { value: null });
+}
+
+describe("[unit] audit log rows of an event a store read back with nulls", () => {
+  it("lists an event whose recordLabel is null with an empty record title", () => {
+    const event = readBackWithNull(
+      eventOn({ title: "Tasks", path: "/work" }),
+      "recordLabel",
+    );
+    expect(auditLogRowOf(event, "en").recordTitle).to.equal("");
+  });
+
+  it("lists an event whose page path is null with no record link", () => {
+    const page = readBackWithNull({ title: "Tasks", path: "/work" }, "path");
+    expect(auditLogRowOf(eventOn(page), "en").recordUrl).to.equal("");
+  });
+});
