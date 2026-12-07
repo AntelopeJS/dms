@@ -41,7 +41,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/postgres",
       segments: [
         { from: "0.4.1", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.4.2", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "0.4.2", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "0.4.9", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],
@@ -51,7 +52,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/mysql",
       segments: [
         { from: "0.2.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.2.4", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "0.2.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "0.2.12", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],
@@ -61,7 +63,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/mongodb",
       segments: [
         { from: "1.8.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "1.9.0", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
       previews: new Map([
         ["0.4.6-next.160.ge6d2fb7", "1.8.16-next.266.gc88c5e7"],
@@ -74,7 +77,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/rethinkdb",
       segments: [
         { from: "1.10.2", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.10.3", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "1.10.3", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "1.10.10", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],

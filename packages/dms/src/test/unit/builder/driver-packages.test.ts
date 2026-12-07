@@ -45,7 +45,7 @@ const LAST_WITHOUT_PROBE: Record<Builder.DatabaseEngine, string> = {
   rethinkdb: "1.10.1",
 };
 
-/** The first mongodb release past the 1.8 line, which a closed range refuses. */
+/** The first mongodb release past the 1.8 line, built for interface-database 0.4.6. */
 const NEXT_MONGODB_LINE = "1.9.0";
 
 /** The preview of `@antelopejs/interface-database` the DMS pins, and the mongodb release built for it. */
@@ -58,10 +58,35 @@ const LAST_STABLE_MONGODB = "1.8.15";
 describe("the driver range a project can install (fails on an open driver range, which resolves a release built for another line of an interface)", () => {
   it("offers a 0.4.1 or later project each driver from its release in batches, closed before its next minor", () => {
     const drivers = driverPackages("0.4.2");
-    expect(drivers.postgres?.version).to.equal(">=0.4.2 <0.5.0");
-    expect(drivers.mysql?.version).to.equal(">=0.2.4 <0.3.0");
+    expect(drivers.postgres?.version).to.equal(">=0.4.2 <0.4.9");
+    expect(drivers.mysql?.version).to.equal(">=0.2.4 <0.2.12");
     expect(drivers.mongodb?.version).to.equal(">=1.8.4 <1.9.0");
-    expect(drivers.rethinkdb?.version).to.equal(">=1.10.3 <1.11.0");
+    expect(drivers.rethinkdb?.version).to.equal(">=1.10.3 <1.10.10");
+  });
+
+  it("offers an interface-database 0.4.5 project the releases before the ones built for 0.4.6", () => {
+    const drivers = driverPackages("0.4.5");
+    expect(drivers.postgres?.version).to.equal(">=0.4.2 <0.4.9");
+    expect(drivers.mysql?.version).to.equal(">=0.2.4 <0.2.12");
+    expect(drivers.mongodb?.version).to.equal(">=1.8.4 <1.9.0");
+    expect(drivers.rethinkdb?.version).to.equal(">=1.10.3 <1.10.10");
+    expect(
+      semver.satisfies(NEXT_MONGODB_LINE, drivers.mongodb?.version ?? ""),
+    ).to.equal(false);
+  });
+
+  it("offers an interface-database 0.4.6 project the releases built for it, mongodb 1.9.0 among them", () => {
+    const drivers = driverPackages("0.4.6");
+    expect(drivers.postgres?.version).to.equal(">=0.4.9 <0.5.0");
+    expect(drivers.mysql?.version).to.equal(">=0.2.12 <0.3.0");
+    expect(drivers.mongodb?.version).to.equal(">=1.9.0 <1.10.0");
+    expect(drivers.rethinkdb?.version).to.equal(">=1.10.10 <1.11.0");
+    expect(
+      semver.satisfies(NEXT_MONGODB_LINE, drivers.mongodb?.version ?? ""),
+    ).to.equal(true);
+    expect(
+      semver.satisfies(LAST_STABLE_MONGODB, drivers.mongodb?.version ?? ""),
+    ).to.equal(false);
   });
 
   it("never offers a driver release core refuses beside this module", () => {
