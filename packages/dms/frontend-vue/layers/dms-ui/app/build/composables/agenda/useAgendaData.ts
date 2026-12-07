@@ -1,8 +1,6 @@
 import { detach } from "../detach";
 import {
   computed,
-  getCurrentScope,
-  onScopeDispose,
   ref,
   shallowRef,
   watch,
@@ -10,6 +8,7 @@ import {
   type Ref,
   type ShallowRef,
 } from "vue";
+import { refDebounced } from "@vueuse/core";
 import { useApiData } from "#dms-core/app/composables/auth/useApiData";
 import type {
   AgendaCalendar,
@@ -52,17 +51,6 @@ export interface AgendaDataSetup {
   watchKey: () => string;
   /** The agenda knows its view (its width measured): reading waits for it. */
   isReady?: () => boolean;
-}
-
-function useDebounced(source: Ref<string>, delay: number): Ref<string> {
-  const settled = ref(source.value);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  watch(source, (value) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => (settled.value = value), delay);
-  });
-  if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer));
-  return settled;
 }
 
 interface AgendaAnswers {
@@ -152,7 +140,7 @@ export function useAgendaData(setup: AgendaDataSetup) {
       routeQuery: route.query,
     }),
   );
-  const search = useDebounced(setup.search, SEARCH_DEBOUNCE_MS);
+  const search = refDebounced(setup.search, SEARCH_DEBOUNCE_MS);
   const query = () =>
     agendaFetchQuery({
       range: setup.range.value,
