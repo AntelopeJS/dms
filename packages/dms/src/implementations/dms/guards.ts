@@ -31,7 +31,9 @@ function forbiddenMissingPermission(permissionId: string): HTTPResult {
 }
 
 /** The permission `target` requires, or `undefined` when it resolves to none. */
-function permissionIdOf(target: PermissionGuard["target"]): string | undefined {
+export function permissionIdOf(
+  target: PermissionGuard["target"],
+): string | undefined {
   if (target === undefined) return undefined;
   return IsAction(target) ? target.permissionId : GetPermissionId(target);
 }
