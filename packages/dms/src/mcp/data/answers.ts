@@ -264,9 +264,13 @@ export async function runScript(
   try {
     return await runStrict(datasets, code);
   } finally {
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.max(0, answerAt - Date.now())),
-    );
+    for (
+      let left = answerAt - Date.now();
+      left > 0;
+      left = answerAt - Date.now()
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, left));
+    }
   }
 }
 
