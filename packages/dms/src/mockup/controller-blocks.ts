@@ -22,6 +22,7 @@ import {
   dataUrl,
   fixtureKeyOf,
   parseRows,
+  firstRowUrl,
   rewriteObject,
 } from "./fixtures";
 import type { JsonObject, MockupNode } from "./model";
@@ -529,7 +530,11 @@ const resourceForm: ControllerBlock = {
         ...userText("The form saves nowhere", "Remove submitUrl"),
       });
     }
-    const options = rewriteObject(written, optionsAt, scope);
+    const rewritten = rewriteObject(written, optionsAt, scope);
+    const key = fixtureKeyOf(written.fetchUrl);
+    const firstRow = key === undefined ? undefined : firstRowUrl(scope, key);
+    const options =
+      firstRow === undefined ? rewritten : { ...rewritten, fetchUrl: firstRow };
     const form = GetBlockType(FORM_TYPE);
     if (!form) return { ...node, options };
     validateBlockOptions(form, node, options, optionsAt, {

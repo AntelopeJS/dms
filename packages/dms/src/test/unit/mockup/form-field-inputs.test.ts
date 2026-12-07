@@ -131,6 +131,31 @@ describe("a mockup form field written with a type and no component", () => {
   });
 });
 
+describe("a mockup form reading a fixture", () => {
+  const fetchUrlOf = (fixtures: Json): Json | undefined =>
+    compile(
+      [
+        {
+          type: "ResourceForm",
+          options: {
+            fetchUrl: "fixture:book",
+            fields: [{ id: "title", type: "string" }],
+          },
+        },
+      ],
+      fixtures,
+    ).pages[0].tree[0].options?.fetchUrl;
+
+  it("reads the first row of a rows fixture, and a record fixture as it is (fails when the form is given the whole rows array)", () => {
+    expect(fetchUrlOf({ book: [{ title: "Dune" }] })).to.equal(
+      "/api/mockup/demo/pages/home/fixtures/book/first",
+    );
+    expect(fetchUrlOf({ book: { title: "Dune" } })).to.equal(
+      "/api/mockup/demo/pages/home/fixtures/book",
+    );
+  });
+});
+
 describe("a mockup form field that writes its input or cannot get one", () => {
   it("keeps a component or an inputComponent the spec writes, and falls back to the type's on null as the factory does (fails when a written input is replaced, or a null one reaches the form component)", () => {
     const written = { componentName: "dms-input-textarea", options: {} };
