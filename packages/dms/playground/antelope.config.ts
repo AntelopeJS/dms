@@ -40,6 +40,7 @@ export default defineConfig({
           backendUrl: "${@api.API_LOCAL_BASE_URL}",
           publicUrl: "${@api.API_LOCAL_BASE_URL}",
         },
+        ai: { analyst: "data", actions: true },
         frontend: {
           bootstrapSecret: process.env.DMS_BOOTSTRAP_SECRET,
         },

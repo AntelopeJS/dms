@@ -8,12 +8,18 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
 import { FileExists } from "@antelopejs/interface-file-storage";
 import { assert, expect } from "chai";
-import { SignInAttemptsModel, UserKnownDevicesModel } from "../../db/models";
+import { linkClaude } from "../../ai/credentials";
+import {
+  MemberAiCredentialModel,
+  SignInAttemptsModel,
+  UserKnownDevicesModel,
+} from "../../db/models";
 import { deleteAccount } from "../../pages/account";
 import { uploadExportToStorage } from "../../utils";
 import { authorizedClient, loginUser, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 import { defined } from "../helpers/defined";
+import { fakeClaudeSecret } from "../helpers/fake-credentials";
 
 const HTTP_OK = 200;
 const HTTP_CONFLICT = 409;
@@ -65,6 +71,26 @@ describe("[integration] account deletion", () => {
     const exports = GetModel(ExportJobModel, DEFAULT_TENANT_ID);
     expect(await exports.get(jobId)).to.equal(undefined);
     expect(await FileExists(resourceKey)).to.equal(false);
+  });
+
+  it("deletes the AI credential the user linked (fails if a deleted account's Claude key or Codex token stays stored)", async () => {
+    await registerUser({ owner: true });
+    const member = await registerUser();
+    await linkClaude(
+      member.userId,
+      "api-key",
+      fakeClaudeSecret("api-key", "deleted-account"),
+    );
+
+    const response = await authorizedClient(member.accessToken).post(
+      "/dms/pages/settings/user/profile/account-deletion",
+      { password: member.password, confirmation: member.email },
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+
+    expect(
+      await GetModel(MemberAiCredentialModel).find(member.userId),
+    ).to.equal(undefined);
   });
 
   it("removes the devices, sign-in attempts and sessions of the user", async () => {

@@ -42,8 +42,7 @@
     },
     "security": "Security",
     "ai_exclusions": "Hide fields from AI",
-    "audit_log": "Audit log",
-    "agent_actions": "Agent actions"
+    "audit_log": "Audit log"
   },
   "footer": {
     "french": "French",
@@ -128,8 +127,7 @@
         "module_store": "Discover available modules",
         "component_store": "Discover available components",
         "ai_exclusions": "Fields of this workspace's data that no AI agent reads, in any table that shows them.",
-        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent.",
-        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions, in this workspace and, for platform owners, in every workspace of the platform. Each action is confirmed by the member first."
+        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -711,12 +709,6 @@
         "two_factor_on_short": "On"
       },
       "ai_exclusions": {
-        "strict": {
-          "section_title": "Strict mode",
-          "section_description": "Applies to this workspace only. Off by default.",
-          "title": "Keep every value of this workspace's data from AI",
-          "description": "AI agents get the structure of the data (pages, columns, types) and no value or row count. A computed result, an error and a row count go to your chat only. Agents cannot read rows or run dashboard actions."
-        },
         "caption": "Fields hidden from AI",
         "column": {
           "tables": "Tables",
@@ -795,7 +787,7 @@
         "details": {
           "open": "Details",
           "title": "Activity",
-                    "open_record": "Open the record",
+          "open_record": "Open the record",
           "changes": "Changed fields",
           "deleted_values": "Values at deletion",
           "secret": "Never recorded: this field holds a secret.",
@@ -830,8 +822,6 @@
         }
       },
       "connected_agents": {
-        "title": "Connected agents",
-        "description": "The agents you let reach your data through the DMS MCP server, such as Claude Code or Cursor.",
         "table": {
           "caption": "Your connected agents"
         },
@@ -848,7 +838,7 @@
         },
         "scope": {
           "read": "Read",
-          "read_write": "Read and write"
+          "read_write": "Read and Act"
         },
         "empty": {
           "title": "No connected agent",
@@ -865,8 +855,6 @@
         }
       },
       "agent_approvals": {
-        "title": "Agent approvals",
-        "description": "The actions your agents proposed that wait for your approval. Only your answer here, signed in, lets one run.",
         "table": {
           "caption": "Agent actions waiting for your approval"
         },
@@ -883,7 +871,7 @@
         "rows_more": "{names} and {count} more",
         "empty": {
           "title": "No agent action waits for you",
-          "description": "Actions your agents propose appear here when your workspace requires approval in the dashboard."
+          "description": "Actions that an agent other than the assistant proposes wait here for you."
         },
         "action": {
           "approve": "Approve",
@@ -906,20 +894,6 @@
           "confirm_text": "The text you typed does not match."
         }
       },
-      "workspace_agents": {
-        "title": "Agent connections",
-        "description": "The agents members connected to this workspace through the DMS MCP server.",
-        "table": {
-          "caption": "Agents connected to this workspace"
-        },
-        "column": {
-          "member": "Member"
-        },
-        "empty": {
-          "title": "No agent is connected to this workspace",
-          "description": "A member's agent shows up here once they approve it."
-        }
-      },
       "agent_consent": {
         "title": "Connect an agent",
         "description": "Approve or deny an agent that asks to reach your data.",
@@ -933,11 +907,11 @@
         "scope": {
           "label": "Access",
           "read": "Read",
-          "read_description": "The agent reads the pages and tables you can see.",
-          "read_write": "Read and write",
-          "read_write_description": "The agent may also run the actions you can run."
+          "read_description": "The agent reads the pages and tables you see.",
+          "read_write": "Read and Act",
+          "read_write_description": "The agent can also propose the actions you can run. You approve each one."
         },
-        "revoke_hint": "You can revoke it at any time in Settings › Connected agents.",
+        "revoke_hint": "You can revoke it at any time in Settings › My AI agents.",
         "approve": "Approve",
         "deny": "Deny",
         "gone_title": "This request has expired",
@@ -950,19 +924,76 @@
           "answer": "Could not answer the request."
         }
       },
-      "agent_actions": {
-        "section_title": "This workspace",
-        "section_description": "Applies to this workspace only. On by default, and it takes effect only while the platform allows agent actions. Members also need the \"Run dashboard actions through an agent\" permission.",
-        "enabled_title": "Let agents run dashboard actions in this workspace",
-        "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
-        "approval_required_title": "Require approval in the dashboard",
-        "approval_required_description": "Each action waits on the member's Agent approvals page, where only they, signed in, approve or deny it. Without it, the member confirms in their agent's own MCP prompt, which a client hook can answer with no person.",
-        "platform_section_title": "Platform",
-        "platform_section_description": "Applies to every workspace on this platform, not only this one. Off by default. Only platform owners change it.",
-        "platform_enabled_title": "Let agents run dashboard actions on the platform",
-        "platform_enabled_description": "For every workspace of the platform. A workspace can still turn agent actions off for itself.",
-        "permission_title": "Run dashboard actions through an agent",
-        "permission_description": "An agent acting for the member may run the dashboard actions the member holds, once the member confirms each one."
+      "ai_agents": {
+        "title": "My AI agents",
+        "description": "The AI agents that act as you: the ones you connected, the actions they wait for you to approve, and what they did.",
+        "tabs": {
+          "connections": "Connections",
+          "approvals": "Approvals",
+          "history": "History",
+          "subscription": "AI subscription"
+        },
+        "permission": {
+          "read_title": "Read through an AI agent",
+          "read_description": "The member's AI agents read the pages and tables the member sees, as far as the workspace's Read setting allows.",
+          "act_title": "Act through an AI agent",
+          "act_description": "The member's AI agents propose dashboard actions the member can run. The member approves each one before it runs."
+        },
+        "history": {
+          "caption": "What your agents did",
+          "column": {
+            "agent": "Agent"
+          },
+          "empty": {
+            "title": "Your agents did nothing here yet",
+            "description": "Each change an agent makes as you, and each action you declined or that expired, shows up here."
+          }
+        },
+        "subscription": {
+          "name": "AI subscription",
+          "unlinked": {
+            "title": "Link your AI subscription",
+            "description": "The assistant runs on your own Claude or Codex subscription. Until you link one, it cannot answer you."
+          },
+          "linked": {
+            "oauth-token": "Your Claude subscription is linked",
+            "api-key": "Your Anthropic API key is linked",
+            "chatgpt": "Your ChatGPT account is linked to Codex",
+            "description": "Linked {date}. The assistant answers you with it. It is stored encrypted and only the assistant reads it."
+          },
+          "claude": {
+            "action": "Link Claude",
+            "title": "Link your Claude",
+            "description": "Paste a token from claude setup-token, run on your own machine, or an Anthropic API key.",
+            "confirm": "Link",
+            "kind": "Credential",
+            "oauth_token": "Claude subscription token (claude setup-token)",
+            "api_key": "Anthropic API key",
+            "secret": "Token or key"
+          },
+          "codex": {
+            "action": "Sign in with ChatGPT",
+            "paste": {
+              "action": "Paste the ChatGPT address",
+              "title": "Finish the ChatGPT sign-in",
+              "description": "After you sign in, your browser opens a localhost page that fails to load. Copy that page's whole address and paste it here.",
+              "confirm": "Link",
+              "field": "Address of the page that failed to load"
+            }
+          },
+          "unlink": {
+            "action": "Unlink",
+            "title": "Unlink your subscription?",
+            "description": "The assistant stops answering you until you link a subscription again."
+          },
+          "linked_toast": "Subscription linked",
+          "unlinked_toast": "Subscription unlinked",
+          "error": {
+            "off": "This workspace runs the assistant on the server's subscription.",
+            "claude": "This is not a Claude token or an Anthropic API key. A token starts with sk-ant-oat, an API key with sk-ant-api.",
+            "codex": "The ChatGPT sign-in did not finish. Sign in again, then paste the new address."
+          }
+        }
       }
     },
     "dms_preview": {

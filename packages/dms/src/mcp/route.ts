@@ -12,7 +12,9 @@ import {
 } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
+import { memberMcpServed } from "../ai/config";
 import { narrowedAccess } from "./access";
+import { mayRead } from "./actions/availability";
 import { answerElicitation } from "./actions/elicitation";
 import {
   MCP_CLIENT_ACCESS_HEADER,
@@ -75,6 +77,7 @@ const HTTP_ACCEPTED = 202;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
 /** A member call that arrived on no TCP address: its tools would have no origin to read from. */
 const HTTP_MISDIRECTED = 421;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -194,9 +197,11 @@ function throttled(member: McpMember): HTTPResult | undefined {
 
 /**
  * The session a request runs as: a member's, from a member token, from any
- * address and whether or not the builder MCP is served, within their call
- * budget; else the local process's, from its token, on a direct loopback call
- * only. A request with no bearer is told where to authorize (RFC 9728 §5.1).
+ * address and whether or not the builder MCP is served, while the Read
+ * capability is on and the member holds "Read through an AI agent", within
+ * their call budget; else the local process's, from its token, on a direct
+ * loopback call only. A request with no bearer is told where to authorize
+ * (RFC 9728 §5.1) while members are served.
  */
 async function sessionOf(
   request: IncomingMessage,
@@ -205,18 +210,28 @@ async function sessionOf(
 ): Promise<McpSession | HTTPResult> {
   const bearer = bearerOf(authorization);
   if (bearer !== undefined && memberTokenAuthenticator.recognizes(bearer)) {
+    if (!memberMcpServed()) {
+      return new HTTPResult(HTTP_NOT_FOUND, { error: "not_found" });
+    }
     const origin = receivingOrigin(request);
     if (origin === undefined) {
       return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
     }
     const member = await memberOf(bearer, origin);
     if (IsHTTPResult(member)) return member;
+    if (!(await mayRead(member))) {
+      return new HTTPResult(HTTP_FORBIDDEN, { error: "read_not_permitted" });
+    }
     if (member.binding.kind === "connection") {
       touchAgentConnection(member.binding.connectionId);
     }
     return throttled(member) ?? { member, tools: MEMBER_TOOLS };
   }
-  if (bearer === undefined) return unauthorizedWithChallenge(false);
+  if (bearer === undefined) {
+    return memberMcpServed()
+      ? unauthorizedWithChallenge(false)
+      : new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
+  }
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
   }

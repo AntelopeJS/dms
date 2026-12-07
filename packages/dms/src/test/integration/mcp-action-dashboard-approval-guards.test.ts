@@ -7,7 +7,7 @@ import {
   generateMemberAccessToken,
   verifyMemberToken,
 } from "../../implementations/dms-auth";
-import { setAgentActions, waitedExecute } from "../helpers/action-tools";
+import { restoreAiConfig, waitedExecute } from "../helpers/action-tools";
 import {
   freshWorld,
   HTTP_FORBIDDEN,
@@ -28,7 +28,6 @@ import {
   denyUrl,
   dialogUrl,
   executeOnce,
-  setApprovalRequired,
   waitingFor,
   waitingIds,
 } from "../helpers/dashboard-approval";
@@ -50,12 +49,11 @@ function endOf(body: unknown): string {
 
 async function runsAnApprovedProposalOnceForTwoCalls(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "G-twice");
   let later = "";
 
   const { messages } = await waitedExecute(
-    w.ownerToken.token,
+    w.agentToken.token,
     `twice-${Date.now()}`,
     preview.proposalId,
     async () => {
@@ -65,7 +63,7 @@ async function runsAnApprovedProposalOnceForTwoCalls(): Promise<void> {
       );
       expect(approved.status, JSON.stringify(approved.data)).to.equal(HTTP_OK);
       later = endOf(
-        (await executeOnce(w.ownerToken.token, preview.proposalId)).body,
+        (await executeOnce(w.agentToken.token, preview.proposalId)).body,
       );
     },
   );
@@ -78,10 +76,9 @@ async function runsAnApprovedProposalOnceForTwoCalls(): Promise<void> {
 
 async function refusesTheDecisionRoutesToAnAgentToken(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "G-agent");
   const agent = authorizedClient(
-    generateMemberAccessToken(await verifyMemberToken(w.ownerToken.token))
+    generateMemberAccessToken(await verifyMemberToken(w.agentToken.token))
       .token,
   );
 
@@ -101,7 +98,6 @@ const ImpactAnswer = z.object({
 
 async function sendsATranslationKeyForTheDashboardToTranslate(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "G-label");
   const model = GetModel(McpActionProposalModel, w.tenant);
   const stored = await model.find(preview.proposalId);
@@ -132,14 +128,12 @@ describe("[integration] /dms/mcp dashboard actions: approval guards and rows", f
     await Promise.all(TASKS.map((label) => addTask(w, label)));
   });
 
-  beforeEach(async () => {
-    await setAgentActions(true);
+  beforeEach(() => {
+    restoreAiConfig();
   });
 
-  after(async () => {
-    const w = await world();
-    await setApprovalRequired(w.owner, false);
-    await setAgentActions(false);
+  after(() => {
+    restoreAiConfig();
   });
 
   it(

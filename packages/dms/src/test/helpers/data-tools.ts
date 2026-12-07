@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { AI_READ_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
@@ -212,16 +213,25 @@ export async function listedTools(
  */
 export type Standing = string[] | "owner" | "workspace-owner";
 
+/** What a role member of a test workspace holds besides `permissions`. */
+export interface MemberOptions {
+  /** Whether the role holds "Read through an AI agent", which a role made after start lacks. Defaults to `true`. */
+  aiRead?: boolean;
+}
+
 /** The person's session switched to `tenantId`, where they hold `permissions` or own the tenant. */
 async function memberIn(
   user: { userId: string; refreshToken: string },
   tenantId: string,
   permissions: Standing,
+  { aiRead = true }: MemberOptions = {},
 ): Promise<Person> {
   const roleIds = Array.isArray(permissions)
     ? await GetModel(RoleModel, tenantId).insert({
         name: `data tools ${randomUUID()}`,
-        permissions,
+        permissions: aiRead
+          ? [...new Set([...permissions, AI_READ_PERMISSION_ID])]
+          : permissions,
       })
     : [];
   await applyTenantOwnership(GetModel(UserModel), user.userId, tenantId, {
@@ -246,9 +256,10 @@ async function memberIn(
 export async function newMember(
   tenantId: string,
   permissions: Standing,
+  options?: MemberOptions,
 ): Promise<Person> {
   const user = await registerUser({ owner: permissions === "owner" });
-  return memberIn(user, tenantId, permissions);
+  return memberIn(user, tenantId, permissions, options);
 }
 
 /** The same user as `person`, switched to another tenant with `permissions`. */
@@ -256,8 +267,9 @@ export function sameUserIn(
   person: Person,
   tenantId: string,
   permissions: Standing,
+  options?: MemberOptions,
 ): Promise<Person> {
-  return memberIn(person, tenantId, permissions);
+  return memberIn(person, tenantId, permissions, options);
 }
 
 export function clientOf(person: Person): AxiosInstance {

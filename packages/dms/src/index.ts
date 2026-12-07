@@ -18,7 +18,6 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
-import "./mcp/approvals";
 import { WORKSPACE_OWNER_SETTINGS_GRANT } from "./mcp/workspace-settings";
 import "./routes";
 import {
@@ -75,6 +74,8 @@ import {
   registerDevReloadRoute,
 } from "./store/frontend";
 import { assertPermissionGuardsResolve } from "./implementations/dms/guards";
+import { applyAiConfig } from "./ai/config";
+import { grantAiReadToExistingRoles } from "./ai/read-grant";
 import { publishDevBootstrapCredential } from "./implementations/dms/services";
 import {
   cancelMissingCategoryCheck,
@@ -124,6 +125,7 @@ export async function construct(config: Config): Promise<void> {
 
   assertCurrencyCode(config.currency);
   assertAuditConfig(config);
+  applyAiConfig(config.ai, dev);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),
@@ -178,6 +180,10 @@ async function setupFrontendBootstrap(dev: boolean): Promise<void> {
 }
 
 async function implementInterfaces(): Promise<void> {
+  void ImplementInterface(
+    await import("@antelopejs/interface-dms/ai"),
+    await import("./implementations/dms/ai"),
+  );
   void ImplementInterface(
     await import("@antelopejs/interface-dms/html-render"),
     await import("./implementations/dms-html-render"),
@@ -342,6 +348,7 @@ export async function start(): Promise<void> {
   await ensureDefaultTenantExists();
   await announceSetupToken((await GetRuntimeInfo()).dev);
   await registerExistingTenantInstances();
+  await grantAiReadToExistingRoles();
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
   await getAutomationInterface();

@@ -1,4 +1,8 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
+import {
+  AI_ACT_PERMISSION_ID,
+  AI_READ_PERMISSION_ID,
+} from "@antelopejs/interface-dms/ai";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
@@ -12,7 +16,6 @@ import {
   type PermissionTree,
 } from "@antelopejs/interface-dms/permissions";
 import { GetPermissions } from "../../implementations/dms/permissions";
-import { AgentActionsSettingsController } from "../../pages";
 import { ownValue } from "../../utils/own-value";
 import { AiExclusionsSettingsController } from "../exclusions/page";
 
@@ -54,27 +57,28 @@ function permissionsOfPage(
 }
 
 /**
- * The permissions of the settings pages a workspace's owners always hold: the
- * Hide fields from AI page and the Agent actions page, each with its own
- * permission, those it sits under, and those of its tables and actions.
+ * The permissions a workspace's owners always hold: the Hide fields from AI
+ * page, with its own permission, those it sits under, and those of its tables
+ * and actions, and "Read through an AI agent" and "Act through an AI agent".
  */
 export function workspaceOwnerSettingsPermissions(
   tree: Record<string, PermissionTree> = GetPermissions(),
 ): string[] {
   return [
-    ...new Set(
-      [AiExclusionsSettingsController, AgentActionsSettingsController].flatMap(
-        (page) => permissionsOfPage(page, tree),
-      ),
-    ),
+    ...new Set([
+      ...permissionsOfPage(AiExclusionsSettingsController, tree),
+      AI_READ_PERMISSION_ID,
+      AI_ACT_PERMISSION_ID,
+    ]),
   ];
 }
 
 /**
- * Hands a workspace's owners the Hide fields from AI and Agent actions pages,
- * whatever their roles hold: whoever owns a workspace decides what of its data
- * AI reads and whether agents act in it. A role previewed by an owner is
- * shaped as for an ordinary member.
+ * Hands a workspace's owners the Hide fields from AI page and both AI agent
+ * permissions, whatever their roles hold: whoever owns a workspace decides
+ * what of its data AI reads, and acts through an agent as they would
+ * themselves. A role previewed by an owner is shaped as for an ordinary
+ * member.
  */
 export const grantWorkspaceSettingsToOwners: PermissionsResolverFn = async (
   userId,

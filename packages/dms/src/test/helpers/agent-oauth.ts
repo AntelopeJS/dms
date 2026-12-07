@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { MY_AI_AGENTS_PATH } from "@antelopejs/interface-dms/ai";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
@@ -11,14 +12,7 @@ export const OAUTH_AUTHORIZE = "/dms/oauth/authorize";
 export const OAUTH_TOKEN = "/dms/oauth/token";
 export const OAUTH_REVOKE = "/dms/oauth/revoke";
 export const CONSENT_ROUTE = pageRoutePath("/settings/user/agent-consent");
-export const MY_CONNECTIONS = pageRoutePath(
-  "/settings/user/connected-agents",
-  "/connections",
-);
-export const WORKSPACE_CONNECTIONS = pageRoutePath(
-  "/settings/workspace/agent-connections",
-  "/connections",
-);
+export const MY_CONNECTIONS = pageRoutePath(MY_AI_AGENTS_PATH, "/connections");
 
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;

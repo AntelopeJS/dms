@@ -30,8 +30,8 @@ export class SystemState extends Table {
   /** Language chosen during onboarding for the administrator account. */
   @Field("string") declare default_language?: string;
 
-  /** Whether agents may run dashboard actions through `/dms/mcp`; off unless an owner turns it on. */
-  @Field("boolean") declare agent_actions_enabled?: boolean;
+  /** When every role of every workspace was given "Read through an AI agent", once, as it was introduced. */
+  @Field("date") declare ai_read_granted_at?: Date;
 
   @Index() @Field("date") declare createdAt: Date;
   @Index() @Field("date") declare updatedAt: Date;

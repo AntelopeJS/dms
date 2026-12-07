@@ -28,12 +28,15 @@ export interface RolesPageData {
 
 const NAMED_MEMBERS_LIMIT = 2;
 
+/** What a new role starts with: "Read through an AI agent", which an owner may untick. */
+const NEW_ROLE_PERMISSIONS = ["mcp.read"];
+
 function draftOf(role: RoleSummary | null): RoleDraft {
   return {
     id: role?._id ?? null,
     name: role?.name ?? "",
     description: role?.description ?? "",
-    permissions: [...(role?.permissions ?? [])],
+    permissions: [...(role?.permissions ?? NEW_ROLE_PERMISSIONS)],
   };
 }
 

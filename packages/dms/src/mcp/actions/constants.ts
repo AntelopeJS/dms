@@ -1,14 +1,17 @@
-import { AGENT_WRITE_PERMISSION_ID } from "../../implementations/dms-auth/services";
+import {
+  AI_ACT_PERMISSION_ID,
+  ASSISTANT_TOKEN_CLIENT,
+} from "@antelopejs/interface-dms/ai";
 
 export const LIST_ACTIONS_TOOL_NAME = "list_actions";
 export const PROPOSE_ACTION_TOOL_NAME = "propose_action";
 export const EXECUTE_ACTION_TOOL_NAME = "execute_action";
 
-/** The permission every execute needs, on top of the action's own: the one a member grants an agent connection write access with. */
-export const ACT_PERMISSION_ID = AGENT_WRITE_PERMISSION_ID;
+/** The permission every execute needs, on top of the action's own: "Act through an AI agent", which also lets a member grant an agent connection write access. */
+export const ACT_PERMISSION_ID = AI_ACT_PERMISSION_ID;
 
 /** The `client` the dashboard chat's member tokens are issued to: all of a member's count as one. */
-export const CHAT_TOKEN_CLIENT = "dashboard-chat";
+export const CHAT_TOKEN_CLIENT = ASSISTANT_TOKEN_CLIENT;
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 export const PROPOSAL_TTL_MS = 10 * MILLISECONDS_PER_MINUTE;

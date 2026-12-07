@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { AI_ACT_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
+import { aiConfig } from "../../ai/config";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -31,10 +33,11 @@ export const AGENT_ACCESS_TOKEN_TTL_MS = 60 * MS_PER_MINUTE;
 export const AGENT_CONNECTION_IDLE_TTL_MS = 30 * MS_PER_DAY;
 
 /**
- * The permission a member needs to grant an agent `read-write`, and the one
- * the agent action tools require. Platform owners hold it through `*`.
+ * "Act through an AI agent": the permission a member needs to grant an agent
+ * `read-write`, and the one the agent action tools require. Platform owners
+ * hold it through `*`, workspace owners through the owner grant.
  */
-export const AGENT_WRITE_PERMISSION_ID = "mcp.act";
+export const AGENT_WRITE_PERMISSION_ID = AI_ACT_PERMISSION_ID;
 
 /** How often `lastUsedAt` is written at most, so a busy agent does not write on every call. */
 const LAST_USED_RESOLUTION_MS = MS_PER_MINUTE;
@@ -85,11 +88,15 @@ export function connectionIdOfRefreshToken(token: string): string | undefined {
   return REFRESH_TOKEN_PATTERN.exec(token)?.[1];
 }
 
-/** Whether the member may grant an agent `read-write` in the tenant now. */
+/**
+ * Whether the member may grant an agent `read-write` in the tenant now: the
+ * Act capability is on and they hold "Act through an AI agent".
+ */
 export async function mayGrantWrite(
   user: User,
   tenantId: string,
 ): Promise<boolean> {
+  if (!aiConfig().actions) return false;
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(
     String(user._id),
   );
