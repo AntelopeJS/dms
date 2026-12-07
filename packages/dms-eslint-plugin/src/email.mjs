@@ -9,6 +9,7 @@ import { EMAIL_SHADOW_STEPS, HALO_STEPS } from "./vocabulary.mjs";
  */
 
 const EMAIL_FOLDER = /^(?:e-?mails?|(?:e-?mail-|mail-)templates?)$/;
+const DASHBOARD_FOLDER = /^(?:pages|components|layouts)$/;
 const EMAIL_NAME =
   /^(?:e-?mails?|(?:e-?mail-|mail-)templates?)(?:-(?:renderer|render|layout|builder|html|preview|body|wrapper))?$/;
 const VUE_EMAIL_IMPORT =
@@ -39,15 +40,17 @@ function emailSetting(settings) {
 
 /**
  * @param {string} path The path of a file relative to the working directory.
- * @returns {boolean} Whether a folder of `path` or the name of its file says e-mail: a folder `email`, `emails`, `e-mail`, `mail-template` or `email-template` (singular or plural), or a file whose name, before its extension, has a dot-separated part such as `email`, `email-renderer` or `welcome.email`. Names are lowercase and whole, so `emailInput.vue`, `EmailField.vue`, `email-input.vue` and `emails-list/` are not e-mail, and a path above the working directory is not either.
+ * @returns {boolean} Whether a folder of `path` or the name of its file says e-mail: a folder `email`, `emails`, `e-mail`, `mail-template` or `email-template` (singular or plural), or a file whose name, before its extension, has a dot-separated part such as `email`, `email-renderer` or `welcome.email`. A folder only counts above the first dashboard folder (`pages`, `components`, `layouts`, as in `app/pages/settings/email/`), where the page is about e-mail and renders none. Names are lowercase and whole, so `emailInput.vue`, `EmailField.vue`, `email-input.vue` and `emails-list/` are not e-mail, and a path above the working directory is not either.
  */
 function namesEmail(path) {
   const parts = path.split(/[\\/]/);
   if (parts[0] === "..") return false;
   const file = parts.pop() ?? "";
   const stem = file.split(".").slice(0, -1);
+  const dashboard = parts.findIndex((part) => DASHBOARD_FOLDER.test(part));
+  const folders = dashboard < 0 ? parts : parts.slice(0, dashboard);
   return (
-    parts.some((part) => EMAIL_FOLDER.test(part)) ||
+    folders.some((part) => EMAIL_FOLDER.test(part)) ||
     stem.some((part) => EMAIL_NAME.test(part))
   );
 }

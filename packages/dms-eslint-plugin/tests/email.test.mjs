@@ -41,7 +41,8 @@ for (const [rule, valid] of /** @type {const} */ ([
           "templates/email-renderer.ts",
           "templates/vue/email-renderer.ts",
           "mail/welcome.email.vue",
-          "components/email/Body.vue",
+          "emails/components/Body.vue",
+          "server/email.mjs",
           "mail-templates/Welcome.vue",
           "e-mail-layout.vue",
           "email.vue",
@@ -82,6 +83,11 @@ typescript.run(
   dms.rules["no-off-scale-text"],
   {
     valid: [
+      {
+        name: "server/email.mjs is an e-mail by its file name",
+        filename: "server/email.mjs",
+        code: 'export const style = { style: { fontSize: "13px" } };\n',
+      },
       {
         name: "a script that imports @vue-email/components takes a concrete text size",
         filename: "render.ts",
@@ -132,6 +138,11 @@ vue.run(
         "components/dashboard/Email.vue",
         "components/emailing/Foo.vue",
         "../emails/Foo.vue",
+        "components/email/Body.vue",
+        "app/components/emails/Body.vue",
+        "app/pages/settings/email/index.vue",
+        "pages/mail-templates/index.vue",
+        "app/layouts/emails/default.vue",
       ].map((filename) => ({
         name: `${filename} is no e-mail by its path`,
         filename,
@@ -296,6 +307,20 @@ vue.run("the spacing of an e-mail", dms.rules["no-off-scale-spacing"], {
       "padding: 12px",
       [use("calc(var(--spacing) * 3) (12 px)", "padding: 12px", SPACING)],
     ),
+    {
+      name: "a dashboard page in an email folder still reports a concrete spacing",
+      filename: "app/pages/settings/email/index.vue",
+      code: '<template><p style="padding: 12px" /></template>',
+      errors: [
+        {
+          message: use(
+            "calc(var(--spacing) * 3) (12 px)",
+            "padding: 12px",
+            SPACING,
+          ),
+        },
+      ],
+    },
   ],
 });
 
