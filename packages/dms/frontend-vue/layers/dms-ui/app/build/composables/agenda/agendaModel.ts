@@ -6,6 +6,9 @@ import type {
   AgendaEvent,
   AgendaEventActionSerialized,
   AgendaField,
+  AgendaResource,
+  AgendaResourceGroup,
+  AgendaTimelineScale,
   AgendaToolbarActionSerialized,
   AgendaView,
   AgendaViewType,
@@ -13,6 +16,7 @@ import type {
 } from "../../../types/full-agenda.generated";
 import type { AgendaChange } from "../../../types/full-agenda-save.generated";
 import type { AgendaDragController, AgendaDropTarget } from "./agendaDragModel";
+import type { AgendaResourceSection } from "./agendaResources";
 
 /** A day of the zone the agenda draws in, `YYYY-MM-DD`. */
 export type AgendaDayKey = string;
@@ -47,6 +51,10 @@ export interface ResolvedAgendaView extends Required<
 > {
   label: string;
   duration: number;
+  /** `timeline` only: what a column stands for, `slot` without slots already turned into `hour`. */
+  scale?: AgendaTimelineScale;
+  /** `resources` and `timeline` only: at most this many resources shown at once, `undefined` for every one. */
+  resourcesAtOnce?: number;
 }
 
 /** The options of the block as it receives them. */
@@ -99,6 +107,8 @@ export interface AgendaOccurrence {
   startMinutes: number;
   endMinutes: number;
   calendar?: AgendaCalendar;
+  /** The resources its event is planned on, none for `[]`. */
+  resourceIds: string[];
   paint: AgendaPaint;
   canMove: boolean;
   canResize: boolean;
@@ -227,6 +237,25 @@ export interface AgendaContext {
   occurrences: ComputedRef<AgendaOccurrence[]>;
   /** Occurrences of the range per calendar id, before the legend hides any. */
   calendarCounts: ComputedRef<Map<string, number>>;
+  /** The resources of the block and of the route's answer; the route's wins for an id both declare. */
+  resources: ComputedRef<AgendaResource[]>;
+  resourceGroups: ComputedRef<AgendaResourceGroup[]>;
+  /**
+   * The resources a `resources` or `timeline` view draws, in the order
+   * declared: those the sidebar did not hide, or the ones it picked when the
+   * view has `resourcesAtOnce`.
+   */
+  shownResources: ComputedRef<AgendaResource[]>;
+  /** The resources by group, for the sidebar. */
+  resourceSections: ComputedRef<AgendaResourceSection[]>;
+  /** The occurrences planned on each shown resource, by resource id (empty outside a `resources` or `timeline` view). */
+  resourceOccurrences: ComputedRef<Map<string, AgendaOccurrence[]>>;
+  isResourceShown: (resourceId: string) => boolean;
+  /** Hides or shows a resource, or picks it in a view with `resourcesAtOnce`. */
+  toggleResource: (resourceId: string) => void;
+  /** The groups folded in a `timeline`. */
+  foldedGroups: Ref<Set<string>>;
+  toggleGroup: (groupId: string) => void;
   hiddenCalendars: Ref<Set<string>>;
   toggleCalendar: (calendarId: string) => void;
   search: Ref<string>;

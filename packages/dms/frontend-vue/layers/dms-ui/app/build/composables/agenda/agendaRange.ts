@@ -1,6 +1,7 @@
 import { isString } from "#dms-core/app/utils/type-check";
 
 import type {
+  AgendaTimelineScale,
   AgendaView,
   AgendaViewType,
 } from "../../../types/full-agenda.generated";
@@ -37,9 +38,25 @@ const DEFAULT_DURATIONS: Record<AgendaViewType, number> = {
   days: 3,
   month: 42,
   list: 30,
+  resources: 1,
+  timeline: 7,
 };
 
-const DURATION_VIEWS: ReadonlySet<AgendaViewType> = new Set(["days", "list"]);
+const DURATION_VIEWS: ReadonlySet<AgendaViewType> = new Set([
+  "days",
+  "list",
+  "resources",
+  "timeline",
+]);
+
+const RESOURCE_VIEWS: ReadonlySet<AgendaViewType> = new Set([
+  "resources",
+  "timeline",
+]);
+
+/** Whether a view type draws the resources: a column per resource, or a row. */
+export const isResourceView = (type: AgendaViewType): boolean =>
+  RESOURCE_VIEWS.has(type);
 
 const WIDE_GRID_VIEWS: ReadonlySet<AgendaViewType> = new Set(["week", "days"]);
 
@@ -54,7 +71,7 @@ const COMPACT_SUFFIX = ":compact";
 /** The block options a view falls back on. */
 export type AgendaViewDefaults = Pick<
   FullAgendaOptions,
-  "hiddenDays" | "dayStart" | "dayEnd" | "slotMinutes"
+  "hiddenDays" | "dayStart" | "dayEnd" | "slotMinutes" | "slots"
 >;
 
 /**
@@ -79,6 +96,20 @@ export function resolveAgendaViews(
   return resolved;
 }
 
+/**
+ * What a `timeline` column stands for: the scale given, else `slot` when the
+ * block has slots, else `hour` over one day and `day` over several. `slot`
+ * without slots draws hours.
+ */
+export function resolveTimelineScale(
+  given: AgendaTimelineScale | undefined,
+  duration: number,
+  hasSlots: boolean,
+): AgendaTimelineScale {
+  const scale = given ?? (hasSlots ? "slot" : duration > 1 ? "day" : "hour");
+  return scale === "slot" && !hasSlots ? "hour" : scale;
+}
+
 function resolveAgendaView(
   view: AgendaView,
   defaults: AgendaViewDefaults,
@@ -101,6 +132,17 @@ function resolveAgendaView(
     dayEnd: view.dayEnd ?? defaults.dayEnd ?? DEFAULT_DAY_END,
     slotMinutes:
       view.slotMinutes ?? defaults.slotMinutes ?? DEFAULT_SLOT_MINUTES,
+    ...(view.type === "timeline" && {
+      scale: resolveTimelineScale(
+        view.scale,
+        fixedDuration,
+        Boolean(defaults.slots?.length),
+      ),
+    }),
+    ...(isResourceView(view.type) &&
+      view.resourcesAtOnce !== undefined && {
+        resourcesAtOnce: Math.max(Math.floor(view.resourcesAtOnce), 1),
+      }),
   };
 }
 

@@ -326,6 +326,7 @@ export function useAgendaDetails(ctx: AgendaContext) {
     resolveFormFields({
       fields: ctx.options.value.fields,
       calendars: ctx.calendars.value,
+      resources: ctx.resources.value,
     }),
   );
   const canEdit = computed(() => {

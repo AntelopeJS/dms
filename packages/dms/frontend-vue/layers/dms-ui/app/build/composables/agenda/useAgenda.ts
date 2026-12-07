@@ -34,6 +34,7 @@ import {
 import { useAgendaFilterState } from "./useAgendaFilterState";
 import { useAgendaInteractions } from "./useAgendaInteractions";
 import { useAgendaOccurrences } from "./useAgendaOccurrences";
+import { useAgendaResources } from "./useAgendaResources";
 import { useAgendaShortcuts } from "./agendaShortcuts";
 
 const AGENDA_CONTEXT: InjectionKey<AgendaContext> = Symbol.for("dms-agenda");
@@ -52,6 +53,7 @@ interface AgendaParts {
   source: AgendaDataSource;
   save: AgendaSaving;
   shown: ReturnType<typeof useAgendaOccurrences>;
+  resources: ReturnType<typeof useAgendaResources>;
   interactions: ReturnType<typeof useAgendaInteractions>;
   drag: AgendaDragController;
   focusedKey: Ref<string | null>;
@@ -76,7 +78,8 @@ function navigationParts(navigation: AgendaNavigation) {
 }
 
 function buildContext(parts: AgendaParts): AgendaContext {
-  const { frame, state, source, save, shown, interactions, live } = parts;
+  const { frame, state, source, save, shown, resources, interactions, live } =
+    parts;
   return markRaw({
     componentId: parts.props.componentId,
     pageId: parts.props.pageId,
@@ -91,6 +94,7 @@ function buildContext(parts: AgendaParts): AgendaContext {
     hasData: source.hasData,
     calendars: source.calendars,
     ...shown,
+    ...resources,
     hiddenCalendars: state.hiddenCalendars,
     toggleCalendar: state.toggleCalendar,
     search: state.search,
@@ -221,6 +225,12 @@ export function useAgenda(
     hiddenCalendars: state.hiddenCalendars,
     now: navigation.now,
   });
+  const resources = useAgendaResources({
+    resources: source.resources,
+    resourceGroups: source.resourceGroups,
+    view: navigation.view,
+    occurrences: shown.occurrences,
+  });
   const interactions = useInteractionsPart({
     props,
     frame,
@@ -262,6 +272,7 @@ export function useAgenda(
     source,
     save,
     shown,
+    resources,
     interactions,
     drag,
     focusedKey,

@@ -42,6 +42,7 @@ export function patchEvent(
   if (patch.title !== undefined) merged.title = patch.title;
   if (patch.start !== undefined) merged.start = patch.start;
   if (patch.allDay !== undefined) merged.allDay = patch.allDay;
+  if (patch.resourceIds !== undefined) merged.resourceIds = patch.resourceIds;
   for (const key of CLEARABLE_EVENT_FIELDS)
     if (Object.hasOwn(patch, key)) merged[key] = patch[key] ?? undefined;
   if (!patch.data) return merged;

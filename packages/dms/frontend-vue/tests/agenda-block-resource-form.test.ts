@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { CALENDARS, SPRINT } from "./fixtures/agendaData";
+import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
+import type { AgendaResource } from "../layers/dms-ui/app/types/full-agenda.generated";
+import {
+  all,
+  clickAt,
+  mountAgenda,
+  one,
+  submitForm,
+  useAgendaHarness,
+} from "./fixtures/agendaHarness";
+
+useAgendaHarness();
+
+const RESOURCES: AgendaResource[] = [
+  { id: "room-a", label: "Room A" },
+  { id: "room-b", label: "Room B" },
+  { id: "room-c", label: "Room C" },
+];
+
+const OPTIONS = {
+  views: ["week" as const],
+  details: { container: "popover" as const },
+  resources: RESOURCES,
+};
+
+const planned = { ...SPRINT, resourceIds: ["room-a"] };
+
+async function editSprint(el: HTMLElement): Promise<void> {
+  await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
+  await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
+}
+
+const pick = (el: HTMLElement, resource: string) =>
+  clickAt(
+    one(el, `[data-form-field=resourceIds] [data-option=${resource}]`),
+    { x: 0, y: 0 },
+  );
+
+const route = (event = planned) =>
+  new AgendaRoute({ events: [event], calendars: CALENDARS });
+
+describe("the resourceIds field of the details form", () => {
+  it("is a multiple select of the resources in the default form: fails on a single select or a form without the field", async () => {
+    const { el } = await mountAgenda(route(), OPTIONS);
+    await editSprint(el);
+    const field = one(el, "[data-form-field=resourceIds]");
+    expect(one(field, "[data-stub=DmsInputSelect]").dataset.multiple).toBe(
+      "true",
+    );
+    expect(all(field, "[data-option]").map((option) => option.textContent)).toEqual(
+      ["Room A", "Room B", "Room C"],
+    );
+    expect(one(field, "[data-option=room-a]").ariaPressed).toBe("true");
+  });
+
+  it("is left out of the default form when the agenda has no resource: fails on a form that always shows it", async () => {
+    const { el } = await mountAgenda(route(), {
+      ...OPTIONS,
+      resources: undefined,
+    });
+    await editSprint(el);
+    expect(el.querySelector("[data-form-field=resourceIds]")).toBeNull();
+  });
+
+  it("is shown when the route answers the resources: fails on a form that reads the block's resources only", async () => {
+    const seen = new AgendaRoute({
+      events: [planned],
+      calendars: CALENDARS,
+      resources: RESOURCES,
+    });
+    const { el } = await mountAgenda(seen, { ...OPTIONS, resources: undefined });
+    await editSprint(el);
+    expect(
+      all(el, "[data-form-field=resourceIds] [data-option]"),
+    ).toHaveLength(3);
+  });
+
+  it("posts the picked list as patch.resourceIds of the update, with the list it replaces as previous: fails on a form that posts the one id clicked or no previous", async () => {
+    const seen = route();
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    await pick(el, "room-b");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "update",
+      id: "e1",
+      patch: { resourceIds: ["room-a", "room-b"] },
+      previous: { resourceIds: ["room-a"] },
+    });
+  });
+
+  it("posts [] when the last resource is unpicked, so an event can be planned on none: fails on a form that sends nothing for an empty list", async () => {
+    const seen = route();
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    await pick(el, "room-a");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      patch: { resourceIds: [] },
+      previous: { resourceIds: ["room-a"] },
+    });
+  });
+
+  it("sends the resources of an event that had none with an empty previous, so Undo clears them: fails on a previous that lacks resourceIds", async () => {
+    const seen = route(SPRINT);
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    await pick(el, "room-c");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      patch: { resourceIds: ["room-c"] },
+      previous: { resourceIds: [] },
+    });
+  });
+
+  it("posts no resourceIds when the form leaves them as they were: fails on a form that resends an empty list for an event on no resource", async () => {
+    const seen = route(SPRINT);
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    const title = one(el, "[data-form-field=title] input");
+    if (!(title instanceof HTMLInputElement)) throw new Error("No title input.");
+    title.value = "Sprint kickoff";
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    await submitForm(el);
+    const { patch } = onlyChange(seen.lastPost);
+    expect(patch).toMatchObject({ title: "Sprint kickoff" });
+    expect(patch).not.toHaveProperty("resourceIds");
+  });
+});

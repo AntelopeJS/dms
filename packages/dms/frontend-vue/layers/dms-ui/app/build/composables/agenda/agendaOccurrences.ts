@@ -230,6 +230,7 @@ function toOccurrence(
         ? MINUTES_PER_DAY
         : zonedMinutes(bounds.end, timeZone),
     calendar,
+    resourceIds: event.resourceIds ?? [],
     paint: agendaPaint(event.color ?? calendar?.color),
     ...permissionsOf(event, calendar, settings),
     details: settings.detailsContainer,

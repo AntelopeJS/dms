@@ -13,6 +13,8 @@ import { useApiData } from "#dms-core/app/composables/auth/useApiData";
 import type {
   AgendaCalendar,
   AgendaData,
+  AgendaResource,
+  AgendaResourceGroup,
 } from "../../../types/full-agenda.generated";
 import type {
   AgendaChange,
@@ -190,6 +192,12 @@ export function useAgendaData(setup: AgendaDataSetup) {
   const calendars = computed<AgendaCalendar[]>(() =>
     mergeById(raw.calendars, data.value.calendars),
   );
+  const resources = computed<AgendaResource[]>(() =>
+    mergeById(raw.resources, data.value.resources),
+  );
+  const resourceGroups = computed<AgendaResourceGroup[]>(() =>
+    mergeById(raw.resourceGroups, data.value.resourceGroups),
+  );
 
   return {
     data,
@@ -200,6 +208,8 @@ export function useAgendaData(setup: AgendaDataSetup) {
     windowFailed: computed(() => windowFailed.value),
     refresh,
     calendars,
+    resources,
+    resourceGroups,
     /** Puts a save's answer on screen until the next read. */
     applyAnswer: (
       response: Partial<AgendaSaveResponse>,

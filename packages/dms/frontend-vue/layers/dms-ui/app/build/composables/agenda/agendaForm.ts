@@ -15,6 +15,7 @@ import {
   type AgendaField,
   type AgendaFieldKind,
   type AgendaFieldOption,
+  type AgendaResource,
 } from "../../../types/full-agenda.generated";
 import type { AgendaEventPatch } from "../../../types/full-agenda-save.generated";
 import type { AgendaOccurrence, AgendaPlacement } from "./agendaModel";
@@ -115,17 +116,21 @@ export interface AgendaFormField {
   options: AgendaFieldOption[];
   required: boolean;
   placeholder?: BlockText;
+  /** A `select` that holds a list of its options: the built-in `resourceIds`. */
+  multiple?: boolean;
 }
 
 /** What the fields are built from. */
 export interface AgendaFormSources {
   fields?: AgendaField[];
   calendars: AgendaCalendar[];
+  resources: AgendaResource[];
 }
 
 /** What a new event starts with besides its placement. */
 export interface AgendaFormDefaults {
   calendarId?: string;
+  resourceIds?: string[];
 }
 
 interface BuiltInDefault {
@@ -136,6 +141,7 @@ interface BuiltInDefault {
 const BUILT_IN_DEFAULTS: Record<AgendaBuiltInField, BuiltInDefault> = {
   title: { kind: "text", required: true },
   calendarId: { kind: "select", required: false },
+  resourceIds: { kind: "select", required: false },
   allDay: { kind: "boolean", required: false },
   start: { kind: "datetime", required: true },
   end: { kind: "datetime", required: true },
@@ -162,7 +168,9 @@ function isBuiltInField(id: string): id is AgendaBuiltInField {
 
 function defaultBuiltIns(sources: AgendaFormSources): AgendaField[] {
   return AGENDA_BUILT_IN_FIELDS.filter(
-    (id) => id !== "calendarId" || sources.calendars.length > 0,
+    (id) =>
+      (id !== "calendarId" || sources.calendars.length > 0) &&
+      (id !== "resourceIds" || sources.resources.length > 0),
   ).map((id) => ({ id }));
 }
 
@@ -170,6 +178,11 @@ function builtInOptions(
   id: AgendaBuiltInField,
   sources: AgendaFormSources,
 ): AgendaFieldOption[] {
+  if (id === "resourceIds")
+    return sources.resources.map((resource) => ({
+      value: resource.id,
+      label: resource.label,
+    }));
   if (id !== "calendarId") return [];
   return sources.calendars.map((calendar) => ({
     value: calendar.id,
@@ -193,6 +206,7 @@ function resolveField(
     options: field.options ?? (builtIn ? builtInOptions(builtIn, sources) : []),
     required: field.required ?? defaults?.required ?? false,
     placeholder: field.placeholder,
+    ...(builtIn === "resourceIds" && { multiple: true }),
   };
 }
 
@@ -263,6 +277,7 @@ export function valuesFromOccurrence(
     ...customValues(fields, event.data, timeZone),
     title: event.title,
     calendarId: event.calendarId ?? occurrence.calendar?.id,
+    resourceIds: event.resourceIds ?? [],
     allDay: occurrence.allDay,
     ...moments,
     location: event.location,
@@ -296,6 +311,7 @@ export function valuesFromPlacement(
     ...customValues(fields, undefined, timeZone),
     title: "",
     calendarId: defaults.calendarId,
+    resourceIds: defaults.resourceIds ?? [],
     allDay: placement.allDay,
     ...moments,
   };
@@ -431,6 +447,9 @@ function momentPatch(
 const textOrNull = (value: AgendaFormValue): string | null =>
   isEmptyValue(value) ? null : formText(value).trim();
 
+const idList = (value: AgendaFormValue): string[] =>
+  Array.isArray(value) ? value.filter(isString) : [];
+
 const PLAIN_PATCHES: Partial<
   Record<
     AgendaBuiltInField,
@@ -439,6 +458,7 @@ const PLAIN_PATCHES: Partial<
 > = {
   title: (value) => ({ title: formText(value).trim() }),
   calendarId: (value) => ({ calendarId: textOrNull(value) }),
+  resourceIds: (value) => ({ resourceIds: idList(value) }),
   location: (value) => ({ location: textOrNull(value) }),
   description: (value) => ({ description: textOrNull(value) }),
 };

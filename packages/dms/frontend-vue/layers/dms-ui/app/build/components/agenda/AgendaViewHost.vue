@@ -14,6 +14,8 @@ const VIEW_COMPONENTS: Record<AgendaViewType, Component> = {
   days: AgendaTimeGrid,
   month: AgendaMonthView,
   list: AgendaListView,
+  resources: AgendaTimeGrid,
+  timeline: AgendaTimeGrid,
 };
 
 const view = computed(() => ctx.view.value);

@@ -38,6 +38,7 @@ function occurrencePatch(
   return {
     title: event.title,
     calendarId: event.calendarId,
+    resourceIds: event.resourceIds,
     location: event.location,
     description: event.description,
     data: event.data,
@@ -63,6 +64,9 @@ function sameInstant(a: AgendaPatchValue, b: AgendaPatchValue): boolean {
 
 const isBlank = (value: AgendaPatchValue) =>
   value === undefined || value === null;
+
+const isNoResources = (value: AgendaPatchValue) =>
+  isBlank(value) || (Array.isArray(value) && value.length === 0);
 
 function diffData(
   next: AgendaEventData,
@@ -104,10 +108,13 @@ function diffPatch(
     if (!Object.hasOwn(next, key)) continue;
     const value = next[key];
     const was = before[key];
-    if (isBlank(value) && isBlank(was)) continue;
+    const isResources = key === "resourceIds";
+    const isUnset = isResources ? isNoResources : isBlank;
+    if (isUnset(value) && isUnset(was)) continue;
     if (sameInstant(value, was)) continue;
     copyField(patch, next, key);
     copyField(previous, before, key);
+    if (isResources) previous.resourceIds ??= [];
   }
   if (MOMENTS.some((key) => Object.hasOwn(patch, key)))
     for (const key of MOMENTS)
