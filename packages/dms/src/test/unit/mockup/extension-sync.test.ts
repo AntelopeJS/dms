@@ -3,9 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { BuilderReads } from "../../../mockup/built-sync";
-import { syncExtension } from "../../../mockup/extension-sync";
-import { MockupStore, mockupNameSchema } from "../../../mockup";
+import {
+  BuilderReads,
+  MockupStore,
+  mockupNameSchema,
+  syncExtension,
+} from "../../../mockup";
 import { stubPages, structureOf } from "../../helpers/live-page";
 
 const NAME = mockupNameSchema.parse("shop");
