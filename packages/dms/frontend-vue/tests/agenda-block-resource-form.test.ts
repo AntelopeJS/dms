@@ -2,7 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { CALENDARS, SPRINT } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
-import type { AgendaResource } from "../layers/dms-ui/app/types/full-agenda.generated";
+import type {
+  AgendaEvent,
+  AgendaResource,
+} from "../layers/dms-ui/app/types/full-agenda.generated";
 import {
   all,
   clickAt,
@@ -39,7 +42,7 @@ const pick = (el: HTMLElement, resource: string) =>
     y: 0,
   });
 
-const route = (event = planned) =>
+const route = (event: AgendaEvent = planned) =>
   new AgendaRoute({ events: [event], calendars: CALENDARS });
 
 describe("the resourceIds field of the details form", () => {
