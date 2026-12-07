@@ -278,7 +278,6 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       runner: ${{ needs.select.outputs.runner-linux }}
-      tier: ${{ needs.select.outputs.tier }}
 
   formal:
     needs: select
