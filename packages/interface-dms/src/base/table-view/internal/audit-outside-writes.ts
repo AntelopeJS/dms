@@ -30,6 +30,11 @@ const KEYED_ROW = z.object({ _id: ROW_ID });
 /** The controllers of the table views that opted in, by table, then by route. */
 const optedIn = new Map<string, Map<string, ControllerClass>>();
 
+/** Called with the schema and the name of a table a table view opted in. */
+type OptedInTableListener = (schema: string, table: string) => void;
+
+const optedInTableListeners = new Set<OptedInTableListener>();
+
 /** The table classes the audit trail reads rows of: those with the static `table` of `Table`. */
 interface ReadableTableClass {
   table(instance: InstanceId | undefined): {
@@ -47,10 +52,17 @@ function tableKeyOf(schema: string, table: string): string {
   return `${schema}${KEY_SEPARATOR}${table}`;
 }
 
+function tableOfKey(key: string): [schema: string, table: string] {
+  const separator = key.indexOf(KEY_SEPARATOR);
+  return [key.slice(0, separator), key.slice(separator + 1)];
+}
+
 function dataTableOf(controller: ControllerClass) {
   const dataMeta = GetMetadata(controller, DataAPIMeta);
   const table = dataMeta.tableName || dataMeta.target.name;
   return {
+    schema: dataMeta.schemaName,
+    table,
     key: tableKeyOf(dataMeta.schemaName, table),
     tableClass: dataMeta.tableClass,
   };
@@ -70,10 +82,29 @@ function optsIn(controller: ControllerClass): boolean {
  * @internal
  */
 export function recordOutsideWritesAudit(controller: ControllerClass): void {
-  const { key } = dataTableOf(controller);
-  const controllers = optedIn.get(key) ?? new Map<string, ControllerClass>();
+  const { schema, table, key } = dataTableOf(controller);
+  const registered = optedIn.get(key);
+  const controllers = registered ?? new Map<string, ControllerClass>();
   controllers.set(controller.location, controller);
   optedIn.set(key, controllers);
+  if (registered) return;
+  for (const listener of optedInTableListeners) listener(schema, table);
+}
+
+/**
+ * Calls `listener` once with the schema and the name of each table a table
+ * view opted in with `audit.outsideWrites`: at once for the tables opted in so
+ * far, then for each table as its first table view opts in. Returns the
+ * function that stops the calls.
+ *
+ * @internal
+ */
+export function onOptedInTable(listener: OptedInTableListener): () => void {
+  optedInTableListeners.add(listener);
+  for (const key of optedIn.keys()) listener(...tableOfKey(key));
+  return () => {
+    optedInTableListeners.delete(listener);
+  };
 }
 
 /**
@@ -121,17 +152,27 @@ function rowReaderOf(
     if (!tableClass) {
       throw new Error(`"${table}" has no table class the audit trail can read`);
     }
-    const rows = await tableClass
-      .table(instance)
-      .getAll([...ids])
-      .run();
-    const keyed = new Map<string, StoredRow>();
-    for (const row of rows) {
-      const key = KEYED_ROW.safeParse(row).data?._id;
-      if (key !== undefined) keyed.set(key, STORED_ROW.parse(row));
-    }
-    return keyed;
+    return rowsById(
+      await tableClass
+        .table(instance)
+        .getAll([...ids])
+        .run(),
+    );
   };
+}
+
+/**
+ * Stored rows by their primary key, as a text. A row without one is left out.
+ *
+ * @internal
+ */
+export function rowsById(rows: readonly object[]): Map<string, StoredRow> {
+  const keyed = new Map<string, StoredRow>();
+  for (const row of rows) {
+    const key = KEYED_ROW.safeParse(row).data?._id;
+    if (key !== undefined) keyed.set(key, STORED_ROW.parse(row));
+  }
+  return keyed;
 }
 
 /**

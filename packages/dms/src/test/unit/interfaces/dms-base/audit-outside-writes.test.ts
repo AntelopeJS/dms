@@ -19,6 +19,7 @@ import {
 } from "@antelopejs/interface-dms/base/table-view";
 import {
   observedValueTableOf,
+  onOptedInTable,
   withObservedValues,
 } from "@antelopejs/interface-dms/base/table-view/internal/audit-outside-writes";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
@@ -27,6 +28,8 @@ import { expect } from "chai";
 const TABLE = "outside-writes-unit";
 const NOT_OPTED_IN_TABLE = "outside-writes-unit-closed";
 const COMBINED_TABLE = "outside-writes-unit-combined";
+const LATER_TABLE = "outside-writes-unit-later";
+const UNHEARD_TABLE = "outside-writes-unit-unheard";
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Entry extends Table {
@@ -46,6 +49,16 @@ class CombinedEntry extends Table {
 
 @RegisterTable(NOT_OPTED_IN_TABLE, CORE_SCHEMA_NAME)
 class ClosedEntry extends Table {
+  @Field("string") declare name: string;
+}
+
+@RegisterTable(LATER_TABLE, CORE_SCHEMA_NAME)
+class LaterEntry extends Table {
+  @Field("string") declare name: string;
+}
+
+@RegisterTable(UNHEARD_TABLE, CORE_SCHEMA_NAME)
+class UnheardEntry extends Table {
   @Field("string") declare name: string;
 }
 
@@ -119,6 +132,34 @@ class ClosedAPI extends DataController(
   ClosedEntry,
   TableViewRoutes.All,
   Controller("/api/outside-writes-unit-closed"),
+) {
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare name: string;
+}
+
+class LaterAPI extends DataController(
+  LaterEntry,
+  TableViewRoutes.All,
+  Controller("/api/outside-writes-unit-later"),
+) {
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare name: string;
+}
+
+class UnheardAPI extends DataController(
+  UnheardEntry,
+  TableViewRoutes.All,
+  Controller("/api/outside-writes-unit-unheard"),
 ) {
   @Listable()
   @Access(AccessMode.ReadOnly)
@@ -275,5 +316,42 @@ describe("[unit] interfaces/dms-base — the values of writes made outside a tab
     const named = eventOf("update", ["name", "token"]);
 
     expect(withObservedValues(named, tableOf(), {})).to.equal(named);
+  });
+});
+
+describe("[unit] interfaces/dms-base — the tables whose rows the database reads before a write", () => {
+  const keyOf = (table: string) => `${CORE_SCHEMA_NAME}/${table}`;
+
+  it("hands a listener each opted-in table once, those opted in so far and those that opt in later, until it stops listening (fails if the earlier tables are not replayed)", () => {
+    const heard: string[] = [];
+    const stop = onOptedInTable((schema, table) => {
+      heard.push(`${schema}/${table}`);
+    });
+
+    expect(heard, "a table opted in before the listener").to.include(
+      keyOf(TABLE),
+    );
+    expect(
+      heard.filter((key) => key === keyOf(COMBINED_TABLE)),
+      "a table heard once per table view that opts it in",
+    ).to.have.length(1);
+    expect(heard).to.not.include(keyOf(NOT_OPTED_IN_TABLE));
+
+    TableView(LaterAPI, {
+      realtime: false,
+      audit: { fields: ["name"], outsideWrites: true },
+    });
+    expect(heard, "a table opted in after the listener").to.include(
+      keyOf(LATER_TABLE),
+    );
+
+    stop();
+    TableView(UnheardAPI, {
+      realtime: false,
+      audit: { fields: ["name"], outsideWrites: true },
+    });
+    expect(heard, "a listener that keeps hearing once stopped").to.not.include(
+      keyOf(UNHEARD_TABLE),
+    );
   });
 });

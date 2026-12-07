@@ -1,7 +1,8 @@
 import { Logging } from "@antelopejs/interface-core/logging";
-import type {
-  WriteEvent,
-  WriteOperation,
+import {
+  readRowsBeforeWrites,
+  type WriteEvent,
+  type WriteOperation,
 } from "@antelopejs/interface-database";
 import type {
   AuditAction,
@@ -10,6 +11,8 @@ import type {
 } from "@antelopejs/interface-dms/audit-trail";
 import {
   observedValueTableOf,
+  onOptedInTable,
+  rowsById,
   withObservedValues,
 } from "@antelopejs/interface-dms/base/table-view/internal/audit-outside-writes";
 import {
@@ -147,10 +150,11 @@ function logFailure(what: string, error: Error | string): void {
 
 /**
  * The events with the values of the table views that opted the table in with
- * `audit.outsideWrites`, read from the rows once the write is done. A table
- * that did not opt in and a write that names no row take no read. A failure to
- * describe the table, read its rows or build a value is logged once, and the
- * events keep naming their fields only.
+ * `audit.outsideWrites`: the rows before the write, as the write hands them
+ * over, and the rows read once the write is done. A table that did not opt in
+ * and a write that names no row take no read. A failure to describe the table,
+ * read its rows or build a value is logged once, and the events keep naming
+ * their fields only.
  */
 async function withObservedRowValues(
   write: WriteEvent,
@@ -161,14 +165,15 @@ async function withObservedRowValues(
   try {
     const table = observedValueTableOf(write.schema, write.table);
     if (!table?.recordsValues) return events;
-    const rows =
+    const before = rowsById(write.before ?? []);
+    const after =
       write.operation === "delete"
         ? undefined
         : await table.readRows(write.instance, ids);
     return events.map((event) =>
       withObservedValues(event, table, {
-        before: undefined,
-        after: rows?.get(event.recordId),
+        before: before.get(event.recordId),
+        after: after?.get(event.recordId),
       }),
     );
   } catch (error) {
@@ -208,6 +213,23 @@ const pendingRecordings = new Set<Promise<void>>();
  */
 export async function settleObservedWrites(): Promise<void> {
   await Promise.allSettled(pendingRecordings);
+}
+
+/**
+ * Asks the database to hand the observer, with each keyed update, replace or
+ * delete, the rows as they were before it, for every table a table view opts
+ * in with `audit.outsideWrites`: those opted in so far and each one opted in
+ * later. Returns the function that withdraws every request.
+ */
+export function readRowsBeforeOptedInWrites(): () => void {
+  const withdrawals: (() => void)[] = [];
+  const stopListening = onOptedInTable((schema, table) => {
+    withdrawals.push(readRowsBeforeWrites(schema, table));
+  });
+  return () => {
+    stopListening();
+    for (const withdraw of withdrawals.splice(0)) withdraw();
+  };
 }
 
 /**

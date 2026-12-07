@@ -22,26 +22,33 @@ const RowCreated = z.object({ _id: z.string() });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
+const eventsOfRow = (id: string, count: number) =>
+  waitForAuditEvents(OUTSIDE_AUDITED_TABLE, id, count);
+
+async function registerOwner(): Promise<AxiosInstance> {
+  await resetDatabase();
+  const registered = await registerUser({ owner: true, name: "Owner" });
+  return authorizedClient(registered.accessToken);
+}
+
+async function insertRow(
+  owner: AxiosInstance,
+  body: Record<string, string>,
+): Promise<string> {
+  const response = await owner.post(OUTSIDE_AUDITED_WRITES, body);
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  return Created.parse(response.data).id;
+}
+
 describe("[integration] the writes made outside a table view that opted in to their values", () => {
   let owner: AxiosInstance;
 
-  const eventsOfRow = (id: string, count: number) =>
-    waitForAuditEvents(OUTSIDE_AUDITED_TABLE, id, count);
-
-  async function insertRow(body: Record<string, string>): Promise<string> {
-    const response = await owner.post(OUTSIDE_AUDITED_WRITES, body);
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
-    return Created.parse(response.data).id;
-  }
-
   before(async () => {
-    await resetDatabase();
-    const registered = await registerUser({ owner: true, name: "Owner" });
-    owner = authorizedClient(registered.accessToken);
+    owner = await registerOwner();
   });
 
   it("records an outside create's after values, and no secret or hidden field's", async () => {
-    const id = await insertRow({
+    const id = await insertRow(owner, {
       name: "Ada",
       city: "London",
       apiKey: "key-create-1",
@@ -78,8 +85,8 @@ describe("[integration] the writes made outside a table view that opted in to th
     expect(event.origin.surface).to.equal("dashboard");
   });
 
-  it("records an outside update's after value for the field it set", async () => {
-    const id = await insertRow({ name: "Grace" });
+  it("records an outside update's before and after values for the field it set", async () => {
+    const id = await insertRow(owner, { name: "Grace" });
     await eventsOfRow(id, 1);
 
     const response = await owner.put(`${OUTSIDE_AUDITED_WRITES}/${id}`, {
@@ -100,6 +107,10 @@ describe("[integration] the writes made outside a table view that opted in to th
       "internalNote",
     ]);
     expect(
+      event.before,
+      "an update that never asked the database for the row before it, or that records a secret or hidden value",
+    ).to.deep.equal({ name: "Grace" });
+    expect(
       event.after,
       "an update that records no value, or one that records a secret or hidden value",
     ).to.deep.equal({ name: "Grace H." });
@@ -115,7 +126,7 @@ describe("[integration] the writes made outside a table view that opted in to th
   });
 
   it("records an outside update that sets only a hidden field as a name with no value", async () => {
-    const id = await insertRow({ name: "Linus" });
+    const id = await insertRow(owner, { name: "Linus" });
     await eventsOfRow(id, 1);
 
     const response = await owner.put(`${OUTSIDE_AUDITED_WRITES}/${id}`, {
@@ -132,9 +143,22 @@ describe("[integration] the writes made outside a table view that opted in to th
     expect(event.valueKinds).to.deep.equal({ internalNote: "secret" });
     expect(JSON.stringify(event)).to.not.match(/note-hidden-only/);
   });
+});
 
-  it("records an outside delete as one delete event that changed no field", async () => {
-    const id = await insertRow({ name: "Gone" });
+describe("[integration] a delete made outside a table view that opted in to its values", () => {
+  let owner: AxiosInstance;
+
+  before(async () => {
+    owner = await registerOwner();
+  });
+
+  it("records an outside delete as one delete event with the opted-in values the row had", async () => {
+    const id = await insertRow(owner, {
+      name: "Gone",
+      city: "Paris",
+      apiKey: "key-delete-1",
+      internalNote: "note-delete-1",
+    });
     await eventsOfRow(id, 1);
 
     const response = await owner.delete(`${OUTSIDE_AUDITED_WRITES}/${id}`);
@@ -153,19 +177,22 @@ describe("[integration] the writes made outside a table view that opted in to th
       event.after,
       "a delete that records the values of a row that is gone",
     ).to.equal(undefined);
+    expect(
+      event.before,
+      "a delete that never asked the database for the row before it, or that records a field audit.fields does not list",
+    ).to.deep.equal({ name: "Gone" });
+    expect(event.recordLabel, "a deleted record with no label").to.equal(
+      "Gone",
+    );
+    expect(JSON.stringify(event)).to.not.match(/key-delete-1|note-delete-1/);
   });
 });
 
 describe("[integration] the table view of an opted-in table records its own writes once, without hidden values", () => {
   let owner: AxiosInstance;
 
-  const eventsOfRow = (id: string, count: number) =>
-    waitForAuditEvents(OUTSIDE_AUDITED_TABLE, id, count);
-
   before(async () => {
-    await resetDatabase();
-    const registered = await registerUser({ owner: true, name: "Owner" });
-    owner = authorizedClient(registered.accessToken);
+    owner = await registerOwner();
   });
 
   it("leaves one event for a write of its own table view, with no hidden value", async () => {
@@ -214,9 +241,7 @@ describe("[integration] the writes made outside a table view that did not opt in
   let owner: AxiosInstance;
 
   before(async () => {
-    await resetDatabase();
-    const registered = await registerUser({ owner: true, name: "Owner" });
-    owner = authorizedClient(registered.accessToken);
+    owner = await registerOwner();
   });
 
   it("names the fields of an outside write and records no value, though the table view lists audit.fields", async () => {
