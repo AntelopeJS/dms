@@ -5,236 +5,26 @@
  *
  * @packageDocumentation
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent } from "vue";
-import {
-  mountTableView,
-  settleTable,
-  tableViewRuntime,
-} from "./helpers/table-view-runtime";
-import { tableViewColumn } from "./fixtures/tableViewColumn";
+import { describe, expect, it, vi } from "vitest";
+import { settleTable } from "./helpers/table-view-runtime";
 import { defined } from "./helpers/defined";
-import { standInInput } from "./helpers/inline-edit-inputs";
-import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
+import {
+  backend,
+  cellOf,
+  display,
+  inputOf,
+  mount,
+  OPEN_ROW_ACTION,
+  openCell,
+  plainCell,
+  press,
+  textOf,
+  type,
+  useInlineEditTable,
+  writes,
+} from "./helpers/inline-edit-table";
 
-interface Product {
-  _id: string;
-  name: string;
-  price: number;
-  active: boolean;
-  stock: number;
-  title: string;
-  category: string;
-  status: string;
-  locked: boolean;
-}
-
-interface Request {
-  url: string;
-  method?: string;
-  query?: { id?: string };
-  body?: Partial<Product>;
-}
-
-interface FetchOptions {
-  method?: string;
-  query?: { id?: string };
-  body?: Partial<Product>;
-}
-
-const apps: Array<{ unmount: () => void }> = [];
-const requests: Request[] = [];
-const openedRows: unknown[] = [];
-let server: Product[] = [];
-let refusal: unknown;
-
-const product = (id: string, extra: Partial<Product> = {}): Product => ({
-  _id: id,
-  name: `Product ${id}`,
-  price: 100,
-  active: true,
-  stock: 4,
-  title: "Titre",
-  category: "Furniture",
-  status: "draft",
-  locked: false,
-  ...extra,
-});
-
-const writes = () => requests.filter((request) => request.method === "PUT");
-
-const field = (
-  id: string,
-  componentName: string,
-  extra: Partial<FormField> = {},
-): FormField => ({
-  id,
-  type: "string",
-  component: { componentName, options: {} },
-  ...extra,
-});
-
-const EDIT_FIELDS: FormField[] = [
-  field("name", "dms-input-text"),
-  field("price", "dms-input-number", { type: "number" }),
-  field("active", "dms-input-switch", { type: "boolean" }),
-  field("stock", "dms-input-number", {
-    type: "number",
-    disabledWhen: { field: "active", in: [false] },
-  }),
-  field("title", "dms-input-text", { localized: true }),
-  field("category", "dms-relation-select", { type: "relation" }),
-  field("status", "dms-input-select", { type: "select" }),
-];
-
-const COLUMNS = [
-  "name",
-  "price",
-  "active",
-  "stock",
-  "title",
-  "category",
-  "status",
-].map((id) => tableViewColumn(id, { enableSorting: false }, "string"));
-
-const editForm = (fields: FormField[] = EDIT_FIELDS) => ({
-  componentName: "Form",
-  options: { fields },
-});
-
-const OPEN_ROW_ACTION = {
-  edit: true,
-  custom: [
-    {
-      label: "Open",
-      isDefault: true,
-      target: {
-        type: "drawer",
-        direction: "right",
-        component: { componentName: "Panel" },
-      },
-    },
-  ],
-};
-
-beforeEach(async () => {
-  requests.length = 0;
-  openedRows.length = 0;
-  refusal = undefined;
-  server = [
-    product("p1", { price: 120 }),
-    product("p2", { price: 35, active: false }),
-    product("p3", { price: 80, locked: true }),
-  ];
-  localStorage.clear();
-  await tableViewRuntime(async (url: string, options?: FetchOptions) => {
-    requests.push({
-      url,
-      method: options?.method,
-      query: options?.query,
-      body: options?.body,
-    });
-    const row = server.find((entry) => entry._id === options?.query?.id);
-    if (url.endsWith("/list"))
-      return {
-        results: server.map((entry) => ({ ...entry })),
-        total: server.length,
-        offset: 0,
-        limit: 10,
-      };
-    if (url.endsWith("/get")) return { ...row };
-    if (url.endsWith("/edit")) {
-      if (refusal) throw refusal;
-      Object.assign(defined(row), options?.body);
-    }
-    return {};
-  });
-  vi.stubGlobal(
-    "resolveDmsComponent",
-    (name: string) =>
-      standInInput(name) ?? defineComponent({ render: () => null }),
-  );
-  vi.stubGlobal("useOverlay", () => ({
-    create: () => ({
-      open: () => {
-        openedRows.push(true);
-        return new Promise<void>(() => {});
-      },
-      close: () => {},
-      patch: () => {},
-    }),
-  }));
-  vi.stubGlobal("findPageRoute", () => undefined);
-});
-
-afterEach(() => {
-  apps.splice(0).forEach((app) => app.unmount());
-  document.body.replaceChildren();
-  vi.unstubAllGlobals();
-});
-
-async function mount(
-  overrides: Parameters<typeof mountTableView>[0] = {},
-): Promise<HTMLElement> {
-  const { app, container } = await mountTableView({
-    location: "/api/products",
-    columns: COLUMNS,
-    labelKey: "name",
-    inlineEdit: true,
-    formComponents: { edit: editForm() },
-    rowActions: OPEN_ROW_ACTION,
-    ...overrides,
-  });
-  apps.push(app);
-  document.body.append(container);
-  await settleTable();
-  return container;
-}
-
-const cellOf = (host: HTMLElement, rowId: string, columnId: string) =>
-  host.querySelector<HTMLElement>(
-    `tr[data-row-id="${rowId}"] [data-inline-edit-cell="${columnId}"]`,
-  );
-
-const plainCell = (host: HTMLElement, rowId: string, text: string) =>
-  [...host.querySelectorAll(`tr[data-row-id="${rowId}"] td`)].find((cell) =>
-    cell.textContent?.includes(text),
-  );
-
-const display = (host: HTMLElement, rowId: string, columnId: string) =>
-  defined(
-    cellOf(host, rowId, columnId)?.querySelector<HTMLElement>(
-      '[data-inline-edit="display"]',
-    ),
-  );
-
-const inputOf = (host: HTMLElement, rowId: string, columnId: string) =>
-  defined(cellOf(host, rowId, columnId)?.querySelector("input"));
-
-const textOf = (host: HTMLElement, rowId: string, columnId: string) =>
-  cellOf(host, rowId, columnId)?.textContent?.trim();
-
-const type = async (input: HTMLInputElement, value: string) => {
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  await settleTable();
-};
-
-const press = async (target: HTMLElement, key: string) => {
-  target.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
-  );
-  await settleTable();
-};
-
-async function openCell(host: HTMLElement, rowId: string, columnId: string) {
-  display(host, rowId, columnId).click();
-  await settleTable();
-  const input = inputOf(host, rowId, columnId);
-  await vi.waitFor(() => expect(document.activeElement).toBe(input));
-  return input;
-}
-
+useInlineEditTable();
 describe("which cells are edited in place", () => {
   it("draws a read-only grid when the edit form is missing (fails when the option alone turns cells editable)", async () => {
     const host = await mount({ formComponents: {} });
@@ -256,7 +46,7 @@ describe("which cells are edited in place", () => {
     expect(cellOf(host, "p1", "price")).not.toBeNull();
     expect(cellOf(host, "p1", "title")).toBeNull();
     expect(cellOf(host, "p1", "category")).toBeNull();
-    expect(plainCell(host, "p1", "Titre")).toBeDefined();
+    expect(plainCell(host, "p1", "Title")).toBeDefined();
     expect(plainCell(host, "p1", "Furniture")).toBeDefined();
   });
 
@@ -333,7 +123,7 @@ describe("a cell edited by click", () => {
 
   it("keeps a refused value open and marked invalid (fails when the cell closes on a refusal)", async () => {
     const host = await mount();
-    refusal = Object.assign(new Error("refused"), {
+    backend.refusal = Object.assign(new Error("refused"), {
       statusCode: 400,
       data: { code: "missing_mandatory_fields", fields: ["price"] },
     });
@@ -420,20 +210,20 @@ describe("the click on an editable cell and on the rest of the row", () => {
   it("opens the row on a double-click outside the editable cells, and not on an editable one (fails when the cell lets the click reach the row)", async () => {
     const host = await mount();
     await openRowOn(host, display(host, "p1", "price"));
-    expect(openedRows).toHaveLength(0);
+    expect(backend.openedRows).toHaveLength(0);
     expect(inputOf(host, "p1", "price")).toBeDefined();
-    await openRowOn(host, plainCell(host, "p1", "Titre"));
-    expect(openedRows).toHaveLength(1);
+    await openRowOn(host, plainCell(host, "p1", "Title"));
+    expect(backend.openedRows).toHaveLength(1);
   });
 
   it("opens no row with rowClick none, whichever cell is clicked (fails when none still opens the row outside the editable cells)", async () => {
     const host = await mount({ rowClick: "none" });
-    await openRowOn(host, plainCell(host, "p1", "Titre"));
+    await openRowOn(host, plainCell(host, "p1", "Title"));
     await openRowOn(host, plainCell(host, "p2", "Furniture"));
-    expect(openedRows).toHaveLength(0);
+    expect(backend.openedRows).toHaveLength(0);
     expect(host.querySelector("tr[data-row-id]")).not.toBeNull();
     await openRowOn(host, display(host, "p1", "price"));
-    expect(openedRows).toHaveLength(0);
+    expect(backend.openedRows).toHaveLength(0);
     expect(inputOf(host, "p1", "price")).toBeDefined();
   });
 });

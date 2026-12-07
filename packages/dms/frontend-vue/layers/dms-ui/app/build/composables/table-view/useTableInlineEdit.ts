@@ -2,7 +2,10 @@ import type { ComputedRef, Ref } from "vue";
 import type { DataType } from "#dms-core/app/composables/data-types/useDataType";
 import type { ApiErrorPresenter } from "#dms-core/app/composables/useApiErrorPresenter";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
-import type { FormFieldOrGroup } from "../../../composables/form/types/field";
+import type {
+  FormField,
+  FormFieldOrGroup,
+} from "../../../composables/form/types/field";
 import {
   collectSubmitData,
   createFieldValueComparer,
@@ -122,16 +125,23 @@ function useInlineEditCells<T extends Data>(
   const columnOf = (columnId: string) =>
     options.isEnabled.value ? editableColumns.get(columnId) : undefined;
 
-  const isLockedOnRow = (row: T, fieldId: string): boolean => {
+  const isLockedOnRow = (row: T, field: FormField): boolean => {
+    const conditions = [field.disabledWhen, field.visibleWhen];
+    const isUnread = conditions.some(
+      (condition) =>
+        condition !== undefined &&
+        readRowField(row, condition.field) === undefined,
+    );
+    if (isUnread) return true;
     const { disabled, hidden } = withConditionFields(conditionFields, row, {});
-    return disabled.has(fieldId) || hidden.has(fieldId);
+    return disabled.has(field.id) || hidden.has(field.id);
   };
 
   const isCellEditable = (row: T, columnId: string): boolean => {
     const column = columnOf(columnId);
     if (!column || rowIdOf(row) === undefined) return false;
     if (!options.canEditRow(row)) return false;
-    return !isLockedOnRow(row, column.field.id);
+    return !isLockedOnRow(row, column.field);
   };
 
   const stateValue = (row: T, column: InlineEditColumn): CellValue => {
@@ -166,13 +176,44 @@ interface InlineEditState {
   failed: Ref<Record<string, FailedInlineSave>>;
 }
 
+/**
+ * Reads a saved row again and puts it in the listed page. Only the last read
+ * issued for a row lands: an older one answering later is stale.
+ */
+function useRowSettling<T extends Data>(
+  options: TableInlineEditOptions<T>,
+  cells: InlineEditCells<T>,
+) {
+  const lastRead = new Map<string, number>();
+  let reads = 0;
+
+  const replaceRow = (rowId: string, next: (row: T) => T) => {
+    const page = options.data.value;
+    if (!page) return;
+    options.data.value = {
+      ...page,
+      results: page.results.map((row) =>
+        cells.rowIdOf(row) === rowId ? next(row) : row,
+      ),
+    };
+  };
+
+  return async (rowId: string, body: FormData) => {
+    reads += 1;
+    const order = reads;
+    lastRead.set(rowId, order);
+    const fresh = await options.getRow(rowId).catch(() => undefined);
+    if (lastRead.get(rowId) !== order) return;
+    replaceRow(rowId, (row) => fresh ?? { ...row, ...body });
+  };
+}
+
 /** A value's way to the edit route, and back into the listed page. */
 function useInlineEditSaves<T extends Data>(
   options: TableInlineEditOptions<T>,
   cells: InlineEditCells<T>,
   state: InlineEditState,
 ) {
-  const { data } = options;
   const { active, pending, failed } = state;
   const isSameValue = createFieldValueComparer(options.getDataType);
   const formFieldIds = flattenFields([...(options.editFields ?? [])]).map(
@@ -201,21 +242,7 @@ function useInlineEditSaves<T extends Data>(
     return Object.hasOwn(body, field.id) ? body : undefined;
   };
 
-  const replaceRow = (rowId: string, next: (row: T) => T) => {
-    const page = data.value;
-    if (!page) return;
-    data.value = {
-      ...page,
-      results: page.results.map((row) =>
-        cells.rowIdOf(row) === rowId ? next(row) : row,
-      ),
-    };
-  };
-
-  const settleRow = async (rowId: string, body: FormData) => {
-    const fresh = await options.getRow(rowId).catch(() => undefined);
-    replaceRow(rowId, (row) => fresh ?? { ...row, ...body });
-  };
+  const settleRow = useRowSettling(options, cells);
 
   const write = async (
     rowId: string,
@@ -362,7 +389,7 @@ export function useTableInlineEdit<T extends Data>(
       return false;
     if (isActiveCell(rowId, columnId)) return true;
     if (active.value) detach(commitCell(active.value));
-    const initial = stateValue(row, column);
+    const initial = valueOf(row, columnId);
     const refused = refusalOf(row, columnId);
     if (!refused) forget(failed, cellKey(rowId, columnId));
     const draft = refused ? refused.draft : initial;
