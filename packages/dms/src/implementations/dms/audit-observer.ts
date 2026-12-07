@@ -9,6 +9,10 @@ import type {
   AuditSource,
 } from "@antelopejs/interface-dms/audit-trail";
 import {
+  observedValueTableOf,
+  withObservedValues,
+} from "@antelopejs/interface-dms/base/table-view/internal/audit-outside-writes";
+import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
@@ -141,6 +145,41 @@ function logFailure(what: string, error: Error | string): void {
   );
 }
 
+/**
+ * The events with the values of the table views that opted the table in with
+ * `audit.outsideWrites`, read from the rows once the write is done. A table
+ * that did not opt in and a write that names no row take no read. A failure to
+ * describe the table, read its rows or build a value is logged once, and the
+ * events keep naming their fields only.
+ */
+async function withObservedRowValues(
+  write: WriteEvent,
+  events: AuditEvent[],
+): Promise<AuditEvent[]> {
+  const { ids } = write;
+  if (!ids) return events;
+  try {
+    const table = observedValueTableOf(write.schema, write.table);
+    if (!table?.recordsValues) return events;
+    const rows =
+      write.operation === "delete"
+        ? undefined
+        : await table.readRows(write.instance, ids);
+    return events.map((event) =>
+      withObservedValues(event, table, {
+        before: undefined,
+        after: rows?.get(event.recordId),
+      }),
+    );
+  } catch (error) {
+    logFailure(
+      `read the values of a ${write.operation} of ${write.table}`,
+      error instanceof Error ? error : String(error),
+    );
+    return events;
+  }
+}
+
 async function recordEvents(
   principal: AuditPrincipal,
   write: WriteEvent,
@@ -150,7 +189,9 @@ async function recordEvents(
   const events = observedEventsOf(write, source, at).filter(
     ({ tenantId }) => !isTenantBeingDeleted(tenantId),
   );
-  if (events.length > 0) await RecordAuditEvents(events);
+  if (events.length > 0) {
+    await RecordAuditEvents(await withObservedRowValues(write, events));
+  }
 }
 
 function currentStepPrincipal(): AuditPrincipal | undefined {
