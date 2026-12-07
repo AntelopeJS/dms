@@ -27,8 +27,16 @@ import { timelineTargetAt } from "./agendaTimelineTarget";
 export const TIMELINE_RESOURCE_WIDTH = 200;
 /** Pixels of the resource column of a compact agenda. */
 export const TIMELINE_COMPACT_RESOURCE_WIDTH = 120;
-/** Pixels under which a column does not shrink: the track scrolls sideways instead. */
-export const TIMELINE_COLUMN_MIN_WIDTH = 72;
+/**
+ * Pixels under which a column of each scale does not shrink: the track
+ * scrolls sideways instead. A day column holds a shift's hours
+ * ("09:30–18:30") in one chip.
+ */
+const TIMELINE_COLUMN_MIN_WIDTHS: Record<AgendaTimelineScale, number> = {
+  hour: 72,
+  slot: 72,
+  day: 112,
+};
 
 const METRICS: TimelineMetrics = {
   laneHeight: 28,
@@ -175,7 +183,7 @@ export function useAgendaTimeline(
     metrics: METRICS,
     resourceWidth,
     trackMinWidth: computed(
-      () => columns.value.length * TIMELINE_COLUMN_MIN_WIDTH,
+      () => columns.value.length * TIMELINE_COLUMN_MIN_WIDTHS[scale.value],
     ),
     placement,
     nowPosition: computed(() =>
