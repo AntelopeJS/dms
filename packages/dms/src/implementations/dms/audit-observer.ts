@@ -1,6 +1,7 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
   readRowsBeforeWrites,
+  Schema,
   type WriteEvent,
   type WriteOperation,
 } from "@antelopejs/interface-database";
@@ -16,7 +17,12 @@ import {
   rowsById,
   withObservedValues,
 } from "@antelopejs/interface-dms/base/table-view/internal/audit-outside-writes";
-import type { StoredRow } from "@antelopejs/interface-dms/base/table-view/internal/audit-rows";
+import {
+  INTERNAL_RECORD,
+  isRecordField,
+  modifiedFieldsOf,
+  type StoredRow,
+} from "@antelopejs/interface-dms/base/table-view/internal/audit-rows";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -215,17 +221,66 @@ function withRowValues(
   }
 }
 
+/**
+ * The rows a model wrote to a table that did not opt in, read after the write:
+ * a model names its modified fields under `_internal`, so the fields it set
+ * are those the stored row holds there. The read is sent before this returns.
+ * A write that names no row, a delete and a write with no `_internal` take no
+ * read, and a failure is logged and leaves the events as the write named them.
+ */
+async function modelWrittenRows(
+  write: WriteEvent,
+): Promise<Map<string, StoredRow> | undefined> {
+  const { ids } = write;
+  if (!ids || write.operation === "delete") return undefined;
+  if (!write.fields?.includes(INTERNAL_RECORD)) return undefined;
+  try {
+    const rows = await Schema.get(write.schema)
+      ?.instance(write.instance)
+      .table(write.table)
+      .getAll([...ids])
+      .run();
+    return rows && rowsById(rows);
+  } catch (error) {
+    logFailure(
+      `read the fields of a ${write.operation} of ${write.table}`,
+      error instanceof Error ? error : String(error),
+    );
+    return undefined;
+  }
+}
+
+function withModifiedFields(
+  events: AuditEvent[],
+  rows: Map<string, StoredRow> | undefined,
+): AuditEvent[] {
+  if (!rows) return events;
+  return events.map((event) => {
+    const row = rows.get(event.recordId);
+    if (!row || !event.changedFields.includes(INTERNAL_RECORD)) return event;
+    const named = event.changedFields.filter(isRecordField);
+    return {
+      ...event,
+      changedFields: [...new Set([...named, ...modifiedFieldsOf(row)])],
+    };
+  });
+}
+
 async function recordEvents(
   principal: AuditPrincipal,
   write: WriteEvent,
   at: Date,
 ): Promise<void> {
   const rows = rowsOfWrite(write);
+  const modelRows = modelWrittenRows(write);
   const source = await principal.auditSource();
   const events = observedEventsOf(write, source, at).filter(
     ({ tenantId }) => !isTenantBeingDeleted(tenantId),
   );
-  const recorded = withRowValues(write, events, await rows);
+  const optedIn = await rows;
+  const recorded = optedIn
+    ? withRowValues(write, events, optedIn)
+    : withModifiedFields(events, await modelRows);
   if (recorded.length > 0) await RecordAuditEvents(recorded);
 }
 
