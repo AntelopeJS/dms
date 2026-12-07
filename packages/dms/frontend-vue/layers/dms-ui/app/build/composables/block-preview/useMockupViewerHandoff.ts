@@ -5,6 +5,7 @@ import { pagesToBuild } from "../../utils/mockupFrame";
 import { blockName, nodeLabel } from "../../utils/mockupOutline";
 import { layoutPathOf, nodeAt } from "../../utils/mockupSpec";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { useMockupAgentPanel } from "./useMockupAgentPanel";
 import { useMockupAssistantRuns } from "./useMockupAssistantRuns";
 import type { MockupCatalog } from "./useMockupCatalog";
 import {
@@ -75,9 +76,19 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     };
   }
 
+  function commandOf(source: "build" | "resolve-comments"): string {
+    return handoff.commandOf(source === "build" ? buildRequest() : { source });
+  }
+
   return {
     handoff,
     runs,
+    ...useMockupAgentPanel({
+      handoff,
+      commandOf,
+      viewedPage: options.currentPage,
+      isOverview: options.isOverview,
+    }),
     /** Asks the assistant to build the custom zone of the block at the spec's `pointer`. */
     handOff(pointer: string): void {
       const request = blockOf(pointer);
@@ -86,12 +97,6 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     /** Asks the assistant to build the mockup, or the live page a converted page names unless the mockup builds several pages. */
     build(): void {
       handoff.request(buildRequest());
-    },
-    /** The full command for a coding agent to build the mockup, or resolve its open comments, as the buttons' menus copy it. */
-    commandOf(source: "build" | "resolve-comments"): string {
-      return handoff.commandOf(
-        source === "build" ? buildRequest() : { source },
-      );
     },
     resolveComments(): void {
       const page = options.isOverview.value

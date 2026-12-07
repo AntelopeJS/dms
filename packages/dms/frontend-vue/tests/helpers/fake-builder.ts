@@ -7,7 +7,7 @@ import type {
   MappingProposal,
   OpResult,
   ProjectModules,
-} from "../../layers/dms-ui/app/build/mockups/database/types";
+} from "../../layers/dms-ui/app/entries/mockups/database/types";
 
 /** What a request is sent with, as `$authFetch` takes it. */
 export interface FetchOptions {
