@@ -23,6 +23,8 @@ const FULL_OPTIONS: FullAgendaProps = {
   fetchUrl: "/api/team/events?site={{params.site}}",
   realtimeTopic: ["team-agenda"],
   saveUrl: "/api/team/save",
+  saveMode: "staged",
+  review: true,
   conflicts: "detect",
   calendars: [
     { id: "design", label: "Design", color: "oklch(0.62 0.15 258)" },
@@ -170,6 +172,8 @@ const OPTIONS = [
   "recurringEdit",
   "resourceGroups",
   "resources",
+  "review",
+  "saveMode",
   "saveUrl",
   "scrollTime",
   "search",
@@ -222,8 +226,6 @@ const LATER_PARTS = [
   "resourceAreaWidth",
   "columnMinWidth",
   "unscheduled",
-  "saveMode",
-  "review",
   "propose",
 ];
 

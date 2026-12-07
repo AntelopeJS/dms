@@ -18,7 +18,7 @@
  *
  * @packageDocumentation
  */
-import type { BlockConflictMode } from "./block-save";
+import type { BlockSaveOptions } from "./block-save";
 import type { FieldCondition } from "./form-types";
 import type {
   AgendaResource,
@@ -436,7 +436,7 @@ export interface AgendaDetails {
 }
 
 /** The options of the block as it receives them, with its action targets serialized. */
-export interface FullAgendaPropsSerialized {
+export interface FullAgendaPropsSerialized extends BlockSaveOptions {
   title?: BlockText;
   description?: BlockText;
 
@@ -447,8 +447,6 @@ export interface FullAgendaPropsSerialized {
 
   /** Where changes are written, receiving an `AgendaSaveRequest` (`full-agenda-save`). Without it, the agenda cannot be edited. */
   saveUrl?: string;
-  /** Defaults to `overwrite`. */
-  conflicts?: BlockConflictMode;
 
   calendars?: AgendaCalendar[];
   /** The resources of the `resources` and `timeline` views, in the order drawn. */
@@ -513,7 +511,4 @@ export interface FullAgendaPropsSerialized {
   /** Defaults to every part (see {@link AgendaToolbar}). `false` hides the toolbar. */
   toolbar?: boolean | AgendaToolbar;
   eventContent?: AgendaEventContent;
-
-  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
-  undoSeconds?: number;
 }

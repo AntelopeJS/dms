@@ -70,10 +70,11 @@ export interface FullAgendaProps
  * columns or on a timeline, moved and resized by dragging, with a sidebar
  * (mini calendar, legend, resources, upcoming events) and the
  * details of an event in a drawer, a modal or a popover. Each change is saved
- * at once through `saveUrl`. The agenda fills a full page, sits in a boxed
- * page, in a grid column or in a modal, and adapts to the width it is given.
- * `options` is optional so a page under construction may write the bare call
- * `FullAgenda()`.
+ * at once through `saveUrl`, or kept until the user saves with
+ * `saveMode: "staged"`, with a review of the changes when `review` is on.
+ * The agenda fills a full page, sits in a boxed page, in a grid column or in
+ * a modal, and adapts to the width it is given. `options` is optional so a
+ * page under construction may write the bare call `FullAgenda()`.
  *
  * @example
  * ```typescript
@@ -140,6 +141,21 @@ export const FullAgendaSchema = z.object({
         "Where changes are written. Without it, nothing can be edited.",
       ),
     { label: "Save route", group: "data", widget: "url" },
+  ),
+  saveMode: ui(z.enum(["immediate", "staged"]).optional(), {
+    label: "Save",
+    group: "behavior",
+    widget: "segmented",
+    valueLabels: { immediate: "At once", staged: "When the user saves" },
+  }),
+  review: ui(
+    z
+      .boolean()
+      .optional()
+      .describe(
+        "Lists the changes for the user to check before they are saved.",
+      ),
+    { label: "Review changes", group: "behavior", widget: "switch" },
   ),
   conflicts: ui(
     z
@@ -396,7 +412,7 @@ RegisterBlockType({
     name: "Full agenda",
     icon: DEFAULT_ICON,
     description:
-      "A calendar by month, week, day, list, resource or timeline, edited by dragging, with a sidebar and event details.",
+      "A calendar by month, week, day, list, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
     group: "data",
   },
 });
