@@ -164,14 +164,19 @@ function runOn(worker: Worker, job: SandboxJob): Promise<SandboxOutcome> {
  * datasets included; past it, the host stops the thread. The function's return value
  * comes back as JSON.
  *
- * @throws DataRefusal 503 `compute_busy` when the queue is full or the wait
- * ran out
+ * @param wait Whether the call queues for a sandbox thread. A caller that
+ * answers what it is told of a busy sandbox to nobody who may learn how long
+ * other scripts ran passes `false`: it is then refused at once, never after a
+ * wait that measures them.
+ * @throws DataRefusal 503 `compute_busy` when the queue is full, the wait ran
+ * out or the call does not wait and every thread is busy
  */
 export async function runDataScript(
   datasets: ReadonlyMap<string, string>,
   code: string,
+  wait = true,
 ): Promise<SandboxOutcome> {
-  await slots.take();
+  await slots.take(wait);
   try {
     return await runOn(takeWorker(), {
       datasets: [...datasets],

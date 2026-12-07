@@ -34,6 +34,16 @@ describe("[unit] data compute slots", () => {
     await queued;
   });
 
+  it("refuses a caller that does not wait at once when every slot is held, however empty the queue (fails if it queues, so its wait measures how long the holders keep their slots)", async () => {
+    const gate = slots(1);
+    await gate.take();
+    const started = Date.now();
+    expect(await refusedBusy(gate.take(false))).to.equal(true);
+    expect(Date.now() - started).to.be.lessThan(WAIT_MS);
+    gate.release();
+    expect(await refusedBusy(gate.take(false))).to.equal(false);
+  });
+
   it("refuses a queued caller once its wait reaches the deadline, and frees its place", async () => {
     const gate = slots(1);
     await gate.take();
