@@ -30,6 +30,32 @@ const COPIES = [
       ],
     ],
   },
+  {
+    source: "full-agenda-types.ts",
+    copy: "types/full-agenda.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./form-types"', 'from "../composables/form/types/field"'],
+      [
+        'import type { ActionTargetSerialized } from "./types/action-target";',
+        'import type { ActionTarget as ActionTargetSerialized } from "../composables/table-view/types/action-target";',
+      ],
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
+      ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
+    ],
+  },
+  {
+    source: "full-agenda-save.ts",
+    copy: "types/full-agenda-save.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
+    ],
+  },
 ];
 
 /**

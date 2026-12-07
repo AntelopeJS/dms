@@ -428,6 +428,7 @@
       "invalid_file_name": "Un nom de fichier ne peut contenir ni barre oblique ni caractère de contrôle.",
       "unsafe_path": "Utilisez un chemin relatif sans « .. », barre oblique inverse ni caractère de contrôle.",
       "invalid_duration": "Saisissez une durée comme 1h30m ou 01:30.",
+      "invalid_time": "Saisissez une heure comme 09:30.",
       "range_incomplete": "Choisissez aussi la fin de la période.",
       "invalid_json": "Ce JSON n’est pas valide.",
       "key_missing": "Donnez un nom à chaque valeur.",
@@ -449,7 +450,8 @@
       "tableview": "📄 TableView",
       "tab": "🗂️ Onglet",
       "global": "🌐 Global",
-      "livetoggle": "📡 Direct / Pause"
+      "livetoggle": "📡 Direct / Pause",
+      "agenda": "📅 Agenda"
     },
     "chart": {
       "no_data": "Aucune donnée",

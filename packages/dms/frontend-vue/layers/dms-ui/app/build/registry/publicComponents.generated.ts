@@ -53,6 +53,7 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsFlowCanvas: null,
   DmsFormBlock: [],
   DmsFormRequiredLegend: [],
+  DmsFullAgendaBlock: [],
   DmsGridBlock: ["default"],
   DmsGridRow: ["default"],
   DmsGridTable: ["tbody", "thead"],

@@ -1,0 +1,205 @@
+import { defineComponent, h, type Component } from "vue";
+
+/** A component drawing a `div` with its default slot, named by `data-stub`. */
+export const slotStub = (name: string) =>
+  defineComponent({
+    name,
+    inheritAttrs: false,
+    setup:
+      (_props, { attrs, slots }) =>
+      () =>
+        h("div", { ...attrs, "data-stub": name }, slots.default?.()),
+  });
+
+export const UButton = defineComponent({
+  inheritAttrs: false,
+  props: {
+    label: { type: String, default: undefined },
+    type: { type: String, default: "button" },
+    disabled: { type: Boolean, default: false },
+  },
+  setup:
+    (props, { attrs, slots }) =>
+    () =>
+      h("button", { ...attrs, type: props.type, disabled: props.disabled }, [
+        props.label,
+        slots.default?.(),
+      ]),
+});
+
+/** The text input of Nuxt UI: what is typed, then the blur. */
+export const UInput = defineComponent({
+  inheritAttrs: false,
+  props: {
+    modelValue: { type: String, default: undefined },
+    size: { type: String, default: undefined },
+    icon: { type: String, default: undefined },
+  },
+  emits: ["update:modelValue", "blur"],
+  setup:
+    (props, { attrs, emit }) =>
+    () =>
+      h("input", {
+        ...attrs,
+        value: props.modelValue ?? "",
+        onInput: (event: Event) =>
+          emit(
+            "update:modelValue",
+            event.target instanceof HTMLInputElement ? event.target.value : "",
+          ),
+        onBlur: () => emit("blur"),
+      }),
+});
+
+/** A field with its label, its control and the error under it. */
+export const UFormField = defineComponent({
+  props: {
+    label: { type: String, default: undefined },
+    error: { type: String, default: undefined },
+    name: { type: String, default: undefined },
+    required: { type: Boolean, default: false },
+  },
+  setup:
+    (props, { slots, attrs }) =>
+    () =>
+      h("div", { ...attrs, "data-form-field": props.name }, [
+        h("label", props.label),
+        slots.default?.(),
+        props.error
+          ? h(
+              "p",
+              { role: "alert", "data-field-error": props.name },
+              props.error,
+            )
+          : null,
+      ]),
+});
+
+/** A popover: its trigger, which toggles it, and its content while it is open. */
+export const UPopover = defineComponent({
+  props: { open: { type: Boolean, default: false } },
+  emits: ["update:open"],
+  setup:
+    (props, { slots, emit }) =>
+    () =>
+      h("div", { "data-popover": "" }, [
+        h(
+          "div",
+          {
+            "data-popover-trigger": "",
+            onClick: () => emit("update:open", !props.open),
+          },
+          slots.default?.(),
+        ),
+        props.open ? slots.content?.() : null,
+      ]),
+});
+
+/** A view switcher: a button per item, the picked one pressed. */
+export const DmsSegmentedControl = defineComponent({
+  inheritAttrs: false,
+  props: {
+    items: { type: Array<{ label: string; value: string }>, default: () => [] },
+    modelValue: { type: String, default: undefined },
+  },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { attrs, emit }) =>
+    () =>
+      h(
+        "div",
+        attrs,
+        props.items.map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "data-segment": item.value,
+              "aria-pressed": item.value === props.modelValue,
+              onClick: () => emit("update:modelValue", item.value),
+            },
+            item.label,
+          ),
+        ),
+      ),
+});
+
+/** A select listing its items, `value` on the option. */
+export const USelectMenu = defineComponent({
+  inheritAttrs: false,
+  props: {
+    items: { type: Array<{ label: string; value: string }>, default: () => [] },
+    modelValue: { type: String, default: undefined },
+    size: { type: String, default: undefined },
+    valueKey: { type: String, default: undefined },
+    multiple: { type: Boolean, default: false },
+  },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { attrs, emit }) =>
+    () =>
+      h(
+        "select",
+        {
+          ...attrs,
+          value: props.modelValue,
+          onChange: (event: Event) => {
+            if (event.target instanceof HTMLSelectElement)
+              emit("update:modelValue", event.target.value || undefined);
+          },
+        },
+        [
+          h("option", { value: "" }),
+          ...props.items.map((item) =>
+            h("option", { value: item.value }, item.label),
+          ),
+        ],
+      ),
+});
+
+const typedInput = (tag: "input" | "textarea", type?: string) =>
+  defineComponent({
+    inheritAttrs: false,
+    props: { modelValue: { type: String, default: undefined } },
+    emits: ["update:modelValue"],
+    setup:
+      (props, { attrs, emit }) =>
+      () =>
+        h(tag, {
+          ...attrs,
+          type,
+          value: props.modelValue ?? "",
+          onInput: (event: Event) =>
+            emit(
+              "update:modelValue",
+              event.target instanceof HTMLInputElement ||
+                event.target instanceof HTMLTextAreaElement
+                ? event.target.value
+                : "",
+            ),
+        }),
+  });
+
+/** The DMS inputs the form draws but the time input, which is the real one. */
+export const DMS_STAND_INS = {
+  DmsInputText: typedInput("input", "text"),
+  DmsInputTextarea: typedInput("textarea"),
+  DmsDatePicker: typedInput("input", "date"),
+  DmsInputSwitch: slotStub("DmsInputSwitch"),
+  DmsInputSelect: slotStub("DmsInputSelect"),
+  DmsRichText: slotStub("DmsRichText"),
+  DmsInputCalendar: slotStub("DmsInputCalendar"),
+  DmsSegmentedControl,
+} satisfies Record<string, Component>;
+
+/** The Nuxt UI components drawn as a plain slot. */
+export const SLOT_STUBS = [
+  "UTooltip",
+  "UIcon",
+  "UBadge",
+  "UAvatar",
+  "USkeleton",
+  "UAlert",
+  "UKbd",
+  "URadioGroup",
+];

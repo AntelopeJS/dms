@@ -645,6 +645,10 @@
           "livetoggle": {
             "title": "Live toggle",
             "description": "Pages with a Live / Pause switch."
+          },
+          "agenda": {
+            "title": "Agenda",
+            "description": "Pages with an agenda, while it has the focus."
           }
         }
       },
