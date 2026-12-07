@@ -523,6 +523,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
           :has-failed="history.hasFailed.value"
           @preview="history.preview"
           @restore="history.confirming.value = $event"
+          @delete="history.confirmingDelete.value = $event"
           @close="history.close"
         />
         <MockupInspector

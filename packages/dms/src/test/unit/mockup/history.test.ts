@@ -12,6 +12,7 @@ import { mock } from "node:test";
 import { expect } from "chai";
 import {
   COALESCE_WINDOW_MS,
+  deleteVersion,
   HISTORY_LIMIT,
   historyDirectory,
   listVersions,
@@ -147,6 +148,7 @@ describe("[unit] mockup history: recording", () => {
         by: "you",
         summary: "Added B",
         pages: { added: 1, changed: 0, removed: 0 },
+        parent: 1,
       },
       {
         seq: 1,
@@ -440,5 +442,80 @@ describe("[unit] mockup history: moving a mockup", () => {
 
     await removeHistory(mockups, desk2);
     expect(await readVersions(mockups, desk2)).to.deep.equal([]);
+  });
+});
+
+describe("[unit] mockup history: branches and deletion", () => {
+  const project = useProject();
+  let mockups = "";
+  beforeEach(() => {
+    mockups = project();
+  });
+
+  async function recordFive() {
+    for (let index = 1; index <= 5; index += 1) {
+      await recordVersion(mockups, DESK, specOf(page("a", `Title ${index}`)), {
+        by: "you",
+        sealed: true,
+        at: at(index * 10 * COALESCE_WINDOW_MS),
+      });
+    }
+  }
+
+  const parentsOf = async () =>
+    (await listVersions(mockups, DESK)).map(({ seq, parent }) => [seq, parent]);
+
+  it("reads a version made without a parent as made from the version just before it, and a restore as made from the version it restores", async () => {
+    await recordFive();
+    await recordVersion(mockups, DESK, specOf(page("a", "Title 1")), {
+      by: "you",
+      sealed: true,
+      parent: 1,
+      at: at(100 * COALESCE_WINDOW_MS),
+    });
+    await recordVersion(mockups, DESK, specOf(page("a", "After")), {
+      by: "ai",
+      at: at(110 * COALESCE_WINDOW_MS),
+    });
+
+    expect(await parentsOf()).to.deep.equal([
+      [7, 6],
+      [6, 1],
+      [5, 4],
+      [4, 3],
+      [3, 2],
+      [2, 1],
+      [1, undefined],
+    ]);
+  });
+
+  it("deletes a version without renumbering the others, and hands its children to its own parent", async () => {
+    await recordFive();
+    await recordVersion(mockups, DESK, specOf(page("a", "Title 3")), {
+      by: "you",
+      sealed: true,
+      parent: 3,
+      at: at(100 * COALESCE_WINDOW_MS),
+    });
+
+    expect(await deleteVersion(mockups, DESK, 3)).to.equal("deleted");
+
+    expect(await parentsOf()).to.deep.equal([
+      [6, 2],
+      [5, 4],
+      [4, 2],
+      [2, 1],
+      [1, undefined],
+    ]);
+  });
+
+  it("keeps the newest version, and answers missing for a number that is not kept (fails when the current spec's version can be deleted)", async () => {
+    await recordFive();
+
+    expect(await deleteVersion(mockups, DESK, 5)).to.equal("current");
+    expect(await deleteVersion(mockups, DESK, 9)).to.equal("missing");
+    expect(
+      (await listVersions(mockups, DESK)).map(({ seq }) => seq),
+    ).to.deep.equal([5, 4, 3, 2, 1]);
   });
 });

@@ -66,6 +66,15 @@ export function useMockupDocument(options: DocumentOptions) {
         color: "success",
         title: t("dms.mockup.history_restored", { number: seq }),
       }),
+    onDeleted: (seq) =>
+      toast.add({
+        color: "success",
+        title: t("dms.mockup.history_deleted", { number: seq }),
+      }),
+    onDeleteFailed: (failure) =>
+      presenter.presentError(failure.error, {
+        fallbackKey: "dms.mockup.history_delete_failed",
+      }),
     onRestoreFailed: (failure) => {
       if ("error" in failure) {
         presenter.presentError(failure.error, {
