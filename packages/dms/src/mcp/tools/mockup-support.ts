@@ -1,9 +1,9 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import {
-  BUILDER_PAGES,
   type LivePages,
   MAX_SUMMARY_LENGTH,
+  mockupLivePages,
   mockupLockRefusals,
   mockupWriteGroupSchema,
   type MockupName,
@@ -154,21 +154,22 @@ export function refusedByLocks(
 
 /**
  * Writes `mockups/<name>/spec.json` as the AI's, with the summary and the
- * write group of its version, answering `{ ok, errors }`. The pages the
- * project has built that `spec` neither copies nor extends are added to it
- * first (see {@link withBuiltPages}). A refused spec, or one that changes a
- * block another viewer holds, leaves the file as it was.
+ * write group of its version, answering `{ ok, errors }`. While the mockup
+ * engine reads the build (`pages`), the pages the project has built that
+ * `spec` neither copies nor extends are added to it first (see
+ * {@link withBuiltPages}). A refused spec, or one that changes a block
+ * another viewer holds, leaves the file as it was.
  */
 export function saveSpec(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
   version: Pick<SpecWriteMeta, "summary" | "group">,
-  pages: LivePages = BUILDER_PAGES,
+  pages: LivePages | undefined = mockupLivePages(),
 ): Promise<McpToolResult> {
   return withSpecLock(mockupsDir, name, async (write) => {
     const current = await readSpecSource(mockupsDir, name);
-    const next = await withBuiltPages(spec, name, pages);
+    const next = pages ? await withBuiltPages(spec, name, pages) : spec;
     return (
       refusedByLocks(name, current?.spec, next) ??
       reportWrite(await write(next, { by: "ai", ...version }))

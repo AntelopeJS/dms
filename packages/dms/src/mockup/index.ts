@@ -4,6 +4,7 @@ import {
 } from "@antelopejs/interface-api";
 import type { PageReader } from "./built-sync";
 import { defaultMockupsDir } from "./files";
+import type { LivePages } from "./live-page";
 import { MOCKUP_API } from "./fixtures";
 import {
   isJsonObject,
@@ -92,6 +93,11 @@ export function startMockupEngine(
 
 export function mockupEngineRunning(): boolean {
   return engine !== undefined;
+}
+
+/** The built pages the running engine reads the mockups against; undefined while it does not run or the builder is off. */
+export function mockupLivePages(): LivePages | undefined {
+  return engine?.store.readsBuild ? engine.pages : undefined;
 }
 
 /**

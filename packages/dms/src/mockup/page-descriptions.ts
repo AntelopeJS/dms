@@ -4,11 +4,18 @@ import { userText } from "./warning-text";
 /**
  * A warning for each page of `spec` with no description, which the built
  * page's menu entry and header show. A page that `extends` another one draws
- * that page's description, so it needs none.
+ * that page's description, and a page copied from a built page (`livePage`)
+ * has the description that page has, so neither needs one.
  */
 export function pageDescriptionWarnings(spec: MockupSpec): MockupWarning[] {
   return spec.pages.flatMap((page, index) => {
-    if (page.extends !== undefined || page.description?.trim()) return [];
+    if (
+      page.extends !== undefined ||
+      page.livePage !== undefined ||
+      page.description?.trim()
+    ) {
+      return [];
+    }
     const path = `/pages/${index}`;
     return [
       {
