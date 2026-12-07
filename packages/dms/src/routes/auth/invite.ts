@@ -1,4 +1,4 @@
-import { HTTPResult } from "@antelopejs/interface-api";
+import { HTTPResult, runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
@@ -9,6 +9,7 @@ import {
 } from "@antelopejs/interface-dms/db";
 import { InviteResolutionsModel } from "@antelopejs/interface-dms/db/internal/inviteResolutions.model";
 import type { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
 import {
   assertInviteReady,
   completeInviteResolution,
@@ -16,6 +17,7 @@ import {
 } from "@antelopejs/interface-dms/invite-resolution";
 
 const HTTP_BAD_REQUEST = 400;
+const HTTP_INTERNAL_ERROR = 500;
 const INVALID_TOKEN_MESSAGE = "error.invalid_token";
 const INVITE_EXPIRED_MESSAGE = "error.invite_expired";
 
@@ -95,14 +97,23 @@ export async function resolveValidInvite(
 
 /** Persists acceptance before granting membership; adverse decisions never reach effects. */
 export async function consumeInvite(
-  _userModel: UserModel,
+  userModel: UserModel,
   userId: string,
   resolved: ResolvedInvite,
 ): Promise<void> {
-  const resolution = await decideInvite({
-    ...resolved,
-    reason: "accepted",
-    userId,
+  const user = await userModel.get(userId);
+  assert(user, HTTP_INTERNAL_ERROR, `Joining user not found: ${userId}`);
+  const joining = fixedAuditPrincipal({
+    tenantId: resolved.tenantId,
+    actor: { kind: "user", id: user._id, name: user.name },
+    origin: { surface: "dashboard" },
   });
-  await completeInviteResolution(resolution);
+  await runWithRequestPrincipal(joining, async () => {
+    const resolution = await decideInvite({
+      ...resolved,
+      reason: "accepted",
+      userId,
+    });
+    await completeInviteResolution(resolution);
+  });
 }
