@@ -763,6 +763,32 @@
       "not_saved": "Non enregistré",
       "retry": "Réessayer"
     },
+    "block_save": {
+      "saved_toast": "{count} modification enregistrée | {count} modifications enregistrées",
+      "not_saved_toast": "{count} modification n’a pas été enregistrée | {count} modifications n’ont pas été enregistrées",
+      "failed": "Impossible d’enregistrer {title}",
+      "retry": "Réessayer",
+      "undo": "Annuler",
+      "undone": "Modifications annulées",
+      "undo_failed": "Impossible d’annuler les modifications",
+      "confirm": "Continuer",
+      "conflict_title": "{title} a été modifié entre-temps",
+      "conflict_description": "Quelqu’un d’autre l’a modifié depuis l’ouverture de la page. Écrasez sa modification avec la vôtre, ou abandonnez la vôtre.",
+      "overwrite": "Écraser",
+      "discard": "Abandonner",
+      "gone": "{title} n’existe plus",
+      "unaddressed": "Cette modification suit un nouvel élément que le serveur n’a pas encore nommé. Rechargez la page et refaites la modification.",
+      "save_label": "Enregistrer {count} modification | Enregistrer {count} modifications",
+      "review": {
+        "title": "Vérifier {count} modification | Vérifier {count} modifications",
+        "description": "Ces modifications seront enregistrées telles que listées.",
+        "back": "Continuer à modifier",
+        "change": "Modification",
+        "values": "Avant et après"
+      },
+      "status_refused": "Non enregistré",
+      "status_conflict": "Modifié par quelqu’un d’autre entre-temps"
+    },
     "blocks": {
       "empty": "Rien à afficher pour l'instant",
       "load_error": "Impossible de charger ce bloc",

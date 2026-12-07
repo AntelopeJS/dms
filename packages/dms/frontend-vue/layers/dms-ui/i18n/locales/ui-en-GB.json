@@ -763,6 +763,32 @@
       "not_saved": "Not saved",
       "retry": "Retry"
     },
+    "block_save": {
+      "saved_toast": "{count} change saved | {count} changes saved",
+      "not_saved_toast": "{count} change wasn't saved | {count} changes weren't saved",
+      "failed": "Couldn't save “{title}”",
+      "retry": "Retry",
+      "undo": "Undo",
+      "undone": "Changes undone",
+      "undo_failed": "Couldn't undo the changes",
+      "confirm": "Continue",
+      "conflict_title": "“{title}” was changed meanwhile",
+      "conflict_description": "Someone else changed it since you opened the page. Overwrite their change with yours, or discard yours.",
+      "overwrite": "Overwrite",
+      "discard": "Discard",
+      "gone": "“{title}” no longer exists",
+      "unaddressed": "This change follows a new item the server has not named yet. Reload the page and make the change again.",
+      "save_label": "Save {count} change | Save {count} changes",
+      "review": {
+        "title": "Review {count} change | Review {count} changes",
+        "description": "These changes will be saved as listed.",
+        "back": "Keep editing",
+        "change": "Change",
+        "values": "Before and after"
+      },
+      "status_refused": "Not saved",
+      "status_conflict": "Changed by someone else meanwhile"
+    },
     "blocks": {
       "empty": "Nothing to show yet",
       "load_error": "Couldn't load this block",

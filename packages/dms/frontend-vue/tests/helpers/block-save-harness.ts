@@ -36,7 +36,10 @@ export const cell = (id: string, value: number, previous: number): Cell => ({
   previous,
 });
 
-const mergeCells = (earlier: Cell | undefined, later: Cell): Cell | null => {
+export const mergeCells = (
+  earlier: Cell | undefined,
+  later: Cell,
+): Cell | null => {
   const previous = earlier?.previous ?? later.previous;
   return later.value === previous ? null : { ...later, previous };
 };
@@ -54,13 +57,34 @@ export function deferred<T>() {
 export const changesIn = (request: BlockSaveRequest<Cell> | undefined) =>
   defined(request).changes;
 
+/** A route whose requests wait until the test answers them. */
+export function server() {
+  const pending: Pending[] = [];
+  const sent: BlockSaveRequest<Cell>[] = [];
+  const send = (request: BlockSaveRequest<Cell>) =>
+    new Promise<Reply>((resolve, reject) => {
+      sent.push(request);
+      pending.push({ request, resolve, reject });
+    });
+  const answer = async (reply: Reply | Error = {}) => {
+    const next = pending.shift();
+    if (!next) throw new Error("No request is waiting.");
+    if (reply instanceof Error) next.reject(reply);
+    else next.resolve(reply);
+    await flush();
+  };
+  const drain = async () => {
+    while (pending.length) await answer({});
+  };
+  return { pending, sent, send, answer, drain };
+}
+
 /** A core whose requests wait until the test answers them, and what its callbacks were told. */
 export function harness(
   mode: BlockSaveMode = "immediate",
   overrides: Partial<SaveCoreOptions<Cell, number, Reply>> = {},
 ) {
-  const pending: Pending[] = [];
-  const sent: BlockSaveRequest<Cell>[] = [];
+  const route = server();
   const answered: { response: Reply; written: Cell[] }[] = [];
   const saved: Cell[][] = [];
   const refused: RefusedEdit<Cell>[][] = [];
@@ -75,11 +99,7 @@ export function harness(
     keyOf: (change) => change.id,
     merge: mergeCells,
     mode: () => mode,
-    send: (request) =>
-      new Promise((resolve, reject) => {
-        sent.push(request);
-        pending.push({ request, resolve, reject });
-      }),
+    send: route.send,
     confirm,
     describeError: (error) =>
       error instanceof Error ? error.message : "request failed",
@@ -94,20 +114,10 @@ export function harness(
     },
     ...overrides,
   });
-  const answer = async (reply: Reply | Error = {}) => {
-    const next = pending.shift();
-    if (!next) throw new Error("No request is waiting.");
-    if (reply instanceof Error) next.reject(reply);
-    else next.resolve(reply);
-    await flush();
-  };
-  const drain = async () => {
-    while (pending.length) await answer({});
-  };
   return {
     core,
-    pending,
-    sent,
+    pending: route.pending,
+    sent: route.sent,
     answered,
     saved,
     refused,
@@ -116,7 +126,7 @@ export function harness(
     shown,
     declined,
     confirm,
-    answer,
-    drain,
+    answer: route.answer,
+    drain: route.drain,
   };
 }

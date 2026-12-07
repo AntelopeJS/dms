@@ -54,6 +54,16 @@ export interface ConflictEdit<C, Current = unknown> {
 export type SaveEdit<C, Current = unknown> =
   StagedEdit<C> | SavingEdit<C> | RefusedEdit<C> | ConflictEdit<C, Current>;
 
+/** How the toasts and the review name an edit. */
+export interface BlockSaveLine {
+  title: string;
+  detail?: string;
+  /** What the change replaces, shown struck through. */
+  before?: string;
+  /** What the change writes. */
+  after?: string;
+}
+
 /** What a save core needs from its block. */
 export interface SaveCoreOptions<
   C,
