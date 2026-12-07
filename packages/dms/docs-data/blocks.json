@@ -13683,6 +13683,38 @@
             "widget": "segmented"
           }
         },
+        "inlineEdit": {
+          "type": "union",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "inputs": {
+                  "type": "string",
+                  "enum": [
+                    "hover",
+                    "always"
+                  ],
+                  "optional": true,
+                  "ui": {
+                    "label": "Inputs",
+                    "widget": "segmented"
+                  }
+                }
+              }
+            }
+          ],
+          "optional": true,
+          "description": "Edit a row's simple values in the grid, each saved at once. `{ inputs }` sets whether the inputs show at rest.",
+          "ui": {
+            "label": "Edit in the grid",
+            "group": "features",
+            "widget": "switch"
+          }
+        },
         "expandable": {
           "type": "union",
           "oneOf": [
@@ -15185,6 +15217,7 @@
           "caption",
           "density",
           "rowClick",
+          "inlineEdit",
           "layout",
           "searchPlaceholder",
           "pageSize",

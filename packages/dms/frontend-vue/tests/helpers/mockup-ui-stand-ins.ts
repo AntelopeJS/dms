@@ -92,3 +92,12 @@ export const UCollapsible = defineComponent({
       ]);
   },
 });
+
+/** Stands in for Nuxt UI's form field: its label, then its control. */
+export const UFormField = defineComponent({
+  name: "UFormField",
+  props: { label: { type: String, default: "" } },
+  setup(props, { slots }) {
+    return () => h("div", [h("label", props.label), slots.default?.()]);
+  },
+});

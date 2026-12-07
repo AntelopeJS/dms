@@ -222,6 +222,12 @@ export interface TableViewReorderConfig {
   field: string;
 }
 
+/** How the grid edits cells in place (backend `inlineEdit`). */
+export interface TableViewInlineEditConfig {
+  /** `hover`: the value, framed while hovered. `always`: the input itself. */
+  inputs?: "hover" | "always";
+}
+
 /** What a source route handles itself (backend `capabilities`). */
 export interface TableViewSourceCapabilities {
   search?: boolean;
@@ -328,6 +334,8 @@ export interface TableViewConfig<T extends Data> extends Omit<
   source?: TableViewSourceConfig;
   /** Rows ordered by hand on a number column. */
   reorder?: TableViewReorderConfig;
+  /** Simple values edited in the grid, each saved at once. */
+  inlineEdit?: boolean | TableViewInlineEditConfig;
   /**
    * Row density while the user picked none in the ⋯ menu: `compact` gives
    * 36px rows under a 32px header band.
