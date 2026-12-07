@@ -7,7 +7,6 @@ import { matrixCategory } from "../category";
 import { ORDER_STATUSES, ORDERS_API, ORDERS_TOPIC } from "./data";
 
 const PAGE_SIZE = 20;
-const MIN_QUANTITY = 1;
 const ORDER_URL = `${ORDERS_API}/{{row.id}}`;
 
 const { StringType, SelectType, PriceType, NumberType, DateType } =
@@ -27,7 +26,7 @@ const status = {
 const amount = { name: "Amount", type: new PriceType({ currency: "EUR" }) };
 const quantity = {
   name: "Quantity",
-  type: new NumberType({ min: MIN_QUANTITY, step: 1 }),
+  type: new NumberType({ step: 1 }),
 };
 const dueDate = { name: "Due date", type: new DateType() };
 

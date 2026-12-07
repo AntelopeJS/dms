@@ -28,7 +28,7 @@ export class PageMatrixStock extends PageController(
     category: matrixCategory,
     order: 2,
     description:
-      "Change a few counts, check them in the review list, then save them all at once. A greyed cell is a size the store does not carry, a count under 3 is tinted, and a negative count is refused.",
+      "Change a few counts, check them in the review list, then save them all at once. A dash marks a size the store does not carry, and a count under 3 is tinted.",
   },
   DefaultLayout({ fullWidth: true }),
 ) {
