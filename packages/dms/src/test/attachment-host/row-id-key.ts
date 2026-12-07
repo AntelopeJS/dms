@@ -1,4 +1,9 @@
-import { Controller } from "@antelopejs/interface-api";
+import {
+  Context,
+  Controller,
+  Post,
+  type RequestContext,
+} from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import {
   DataController,
@@ -18,6 +23,8 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import {
   RegisterPage,
@@ -27,6 +34,7 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import {
   ArchiveField,
   Column,
+  resolveBulkRowIds,
   TableView,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
@@ -36,7 +44,7 @@ export const ROW_KEY_TICKETS_TABLE = "row-key-tickets";
 export const BY_CODE_LOCATION = "/api/row-key/by-code";
 /** The table view whose row id key, `ref`, is stored in the `code` column. */
 export const BY_REF_LOCATION = "/api/row-key/by-ref";
-/** The status of a ticket the row rules refuse to delete or archive. */
+/** The status of a ticket the row rules refuse to delete or archive, and the by-code table view refuses to edit. */
 export const LOCKED_STATUS = "locked";
 /** The status under which a ticket shows its note. */
 export const OPEN_STATUS = "open";
@@ -87,7 +95,7 @@ export class ByRefTicketController extends DataController(
   @Model(RowKeyTicketModel)
   declare model: RowKeyTicketModel;
 
-  @Listable()
+  @Listable(["code"])
   @Access(AccessMode.ReadOnly)
   declare ref: string;
 
@@ -107,6 +115,15 @@ export class ByRefTicketController extends DataController(
 
   @ArchiveField()
   declare isArchived: boolean;
+
+  /** The rows a bulk action runs on: the selected refs, or every row the filters match. */
+  @Post("matching")
+  async matching(
+    @Context() ctx: RequestContext,
+    @AuthUser() user: User,
+  ): Promise<{ ids: string[] }> {
+    return { ids: await resolveBulkRowIds(this, ctx, user) };
+  }
 }
 
 GetMetadata(ByRefTicketController, DataAPIMeta).fields.ref.dbName = "code";
@@ -120,7 +137,7 @@ export class ByCodeTicketsPage extends RootPageController("row-key-by-code", {
     realtime: false,
     archiveMode: true,
     rowActions: {
-      edit: true,
+      edit: { rule: { field: "status", notEquals: LOCKED_STATUS } },
       delete: { rule: { field: "status", notEquals: LOCKED_STATUS } },
       archive: { rule: { field: "status", notEquals: LOCKED_STATUS } },
     },
