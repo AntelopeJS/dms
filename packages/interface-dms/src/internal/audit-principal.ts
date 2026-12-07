@@ -80,7 +80,8 @@ export function fixedAuditPrincipal(source: AuditSource): AuditPrincipal {
 
 /**
  * The principal of a step of the automation procedure `step.procedureId`: the
- * procedure is the system actor, and the run id lands in the origin. Both
+ * procedure is the system actor, named by `procedureName` when the run has one
+ * and by its id otherwise, and the run id lands in the origin. Both
  * `runAsAutomation` and the audit observer's fallback build it, so a step
  * records the same source either way.
  *
@@ -88,11 +89,16 @@ export function fixedAuditPrincipal(source: AuditSource): AuditPrincipal {
  */
 export function automationAuditPrincipal(step: {
   procedureId: string;
+  procedureName?: string;
   runId: string;
 }): AuditPrincipal {
   return fixedAuditPrincipal({
     tenantId: DEFAULT_TENANT_ID,
-    actor: { kind: "system", id: step.procedureId, name: step.procedureId },
+    actor: {
+      kind: "system",
+      id: step.procedureId,
+      name: step.procedureName ?? step.procedureId,
+    },
     origin: { surface: "automation", runId: step.runId },
   });
 }

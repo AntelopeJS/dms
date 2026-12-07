@@ -219,7 +219,7 @@
   },
   "optionalDependencies": {
     "@antelopejs/interface-database-catalog": "~0.1.1",
-    "@antelopejs/interface-dms-automation": "0.7.5-next.261.gf56645a",
+    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
     "@antelopejs/interface-redis": "~0.0.9",
     "playwright-core": "~1.65.0"
   },

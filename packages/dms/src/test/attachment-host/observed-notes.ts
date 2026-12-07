@@ -35,6 +35,7 @@ export const OBSERVED_BUSINESS_EVENT = "note-published";
 const TitleBody = z.object({ title: z.string() });
 const AutomationStepBody = z.object({
   procedureId: z.string(),
+  procedureName: z.string().optional(),
   runId: z.string(),
 });
 
@@ -137,9 +138,15 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
    */
   @Post("/automation-step")
   async automationStep(@JSONBody() body: unknown): Promise<{ id: string }> {
-    const { procedureId, runId } = AutomationStepBody.parse(body);
+    const { procedureId, procedureName, runId } =
+      AutomationStepBody.parse(body);
     const [id] = await internal.RunAsProcedureOrigin(
-      { procedureId, runId, chain: [] },
+      {
+        procedureId,
+        procedureName: procedureName ?? procedureId,
+        runId,
+        chain: [],
+      },
       () => this.notes.insert({ title: "From the automation step" }),
     );
     return { id };
@@ -150,9 +157,15 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
   async automationStepEvent(
     @JSONBody() body: unknown,
   ): Promise<{ source: unknown }> {
-    const { procedureId, runId } = AutomationStepBody.parse(body);
+    const { procedureId, procedureName, runId } =
+      AutomationStepBody.parse(body);
     return internal.RunAsProcedureOrigin(
-      { procedureId, runId, chain: [] },
+      {
+        procedureId,
+        procedureName: procedureName ?? procedureId,
+        runId,
+        chain: [],
+      },
       async () => {
         const source = await currentAuditSource();
         await recordBusinessEvent({
