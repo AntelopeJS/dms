@@ -5,8 +5,8 @@ import { vi } from "vitest";
 import { stubBlockRuntime } from "./block-runtime";
 import { stubMiscActions } from "./misc-runtime";
 import { engine, mountInBrowser, serverRender } from "./api-data-runtime";
-import { UButton } from "./mockup-ui-stubs";
-import { ULink } from "./mockup-ui-stand-ins";
+import { UButton, UIcon } from "./mockup-ui-stubs";
+import { UFormField, ULink } from "./mockup-ui-stand-ins";
 import * as displays from "../../layers/dms-ui/app/composables/table-view/useTableViewDisplays";
 import { usePreferences } from "../../layers/dms-core/app/composables/user/usePreferences";
 import { useDataTypes } from "../../layers/dms-core/app/composables/data-types/useDataType";
@@ -138,7 +138,11 @@ function tableViewConfig(overrides: TableViewOverrides) {
 
 /** Registers the stand-ins of the Nuxt UI controls the table draws. */
 function registerControls(app: vue.App): void {
-  app.component("UButton", UButton).component("ULink", ULink);
+  app
+    .component("UButton", UButton)
+    .component("ULink", ULink)
+    .component("UIcon", UIcon)
+    .component("UFormField", UFormField);
 }
 
 export async function renderTableViewOnServer(
