@@ -5,10 +5,12 @@ import {
   settleTable,
   tableViewRuntime,
 } from "./table-view-runtime";
+import type { ApiAnswer } from "./api-data-runtime";
 import { tableViewColumn } from "../fixtures/tableViewColumn";
 import { defined } from "./defined";
 import { standInInput } from "./inline-edit-inputs";
 import type { FormField } from "../../layers/dms-ui/app/composables/form/types/field";
+import type { TableRowActionOptions } from "../../layers/dms-ui/app/types/table/base";
 
 interface Product {
   _id: string;
@@ -103,10 +105,10 @@ const COLUMNS = [
 
 export const editForm = (fields: FormField[] = EDIT_FIELDS) => ({
   componentName: "Form",
-  options: { fields },
+  options: { componentId: "products-edit", pageId: "products", fields },
 });
 
-export const OPEN_ROW_ACTION = {
+export const OPEN_ROW_ACTION: TableRowActionOptions = {
   edit: true,
   custom: [
     {
@@ -122,11 +124,11 @@ export const OPEN_ROW_ACTION = {
 };
 
 /** A `get` answer, held while the test holds the reads. */
-const readRow = (row: Product | undefined) => {
-  const answer = { ...row };
+const readRow = (row: Product | undefined): ApiAnswer | Promise<ApiAnswer> => {
+  const answer: ApiAnswer = { ...row };
   const held = backend.heldReads;
   if (!held) return answer;
-  return new Promise((resolve) => held.push(() => resolve(answer)));
+  return new Promise<ApiAnswer>((resolve) => held.push(() => resolve(answer)));
 };
 
 /**

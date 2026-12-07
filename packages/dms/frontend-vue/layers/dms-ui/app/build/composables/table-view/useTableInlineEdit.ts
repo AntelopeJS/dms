@@ -1,4 +1,4 @@
-import type { ComputedRef, Ref } from "vue";
+import { shallowRef, type ComputedRef, type Ref, type ShallowRef } from "vue";
 import type { DataType } from "#dms-core/app/composables/data-types/useDataType";
 import type { ApiErrorPresenter } from "#dms-core/app/composables/useApiErrorPresenter";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
@@ -93,7 +93,7 @@ const cellKey = (rowId: string, columnId: string) =>
   `${rowId}\u0000${columnId}`;
 
 /** Drops `key` from a record held in a ref, leaving the others as they are. */
-function forget<V>(record: Ref<Record<string, V>>, key: string): void {
+function forget<V>(record: ShallowRef<Record<string, V>>, key: string): void {
   if (!Object.hasOwn(record.value, key)) return;
   const { [key]: _gone, ...rest } = record.value;
   record.value = rest;
@@ -171,9 +171,9 @@ type InlineEditCells<T extends Data> = ReturnType<typeof useInlineEditCells<T>>;
 
 /** The open cell, the values being saved and the ones refused. */
 interface InlineEditState {
-  active: Ref<ActiveInlineEdit | null>;
-  pending: Ref<Record<string, PendingInlineSave>>;
-  failed: Ref<Record<string, FailedInlineSave>>;
+  active: ShallowRef<ActiveInlineEdit | null>;
+  pending: ShallowRef<Record<string, PendingInlineSave>>;
+  failed: ShallowRef<Record<string, FailedInlineSave>>;
 }
 
 /**
@@ -338,9 +338,9 @@ export function useTableInlineEdit<T extends Data>(
   const cells = useInlineEditCells(options);
   const { rowIdOf, columnOf, stateValue } = cells;
   const state: InlineEditState = {
-    active: ref<ActiveInlineEdit | null>(null),
-    pending: ref<Record<string, PendingInlineSave>>({}),
-    failed: ref<Record<string, FailedInlineSave>>({}),
+    active: shallowRef<ActiveInlineEdit | null>(null),
+    pending: shallowRef<Record<string, PendingInlineSave>>({}),
+    failed: shallowRef<Record<string, FailedInlineSave>>({}),
   };
   const { active, pending, failed } = state;
   const saves = useInlineEditSaves(options, cells, state);
