@@ -4,7 +4,7 @@ import {
   applyAiConfig,
   memberMcpServed,
   structureOnly,
-} from "../../../ai/config";
+} from "../../../config";
 import { restoreAiConfig } from "../../helpers/action-tools";
 
 describe("[unit] the ai configuration", () => {

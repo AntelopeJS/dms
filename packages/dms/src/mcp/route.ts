@@ -12,7 +12,7 @@ import {
 } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { memberMcpServed } from "../ai/config";
+import { memberMcpServed } from "../config";
 import { narrowedAccess } from "./access";
 import { mayRead } from "./actions/availability";
 import { answerElicitation } from "./actions/elicitation";

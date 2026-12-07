@@ -17,7 +17,7 @@ import {
   PageController,
   RegisterPage,
 } from "@antelopejs/interface-dms/page";
-import { aiConfig } from "../../ai/config";
+import { aiConfig } from "../../config";
 import {
   approvalDialog,
   APPROVALS_ROUTE,
@@ -27,11 +27,7 @@ import {
   denyProposal,
   listApprovals,
 } from "./approvals";
-import {
-  AGENT_ICON,
-  CONNECTIONS_ROUTE,
-  connectionsTable,
-} from "./connections";
+import { AGENT_ICON, CONNECTIONS_ROUTE, connectionsTable } from "./connections";
 import {
   listMemberConnections,
   revokeMemberConnection,
@@ -137,10 +133,7 @@ export class MyAiAgentsController extends PageController("ai-agents", {
   }
 
   @Get(`${APPROVALS_ROUTE}/:id/dialog`)
-  dialog(
-    @Context() ctx: RequestContext,
-    @Parameter("id", "param") id: string,
-  ) {
+  dialog(@Context() ctx: RequestContext, @Parameter("id", "param") id: string) {
     return approvalDialog(ctx, this.user, id);
   }
 
@@ -157,10 +150,7 @@ export class MyAiAgentsController extends PageController("ai-agents", {
   }
 
   @Post(`${APPROVALS_ROUTE}/:id/deny`)
-  deny(
-    @Context() ctx: RequestContext,
-    @Parameter("id", "param") id: string,
-  ) {
+  deny(@Context() ctx: RequestContext, @Parameter("id", "param") id: string) {
     return denyProposal(ctx, this.user, id);
   }
 

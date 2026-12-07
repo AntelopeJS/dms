@@ -9,7 +9,7 @@ import {
   HasPermission,
   RegisterPermission,
 } from "@antelopejs/interface-dms/permissions";
-import { aiConfig, structureOnly } from "../../ai/config";
+import { aiConfig, structureOnly } from "../../config";
 import type { McpMember } from "../member";
 
 /**

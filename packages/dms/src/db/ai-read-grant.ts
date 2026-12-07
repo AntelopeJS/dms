@@ -2,7 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AI_READ_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import { RoleModel, TenantModel } from "@antelopejs/interface-dms/db";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { SystemStateModel } from "../db";
+import { SystemStateModel } from "./models";
 
 const TENANT_ID_FIELD = "_id";
 

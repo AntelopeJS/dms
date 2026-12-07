@@ -3,8 +3,11 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AI_READ_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import { RoleModel, TenantModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
-import { grantAiReadToExistingRoles } from "../../../ai/read-grant";
-import { SystemStateModel, systemStateTableName } from "../../../db";
+import {
+  grantAiReadToExistingRoles,
+  SystemStateModel,
+  systemStateTableName,
+} from "../../../db";
 import { unsetRawField } from "../../helpers/db";
 
 const PERMISSIONS = ["page.one", "page.two"];

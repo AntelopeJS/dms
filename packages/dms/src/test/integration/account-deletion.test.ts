@@ -8,7 +8,7 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
 import { FileExists } from "@antelopejs/interface-file-storage";
 import { assert, expect } from "chai";
-import { linkClaude } from "../../ai/credentials";
+import { linkClaude } from "../../implementations/dms/services";
 import {
   MemberAiCredentialModel,
   SignInAttemptsModel,

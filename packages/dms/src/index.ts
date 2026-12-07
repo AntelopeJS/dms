@@ -9,7 +9,7 @@ import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
 } from "@antelopejs/interface-dms/constants";
-import { announceSetupToken } from "./db";
+import { announceSetupToken, grantAiReadToExistingRoles } from "./db";
 
 import {
   configureRealtime,
@@ -38,6 +38,7 @@ import {
 import { getAutomationInterface } from "./automation/automation-interface";
 import { startBuilder } from "./builder";
 import {
+  applyAiConfig,
   applyConfig,
   assertAuditConfig,
   type Config,
@@ -74,8 +75,6 @@ import {
   registerDevReloadRoute,
 } from "./store/frontend";
 import { assertPermissionGuardsResolve } from "./implementations/dms/guards";
-import { applyAiConfig } from "./ai/config";
-import { grantAiReadToExistingRoles } from "./ai/read-grant";
 import { publishDevBootstrapCredential } from "./implementations/dms/services";
 import {
   cancelMissingCategoryCheck,

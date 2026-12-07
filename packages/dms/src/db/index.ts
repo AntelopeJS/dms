@@ -1,3 +1,4 @@
+export * from "./ai-read-grant";
 export * from "./models";
 export * from "./tables";
 export * from "./guard-row";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { structureOnly } from "../../ai/config";
+import { structureOnly } from "../../config";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {

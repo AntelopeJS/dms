@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { MemberAiCredential as MemberAiCredentialRow } from "../../db";
+import type { MemberAiCredential as MemberAiCredentialRow } from "../../../db";
 import { decryptPayload } from "./crypto";
 
 export const ClaudePayloadSchema = z.object({ secret: z.string().min(1) });

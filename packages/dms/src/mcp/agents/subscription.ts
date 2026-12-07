@@ -10,7 +10,7 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { z } from "zod";
-import { aiConfig } from "../../ai/config";
+import { aiConfig } from "../../config";
 import {
   AiCredentialRefusal,
   finishCodexSignIn,
@@ -18,7 +18,7 @@ import {
   memberAiSubscription,
   startCodexSignIn,
   unlinkMemberAi,
-} from "../../ai/credentials";
+} from "../../implementations/dms/services";
 
 const TEXTS = "$page.settings.ai_agents.subscription";
 const ICON = "i-ph-key";

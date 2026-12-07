@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AI_ACT_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
-import { aiConfig } from "../../ai/config";
+import { aiConfig } from "../../config";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";

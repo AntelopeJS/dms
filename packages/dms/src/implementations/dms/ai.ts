@@ -16,11 +16,8 @@ import {
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { aiConfig } from "../../ai/config";
-import {
-  memberAiSubscription,
-  readMemberAiCredential,
-} from "../../ai/credentials";
+import { aiConfig } from "../../config";
+import { memberAiSubscription, readMemberAiCredential } from "./ai-credentials";
 import { belongsToTenant } from "../dms-auth/member-tokens";
 
 const ASSISTANT_PACKAGE = "@antelopejs/dms-assistant";

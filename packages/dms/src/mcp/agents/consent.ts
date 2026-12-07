@@ -1,9 +1,4 @@
-import {
-  Get,
-  JSONBody,
-  Parameter,
-  Post,
-} from "@antelopejs/interface-api";
+import { Get, JSONBody, Parameter, Post } from "@antelopejs/interface-api";
 import { assertValidation } from "@antelopejs/interface-api-util";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";

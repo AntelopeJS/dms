@@ -13,11 +13,7 @@ import {
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
-import {
-  AUDIT_LOG_TEXTS,
-  type AuditLogRow,
-  auditLogRowOf,
-} from "../../pages/settings/workspace/audit-log-rows";
+import { AUDIT_LOG_TEXTS, type AuditLogRow, auditLogRowOf } from "../../pages";
 
 const TEXTS = "$page.settings.ai_agents.history";
 const ICON = "i-ph-clock-counter-clockwise";

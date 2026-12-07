@@ -10,7 +10,7 @@ import {
   readMemberAiCredential,
   startCodexSignIn,
   unlinkMemberAi,
-} from "../../../ai/credentials";
+} from "../../../implementations/dms/services";
 import { fakeClaudeSecret } from "../../helpers/fake-credentials";
 
 const USER = "member-ai-user";

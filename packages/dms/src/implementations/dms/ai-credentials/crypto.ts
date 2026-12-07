@@ -5,7 +5,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import type { z } from "zod";
-import { getAuthConfig } from "../../config";
+import { getAuthConfig } from "../../../config";
 
 const CIPHER = "aes-256-gcm";
 const KEY_BYTES = 32;

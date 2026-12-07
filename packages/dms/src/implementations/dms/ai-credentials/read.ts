@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { MemberAiCredential } from "@antelopejs/interface-dms/ai";
-import { MemberAiCredentialModel } from "../../db";
+import { MemberAiCredentialModel } from "../../../db";
 import { refreshTokens } from "./codex-oauth";
 import { encryptPayload } from "./crypto";
 import {

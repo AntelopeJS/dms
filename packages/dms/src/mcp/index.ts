@@ -1,7 +1,6 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { memberMcpServed } from "../ai/config";
-import { getConfig, type McpConfig } from "../config";
+import { getConfig, type McpConfig, memberMcpServed } from "../config";
 import { McpAccessSchema } from "./access";
 import type { McpSettings } from "./server";
 

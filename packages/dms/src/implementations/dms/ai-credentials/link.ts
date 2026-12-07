@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { MemberAiCredentialModel } from "../../db";
+import { MemberAiCredentialModel } from "../../../db";
 import {
   authorizationUrl,
   createAuthorization,

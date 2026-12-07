@@ -3,9 +3,12 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
-import { applyAiConfig } from "../../../ai/config";
+import { applyAiConfig } from "../../../config";
 import { restoreAiConfig } from "../../helpers/action-tools";
-import { linkClaude, unlinkMemberAi } from "../../../ai/credentials";
+import {
+  linkClaude,
+  unlinkMemberAi,
+} from "../../../implementations/dms/services";
 import {
   GetMemberAiState,
   readCredentialForCaller,
