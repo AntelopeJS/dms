@@ -357,9 +357,10 @@ await test("a documentation-only fast diff needs no job (catches a docs diff tha
   assert.deepEqual(jobsFor("fast", ["README.md"]), []);
 });
 
-await test("a realtime broker diff needs the backend, the smoke journey and one formal job (catches a job table that drops a package's job)", () => {
+await test("a realtime broker diff needs the backend, the current drivers boot, the smoke journey and one formal job (catches a job table that drops a package's job)", () => {
   assert.deepEqual(jobsFor("fast", ["packages/dms/src/realtime/broker.ts"]), [
     "backend",
+    "current-drivers",
     "e2e",
     "formal",
   ]);
@@ -377,6 +378,7 @@ await test("a Vue layer diff needs the Vue jobs and not the backend (catches the
 await test("the queue tier needs every job but dependents (catches a queue run that skips a job)", () => {
   assert.deepEqual(jobsFor("queue", undefined), [
     "backend",
+    "current-drivers",
     "frontend-test",
     "frontend-verify",
     "e2e",

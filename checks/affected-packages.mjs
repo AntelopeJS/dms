@@ -304,6 +304,7 @@ export const selectFormal = ({ tier, base }, checks, changedFiles) => {
  */
 const JOB_RULES = [
   { job: "backend", when: ({ packages }) => packages.has("dms") },
+  { job: "current-drivers", when: ({ packages }) => packages.has("dms") },
   {
     job: "frontend-test",
     when: ({ packages }) => packages.has("frontend-vue"),
