@@ -34,10 +34,10 @@ async function editSprint(el: HTMLElement): Promise<void> {
 }
 
 const pick = (el: HTMLElement, resource: string) =>
-  clickAt(
-    one(el, `[data-form-field=resourceIds] [data-option=${resource}]`),
-    { x: 0, y: 0 },
-  );
+  clickAt(one(el, `[data-form-field=resourceIds] [data-option=${resource}]`), {
+    x: 0,
+    y: 0,
+  });
 
 const route = (event = planned) =>
   new AgendaRoute({ events: [event], calendars: CALENDARS });
@@ -50,9 +50,9 @@ describe("the resourceIds field of the details form", () => {
     expect(one(field, "[data-stub=DmsInputSelect]").dataset.multiple).toBe(
       "true",
     );
-    expect(all(field, "[data-option]").map((option) => option.textContent)).toEqual(
-      ["Room A", "Room B", "Room C"],
-    );
+    expect(
+      all(field, "[data-option]").map((option) => option.textContent),
+    ).toEqual(["Room A", "Room B", "Room C"]);
     expect(one(field, "[data-option=room-a]").ariaPressed).toBe("true");
   });
 
@@ -71,11 +71,14 @@ describe("the resourceIds field of the details form", () => {
       calendars: CALENDARS,
       resources: RESOURCES,
     });
-    const { el } = await mountAgenda(seen, { ...OPTIONS, resources: undefined });
+    const { el } = await mountAgenda(seen, {
+      ...OPTIONS,
+      resources: undefined,
+    });
     await editSprint(el);
-    expect(
-      all(el, "[data-form-field=resourceIds] [data-option]"),
-    ).toHaveLength(3);
+    expect(all(el, "[data-form-field=resourceIds] [data-option]")).toHaveLength(
+      3,
+    );
   });
 
   it("posts the picked list as patch.resourceIds of the update, with the list it replaces as previous: fails on a form that posts the one id clicked or no previous", async () => {
@@ -121,12 +124,32 @@ describe("the resourceIds field of the details form", () => {
     const { el } = await mountAgenda(seen, OPTIONS);
     await editSprint(el);
     const title = one(el, "[data-form-field=title] input");
-    if (!(title instanceof HTMLInputElement)) throw new Error("No title input.");
+    if (!(title instanceof HTMLInputElement))
+      throw new Error("No title input.");
     title.value = "Sprint kickoff";
     title.dispatchEvent(new Event("input", { bubbles: true }));
     await submitForm(el);
     const { patch } = onlyChange(seen.lastPost);
     expect(patch).toMatchObject({ title: "Sprint kickoff" });
     expect(patch).not.toHaveProperty("resourceIds");
+  });
+});
+
+describe("the details of an event planned on resources", () => {
+  it("name its resources in the read view, in the order planned: fails on a read view that leaves them out or shows their ids", async () => {
+    const { el } = await mountAgenda(
+      route({ ...SPRINT, resourceIds: ["room-c", "room-a", "gone"] }),
+      OPTIONS,
+    );
+    await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
+    expect(one(el, "[data-agenda-details-resources]").textContent.trim()).toBe(
+      "Room C, Room A",
+    );
+  });
+
+  it("draw no resource line for an event planned on none: fails on an empty line", async () => {
+    const { el } = await mountAgenda(route(SPRINT), OPTIONS);
+    await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
+    expect(el.querySelector("[data-agenda-details-resources]")).toBeNull();
   });
 });

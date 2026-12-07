@@ -21,7 +21,7 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 import { publicComponent } from "../../registry/publicComponent";
 
 /**
- * The read view of an event: when, its calendar and place, its description
+ * The read view of an event: when, its calendar, place and resources, its description
  * (HTML sanitized as a rich text display does), the custom fields, its
  * badges, then its actions, Edit and Delete.
  */
@@ -53,6 +53,14 @@ const when = computed(() => {
     return `${day(startDay, "long")} · ${format.value.timeRange(start, end)}`;
   return `${day(startDay, "medium")} ${format.value.time(start)} – ${day(endDay, "medium")} ${format.value.time(end)}`;
 });
+const resourceNames = computed(() =>
+  props.occurrence.resourceIds
+    .flatMap((id) =>
+      props.ctx.resources.value.filter((resource) => resource.id === id),
+    )
+    .map((resource) => processText(resource.label))
+    .join(", "),
+);
 const calendar = computed(() => props.occurrence.calendar);
 const description = computed(() => event.value.description ?? "");
 const isHtml = computed(() => HTML_PATTERN.test(description.value));
@@ -153,6 +161,15 @@ const statusLabel = computed(() =>
           <span class="sr-only">{{ t("dms.agenda.form.location") }}</span>
         </dt>
         <dd class="text-default">{{ event.location }}</dd>
+      </template>
+      <template v-if="resourceNames">
+        <dt class="text-muted pt-0.5">
+          <UIcon name="i-ph-users" class="size-4" />
+          <span class="sr-only">{{ t("dms.agenda.form.resourceIds") }}</span>
+        </dt>
+        <dd class="text-default" data-agenda-details-resources>
+          {{ resourceNames }}
+        </dd>
       </template>
     </dl>
 
