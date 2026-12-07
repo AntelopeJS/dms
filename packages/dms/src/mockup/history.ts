@@ -57,6 +57,12 @@ const versionSchema = z.object({
   sealed: z.boolean().optional(),
   /** The write group of the AI writes folded into it; a version without one folds by time. */
   group: mockupWriteGroupSchema.optional().catch(undefined),
+  /**
+   * The number of the version this one was made from, when that is not the
+   * one just before it: a restore is made from the version it restores. A
+   * version without one is made from the version just before it.
+   */
+  parent: z.number().int().positive().optional().catch(undefined),
   spec: jsonObjectSchema,
 });
 
@@ -70,6 +76,8 @@ export interface MockupVersionSummary {
   by: MockupAuthor;
   summary: string;
   pages?: MockupPageCounts;
+  /** The version it was made from; absent for the oldest version kept. */
+  parent?: number;
 }
 
 /** What a write says about itself, so its version can be told apart. */
@@ -83,6 +91,8 @@ export interface RecordOptions {
   at?: Date;
   /** The write group of an AI write: it folds with the writes of this group alone. */
   group?: MockupWriteGroup;
+  /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
+  parent?: number;
 }
 
 const VERSION_FILE = /^(\d+)\.json$/;
@@ -295,21 +305,79 @@ export async function newestVersion(
   return (await versionSeqs(historyDirectory(mockupsDir, name))).at(-1);
 }
 
+/**
+ * The version each of `versions`, oldest first, was made from: the one it
+ * names when that is still kept and older, else the one just before it.
+ */
+function resolveParents(
+  versions: readonly MockupVersion[],
+): Map<number, number | undefined> {
+  const kept = new Set(versions.map(({ seq }) => seq));
+  return new Map(
+    versions.map(({ seq, parent }, index) => [
+      seq,
+      parent !== undefined && parent < seq && kept.has(parent)
+        ? parent
+        : versions[index - 1]?.seq,
+    ]),
+  );
+}
+
 /** The versions of `name` as a list shows them, newest first. */
 export async function listVersions(
   mockupsDir: string,
   name: MockupName,
 ): Promise<MockupVersionSummary[]> {
   const versions = await readVersions(mockupsDir, name);
+  const parents = resolveParents(versions);
   return versions
-    .map(({ seq, at, by, summary, pages }) => ({
-      seq,
-      at,
-      by,
-      summary,
-      ...(pages && { pages }),
-    }))
+    .map(({ seq, at, by, summary, pages }) => {
+      const parent = parents.get(seq);
+      return {
+        seq,
+        at,
+        by,
+        summary,
+        ...(pages && { pages }),
+        ...(parent !== undefined && { parent }),
+      };
+    })
     .reverse();
+}
+
+/** How a deletion of one version ended: it is gone, it is the current one, or there is none with that number. */
+export type VersionDeletion = "deleted" | "current" | "missing";
+
+/**
+ * Deletes version `seq` of `name`. The newest version is the mockup as it is
+ * and stays; the others keep their numbers. A version made from the deleted
+ * one is made from the version the deleted one was made from. Callers hold
+ * the spec lock of `name`.
+ */
+export async function deleteVersion(
+  mockupsDir: string,
+  name: MockupName,
+  seq: number,
+): Promise<VersionDeletion> {
+  const directory = historyDirectory(mockupsDir, name);
+  const seqs = await versionSeqs(directory);
+  if (!seqs.includes(seq)) return "missing";
+  if (seqs.at(-1) === seq) return "current";
+  const versions = await readVersions(mockupsDir, name);
+  const parents = resolveParents(versions);
+  const inherited = parents.get(seq);
+  await Promise.all(
+    versions
+      .filter((version) => parents.get(version.seq) === seq)
+      .map((child) =>
+        writeAtomically(
+          versionPath(directory, child.seq),
+          JSON.stringify({ ...child, parent: inherited }),
+        ),
+      ),
+  );
+  await rm(versionPath(directory, seq), { force: true });
+  return "deleted";
 }
 
 function joins(head: MockupVersion, options: RecordOptions, at: Date): boolean {
@@ -345,6 +413,7 @@ export async function recordVersion(
   const earlier = joined ? await readAt(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (head?.seq ?? 0) + 1;
   const pages = countPageChanges(earlier?.spec, spec);
+  const parent = joined ? joined.parent : options.parent;
   const version: MockupVersion = {
     seq,
     at: at.toISOString(),
@@ -353,6 +422,7 @@ export async function recordVersion(
     ...(pages && { pages }),
     ...(options.sealed && { sealed: true }),
     ...(options.group !== undefined && { group: options.group }),
+    ...(parent !== undefined && { parent }),
     spec,
   };
   await mkdir(directory, { recursive: true });

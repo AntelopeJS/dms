@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { formatActivityTime } from "../activity-feed/activityFeedDays";
 import { groupVersionsByDay } from "../../utils/mockupVersionDays";
+import { layoutVersionGraph } from "../../utils/mockupVersionGraph";
 import type {
   MockupVersionAuthor,
   MockupVersionListEntry,
@@ -12,7 +13,10 @@ import type {
  * day along a timeline: what each changed, by whom and when, how many pages
  * it added, changed and removed, and how many comments were pinned on it.
  * Preview shows a version read-only in the canvas; Restore asks to write it
- * back. The newest one is the mockup as it is, so it offers neither.
+ * back. The newest one is the mockup as it is, so it offers neither, and it
+ * cannot be deleted. Each version draws in a lane of a git-style graph: a
+ * restore starts a new lane off the version it restored, and a version made
+ * from another than the one just before it says so.
  */
 const props = defineProps<{
   versions: readonly MockupVersionListEntry[];
@@ -24,6 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   preview: [seq: number];
   restore: [seq: number];
+  delete: [seq: number];
   close: [];
 }>();
 
@@ -41,12 +46,20 @@ const COUNT_KINDS = [
 
 const { t, locale } = useI18n();
 const newest = computed(() => props.versions[0]?.seq);
+const graph = computed(() => layoutVersionGraph(props.versions));
 const days = computed(() =>
   groupVersionsByDay(props.versions, locale.value, {
     today: t("dms.mockup.history_today"),
     yesterday: t("dms.mockup.history_yesterday"),
   }),
 );
+
+/** The width of a lane of the graph, in pixels. */
+const LANE_WIDTH = 14;
+/** How far from the top of a row the middle of its dot is, in pixels. */
+const DOT_MIDDLE = 7;
+const laneX = (lane: number) => lane * LANE_WIDTH + 5;
+const graphPadding = computed(() => `${graph.value.lanes * LANE_WIDTH + 7}px`);
 
 function commentsLabel(count: number): string {
   return t("dms.mockup.history_comments", { count }, count);
@@ -114,14 +127,51 @@ function pageCounts(version: MockupVersionListEntry) {
           <li
             v-for="version in day.versions"
             :key="version.seq"
-            class="relative flex gap-2.5 pb-3.5 before:absolute before:start-[5px] before:top-3.5 before:bottom-0 before:w-px before:bg-[var(--ui-border-accented)] last:before:hidden"
+            class="relative pb-3.5"
+            :style="{ paddingInlineStart: graphPadding }"
             :data-dms-mockup-version="version.seq"
             :data-dms-mockup-version-previewing="
               version.seq === previewing || undefined
             "
           >
+            <template v-if="graph.rows.get(version.seq)">
+              <span
+                v-for="lane in graph.rows.get(version.seq)?.above"
+                :key="`above-${lane}`"
+                class="absolute top-0 w-px bg-[var(--ui-border-accented)]"
+                :style="{
+                  insetInlineStart: `${laneX(lane)}px`,
+                  height: `${DOT_MIDDLE}px`,
+                }"
+                aria-hidden="true"
+                data-dms-mockup-version-line="above"
+              />
+              <span
+                v-for="lane in graph.rows.get(version.seq)?.below"
+                :key="`below-${lane}`"
+                class="absolute bottom-0 w-px bg-[var(--ui-border-accented)]"
+                :style="{
+                  insetInlineStart: `${laneX(lane)}px`,
+                  top: `${DOT_MIDDLE}px`,
+                }"
+                aria-hidden="true"
+                data-dms-mockup-version-line="below"
+              />
+              <span
+                v-for="lane in graph.rows.get(version.seq)?.forks"
+                :key="`fork-${lane}`"
+                class="absolute h-px bg-[var(--ui-border-accented)]"
+                :style="{
+                  insetInlineStart: `${laneX(graph.rows.get(version.seq)?.lane ?? 0)}px`,
+                  width: `${(lane - (graph.rows.get(version.seq)?.lane ?? 0)) * LANE_WIDTH}px`,
+                  top: `${DOT_MIDDLE}px`,
+                }"
+                aria-hidden="true"
+                data-dms-mockup-version-line="fork"
+              />
+            </template>
             <span
-              class="mt-0.5 size-[11px] flex-none rounded-full border-[1.5px]"
+              class="absolute top-0.5 size-[11px] flex-none rounded-full border-[1.5px]"
               :class="
                 version.seq === newest
                   ? 'border-info bg-info ring-info/25 ring-[3px]'
@@ -129,10 +179,14 @@ function pageCounts(version: MockupVersionListEntry) {
                     ? 'border-primary bg-primary/30'
                     : 'bg-default border-[var(--ui-text-muted)]'
               "
+              :style="{
+                insetInlineStart: `${(graph.rows.get(version.seq)?.lane ?? 0) * LANE_WIDTH}px`,
+              }"
               aria-hidden="true"
               :data-dms-mockup-version-dot="
                 version.seq === newest ? 'current' : undefined
               "
+              :data-dms-mockup-version-lane="graph.rows.get(version.seq)?.lane"
             />
             <div class="min-w-0 flex-1">
               <p
@@ -144,6 +198,10 @@ function pageCounts(version: MockupVersionListEntry) {
               <p
                 class="text-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]"
               >
+                <span>
+                  {{ t("dms.mockup.history_version", { number: version.seq }) }}
+                </span>
+                <span aria-hidden="true">·</span>
                 <span>{{ t(AUTHOR_KEYS[version.by]) }}</span>
                 <span aria-hidden="true">·</span>
                 <time :datetime="version.at">
@@ -151,6 +209,19 @@ function pageCounts(version: MockupVersionListEntry) {
                 </time>
                 <span v-if="version.seq === newest" class="text-info">
                   · {{ t("dms.mockup.history_current") }}
+                </span>
+                <span
+                  v-if="graph.rows.get(version.seq)?.from !== undefined"
+                  :data-dms-mockup-version-from="
+                    graph.rows.get(version.seq)?.from
+                  "
+                >
+                  ·
+                  {{
+                    t("dms.mockup.history_from", {
+                      number: graph.rows.get(version.seq)?.from,
+                    })
+                  }}
                 </span>
                 <span
                   v-if="version.comments"
@@ -183,7 +254,10 @@ function pageCounts(version: MockupVersionListEntry) {
                   {{ count.label }}
                 </span>
               </p>
-              <div v-if="version.seq !== newest" class="mt-1.5 flex gap-1.5">
+              <div
+                v-if="version.seq !== newest"
+                class="mt-1.5 flex flex-wrap gap-1.5"
+              >
                 <UButton
                   size="xs"
                   :color="version.seq === previewing ? 'primary' : 'neutral'"
@@ -204,6 +278,16 @@ function pageCounts(version: MockupVersionListEntry) {
                   @click="emit('restore', version.seq)"
                 >
                   {{ t("dms.mockup.history_restore") }}
+                </UButton>
+                <UButton
+                  size="xs"
+                  color="error"
+                  variant="ghost"
+                  icon="i-ph-trash"
+                  :data-dms-mockup-version-delete="version.seq"
+                  @click="emit('delete', version.seq)"
+                >
+                  {{ t("dms.mockup.history_delete") }}
                 </UButton>
               </div>
             </div>

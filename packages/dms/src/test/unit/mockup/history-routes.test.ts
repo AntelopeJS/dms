@@ -37,6 +37,7 @@ const listSchema = z.object({
       at: z.string(),
       by: z.enum(["ai", "you", "disk"]),
       summary: z.string(),
+      parent: z.number().optional(),
     }),
   ),
 });
@@ -150,7 +151,12 @@ describe("[unit] mockup history routes", () => {
       seq: 3,
       by: "you",
       summary: "Restored version 1",
+      parent: 1,
     });
+    expect(older.map(({ seq, parent }) => [seq, parent])).to.deep.equal([
+      [2, 1],
+      [1, undefined],
+    ]);
     expect(older.map(({ seq }) => seq)).to.deep.equal([2, 1]);
   });
 
@@ -178,5 +184,22 @@ describe("[unit] mockup history routes", () => {
       by: "disk",
       summary: "Changed Home page · Removed Orders",
     });
+  });
+
+  it("deletes a version without renumbering the others, refuses the current one and answers 404 for one that is not kept", async () => {
+    const before = (await versions()).map(({ seq }) => seq);
+    const [current] = before;
+
+    const removed = await owner.delete(`${HISTORY}/2`);
+    const refused = await owner.delete(`${HISTORY}/${current}`);
+    const missing = await owner.delete(`${HISTORY}/99`);
+
+    expect(removed.data).to.deep.equal({ ok: true });
+    expect(refused.data).to.deep.equal({ ok: false, reason: "current" });
+    expect(missing.status).to.equal(404);
+    expect((await versions()).map(({ seq }) => seq)).to.deep.equal(
+      before.filter((seq) => seq !== 2),
+    );
+    expect((await owner.get(`${HISTORY}/2`)).status).to.equal(404);
   });
 });
