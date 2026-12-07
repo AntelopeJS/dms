@@ -34,6 +34,7 @@ export const MatrixSchema = z.object({
     label: "Columns",
     group: "content",
     widget: "json",
+    initial: {},
   }),
   rowIdKey: ui(z.string().default(DEFAULT_ROW_ID_FIELD), {
     label: "Row id field",

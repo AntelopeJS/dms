@@ -12872,7 +12872,8 @@
           "ui": {
             "label": "Columns",
             "group": "content",
-            "widget": "json"
+            "widget": "json",
+            "initial": {}
           }
         },
         "rowIdKey": {
