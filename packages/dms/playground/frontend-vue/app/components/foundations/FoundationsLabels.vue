@@ -23,6 +23,11 @@ const WELL_ICONS: Record<(typeof WELL_TONES)[number], string> = {
   info: "i-ph-info",
   muted: "i-ph-gear-six",
 };
+
+/** The icon a well of `tone` shows in the tone × size table. */
+function wellIcon(tone: (typeof WELL_TONES)[number]): string {
+  return WELL_ICONS[tone];
+}
 const PILL_LABELS: Record<(typeof TONES)[number], string> = {
   neutral: "Draft",
   primary: "Active",
@@ -76,7 +81,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             #[`${size}-cell`]="{ row }"
           >
             <DmsIconWell
-              :icon="WELL_ICONS[row.original.tone]"
+              :icon="wellIcon(row.original.tone)"
               :tone="row.original.tone"
               :size="size"
             />
