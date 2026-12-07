@@ -96,6 +96,7 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsLiveToggleBlock: [],
   DmsLocalizedField: [],
   DmsMasterDetail: ["default"],
+  DmsMatrixBlock: [],
   DmsMeterBar: null,
   DmsMeterBlock: [],
   DmsMockupViewer: [],

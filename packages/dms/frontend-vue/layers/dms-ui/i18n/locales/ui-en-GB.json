@@ -578,6 +578,11 @@
           "description": "Delete the event that has the focus",
           "condition": "An event has the focus and can be deleted"
         }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Save the edits of a Matrix"
+        }
       }
     },
     "notifications": {
@@ -1892,6 +1897,16 @@
         "state_saving": "saving",
         "state_conflict": "changed meanwhile by someone else"
       }
+    },
+    "matrix": {
+      "action_edit": "Edit cells",
+      "cell_label": "{column} of {row}",
+      "cell_value": "{column} of {row}: {value}",
+      "saving": "Saving",
+      "staged": "Changed, not saved yet. Was {value}",
+      "edits_count": "{count} edit | {count} edits",
+      "discard_all": "Discard all",
+      "save_failed": "The changes couldn't be saved"
     }
   }
 }
