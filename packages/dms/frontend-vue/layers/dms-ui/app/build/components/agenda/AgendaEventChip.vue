@@ -263,11 +263,11 @@ function onKeydown(key: KeyboardEvent): void {
         />
         <span
           v-if="content.time && startText"
-          class="text-muted min-w-0 truncate tabular-nums"
+          class="text-muted shrink-0 whitespace-nowrap tabular-nums"
         >
           {{ startText }}
         </span>
-        <span class="max-w-full shrink-0 truncate font-medium">
+        <span class="min-w-0 truncate font-medium">
           {{ event.title }}
         </span>
       </template>
