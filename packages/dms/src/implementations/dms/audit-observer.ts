@@ -52,6 +52,7 @@ import {
   auditEventsTableName,
   isTenantBeingDeleted,
   mcpActionProposalsTableName,
+  memberAiCredentialsTableName,
   memberTokensTableName,
   oauthAuthorizationsTableName,
   oauthClientsTableName,
@@ -72,7 +73,7 @@ type DmsSchema = typeof CORE_SCHEMA_NAME | typeof TENANT_SCHEMA_NAME;
  * The tables the DMS owns that the observer leaves out, by schema: its own
  * bookkeeping (sessions, tokens, throttles, jobs, the audit trail itself).
  * The tables that administer a workspace (`roles`, `tenant_members`,
- * `user_invites`, `agent_action_settings`, `ai_exclusions`) and every table
+ * `user_invites`, `ai_exclusions`) and every table
  * of a module are observed.
  */
 const UNOBSERVED_TABLES = {
@@ -83,6 +84,7 @@ const UNOBSERVED_TABLES = {
     tenantsTableName,
     agentConnectionsTableName,
     attachmentsTableName,
+    memberAiCredentialsTableName,
     memberTokensTableName,
     oauthAuthorizationsTableName,
     oauthClientsTableName,

@@ -57,6 +57,7 @@ const {
   runs,
   handOff,
   resolveComments,
+  copy,
   locks,
   editing,
   overview,
@@ -231,6 +232,7 @@ function tune(): void {
         @close="closePage"
         @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
+        @copy-prompt="copy('resolve-comments')"
         @panel="setPanel($event, true)"
       />
       <MockupCanvasTools :workbench="workbench" />

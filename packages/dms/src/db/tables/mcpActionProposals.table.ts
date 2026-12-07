@@ -72,7 +72,7 @@ export class McpActionProposal extends Table {
   declare elicitationId?: string;
 
   /**
-   * When the proposal was put on its member's Agent approvals page, where only
+   * When the proposal was put on its member's Approvals tab, where only
    * the member's answer in the dashboard confirms it. A proposal is confirmed
    * through the channel it was first asked on: this set means the dashboard,
    * `elicitationId` set means an MCP elicitation.

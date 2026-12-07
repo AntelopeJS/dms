@@ -9,6 +9,7 @@ import type { MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupHealthPanel from "./MockupHealthPanel.vue";
+import MockupOwnAgent from "./MockupOwnAgent.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 import MockupViewerDialogs from "./MockupViewerDialogs.vue";
@@ -79,6 +80,8 @@ const {
   designStart,
   canvasScheme,
   health,
+  agent,
+  prompts,
 } = workbench;
 const headerRef = useSidePanelHeaderRef();
 
@@ -102,6 +105,7 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
         :has-request-failed="hasRequestFailed"
         :history="history"
       />
+      <MockupOwnAgent :agent :prompts />
       <template v-for="view in drawn" :key="view">
         <component
           :is="MOCKUP_MODE_VIEWS[view]"

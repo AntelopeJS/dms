@@ -1,9 +1,12 @@
 import { expect } from "chai";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
-import { actionTokenOf, setAgentActions } from "../helpers/action-tools";
+import {
+  restoreAiConfig,
+  actionTokenOf,
+  setAgentActions,
+} from "../helpers/action-tools";
 import {
   callTool,
-  clientOf,
   listedTools,
   newMember,
   SALES_PAGE,
@@ -13,14 +16,11 @@ import {
   ACTION_TOOLS,
   actionId,
   actionsOf,
-  HTTP_FORBIDDEN,
-  HTTP_OK,
   idOf,
   isArchived,
   propose,
   proposed,
   refusalCode,
-  SETTINGS_URL,
   taskPermissions,
   TEST_TIMEOUT_MS,
   toolCallError,
@@ -30,13 +30,13 @@ import {
 
 async function leavesTheActionToolsOutOfTools(): Promise<void> {
   const w = await world();
-  await setAgentActions(false);
+  setAgentActions(false);
   const listed = await listedTools(w.ownerToken.token);
   expect(listed).to.not.include.members(ACTION_TOOLS);
   expect(
     await toolCallError(w.ownerToken.token, "list_actions", { page: "/x" }),
   ).to.match(/not available/);
-  await setAgentActions(true);
+  setAgentActions(true);
   expect(await listedTools(w.ownerToken.token)).to.include.members(
     ACTION_TOOLS,
   );
@@ -53,7 +53,7 @@ async function refusesExecuteOnceTheSwitchGoesOff(): Promise<void> {
     actionId: archive,
     input: { rowIds: [idOf(w, "T-one")] },
   });
-  await setAgentActions(false);
+  setAgentActions(false);
   expect(
     await toolCallError(w.ownerToken.token, "execute_action", {
       proposalId: preview.proposalId,
@@ -90,30 +90,6 @@ async function letsAReadTokenListAndPropose(): Promise<void> {
       proposalId: preview.proposalId,
     }),
   ).to.match(/read-only/);
-}
-
-async function letsOnlyAPlatformOwnerTurnThe(): Promise<void> {
-  const w = await world();
-  expect(
-    (await clientOf(w.archiver).post(SETTINGS_URL, { platform_enabled: false }))
-      .status,
-  ).to.equal(HTTP_FORBIDDEN);
-  const off = await clientOf(w.owner).post(SETTINGS_URL, {
-    platform_enabled: false,
-  });
-  expect(off.status, JSON.stringify(off.data)).to.equal(HTTP_OK);
-  expect(await listedTools(w.ownerToken.token)).to.not.include.members(
-    ACTION_TOOLS,
-  );
-  const on = await clientOf(w.owner).post(SETTINGS_URL, {
-    platform_enabled: true,
-  });
-  expect(on.data).to.deep.equal({
-    enabled: true,
-    approval_required: false,
-    platform_enabled: true,
-    platform_owner: true,
-  });
 }
 
 async function listsTheV1ActionsOfTwoModules(): Promise<void> {
@@ -178,11 +154,11 @@ describe("[integration] /dms/mcp dashboard actions: access and catalogue", funct
   before(freshWorld);
 
   beforeEach(async () => {
-    await setAgentActions(true);
+    setAgentActions(true);
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   describe("the switch and the act permission", () => {
@@ -204,11 +180,6 @@ describe("[integration] /dms/mcp dashboard actions: access and catalogue", funct
     it(
       "lets a read token list and propose but not execute (fails if a read token reaches execute_action)",
       letsAReadTokenListAndPropose,
-    );
-
-    it(
-      "lets only a platform owner turn the switch, on the Agent actions settings page (fails if a member can turn the platform's switch)",
-      letsOnlyAPlatformOwnerTurnThe,
     );
   });
 

@@ -1,51 +1,27 @@
 import { expect } from "chai";
 import { z } from "zod";
-import {
-  readWorkspaceAiDataSettings,
-  saveWorkspaceAiDataSettings,
-} from "../../db";
-import {
-  PageLayoutSchema,
-  readablePages,
-  SITE_LAYOUT_PATH,
-  SiteLayoutSchema,
-  STRICT_COMPUTE_ANSWER_MS,
-} from "../../mcp/data";
-import { AI_EXCLUSIONS_PAGE_PATH } from "../../mcp/exclusions";
-import {
-  actionTokenOf,
-  setAgentActions,
-  setWorkspaceAgentActions,
-} from "../helpers/action-tools";
+import { STRICT_COMPUTE_ANSWER_MS } from "../../mcp/data";
+import { restoreAiConfig, setAiConfig } from "../helpers/action-tools";
 import {
   ACTION_TOOLS,
   freshWorld,
-  HTTP_FORBIDDEN,
-  HTTP_OK,
   pagePath,
   TEST_TIMEOUT_MS,
   toolCallError,
   world,
 } from "../helpers/action-world";
 import {
-  AI_EXCLUSIONS_ROUTE,
   callTool,
   callToolBlocks,
-  clientOf,
-  freshTenantId,
   listedTools,
-  newMember,
-  readerOf,
   SALES_A,
   SALES_PAGE,
 } from "../helpers/data-tools";
 
-const HTTP_BAD_REQUEST = 400;
 const BUSY_SETTLE_MS = 300;
 const LATENCY_SLACK_MS = 2000;
 const RUN_THREADS = 2;
 const ENDINGS_TIMEOUT_MS = 150_000;
-const STRICT_ROUTE = `${AI_EXCLUSIONS_ROUTE}/strict`;
 const USER_CONTENT = { "mcp-client-capabilities": "user-content" };
 const ROW_TOOL = "data_read_rows";
 const LABELS = SALES_A.map((sale) => sale.label);
@@ -75,7 +51,6 @@ const ENDINGS: readonly string[] = [
   "while (true) {}",
 ];
 
-const StrictAnswer = z.strictObject({ strict: z.boolean() });
 const TablesAnswer = z.object({
   tables: z.array(z.object({ id: z.string() })),
 });
@@ -133,89 +108,21 @@ function userTexts(answer: {
     .map(({ text }) => text);
 }
 
-async function turnStrict(on: boolean): Promise<void> {
-  await saveWorkspaceAiDataSettings((await world()).tenant, { strict: on });
+function turnStrict(on: boolean): void {
+  setAiConfig({ analyst: on ? "structure" : "data", actions: true });
 }
 
-async function letsAWorkspaceOwnerTurnItOnAndKeepsOthersOff(): Promise<void> {
+async function offersAStructureOnlyDeploymentNoRowOrActionTool(): Promise<void> {
   const w = await world();
-  const owner = await newMember(freshTenantId("strict"), "workspace-owner");
-  const read = await clientOf(owner).get(STRICT_ROUTE);
-  expect(read.status, JSON.stringify(read.data)).to.equal(HTTP_OK);
-  expect(StrictAnswer.parse(read.data)).to.deep.equal({ strict: false });
-
-  const on = await clientOf(owner).post(STRICT_ROUTE, { strict: true });
-  expect(on.status, JSON.stringify(on.data)).to.equal(HTTP_OK);
-  expect(StrictAnswer.parse(on.data)).to.deep.equal({ strict: true });
-  const again = await clientOf(owner).get(STRICT_ROUTE);
-  expect(StrictAnswer.parse(again.data)).to.deep.equal({ strict: true });
-  expect((await readWorkspaceAiDataSettings(owner.tenantId)).strict).to.equal(
-    true,
-  );
-  expect((await readWorkspaceAiDataSettings(w.tenant)).strict).to.equal(false);
-
-  const off = await clientOf(owner).post(STRICT_ROUTE, { strict: false });
-  expect(StrictAnswer.parse(off.data)).to.deep.equal({ strict: false });
-}
-
-async function servesTheStrictFormAboveTheTable(): Promise<void> {
-  const w = await world();
-  const site = SiteLayoutSchema.parse(
-    (await clientOf(w.owner).get(SITE_LAYOUT_PATH)).data,
-  );
-  const page = readablePages(site).find(({ path }) =>
-    path.endsWith(AI_EXCLUSIONS_PAGE_PATH),
-  );
-  expect(page, "the Hide fields from AI page is not served").to.not.equal(
-    undefined,
-  );
-  const layout = PageLayoutSchema.parse(
-    (await clientOf(w.owner).get(page?.layoutUrl ?? "")).data,
-  );
-  expect(Object.keys(layout.components)).to.deep.equal(["strict", "entries"]);
-}
-
-async function keepsThePageFromAPlainMember(): Promise<void> {
-  const w = await world();
-  const member = await newMember(w.tenant, readerOf(SALES_PAGE));
-  expect((await clientOf(member).get(STRICT_ROUTE)).status).to.equal(
-    HTTP_FORBIDDEN,
-  );
-  const refused = await clientOf(member).post(STRICT_ROUTE, { strict: true });
-  expect(refused.status).to.equal(HTTP_FORBIDDEN);
-  expect((await readWorkspaceAiDataSettings(w.tenant)).strict).to.equal(false);
-}
-
-async function writesNothingForABodyWithoutTheSwitch(): Promise<void> {
-  const w = await world();
-  for (const body of [
-    {},
-    { other: true },
-    { strict: "yes" },
-    { strict: true, other: 1 },
-  ]) {
-    const answer = await clientOf(w.owner).post(STRICT_ROUTE, body);
-    expect(answer.status, JSON.stringify(body)).to.equal(HTTP_BAD_REQUEST);
-  }
-  expect((await readWorkspaceAiDataSettings(w.tenant)).strict).to.equal(false);
-}
-
-async function offersAStrictWorkspaceNoRowOrActionTool(): Promise<void> {
-  const w = await world();
-  const otherToken = await actionTokenOf(w.ownerB, "read-write");
   expect(await listedTools(w.ownerToken.token)).to.include.members([
     ROW_TOOL,
     ...ACTION_TOOLS,
   ]);
-  await turnStrict(true);
+  turnStrict(true);
   const listed = await listedTools(w.ownerToken.token);
   expect(listed).to.not.include(ROW_TOOL);
   for (const tool of ACTION_TOOLS) expect(listed).to.not.include(tool);
   expect(listed).to.include.members(["data_describe_page", "data_compute"]);
-  expect(await listedTools(otherToken.token)).to.include.members([
-    ROW_TOOL,
-    ...ACTION_TOOLS,
-  ]);
   for (const tool of [ROW_TOOL, ...ACTION_TOOLS]) {
     expect(
       await toolCallError(w.ownerToken.token, tool, { page: "/x" }),
@@ -237,7 +144,7 @@ async function answersAWorkspaceThatIsNotStrictAsBefore(): Promise<void> {
 
 async function sendsTheValueToNoneWithoutTheCapability(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   await loadSales(w.ownerToken.token);
   const answer = await callToolBlocks(w.ownerToken.token, "data_compute", {
     code: GROUPING,
@@ -256,7 +163,7 @@ async function sendsTheValueToNoneWithoutTheCapability(): Promise<void> {
 
 async function sendsTheValueToTheUserWithTheCapability(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   await loadSales(w.ownerToken.token);
   const answer = await callToolBlocks(
     w.ownerToken.token,
@@ -279,7 +186,7 @@ async function sendsTheValueToTheUserWithTheCapability(): Promise<void> {
 
 async function answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   await loadSales(w.ownerToken.token);
   for (const [headers, userBlocks] of [
     [USER_CONTENT, ENDINGS.length],
@@ -306,7 +213,7 @@ async function answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew(): Promi
 
 async function answersTheModelOneLoadWhateverItHolds(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   const where = await salesTable(w.ownerToken.token);
   for (const [headers, userBlocks] of [
     [USER_CONTENT, 1],
@@ -337,7 +244,7 @@ async function answersTheModelOneLoadWhateverItHolds(): Promise<void> {
 
 async function keepsACompileErrorForTheModelAndARuntimeOneForTheUser(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   await loadSales(w.ownerToken.token);
 
   const compile = await callToolBlocks(
@@ -371,7 +278,7 @@ async function keepsACompileErrorForTheModelAndARuntimeOneForTheUser(): Promise<
 
 async function refusesABusySandboxAtOnceAndAnswersTheModelAsAnyRun(): Promise<void> {
   const w = await world();
-  await turnStrict(true);
+  turnStrict(true);
   await loadSales(w.ownerToken.token);
   const call = (code: string) =>
     callToolBlocks(w.ownerToken.token, "data_compute", { code }, USER_CONTENT);
@@ -401,40 +308,17 @@ describe("[integration] /dms/mcp strict mode", function () {
   before(freshWorld);
 
   beforeEach(async () => {
-    const w = await world();
-    await setAgentActions(true);
-    await setWorkspaceAgentActions(w.tenant, true);
-    await turnStrict(false);
+    turnStrict(false);
   });
 
   after(async () => {
-    await turnStrict(false);
-    await setAgentActions(false);
+    turnStrict(false);
+    restoreAiConfig();
   });
 
   it(
-    "lets a workspace owner turn strict mode on, keeps it across reads and leaves other workspaces off (fails if the setting is platform-wide or not stored)",
-    letsAWorkspaceOwnerTurnItOnAndKeepsOthersOff,
-  );
-
-  it(
-    "serves the strict form before the table of hidden fields (fails if the form is declared after the table, which renders it below)",
-    servesTheStrictFormAboveTheTable,
-  );
-
-  it(
-    "refuses the strict setting to a member who does not hold the page (fails if the route is open to every member)",
-    keepsThePageFromAPlainMember,
-  );
-
-  it(
-    "refuses a body that is not exactly a boolean switch and writes nothing (fails if the body is not validated strictly)",
-    writesNothingForABodyWithoutTheSwitch,
-  );
-
-  it(
-    "offers a strict workspace no data_read_rows and no action tool, with both switches of the actions on, while another workspace of the same user keeps them (fails if strict mode is platform-wide or ignored by the availability gate)",
-    offersAStrictWorkspaceNoRowOrActionTool,
+    'offers a structure-only deployment no data_read_rows and no action tool, with ai.actions on (fails if analyst "structure" is ignored by the availability gate)',
+    offersAStructureOnlyDeploymentNoRowOrActionTool,
   );
 
   it(

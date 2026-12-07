@@ -93,3 +93,19 @@ export async function listRawIndexes(
     await client.close();
   }
 }
+
+/** Removes a field from every document of a raw collection, as a row the database never filled in. */
+export async function unsetRawField(
+  collectionName: string,
+  field: string,
+): Promise<void> {
+  const client = await MongoClient.connect(getMongoUrl());
+  try {
+    await client
+      .db(DMS_SCHEMA_DB)
+      .collection(`${DMS_SCHEMA_DB}__${collectionName}`)
+      .updateMany({}, { $unset: { [field]: "" } });
+  } finally {
+    await client.close();
+  }
+}

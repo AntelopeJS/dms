@@ -5,7 +5,11 @@ import { z } from "zod";
 import { DATA_ROW_CAP } from "../../mcp/data";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { redactVerifyReport } from "../../mcp/page-verify";
-import { setAgentActions } from "../helpers/action-tools";
+import {
+  restoreAiConfig,
+  setAgentActions,
+  underStructureOnly,
+} from "../helpers/action-tools";
 import { useWorkspace } from "../helpers/mockup-mcp";
 import { useMockupEngine } from "./helpers/mockup-engine";
 import {
@@ -355,14 +359,16 @@ function strictTarget() {
 async function expectStrictAnswersHoldNoValue(): Promise<void> {
   const on = strictTarget();
   const [whole, amounts, fields] = plainScripts(on);
-  await expectStrictAnswersKeepValuesFromModel({
-    strict,
-    quoting: [whole, amounts],
-    quiet: [fields],
-    generator: dataOptions(on),
-    seed: SEED,
-    runs: READ_RUNS,
-  });
+  await underStructureOnly(() =>
+    expectStrictAnswersKeepValuesFromModel({
+      strict,
+      quoting: [whole, amounts],
+      quiet: [fields],
+      generator: dataOptions(on),
+      seed: SEED,
+      runs: READ_RUNS,
+    }),
+  );
 }
 
 async function expectModelHiddenFieldNeverAnswered(): Promise<void> {
@@ -380,14 +386,14 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     project = await mapOrders();
     sales = await memberSales();
     hiding = await memberSales(["amount"]);
-    strict = await memberSales([], { strict: true, scope: "read-write" });
+    strict = await memberSales([], { scope: "read-write" });
     vault = await memberVault();
-    await setAgentActions(true);
+    setAgentActions(true);
   });
 
   after(async () => {
     project.destroy();
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   it("names every tool of the registry as driven here or driven apart", () => {

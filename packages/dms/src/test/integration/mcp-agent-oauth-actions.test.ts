@@ -2,17 +2,17 @@ import { expect } from "chai";
 import { z } from "zod";
 import { ListAuditEvents } from "../../implementations/dms/audit-trail";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
-import { setAgentActions } from "../helpers/action-tools";
+import { restoreAiConfig, setAgentActions } from "../helpers/action-tools";
 import {
   ACT,
   ACTION_TOOLS,
   actionId,
-  execute,
   freshWorld,
   idOf,
   isArchived,
   OutcomeAnswer,
   proposed,
+  refusalCode,
   taskPermissions,
   TEST_TIMEOUT_MS,
   toolCallError,
@@ -30,6 +30,7 @@ import {
   registerAgent,
 } from "../helpers/agent-oauth";
 import { clientOf, listedTools, newMember } from "../helpers/data-tools";
+import { approveUrl, executeOnce } from "../helpers/dashboard-approval";
 
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
@@ -69,7 +70,7 @@ async function offersWriteOnlyToActHolders(): Promise<void> {
 
 async function runsActionsOnAReadWriteConnection(): Promise<void> {
   const w = await world();
-  await setAgentActions(true);
+  setAgentActions(true);
   const { clientId, tokens } = await connectAgent(
     w.archiver,
     "read-write",
@@ -91,8 +92,17 @@ async function runsActionsOnAReadWriteConnection(): Promise<void> {
   const refreshed = parseTokens(
     (await refreshTokens(clientId, tokens.refresh_token)).data,
   );
+  expect(
+    refusalCode(await executeOnce(refreshed.access_token, preview.proposalId)),
+  ).to.equal("approval_pending");
+  expect(await isArchived(w, rowId)).to.equal(false);
+  const approved = await clientOf(w.archiver).post(
+    approveUrl(preview.proposalId),
+    {},
+  );
+  expect(approved.status, JSON.stringify(approved.data)).to.equal(HTTP_OK);
   const outcome = OutcomeAnswer.parse(
-    (await execute(refreshed.access_token, preview.proposalId)).body,
+    (await executeOnce(refreshed.access_token, preview.proposalId)).body,
   );
   expect(outcome.ok).to.equal(true);
   expect(await isArchived(w, rowId)).to.equal(true);
@@ -108,7 +118,7 @@ async function runsActionsOnAReadWriteConnection(): Promise<void> {
 
 async function hidesActionsFromAReadConnection(): Promise<void> {
   const w = await world();
-  await setAgentActions(true);
+  setAgentActions(true);
   const { tokens } = await connectAgent(w.archiver, "read");
   const listed = await listedTools(tokens.access_token);
   expect(listed).to.include("data_list_pages");
@@ -120,10 +130,38 @@ async function hidesActionsFromAReadConnection(): Promise<void> {
   ).to.match(/not available/);
 }
 
+async function offersNoWriteWhileActionsAreOff(): Promise<void> {
+  const w = await world();
+  setAgentActions(false);
+  const requestId = await consentRequestOf(
+    authorizationQuery(await registerAgent(), pkcePair().challenge, {
+      scope: "read write",
+    }),
+  );
+  const shown = await clientOf(w.archiver).get(
+    `${CONSENT_ROUTE}/requests/${requestId}`,
+  );
+  expect(shown.status, JSON.stringify(shown.data)).to.equal(HTTP_OK);
+  expect(
+    ConsentSchema.parse(shown.data).workspaces.find(
+      (workspace) => workspace.tenantId === w.tenant,
+    )?.mayWrite,
+  ).to.equal(false);
+  const refused = await approveAs(w.archiver, requestId, {
+    tenantId: w.tenant,
+    scope: "read-write",
+  });
+  expect(refused.status).to.equal(HTTP_FORBIDDEN);
+}
+
 describe("[integration] /dms/mcp dashboard actions through an agent connection", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
   before(freshWorld);
+
+  afterEach(() => {
+    restoreAiConfig();
+  });
 
   it(
     `offers read and write on the consent page only to a member holding ${ACT} (fails if write is offered or granted without the act permission)`,
@@ -133,6 +171,11 @@ describe("[integration] /dms/mcp dashboard actions through an agent connection",
   it(
     "serves list_actions, propose_action and execute_action to a read-write connection, runs an action proposed before a refresh on the member's confirmation, and audits it as the agent's client (fails if connection tokens miss the action tools, a refresh orphans a proposal, or the audit loses the client name)",
     runsActionsOnAReadWriteConnection,
+  );
+
+  it(
+    "offers no write on the consent page and refuses a read-write grant while ai.actions is false, to a member holding the act permission (fails if mayGrantWrite ignores the Act capability)",
+    offersNoWriteWhileActionsAreOff,
   );
 
   it(

@@ -1,39 +1,57 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from "vue";
+import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import type { TableViewDisplayContext } from "../../composables/table-view/types";
 import DmsTableEmpty from "../components/table/TableEmpty.vue";
 import DmsTablePagination from "../components/table/TablePagination.vue";
-import MockupPromptModal from "../components/block-preview/MockupPromptModal.vue";
-import { parseMockupSummary, type MockupSummary } from "../utils/mockup";
-import { dispatchMockupAssistantPrompt } from "../utils/mockupHandoff";
+import { useAssistantActions } from "../composables/block-preview/useAssistantActions";
+import { detach } from "../composables/detach";
+import {
+  parseMockupSummary,
+  readQueryValue,
+  type MockupSummary,
+} from "../utils/mockup";
 import MockupCard from "./MockupCard.vue";
 import {
-  createMockup,
   deleteMockup,
   duplicateMockup,
-  type MockupCreateRequest,
   type MockupRenameRequest,
   releaseVanishedMockupCaptures,
   renameMockup,
 } from "./manage";
 import MockupCreateModal from "./MockupCreateModal.vue";
+import MockupOwnAgentLine from "./MockupOwnAgentLine.vue";
+import MockupOwnAgentModal from "./MockupOwnAgentModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
 import { syncFromBuild } from "./resync";
+import { submitMockup, type MockupDraft } from "./submitMockup";
 
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
  * per mockup. A card opens the mockup's viewer and has a menu to rename, copy
- * or delete it. The new mockup card opens a form that creates the mockup and
- * opens its viewer; the form's assistant button hands the AI assistant a
- * starter request instead, and shows it to copy when no assistant takes it.
- * Once mounted, it releases the Overview's captures of every mockup the full
- * list no longer names.
+ * or delete it. The new mockup card opens one form, from the current app:
+ * with the DMS assistant it asks for a title, a description, files and
+ * images, and a database, creates the mockup, hands the assistant a request
+ * to fill it in, and opens the viewer; without one it asks for the title
+ * alone. A line under the New mockup button opens the own-agent panel, which
+ * lists the prompts to copy into a coding agent of the developer's own. Once
+ * mounted, it releases the Overview's captures of every mockup
+ * the full list no longer names.
+ *
+ * Another page opens the form with a link to `/mockups?new=1`: the form
+ * opens once and the query is removed from the address. `title` and
+ * `description` prefill its fields:
+ *
+ * ```
+ * /mockups?new=1&title=Order%20desk&description=A%20back%20office%20for%20orders
+ * ```
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
 const SKELETON_COUNT = 6;
 const VIEWER_PATH = "/mockup";
-const STARTER_ELLIPSIS = " …";
+/** The query keys that open the form and prefill it; none stays in the address once the form is open. */
+const NEW_QUERY_KEYS: readonly string[] = ["new", "title", "description"];
+const NEW_QUERY_VALUE = "1";
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
@@ -41,6 +59,8 @@ const { presentError } = useApiErrorPresenter();
 const { confirm } = useConfirm();
 const toast = useToast();
 const router = useDmsRouter();
+const route = useDmsRoute();
+const assistant = useAssistantActions();
 
 /** The path of the built page being synced into its mockup, while it is. */
 const resyncing = ref<string>();
@@ -48,8 +68,9 @@ const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
 const isNewOpen = ref(false);
 const isCreating = ref(false);
-/** The request no assistant claimed, shown for the developer to copy. */
-const unclaimed = shallowRef<string>();
+const isAgentOpen = ref(false);
+/** What the form starts with the next time it opens, from the address. */
+const prefill = shallowRef<{ title?: string; description?: string }>();
 
 const mockups = computed(() =>
   props.context.items.flatMap((row) => parseMockupSummary(row) ?? []),
@@ -62,18 +83,25 @@ function labelOf(mockup: MockupSummary): string {
 }
 
 function newMockup(): void {
+  prefill.value = undefined;
   isNewOpen.value = true;
 }
 
-function askAssistant(): void {
-  isNewOpen.value = false;
-  const prompt = t("dms.mockup.new_prompt");
-  const isClaimed = dispatchMockupAssistantPrompt({
-    prompt,
-    source: "new-mockup",
-  });
-  if (!isClaimed) unclaimed.value = `${prompt.trimEnd()}${STARTER_ELLIPSIS}`;
+function openFromAddress(): void {
+  if (readQueryValue(route.query.new) !== NEW_QUERY_VALUE) return;
+  prefill.value = {
+    title: readQueryValue(route.query.title),
+    description: readQueryValue(route.query.description),
+  };
+  isNewOpen.value = true;
+  const kept = Object.entries(route.query).filter(
+    ([key]) => !NEW_QUERY_KEYS.includes(key),
+  );
+  detach(router.replace({ query: Object.fromEntries(kept) }));
 }
+
+onMounted(openFromAddress);
+watch(() => route.query.new, openFromAddress);
 
 function viewerOf(name: string): string {
   return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
@@ -83,10 +111,13 @@ function open(mockup: MockupSummary): void {
   void router.push(viewerOf(mockup.name));
 }
 
-async function create(request: MockupCreateRequest): Promise<void> {
+async function create(draft: MockupDraft): Promise<void> {
   isCreating.value = true;
   try {
-    const name = await createMockup($authFetch, request);
+    const name = await submitMockup(
+      { fetch: $authFetch, assistant: assistant.value, t },
+      draft,
+    );
     isNewOpen.value = false;
     await router.push(viewerOf(name));
   } catch (error) {
@@ -191,6 +222,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
       >
         {{ t("dms.mockup.new_title") }}
       </UButton>
+      <MockupOwnAgentLine @open="isAgentOpen = true" />
     </div>
 
     <ul
@@ -198,9 +230,9 @@ async function remove(mockup: MockupSummary): Promise<void> {
       class="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-4 p-4"
       data-dms-mockup-cards
     >
-      <li class="flex">
+      <li class="flex flex-col gap-2">
         <DmsRowButton
-          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-70 flex-col justify-center rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center hover:bg-transparent"
+          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center hover:bg-transparent"
           data-dms-mockup-new
           @click="newMockup"
         >
@@ -218,6 +250,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
             </span>
           </span>
         </DmsRowButton>
+        <MockupOwnAgentLine @open="isAgentOpen = true" />
       </li>
       <MockupCard
         v-for="mockup in mockups"
@@ -241,9 +274,10 @@ async function remove(mockup: MockupSummary): Promise<void> {
     <MockupCreateModal
       v-model:open="isNewOpen"
       :saving="isCreating"
+      :has-assistant="assistant !== null"
+      :prefill="prefill"
       @submit="create"
-      @assistant="askAssistant"
     />
-    <MockupPromptModal v-model:prompt="unclaimed" />
+    <MockupOwnAgentModal v-model:open="isAgentOpen" />
   </div>
 </template>

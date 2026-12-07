@@ -1,3 +1,4 @@
+import { AI_READ_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
@@ -8,6 +9,7 @@ import {
   actionTokenOf,
   answerRequest,
   initializeSession,
+  restoreAiConfig,
   setAgentActions,
   streamedExecute,
   type StreamedMessage,
@@ -33,6 +35,7 @@ import {
   type World,
   world,
   freshWorld,
+  CHAT_CLIENT,
 } from "../helpers/action-world";
 
 const ListedToolsSchema = z.object({
@@ -80,7 +83,10 @@ async function archiverWithToken(w: World) {
     ACT,
     ...taskPermissions("archive", "restore", "viewArchived"),
   ]);
-  return { person, token: await actionTokenOf(person, "read-write") };
+  return {
+    person,
+    token: await actionTokenOf(person, "read-write", CHAT_CLIENT),
+  };
 }
 
 async function revokeAct(w: World, userId: string): Promise<void> {
@@ -88,14 +94,17 @@ async function revokeAct(w: World, userId: string): Promise<void> {
   const [roleId] = member?.roleIds ?? [];
   expect(roleId).to.be.a("string");
   await GetModel(RoleModel, w.tenant).update(roleId ?? "", {
-    permissions: taskPermissions("archive", "restore", "viewArchived"),
+    permissions: [
+      AI_READ_PERMISSION_ID,
+      ...taskPermissions("archive", "restore", "viewArchived"),
+    ],
   });
 }
 
 async function acceptsAfterAChange(
   w: World,
   token: TestToken,
-  change: () => Promise<void>,
+  change: () => Promise<void> | void,
 ): Promise<void> {
   const session = await elicitingSession(token, "revoked");
   const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
@@ -270,7 +279,7 @@ async function asksTheMemberRefusesAnotherMemberS(): Promise<void> {
     actionId: archive,
     input: { rowIds: [row] },
   });
-  const stranger = await actionTokenOf(w.archiver, "read-write");
+  const stranger = await actionTokenOf(w.archiver, "read-write", CHAT_CLIENT);
   const answers: number[] = [];
   const { contentType, messages } = await streamedExecute(
     w.ownerToken.token,
@@ -408,11 +417,11 @@ describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
   before(freshWorld);
 
   beforeEach(async () => {
-    await setAgentActions(true);
+    setAgentActions(true);
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   describe("confirmation through elicitation", () => {

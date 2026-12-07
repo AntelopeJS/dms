@@ -21,6 +21,8 @@ export const SIGNUP_LINK = /\/auth\/signup\?token=/;
 export const SIGNED_IN = /^\/(?!auth)/;
 export const ON_INVITATIONS = new RegExp(`^${INVITATIONS}$`);
 export const EXPORT_PERMISSION = "playground.reports.export";
+/** The permission a role made in the editor starts with. */
+export const AI_READ_PERMISSION = "mcp.read";
 export const PLAYGROUND_ONLY = ["settings", "settings.workspace", "settings.workspace.playground", "settings.workspace.playground.form"];
 /** The editor's or the list's permission count, whatever total the registered pages give. */
 export function permissionCount(/** @type {number} */ count, /** @type {"selected" | "permissions"} */ unit) {

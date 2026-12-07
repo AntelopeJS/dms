@@ -9,6 +9,7 @@ import {
   MILLISECONDS_PER_MINUTE,
   MILLISECONDS_PER_SECOND,
 } from "@antelopejs/interface-dms/utils/internal/time";
+import type { DmsAiConfig } from "./ai-config";
 
 export interface OAuthProviderCredentials {
   clientId: string;
@@ -315,6 +316,7 @@ export interface Config {
   docsPreview?: boolean;
   provisioningLease?: Partial<ProvisioningLeaseConfig>;
   mcp?: McpConfig;
+  ai?: DmsAiConfig;
   builder?: BuilderConfig;
   audit?: AuditConfig;
 }

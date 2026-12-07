@@ -1,3 +1,4 @@
+import { MY_AI_AGENTS_PATH } from "@antelopejs/interface-dms/ai";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
@@ -7,16 +8,9 @@ import {
   AGENT_TASKS_ROUTE,
 } from "../attachment-host/agent-tasks";
 import { callTool, clientOf, type Person } from "./data-tools";
-import {
-  actionId,
-  HTTP_OK,
-  idOf,
-  proposed,
-  SETTINGS_URL,
-  type World,
-} from "./action-world";
+import { actionId, HTTP_OK, idOf, proposed, type World } from "./action-world";
 
-const APPROVALS_PAGE = "/settings/user/agent-approvals";
+const APPROVALS_PAGE = MY_AI_AGENTS_PATH;
 const TASK_LIST = `${AGENT_TASKS_ROUTE}/list?limit=100`;
 
 export const APPROVALS_URL = pageRoutePath(APPROVALS_PAGE, "/approvals");
@@ -50,17 +44,7 @@ const WaitingAnswer = z.object({
   total: z.number(),
 });
 
-export async function setApprovalRequired(
-  owner: Person,
-  required: boolean,
-): Promise<void> {
-  const saved = await clientOf(owner).post(SETTINGS_URL, {
-    approval_required: required,
-  });
-  expect(saved.status, JSON.stringify(saved.data)).to.equal(HTTP_OK);
-}
-
-/** What the member's Agent approvals page lists. */
+/** What the member's Approvals tab of My AI agents lists. */
 export async function waitingFor(person: Person) {
   const listed = await clientOf(person).get(APPROVALS_URL);
   expect(listed.status, JSON.stringify(listed.data)).to.equal(HTTP_OK);
@@ -97,7 +81,7 @@ export async function actionEventsOf(tenantId: string, recordId: string) {
 export async function archiveProposal(
   w: World,
   label: string,
-  token = w.ownerToken,
+  token = w.agentToken,
 ) {
   const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
   return proposed(token.token, {

@@ -24,6 +24,7 @@ defineProps<{
 const emit = defineEmits<{
   close: [];
   resolve: [];
+  copyPrompt: [];
   sync: [];
   panel: [side: MockupPanelSide];
 }>();
@@ -101,6 +102,7 @@ const { t } = useI18n();
         :is-unclaimed="isUnclaimed"
         :is-resolving="isResolving"
         @resolve="emit('resolve')"
+        @copy-prompt="emit('copyPrompt')"
       />
     </div>
   </template>

@@ -1,6 +1,10 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { actionTokenOf, setAgentActions } from "../helpers/action-tools";
+import {
+  restoreAiConfig,
+  actionTokenOf,
+  setAgentActions,
+} from "../helpers/action-tools";
 import {
   actionsOf,
   execute,
@@ -9,6 +13,7 @@ import {
   proposed,
   refusalCode,
   TEST_TIMEOUT_MS,
+  CHAT_CLIENT,
 } from "../helpers/action-world";
 import {
   addCustomers,
@@ -94,7 +99,7 @@ describe("[integration] /dms/mcp dashboard actions never read, write or filter o
     await resetDatabase();
     owner = await newMember(freshTenantId("act-hide"), "owner");
     await addCustomers(owner, CUSTOMERS);
-    token = (await actionTokenOf(owner, "read-write")).token;
+    token = (await actionTokenOf(owner, "read-write", CHAT_CLIENT)).token;
     const listed = await clientOf(owner).get(`${CUSTOMERS_ROUTE}/list`);
     ids = CUSTOMERS.map(
       (customer) =>
@@ -105,12 +110,12 @@ describe("[integration] /dms/mcp dashboard actions never read, write or filter o
   });
 
   beforeEach(async () => {
-    await setAgentActions(true);
+    setAgentActions(true);
     await hide(["city"]);
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   it("offers no hidden field in an add or an edit, and no action whose rule reads one (fails if list_actions hands out the form and the rule as they are)", async () => {

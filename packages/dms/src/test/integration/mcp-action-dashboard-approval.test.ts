@@ -6,15 +6,13 @@ import { McpActionProposalModel } from "../../db";
 import { runSweepExpiredProposals } from "../../crons";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import {
-  actionTokenOf,
-  setAgentActions,
+  restoreAiConfig,
   type StreamedMessage,
   waitedExecute,
 } from "../helpers/action-tools";
 import {
   actionId,
   freshWorld,
-  HTTP_FORBIDDEN,
   HTTP_OK,
   idOf,
   isArchived,
@@ -22,7 +20,6 @@ import {
   ProposalCallSchema,
   RefusalAnswer,
   refusalCode,
-  SETTINGS_URL,
   TEST_TIMEOUT_MS,
   world,
   type World,
@@ -36,18 +33,10 @@ import {
   denyUrl,
   dialogUrl,
   executeOnce,
-  setApprovalRequired,
   waitingFor,
   waitingIds,
 } from "../helpers/dashboard-approval";
-import {
-  clientOf,
-  MCP_ROUTE,
-  mcpPost,
-  newMember,
-  readerOf,
-  SALES_PAGE,
-} from "../helpers/data-tools";
+import { clientOf, MCP_ROUTE, mcpPost } from "../helpers/data-tools";
 import { getBaseUrl } from "../helpers/http";
 
 const HTTP_BAD_REQUEST = 400;
@@ -56,11 +45,6 @@ const HTTP_CONFLICT = 409;
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 1500;
 const EMPTY_OBJECT = "{}";
-
-const SettingsAnswer = z.object({
-  enabled: z.boolean(),
-  approval_required: z.boolean(),
-});
 
 const DialogAnswer = z.looseObject({
   title: z.string(),
@@ -114,8 +98,7 @@ async function expire(w: World, proposalId: string): Promise<void> {
 
 async function givesAClientThatCannotWaitAPendingAnswerAndListsTheProposal(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
-  const agent = await actionTokenOf(w.owner, "read-write", "claude-code");
+  const agent = w.agentToken;
   const preview = await archiveProposal(w, "D-pending", agent);
   const row = idOf(w, "D-pending");
 
@@ -146,14 +129,13 @@ async function givesAClientThatCannotWaitAPendingAnswerAndListsTheProposal(): Pr
 
 async function namesTheApprovalsPageInTheProposeNote(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const archive = await actionId(
-    w.ownerToken.token,
+    w.agentToken.token,
     AGENT_TASKS_PAGE,
     "archive",
   );
   const response = await mcpPost(
-    w.ownerToken.token,
+    w.agentToken.token,
     {
       jsonrpc: "2.0",
       id: 1,
@@ -176,7 +158,6 @@ async function namesTheApprovalsPageInTheProposeNote(): Promise<void> {
 
 async function runsAnApprovedProposalAndRecordsTheApproval(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-approve");
   const row = idOf(w, "D-approve");
 
@@ -188,7 +169,7 @@ async function runsAnApprovedProposalAndRecordsTheApproval(): Promise<void> {
   expect(await isArchived(w, row)).to.equal(false);
   expect(await waitingIds(w.owner)).to.not.include(preview.proposalId);
 
-  const ran = await executeOnce(w.ownerToken.token, preview.proposalId);
+  const ran = await executeOnce(w.agentToken.token, preview.proposalId);
   expect(ran.isError, ran.text).to.equal(false);
   expect(OutcomeAnswer.parse(ran.body).ok).to.equal(true);
   expect(await isArchived(w, row)).to.equal(true);
@@ -197,18 +178,17 @@ async function runsAnApprovedProposalAndRecordsTheApproval(): Promise<void> {
     { outcome: "approved", actorKind: "user", surface: "dashboard" },
   ]);
   expect(
-    refusalCode(await executeOnce(w.ownerToken.token, preview.proposalId)),
+    refusalCode(await executeOnce(w.agentToken.token, preview.proposalId)),
   ).to.equal("used");
 }
 
 async function answersAWaitingCallWhenTheMemberApproves(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-stream");
   const row = idOf(w, "D-stream");
 
   const { contentType, messages } = await waitedExecute(
-    w.ownerToken.token,
+    w.agentToken.token,
     `waiting-${Date.now()}`,
     preview.proposalId,
     async () => {
@@ -227,12 +207,11 @@ async function answersAWaitingCallWhenTheMemberApproves(): Promise<void> {
 
 async function spendsADeniedProposalAndAnswersDeclined(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-deny");
   const row = idOf(w, "D-deny");
 
   const { messages } = await waitedExecute(
-    w.ownerToken.token,
+    w.agentToken.token,
     `denying-${Date.now()}`,
     preview.proposalId,
     async () => {
@@ -246,7 +225,7 @@ async function spendsADeniedProposalAndAnswersDeclined(): Promise<void> {
   expect(outcomeOf(messages)).to.include({ ok: false, code: "declined" });
   expect(await isArchived(w, row)).to.equal(false);
   expect(
-    refusalCode(await executeOnce(w.ownerToken.token, preview.proposalId)),
+    refusalCode(await executeOnce(w.agentToken.token, preview.proposalId)),
   ).to.equal("declined");
   expect(await waitingIds(w.owner)).to.not.include(preview.proposalId);
 
@@ -265,7 +244,6 @@ async function spendsADeniedProposalAndAnswersDeclined(): Promise<void> {
 
 async function refusesAnApproveAfterExpiryAndSweepsTheProposalAsExpired(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-expire");
   const row = idOf(w, "D-expire");
   await expire(w, preview.proposalId);
@@ -290,75 +268,8 @@ async function refusesAnApproveAfterExpiryAndSweepsTheProposalAsExpired(): Promi
   expect(await isArchived(w, row)).to.equal(false);
 }
 
-async function readsAndSavesTheSwitchThroughTheSettingsRoute(): Promise<void> {
-  const w = await world();
-  await setApprovalRequired(w.owner, false);
-  const read = await clientOf(w.owner).get(SETTINGS_URL);
-  expect(SettingsAnswer.parse(read.data)).to.deep.include({
-    enabled: true,
-    approval_required: false,
-  });
-
-  const on = await clientOf(w.owner).post(SETTINGS_URL, {
-    approval_required: true,
-  });
-  expect(SettingsAnswer.parse(on.data)).to.deep.include({
-    enabled: true,
-    approval_required: true,
-  });
-  expect(
-    SettingsAnswer.parse((await clientOf(w.owner).get(SETTINGS_URL)).data)
-      .approval_required,
-  ).to.equal(true);
-
-  const member = await newMember(w.tenant, readerOf(SALES_PAGE));
-  expect((await clientOf(member).get(SETTINGS_URL)).status).to.equal(
-    HTTP_FORBIDDEN,
-  );
-  const refused = await clientOf(member).post(SETTINGS_URL, {
-    approval_required: false,
-  });
-  expect(refused.status).to.equal(HTTP_FORBIDDEN);
-  expect(
-    SettingsAnswer.parse((await clientOf(w.owner).get(SETTINGS_URL)).data)
-      .approval_required,
-  ).to.equal(true);
-
-  for (const body of [{}, { approval_required: "yes" }, { other: true }]) {
-    const bad = await clientOf(w.owner).post(SETTINGS_URL, body);
-    expect(bad.status, JSON.stringify(body)).to.equal(HTTP_BAD_REQUEST);
-  }
-  const alone = await clientOf(w.owner).post(SETTINGS_URL, { enabled: true });
-  expect(SettingsAnswer.parse(alone.data).approval_required).to.equal(true);
-}
-
-async function keepsTheDashboardChannelOfAProposalAfterTheSwitchIsOff(): Promise<void> {
-  const w = await world();
-  await setApprovalRequired(w.owner, true);
-  const preview = await archiveProposal(w, "D-switch");
-  await setApprovalRequired(w.owner, false);
-
-  const answer = await executeOnce(w.ownerToken.token, preview.proposalId);
-  expect(refusalCode(answer)).to.equal("approval_pending");
-  expect(await waitingIds(w.owner)).to.include(preview.proposalId);
-}
-
-async function putsAProposalMadeBeforeTheSwitchOnThePageWhenExecuteFindsItOn(): Promise<void> {
-  const w = await world();
-  await setApprovalRequired(w.owner, false);
-  const preview = await archiveProposal(w, "D-late");
-  expect(await waitingIds(w.owner)).to.not.include(preview.proposalId);
-  await setApprovalRequired(w.owner, true);
-
-  const answer = await executeOnce(w.ownerToken.token, preview.proposalId);
-  expect(refusalCode(answer)).to.equal("approval_pending");
-  expect(await waitingIds(w.owner)).to.include(preview.proposalId);
-  expect(await isArchived(w, idOf(w, "D-late"))).to.equal(false);
-}
-
 async function leavesTheProposalOnThePageWhenTheWaitingRequestCloses(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-close");
   const row = idOf(w, "D-close");
 
@@ -367,7 +278,7 @@ async function leavesTheProposalOnThePageWhenTheWaitingRequestCloses(): Promise<
     method: "POST",
     signal: closing.signal,
     headers: {
-      authorization: `Bearer ${w.ownerToken.token}`,
+      authorization: `Bearer ${w.agentToken.token}`,
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
       "mcp-session-id": `closing-${Date.now()}`,
@@ -398,14 +309,13 @@ async function leavesTheProposalOnThePageWhenTheWaitingRequestCloses(): Promise<
     {},
   );
   expect(approved.status, JSON.stringify(approved.data)).to.equal(HTTP_OK);
-  const ran = await executeOnce(w.ownerToken.token, preview.proposalId);
+  const ran = await executeOnce(w.agentToken.token, preview.proposalId);
   expect(OutcomeAnswer.parse(ran.body).ok).to.equal(true);
   expect(await isArchived(w, row)).to.equal(true);
 }
 
 async function checksTheTypedTextBeforeItWritesTheApproval(): Promise<void> {
   const w = await world();
-  await setApprovalRequired(w.owner, true);
   const preview = await archiveProposal(w, "D-text");
   const row = idOf(w, "D-text");
   const stored = await storedProposal(w, preview.proposalId);
@@ -433,14 +343,14 @@ async function checksTheTypedTextBeforeItWritesTheApproval(): Promise<void> {
   }
   expect(await waitingIds(w.owner)).to.include(preview.proposalId);
   expect(
-    refusalCode(await executeOnce(w.ownerToken.token, preview.proposalId)),
+    refusalCode(await executeOnce(w.agentToken.token, preview.proposalId)),
   ).to.equal("approval_pending");
 
   const right = await clientOf(w.owner).post(approveUrl(preview.proposalId), {
     confirmText: "ARCHIVE D-text",
   });
   expect(right.status, JSON.stringify(right.data)).to.equal(HTTP_OK);
-  const ran = await executeOnce(w.ownerToken.token, preview.proposalId);
+  const ran = await executeOnce(w.agentToken.token, preview.proposalId);
   expect(OutcomeAnswer.parse(ran.body).ok).to.equal(true);
   expect(await isArchived(w, row)).to.equal(true);
 }
@@ -453,14 +363,12 @@ describe("[integration] /dms/mcp dashboard actions: approval in the dashboard", 
     await Promise.all(TASKS.map((label) => addTask(w, label)));
   });
 
-  beforeEach(async () => {
-    await setAgentActions(true);
+  beforeEach(() => {
+    restoreAiConfig();
   });
 
-  after(async () => {
-    const w = await world();
-    await setApprovalRequired(w.owner, false);
-    await setAgentActions(false);
+  after(() => {
+    restoreAiConfig();
   });
 
   it(
@@ -491,21 +399,6 @@ describe("[integration] /dms/mcp dashboard actions: approval in the dashboard", 
   it(
     "answers 409 to an approve after expiry and records nothing, then sweeps the pending proposal as expired (fails if an expired proposal can be approved, or the sweep skips a dashboard proposal)",
     refusesAnApproveAfterExpiryAndSweepsTheProposalAsExpired,
-  );
-
-  it(
-    "reads and saves approval_required, refuses it to a member who does not hold the page and refuses a body that names none (fails if the switch is not stored, is open to every member or is not validated)",
-    readsAndSavesTheSwitchThroughTheSettingsRoute,
-  );
-
-  it(
-    "keeps a proposal on the dashboard after the workspace turns the switch off (fails if the channel follows the setting at execute time instead of where the proposal was asked)",
-    keepsTheDashboardChannelOfAProposalAfterTheSwitchIsOff,
-  );
-
-  it(
-    "puts a proposal made before the switch on the page when execute finds it on (fails if such a proposal falls back to an elicitation or never reaches the page)",
-    putsAProposalMadeBeforeTheSwitchOnThePageWhenExecuteFindsItOn,
   );
 
   it(

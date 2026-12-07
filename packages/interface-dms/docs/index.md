@@ -31,7 +31,7 @@ The runtime also hands a module a per-context view of the values it receives thr
 
 | Domain | What it is for | Import prefix |
 | ------ | -------------- | ------------- |
-| [Core](/docs/interfaces/core/introduction) | Pages, modules, components, permissions, tenancy, invites, hooks, realtime, quick actions and layout banners. | `@antelopejs/interface-dms` and its root-level subpaths |
+| [Core](/docs/interfaces/core/introduction) | Pages, modules, components, permissions, tenancy, invites, hooks, realtime, quick actions, layout banners and AI agents. | `@antelopejs/interface-dms` and its root-level subpaths |
 | [Auth](/docs/interfaces/auth/introduction) | Authentication decorators, token and session handling, and the user and session tables. | `@antelopejs/interface-dms/auth` |
 | [Base](/docs/interfaces/base/introduction) | The component vocabulary: forms, tables, charts, layout, data types and the shared prop types. | `@antelopejs/interface-dms/base` |
 | [Notifications](/docs/interfaces/notifications/introduction) | Declaring notification categories and subjects, and building and sending notifications. | `@antelopejs/interface-dms/notifications` |
@@ -74,6 +74,7 @@ Each subpath is its own entry point, and importing one does not load the others.
 | `/types` | `MaybePromise`, the one shared type alias | [Core](/docs/interfaces/core/pages-and-modules) |
 | `/api-base-url`, `/client-base-url` | `GetApiBaseUrl`, `GetClientBaseUrl`: the public origins of the API and the dashboard | [Core](/docs/interfaces/core/pages-and-modules#public-urls) |
 | `/client-ip` | `getClientIp`, `ResolveClientIp`: a request's client address behind the trusted proxies | [Core](/docs/interfaces/core/pages-and-modules#client-address) |
+| `/ai` | The AI configuration, a member's AI state and AI credential | [Core](/docs/interfaces/core/ai-agents) |
 | `/auth` | Authentication decorators, tokens, sessions, external identities, account mail | [Auth](/docs/interfaces/auth/introduction) |
 | `/auth/db`, `/auth/db/models`, `/auth/db/tables` | The `User`, `Session` and `UserExternalIdentity` tables and models | [Auth](/docs/interfaces/auth/users) |
 | `/base` | The component barrel: forms, tables, charts, cards, layout | [Base](/docs/interfaces/base/introduction) |

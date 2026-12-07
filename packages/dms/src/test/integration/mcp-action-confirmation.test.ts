@@ -10,6 +10,7 @@ import {
 } from "../attachment-host/agent-tasks";
 import {
   answerRequest,
+  restoreAiConfig,
   setAgentActions,
   streamedExecute,
   type StreamedMessage,
@@ -262,14 +263,14 @@ async function recordsDeclinedExpiredAndRefusedProposals(): Promise<void> {
     session,
     refused.proposalId,
     async (request) => {
-      await setAgentActions(false);
+      setAgentActions(false);
       await answerRequest(w.ownerToken.token, session, String(request.id), {
         action: "accept",
       });
     },
     elicitingHeaders,
   );
-  await setAgentActions(true);
+  setAgentActions(true);
   expectOutcome(
     await outcomesOf(w, refused.proposalId),
     idOf(w, "T-one"),
@@ -353,11 +354,11 @@ describe("[integration] /dms/mcp dashboard actions: what the member confirms", f
   before(freshWorld);
 
   beforeEach(async () => {
-    await setAgentActions(true);
+    setAgentActions(true);
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   it(

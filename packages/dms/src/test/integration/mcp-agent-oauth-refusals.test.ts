@@ -33,7 +33,6 @@ import {
   registerAgent,
   responseParams,
   tokenRequest,
-  WORKSPACE_CONNECTIONS,
 } from "../helpers/agent-oauth";
 import { createClient } from "../helpers/http";
 
@@ -233,14 +232,14 @@ async function keepsToItsWorkspace(): Promise<void> {
   const ownerOfB = await newMember(tenantB, "owner");
   const listedInB = z
     .object({ results: z.array(z.object({ _id: z.string() })) })
-    .parse((await clientOf(ownerOfB).get(WORKSPACE_CONNECTIONS)).data);
+    .parse((await clientOf(ownerOfB).get(MY_CONNECTIONS)).data);
   expect(listedInB.results).to.deep.equal([]);
   const mine = z
     .object({ results: z.array(z.object({ _id: z.string() })) })
     .parse((await clientOf(both).get(MY_CONNECTIONS)).data);
   const [connection] = mine.results;
   const crossRevoke = await clientOf(ownerOfB).delete(
-    `${WORKSPACE_CONNECTIONS}/${connection?._id ?? ""}`,
+    `${MY_CONNECTIONS}/${connection?._id ?? ""}`,
   );
   expect(crossRevoke.status).to.equal(HTTP_NOT_FOUND);
   expect(await listedTools(tokens.access_token)).to.include("data_load");

@@ -9,6 +9,7 @@ import {
 import {
   actionTokenOf,
   answerRequest,
+  restoreAiConfig,
   setAgentActions,
   streamedExecute,
 } from "../helpers/action-tools";
@@ -21,6 +22,7 @@ import {
   RefusalAnswer,
   refusalCode,
   TEST_TIMEOUT_MS,
+  CHAT_CLIENT,
 } from "../helpers/action-world";
 import { waitForAuditEvents } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
@@ -225,15 +227,15 @@ describe("[integration] /dms/mcp dashboard actions on a @Localized field", funct
   before(async () => {
     const registered = await registerUser({ owner: true, name: "Owner" });
     owner = { ...registered, tenantId: DEFAULT_TENANT_ID };
-    agentToken = (await actionTokenOf(owner, "read-write")).token;
+    agentToken = (await actionTokenOf(owner, "read-write", CHAT_CLIENT)).token;
   });
 
   beforeEach(async () => {
-    await setAgentActions(true);
+    setAgentActions(true);
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   it(
