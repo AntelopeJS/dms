@@ -7,14 +7,16 @@ import {
   monthWeeks,
   rovingToken,
 } from "../../composables/agenda/agendaMonthLayout";
-import { AGENDA_MAX_CHIPS_PER_DAY } from "../../composables/agenda/agendaOptions";
+import {
+  AGENDA_MAX_CHIPS_PER_DAY,
+  AGENDA_MONTH_NUMBER_PX,
+} from "../../composables/agenda/agendaOptions";
 import AgendaMonthWeek from "./AgendaMonthWeek.vue";
 
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
 const WEEK_NUMBER_WIDTH = "2.25rem";
-const NUMBER_PX = 28;
 const LANE_PX = 22;
 const ROW_PADDING_PX = 6;
 
@@ -33,7 +35,8 @@ const template = computed(() =>
     .filter(Boolean)
     .join(" "),
 );
-const rowMin = NUMBER_PX + AGENDA_MAX_CHIPS_PER_DAY * LANE_PX + ROW_PADDING_PX;
+const rowMin =
+  AGENDA_MONTH_NUMBER_PX + AGENDA_MAX_CHIPS_PER_DAY * LANE_PX + ROW_PADDING_PX;
 const layouts = computed(() =>
   weeks.value.map((week) =>
     layoutMonthWeek(

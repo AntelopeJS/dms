@@ -8,7 +8,10 @@ import type {
   AgendaWeekRow,
 } from "../../composables/agenda/agendaMonthLayout";
 import { rovingToken } from "../../composables/agenda/agendaMonthLayout";
-import { AGENDA_MAX_CHIPS_PER_DAY } from "../../composables/agenda/agendaOptions";
+import {
+  AGENDA_MAX_CHIPS_PER_DAY,
+  AGENDA_MONTH_NUMBER_PX,
+} from "../../composables/agenda/agendaOptions";
 import AgendaEventChip from "./AgendaEventChip.vue";
 import AgendaMorePopover from "./AgendaMorePopover.vue";
 import AgendaDayBarsPreview from "./AgendaDayBarsPreview.vue";
@@ -38,7 +41,7 @@ const props = defineProps<AgendaMonthWeekProps>();
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
-const NUMBER_ROW = "1.75rem";
+const NUMBER_ROW = `${AGENDA_MONTH_NUMBER_PX}px`;
 
 const limit = AGENDA_MAX_CHIPS_PER_DAY;
 const offset = computed(() => (props.showWeekNumber ? 2 : 1));

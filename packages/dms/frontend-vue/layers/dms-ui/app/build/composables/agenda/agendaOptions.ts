@@ -9,6 +9,8 @@ export const AGENDA_SNAP_MINUTES = 15;
 export const AGENDA_DEFAULT_DURATION_MINUTES = 60;
 /** A day of the month view draws this many chips before "+N more". */
 export const AGENDA_MAX_CHIPS_PER_DAY = 3;
+/** Pixels of the day-number row at the top of a day of the month view. */
+export const AGENDA_MONTH_NUMBER_PX = 28;
 /** Below this width in pixels the agenda draws the day view and folds its sidebar. */
 export const AGENDA_COMPACT_BELOW = 640;
 const DEFAULT_HOUR_HEIGHT = 48;
