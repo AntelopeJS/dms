@@ -1,6 +1,8 @@
 import {
   BasicDataModel,
   Field,
+  LocalizationModifier,
+  Localized,
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
@@ -46,4 +48,17 @@ export class ObservedTenantNote extends Table {
 export class ObservedTenantNoteModel extends BasicDataModel(
   ObservedTenantNote,
   OBSERVED_TENANT_NOTES_TABLE,
+) {}
+
+export const OBSERVED_LOCALIZED_NOTES_TABLE = "observed-localized-notes";
+
+/** A table that did not opt in to values, with a localized field. */
+@RegisterTable(OBSERVED_LOCALIZED_NOTES_TABLE, CORE_SCHEMA_NAME)
+export class ObservedLocalizedNote extends Table.with(LocalizationModifier) {
+  @Localized() @Field("any") declare title: Record<string, string>;
+}
+
+export class ObservedLocalizedNoteModel extends BasicDataModel(
+  ObservedLocalizedNote,
+  OBSERVED_LOCALIZED_NOTES_TABLE,
 ) {}

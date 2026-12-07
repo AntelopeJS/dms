@@ -20,6 +20,8 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
 import { z } from "zod";
 import {
+  ObservedLocalizedNoteModel,
+  OBSERVED_LOCALIZED_NOTES_TABLE,
   ObservedLedgerModel,
   ObservedNoteModel,
   OBSERVED_LEDGER_TABLE,
@@ -27,12 +29,18 @@ import {
 } from "./observed-notes-table";
 import { renameNoteAfterHops } from "./observed-notes-service";
 
-export { OBSERVED_LEDGER_TABLE, OBSERVED_NOTES_TABLE };
+export {
+  OBSERVED_LEDGER_TABLE,
+  OBSERVED_LOCALIZED_NOTES_TABLE,
+  OBSERVED_NOTES_TABLE,
+};
+export const OBSERVED_LOCALIZED_ROUTE = "/api/observed/localized";
 export const OBSERVED_NOTES_ROUTE = "/api/observed/notes";
 export const OBSERVED_CRON_NAME = "observed-notes-cron";
 export const OBSERVED_BUSINESS_EVENT = "note-published";
 
 const TitleBody = z.object({ title: z.string() });
+const LocalizedBody = z.object({ title: z.record(z.string(), z.string()) });
 const AutomationStepBody = z.object({
   procedureId: z.string(),
   runId: z.string(),
@@ -187,6 +195,32 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
   ): Promise<{ id: string }> {
     const step = AutomationStepBody.parse(body);
     return { id: await runAsAutomation(step, insertLedgeredNote) };
+  }
+}
+
+/** A custom route that sets a localized title through a model. */
+export class ObservedLocalizedController extends Controller(
+  OBSERVED_LOCALIZED_ROUTE,
+) {
+  @Model(ObservedLocalizedNoteModel)
+  declare notes: ObservedLocalizedNoteModel;
+
+  @Post("/")
+  async create(
+    @AuthUser() _user: User,
+    @JSONBody() body: unknown,
+  ): Promise<{ id: string }> {
+    const [id] = await this.notes.insert(LocalizedBody.parse(body));
+    return { id };
+  }
+
+  @Put("/:id")
+  async rename(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    await this.notes.update(id, LocalizedBody.parse(body));
   }
 }
 
