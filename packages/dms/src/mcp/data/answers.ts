@@ -2,10 +2,12 @@ import { DataRefusal } from "./refusal";
 import { type MemberReader } from "./as-member";
 import { aiReadableFields, readRows } from "./catalog";
 import {
+  COMPUTE_TIMEOUT_MS,
   DATASET_SESSION_BYTE_CAP,
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
   DATASETS_REVOKED_MESSAGE,
+  STRICT_COMPUTE_ANSWER_MS,
   STRICT_COMPUTE_NOTES,
   STRICT_LOAD_NOTES,
   type StrictDelivery,
@@ -18,7 +20,11 @@ import type {
 } from "./datasets";
 import type { DataPage, DataTable } from "./layouts";
 import { columnsOf, type LoadedColumn } from "./loaded-columns";
-import { runDataScript, type SandboxOutcome } from "./sandbox";
+import {
+  compileDataScript,
+  runDataScript,
+  type SandboxOutcome,
+} from "./sandbox";
 import { type DatasetNotices, strictResult } from "./strict-answer";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { type McpToolResult, textResult } from "../tool";
@@ -224,21 +230,43 @@ export function computeResult(
   );
 }
 
+async function runStrict(
+  datasets: ReadonlyMap<string, string>,
+  code: string,
+): Promise<SandboxOutcome | DataRefusal> {
+  const deadline = Date.now() + COMPUTE_TIMEOUT_MS;
+  try {
+    const compiled = await compileDataScript(code, deadline);
+    if (!compiled.ok) return compiled;
+    return await runDataScript(datasets, code, false, deadline);
+  } catch (error) {
+    if (error instanceof DataRefusal) return error;
+    throw error;
+  }
+}
+
 /**
- * Runs the script. A strict workspace's call never queues for a sandbox thread
- * and answers its refusal as the run, so the answer and its timing do not
- * measure how long other scripts ran.
+ * Runs the script. A strict workspace's call compiles the script on a thread
+ * of its own before it asks for one that runs scripts, so a script that does
+ * not compile is answered its error whether or not those are busy. It never
+ * queues for a run thread and answers its refusal as the run, and it answers
+ * only after {@link STRICT_COMPUTE_ANSWER_MS} from its start whatever came of
+ * the script, so neither the answer nor its timing measures how long this or
+ * other scripts ran.
  */
 export async function runScript(
   datasets: ReadonlyMap<string, string>,
   code: string,
   strict: boolean,
 ): Promise<SandboxOutcome | DataRefusal> {
+  if (!strict) return await runDataScript(datasets, code);
+  const answerAt = Date.now() + STRICT_COMPUTE_ANSWER_MS;
   try {
-    return await runDataScript(datasets, code, !strict);
-  } catch (error) {
-    if (strict && error instanceof DataRefusal) return error;
-    throw error;
+    return await runStrict(datasets, code);
+  } finally {
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.max(0, answerAt - Date.now())),
+    );
   }
 }
 

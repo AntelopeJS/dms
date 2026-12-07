@@ -59,6 +59,7 @@ const RUN = `(() => {
   );
 })()`;
 
+const COMPILED_ENVELOPE = JSON.stringify({ ok: true, value: null });
 const MEMORY_LIMIT_ERROR = `The script used more than ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB: compute less, or load fewer rows.`;
 const PENDING_ERROR =
   "The script awaited something that never settles: compute synchronously.";
@@ -161,6 +162,7 @@ function evaluate(
     return fail(vm, compiled.error, job.deadline, "compile");
   }
   compiled.value.dispose();
+  if (job.compileOnly === true) return { envelope: COMPILED_ENVELOPE };
   setGlobal(vm, DATA_GLOBAL, dataText(job.datasets));
   const setup = vm.evalCode(SETUP);
   if (setup.error !== undefined) {
