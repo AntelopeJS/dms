@@ -1,55 +1,69 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
-import type { MockupCreateRequest, MockupTemplate } from "./manage";
+import MockupCreateDatabase from "./MockupCreateDatabase.vue";
+import MockupCreateFiles from "./MockupCreateFiles.vue";
+import type { MockupDatabaseChoice, MockupDraft } from "./submitMockup";
 
 /**
- * Creates a mockup by hand: its title, which its folder name is made from,
- * and what it starts from. The assistant button hands the request to the AI
- * assistant instead. Open while `open` is true.
+ * Creates a mockup: its title, which its folder name is made from, and, when
+ * the DMS assistant is there to take them, what it is (a description), the
+ * files and images to draw it from, and the database to draw it over. Without
+ * an assistant, the form asks for the title alone. `prefill` is what the form
+ * starts with each time it opens. Open while `open` is true.
  */
 const open = defineModel<boolean>("open", { required: true });
-const props = defineProps<{ saving: boolean }>();
-const emit = defineEmits<{
-  submit: [request: MockupCreateRequest];
-  assistant: [];
+const props = defineProps<{
+  saving: boolean;
+  /** The DMS assistant takes the request: the form asks for the whole of it. */
+  hasAssistant: boolean;
+  prefill?: { title?: string; description?: string };
 }>();
+const emit = defineEmits<{ submit: [draft: MockupDraft] }>();
 
 const MAX_TITLE_LENGTH = 120;
-const TEMPLATES = [
-  {
-    id: "blank",
-    label: "dms.mockup.new_template_blank",
-    hint: "dms.mockup.new_template_blank_hint",
-  },
-  {
-    id: "example",
-    label: "dms.mockup.new_template_example",
-    hint: "dms.mockup.new_template_example_hint",
-  },
-] as const satisfies ReadonlyArray<{
-  id: MockupTemplate;
-  label: string;
-  hint: string;
-}>;
+const DESCRIPTION_ROWS = 6;
 
 const { t } = useI18n();
 const formId = useId();
 const title = ref("");
-const template = ref<MockupTemplate>("blank");
+const description = ref("");
+const files = ref<File[]>([]);
+const database = ref<MockupDatabaseChoice>();
+const isDatabasePending = ref(false);
 
-watch(open, (isOpen) => {
-  if (!isOpen) return;
-  title.value = "";
-  template.value = "blank";
-});
+watch(
+  open,
+  (isOpen) => {
+    if (!isOpen) return;
+    title.value = props.prefill?.title ?? "";
+    description.value = props.prefill?.description ?? "";
+    files.value = [];
+    database.value = undefined;
+  },
+  { immediate: true },
+);
 
 const trimmed = computed(() => title.value.trim());
-const canSubmit = computed(() => trimmed.value !== "" && !props.saving);
+const isWaitingForDatabase = computed(
+  () => props.hasAssistant && isDatabasePending.value,
+);
+const canSubmit = computed(
+  () => trimmed.value !== "" && !props.saving && !isWaitingForDatabase.value,
+);
 
 function submit(): void {
-  if (canSubmit.value) {
-    emit("submit", { title: trimmed.value, template: template.value });
-  }
+  if (!canSubmit.value) return;
+  emit(
+    "submit",
+    props.hasAssistant
+      ? {
+          title: trimmed.value,
+          description: description.value,
+          files: files.value,
+          ...(database.value && { database: database.value }),
+        }
+      : { title: trimmed.value, description: "", files: [] },
+  );
 }
 </script>
 
@@ -57,7 +71,11 @@ function submit(): void {
   <UModal
     v-model:open="open"
     :title="t('dms.mockup.new_title')"
-    :description="t('dms.mockup.new_hint_manual')"
+    :description="
+      hasAssistant
+        ? t('dms.mockup.new_hint_assistant')
+        : t('dms.mockup.new_hint_title_only')
+    "
   >
     <template #body>
       <form
@@ -66,7 +84,7 @@ function submit(): void {
         data-dms-mockup-new-modal
         @submit.prevent="submit"
       >
-        <UFormField :label="t('dms.mockup.new_title_label')">
+        <UFormField :label="t('dms.mockup.new_title_label')" required>
           <UInput
             v-model="title"
             class="w-full"
@@ -76,54 +94,46 @@ function submit(): void {
             data-dms-mockup-new-title
           />
         </UFormField>
-        <div
-          role="radiogroup"
-          :aria-label="t('dms.mockup.new_template_label')"
-          class="grid grid-cols-2 gap-3"
-        >
-          <button
-            v-for="choice in TEMPLATES"
-            :key="choice.id"
-            type="button"
-            role="radio"
-            :aria-checked="template === choice.id"
-            class="border-default hover:border-primary focus-visible:outline-primary aria-checked:border-primary aria-checked:bg-elevated flex flex-col gap-1 rounded-[var(--dms-radius-card)] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-            :data-dms-mockup-new-template="choice.id"
-            @click="template = choice.id"
+        <template v-if="hasAssistant">
+          <UFormField :label="t('dms.mockup.new_description_label')">
+            <UTextarea
+              v-model="description"
+              class="w-full"
+              :rows="DESCRIPTION_ROWS"
+              :placeholder="t('dms.mockup.new_description_placeholder')"
+              data-dms-mockup-new-description
+            />
+          </UFormField>
+          <MockupCreateFiles v-model:files="files" />
+          <MockupCreateDatabase
+            v-model:choice="database"
+            v-model:pending="isDatabasePending"
+            :enabled="open"
+          />
+          <p
+            v-if="isWaitingForDatabase"
+            class="text-muted text-xs"
+            data-dms-mockup-new-database-pending
           >
-            <span class="text-highlighted text-sm font-semibold">
-              {{ t(choice.label) }}
-            </span>
-            <span class="text-muted text-xs">{{ t(choice.hint) }}</span>
-          </button>
-        </div>
+            {{ t("dms.mockup.new_database_pending") }}
+          </p>
+        </template>
       </form>
     </template>
     <template #footer>
-      <div class="flex w-full items-center justify-between gap-2">
-        <UButton
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-sparkles"
-          data-dms-mockup-new-assistant
-          @click="emit('assistant')"
-        >
-          {{ t("dms.mockup.new_ask_assistant") }}
+      <div class="flex w-full justify-end gap-2">
+        <UButton color="neutral" variant="ghost" @click="open = false">
+          {{ t("dms.mockup.cancel") }}
         </UButton>
-        <div class="flex gap-2">
-          <UButton color="neutral" variant="ghost" @click="open = false">
-            {{ t("dms.mockup.cancel") }}
-          </UButton>
-          <UButton
-            type="submit"
-            :form="formId"
-            :loading="saving"
-            :disabled="!canSubmit"
-            data-dms-mockup-new-create
-          >
-            {{ t("dms.mockup.new_create") }}
-          </UButton>
-        </div>
+        <UButton
+          type="submit"
+          :form="formId"
+          :loading="saving"
+          :disabled="!canSubmit"
+          data-dms-mockup-new-create
+        >
+          {{ t("dms.mockup.new_create") }}
+        </UButton>
       </div>
     </template>
   </UModal>

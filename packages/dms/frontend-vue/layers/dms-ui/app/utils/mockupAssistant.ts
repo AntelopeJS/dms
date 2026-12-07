@@ -17,11 +17,10 @@ export const MOCKUP_ASSISTANT_PROMPT_EVENT = "dms:assistant-prompt";
 
 /**
  * What a request comes from: a custom zone's "Ask the AI to change it", the
- * editor's "Build it", its "Resolve with AI" over the open comments, or the
- * Mockups page's "New mockup" card.
+ * editor's "Build it", or its "Resolve with AI" over the open comments.
  */
 export type MockupAssistantPromptSource =
-  "custom-zone" | "build" | "resolve-comments" | "new-mockup";
+  "custom-zone" | "build" | "resolve-comments";
 
 /** The block of a mockup page a request is about. */
 export interface MockupAssistantPromptBlock {
@@ -48,9 +47,7 @@ export interface MockupAssistantPrompt {
   /**
    * What to ask: a full sentence for `custom-zone`; the
    * mockup's name alone for `build` and `resolve-comments`, whose request the
-   * chat writes itself; for `new-mockup`, the starter of a request in the
-   * user's language ("Draft a mockup of "), to put in the composer of a new
-   * conversation for the user to finish.
+   * chat writes itself.
    */
   prompt: string;
   /**
@@ -58,7 +55,7 @@ export interface MockupAssistantPrompt {
    * from the name in `prompt`.
    */
   title?: string;
-  /** The block the request is about; absent for `build`, `resolve-comments` and `new-mockup`. */
+  /** The block the request is about; absent for `build` and `resolve-comments`. */
   block?: MockupAssistantPromptBlock;
   /** The live page a `build` updates; absent for a mockup made by hand. */
   target?: MockupAssistantPromptTarget;

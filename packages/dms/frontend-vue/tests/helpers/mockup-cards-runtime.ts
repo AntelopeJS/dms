@@ -4,6 +4,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
   type App,
   type FunctionalComponent,
 } from "vue";
@@ -11,7 +12,10 @@ import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, vi } from "vitest";
 import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import ui from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
+import { ASSISTANT_ACTIONS_KEY } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
+import type { BuilderAnswer, FetchOptions } from "./fake-builder";
 import { stubObservers } from "./fake-observers";
+import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 
 const { default: MockupCards } =
   await import("../../layers/dms-ui/app/entries/mockups/MockupCards");
@@ -175,6 +179,56 @@ const UFormField = defineComponent({
       h("div", [slots.default?.(), props.error ? h("p", props.error) : null]),
 });
 
+/** Draws a checkbox as a native one that reports what it was set to. */
+const UCheckbox = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: Boolean, label: String },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { emit, attrs }) =>
+    () =>
+      h("label", [
+        h("input", {
+          ...attrs,
+          type: "checkbox",
+          checked: props.modelValue,
+          onChange: (event: Event) => {
+            if (event.target instanceof HTMLInputElement) {
+              emit("update:modelValue", event.target.checked);
+            }
+          },
+        }),
+        props.label,
+      ]),
+});
+
+/** Draws a radio group as one button per item. */
+const URadioGroup = defineComponent({
+  inheritAttrs: false,
+  props: {
+    items: { type: Array<{ label: string; value: string }>, default: () => [] },
+  },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { emit, attrs }) =>
+    () =>
+      h(
+        "div",
+        attrs,
+        props.items.map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "data-radio": item.value,
+              onClick: () => emit("update:modelValue", item.value),
+            },
+            item.label,
+          ),
+        ),
+      ),
+});
+
 interface MenuItem {
   label: string;
   onSelect: () => void;
@@ -185,6 +239,7 @@ let host: HTMLElement;
 
 interface Reply {
   name?: string;
+  references?: string[];
   pages?: unknown[];
   results?: unknown;
   url?: string;
@@ -193,8 +248,14 @@ interface Reply {
 }
 
 export const authFetch =
-  vi.fn<(url: string, options?: { body?: unknown }) => Promise<Reply>>();
+  vi.fn<
+    (url: string, options?: FetchOptions) => Promise<Reply | BuilderAnswer>
+  >();
 export const navigateTo = vi.fn();
+export const replaceRoute =
+  vi.fn<(target: { query: Record<string, string> }) => Promise<void>>();
+export const startConversation =
+  vi.fn<(prompt: string, options?: { send?: boolean }) => void>();
 export const refresh = vi.fn();
 export const addToast = vi.fn();
 export const presentError = vi.fn();
@@ -224,7 +285,12 @@ beforeEach(() => {
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   navigateTo.mockReset();
-  vi.stubGlobal("useDmsRouter", () => ({ push: navigateTo }));
+  replaceRoute.mockReset();
+  startConversation.mockReset();
+  vi.stubGlobal("useDmsRouter", () => ({
+    push: navigateTo,
+    replace: replaceRoute,
+  }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend" } },
   }));
@@ -238,15 +304,40 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** What a mount of the cards is given besides the mockups. */
+export interface CardsOptions {
+  /** The assistant the tab has: provided under its public key, as dms-assistant does. Absent, the tab has none. */
+  assistant?: { isAvailable: boolean };
+  /** The address's query, as the router reads it. A replace of the address changes it. */
+  query?: Record<string, string>;
+}
+
+/** An assistant that runs in the tab and records the conversations it is told to start. */
+export const availableAssistant = () => ({
+  isAvailable: true,
+  startConversation,
+});
+
 export async function mountCards(
   items: unknown[],
   context: { firstPageLoading?: boolean } = {},
+  options: CardsOptions = {},
 ): Promise<HTMLElement> {
   host = document.createElement("div");
   document.body.append(host);
+  const route = reactive({ query: { ...options.query } });
+  replaceRoute.mockImplementation(async (target) => {
+    route.query = target.query;
+  });
+  vi.stubGlobal("useDmsRoute", () => route);
   app = createApp(MockupCards, {
     context: { items, firstPageLoading: false, refresh, ...context },
   });
+  if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
+  app.component("UTextarea", MOCKUP_UI_STUBS.UTextarea);
+  app.component("USelect", MOCKUP_UI_STUBS.USelect);
+  app.component("UCheckbox", UCheckbox);
+  app.component("URadioGroup", URadioGroup);
   app.component("DmsLink", DmsLink);
   app.component("UBadge", UBadge);
   app.component("DmsCardPanel", DmsCardPanel);

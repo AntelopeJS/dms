@@ -1,12 +1,17 @@
 import type { Ref } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
+import { mockupCommand } from "../../mockups/ownAgent";
 import { pagesToBuild } from "../../utils/mockupFrame";
 import { blockName, nodeLabel } from "../../utils/mockupOutline";
 import { layoutPathOf, nodeAt } from "../../utils/mockupSpec";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { useMockupAgentPanel } from "./useMockupAgentPanel";
 import { useMockupAssistantRuns } from "./useMockupAssistantRuns";
 import type { MockupCatalog } from "./useMockupCatalog";
-import { useMockupHandoff } from "./useMockupHandoff";
+import {
+  useMockupHandoff,
+  type MockupHandoffRequest,
+} from "./useMockupHandoff";
 
 interface ViewerHandoffOptions {
   name: string;
@@ -32,31 +37,8 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
   const handoff = useMockupHandoff({
     mockup: options.name,
     title: options.title,
-    command: (mockup, request) => {
-      const name =
-        mockup.title === undefined
-          ? mockup.name
-          : t("dms.mockup.prompt_mockup_titled", {
-              title: mockup.title,
-              name: mockup.name,
-            });
-      if (request.source === "resolve-comments") {
-        return t("dms.mockup.prompt_resolve_comments", { name });
-      }
-      const built = pagesToBuild(options.pages.value);
-      if (built) {
-        return t("dms.mockup.prompt_build_pages", {
-          name,
-          pages: built.join(", "),
-        });
-      }
-      return request.target
-        ? t("dms.mockup.prompt_build_page", {
-            name,
-            ref: request.target.pageRef,
-          })
-        : t("dms.mockup.prompt_build", { name });
-    },
+    command: (mockup, request) =>
+      mockupCommand(t, mockup, request, options.pages.value),
   });
   const runs = useMockupAssistantRuns(options.name);
 
@@ -84,22 +66,37 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     };
   }
 
+  function buildRequest(): Extract<MockupHandoffRequest, { source: "build" }> {
+    const livePage = pagesToBuild(options.pages.value)
+      ? undefined
+      : options.currentPage.value?.livePage;
+    return {
+      source: "build",
+      ...(livePage && { target: { pageRef: livePage.ref } }),
+    };
+  }
+
+  function commandOf(source: "build" | "resolve-comments"): string {
+    return handoff.commandOf(source === "build" ? buildRequest() : { source });
+  }
+
   return {
     handoff,
     runs,
+    ...useMockupAgentPanel({
+      handoff,
+      commandOf,
+      viewedPage: options.currentPage,
+      isOverview: options.isOverview,
+    }),
     /** Asks the assistant to build the custom zone of the block at the spec's `pointer`. */
     handOff(pointer: string): void {
       const request = blockOf(pointer);
       if (request) handoff.request(request);
     },
+    /** Asks the assistant to build the mockup, or the live page a converted page names unless the mockup builds several pages. */
     build(): void {
-      const livePage = pagesToBuild(options.pages.value)
-        ? undefined
-        : options.currentPage.value?.livePage;
-      handoff.request({
-        source: "build",
-        ...(livePage && { target: { pageRef: livePage.ref } }),
-      });
+      handoff.request(buildRequest());
     },
     resolveComments(): void {
       const page = options.isOverview.value

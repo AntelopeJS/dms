@@ -22,7 +22,6 @@ import {
   stubPages,
   structureOf,
 } from "../../helpers/live-page";
-import { shippedExampleSpec } from "../../helpers/mockup";
 import {
   MOCKUP_API,
   type ServedMockups,
@@ -104,9 +103,8 @@ const APP: PageStructure[] = [
 async function create(
   { owner }: ServedMockups,
   title: string,
-  template: "blank" | "example" = "blank",
 ): Promise<string> {
-  const answer = await owner.post(MOCKUP_API, { title, template });
+  const answer = await owner.post(MOCKUP_API, { title });
   expect(answer.status).to.equal(200);
   return namedSchema.parse(answer.data).name;
 }
@@ -179,13 +177,25 @@ describe("[unit] POST /api/mockup: a blank mockup starts from the project's page
     expect(refs).to.have.length(4);
   });
 
-  it("leaves the example template exactly as it ships, with pages stubbed (fails an implementation that seeds every template)", async () => {
-    const name = await create(served(), "Order desk v2", "example");
-
-    expect(await rawSpecOf(served(), name)).to.deep.equal({
-      ...jsonObjectSchema.parse(shippedExampleSpec()),
-      title: "Order desk v2",
+  it("keeps the converted pages and adds `data` when a connection is given (fails an implementation that seeds only a mockup with no connection, or writes `data` over the pages)", async () => {
+    const answer = await served().owner.post(MOCKUP_API, {
+      title: "Linked",
+      connection: { id: "crm", access: "read-write" },
     });
+    const name = namedSchema.parse(answer.data).name;
+
+    const spec = await rawSpecOf(served(), name);
+
+    expect(spec.data).to.deep.equal({
+      connection: "crm",
+      access: "read-write",
+    });
+    expect(specSchema.parse(spec).pages.map(({ id }) => id)).to.deep.equal([
+      "home",
+      "reports",
+      "dashboard",
+      "orders",
+    ]);
   });
 
   it("rewrites a linked page from a changed built page on a replace, keeping its id and place (fails when the sync drops the id, moves the page or keeps the old blocks)", async () => {

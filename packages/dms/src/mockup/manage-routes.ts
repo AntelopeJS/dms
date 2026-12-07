@@ -1,3 +1,4 @@
+import { basename, posix } from "node:path";
 import {
   Controller,
   Delete,
@@ -8,7 +9,7 @@ import {
   Route,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
-import { type CreateRefusal, createMockup, MOCKUP_TEMPLATES } from "./create";
+import { type CreateRefusal, createMockup } from "./create";
 import { MOCKUP_API } from "./fixtures";
 import { type LivePages } from "./live-page";
 import {
@@ -22,6 +23,12 @@ import { mockupNameSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import type { PageCaptureStore } from "./page-captures";
 import { notFound } from "./refusals";
+import {
+  MAX_CREATE_BODY_BYTES,
+  parseReferences,
+  REFERENCES_DIRECTORY,
+  referenceSchema,
+} from "./references";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -44,14 +51,24 @@ const duplicateBodySchema = z
 const createBodySchema = z
   .object({
     title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
-    template: z.enum(MOCKUP_TEMPLATES),
+    connection: z
+      .object({
+        id: z.string().min(1),
+        access: z.enum(["read", "read-write"]),
+      })
+      .strict()
+      .optional(),
+    references: z.array(referenceSchema).optional(),
   })
   .strict();
 
+/** What a create answers: the new mockup, and where its reference files are, relative to the folder that holds the mockups directory. */
+interface MockupCreated extends MockupNamed {
+  references: string[];
+}
+
 function createRefusal(refused: CreateRefusal): HTTPResult {
   switch (refused.kind) {
-    case "no_template":
-      return notFound("example");
     case "no_free_name":
       return new HTTPResult(HTTP_CONFLICT, {
         message: "$dms.refusals.mockup.no_free_title",
@@ -104,13 +121,43 @@ export function registerManageRoutes(
     MockupOwnerController,
   ) {
     @Post("/")
-    async create(@JSONBody() body: unknown): Promise<MockupNamed> {
+    async create(
+      @JSONBody(MAX_CREATE_BODY_BYTES) body: unknown,
+    ): Promise<MockupCreated> {
       await this.assertOwner();
       const request = createBodySchema.safeParse(body);
       if (!request.success) throw badBody(request.error);
-      const created = await createMockup(mockupsDir, request.data, pages);
+      const { title, connection, references } = request.data;
+      const files = parseReferences(references ?? []);
+      if (!files.ok) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: files.issue.message,
+        });
+      }
+      const created = await createMockup(
+        mockupsDir,
+        {
+          title,
+          connection: connection && {
+            connection: connection.id,
+            access: connection.access,
+          },
+          references: files.files,
+        },
+        pages,
+      );
       if (created.kind !== "done") throw createRefusal(created);
-      return { name: created.name };
+      return {
+        name: created.name,
+        references: created.references.map((file) =>
+          posix.join(
+            basename(mockupsDir),
+            created.name,
+            REFERENCES_DIRECTORY,
+            file,
+          ),
+        ),
+      };
     }
 
     @Route("handler", "patch", ":name")

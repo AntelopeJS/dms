@@ -358,3 +358,13 @@ it("releases nothing when the list cannot be read, or is not a list (fails when 
   expect(pageCapture("gone", "p1", "light")?.url).toBe("blob:test-1");
   expect(urls.revoked).toEqual([]);
 });
+
+it("words the New mockup card for the one form that exists, not for a blank or example start (fails on a hint that still offers a template the form no longer has)", async () => {
+  const root = await mountCards([built]);
+
+  const card = root.querySelector("[data-dms-mockup-cards] > li");
+  expect(text(card ?? root, "[data-dms-mockup-new]")).toBe(
+    `${en.dms.mockup.new_title}${en.dms.mockup.new_hint}`,
+  );
+  expect(en.dms.mockup.new_hint).not.toMatch(/blank|example/i);
+});

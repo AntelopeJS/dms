@@ -36,6 +36,7 @@ import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupInspector from "./MockupInspector.vue";
+import MockupOwnAgent from "./MockupOwnAgent.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
@@ -159,7 +160,7 @@ const syncBuild = useMockupSyncFromBuild({
   ),
   isReadOnly,
 });
-const { handoff, runs, handOff, build, resolveComments } =
+const { handoff, runs, handOff, build, resolveComments, agent, prompts, copy } =
   useMockupViewerHandoff({
     name: props.name,
     title: () => title.value,
@@ -368,9 +369,12 @@ const { problems, focusProblem } = useMockupPanelReveal({
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
       :export-progress="pdf.progress.value"
+      :is-own-agent-open="agent.isOpen.value"
       @history="history.toggle"
       @database="database.toggle"
       @build="build"
+      @own-agent="agent.toggle"
+      @copy-prompt="copy('build')"
       @export="pdf.run"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
@@ -382,6 +386,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
         :has-request-failed="hasRequestFailed"
         :history="history"
       />
+      <MockupOwnAgent :agent :prompts="prompts" />
       <div class="grid min-h-0 flex-1" :class="gridClass">
         <MockupEditPanel
           v-if="showsLeft && spec"
@@ -512,6 +517,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
             @close="closePage"
             @sync="syncBuild.syncOpen"
             @resolve="resolveComments"
+            @copy-prompt="copy('resolve-comments')"
             @panel="setPanel($event, true)"
           />
         </div>

@@ -10,13 +10,32 @@ import {
   keepMockupCaptures,
 } from "../utils/mockupCaptures";
 
-/** What a new mockup starts from: an empty page, or the example the package ships. */
-export type MockupTemplate = "blank" | "example";
+/** What dms-database may do with the connection a mockup is drawn over. */
+export type MockupAccess = "read" | "read-write";
 
-/** What a new mockup is made from. */
+/** The dms-database connection a new mockup is drawn over, by its id. */
+export interface MockupConnection {
+  id: string;
+  access: MockupAccess;
+}
+
+/** A file attached to a new mockup: its name, and its content as base64 without a `data:` prefix. */
+export interface MockupReference {
+  name: string;
+  data: string;
+}
+
+/** What a new mockup is made from: a title, and optionally the connection and the files it is drawn from. */
 export interface MockupCreateRequest {
   title: string;
-  template: MockupTemplate;
+  connection?: MockupConnection;
+  references?: MockupReference[];
+}
+
+/** What the server made: the name of the mockup's folder, and the project-root-relative path of each reference it stored. */
+export interface MockupCreated {
+  name: string;
+  references: string[];
 }
 
 /** What a mockup change sends: a new name, a new title, or both. */
@@ -41,12 +60,23 @@ function readName(answer: Answer): string {
   throw new Error("Unexpected answer from the mockup API");
 }
 
-/** Creates a mockup from `request` and answers the name the server gave its folder. */
+function readCreated(answer: Answer): MockupCreated {
+  const name = readName(answer);
+  if (isObject(answer) && answer !== null) {
+    const { references } = answer;
+    if (Array.isArray(references) && references.every(isString)) {
+      return { name, references };
+    }
+  }
+  return { name, references: [] };
+}
+
+/** Creates a mockup from `request` and answers the name the server gave its folder, and the paths of the references it stored. */
 export async function createMockup(
   fetch: MockupFetch,
   request: MockupCreateRequest,
-): Promise<string> {
-  return readName(
+): Promise<MockupCreated> {
+  return readCreated(
     await fetch(MOCKUP_LIST_ENDPOINT, { method: "POST", body: request }),
   );
 }
