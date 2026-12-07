@@ -1,7 +1,6 @@
 import { HttpMethod } from "#dms-core/app/types/http";
 import { detach } from "../detach";
 import { computed, ref, type ComputedRef, type Ref } from "vue";
-import type { BlockText } from "#dms-core/app/types/composed-text";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import type { AgendaEvent } from "../../../types/full-agenda.generated";
 import type {
@@ -30,10 +29,10 @@ import {
   inverseChange,
   mergeChanges,
   mergedKind,
-  mergePatch,
   overlayEdits,
   previousOf,
 } from "./agendaChanges";
+import { mergePatch } from "./agendaPatch";
 import { agendaNewId, completeChange } from "./agendaApply";
 import { isFormOf } from "./agendaFormChanges";
 import { occurrenceKey } from "./agendaRecurrence";
@@ -197,7 +196,7 @@ function undoChanges(
       inverseChange(
         change,
         change.tempId ? answered.get(change.tempId) : undefined,
-        () => agendaNewId(),
+        agendaNewId,
       ),
     )
     .filter((change): change is AgendaChange => change !== null);
@@ -210,7 +209,6 @@ function useAgendaCore(
   const { raw, options, source } = setup;
   const errorPresenter = useApiErrorPresenter();
   const { processText } = useComposedText();
-  const text = (value: BlockText) => processText(value);
   const { t } = useI18n();
   return useBlockSave<AgendaEdit, AgendaEvent, AgendaSaveResponse>({
     keyOf: agendaEditKey,
@@ -234,7 +232,7 @@ function useAgendaCore(
       lastRefusal.value = {
         id: first.change.id,
         tempId: first.change.tempId,
-        message: text(first.message),
+        message: processText(first.message),
         field: first.field,
       };
     },

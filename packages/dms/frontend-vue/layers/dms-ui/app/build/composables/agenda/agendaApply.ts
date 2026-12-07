@@ -5,15 +5,16 @@ import type {
   AgendaRecurringScope,
 } from "../../../types/full-agenda-save.generated";
 import type { AgendaOccurrence } from "./agendaModel";
-import { eventFields, previousOf, withoutAbsent } from "./agendaChanges";
+import { eventFields, previousOf } from "./agendaChanges";
+import { withoutAbsent } from "./agendaPatch";
 import { zonedIso } from "./agendaTime";
 
 let tempCounter = 0;
 
 /** A temporary id for an event created here, unique in the page. */
-export function agendaNewId(prefix = "tmp"): string {
+export function agendaNewId(): string {
   tempCounter += 1;
-  return `${prefix}-${Date.now().toString(36)}-${tempCounter}`;
+  return `tmp-${Date.now().toString(36)}-${tempCounter}`;
 }
 
 /** An occurrence's own bounds, as a change of it names them. */

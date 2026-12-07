@@ -12,7 +12,7 @@ const EDITABLE_SELECTOR =
   "input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='textbox'], [role='combobox'], [role='listbox'], [role='menu'], [role='dialog'], [role='radiogroup'], [role='radio'], [role='tablist'], [role='tab'], [role='gridcell'], [role='slider'], [role='spinbutton']";
 
 /** The views the letters switch to. */
-export const AGENDA_VIEW_KEYS = {
+const AGENDA_VIEW_KEYS = {
   m: "month",
   w: "week",
   d: "day",
@@ -78,7 +78,7 @@ export interface AgendaShortcutTargets {
  * it is the page's only agenda. A widget of its own (a field, a menu, a radio
  * group) keeps its keys.
  */
-export function ownsAgendaKey(
+function ownsAgendaKey(
   root: Element | null | undefined,
   active: Element | null | undefined,
 ): boolean {

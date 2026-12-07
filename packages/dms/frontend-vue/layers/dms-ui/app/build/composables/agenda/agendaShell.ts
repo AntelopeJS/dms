@@ -39,7 +39,7 @@ export interface ResolvedAgendaSidebar {
   tip?: AgendaSidebar["tip"];
 }
 
-export const AGENDA_SIDEBAR_WIDTH = 264;
+const AGENDA_SIDEBAR_WIDTH = 264;
 const DEFAULT_SIDEBAR_SECTIONS: AgendaSidebarSection[] = [
   "miniCalendar",
   "calendars",
@@ -156,7 +156,7 @@ export interface AgendaHeightSetting {
   inContainer: boolean;
 }
 
-export const AGENDA_DEFAULT_HEIGHT = "44rem";
+const AGENDA_DEFAULT_HEIGHT = "44rem";
 const FILL = "fill";
 
 /**

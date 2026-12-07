@@ -9,6 +9,7 @@ import type {
 } from "../../../types/full-agenda-save.generated";
 import type { FieldCondition } from "../../../composables/form/types/field";
 import type { AgendaDetailsState, AgendaOccurrence } from "./agendaModel";
+import { agendaNewId } from "./agendaApply";
 import { zonedDayKey, zonedEpoch, zonedIso, zonedMinutes } from "./agendaTime";
 import {
   copyField,
@@ -29,7 +30,7 @@ const minuteIso = (epoch: number, timeZone: string): string =>
   );
 
 /** The fields of an occurrence as a patch: what a change compares with and sends as `previous`. */
-export function occurrencePatch(
+function occurrencePatch(
   occurrence: AgendaOccurrence,
   timeZone: string,
 ): AgendaEventPatch {
@@ -93,7 +94,7 @@ export interface AgendaPatchDiff {
  * sends both, so the route stores the times the form showed instead of
  * inferring one.
  */
-export function diffPatch(
+function diffPatch(
   next: AgendaEventPatch,
   before: AgendaEventPatch,
 ): AgendaPatchDiff {
@@ -134,17 +135,9 @@ function withoutNulls(patch: AgendaEventPatch): AgendaEventPatch {
   return result;
 }
 
-let tempCounter = 0;
-
-/** A `tempId` naming a new event until the route answers it. */
-export function agendaTempId(): string {
-  tempCounter += 1;
-  return `tmp-${Date.now().toString(36)}-${tempCounter}`;
-}
-
 /** The change that creates an event from the form. */
 export function createChange(patch: AgendaEventPatch): AgendaChange {
-  return { kind: "create", tempId: agendaTempId(), patch: withoutNulls(patch) };
+  return { kind: "create", tempId: agendaNewId(), patch: withoutNulls(patch) };
 }
 
 /**

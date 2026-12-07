@@ -15,13 +15,6 @@ import {
 } from "./agendaPatchFields";
 import { isSeriesPair, patchSeries, rebaseSeriesChange } from "./agendaSeries";
 
-export { mergePatch, patchEvent, withoutAbsent } from "./agendaPatch";
-export {
-  seriesTimeZone,
-  zonedShift,
-  type AgendaZonedShift,
-} from "./agendaSeries";
-
 /** How an occurrence shows its change. */
 export interface AgendaEditMark {
   state: AgendaOccurrenceState;
@@ -29,16 +22,7 @@ export interface AgendaEditMark {
   occurrence?: string;
 }
 
-const PATCH_KEYS: Array<keyof AgendaEventPatch> = [
-  "title",
-  "start",
-  "end",
-  "allDay",
-  "calendarId",
-  "location",
-  "description",
-  "data",
-];
+const PATCH_KEYS: Array<keyof AgendaEventPatch> = [...PATCH_FIELDS, "data"];
 
 /** What a change is written under: the new event's `tempId`, `<id>@<day>` for one occurrence alone, else the event id. */
 export function agendaEditKey(change: AgendaChange): string {
@@ -148,7 +132,7 @@ export function mergeChanges(
 }
 
 /** The event a `create` draws before the route answers it. */
-export function eventOfCreate(change: AgendaChange): AgendaEvent {
+function eventOfCreate(change: AgendaChange): AgendaEvent {
   return patchEvent(
     { title: "", start: "", id: change.tempId ?? change.id ?? "" },
     change.patch,
@@ -209,12 +193,6 @@ export function applyChange(
   return events.map((event) => (event.id === change.id ? patch(event) : event));
 }
 
-function markKeyOf(edit: SaveEdit<AgendaEdit, AgendaEvent>): string {
-  const { change } = edit;
-  if (isCreate(change)) return change.tempId ?? edit.key;
-  return edit.key;
-}
-
 /** The events read with every edit laid over them, and how each changed one shows it. */
 export interface AgendaOverlay {
   events: AgendaEvent[];
@@ -238,7 +216,7 @@ export function overlayEdits(
     shown = applyChange(shown, edit.change, timeZone);
     if (edit.status === "saving" && edit.queued)
       shown = applyChange(shown, edit.queued, timeZone);
-    marks.set(markKeyOf(edit), {
+    marks.set((isCreate(edit.change) && edit.change.tempId) || edit.key, {
       state: edit.status === "conflict" ? "conflict" : "saving",
       occurrence:
         edit.change.scope === "series" ? edit.change.occurrence : undefined,

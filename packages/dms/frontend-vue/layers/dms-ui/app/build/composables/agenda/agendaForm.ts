@@ -49,7 +49,7 @@ export const formText = (value: AgendaFormValue): string =>
 export type AgendaMoment = { day: string; minutes: number | null };
 
 /** The moment an instant falls on in a zone. */
-export const momentOf = (epoch: number, timeZone: string): AgendaMoment => ({
+const momentOf = (epoch: number, timeZone: string): AgendaMoment => ({
   day: zonedDayKey(epoch, timeZone),
   minutes: zonedMinutes(epoch, timeZone),
 });
@@ -148,7 +148,7 @@ const LABEL_KEY_PREFIX = "$dms.agenda.form.";
 const ALL_DAY_START_MINUTES = 9 * MINUTES_PER_HOUR;
 const ALL_DAY_END_MINUTES = 10 * MINUTES_PER_HOUR;
 
-export const AGENDA_FORM_ERRORS = {
+const AGENDA_FORM_ERRORS = {
   required: "$dms.agenda.form.required",
   invalidDate: "$dms.agenda.form.invalid_date",
   timeRequired: "$dms.agenda.form.time_required",
@@ -156,7 +156,7 @@ export const AGENDA_FORM_ERRORS = {
 } as const;
 
 /** Whether an id names a field the agenda knows. */
-export function isBuiltInField(id: string): id is AgendaBuiltInField {
+function isBuiltInField(id: string): id is AgendaBuiltInField {
   return BUILT_IN_SET.has(id);
 }
 
