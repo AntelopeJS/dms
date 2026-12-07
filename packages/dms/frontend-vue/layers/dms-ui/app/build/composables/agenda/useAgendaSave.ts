@@ -6,6 +6,7 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 import type { AgendaEvent } from "../../../types/full-agenda.generated";
 import type {
   AgendaChange,
+  AgendaChangeKind,
   AgendaSaveRequest,
   AgendaSaveResponse,
 } from "../../../types/full-agenda-save.generated";
@@ -42,6 +43,29 @@ export interface AgendaSaveSetup {
   view: ComputedRef<ResolvedAgendaView>;
 }
 
+/** The kinds of change the details form sends: the form is open to show a refusal under its field. */
+const FORM_KINDS: ReadonlySet<AgendaChangeKind> = new Set(["create", "update"]);
+
+/**
+ * The answer with the `field` of each refusal of a drag or a key left out: no
+ * form is open to show it under that field, so the refusal toast shows it.
+ */
+function withFormFields(
+  answer: AgendaSaveResponse | null,
+  changes: AgendaChange[],
+): AgendaSaveResponse | null {
+  if (!answer?.errors) return answer;
+  return {
+    ...answer,
+    errors: answer.errors.map(({ field, ...refusal }) => {
+      const kind = changes[refusal.index]?.kind;
+      return field !== undefined && kind !== undefined && FORM_KINDS.has(kind)
+        ? { ...refusal, field }
+        : refusal;
+    }),
+  };
+}
+
 /** Posts a request to `saveUrl` with POST, its `{{params.X}}` / `{{query.X}}` filled. */
 function useSaveRequest(setup: AgendaSaveSetup) {
   const { raw } = setup;
@@ -65,10 +89,11 @@ function useSaveRequest(setup: AgendaSaveSetup) {
       to: setup.range.value.to,
       view: setup.view.value.id,
     };
-    return $authFetch<AgendaSaveResponse>(url, {
+    const answer = await $authFetch<AgendaSaveResponse>(url, {
       method: HttpMethod.post,
       body,
     });
+    return withFormFields(answer, body.changes);
   };
 }
 

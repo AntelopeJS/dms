@@ -168,6 +168,26 @@ describe("the route's answers to a drag", () => {
     });
   });
 
+  it("shows the refusal of a drag in a toast even when it names a field, and puts the event back; fails on a refusal left to a form that is not open", async () => {
+    const seen = route(SPRINT);
+    seen.willAnswer({
+      errors: [
+        {
+          index: 0,
+          message: "A meeting ends by 21:00",
+          field: "end",
+          retryable: false,
+        },
+      ],
+    });
+    const { el, toasts } = await mountAgenda(seen, { views: ["week"] });
+    await dragSprint(el);
+    expect(toasts.map((toast) => toast.description)).toContain(
+      "A meeting ends by 21:00",
+    );
+    expect(chipsOf(el, "Sprint planning")[0]?.textContent).toContain("09:00");
+  });
+
   it("puts the event back and sends nothing more when the user declines the question; fails on a block that writes anyway", async () => {
     const seen = route(SPRINT);
     seen.willAnswer({ confirm: { title: "Room A is double booked" } });
