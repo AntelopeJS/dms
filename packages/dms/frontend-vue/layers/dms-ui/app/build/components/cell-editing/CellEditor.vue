@@ -232,7 +232,7 @@ const onPickerEscape = (event: KeyboardEvent) => {
     discard();
 };
 
-useEventListener(document, "keydown", onPickerEscape, { capture: true });
+useEventListener("keydown", onPickerEscape, { capture: true });
 
 onClickOutside(
   root,
