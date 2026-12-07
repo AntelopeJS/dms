@@ -18,7 +18,7 @@ import {
 import { zonedDayKey } from "../../composables/agenda/agendaTime";
 import type { AgendaEventActionSerialized } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
-import DisplayRichText from "../../../components/form/components/DisplayRichText.vue";
+import { publicComponent } from "../../registry/publicComponent";
 
 /**
  * The read view of an event: when, its calendar and place, its description
@@ -33,6 +33,7 @@ interface AgendaDetailsViewProps {
 
 const props = defineProps<AgendaDetailsViewProps>();
 
+const DisplayRichText = publicComponent("DmsDisplayRichText");
 const { t } = useI18n();
 const { processText } = useComposedText();
 
