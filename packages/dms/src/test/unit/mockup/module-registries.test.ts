@@ -148,6 +148,15 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       module: ID,
     });
     undo.push(() => pageInternal.RegisterCategory.unregister(section));
+    const filed = PageController("mreg-zeta", {
+      displayName: "Zeta",
+      module: ID,
+      category: section,
+      order: -1,
+    });
+    const filedMetadata = GetMetadata(filed, PageMetadata);
+    await filedMetadata.Register();
+    undo.push(() => filedMetadata.Dispose());
   });
   return undo;
 }
@@ -216,15 +225,15 @@ describe("[unit] mockup modules read from the DMS registries", () => {
     expect(state?.settings.map((entry) => entry.id)).to.not.include(
       "settings.workspace.mreg-other-settings",
     );
-    expect(state?.pages).to.deep.equal([
-      {
-        id: `modules.${ID}.mreg-workspaces`,
-        title: "Workspaces",
-        description: "Every workspace of the app.",
-        category: `modules.${ID}`,
-        blocks: [],
-      },
-    ]);
+    expect(
+      state?.pages.find((page) => page.id.endsWith("mreg-workspaces")),
+    ).to.deep.equal({
+      id: `modules.${ID}.mreg-workspaces`,
+      title: "Workspaces",
+      description: "Every workspace of the app.",
+      category: `modules.${ID}`,
+      blocks: [],
+    });
   });
 
   it("reads nothing as the module's when no running module has its package, and states it as missing with the install command and a warning (fails when a module the runtime does not run is drawn as installed)", () => {
@@ -266,7 +275,7 @@ describe("[unit] mockup modules read from the DMS registries", () => {
       live: new Map(read),
     });
 
-    expect([...read.keys()]).to.deep.equal([page]);
+    expect([...read.keys()]).to.include(page);
     expect(read.get(page)?.title).to.equal("Workspaces");
     expect([...extended.keys()]).to.deep.equal([]);
     expect([...(await readModulePages([ID], missing)).keys()]).to.deep.equal(
@@ -276,6 +285,34 @@ describe("[unit] mockup modules read from the DMS registries", () => {
 
   it("names no tenancy for a module that owns no tenant access gate (fails when every installed module is multi-tenant)", () => {
     expect(installedState([OTHER])?.tenancy).to.equal(undefined);
+  });
+});
+
+describe("[unit] an installed module's menu read from the registries", () => {
+  let undo: Array<() => void> = [];
+
+  before(async () => {
+    undo = await registerFakeModules();
+  });
+
+  after(() => {
+    for (const restore of undo.reverse()) restore();
+  });
+
+  it("lists the pages in menu order, not full-id order, and the categories they sit under (fails when the pages stay in full-id order or the module's categories are not stated)", () => {
+    const state = installedState([OWNER]);
+
+    expect(state?.categories).to.deep.equal([
+      {
+        id: `modules.${ID}.mreg-section`,
+        title: "Section",
+        category: `modules.${ID}`,
+      },
+    ]);
+    expect(state?.pages.map((page) => page.id)).to.deep.equal([
+      `modules.${ID}.mreg-section.mreg-zeta`,
+      `modules.${ID}.mreg-workspaces`,
+    ]);
   });
 });
 

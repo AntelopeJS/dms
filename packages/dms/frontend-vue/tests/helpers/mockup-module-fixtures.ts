@@ -20,6 +20,7 @@ export function installedModule(
   return {
     kind: "catalog",
     installed: true,
+    categories: [],
     pages: [],
     extensions: [],
     settings: [],

@@ -304,6 +304,66 @@ const OPTIONS = {
   emptySection: "No page yet",
 };
 
+const BILLING_MODULE: MockupModule = installedModule({
+  id: "saas",
+  title: "SaaS",
+  icon: "i-ph-buildings",
+  package: "@antelopejs/dms-saas",
+  categories: [
+    { id: "saas.customers", title: "Customers" },
+    { id: "saas.billing", title: "$page.saas.billing.title" },
+  ],
+  pages: [
+    { id: "saas.overview", title: "Overview", blocks: [] },
+    {
+      id: "saas.workspaces",
+      title: "Workspaces",
+      category: "saas.customers",
+      blocks: [],
+    },
+    {
+      id: "saas.credit-notes",
+      title: "Credit notes",
+      category: "saas.billing",
+      blocks: [],
+    },
+    {
+      id: "saas.invoices",
+      title: "Invoices",
+      category: "saas.billing",
+      blocks: [],
+    },
+  ],
+});
+
+describe("the mockup's menu inside an installed module with categories", () => {
+  it("groups the module's pages under its categories in menu order, the uncategorised ones first, as /modules/<id> does (fails when the pages stay one flat list)", () => {
+    const pages: NavigationPage[] =
+      BILLING_MODULE.kind === "catalog" && BILLING_MODULE.installed
+        ? BILLING_MODULE.pages.map(({ id, title }) => ({
+            id,
+            title,
+            place: { kind: "module" as const, module: "saas" },
+          }))
+        : [];
+    const { groups } = mockupMenu(
+      navigationOf("saas.invoices", [BILLING_MODULE], pages),
+      {
+        ...OPTIONS,
+        select: () => {},
+        translate: (title) =>
+          title.replace("$page.saas.billing.title", "Billing"),
+      },
+    );
+
+    expect(rows(groups)).toEqual([
+      ["Overview"],
+      ["#Customers", "Workspaces"],
+      ["#Billing", "Credit notes", "Invoices"],
+    ]);
+  });
+});
+
 describe("the mockup's menu with modules", () => {
   it("draws the sections alone, with no Settings group while a Settings extension is open, and no module root (fails when a module header comes back under the app's menu or a Settings group returns)", () => {
     const { groups } = mockupMenu(navigationOf("members-extra"), {
