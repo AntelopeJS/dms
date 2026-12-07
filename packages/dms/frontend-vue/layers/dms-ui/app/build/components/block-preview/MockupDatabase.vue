@@ -41,9 +41,6 @@ const viewItems = computed(() => [
       class="border-default flex flex-wrap items-center gap-2 border-b px-3 py-2"
     >
       <UIcon name="i-ph-database" class="text-muted size-4 shrink-0" />
-      <h2 class="text-highlighted text-sm font-semibold">
-        {{ t("dms.mockup.database") }}
-      </h2>
     </header>
     <div
       class="border-default flex items-center border-b px-3 py-1.5"

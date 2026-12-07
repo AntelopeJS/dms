@@ -95,7 +95,7 @@ export function shownCapture(
 const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 4;
+const CAPTURE_VERSION = 5;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
@@ -109,9 +109,7 @@ const CAPTURE_VERSION = 4;
  * The sidebar's menu is left out, so a change to another page, or to the
  * pages' order or titles, keeps this page's key. A change to the page, its
  * theme or locale, its fixtures, the sketches or the tenant gives
- * a new key; so does the viewer's language for a page that names none. A page
- * drawn with no sketch and no tenant keeps the key it had before the sidebar
- * was part of it. The key is short, and made of letters, digits and dashes, so
+ * a new key; so does the viewer's language for a page that names none. The key is short, and made of letters, digits and dashes, so
  * the server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(
