@@ -1,10 +1,3 @@
-/**
- * The route behind an agenda: it answers the block's `fetchUrl` with
- * `AgendaData`, records each read with its query, and records each POST to
- * the `saveUrl` before it answers it (`{}` unless the test queued an answer).
- *
- * @packageDocumentation
- */
 import { isFunction } from "../../layers/dms-core/app/utils/type-check";
 import type { ApiAnswer } from "../helpers/api-data-runtime";
 import type { AgendaData } from "../../layers/dms-ui/app/types/full-agenda.generated";
@@ -23,23 +16,19 @@ export interface RecordedRead {
   query: Record<string, string>;
 }
 
-/** What the route answers a read with: the data, or a function of the query. */
 type ReadAnswer = AgendaData | ((query: Record<string, string>) => AgendaData);
 
-/** What the route answers a POST with: a response, a promise of one, or a function of the request. */
 type SaveAnswer =
   | AgendaSaveResponse
   | Promise<AgendaSaveResponse>
   | ((request: AgendaSaveRequest) => AgendaSaveResponse);
 
-/** What `$authFetch` is called with. */
 interface FetchOptions {
   method?: string;
   query?: Record<string, string>;
   body?: AgendaSaveRequest;
 }
 
-/** The deep copy of a JSON answer, as the network hands it over. */
 const wire = (answer: AgendaData | AgendaSaveResponse): ApiAnswer =>
   JSON.parse(JSON.stringify(answer));
 

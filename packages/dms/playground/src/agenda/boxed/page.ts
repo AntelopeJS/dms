@@ -86,7 +86,6 @@ export class PageAgendaBoxed extends PageController(
       "list",
     ],
     weekStartsOn: 1,
-    /** The branch's hours and its closed Sundays are Brussels ones. */
     timeZone: DEMO_TIME_ZONE,
     hiddenDays: [0],
     dayStart: "08:00",

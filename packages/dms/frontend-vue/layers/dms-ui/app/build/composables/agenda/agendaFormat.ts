@@ -23,7 +23,6 @@ const DAY_STYLES: Record<AgendaDayStyle, Intl.DateTimeFormatOptions> = {
 const MINUTES_PER_HOUR = 60;
 const UTC = "UTC";
 const formatters = new Map<string, Intl.DateTimeFormat>();
-/** Thin, narrow no-break and no-break spaces, which ICU versions use differently. */
 const SPACES = /[\u00A0\u2009\u202F]/g;
 
 /**
@@ -48,7 +47,6 @@ function formatter(
   return cached;
 }
 
-/** A day key as a date at noon UTC: written in UTC, it is that day anywhere. */
 const dayDate = (key: AgendaDayKey) => {
   const { year, month, day } = parseDayKey(key);
   return new Date(Date.UTC(year, month - 1, day, 12));

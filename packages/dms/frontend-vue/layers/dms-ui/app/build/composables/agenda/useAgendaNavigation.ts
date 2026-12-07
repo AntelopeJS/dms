@@ -42,7 +42,6 @@ export interface AgendaNavigationSetup {
   initialDay?: AgendaDayKey;
 }
 
-/** The clock of the agenda: the current instant, moved every minute once mounted. */
 function useNow(): Ref<number> {
   const now = ref(Date.now());
   let timer: ReturnType<typeof setInterval> | undefined;

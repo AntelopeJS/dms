@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The FullAgenda block in its place: the height its parent gives it, and the
- * keys it takes on the shared shortcut layer while it has the focus.
- *
- * @packageDocumentation
- */
 import { describe, expect, it } from "vitest";
 import { CALENDARS, SPRINT } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";

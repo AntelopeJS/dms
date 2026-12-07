@@ -7,9 +7,7 @@ import type { AgendaOccurrence, ResolvedAgendaView } from "./agendaModel";
 /** The attribute marking an agenda's root: a shortcut is the agenda's the focus is in. */
 export const AGENDA_ROOT_ATTRIBUTE = "data-dms-agenda";
 const ROOT_SELECTOR = `[${AGENDA_ROOT_ATTRIBUTE}]`;
-/** The chips carry their occurrence key. */
 const CHIP_ATTRIBUTE = "data-agenda-occurrence";
-/** Where keys are the widget's own: fields, menus, dialogs, radio groups, tabs, grid cells. */
 const EDITABLE_SELECTOR =
   "input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='textbox'], [role='combobox'], [role='listbox'], [role='menu'], [role='dialog'], [role='radiogroup'], [role='radio'], [role='tablist'], [role='tab'], [role='gridcell'], [role='slider'], [role='spinbutton']";
 
@@ -92,7 +90,6 @@ export function ownsAgendaKey(
   return document.querySelectorAll(ROOT_SELECTOR).length === 1;
 }
 
-/** The occurrence key of the chip `element` sits in, inside the agenda. */
 function chipKeyOf(
   root: Element | null | undefined,
   element: Element | null | undefined,
@@ -102,11 +99,6 @@ function chipKeyOf(
   return chip.getAttribute(CHIP_ATTRIBUTE);
 }
 
-/**
- * Moves the DOM focus to the chip drawn before or after the focused one, in
- * the order the chips are drawn: an event with no chip of its own (behind a
- * "+N more") is stepped over, never a dead end. Resolves the key focused.
- */
 function stepChip(
   root: HTMLElement | null,
   from: Element | null,

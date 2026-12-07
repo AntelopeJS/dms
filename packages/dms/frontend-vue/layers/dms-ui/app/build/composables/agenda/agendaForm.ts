@@ -76,7 +76,6 @@ const HAS_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/;
 const MINUTES_PER_HOUR = 60;
 
-/** The moment a stored datetime stands for: an instant in the agenda's zone, a value without an offset as it is written. */
 function momentOfStored(
   value: AgendaFormValue,
   timeZone: string,
@@ -129,7 +128,6 @@ export interface AgendaFormDefaults {
   calendarId?: string;
 }
 
-/** How a built-in field is edited when `fields` does not say. */
 interface BuiltInDefault {
   kind: AgendaFieldKind;
   required: boolean;
@@ -147,7 +145,6 @@ const BUILT_IN_DEFAULTS: Record<AgendaBuiltInField, BuiltInDefault> = {
 
 const BUILT_IN_SET: ReadonlySet<string> = new Set(AGENDA_BUILT_IN_FIELDS);
 const LABEL_KEY_PREFIX = "$dms.agenda.form.";
-/** Times a timed event gets when an all-day one is switched to timed. */
 const ALL_DAY_START_MINUTES = 9 * MINUTES_PER_HOUR;
 const ALL_DAY_END_MINUTES = 10 * MINUTES_PER_HOUR;
 
@@ -163,7 +160,6 @@ export function isBuiltInField(id: string): id is AgendaBuiltInField {
   return BUILT_IN_SET.has(id);
 }
 
-/** The built-in fields an agenda edits without being told: the calendar only when it has some. */
 function defaultBuiltIns(sources: AgendaFormSources): AgendaField[] {
   return AGENDA_BUILT_IN_FIELDS.filter(
     (id) => id !== "calendarId" || sources.calendars.length > 0,
@@ -344,14 +340,12 @@ export function valuesAfterPick(
   return { ...next, end: momentOf(after + length, timeZone) };
 }
 
-/** The last day an all-day event covers: a timed end at midnight ends the day before. */
 function allDayEnd(start: AgendaMoment, end: AgendaMoment): string {
   return end.minutes === 0 && end.day > start.day
     ? addDays(end.day, -1)
     : end.day;
 }
 
-/** What a moment lacks: a real day, and a time unless the field shows its day only. */
 function momentError(
   moment: AgendaMoment,
   isTimed: boolean,
@@ -362,11 +356,6 @@ function momentError(
     : undefined;
 }
 
-/**
- * The moments the form checks, by field id: the start and the end (which show
- * a day only on an all-day event), and every other `datetime` field once its
- * day or its time is filled (an empty one is left to the `required` check).
- */
 function checkedMoments(
   fields: AgendaFormField[],
   values: AgendaFormValues,
@@ -442,7 +431,6 @@ function momentPatch(
 const textOrNull = (value: AgendaFormValue): string | null =>
   isEmptyValue(value) ? null : formText(value).trim();
 
-/** The built-in fields a patch takes straight from the values. */
 const PLAIN_PATCHES: Partial<
   Record<
     AgendaBuiltInField,
@@ -455,7 +443,6 @@ const PLAIN_PATCHES: Partial<
   description: (value) => ({ description: textOrNull(value) }),
 };
 
-/** What a `data` key stores for a field's value: a datetime as an instant, an empty value as `null`. */
 function storedValue(
   field: AgendaFormField,
   value: AgendaFormValue,

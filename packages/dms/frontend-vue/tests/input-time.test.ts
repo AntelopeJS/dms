@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The DMS time input reads and shows a duration (`7 h 30 min`), and with
- * `clock` a time of day in the reader's clock (`07:30`), kept from 00:00 to
- * 23:59. A duration field is the same with or without the clock mode's code.
- *
- * @packageDocumentation
- */
 import "./helpers/vue-globals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as vue from "vue";

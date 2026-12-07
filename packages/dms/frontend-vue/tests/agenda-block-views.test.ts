@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The FullAgenda block mounted whole: what each view draws, in which zone,
- * and what navigation and the filters read from the route.
- *
- * @packageDocumentation
- */
 import { describe, expect, it } from "vitest";
 import {
   BACKEND,

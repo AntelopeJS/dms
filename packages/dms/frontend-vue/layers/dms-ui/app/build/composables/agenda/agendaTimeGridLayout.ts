@@ -21,10 +21,8 @@ export interface AgendaTimedSegment<
   T extends AgendaPlacedSpan = AgendaOccurrence,
 > {
   occurrence: T;
-  /** Minutes from the column's midnight, clipped to the hours shown. */
   top: number;
   bottom: number;
-  /** The event starts before / ends after what is drawn. */
   clippedStart: boolean;
   clippedEnd: boolean;
 }
@@ -104,9 +102,7 @@ export interface AgendaOverlapItem {
   bottom: number;
 }
 
-/** The shift of each level of a `stack`, as a share of the column. */
 const STACK_STEP = 0.25;
-/** The deepest event of a stack starts no further in than this share. */
 const STACK_MAX_INDENT = 0.6;
 
 const byStart = (a: AgendaOverlapItem, b: AgendaOverlapItem) =>
@@ -117,7 +113,6 @@ const byStart = (a: AgendaOverlapItem, b: AgendaOverlapItem) =>
 const overlaps = (a: AgendaOverlapItem, b: AgendaOverlapItem) =>
   a.top < b.bottom && b.top < a.bottom;
 
-/** Groups of pieces linked by overlaps, each laid out on its own. */
 function clusters(items: AgendaOverlapItem[]): AgendaOverlapItem[][] {
   const groups: AgendaOverlapItem[][] = [];
   let group: AgendaOverlapItem[] = [];
@@ -217,7 +212,6 @@ export interface AgendaAllDayBar {
   continuesAfter: boolean;
 }
 
-/** The run of consecutive days an occurrence covers, with its first and last day; `null` when it covers none of them. */
 interface DayRun {
   first: number;
   last: number;

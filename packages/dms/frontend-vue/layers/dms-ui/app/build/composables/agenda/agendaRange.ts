@@ -31,7 +31,6 @@ export const DEFAULT_AGENDA_VIEWS: AgendaViewType[] = [
   "list",
 ];
 
-/** Days a view spans when it does not say (the duration-led views). */
 const DEFAULT_DURATIONS: Record<AgendaViewType, number> = {
   day: 1,
   week: 7,
@@ -40,10 +39,8 @@ const DEFAULT_DURATIONS: Record<AgendaViewType, number> = {
   list: 30,
 };
 
-/** Views whose length is `duration`: ‹ › move by it. */
 const DURATION_VIEWS: ReadonlySet<AgendaViewType> = new Set(["days", "list"]);
 
-/** Time grids wider than a day, which a compact agenda swaps for one day. */
 const WIDE_GRID_VIEWS: ReadonlySet<AgendaViewType> = new Set(["week", "days"]);
 
 const MONTH_WEEKS = 6;
@@ -134,7 +131,6 @@ export interface AgendaRangeSettings {
   today: AgendaDayKey;
 }
 
-/** Whether a duration-led view starts on a week's first day: a whole number of weeks. */
 const startsOnWeek = (view: ResolvedAgendaView) =>
   DURATION_VIEWS.has(view.type) && view.duration % DAYS_PER_WEEK === 0;
 

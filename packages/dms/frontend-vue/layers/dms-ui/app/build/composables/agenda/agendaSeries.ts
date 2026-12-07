@@ -26,14 +26,12 @@ export interface AgendaZonedShift {
   minutes: number;
 }
 
-/** The day a bound falls on in the zone (a day key is its own day). */
 function dayOf(value: string, timeZone: string): string | null {
   if (isDayKey(value)) return value;
   const epoch = Date.parse(value);
   return Number.isNaN(epoch) ? null : zonedDayKey(epoch, timeZone);
 }
 
-/** The wall-clock minutes of a timed bound; `null` for a day or no date. */
 function wallOf(value: string, timeZone: string): number | null {
   if (isDayKey(value)) return null;
   const epoch = Date.parse(value);
@@ -70,7 +68,6 @@ export function shiftBound(
   return zonedIso(zonedEpoch(day, minutes, timeZone), timeZone);
 }
 
-/** The length from `start` to `end`: whole days between two days, else milliseconds. */
 interface AgendaLength {
   days?: number;
   ms?: number;
@@ -91,7 +88,6 @@ function lengthOf(
   return Number.isNaN(ms) ? null : { ms };
 }
 
-/** A bound `length` after `start`: days for an all-day start, absolute milliseconds otherwise. */
 function addLength(
   start: string,
   length: AgendaLength,
@@ -108,12 +104,10 @@ export function seriesTimeZone(event: AgendaEvent, timeZone: string): string {
   return isTimeZone(own) ? own : timeZone;
 }
 
-/** A series that falls on several weekdays keeps its days when moved as a whole: only its time moves. */
 const keepsItsDays = (event: AgendaEvent) =>
   event.recurrence?.frequency === "weekly" &&
   (event.recurrence.weekdays?.length ?? 0) > 1;
 
-/** A series moved by `days`: its weekday, its excluded days and its last day follow. */
 function shiftRecurrence(
   recurrence: AgendaRecurrence | undefined,
   days: number,
@@ -134,17 +128,14 @@ function shiftRecurrence(
   };
 }
 
-/** What moving a series reads of its change. */
 interface SeriesMove {
   zone: string;
   days: number;
   allDay: boolean;
-  /** The occurrence before and after the change. */
   before?: string;
   after?: string;
 }
 
-/** The series' new start: its day moved by the days, its wall clock by the occurrence's. */
 function seriesStart(event: AgendaEvent, move: SeriesMove): string {
   const { zone } = move;
   const day = dayOf(event.start, zone);
@@ -161,11 +152,6 @@ function seriesStart(event: AgendaEvent, move: SeriesMove): string {
   return zonedIso(zonedEpoch(movedDay, minutes, zone), zone);
 }
 
-/**
- * The series' new end: cleared by `end: null`; else its new start plus the
- * occurrence's new length (days for all-day, absolute minutes otherwise);
- * a series stored without an end, and given none, keeps none.
- */
 function seriesEnd(
   event: AgendaEvent,
   start: string,
@@ -224,10 +210,6 @@ export function patchSeries(
   return patchEvent(moved, rest);
 }
 
-/**
- * An occurrence's own bounds, as the series gives them on its day (what a
- * change that names no `previous` moved from, as the routes read it).
- */
 function occurrenceOf(
   event: AgendaEvent,
   occurrence: string | undefined,

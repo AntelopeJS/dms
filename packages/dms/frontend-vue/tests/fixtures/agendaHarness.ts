@@ -1,12 +1,3 @@
-/**
- * The real FullAgenda block mounted in jsdom over a stubbed network: the
- * stand-ins of Nuxt UI and of the DMS inputs, an overlay that records the
- * drawers, modals and questions the block opens, the toasts it raises, and
- * the helpers that drive it through its DOM. Call `useAgendaHarness()` in the
- * test file, then `mountAgenda(route, options, place)`.
- *
- * @packageDocumentation
- */
 import "../helpers/vue-globals";
 import {
   createApp,
@@ -130,7 +121,6 @@ export function useAgendaHarness(): void {
 
 const BLOCK_HEIGHT = 600;
 
-/** A ResizeObserver that reports the container as `width.current` pixels wide, once, when it starts observing. */
 class FixedWidthObserver {
   constructor(private readonly callback: ResizeObserverCallback) {}
   observe(target: Element): void {
@@ -158,7 +148,6 @@ class FixedWidthObserver {
 const words = (key: string, params: Record<string, string | number> = {}) =>
   Object.keys(params).length === 0 ? key : `${key} ${JSON.stringify(params)}`;
 
-/** Nuxt UI's overlay as the DMS containers use it, recording what each opens. */
 function recordingOverlay() {
   return {
     create: (
@@ -285,7 +274,6 @@ export const chipsOf = (el: ParentNode, text: string) =>
     chip.textContent.includes(text),
   );
 
-/** A pointer event jsdom does not ship: a mouse event with a pointer's id and type. */
 class TestPointerEvent extends MouseEvent {
   readonly pointerId = 1;
   readonly pointerType = "mouse";
@@ -314,7 +302,6 @@ export async function dragThrough(
   await settle();
 }
 
-/** A rectangle as `getBoundingClientRect` answers it. */
 const rectangle = (left: number, top: number, w: number, h: number) =>
   ({
     left,
@@ -340,7 +327,6 @@ export function stubGridGeometry(
   if (scroller) scroller.getBoundingClientRect = () => box;
 }
 
-/** The geometry `stubGridGeometry` gives a week: the gutter, then seven equal columns. */
 const GUTTER = 56;
 const GRID = { width: 1056, hourHeight: 48 };
 

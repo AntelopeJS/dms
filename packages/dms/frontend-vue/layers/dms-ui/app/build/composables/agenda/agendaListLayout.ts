@@ -20,7 +20,6 @@ export interface AgendaListDay {
   rows: AgendaListRow[];
 }
 
-/** A bound on the days an event is listed under (a very long one). */
 const MAX_DAYS_PER_EVENT = 400;
 
 /**
@@ -61,7 +60,6 @@ function partOn(
   return "middle";
 }
 
-/** All-day (and whole-day) rows first, then by start, then the shorter first. */
 function compareRows(a: AgendaListRow, b: AgendaListRow): number {
   const wholeA = a.part === "allDay" || a.part === "middle" ? 0 : 1;
   const wholeB = b.part === "allDay" || b.part === "middle" ? 0 : 1;

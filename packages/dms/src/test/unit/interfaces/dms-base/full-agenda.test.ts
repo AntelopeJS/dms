@@ -13,12 +13,10 @@ import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 
 const COMPONENT_NAME = "dms-full-agenda-block";
 
-/** Block options as a page could write them, valid or not. */
 interface RawBlockOptions {
   [option: string]: JsonValue;
 }
 
-/** Every option and every key of its objects set at once, as a page author may write them. */
 const FULL_OPTIONS: FullAgendaProps = {
   title: "Team calendar",
   description: { key: "agenda.description" },
@@ -149,7 +147,6 @@ const FULL_OPTIONS: FullAgendaProps = {
   undoSeconds: 10,
 };
 
-/** The options the block takes, sorted. */
 const OPTIONS = [
   "calendars",
   "conflicts",
@@ -187,7 +184,6 @@ const OPTIONS = [
   "weekStartsOn",
 ];
 
-/** Options that no page uses: the behaviour each one set keeps its default and the knob is gone. */
 const WITHOUT_KNOB = [
   "fetchUrlMethod",
   "saveUrlMethod",
@@ -219,7 +215,6 @@ const WITHOUT_KNOB = [
   "density",
 ];
 
-/** Options that belong to a later part of the block: resources and timeline, year and staged mode, booking and print. */
 const LATER_PARTS = [
   "resources",
   "slots",

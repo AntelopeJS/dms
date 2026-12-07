@@ -10,27 +10,19 @@ import {
   startOfMonth,
 } from "../../composables/agenda/agendaTime";
 
-/**
- * The month around the shown day: a click moves the agenda to that day, the
- * days shown are tinted and the days with events carry a dot, for whichever
- * month the calendar shows (from the data in hand).
- */
 const ctx = useAgendaContext();
 const anchorDate = computed(() => parseDate(ctx.anchor.value));
 const { t } = useI18n();
 
 const MAX_MARKED_SPAN = 62;
-/** The grid shows up to a week of the months around. */
 const GRID_SPILL_DAYS = 7;
 
-/** The first day of the month the calendar shows: the agenda's, until ‹ › move it. */
 const shownMonth = ref(startOfMonth(ctx.anchor.value));
 watch(ctx.anchor, (anchor) => (shownMonth.value = startOfMonth(anchor)));
 const onPlaceholder = (date: { toString: () => string }) => {
   shownMonth.value = startOfMonth(date.toString());
 };
 
-/** Every day an occurrence of the shown grid covers. */
 const busyDays = computed(() => {
   const days = new Set<string>();
   const from = addDays(shownMonth.value, -GRID_SPILL_DAYS);
@@ -49,7 +41,6 @@ const busyDays = computed(() => {
   return days;
 });
 
-/** A day of the calendar's grid, as UCalendar hands it to its `day` slot. */
 interface CalendarDay {
   toString: () => string;
   day: number;

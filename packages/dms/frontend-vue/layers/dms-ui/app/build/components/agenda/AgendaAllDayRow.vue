@@ -28,9 +28,7 @@ const props = defineProps<AgendaAllDayRowProps>();
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
-/** Lanes shown before the row scrolls. */
 const VISIBLE_LANES = 4;
-/** Pixels of a lane. */
 const LANE_PX = 24;
 
 const layout = computed(() =>

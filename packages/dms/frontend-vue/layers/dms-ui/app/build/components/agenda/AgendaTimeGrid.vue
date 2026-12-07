@@ -15,13 +15,6 @@ import AgendaGridColumn from "./AgendaGridColumn.vue";
 import AgendaGridHeader from "./AgendaGridHeader.vue";
 import AgendaGridPreview from "./AgendaGridPreview.vue";
 
-/**
- * The time grid of the `day`, `week` and `days` views: a column per day, a
- * sticky header and hour gutter, the all-day row, lines every `slotMinutes`,
- * the now line, overlapping events side by side or stacked. It scrolls
- * sideways when the columns would get narrower than their minimum, and
- * opens scrolled to `scrollTime`.
- */
 const ctx = useAgendaContext();
 const { t } = useI18n();
 const grid = useAgendaTimeGrid(ctx);
@@ -34,7 +27,6 @@ const scrollerEl = ref<HTMLElement | null>(null);
 const bodyEl = ref<HTMLElement | null>(null);
 const headerEl = ref<HTMLElement | null>(null);
 
-/** The body as it shows: under the sticky header, beside the sticky gutter (auto-scroll edges). */
 function bodyViewport(scroller: HTMLElement): AgendaSurfaceViewport {
   const box = scroller.getBoundingClientRect();
   const headerBottom =
@@ -60,7 +52,6 @@ function targetAt(x: number, y: number): AgendaDropTarget | null {
     : null;
 }
 
-/** A click on empty time is on the cell under it: its start, snapped down. */
 function clickTarget(x: number, y: number): AgendaDropTarget | null {
   const target = targetAt(x, y);
   if (!target || target.minutes === undefined) return target;

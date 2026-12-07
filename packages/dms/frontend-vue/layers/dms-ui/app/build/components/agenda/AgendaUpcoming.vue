@@ -4,11 +4,6 @@ import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import { AGENDA_UPCOMING_COUNT } from "../../composables/agenda/agendaShell";
 import type { AgendaOccurrence } from "../../composables/agenda/agendaModel";
 
-/**
- * The next events from now, from the data in hand (series expanded ahead),
- * soonest first; a click opens one. A route answering only the range shown
- * gives only that range's events.
- */
 const ctx = useAgendaContext();
 const { t } = useI18n();
 

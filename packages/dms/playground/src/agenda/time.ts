@@ -29,10 +29,6 @@ function zoneFormat(timeZone: string): Intl.DateTimeFormat {
 const ZONE_FORMAT = zoneFormat(DEMO_TIME_ZONE);
 const OTHER_ZONES = new Map<string, Intl.DateTimeFormat>();
 
-/**
- * The formats of the zones readers send (`tz`), built once each; an unknown
- * zone reads in the demo zone.
- */
 function formatOf(timeZone: string | undefined): Intl.DateTimeFormat {
   if (!timeZone || timeZone === DEMO_TIME_ZONE) return ZONE_FORMAT;
   const known = OTHER_ZONES.get(timeZone);
@@ -46,7 +42,6 @@ function formatOf(timeZone: string | undefined): Intl.DateTimeFormat {
   }
 }
 
-/** A wall-clock reading of an instant in the demo zone. */
 interface WallTime {
   year: number;
   month: number;
@@ -73,7 +68,6 @@ function pad(value: number): string {
   return String(Math.abs(value)).padStart(PAD, "0");
 }
 
-/** Minutes a zone (the demo zone by default) is ahead of UTC at an instant. */
 function offsetMinutes(ms: number, format = ZONE_FORMAT): number {
   const wall = wallTime(ms, format);
   const asUtc = Date.UTC(
@@ -91,10 +85,6 @@ function dayKeyOf(wall: WallTime): string {
   return `${wall.year}-${pad(wall.month)}-${pad(wall.day)}`;
 }
 
-/**
- * An instant written with a zone's offset, the demo zone's by default
- * ("2026-10-26T09:30:00+01:00").
- */
 function isoInstant(ms: number, timeZone?: string): string {
   const format = formatOf(timeZone);
   const offset = offsetMinutes(ms, format);
@@ -210,13 +200,11 @@ export function weekdayOf(day: string): number {
   return new Date(Date.UTC(year, month - 1, date)).getUTCDay();
 }
 
-/** The Monday of the week a day falls in. */
 function mondayOf(day: string): string {
   const weekday = weekdayOf(day);
   return addDays(day, weekday === 0 ? -6 : MONDAY - weekday);
 }
 
-/** Today in the demo zone. */
 function todayKey(): string {
   return dayKeyOf(wallTime(Date.now()));
 }

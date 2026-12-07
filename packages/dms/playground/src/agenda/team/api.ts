@@ -49,15 +49,10 @@ function endsAfterClosing(event: AgendaEvent): boolean {
     : minutesOfDay(event.end) > CLOSES;
 }
 
-/** A refusal that no Retry can undo: the same change fails the same way. */
 function final(message: string, field: string): AgendaRefusal {
   return { message, field, retryable: false };
 }
 
-/**
- * Why a meeting may not be written: it needs a title, an end after its
- * start, and to sit within the office hours the agenda shows.
- */
 function refuseMeeting(event: AgendaEvent): AgendaRefusal | undefined {
   if (!event.title.trim()) return final("Give the meeting a title.", "title");
   if (event.allDay || isDayKey(event.start)) return undefined;

@@ -39,13 +39,8 @@ import {
 } from "./agendaForm";
 import { zonedDayKey } from "./agendaTime";
 
-/** The scope a recurring edit applies to; `null` when the user backed out. */
 type AgendaScopeAnswer = AgendaRecurringScope | null;
 
-/**
- * Asks whether an edit of a recurring occurrence changes it alone or its
- * series, in a small modal.
- */
 function useAgendaRecurringPrompt() {
   const { open } = useModal();
   const { t } = useI18n();
@@ -89,32 +84,16 @@ export function useRecurringScope(
   };
 }
 
-/**
- * What the user typed in the open form, and on what: only the fields they
- * touched (laid over fresh values, so a move made meanwhile is kept), and
- * the refusal shown under it.
- */
 interface AgendaDraft {
   key: string;
   touched: AgendaFormValues;
   refusal?: AgendaFormRefusal;
-  /**
-   * A new event's values as the form first showed them: its defaults (the
-   * first shown calendar) must not follow the legend once the form is open.
-   * An existing event's are read fresh (a move made meanwhile is kept).
-   */
   base?: AgendaFormValues;
-  /** The length the form last showed, in ms, for a start typed after one that did not read. */
   length?: number;
 }
 
-/**
- * One open form per agenda. Kept beside the context, not in the form: the
- * form mounts afresh when the details move between a popover and a drawer.
- */
 const drafts = new WeakMap<AgendaContext, AgendaDraft>();
 
-/** The key of the form the details show, `null` outside a form. */
 function editKeyOf(state: AgendaDetailsState | null): string | null {
   if (!state || state.mode !== "edit") return null;
   if (state.occurrence) return state.occurrence.key;
@@ -141,16 +120,11 @@ export function syncAgendaDraft(
 /** The form's error that is no field's: the route refused the change. */
 export const AGENDA_FORM_REFUSED = "_form";
 
-/** The route's refusal as the form keeps it: its message, and the field it is about. */
 interface AgendaFormRefusal {
   message: string;
   field?: string;
 }
 
-/**
- * The form's errors holding only a refusal, if any: under the field it names
- * when the form shows that field, else at the foot of the form.
- */
 function refusalErrors(
   refusal: AgendaFormRefusal | undefined,
   fields: readonly AgendaFormField[],
@@ -174,7 +148,6 @@ export function useDeleteQuestion() {
   });
 }
 
-/** What the form of the details reads to keep its draft. */
 interface AgendaDraftSetup {
   state: ComputedRef<AgendaDetailsState | null>;
   isNew: ComputedRef<boolean>;
@@ -182,11 +155,6 @@ interface AgendaDraftSetup {
   timeZone: ComputedRef<string>;
 }
 
-/**
- * The draft of the form of the agenda `ctx`: the fields the user touched,
- * kept for a form mounted again on the same event, the length a new event
- * keeps, and the refusal the route gave.
- */
 function useDetailsDraft(ctx: AgendaContext, setup: AgendaDraftSetup) {
   const { state, isNew, fields, timeZone } = setup;
   const draftKey = computed(() => editKeyOf(state.value));
@@ -287,7 +255,6 @@ function useDetailsDraft(ctx: AgendaContext, setup: AgendaDraftSetup) {
   return { errors, touch, pick, initialValues, valuesToSave, rememberRefusal };
 }
 
-/** What a save of the details form reads and keeps. */
 interface AgendaDetailsSaveSetup {
   occurrence: ComputedRef<AgendaOccurrence | null>;
   fields: ComputedRef<AgendaFormField[]>;
@@ -296,7 +263,6 @@ interface AgendaDetailsSaveSetup {
   draft: ReturnType<typeof useDetailsDraft>;
 }
 
-/** How the details form of the agenda `ctx` saves, asking first which part of a recurring event it changes. */
 function useDetailsSave(ctx: AgendaContext, setup: AgendaDetailsSaveSetup) {
   const { occurrence, fields, timeZone, saving } = setup;
   const { errors, valuesToSave, rememberRefusal } = setup.draft;

@@ -38,17 +38,14 @@ const { processText } = useComposedText();
 const DRAWER_TEXT_ROWS = 4;
 const MAX_TEXT_ROWS = 12;
 
-/** An entry of a select, as the DMS select lists it. */
 interface FieldEditorItem {
   label: string;
   value: string;
   icon?: string;
 }
 
-/** A prop an editor takes from its field: a size, a flag, the items of a select. */
 type FieldEditorOption = number | boolean | readonly FieldEditorItem[];
 
-/** An input of the DMS and the props the field gives it. */
 interface FieldEditor {
   component: Component;
   options: (
@@ -108,7 +105,6 @@ const setTime = (value: number | null | undefined) => {
     minutes: isNumber(value) ? Math.round(value / MINUTE_MS) : null,
   });
 };
-/** The time input's name: "Start time", "End time", else the field's own name with "Time". */
 const timeLabel = computed(() => {
   if (props.field.id === "start") return t("dms.agenda.form.start_time");
   if (props.field.id === "end") return t("dms.agenda.form.end_time");

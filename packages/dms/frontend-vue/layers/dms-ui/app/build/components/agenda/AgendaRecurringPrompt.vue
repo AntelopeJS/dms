@@ -26,7 +26,6 @@ const { t } = useI18n();
 
 const scope = ref<AgendaRecurringScope>("occurrence");
 
-/** A choice of the prompt. */
 interface ScopeChoice {
   value: AgendaRecurringScope;
   label: string;

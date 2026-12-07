@@ -22,16 +22,13 @@ const props = defineProps<AgendaGridColumnProps>();
 
 const ctx = useAgendaContext();
 
-/** Pixels between two events side by side, and on the column's right for a click on empty time. */
 const GAP_PX = 2;
 const RIGHT_ROOM_PX = 6;
 
 const label = computed(() => ctx.format.day(props.layout.day.key, "long"));
 
-/** Pixels a stacked event steps in per level, at most (25 % of a narrow column). */
 const STACK_STEP_PX = 14;
 
-/** The indent of an item: its share of the column; a stacked one stops at 14 px a level. */
 function indentOf(item: AgendaGridItem): string {
   if (item.level === undefined || item.level === 0)
     return `${item.left * 100}%`;

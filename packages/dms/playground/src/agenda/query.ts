@@ -91,7 +91,6 @@ export function eventInRange(
   return days.from <= query.to && days.to >= query.from;
 }
 
-/** One value or several of an event's field, as a facet reads it. */
 function eventField(event: AgendaEvent, field: string): string[] {
   const builtIn = new Map<string, JsonValue | undefined>([
     ["calendarId", event.calendarId],
@@ -108,7 +107,6 @@ function eventField(event: AgendaEvent, field: string): string[] {
   });
 }
 
-/** The texts the search reads: titles, subtitles, places and descriptions. */
 function searchableTexts(event: AgendaEvent): string[] {
   return [
     event.title,
@@ -118,10 +116,6 @@ function searchableTexts(event: AgendaEvent): string[] {
   ];
 }
 
-/**
- * Whether an event passes the search and the facets. `facetFields` maps each
- * facet id the page declares to the event field it filters on.
- */
 function eventMatches(
   event: AgendaEvent,
   query: AgendaQuery,

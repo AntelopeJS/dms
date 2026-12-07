@@ -31,7 +31,6 @@ export function occurrenceBounds(
 
 const isRemoval = (change: AgendaChange) => change.kind === "delete";
 
-/** The occurrence bounds a change's `previous` takes: the ones it sets, all of them for a removal. */
 function timesOf(
   bounds: AgendaEventPatch,
   change: AgendaChange,
@@ -89,11 +88,6 @@ export function completeChange(input: AgendaCompleteInput): AgendaChange {
   return next;
 }
 
-/**
- * The patch of an occurrence changed alone, its own times filled in where
- * the change keeps them: the event it becomes stands on its own day, not on
- * its series' first one, and a new start alone keeps its own end.
- */
 function withOwnTimes(
   patch: AgendaEventPatch | undefined,
   own: AgendaEventPatch,

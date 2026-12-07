@@ -23,13 +23,11 @@ const DAYS_PER_WEEK = 7;
 const DEFAULT_START = "09:00";
 const DEFAULT_MINUTES = 60;
 
-/** The start and end of one occurrence of a series. */
 interface Occurrence {
   start: string;
   end?: string;
 }
 
-/** The zone a series keeps its wall clock and its days in. */
 function seriesZone(series: AgendaEvent): string {
   return series.recurrence?.timeZone ?? DEMO_TIME_ZONE;
 }
@@ -38,7 +36,6 @@ function isAllDay(event: Pick<AgendaEvent, "allDay" | "start">): boolean {
   return !!event.allDay || isDayKey(event.start);
 }
 
-/** The occurrence of a series on a day (a day of the series' zone). */
 function occurrenceOn(series: AgendaEvent, day: string): Occurrence {
   if (isAllDay(series)) {
     if (!series.end) return { start: day };
@@ -54,7 +51,6 @@ function occurrenceOn(series: AgendaEvent, day: string): Occurrence {
   return { start, end: addMinutes(start, length, zone) };
 }
 
-/** A weekly series on several weekdays keeps its days when moved as a whole. */
 function keepsItsDays(series: AgendaEvent): boolean {
   return (
     series.recurrence?.frequency === "weekly" &&
@@ -67,7 +63,6 @@ function rotateWeekdays(weekdays: number[], days: number): number[] {
   return weekdays.map((weekday) => (weekday + turn) % DAYS_PER_WEEK);
 }
 
-/** The recurrence of a series moved by days: its weekdays, exceptions and last day with it. */
 function shiftedRecurrence(
   recurrence: AgendaRecurrence | undefined,
   days: number,
@@ -84,19 +79,16 @@ function shiftedRecurrence(
   };
 }
 
-/** The last day an all-day bound or an (exclusive) instant end covers. */
 function lastDayOf(end: string, zone: string): string {
   return isDayKey(end) ? end : dayOf(addMinutes(end, -1, zone), zone);
 }
 
-/** What an occurrence change gives the series: its bounds, its first day's shift. */
 interface SeriesMove {
   start: string;
   end?: string;
   allDay?: boolean;
 }
 
-/** The days an occurrence covers once changed, for a series that is or becomes all-day. */
 function allDayBounds(
   occurrence: Occurrence,
   patch: AgendaEventPatch,
@@ -152,20 +144,6 @@ function movedSeries(
   };
 }
 
-/**
- * The series changed through one of its occurrences (`scope: "series"`). A
- * series keeps its wall clock and its days in its own zone
- * (`recurrence.timeZone`, the demo zone by default), and the rules are the
- * block's, so the answer draws what the user dropped:
- * - the series' start moves by the days and the wall time its occurrence
- *   moved (a 09:00 standup stays at 09:00 across a clock change). A weekly
- *   series on several weekdays keeps its days and takes the new time only.
- * - its end is the new start plus the occurrence's new length, in absolute
- *   minutes (a one-hour meeting stays one hour across a clock change). A
- *   series stored without an end keeps none unless the change sets one.
- * - a move by days shifts its weekdays, `exceptions` and `until` with it.
- * - switched to all-day, it takes the occurrence's own days as its bounds.
- */
 function seriesChanged(series: AgendaEvent, change: AgendaChange): AgendaEvent {
   const zone = seriesZone(series);
   const day = change.occurrence ?? dayOf(series.start, zone);
@@ -222,7 +200,6 @@ export function withException(series: AgendaEvent, day: string): AgendaEvent {
   };
 }
 
-/** One occurrence of a series as an event of its own (unplanned alone, detached). */
 function occurrenceEvent(
   series: AgendaEvent,
   day: string,

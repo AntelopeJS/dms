@@ -33,7 +33,6 @@ interface AgendaDetailsViewProps {
 
 const props = defineProps<AgendaDetailsViewProps>();
 
-/** The sanitized markup, set by a render function (the template form trips `vue/no-v-html`). */
 const SanitizedHtml = defineComponent({
   props: { html: { type: String, required: true } },
   setup: (own) => () =>
@@ -74,7 +73,6 @@ const customFields = computed(() =>
     values.value,
   ),
 );
-/** A custom field's value as text: a day or an instant in the agenda's zone, a choice by its label, a flag as Yes or No. */
 const textOf = (field: AgendaFormField): string => {
   const value: AgendaFormValue = formValue(values.value, field.id);
   const { timeZone } = props.ctx.options.value;

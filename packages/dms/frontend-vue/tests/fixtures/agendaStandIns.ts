@@ -1,11 +1,3 @@
-/**
- * The stand-ins the agenda's mount tests draw Nuxt UI and the DMS inputs
- * with: elements that show their label, take the attributes and listeners the
- * agenda gives them, and report what is typed, so a test reads and drives the
- * block through its DOM.
- *
- * @packageDocumentation
- */
 import { defineComponent, h, type Component } from "vue";
 
 /** A component drawing a `div` with its default slot, named by `data-stub`. */
@@ -165,7 +157,6 @@ export const USelectMenu = defineComponent({
       ),
 });
 
-/** A DMS text input: an element that emits what is typed. */
 const typedInput = (tag: "input" | "textarea", type?: string) =>
   defineComponent({
     inheritAttrs: false,

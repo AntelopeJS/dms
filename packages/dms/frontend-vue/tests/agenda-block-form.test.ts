@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The details form of the FullAgenda block: a click on an empty slot opens it,
- * the time comes from the DMS time input, Create posts a `create` that a later
- * change follows to the id the route answers, and a refusal shows under the
- * field it names.
- *
- * @packageDocumentation
- */
 import { afterEach, describe, expect, it } from "vitest";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import { CALENDARS, SPRINT } from "./fixtures/agendaData";
@@ -32,20 +24,17 @@ const OPTIONS = {
   details: { container: "popover" as const },
 };
 
-/** The input of a form field: its first one, or the nth when it holds several (a day and a time). */
 const inputOf = (el: HTMLElement, field: string, nth = 0): HTMLElement => {
   const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
   if (!input) throw new Error(`The ${field} field has no input ${nth}.`);
   return input;
 };
 
-/** Opens the details of the sprint planning and its form. */
 async function editSprint(el: HTMLElement): Promise<void> {
   await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
   await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
 }
 
-/** What an input of a form field shows. */
 const shownIn = (el: HTMLElement, field: string, nth = 0): string => {
   const input = inputOf(el, field, nth);
   if (!(input instanceof HTMLInputElement))
@@ -53,7 +42,6 @@ const shownIn = (el: HTMLElement, field: string, nth = 0): string => {
   return input.value;
 };
 
-/** Clicks the empty Tuesday at 15:00 of the week and fills the form: a title and a start at 10:30. */
 async function createKickoff(el: HTMLElement): Promise<void> {
   stubGridGeometry(el);
   await clickAt(one(el, "[data-agenda-grid-body]"), weekPoint(1, 15 * 60 + 10));
@@ -226,7 +214,6 @@ describe("an edit that the route refuses with a field", () => {
   });
 });
 
-/** Opens the form on the empty Tuesday at 15:00 with a title typed and a due field with the day 30 October. */
 async function fillDueDay(el: HTMLElement): Promise<void> {
   stubGridGeometry(el);
   await clickAt(one(el, "[data-agenda-grid-body]"), weekPoint(1, 15 * 60 + 10));
@@ -321,7 +308,6 @@ describe("a datetime field of the form", () => {
   });
 });
 
-/** Opens the form on the empty Tuesday at 15:00. */
 async function openOnTuesday(seen: AgendaRoute): Promise<HTMLElement> {
   const { el } = await mountAgenda(seen, OPTIONS);
   stubGridGeometry(el);

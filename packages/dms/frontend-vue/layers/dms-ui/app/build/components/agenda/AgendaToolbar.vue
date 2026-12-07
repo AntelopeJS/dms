@@ -76,7 +76,6 @@ const pickDay = (day: AgendaCalendarPick) => {
   ctx.goTo(day);
 };
 
-/** A facet's choices as the select menu lists them. */
 interface FacetItem {
   label: string;
   value: string;

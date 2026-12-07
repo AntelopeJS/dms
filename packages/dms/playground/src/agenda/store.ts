@@ -43,7 +43,6 @@ export interface AgendaRules {
   complete?: (event: AgendaEvent) => AgendaEvent;
 }
 
-/** What the changes of one request did, gathered while they apply. */
 interface SaveOutcome {
   written: Map<string, AgendaSavedEvent>;
   removed: Set<string>;
@@ -51,7 +50,6 @@ interface SaveOutcome {
   conflicts: BlockSaveConflict<AgendaEvent>[];
 }
 
-/** One change applied to the stored events. */
 interface ChangeStep {
   change: AgendaChange;
   index: number;
@@ -66,7 +64,6 @@ const GONE = "This event no longer exists.";
 const NO_START = "A new event needs a start.";
 const FIRST_REVISION = "1";
 
-/** The revision of an event the route never stamped. */
 function revisionOf(event: AgendaEvent): string {
   return event.revision ?? FIRST_REVISION;
 }
@@ -157,7 +154,6 @@ export class AgendaStore {
   }
 }
 
-/** Writes an event of a save request, and answers it with the change's `tempId`. */
 function writeFor(
   store: AgendaStore,
   step: ChangeStep,
@@ -169,14 +165,12 @@ function writeFor(
   step.outcome.written.set(next.id, tempId ? { ...next, tempId } : next);
 }
 
-/** Removes an event of a save request. */
 function dropFor(store: AgendaStore, step: ChangeStep, id: string): void {
   store.remove(id);
   step.outcome.written.delete(id);
   step.outcome.removed.add(id);
 }
 
-/** Whether the rules let the event be written as the change leaves it; a refusal is answered under its index. */
 function allowed(
   store: AgendaStore,
   step: ChangeStep,
@@ -193,7 +187,6 @@ function allowed(
   return false;
 }
 
-/** The stored event a change names, or the answer that says it is gone or moved. */
 function targetOf(
   store: AgendaStore,
   step: ChangeStep,

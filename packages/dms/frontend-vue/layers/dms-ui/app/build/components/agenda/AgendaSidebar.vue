@@ -86,7 +86,6 @@ watch([ctx.anchor, ctx.details], () => {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** Tab stays inside the sheet. */
 function trapTab(event: KeyboardEvent): void {
   if (!isOverlay.value || event.key !== "Tab" || !panelEl.value) return;
   const items = [...panelEl.value.querySelectorAll<HTMLElement>(FOCUSABLE)];

@@ -42,7 +42,6 @@ export function agendaEventUrlKey(componentId: string): string {
   return agendaUrlKey(componentId, URL_KEYS.event);
 }
 
-/** The first value the URL gives `key`, none for a key it does not hold. */
 function firstValue(query: UrlQuery, key: string): string | undefined {
   if (!Object.hasOwn(query, key)) return undefined;
   const value = query[key];

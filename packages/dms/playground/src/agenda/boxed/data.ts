@@ -32,16 +32,8 @@ export const BOXED_LOCATIONS: AgendaFieldOption[] = [
   { value: "Video call", label: "Video call", icon: "i-ph-video-camera" },
 ];
 
-/**
- * One meeting of the seed: calendar, title, client, day (from this Monday),
- * start, end, place.
- */
 type SeedMeeting = [string, string, string, number, string, string, string];
 
-/**
- * Two weeks of a sales team, with a few overlaps on Tuesday and Thursday so
- * the stacked layout has something to stack.
- */
 const MEETINGS: SeedMeeting[] = [
   ["internal", "Monday sales sync", "", 0, "09:00", "09:45", "Liège"],
   [
@@ -144,7 +136,6 @@ const MEETINGS: SeedMeeting[] = [
   ["internal", "Monthly sales committee", "", 11, "16:00", "17:30", "Liège"],
 ];
 
-/** Done meetings of last week, for the "Done" badge and the dimmed chips. */
 const DONE: SeedMeeting[] = [
   [
     "meeting",
@@ -186,7 +177,6 @@ export function markedDone(event: AgendaEvent): AgendaEvent {
   };
 }
 
-/** A trade fair over two days, for the all-day row. */
 function fair(monday: string): AgendaEvent {
   return {
     id: "boxed-fair",

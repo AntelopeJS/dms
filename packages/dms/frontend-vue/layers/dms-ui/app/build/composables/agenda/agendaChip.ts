@@ -43,7 +43,6 @@ export const STATE_ICONS: Record<AgendaOccurrenceState, string> = {
 export type BlockLine =
   "time" | "subtitle" | "location" | "description" | "badges";
 
-/** The vertical metrics of a block, from its classes (`text-xs leading-tight`). */
 const BLOCK_METRICS = { padding: 8, line: 15, gap: 2 };
 const BADGE_ROW_HEIGHT = 24;
 const DESCRIPTION_LINES = 2;

@@ -32,11 +32,6 @@ export interface AgendaDropCommitDeps {
 
 type Announce = (message: string) => void;
 
-/**
- * Gives the focus back to an event's chip: at once (the change is drawn
- * before the save answers), then again once it settles (a refusal draws the
- * event back at its old place).
- */
 interface Refocus {
   now: (key: string) => void;
   settled: (key: string) => void;
@@ -44,7 +39,6 @@ interface Refocus {
 
 const NO_REFOCUS: Refocus = { now: () => {}, settled: () => {} };
 
-/** The save core reports a refusal itself (toast, event put back): a rejection is not this drop's to handle. */
 const ignore = () => undefined;
 
 export class AgendaDropCommitter {
@@ -101,10 +95,6 @@ export class AgendaDropCommitter {
     this.dropOccurrence(source, title, placement, keepsFocus);
   }
 
-  /**
-   * Writes a change of an occurrence; once it settles (drawn at its new
-   * place, or put back), the chip of a focused event takes the focus back.
-   */
   private write(
     change: Parameters<AgendaDropCommitDeps["apply"]>[0],
     occurrence: AgendaOccurrence,

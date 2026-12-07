@@ -11,10 +11,8 @@ import {
   weekdayOf,
 } from "./agendaTime";
 
-/** RFC 5545's default week start (WKST=MO): a series never depends on the reader. */
 const SERIES_WEEK_START = 1;
 const MONTHS_PER_YEAR = 12;
-/** A walk stops after this many candidates (a series with no end, read far ahead). */
 const MAX_CANDIDATES = 20_000;
 
 /** The days a series falls on within a window, and the day it ends. */
@@ -27,7 +25,6 @@ export interface RecurrenceWindow {
   spanDays: number;
 }
 
-/** Calls `visit` with each day of the series in order, until it returns `false`. */
 type DayWalk = (visit: (day: AgendaDayKey) => boolean) => void;
 
 const interval = (rule: AgendaRecurrence) =>
@@ -61,7 +58,6 @@ function walkWeekly(start: AgendaDayKey, rule: AgendaRecurrence): DayWalk {
   };
 }
 
-/** Every `step` months from the start, on its day of the month when the month has it. */
 function walkMonths(start: AgendaDayKey, step: number): DayWalk {
   const { year, month: startMonth, day } = parseDayKey(start);
   const first = dayKeyOf(year, startMonth, 1);

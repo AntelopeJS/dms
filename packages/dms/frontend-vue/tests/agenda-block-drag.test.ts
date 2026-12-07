@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Dragging an event of the FullAgenda block: what it posts to its `saveUrl`,
- * the Undo it offers, and how the route's answers (a conflict, a question)
- * are handled on the shared block save core.
- *
- * @packageDocumentation
- */
 import { describe, expect, it } from "vitest";
 import { CALENDARS, SPRINT, STANDUP } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
@@ -39,7 +32,6 @@ const ORIGINAL = {
   allDay: false,
 };
 
-/** Drags the sprint planning chip from Monday 09:00 to Tuesday 11:00. */
 async function dragSprint(el: HTMLElement): Promise<void> {
   stubGridGeometry(el);
   await dragThrough(
@@ -244,7 +236,6 @@ describe("a drag of an occurrence of a recurring event", () => {
   });
 });
 
-/** Drags the standup of Monday to Tuesday 10:00, then, before the route answers, to Wednesday 14:00. */
 async function dragStandupTwice(
   seen: AgendaRoute,
   answer: PromiseWithResolvers<AgendaSaveResponse>,

@@ -111,7 +111,6 @@ export interface AgendaShellLayout {
   details: AgendaDetailsContainer;
 }
 
-/** Pixels the toolbar needs besides the views' segments. */
 const TOOLBAR_BASE_WIDTH = 480;
 const SEGMENT_WIDTH = 80;
 

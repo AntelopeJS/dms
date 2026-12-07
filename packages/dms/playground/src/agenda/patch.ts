@@ -4,10 +4,6 @@ import type {
 } from "@antelopejs/interface-dms/base/full-agenda-types";
 import type { AgendaEventPatch } from "@antelopejs/interface-dms/base/full-agenda-save";
 
-/**
- * The data of an event with a patch's data merged: a key the patch sets to
- * `null` is cleared, a `null` the event already held is kept.
- */
 function mergeData(
   data: AgendaEventData | undefined,
   patch: AgendaEventData,
@@ -19,7 +15,6 @@ function mergeData(
   return merged;
 }
 
-/** The fields a patch may clear with `null`. */
 const CLEARABLE_FIELDS = [
   "end",
   "calendarId",

@@ -12,7 +12,6 @@ const TONES: ReadonlySet<string> = new Set<Tone>([
   "info",
 ]);
 
-/** A neutral tone has no `--ui-neutral` colour of its own: its accented border reads as one. */
 const TONE_COLORS: Partial<Record<Tone, string>> = {
   neutral: "var(--ui-text-muted)",
 };
@@ -25,7 +24,6 @@ export function isAgendaTone(color: string): color is Tone {
   return TONES.has(color);
 }
 
-/** The forms of a CSS colour the contract names: a hex, `rgb()`, `hsl()`, `oklch()` or a custom property. */
 const CSS_COLOR =
   /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|oklch)\([^()]*(?:\([^()]*\)[^()]*)*\)|var\(--[\w-]+(?:,.*)?\))$/i;
 

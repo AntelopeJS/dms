@@ -38,14 +38,12 @@ const props = defineProps<AgendaMonthWeekProps>();
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
-/** The day number line. */
 const NUMBER_ROW = "1.75rem";
 
 const limit = AGENDA_MAX_CHIPS_PER_DAY;
 const offset = computed(() => (props.showWeekNumber ? 2 : 1));
 const previewDays = computed(() => props.week.days.map((day) => day.key));
 
-/** The chips starting on each day: they belong to its cell. */
 const segmentsOf = computed(() =>
   props.week.days.map((_, index) =>
     props.layout.segments.filter((segment) => segment.first === index),

@@ -59,7 +59,6 @@ type RunTarget = (
   icon?: string,
 ) => void;
 
-/** The targets the agenda runs (event and toolbar actions), `{{row.X}}` filled. */
 function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
   const errorPresenter = useApiErrorPresenter();
   const { handleCustomRowAction } = useActionTargets({
@@ -77,10 +76,6 @@ function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
     handleCustomRowAction({ label, icon, target }, row);
 }
 
-/**
- * Creating: a click (or a double click) on an empty spot, the toolbar's
- * "+ New"; each opens the form of a new event.
- */
 function useAgendaCreate(
   setup: AgendaInteractionSetup,
   details: Ref<AgendaDetailsState | null>,
@@ -207,10 +202,6 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
   };
 }
 
-/**
- * The event the URL names opens once the occurrences are there; one the
- * first settled read does not show (gone, filtered out) leaves the URL.
- */
 function reopenLinkedEvent(
   setup: AgendaInteractionSetup,
   open: (occurrence: AgendaOccurrence) => void,

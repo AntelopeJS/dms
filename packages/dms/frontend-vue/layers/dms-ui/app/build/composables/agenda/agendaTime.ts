@@ -12,10 +12,6 @@ const DAY_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})/;
 const PAD = 2;
 const YEAR_PAD = 4;
-/**
- * Every zone's offset is a multiple of 15 minutes, and it changes on a
- * quarter hour: the offset of a quarter hour holds for all of it.
- */
 const OFFSET_BUCKET_MS = 15 * MINUTE_MS;
 const OFFSET_CACHE_LIMIT = 20_000;
 const THURSDAY = 4;

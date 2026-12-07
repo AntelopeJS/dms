@@ -14,13 +14,11 @@ export const AGENDA_EMBEDDED_API = `${AGENDA_API}/embedded`;
 
 const UPCOMING_DAYS = 14;
 
-/** The routes and the hours every agenda of the page shares. */
 const BOOKINGS = {
   fetchUrl: `${AGENDA_EMBEDDED_API}/events`,
   saveUrl: `${AGENDA_EMBEDDED_API}/save`,
   calendars: TEAM_CALENDARS,
   weekStartsOn: 1 as const,
-  /** The office's rooms are booked in Brussels time. */
   timeZone: DEMO_TIME_ZONE,
   dayStart: "08:00",
   dayEnd: "19:00",
@@ -39,7 +37,6 @@ const BOOKINGS = {
   ],
 };
 
-/** The room planning opened in a modal: a week or a day. */
 const planningModal = FullAgenda({
   ...BOOKINGS,
   views: ["week", "day"],
@@ -48,7 +45,6 @@ const planningModal = FullAgenda({
   height: "fill",
 });
 
-/** The bookings opened in a drawer: the list of the next days, or one day. */
 const bookingsDrawer = FullAgenda({
   ...BOOKINGS,
   views: [
@@ -169,10 +165,6 @@ export class PageAgendaEmbedded extends PageController(
 
   static onCall = FullAgenda({
     title: "IT on call",
-    /**
-     * Read-only: a route and no saveUrl. The turns are computed on each
-     * read, so they follow the current week.
-     */
     fetchUrl: `${AGENDA_EMBEDDED_API}/on-call`,
     views: ["month"],
     weekStartsOn: 1,

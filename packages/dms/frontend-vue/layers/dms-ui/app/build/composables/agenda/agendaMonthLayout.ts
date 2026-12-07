@@ -138,7 +138,6 @@ function chipLayout(item: WeekItem): AgendaMonthChipLayout {
     : "dot";
 }
 
-/** Cuts an item into the runs of days where its lane is drawn. */
 function itemSegments(
   item: WeekItem,
   lane: number,

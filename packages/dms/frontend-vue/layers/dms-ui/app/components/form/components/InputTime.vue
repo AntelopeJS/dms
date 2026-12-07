@@ -40,7 +40,6 @@ const UTC = "UTC";
 
 const clockLocale = computed(() => regionalFormatLocale(locale.value));
 
-/** The time of day `ms` after midnight, written as the reader's clock writes it. */
 const formatClock = (ms: number): string =>
   regionalDateTimeFormat(clockLocale.value, {
     hour: "2-digit",
@@ -50,7 +49,6 @@ const formatClock = (ms: number): string =>
     .format(Math.min(Math.max(ms, FIRST_CLOCK_MS), LAST_CLOCK_MS))
     .replace(/\s/g, " ");
 
-/** The words the locale's 12-hour clock puts after (or before) the time. */
 const dayPeriods = computed(() => {
   const format = regionalDateTimeFormat(clockLocale.value, {
     hour: "numeric",
@@ -64,7 +62,6 @@ const dayPeriods = computed(() => {
   return { am: at(0), pm: at(NOON_HOUR) };
 });
 
-/** `text` without `period` at its end or its start; `undefined` when it holds none. */
 function withoutPeriod(text: string, period: string | undefined) {
   if (!period) return undefined;
   const lower = text.toLowerCase();
@@ -73,7 +70,6 @@ function withoutPeriod(text: string, period: string | undefined) {
   return lower.startsWith(word) ? text.slice(word.length) : undefined;
 }
 
-/** A time typed as a clock writes it, read by the duration parser: its 12-hour words (`pm`) set the hour. */
 function readClock(text: string): number | undefined {
   const { am, pm } = dayPeriods.value;
   const morning = withoutPeriod(text.trim(), am);

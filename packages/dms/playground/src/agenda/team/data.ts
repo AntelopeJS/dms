@@ -15,7 +15,6 @@ export const TEAM_CALENDARS: AgendaCalendar[] = [
   { id: "management", label: "Management", color: "oklch(0.70 0.14 55)" },
 ];
 
-/** Who leads each calendar's meetings, drawn as the event's avatar. */
 interface CalendarOwners {
   [calendarId: string]: AgendaAvatar;
 }
@@ -27,16 +26,8 @@ const OWNERS: CalendarOwners = {
   management: { initials: "TD", color: "oklch(0.70 0.14 55)" },
 };
 
-/**
- * One meeting of the seed: its calendar, title, day (from the Monday of the
- * current week), start, end and place.
- */
 type SeedMeeting = [string, string, number, string, string, string];
 
-/**
- * Three weeks of meetings: day 0 is this Monday, -4 last Thursday, 7 next
- * Monday. The "Design standup" is the weekday series below.
- */
 const MEETINGS: SeedMeeting[] = [
   ["design", "Workshop prep", -4, "14:00", "15:00", "Studio"],
   ["eng", "Infra sync", -3, "10:00", "10:45", "Video call"],
@@ -82,7 +73,6 @@ function seedMeeting(
   };
 }
 
-/** The weekday series. It started two weeks ago, so last week's days show it too. */
 function standup(monday: string): AgendaEvent {
   const first = addDays(monday, -14);
   return {
@@ -94,7 +84,6 @@ function standup(monday: string): AgendaEvent {
     location: "Video call",
     description:
       "<p>Fifteen minutes, standing: <strong>yesterday</strong>, <strong>today</strong>, what blocks you.</p>",
-    /** The standup is at 09:00 in Brussels, whatever the reader's zone. */
     recurrence: {
       frequency: "weekly",
       weekdays: WEEKDAYS,
@@ -104,7 +93,6 @@ function standup(monday: string): AgendaEvent {
   };
 }
 
-/** A few days off and an offsite, for the all-day row and the month bars. */
 function allDayEvents(monday: string): AgendaEvent[] {
   return [
     {

@@ -5,9 +5,7 @@ import type {
 } from "@antelopejs/interface-dms/base/full-agenda-types";
 import { addDays, currentWeek, zonedInstant } from "../time";
 
-/** A meeting room of the office. */
 interface Room {
-  /** The name a booking keeps as its `location`. */
   name: string;
   description: string;
 }
@@ -27,10 +25,6 @@ export const ROOM_OPTIONS: AgendaFieldOption[] = ROOMS.map(({ name }) => ({
   label: name,
 }));
 
-/**
- * One booking: room, calendar (the team booking it), title, day from this
- * Monday, start, end, who booked it.
- */
 type BookingSeed = [string, string, string, number, string, string, string];
 
 const BOOKINGS: BookingSeed[] = [
@@ -95,7 +89,6 @@ export function seedBookings(): AgendaEvent[] {
   return BOOKINGS.map((seed, index) => booking(monday, seed, index));
 }
 
-/** One on-call turn: who, first and last day from this Monday. */
 type OnCallSeed = [string, number, number];
 
 const ON_CALL: OnCallSeed[] = [

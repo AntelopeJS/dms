@@ -4,10 +4,8 @@ const TEAM_PAGE = "/agenda/agenda-team";
 const TEAM_API = "/api/playground/agenda/team";
 const TEAM_ZONE = "Europe/Brussels";
 const DRAG_STEPS = 12;
-/** Pixels below the chip's top edge where the mouse takes hold of it, and lets go of it below the hour line. */
 const GRAB_OFFSET_PX = 10;
 
-/** What the route answers for a meeting: the fields this journey reads. */
 interface MeetingRow {
   title: string;
   start: string;
@@ -23,7 +21,6 @@ function isMeetingList(body: unknown): body is { events: MeetingRow[] } {
   );
 }
 
-/** An instant as the team's wall clock: "2026-12-10 12:00". */
 function teamWallClock(instant: string): string {
   const parts = new Map(
     new Intl.DateTimeFormat("en-GB", {

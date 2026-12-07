@@ -60,7 +60,6 @@ interface DragSession {
   surface: AgendaDropSurface | null;
 }
 
-/** A frame request: an animation frame in a browser, a timer elsewhere (tests, SSR). */
 type FrameHandle = number | ReturnType<typeof setTimeout>;
 
 const raf = (callback: () => void): FrameHandle =>
@@ -74,13 +73,11 @@ const cancelRaf = (handle: FrameHandle): void => {
   else clearTimeout(handle);
 };
 
-/** The event whose chip has the browser's focus. */
 const focusedChipKey = (): string | undefined =>
   document.activeElement instanceof HTMLElement
     ? document.activeElement.dataset.agendaOccurrence
     : undefined;
 
-/** The key of the occurrence a drag changes; `null` for a range being picked. */
 const occurrenceKeyOf = (source: AgendaDragSource): string | null =>
   source.kind === "create" ? null : source.occurrence.key;
 
@@ -200,7 +197,6 @@ class AgendaDragEngine {
     this.draggingKey.value = null;
   };
 
-  /** The click that follows a drop must not open the event or create one. */
   private swallowNextClick(): void {
     const stop = (event: Event) => {
       event.stopPropagation();
@@ -281,7 +277,6 @@ class AgendaDragEngine {
     if (this.session?.isTouch) event.preventDefault();
   };
 
-  /** A press: `origin` undefined is read under the pointer. */
   begin(
     event: PointerEvent,
     source:
@@ -322,7 +317,6 @@ class AgendaDragEngine {
     this.committer.say("cancelled");
   };
 
-  /** Alt+arrows on a focused event: see {@link AgendaDragController.nudge}. */
   nudge(event: KeyboardEvent, occurrence: AgendaOccurrence): boolean {
     const step = keyStep(event);
     if (!step) return false;
@@ -342,10 +336,6 @@ class AgendaDragEngine {
     return true;
   }
 
-  /**
-   * The change settled. Its chip has the focus already: done. Otherwise ask
-   * again, for a refusal that draws the event back at its old place.
-   */
   refocusSettled(key: string): void {
     this.refocusKey.value = focusedChipKey() === key ? null : key;
   }

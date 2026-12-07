@@ -20,7 +20,6 @@ import { AGENDA_DEFAULT_DURATION_MINUTES } from "./agendaOptions";
 import { addDays, dayStartEpoch, zonedDayKey } from "./agendaTime";
 import type { AgendaDataSource } from "./useAgendaData";
 
-/** How far ahead "upcoming" looks in the events in hand. */
 const UPCOMING_DAYS = 60;
 
 /** What the occurrences are built from. */

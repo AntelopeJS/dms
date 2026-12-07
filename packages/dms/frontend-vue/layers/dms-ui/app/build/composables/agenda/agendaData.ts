@@ -54,7 +54,6 @@ export function mergeById<T extends { id: string }>(
   return [...merged, ...answered.filter((entry) => !ownIds.has(entry.id))];
 }
 
-/** A saved event without the `tempId` it was answered with. */
 function withoutTempId(event: AgendaSavedEvent): AgendaEvent {
   const { tempId: _tempId, ...rest } = event;
   return rest;

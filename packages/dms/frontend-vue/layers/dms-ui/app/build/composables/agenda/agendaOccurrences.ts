@@ -42,7 +42,6 @@ export interface AgendaNormalizeSettings {
   marks?: ReadonlyMap<string, AgendaEditMark>;
 }
 
-/** An event's own bounds, before any repetition. */
 interface EventBounds {
   allDay: boolean;
   start: number;
@@ -81,14 +80,12 @@ export function eventBounds(
   return { allDay, start, end, ...timedDays(start, end, timeZone) };
 }
 
-/** A timed span's first and last day: an end at midnight ends the day before. */
 function timedDays(start: number, end: number, timeZone: string) {
   const startDay = zonedDayKey(start, timeZone);
   const endDay = end > start ? zonedDayKey(end - 1, timeZone) : startDay;
   return { startDay, endDay };
 }
 
-/** The bounds of a series' occurrence on `day`, its wall-clock times kept. */
 function occurrenceBounds(
   bounds: EventBounds,
   day: AgendaDayKey,
@@ -122,17 +119,11 @@ function occurrenceBounds(
   return { allDay: false, start, end, ...timedDays(start, end, zones.agenda) };
 }
 
-/** The zone a series keeps its wall clock and days in, and the zone the agenda draws in. */
 interface SeriesZones {
   series: string;
   agenda: string;
 }
 
-/**
- * The occurrences of a series: expanded in the series' zone (its wall
- * clock, weekdays, `until`, `exceptions` and occurrence days are of that
- * zone), drawn in the agenda's.
- */
 function seriesOccurrences(
   event: AgendaEvent,
   recurrence: AgendaRecurrence,
@@ -187,7 +178,6 @@ function touchesShownDay(
   return false;
 }
 
-/** What may be done with an event: the block's, its calendar's and its own say. */
 function permissionsOf(
   event: AgendaEvent,
   calendar: AgendaCalendar | undefined,

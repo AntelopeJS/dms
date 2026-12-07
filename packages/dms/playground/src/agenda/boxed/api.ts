@@ -35,10 +35,6 @@ const SUNDAY = 0;
 const PLACES = new Set(BOXED_LOCATIONS.map((option) => option.value));
 const GONE = "This meeting no longer exists.";
 
-/**
- * Why a meeting may not be written: it needs a subject, the branch is closed
- * on Sundays, and a meeting takes place in one of its places.
- */
 function refuseMeeting(event: AgendaEvent): AgendaRefusal | undefined {
   if (!event.title.trim()) {
     return { message: "Give the meeting a subject.", field: "title" };
@@ -65,10 +61,6 @@ const store = new AgendaStore(seedBoxed, {
   }),
 });
 
-/**
- * The event seven days later at the same wall time: a week across the end of
- * summer time is 169 hours, not 168.
- */
 function nextWeek(event: AgendaEvent, id: string): AgendaEvent {
   const shift = (value: string) =>
     isDayKey(value)

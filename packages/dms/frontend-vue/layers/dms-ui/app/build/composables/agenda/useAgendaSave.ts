@@ -51,16 +51,8 @@ export interface AgendaSaveSetup {
   details: Ref<AgendaDetailsState | null>;
 }
 
-/** The kinds of change the details form sends. */
 const FORM_KINDS: ReadonlySet<AgendaChangeKind> = new Set(["create", "update"]);
 
-/**
- * The answer with the `field` of each refusal left only where a form shows it
- * under that field: the refusal of a change the form sent, while the form of
- * its event is still open. Every other refusal (a drag, a key, a form saved
- * behind another write and closed since) has no field, so the refusal toast
- * shows it.
- */
 function withFormFields(
   answer: AgendaSaveResponse | null,
   changes: AgendaChange[],
@@ -81,7 +73,6 @@ function withFormFields(
   };
 }
 
-/** Posts a request to `saveUrl` with POST, its `{{params.X}}` / `{{query.X}}` filled. */
 function useSaveRequest(setup: AgendaSaveSetup) {
   const { raw } = setup;
   const { $authFetch } = useAuthFetch();
@@ -112,7 +103,6 @@ function useSaveRequest(setup: AgendaSaveSetup) {
   };
 }
 
-/** Two edits of one event as one, the event before the first change kept. */
 function mergeEdits(
   earlier: AgendaEdit | undefined,
   later: AgendaEdit,
@@ -124,7 +114,6 @@ function mergeEdits(
   return merged && (base ? { ...merged, base } : merged);
 }
 
-/** The change with the revision the answer gives its event, which the write just before it moved on. */
 function withAnsweredRevision(
   change: AgendaEdit,
   response: Partial<AgendaSaveResponse>,
@@ -135,7 +124,6 @@ function withAnsweredRevision(
     : { ...change, revision: answered.revision };
 }
 
-/** The id the event of a written change is drawn under until the route answers: a `create`'s `tempId`, or `<series>@<day>` for one occurrence changed alone. */
 function localIdOf(written: AgendaEdit): string | undefined {
   if (written.tempId) return written.tempId;
   if (written.scope === "occurrence" && written.id && written.occurrence)
@@ -143,11 +131,6 @@ function localIdOf(written: AgendaEdit): string | undefined {
   return undefined;
 }
 
-/**
- * The event the route answered for the one a written change made: the one
- * its `tempId` names, or the one new event that is not its series, for the
- * occurrence it detached.
- */
 function answeredEvent(
   written: AgendaEdit,
   response: Partial<AgendaSaveResponse>,
@@ -161,12 +144,6 @@ function answeredEvent(
   return detached.length === 1 ? detached[0] : undefined;
 }
 
-/**
- * The change queued behind the detaching of an occurrence, when the route
- * answered no event for it: the occurrence is detached again from its
- * series, with the fields of both changes, so the route keeps the day and the
- * times the user sees.
- */
 function detachedAgain(queued: AgendaEdit, written: AgendaEdit): AgendaEdit {
   const occurrence = {
     id: written.id,
@@ -183,13 +160,6 @@ function detachedAgain(queued: AgendaEdit, written: AgendaEdit): AgendaEdit {
   };
 }
 
-/**
- * A change queued behind a write is sent with the revision the answer gave
- * its event. When it names the event the write made (a `create`'s `tempId`,
- * or the occurrence detached from its series), it goes to the event the route
- * answered for it: none for a `create` cannot be sent, none for a detached
- * occurrence goes again as a change of that day.
- */
 function readdress(
   queued: AgendaEdit,
   written: AgendaEdit,
@@ -204,7 +174,6 @@ function readdress(
   return withAnsweredRevision(detachedAgain(queued, written), response);
 }
 
-/** A change written over what the route stores now: what it replaces is `current`, and Undo writes that back. */
 function overwrites(change: AgendaEdit, current: AgendaEvent): AgendaEdit {
   return {
     ...change,
@@ -216,7 +185,6 @@ function overwrites(change: AgendaEdit, current: AgendaEvent): AgendaEdit {
   };
 }
 
-/** The changes an Undo writes after `written`, each new event by the id the route gave it. */
 function undoChanges(
   written: AgendaEdit[],
   response: Partial<AgendaSaveResponse>,
@@ -235,12 +203,6 @@ function undoChanges(
     .filter((change): change is AgendaChange => change !== null);
 }
 
-/**
- * The save core of an agenda (`useBlockSave`) with the agenda's own part: a
- * change keyed by its event, merged as the series rules say, written to
- * `saveUrl`, its answer laid over the data, an Undo of what was written, and
- * the edits not written drawn over the events.
- */
 function useAgendaCore(
   setup: AgendaSaveSetup,
   lastRefusal: Ref<AgendaRefusal | null>,

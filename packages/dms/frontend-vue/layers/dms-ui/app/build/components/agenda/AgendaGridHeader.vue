@@ -21,7 +21,6 @@ const props = withDefaults(defineProps<AgendaGridHeaderProps>(), {
 
 const ctx = useAgendaContext();
 
-/** A day header opens the day, unless the view already is one day. */
 const opensDay = computed(
   () => ctx.view.value.type !== "day" && props.days.length > 1,
 );

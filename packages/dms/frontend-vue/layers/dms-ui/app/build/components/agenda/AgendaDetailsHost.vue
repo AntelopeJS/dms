@@ -32,7 +32,6 @@ type OverlayKind = "drawer" | "modal";
 let instance: ContainerInstance | null = null;
 let instanceKind: OverlayKind | null = null;
 let returnFocus: HTMLElement | null = null;
-/** What a popover is placed against: an element, or a point (`getBoundingClientRect`). */
 interface PopoverAnchor {
   getBoundingClientRect: () => DOMRect;
 }
@@ -47,11 +46,6 @@ const containerId = computed(
   () => `${ctx.pageId}-${ctx.componentId}-agenda-details`,
 );
 
-/**
- * The chip of the open occurrence (views mark it). Without one in the block
- * (a deep link before the view drew it, an event opened from the "+N more"
- * list, a new event), a point near the top of the agenda, never the page.
- */
 function anchorOf(open: AgendaDetailsState): PopoverAnchor | null {
   const key = open.occurrence?.key;
   const root = ctx.rootEl.value;

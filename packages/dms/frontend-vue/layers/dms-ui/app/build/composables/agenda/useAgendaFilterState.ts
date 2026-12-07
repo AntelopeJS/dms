@@ -62,7 +62,6 @@ export function useAgendaFilterState(setup: AgendaFilterSetup) {
   };
 }
 
-/** Writes the view, day, search, facets and legend in the URL as they change. */
 function keepInUrl(setup: AgendaFilterSetup, refs: AgendaFilterRefs): void {
   const facetIds = (setup.raw.facets ?? []).map((facet) => facet.id);
   watch(

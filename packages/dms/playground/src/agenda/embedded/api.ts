@@ -31,7 +31,6 @@ function overlaps(event: AgendaEvent, other: AgendaEvent): boolean {
   );
 }
 
-/** Why a booking may not be written: it needs a title and a room, free at that time. */
 function refuseBooking(
   event: AgendaEvent,
   { events }: RuleContext,

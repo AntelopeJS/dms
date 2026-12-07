@@ -30,7 +30,6 @@ export interface AgendaSetup extends FullAgendaOptions {
 /** A text of the block as the reader reads it, empty for none. */
 export type TextOf = (value: BlockText | undefined) => string;
 
-/** The reader's zone, week start and clock, under the block's own. */
 function useReaderSettings(raw: FullAgendaOptions) {
   const preferences = useUserRegionalPreferences();
   const { locale } = useI18n();
@@ -48,7 +47,6 @@ function useReaderSettings(raw: FullAgendaOptions) {
   return { timeZone, weekStartsOn, formatSettings };
 }
 
-/** A view's label: its own, else its type's name. */
 function useViewLabel(text: TextOf) {
   const { t } = useI18n();
   return (view: AgendaView) => {
@@ -59,7 +57,6 @@ function useViewLabel(text: TextOf) {
   };
 }
 
-/** The agenda's root: its width (the container's, not the window's), compact below {@link AGENDA_COMPACT_BELOW}. */
 function useAgendaLayout() {
   const rootEl = ref<HTMLElement | null>(null);
   const { width } = useElementSize(rootEl);
@@ -79,13 +76,6 @@ function useAgendaLayout() {
 
 const MEASURE_WAIT_MS = 150;
 
-/**
- * Whether the agenda knows its width. A server render, and the browser
- * hydrating it, read at once (they render the same view); a client
- * navigation waits for the root to be measured (or a moment, for a root
- * that is not shown), so a narrow container reads its compact view once,
- * not the wide one first.
- */
 function useMeasured(width: Ref<number>): Ref<boolean> {
   const isMeasured = ref(typeof window === "undefined" || isDmsHydrating());
   if (isMeasured.value) return isMeasured;

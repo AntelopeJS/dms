@@ -10,20 +10,11 @@ import {
 import { AGENDA_MAX_CHIPS_PER_DAY } from "../../composables/agenda/agendaOptions";
 import AgendaMonthWeek from "./AgendaMonthWeek.vue";
 
-/**
- * The `month` view: whole weeks (hidden days left out), week numbers on
- * request, multi-day events as bars on lanes, three chips a day and "+N more"
- * past it. A day number opens the day; a click, a double
- * click or a drag on an empty day creates, as `create.trigger` says. Rows
- * share the height and scroll when the lanes need more.
- */
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
 const WEEK_NUMBER_WIDTH = "2.25rem";
-/** Pixels a row needs: the day number and the lanes. */
 const NUMBER_PX = 28;
-/** Pixels of a lane. */
 const LANE_PX = 22;
 const ROW_PADDING_PX = 6;
 
@@ -54,10 +45,8 @@ const layouts = computed(() =>
   ),
 );
 
-/** The roving element focused last (a day number, a piece, a "+N more"). */
 const lastRoving = ref<string | null>(null);
 
-/** Every roving element drawn now. */
 const drawnRoving = computed(() => {
   const tokens = new Set<string>();
   layouts.value.forEach((layout, index) => {
@@ -74,7 +63,6 @@ const drawnRoving = computed(() => {
   return tokens;
 });
 
-/** The roving tab stop follows the focus, whatever got it. */
 function onFocusIn(focus: FocusEvent): void {
   const token =
     focus.target instanceof Element
@@ -84,11 +72,6 @@ function onFocusIn(focus: FocusEvent): void {
   if (token) lastRoving.value = token;
 }
 
-/**
- * The one element of the month in the tab order (roving focus): the one
- * focused last when still drawn, else the first piece of the focused event,
- * else the first day number. A bar across two weeks is one tab stop.
- */
 const entry = computed(() => {
   if (lastRoving.value && drawnRoving.value.has(lastRoving.value)) {
     return lastRoving.value;
@@ -111,7 +94,6 @@ const ROVING_STEPS = new Map<string, number>([
   ["ArrowDown", 1],
 ]);
 
-/** The arrows move through the month's day numbers, chips and "+N more" in order. */
 function onKeydown(key: KeyboardEvent): void {
   const step = ROVING_STEPS.get(key.key);
   if (!step || key.altKey || key.ctrlKey || key.metaKey || key.shiftKey) return;
@@ -130,7 +112,6 @@ function onKeydown(key: KeyboardEvent): void {
 }
 const bodyEl = ref<HTMLElement | null>(null);
 
-/** The day under a point: the week row under it, then its column. */
 function targetAt(x: number, y: number): AgendaDropTarget | null {
   const rows = bodyEl.value
     ? [...bodyEl.value.querySelectorAll<HTMLElement>("[data-agenda-week]")]

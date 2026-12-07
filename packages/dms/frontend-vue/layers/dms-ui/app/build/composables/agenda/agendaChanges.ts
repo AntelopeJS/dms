@@ -91,7 +91,6 @@ export function eventFields(event: AgendaEvent): AgendaEventPatch {
   return fields;
 }
 
-/** Whether a change puts every field back as it was. */
 function isNoop(change: AgendaChange): boolean {
   const patch = change.patch ?? {};
   const previous = change.previous ?? {};
@@ -156,7 +155,6 @@ export function eventOfCreate(change: AgendaChange): AgendaEvent {
   );
 }
 
-/** A series with one more day left out. */
 function withException(event: AgendaEvent, day: string): AgendaEvent {
   if (!event.recurrence) return event;
   const exceptions = event.recurrence.exceptions ?? [];
@@ -167,7 +165,6 @@ function withException(event: AgendaEvent, day: string): AgendaEvent {
   };
 }
 
-/** An occurrence changed alone: left out of its series, drawn as an event of its own. */
 function detachOccurrence(
   events: AgendaEvent[],
   change: AgendaChange,
@@ -212,7 +209,6 @@ export function applyChange(
   return events.map((event) => (event.id === change.id ? patch(event) : event));
 }
 
-/** The event id an edit's mark is under: the event it draws. */
 function markKeyOf(edit: SaveEdit<AgendaEdit, AgendaEvent>): string {
   const { change } = edit;
   if (isCreate(change)) return change.tempId ?? edit.key;

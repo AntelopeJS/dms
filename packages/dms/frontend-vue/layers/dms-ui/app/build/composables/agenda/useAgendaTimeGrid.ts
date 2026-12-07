@@ -32,9 +32,7 @@ import {
   zonedEpoch,
 } from "./agendaTime";
 
-/** Pixels per minute come from `hourHeight`. */
 const MINUTES_PER_HOUR = 60;
-/** The shortest a block is drawn, in pixels, so a 5-minute event stays clickable. */
 const MIN_BLOCK_PX = 18;
 const COLUMN_MIN_WIDTH = 72;
 
@@ -78,7 +76,6 @@ export interface AgendaGridMark {
   label: string;
 }
 
-/** Spans indexed by each day they touch. */
 function byDay<T extends AgendaPlacedSpan>(spans: T[]): Map<AgendaDayKey, T[]> {
   const index = new Map<AgendaDayKey, T[]>();
   for (const span of spans) {
@@ -91,7 +88,6 @@ function byDay<T extends AgendaPlacedSpan>(spans: T[]): Map<AgendaDayKey, T[]> {
   return index;
 }
 
-/** The vertical scale of a view, from its own hours or the block's. */
 function gridMetrics(
   options: ResolvedAgendaOptions,
   view: ResolvedAgendaView,
@@ -110,11 +106,9 @@ function gridMetrics(
   };
 }
 
-/** Pixels from the top of the body of a time of day. */
 const pixelsOf = (minutes: number, metrics: AgendaGridMetrics) =>
   ((minutes - metrics.dayStart) / MINUTES_PER_HOUR) * metrics.hourHeight;
 
-/** A piece's vertical box in pixels. */
 interface SegmentBox {
   top: number;
   height: number;
@@ -135,7 +129,6 @@ function segmentBox(
   };
 }
 
-/** The events of a day side by side or stacked. */
 function columnItems(
   day: AgendaDay,
   occurrences: AgendaOccurrence[],
@@ -164,7 +157,6 @@ function columnItems(
   }));
 }
 
-/** The lines every slot and, stronger, every hour, as one background. */
 function gridLinesStyle(metrics: AgendaGridMetrics) {
   const { dayStart, slotMinutes, hourHeight } = metrics;
   const slotPx = (slotMinutes / MINUTES_PER_HOUR) * hourHeight;
@@ -209,7 +201,6 @@ export function resolveGridBody(
   };
 }
 
-/** The gutter's hours. */
 function useGridHours(
   ctx: AgendaContext,
   metrics: ComputedRef<AgendaGridMetrics>,

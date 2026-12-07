@@ -54,7 +54,6 @@ export interface AgendaDataSetup {
   isReady?: () => boolean;
 }
 
-/** A value that follows `source` once it holds still for `delay` ms. */
 function useDebounced(source: Ref<string>, delay: number): Ref<string> {
   const settled = ref(source.value);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -66,28 +65,19 @@ function useDebounced(source: Ref<string>, delay: number): Ref<string> {
   return settled;
 }
 
-/** The save answers laid over the data so far, the last ones kept. */
 interface AgendaAnswers {
   writes: number;
   layers: AgendaAnswerLayer[];
 }
 
-/** Where reads are put on screen. */
 interface AgendaReadTarget {
   local: ShallowRef<AgendaData | null>;
   answers: AgendaAnswers;
   timeZone: () => string;
-  /** The read the data on screen comes from, by key; `null` before the first. */
   drawn: { key: string | null };
-  /** The read of the range shown failed, and the range is drawn empty in place of another's events. */
   windowFailed: Ref<boolean>;
 }
 
-/**
- * Puts each read on screen, with the save answers made after it laid over
- * it: a read started before a write (or a week shown again from cache)
- * shows the write, and is read again once in the background.
- */
 function keepReadsCurrent(
   loaded: ReturnType<typeof useApiData<AgendaData>>,
   keyOf: () => string,

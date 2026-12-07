@@ -17,21 +17,14 @@ const props = defineProps<AgendaViewSwitcherProps>();
 const ctx = useAgendaContext();
 const { t } = useI18n();
 
-/** A view as the switcher offers it, and the view it draws. */
 interface ViewItem {
   label: string;
   value: string;
-  /** What it draws: a listed view's id, or `made-up:<type>` for a view made up for the width. */
   draws: string;
 }
 
 const MADE_UP = "made-up:";
 
-/**
- * The views offered. Compact, a wide grid draws another view: one of the
- * list is not offered twice; one made up for the width (a week drawn as
- * its day) is offered under the name of what it draws ("Day"), once.
- */
 const items = computed<ViewItem[]>(() => {
   const views = ctx.views.value;
   if (!ctx.compact.value)
@@ -58,10 +51,6 @@ const items = computed<ViewItem[]>(() => {
   }
   return result;
 });
-/**
- * The item of the view drawn: a listed view by its id, a made-up one by its
- * type (the "Day" item stands for a week and for 3 days drawn as a day).
- */
 const value = computed(() => {
   const drawn = ctx.view.value;
   const isListed = ctx.views.value.some((view) => view.id === drawn.id);

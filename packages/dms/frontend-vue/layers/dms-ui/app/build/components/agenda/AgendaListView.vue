@@ -7,12 +7,6 @@ import {
 } from "../../composables/agenda/agendaListLayout";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
-/**
- * A `list`: the days of the range that hold events, under sticky day
- * headers ("Today" on today), each event on a line with its time (or all
- * day), a dot of its calendar's colour, its title, subtitle, place and
- * calendar. Empty days are left out; a range without events says so.
- */
 const ctx = useAgendaContext();
 const { t } = useI18n();
 const { processText } = useComposedText();
@@ -64,7 +58,6 @@ function activate(row: AgendaListRow): void {
 
 const dayTitle = (key: string, isToday: boolean) =>
   isToday ? t("dms.agenda.list.today") : ctx.format.day(key, "weekday");
-/** The date beside the lead label: it names the weekday only when the lead ("Today") does not. */
 const dayDate = (key: string, isToday: boolean) =>
   ctx.format.day(key, isToday ? "long" : "date");
 </script>

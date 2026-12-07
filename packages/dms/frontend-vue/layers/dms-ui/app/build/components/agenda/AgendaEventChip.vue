@@ -56,7 +56,6 @@ const ctx = useAgendaContext();
 const { t } = useI18n();
 const { processText } = useComposedText();
 
-/** From this height a block draws its avatar. */
 const AVATAR_FROM = 52;
 const BAR_BADGES = 2;
 
@@ -109,7 +108,6 @@ const wantedLines = computed<BlockLine[]>(() => {
   if (badges.value.length) lines.push("badges");
   return lines;
 });
-/** The lines under the title that fit whole in the block's height. */
 const shownLines = computed(
   () =>
     new Set(
@@ -130,7 +128,6 @@ const canResize = computed(
   () => props.occurrence.canResize && props.layout !== "dot",
 );
 const isVertical = computed(() => props.layout === "block");
-/** The start time after the title: on a bar (not cut before), or a short block. */
 const inlineTime = computed(() => {
   if (!content.value.time || !startText.value) return false;
   if (props.layout === "bar") return !props.continuesBefore;
@@ -181,10 +178,6 @@ watch(isFocusedKey, async (isFocused) => {
   el.focus();
 });
 
-/**
- * A keyboard move or a drop moved this event (its chip may be a new one, in
- * another day): the focus comes back to it once it is drawn there.
- */
 function takeFocusBack(): void {
   const el = chipEl.value;
   if (!el || ctx.drag.refocusKey.value !== props.occurrence.key) return;
@@ -278,11 +271,6 @@ function onKeydown(key: KeyboardEvent): void {
             :name="event.icon"
             class="size-3.5 shrink-0"
           />
-          <!--
-            The title first and never cut for the rest: the time and the
-            badges after it wrap onto a hidden second line when they do not
-            fit whole.
-          -->
           <span
             class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 overflow-hidden"
             :class="props.layout === 'bar' ? 'h-5' : 'h-[1.25em]'"

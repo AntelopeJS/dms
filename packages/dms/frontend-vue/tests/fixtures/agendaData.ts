@@ -1,9 +1,3 @@
-/**
- * The events the agenda's mount tests read: a team week in Brussels time, a
- * weekly stand-up, and what falls outside every range.
- *
- * @packageDocumentation
- */
 import type {
   AgendaCalendar,
   AgendaEvent,

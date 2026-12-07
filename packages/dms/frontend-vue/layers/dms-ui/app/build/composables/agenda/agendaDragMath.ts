@@ -14,7 +14,6 @@ import type {
   AgendaOccurrenceDrag,
 } from "./agendaDragBasics";
 
-/** A target over a time of day, not a day alone. */
 type TimeTarget = AgendaDropTarget & { minutes: number };
 
 const isTimeTarget = (target: AgendaDropTarget): target is TimeTarget =>
@@ -23,7 +22,6 @@ const isTimeTarget = (target: AgendaDropTarget): target is TimeTarget =>
 const durationMs = (occurrence: AgendaOccurrence) =>
   occurrence.end - occurrence.start;
 
-/** The occurrence moved by whole days, keeping its kind and time of day. */
 function shiftDays(
   occurrence: AgendaOccurrence,
   days: number,
@@ -102,12 +100,10 @@ function placeMove(
   return shiftDays(occurrence, days, config);
 }
 
-/** Keeps a timed length at or above the shortest allowed. */
 function clampLength(length: number, config: AgendaDragConfig): number {
   return Math.max(length, Math.max(config.minDurationMinutes, 1) * MINUTE_MS);
 }
 
-/** The instant a resize edge is dragged to, or `null` over a day alone. */
 function edgeInstant(
   target: AgendaDropTarget,
   config: AgendaDragConfig,
@@ -123,7 +119,6 @@ function edgeInstant(
   );
 }
 
-/** Over a day alone an edge keeps its time of day; an end at midnight closes the day hovered. */
 function dayEdgeInstant(
   occurrence: AgendaOccurrence,
   target: AgendaDropTarget,
@@ -169,7 +164,6 @@ function placeResize(
   return { start, end: occurrence.end, allDay: false };
 }
 
-/** Orders two targets in time (day, then minutes). */
 function ordered<T extends AgendaDropTarget>(a: T, b: T): [T, T] {
   const rank = (target: AgendaDropTarget) => target.minutes ?? 0;
   if (a.day !== b.day) return a.day < b.day ? [a, b] : [b, a];

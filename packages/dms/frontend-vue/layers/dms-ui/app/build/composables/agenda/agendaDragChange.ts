@@ -23,7 +23,6 @@ export function placementPatch(
   return { ...times, allDay: placement.allDay };
 }
 
-/** The fields a move or resize changes, as they were. */
 function previousPatch(occurrence: AgendaOccurrence): AgendaEventPatch {
   const { event } = occurrence;
   return {
@@ -33,7 +32,6 @@ function previousPatch(occurrence: AgendaOccurrence): AgendaEventPatch {
   };
 }
 
-/** The id a change names: the series of a recurring occurrence. */
 const eventId = (occurrence: AgendaOccurrence) =>
   occurrence.recurring?.seriesId ?? occurrence.event.id;
 

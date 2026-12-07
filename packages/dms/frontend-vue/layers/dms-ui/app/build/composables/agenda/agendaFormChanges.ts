@@ -18,7 +18,6 @@ import {
   type AgendaPatchValue,
 } from "./agendaPatchFields";
 
-/** An instant as an ISO time of its zone, to the minute: the precision the form edits. */
 const minuteIso = (epoch: number, timeZone: string): string =>
   zonedIso(
     zonedEpoch(
@@ -61,11 +60,9 @@ function sameInstant(a: AgendaPatchValue, b: AgendaPatchValue): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-/** Absent and `null` say the same: no value. */
 const isBlank = (value: AgendaPatchValue) =>
   value === undefined || value === null;
 
-/** The data a patch writes, and what it was (`null` for a key it adds), `null` when nothing changes. */
 function diffData(
   next: AgendaEventData,
   before: AgendaEventData = {},
@@ -81,7 +78,6 @@ function diffData(
   return { data: { ...before, ...next }, previous };
 }
 
-/** The times of an event, which a change sends together. */
 const MOMENTS: readonly AgendaPatchField[] = ["start", "end"];
 
 /** A patch and the fields it changes, as they were. */
@@ -126,7 +122,6 @@ export function diffPatch(
   return { patch, previous };
 }
 
-/** A patch without its `null`s: a new event has nothing to clear. */
 function withoutNulls(patch: AgendaEventPatch): AgendaEventPatch {
   const result: AgendaEventPatch = {};
   for (const key of PATCH_FIELDS)

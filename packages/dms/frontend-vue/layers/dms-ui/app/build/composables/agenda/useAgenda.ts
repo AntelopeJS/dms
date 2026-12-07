@@ -46,7 +46,6 @@ export function useAgendaContext(): AgendaContext {
   return context;
 }
 
-/** Every part the context is made of. */
 interface AgendaParts {
   props: AgendaSetup;
   frame: ReturnType<typeof useAgendaFrame>;
@@ -77,7 +76,6 @@ function navigationParts(navigation: AgendaNavigation) {
   };
 }
 
-/** The context, raw: a drawer's options are made deeply reactive, which would unwrap its refs. */
 function buildContext(parts: AgendaParts): AgendaContext {
   const { frame, state, source, save, shown, interactions, live } = parts;
   return markRaw({
@@ -110,7 +108,6 @@ function buildContext(parts: AgendaParts): AgendaContext {
   });
 }
 
-/** Delete on a focused event asks first, as the details' Delete does. */
 function useConfirmedRemove(
   remove: (occurrence: AgendaOccurrence) => Promise<void>,
 ) {
@@ -128,7 +125,6 @@ function useConfirmedRemove(
   };
 }
 
-/** The interactions of the agenda, and the details following the occurrences once they are read again. */
 function useInteractionsPart(
   parts: Pick<
     AgendaParts,

@@ -59,17 +59,12 @@ export function actionId(params: URLSearchParams): string {
   return id;
 }
 
-/** Whether a text is a day that exists (`2026-02-28`, not `2026-02-30`). */
 function isCalendarDay(text: string): boolean {
   if (!DAY_PATTERN.test(text)) return false;
   const date = new Date(`${text}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }
 
-/**
- * A change named by an occurrence's id (`<series id>@<day>`) as one naming
- * its series and that day.
- */
 function normalized(change: AgendaChange): AgendaChange {
   const [id, day] = change.id?.split(OCCURRENCE_SEPARATOR) ?? [];
   if (!day) return change;
