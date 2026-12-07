@@ -7,6 +7,7 @@ import "./conditions";
 import "./tenant-models";
 import "./column-values";
 import "./owner-only";
+import "./custom-route";
 import "./module-table";
 import "./external-connection";
 import "./grouped-order";
@@ -15,6 +16,7 @@ import "./audited-notes";
 import "./agent-tasks";
 import "./row-id-key";
 import "./observed-notes";
+import "./picker-targets";
 import { registerObservedDeletionHooks } from "./observed-notes-deletion-hooks";
 
 /**
