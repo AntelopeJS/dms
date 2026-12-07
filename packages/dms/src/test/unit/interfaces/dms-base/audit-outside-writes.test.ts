@@ -30,6 +30,8 @@ const NOT_OPTED_IN_TABLE = "outside-writes-unit-closed";
 const COMBINED_TABLE = "outside-writes-unit-combined";
 const LATER_TABLE = "outside-writes-unit-later";
 const UNHEARD_TABLE = "outside-writes-unit-unheard";
+const ALL_TABLE = "outside-writes-unit-all";
+const DROPPED_TABLE = "outside-writes-unit-dropped";
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Entry extends Table {
@@ -49,6 +51,17 @@ class CombinedEntry extends Table {
 
 @RegisterTable(NOT_OPTED_IN_TABLE, CORE_SCHEMA_NAME)
 class ClosedEntry extends Table {
+  @Field("string") declare name: string;
+}
+
+@RegisterTable(ALL_TABLE, CORE_SCHEMA_NAME)
+class AllEntry extends Table {
+  @Field("string") declare name: string;
+  @Field("string") declare resetToken: string;
+}
+
+@RegisterTable(DROPPED_TABLE, CORE_SCHEMA_NAME)
+class DroppedEntry extends Table {
   @Field("string") declare name: string;
 }
 
@@ -142,6 +155,34 @@ class ClosedAPI extends DataController(
   declare name: string;
 }
 
+class AllAPI extends DataController(
+  AllEntry,
+  TableViewRoutes.All,
+  Controller("/api/outside-writes-unit-all"),
+) {
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare name: string;
+}
+
+class DroppedAPI extends DataController(
+  DroppedEntry,
+  TableViewRoutes.All,
+  Controller("/api/outside-writes-unit-dropped"),
+) {
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Column({ name: "Name", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare name: string;
+}
+
 class LaterAPI extends DataController(
   LaterEntry,
   TableViewRoutes.All,
@@ -179,6 +220,19 @@ TableView(EntryAPI, {
   },
 });
 TableView(ClosedAPI, { realtime: false, audit: { fields: ["name"] } });
+TableView(AllAPI, {
+  realtime: false,
+  audit: { fields: "all", outsideWrites: true },
+});
+TableView(DroppedAPI, {
+  realtime: false,
+  audit: { fields: ["name"], outsideWrites: true },
+});
+TableView(DroppedAPI, {
+  realtime: false,
+  rowActions: { add: true, edit: true },
+  audit: { fields: ["name"] },
+});
 TableView(CombinedFirstAPI, {
   realtime: false,
   audit: { fields: ["name", "token"], outsideWrites: true },
@@ -256,6 +310,44 @@ describe("[unit] interfaces/dms-base — the values of writes made outside a tab
       table?.valueFields("token"),
       "an ai: false column recorded because another table view lists it",
     ).to.equal(false);
+  });
+
+  it('records under "all" only the fields the table view has a column for, as an outside write can set any stored field (fails if a field with no column is recorded)', () => {
+    const table = observedValueTableOf(CORE_SCHEMA_NAME, ALL_TABLE);
+
+    expect(table?.valueFields("name")).to.equal(true);
+    expect(table?.valueFields("resetToken")).to.equal(false);
+  });
+
+  it("describes no table once the writing table view's options stop opting in (fails if a read-only view's opt-in outlives the writer's options)", () => {
+    expect(observedValueTableOf(CORE_SCHEMA_NAME, DROPPED_TABLE)).to.equal(
+      undefined,
+    );
+  });
+});
+
+describe("[unit] interfaces/dms-base — the values an outside write records", () => {
+  it("names the fields a model's _internal record changed, not _internal (fails if a modified field is named as _internal)", () => {
+    const event = withObservedValues(
+      eventOf("update", ["city", "_internal"]),
+      tableOf(),
+      {
+        before: {
+          _id: "e1",
+          city: "Paris",
+          _internal: { data: { name: "Ada" } },
+        },
+        after: {
+          _id: "e1",
+          city: "London",
+          _internal: { data: { name: "Ada L." } },
+        },
+      },
+    );
+
+    expect(event.changedFields).to.have.members(["city", "name"]);
+    expect(event.before).to.deep.equal({ name: "Ada" });
+    expect(event.after).to.deep.equal({ name: "Ada L." });
   });
 
   it("names the fields of a create and records the values of the listed ones from its row", () => {
