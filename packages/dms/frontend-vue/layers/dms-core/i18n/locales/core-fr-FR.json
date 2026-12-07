@@ -910,6 +910,12 @@
         "none_with_window": "La période ne compare à rien mais envoie « compareFrom » et « compareTo ».",
         "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
         "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
+      },
+      "matrix": {
+        "not_a_save_request": "Ce n'est pas une demande d'enregistrement.",
+        "filter_invalid": "Le filtre « {name} » demande une colonne dans son nom, puis un mode, deux-points et une valeur, comme « is:paid », et non « {text} ».",
+        "page_invalid": "Le paramètre « {name} » de la page doit être un nombre entier de lignes, et « limit » au moins 1, et non « {text} ».",
+        "sort_direction_invalid": "Le sens du tri doit être « asc » ou « desc », et non « {text} »."
       }
     }
   }

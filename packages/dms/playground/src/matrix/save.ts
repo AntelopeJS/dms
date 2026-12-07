@@ -1,13 +1,12 @@
-import { isDeepStrictEqual } from "node:util";
-import { HTTPResult } from "@antelopejs/interface-api";
 import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
-import { MatrixSaveRequestSchema } from "@antelopejs/interface-dms/base/matrix";
+import { isMatrixConflict } from "@antelopejs/interface-dms/base/matrix";
 import type {
   MatrixChange,
   MatrixRow,
+  MatrixSaveRequest,
   MatrixSaveResponse,
 } from "@antelopejs/interface-dms/base/matrix-types";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
@@ -29,32 +28,19 @@ export interface MatrixSave {
   written: MatrixChange[];
 }
 
-const HTTP_BAD_REQUEST = 400;
-
 /**
- * Applies the save request `body` the way the protocol says: a change whose
+ * Applies the save `request` the way the protocol says: a change whose
  * cell is gone or whose value the store refuses is named in `errors`, one
  * whose cell moved since the grid read it in `conflicts` (under `detect`,
  * unless the user chose to overwrite), and every other change is written.
- * A body that is no save request is answered a 400.
  */
 export function saveMatrixChanges(
-  body: unknown,
+  request: MatrixSaveRequest,
   store: MatrixStore,
 ): MatrixSave {
-  const parsed = MatrixSaveRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new HTTPResult(
-      HTTP_BAD_REQUEST,
-      JSON.stringify({ message: "This is not a save request." }),
-      "application/json",
-    );
-  }
-  const request = parsed.data;
   const errors: BlockSaveRefusal[] = [];
   const conflicts: BlockSaveConflict<JsonValue>[] = [];
   const written: MatrixChange[] = [];
-  const detecting = request.conflicts === "detect" && !request.overwrite;
   for (const [index, change] of request.changes.entries()) {
     const current = store.read(change.rowId, change.columnId);
     const refusal = current === undefined ? undefined : store.refusal(change);
@@ -66,7 +52,7 @@ export function saveMatrixChanges(
       });
     } else if (refusal !== undefined) {
       errors.push({ index, message: refusal, retryable: false });
-    } else if (detecting && !isDeepStrictEqual(current, change.previous)) {
+    } else if (isMatrixConflict(request, change, current)) {
       conflicts.push({ index, current });
     } else {
       store.write(change.rowId, change.columnId, change.value);

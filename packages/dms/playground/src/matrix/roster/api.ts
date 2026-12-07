@@ -1,5 +1,6 @@
 import { Controller, Get, JSONBody, Post } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { readSaveRequest } from "@antelopejs/interface-dms/base/matrix";
 import type { MatrixSaveResponse } from "@antelopejs/interface-dms/base/matrix-types";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { saveMatrixChanges } from "../save";
@@ -19,6 +20,6 @@ export class MatrixRosterController extends Controller(ROSTER_API) {
     @JSONBody() body: unknown,
     @AuthUserWithPermission(PageMatrixRoster.grid.editAction) _user: User,
   ): MatrixSaveResponse {
-    return saveMatrixChanges(body, rosterStore).response;
+    return saveMatrixChanges(readSaveRequest(body), rosterStore).response;
   }
 }
