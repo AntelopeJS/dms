@@ -141,6 +141,11 @@ export class MockupStore {
     return listMockups(this.listing());
   }
 
+  /** Whether the mockups are read against the built pages, as they are while the builder is on. */
+  get readsBuild(): boolean {
+    return this.livePages !== undefined;
+  }
+
   /** The pages of `name` that differ from their live page: see {@link outOfSyncOf}. */
   outOfSync(name: MockupName): Promise<string[] | undefined> {
     return outOfSyncOf(this.listing(), name);

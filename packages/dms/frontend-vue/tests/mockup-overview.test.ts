@@ -183,7 +183,7 @@ describe("the sections", () => {
 });
 
 describe("the frame titles", () => {
-  it("draws each page's own icon before its title, else the icon its sidebar entry has (fails when a frame title has no icon or a generic one)", async () => {
+  it("draws each page's own icon before its title, else a file, the first page included (fails when a frame title has no icon or the first page takes an icon of its own)", async () => {
     await mount(3);
     await viewer.publish(
       "state",
@@ -200,7 +200,7 @@ describe("the frame titles", () => {
       findAll("[data-dms-mockup-overview-title-icon]").map((icon) =>
         icon.getAttribute("name"),
       ),
-    ).toEqual(["i-ph-house-light", "i-ph-receipt", "i-ph-file-light"]);
+    ).toEqual(["i-ph-file-light", "i-ph-receipt", "i-ph-file-light"]);
   });
 });
 

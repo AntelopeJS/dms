@@ -92,6 +92,7 @@ export function runEnv(state) {
     DMS_CLIENT_BASE_URL: state.webUrl,
     DMS_API_BASE_URL: state.apiUrl,
     DMS_PREBUILT: "1",
+    DMS_MOCKUP_SKIP_BUILT_PAGES: "1",
     DMS_SMTP_PORT: String(state.smtpPort),
     MONGO_URL: state.mongoUrl,
     MONGO_DATABASE: state.database,

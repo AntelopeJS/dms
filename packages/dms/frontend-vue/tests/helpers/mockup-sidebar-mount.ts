@@ -23,8 +23,19 @@ import type { SidebarWidget } from "../../layers/dms-layout/app/composables/useS
 import type { PreviewNavigation } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import { flush, registerMenu } from "./mockup-sidebar";
 
+/** An entry of the app's own menu as the site layout serves it, and its children. */
+interface MenuNode {
+  id: string;
+  fullId: string;
+  displayName: string;
+  fullSlug: string;
+  layoutUrl?: string;
+  childrenOrders: string[];
+  children: Record<string, MenuNode>;
+}
+
 /** The app's own menu as the site layout serves it: one page. */
-const SITE_LAYOUT_TREE = {
+const SITE_LAYOUT_TREE: MenuNode = {
   id: "root",
   fullId: "",
   displayName: "",
@@ -49,7 +60,7 @@ const DemoWidget = defineComponent({
 
 export function stubSidebarRuntime(
   widgets: SidebarWidget[] = [{ id: "demo", component: "DemoWidget" }],
-  menuTree: typeof SITE_LAYOUT_TREE | null = SITE_LAYOUT_TREE,
+  menuTree: MenuNode | null = SITE_LAYOUT_TREE,
 ) {
   const readApiData = vi.fn(() => ({
     data: ref(null),
