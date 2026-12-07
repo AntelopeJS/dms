@@ -109,22 +109,32 @@ function mergeEdits(
   return merged && (base ? { ...merged, base } : merged);
 }
 
-/** A change queued behind a `create` goes to the id the route answered (its revision too). */
+/** The change with the revision the answer gives its event, which the write just before it moved on. */
+function withAnsweredRevision(
+  change: AgendaEdit,
+  response: Partial<AgendaSaveResponse>,
+): AgendaEdit {
+  const answered = response.events?.find((event) => event.id === change.id);
+  return answered?.revision === undefined
+    ? change
+    : { ...change, revision: answered.revision };
+}
+
+/**
+ * A change queued behind a write is sent with the revision the answer gave
+ * its event, and behind a `create` to the id the route answered.
+ */
 function readdress(
   queued: AgendaEdit,
   written: AgendaEdit,
   response: Partial<AgendaSaveResponse>,
 ): AgendaEdit | null {
-  if (written.kind !== "create") return queued;
+  if (written.kind !== "create") return withAnsweredRevision(queued, response);
   const saved = response.events?.find(
     (event) => event.tempId === written.tempId,
   );
   if (!saved) return null;
-  return {
-    ...queued,
-    id: saved.id,
-    ...(saved.revision !== undefined && { revision: saved.revision }),
-  };
+  return withAnsweredRevision({ ...queued, id: saved.id }, response);
 }
 
 /** A change written over what the route stores now: what it replaces is `current`, and Undo writes that back. */

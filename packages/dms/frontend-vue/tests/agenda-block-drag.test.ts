@@ -243,6 +243,35 @@ describe("a drag of an occurrence of a recurring event", () => {
   });
 });
 
+describe("a second drag while the first change of the same event is written", () => {
+  it("sends the second change with the revision the first write answered; fails on a change that keeps the revision the user first saw", async () => {
+    const answer = Promise.withResolvers<{ events: Array<typeof SPRINT> }>();
+    const seen = route(SPRINT);
+    seen.willAnswer(answer.promise);
+    const { el, settle } = await mountAgenda(seen, {
+      views: ["week"],
+      conflicts: "detect",
+    });
+    await dragSprint(el);
+    stubGridGeometry(el);
+    await dragThrough(
+      one(el, "[data-agenda-occurrence=e1]"),
+      weekPoint(1, 11 * 60 + 10),
+      weekPoint(2, 13 * 60 + 10),
+    );
+    expect(seen.posts).toHaveLength(1);
+    answer.resolve({ events: [{ ...SPRINT, ...MOVED, revision: "r2" }] });
+    await settle();
+    expect(seen.posts).toHaveLength(2);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "move",
+      id: "e1",
+      patch: { start: "2026-10-28T13:00:00+01:00" },
+      revision: "r2",
+    });
+  });
+});
+
 describe("an agenda without a saveUrl", () => {
   it("lets nothing be moved, resized, created or edited; fails on a block that draws the handles or opens the form anyway", async () => {
     const seen = route(SPRINT);
