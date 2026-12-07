@@ -105,7 +105,8 @@ function isNoop(change: AgendaChange): boolean {
   });
 }
 
-function mergedKind(
+/** The kind two changes of one event make as one: an `update` wins, two of one kind keep it, else a `move`. */
+export function mergedKind(
   existing: AgendaChange,
   next: AgendaChange,
 ): AgendaChange["kind"] {

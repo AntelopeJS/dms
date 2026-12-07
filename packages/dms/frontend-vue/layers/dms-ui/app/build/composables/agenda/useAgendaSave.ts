@@ -9,6 +9,7 @@ import type {
   AgendaChangeKind,
   AgendaSaveRequest,
   AgendaSaveResponse,
+  AgendaSavedEvent,
 } from "../../../types/full-agenda-save.generated";
 import { resolveUrlVariables } from "../../utils/urlVariables";
 import { useBlockSave } from "../block-save/useBlockSave";
@@ -27,10 +28,13 @@ import {
   eventFields,
   inverseChange,
   mergeChanges,
+  mergedKind,
+  mergePatch,
   overlayEdits,
   previousOf,
 } from "./agendaChanges";
 import { agendaNewId, completeChange } from "./agendaApply";
+import { occurrenceKey } from "./agendaRecurrence";
 import { needsRefresh } from "./agendaData";
 import type { AgendaDataSource } from "./useAgendaData";
 
@@ -120,21 +124,73 @@ function withAnsweredRevision(
     : { ...change, revision: answered.revision };
 }
 
+/** The id the event of a written change is drawn under until the route answers: a `create`'s `tempId`, or `<series>@<day>` for one occurrence changed alone. */
+function localIdOf(written: AgendaEdit): string | undefined {
+  if (written.tempId) return written.tempId;
+  if (written.scope === "occurrence" && written.id && written.occurrence)
+    return occurrenceKey(written.id, written.occurrence);
+  return undefined;
+}
+
+/**
+ * The event the route answered for the one a written change made: the one
+ * its `tempId` names, or the one new event that is not its series, for the
+ * occurrence it detached.
+ */
+function answeredEvent(
+  written: AgendaEdit,
+  response: Partial<AgendaSaveResponse>,
+): AgendaSavedEvent | undefined {
+  const events = response.events ?? [];
+  if (written.tempId)
+    return events.find((event) => event.tempId === written.tempId);
+  const detached = events.filter(
+    (event) => event.id !== written.id && !event.tempId,
+  );
+  return detached.length === 1 ? detached[0] : undefined;
+}
+
+/**
+ * The change queued behind the detaching of an occurrence, when the route
+ * answered no event for it: the occurrence is detached again from its
+ * series, with the fields of both changes, so the route keeps the day and the
+ * times the user sees.
+ */
+function detachedAgain(queued: AgendaEdit, written: AgendaEdit): AgendaEdit {
+  const occurrence = {
+    id: written.id,
+    occurrence: written.occurrence,
+    scope: "occurrence" as const,
+  };
+  if (queued.kind === "delete") return { ...queued, ...occurrence };
+  return {
+    ...queued,
+    ...occurrence,
+    kind: mergedKind(written, queued),
+    patch: mergePatch(written.patch, queued.patch),
+    previous: mergePatch(queued.previous, written.previous),
+  };
+}
+
 /**
  * A change queued behind a write is sent with the revision the answer gave
- * its event, and behind a `create` to the id the route answered.
+ * its event. When it names the event the write made (a `create`'s `tempId`,
+ * or the occurrence detached from its series), it goes to the event the route
+ * answered for it: none for a `create` cannot be sent, none for a detached
+ * occurrence goes again as a change of that day.
  */
 function readdress(
   queued: AgendaEdit,
   written: AgendaEdit,
   response: Partial<AgendaSaveResponse>,
 ): AgendaEdit | null {
-  if (written.kind !== "create") return withAnsweredRevision(queued, response);
-  const saved = response.events?.find(
-    (event) => event.tempId === written.tempId,
-  );
-  if (!saved) return null;
-  return withAnsweredRevision({ ...queued, id: saved.id }, response);
+  const localId = localIdOf(written);
+  if (localId === undefined || queued.id !== localId)
+    return withAnsweredRevision(queued, response);
+  const saved = answeredEvent(written, response);
+  if (saved) return withAnsweredRevision({ ...queued, id: saved.id }, response);
+  if (written.kind === "create") return null;
+  return withAnsweredRevision(detachedAgain(queued, written), response);
 }
 
 /** A change written over what the route stores now: what it replaces is `current`, and Undo writes that back. */

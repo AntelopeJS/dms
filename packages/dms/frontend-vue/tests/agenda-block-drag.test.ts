@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { CALENDARS, SPRINT, STANDUP } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
+import type { AgendaSaveResponse } from "../layers/dms-ui/app/types/full-agenda-save.generated";
 import {
   all,
   chipsOf,
@@ -243,6 +244,32 @@ describe("a drag of an occurrence of a recurring event", () => {
   });
 });
 
+/** Drags the standup of Monday to Tuesday 10:00, then, before the route answers, to Wednesday 14:00. */
+async function dragStandupTwice(
+  seen: AgendaRoute,
+  answer: PromiseWithResolvers<AgendaSaveResponse>,
+) {
+  seen.willAnswer(answer.promise);
+  const mounted = await mountAgenda(seen, {
+    views: ["week"],
+    recurringEdit: "occurrence",
+  });
+  stubGridGeometry(mounted.el);
+  await dragThrough(
+    one(mounted.el, "[data-agenda-occurrence^=standup]"),
+    weekPoint(0, 9 * 60 + 5),
+    weekPoint(1, 10 * 60 + 5),
+  );
+  stubGridGeometry(mounted.el);
+  await dragThrough(
+    one(mounted.el, "[data-agenda-occurrence^=standup]"),
+    weekPoint(1, 10 * 60 + 5),
+    weekPoint(2, 14 * 60 + 5),
+  );
+  expect(seen.posts).toHaveLength(1);
+  return mounted;
+}
+
 describe("a second drag while the first change of the same event is written", () => {
   it("sends the second change with the revision the first write answered; fails on a change that keeps the revision the user first saw", async () => {
     const answer = Promise.withResolvers<{ events: Array<typeof SPRINT> }>();
@@ -268,6 +295,63 @@ describe("a second drag while the first change of the same event is written", ()
       id: "e1",
       patch: { start: "2026-10-28T13:00:00+01:00" },
       revision: "r2",
+    });
+  });
+
+  describe("of an occurrence of a recurring event", () => {
+    const DETACHED_DAY = "2026-10-26";
+    const SERIES_AFTER_DETACH = {
+      ...STANDUP,
+      recurrence: { ...STANDUP.recurrence, exceptions: [DETACHED_DAY] },
+      revision: "s2",
+    };
+
+    it("moves the new event the route answered for that day, not the made-up id of the drawn one; fails on a change sent to the id standup@2026-10-26", async () => {
+      const answer = Promise.withResolvers<AgendaSaveResponse>();
+      const seen = route(STANDUP);
+      const { settle } = await dragStandupTwice(seen, answer);
+      answer.resolve({
+        events: [
+          SERIES_AFTER_DETACH,
+          {
+            id: "standup-new-1",
+            title: "Standup",
+            start: "2026-10-27T10:00:00+01:00",
+            end: "2026-10-27T10:15:00+01:00",
+            revision: "1",
+          },
+        ],
+      });
+      await settle();
+      expect(seen.posts).toHaveLength(2);
+      const change = onlyChange(seen.lastPost);
+      expect(change).toMatchObject({
+        kind: "move",
+        id: "standup-new-1",
+        revision: "1",
+        patch: { start: "2026-10-28T14:00:00+01:00" },
+      });
+      expect(change.occurrence).toBeUndefined();
+      expect(change.scope).toBeUndefined();
+    });
+
+    it("sends it again as a change of that day when the answer names no new event: the series, the day, its scope, both patches in one; fails on an id of the drawn event or a patch of the second drag alone", async () => {
+      const answer = Promise.withResolvers<AgendaSaveResponse>();
+      const seen = route(STANDUP);
+      const { settle } = await dragStandupTwice(seen, answer);
+      answer.resolve({ events: [SERIES_AFTER_DETACH] });
+      await settle();
+      expect(seen.posts).toHaveLength(2);
+      expect(onlyChange(seen.lastPost)).toMatchObject({
+        id: "standup",
+        occurrence: DETACHED_DAY,
+        scope: "occurrence",
+        patch: {
+          start: "2026-10-28T14:00:00+01:00",
+          end: "2026-10-28T14:15:00+01:00",
+        },
+        revision: "s2",
+      });
     });
   });
 });
