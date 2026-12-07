@@ -177,7 +177,7 @@ jobs:
       matrix:
         os: [linux, windows]
         exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
-        shard: [1, 2]
+        shard: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -187,7 +187,7 @@ jobs:
         with:
           interface: "true"
 
-      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/2
+      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/3
 
   frontend-verify:
     needs: select
