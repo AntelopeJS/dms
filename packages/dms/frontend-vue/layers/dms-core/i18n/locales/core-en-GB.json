@@ -428,6 +428,7 @@
       "invalid_file_name": "A file name can’t contain slashes or control characters.",
       "unsafe_path": "Use a relative path without “..”, backslashes or control characters.",
       "invalid_duration": "Enter a duration such as 1h30m or 01:30.",
+      "invalid_time": "Enter a time such as 09:30.",
       "range_incomplete": "Pick the end of the range too.",
       "invalid_json": "This isn’t valid JSON.",
       "key_missing": "Give every value a name.",

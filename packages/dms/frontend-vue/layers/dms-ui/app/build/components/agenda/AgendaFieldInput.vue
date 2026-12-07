@@ -128,6 +128,7 @@ const timeLabel = computed(() => {
     />
     <DmsInputTime
       v-if="showsTime"
+      clock
       class="w-24"
       :model-value="timeMs"
       :color="props.invalid ? 'error' : undefined"

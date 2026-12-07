@@ -7,7 +7,8 @@
  *
  * @packageDocumentation
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
 import { CALENDARS, SPRINT } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
 import {
@@ -73,8 +74,8 @@ describe("a click on an empty slot", () => {
       weekPoint(1, 15 * 60 + 10),
     );
     expect(shownIn(el, "start", 0)).toBe("2026-10-27");
-    expect(shownIn(el, "start", 1)).toBe("15 h");
-    expect(shownIn(el, "end", 1)).toBe("16 h");
+    expect(shownIn(el, "start", 1)).toBe("15:00");
+    expect(shownIn(el, "end", 1)).toBe("16:00");
   });
 
   it("posts a create with a tempId, the typed title and the time typed in the DMS time input; the end follows the start; fails on a time field that ignores what is typed", async () => {
@@ -317,5 +318,70 @@ describe("a datetime field of the form", () => {
     await submitForm(el);
     expect(all(el, "[data-field-error]")).toHaveLength(0);
     expect(onlyChange(seen.lastPost).patch?.data?.due ?? null).toBeNull();
+  });
+});
+
+/** Opens the form on the empty Tuesday at 15:00. */
+async function openOnTuesday(seen: AgendaRoute): Promise<HTMLElement> {
+  const { el } = await mountAgenda(seen, OPTIONS);
+  stubGridGeometry(el);
+  await clickAt(one(el, "[data-agenda-grid-body]"), weekPoint(1, 15 * 60 + 10));
+  return el;
+}
+
+describe("the time of the form's start and end", () => {
+  afterEach(() => setRegionalPreferencesSource(() => ({})));
+
+  const empty = () => new AgendaRoute({ events: [], calendars: CALENDARS });
+
+  it.each([
+    ["25:00", "23:59"],
+    ["-1:00", "00:00"],
+    ["1d", "23:59"],
+  ])(
+    "reads a start typed %s as %s on the day shown, never as another day or a duration; fails on a time input that reads a duration",
+    async (typed, shown) => {
+      const el = await openOnTuesday(empty());
+      await typeInto(inputOf(el, "start", 1), typed);
+      expect(shownIn(el, "start", 0)).toBe("2026-10-27");
+      expect(shownIn(el, "start", 1)).toBe(shown);
+    },
+  );
+
+  it("shows midnight as 00:00 and 12:30 as 12:30; fails on a time shown as a duration (0 ms, 12 h 30 min)", async () => {
+    const el = await openOnTuesday(empty());
+    await typeInto(inputOf(el, "start", 1), "0:00");
+    expect(shownIn(el, "start", 1)).toBe("00:00");
+    await typeInto(inputOf(el, "start", 1), "12:30");
+    expect(shownIn(el, "start", 1)).toBe("12:30");
+  });
+
+  it("posts the start typed 25:00 on the day shown, at 23:59; fails on a start that lands on the next day", async () => {
+    const seen = empty();
+    const el = await openOnTuesday(seen);
+    await typeInto(inputOf(el, "title"), "Late");
+    await typeInto(inputOf(el, "start", 1), "25:00");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch?.start).toBe(
+      "2026-10-27T23:59:00+01:00",
+    );
+  });
+
+  it("shows the time the way a reader with a 12-hour clock writes it, and reads it back as typed; fails on a 12-hour time read as another hour or dropped", async () => {
+    setRegionalPreferencesSource(() => ({ timeFormat: "h12" }));
+    const seen = empty();
+    const el = await openOnTuesday(seen);
+    expect(shownIn(el, "start", 1)).toBe("03:00 pm");
+    await typeInto(inputOf(el, "title"), "Tea");
+    await typeInto(inputOf(el, "start", 1), "4:45 pm");
+    expect(shownIn(el, "start", 1)).toBe("04:45 pm");
+    await typeInto(inputOf(el, "end", 1), "12:15 am");
+    expect(shownIn(el, "end", 1)).toBe("12:15 am");
+    await typeInto(inputOf(el, "end", 1), "6:00 pm");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost).patch).toMatchObject({
+      start: "2026-10-27T16:45:00+01:00",
+      end: "2026-10-27T18:00:00+01:00",
+    });
   });
 });
