@@ -9,7 +9,7 @@ type ColumnOptions = Parameters<DataTypeFormatter>[2];
 
 const BLOCK_BREAK =
   /<\/(?:p|div|li|h[1-6]|blockquote|pre|tr|td|th)>|<br\s*\/?>/gi;
-const ENTITY = /&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi;
+const ENTITY = /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi;
 const WHITESPACE = /\s+/g;
 const HEX_PREFIX = "#x";
 const DECIMAL_PREFIX = "#";
