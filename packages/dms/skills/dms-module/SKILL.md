@@ -109,7 +109,7 @@ selector resolved in the browser's zone, and a malformed period answers 400.
 The DMS records every write a request, a cron or an automation step makes to a module's table,
 with the member, agent or system as actor and the changed fields, and no value unless the table's
 `TableView` sets `audit: { fields: [...], outsideWrites: true }`, which costs one extra read per
-write. A `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs
+write that names its rows, two for an update. A `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs
 once, with the values the `audit` option opts in. A secret, hashed, encrypted or `hiddenFromAi`
 field is never recorded. A route no DMS guard authenticates records nothing, and neither does work
 no request, cron or automation started. A write inside an automation module step is recorded as its

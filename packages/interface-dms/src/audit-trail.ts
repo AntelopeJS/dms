@@ -199,8 +199,9 @@ export interface TableViewAuditOptions {
   /**
    * Whether the writes made to the table outside a table view (a custom route,
    * a module's service, a cron, an automation step) also record the values of
-   * `fields`, before and after the write. Each such write then reads the rows
-   * it names once more. Off by default: those writes name their fields only.
+   * `fields`, before and after the write. Each such write that names its rows
+   * reads them once more, and an update or a replace twice. Off by default:
+   * those writes name their fields only.
    */
   outsideWrites?: boolean;
 }
