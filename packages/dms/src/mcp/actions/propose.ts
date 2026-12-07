@@ -1,17 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
-import {
-  type McpActionProposal,
-  McpActionProposalModel,
-  readWorkspaceAgentActionSettings,
-} from "../../db";
+import { type McpActionProposal, McpActionProposalModel } from "../../db";
 import type { MemberClient } from "../data/as-member";
 import { listPages } from "../data/catalog";
 import { PageLayoutSchema } from "../data/layouts";
 import { containsHiddenValue, HIDDEN_VALUE_REFUSAL } from "../hidden-values";
 import { type JsonObject, JsonObjectSchema } from "../json";
-import type { McpMember } from "../member";
+import { approvesInChat, type McpMember } from "../member";
 import { requestApproval } from "./approval";
 import { canonicalJson } from "./canonical";
 import { type CatalogueAction, catalogueOf } from "./catalogue";
@@ -79,7 +75,7 @@ export async function findAction(
   return { action, title };
 }
 
-/** What `propose_action` answers: the preview, and whether the proposal waits for the member on their Agent approvals page. */
+/** What `propose_action` answers: the preview, and whether the proposal waits for the member on their Approvals tab. */
 export interface Proposed {
   preview: JsonObject;
   onDashboard: boolean;
@@ -225,9 +221,9 @@ async function draftUndo(
 /**
  * Proposes one action as the member: re-derives it from the page served to
  * them, validates the input, reads the rows it acts on, dry-runs it and stores
- * a single-use proposal answering its preview. A workspace that requires
- * approval in the dashboard has the proposal put on the member's Agent
- * approvals page. Nothing is written to the member's data.
+ * a single-use proposal answering its preview. A proposal from any client
+ * but the dashboard assistant is put on the member's Approvals tab of My AI
+ * agents. Nothing is written to the member's data.
  */
 export async function propose(
   member: McpMember,
@@ -238,9 +234,7 @@ export async function propose(
   if (containsHiddenValue.parse(args)) {
     throw new ActionRefusal("hidden_value", HIDDEN_VALUE_REFUSAL);
   }
-  const { approvalRequired } = await readWorkspaceAgentActionSettings(
-    member.tenantId,
-  );
+  const approvalRequired = !approvesInChat(member);
   if ("undoOf" in args) {
     const drafted = await draftUndo(member, reader, args.undoOf);
     return store(

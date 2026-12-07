@@ -1,18 +1,17 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { ComposedText } from "@antelopejs/interface-dms/base/types";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
-import { AgentConnectionModel } from "../../../db/models";
-import type { AgentConnection } from "../../../db/tables";
-import { revokeAgentConnection } from "../../../implementations/dms-auth/services";
+import { AgentConnectionModel } from "../../db/models";
+import type { AgentConnection } from "../../db/tables";
+import { revokeAgentConnection } from "../../implementations/dms-auth/services";
 
 const HTTP_NOT_FOUND = 404;
 const CONNECTION_GONE = "$page.settings.connected_agents.error.gone";
 const SUMMARY_KEY = "$page.settings.connected_agents.summary";
 
-/** One agent connection, as the Connected agents tables list it. */
+/** One agent connection, as the Connections tab lists it. */
 export interface AgentConnectionRow {
   _id: string;
   clientName: string;
@@ -23,11 +22,9 @@ export interface AgentConnectionRow {
   createdAt: string;
   lastUsedAt: string;
   expiresAt: string;
-  memberName?: string;
-  memberEmail?: string;
 }
 
-/** The rows of a Connected agents table, as `TableView.fromSource` reads them. */
+/** The rows of the Connections tab, as `TableView.fromSource` reads them. */
 export interface AgentConnectionRows {
   results: AgentConnectionRow[];
   total: number;
@@ -96,35 +93,6 @@ export async function listMemberConnections(
   return { results, total: results.length };
 }
 
-/** The live agent connections into `tenantId`, with the member each acts as, newest first. */
-export async function listWorkspaceConnections(
-  tenantId: string,
-  now = new Date(),
-): Promise<AgentConnectionRows> {
-  const connections =
-    await GetModel(AgentConnectionModel).listByTenant(tenantId);
-  const rows = await rowsOf(connections, now);
-  const byId = new Map(
-    connections.map((connection) => [connection._id, connection]),
-  );
-  const userIds = [...new Set(connections.map(({ userId }) => userId))];
-  const users = new Map(
-    (await GetModel(UserModel).getBy("_id", ...userIds)).map((user) => [
-      String(user._id),
-      user,
-    ]),
-  );
-  const results = rows.map((row) => {
-    const user = users.get(byId.get(row._id)?.userId ?? "");
-    return {
-      ...row,
-      memberName: user?.name ?? "",
-      memberEmail: user?.email ?? "",
-    };
-  });
-  return { results, total: results.length };
-}
-
 /**
  * Revokes the connection when `owns` accepts it: its tokens stop working at once.
  *
@@ -148,15 +116,4 @@ export function revokeMemberConnection(
   connectionId: string,
 ): Promise<{ revoked: true }> {
   return revokeIf(connectionId, (connection) => connection.userId === userId);
-}
-
-/** Revokes a connection into the workspace, whichever member it acts as. */
-export function revokeWorkspaceConnection(
-  tenantId: string,
-  connectionId: string,
-): Promise<{ revoked: true }> {
-  return revokeIf(
-    connectionId,
-    (connection) => connection.tenantId === tenantId,
-  );
 }

@@ -1,7 +1,7 @@
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import { expect } from "chai";
 import { z } from "zod";
-import { saveAiExclusion, saveWorkspaceAiDataSettings } from "../../../db";
+import { saveAiExclusion } from "../../../db";
 import { verifyMemberToken } from "../../../implementations/dms-auth/services";
 import { DATA_ROW_CAP } from "../../../mcp/data";
 import type { McpTool } from "../../../mcp/tool";
@@ -82,8 +82,6 @@ async function answerOf<T>(
 
 /** How a seeded workspace differs from the plain one. */
 export interface MemberSalesOptions {
-  /** Whether the workspace is in strict mode: AI sees its data's structure and no value. */
-  strict?: boolean;
   /** The scope of the member's token: `read-write` reaches the action tools. */
   scope?: MemberTokenScope;
 }
@@ -95,12 +93,11 @@ export interface MemberSalesOptions {
  */
 export async function memberSales(
   hidden: readonly string[] = [],
-  { strict = false, scope = "read" }: MemberSalesOptions = {},
+  { scope = "read" }: MemberSalesOptions = {},
 ): Promise<MemberSales> {
   const owner = await newMember(freshTenantId("formal"), "owner");
   await addSales(owner, SALES);
   await saveAiExclusion(owner.tenantId, SALES_ROUTE, hidden);
-  if (strict) await saveWorkspaceAiDataSettings(owner.tenantId, { strict });
   const member = await mcpMemberOf(owner, scope);
   return { member, ...(await tableOn(member, SALES_PAGE)) };
 }

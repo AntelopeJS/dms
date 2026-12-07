@@ -1,11 +1,16 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { actionTokenOf, setAgentActions } from "../helpers/action-tools";
+import {
+  restoreAiConfig,
+  actionTokenOf,
+  setAgentActions,
+} from "../helpers/action-tools";
 import {
   actionsOf,
   propose,
   refusalCode,
   TEST_TIMEOUT_MS,
+  CHAT_CLIENT,
 } from "../helpers/action-world";
 import {
   addDossiers,
@@ -200,12 +205,12 @@ describe("[integration] /dms/mcp dashboard actions never offer or write a field 
     await addVault(owner, VAULT);
     const listed = await clientOf(owner).get(`${VAULT_ROUTE}/list?limit=100`);
     [rowId = ""] = RowIds.parse(listed.data).results.map((row) => row._id);
-    await setAgentActions(true);
-    token = (await actionTokenOf(owner, "read-write")).token;
+    setAgentActions(true);
+    token = (await actionTokenOf(owner, "read-write", CHAT_CLIENT)).token;
   });
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   for (const { page } of TABLE_VIEWS) {

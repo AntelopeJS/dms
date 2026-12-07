@@ -94,6 +94,7 @@ export default defineConfig({
           bootstrapSecret: BOOTSTRAP_SECRET,
         },
         mcp: { enabled: true, mcpJson: false, codexConfig: false },
+        ai: { analyst: "data", actions: true },
       },
     },
     "attachment-host": {

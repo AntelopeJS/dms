@@ -8,4 +8,3 @@ export * from "./region";
 export * from "./roles";
 export * from "./security";
 export * from "./shortcuts";
-export * from "./agent-connections";

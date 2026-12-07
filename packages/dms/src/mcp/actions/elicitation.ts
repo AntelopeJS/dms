@@ -10,7 +10,7 @@ import {
 } from "../../db";
 import type { McpChannel } from "../channel";
 import { type JsonObject, JsonObjectSchema } from "../json";
-import type { McpMember } from "../member";
+import { approvesInChat, type McpMember } from "../member";
 import {
   ANSWER_POLL_MS,
   ELICITATION_ID_PREFIX,
@@ -39,7 +39,9 @@ const AnswerMessageSchema = z.object({
 /**
  * Records a member's answer to an elicitation `execute_action` sent, on the
  * proposal's row, where the waiting call reads it from any instance. Only the
- * proposal's own member answers, once; an error answer counts as `cancel`.
+ * proposal's own member answers, once, through the dashboard assistant's
+ * token: another client's own elicitation never approves anything. An error
+ * answer counts as `cancel`.
  *
  * @returns The HTTP status the answering request gets
  */
@@ -49,6 +51,7 @@ export async function answerElicitation(
 ): Promise<number> {
   const parsed = AnswerMessageSchema.safeParse(message);
   if (!parsed.success) return HTTP_ACCEPTED;
+  if (!approvesInChat(member)) return HTTP_FORBIDDEN;
   const model = GetModel(McpActionProposalModel, member.tenantId);
   const proposal = await model.byElicitation(parsed.data.id);
   if (proposal === undefined) return HTTP_NOT_FOUND;

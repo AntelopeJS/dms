@@ -30,6 +30,7 @@ import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-pr
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import {
   ERASED_AUDIT_ACTOR_ID,
+  MemberAiCredentialModel,
   SignInAttemptsModel,
   UserEmailChangesModel,
   UserKnownDevicesModel,
@@ -339,6 +340,7 @@ async function deleteAccountRows(user: User): Promise<void> {
   await GetModel(UserEmailChangesModel).purgeUser(user._id);
   await GetModel(UserExternalIdentityModel).deleteByUserId(user._id);
   await GetModel(SessionModel).deleteByUserId(user._id);
+  await GetModel(MemberAiCredentialModel).delete(user._id);
   await GetModel(UserModel).delete(user._id);
   if (user.avatar?.key) {
     void DeleteFile(user.avatar.key).catch(() => undefined);

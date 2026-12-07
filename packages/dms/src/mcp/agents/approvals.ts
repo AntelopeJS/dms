@@ -1,12 +1,5 @@
-import {
-  Context,
-  Get,
-  JSONBody,
-  Parameter,
-  Post,
-  type RequestContext,
-} from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import type { RequestContext } from "@antelopejs/interface-api";
+import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AuditOrigin } from "@antelopejs/interface-dms/audit-trail";
 import type { User } from "@antelopejs/interface-dms/auth/db";
@@ -23,13 +16,7 @@ import type { TableViewSourceColumn } from "@antelopejs/interface-dms/base/table
 import type { ComposedText } from "@antelopejs/interface-dms/base/types";
 import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import { getClientIp } from "@antelopejs/interface-dms/client-ip";
-import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import {
-  accountSettingsCategory,
-  PageController,
-  pageRoutePath,
-  RegisterPage,
-} from "@antelopejs/interface-dms/page";
+import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { z } from "zod";
 import {
@@ -39,7 +26,6 @@ import {
 } from "../../db";
 import { RecordAuditEvents } from "../../implementations/dms/audit-trail";
 import { isAgentBearerToken } from "../../implementations/dms-auth";
-import { AGENT_APPROVALS_PAGE_PATH } from "../actions/approval";
 import { confirmTextMatches } from "../actions/execute";
 import {
   type ActionPreview,
@@ -53,8 +39,8 @@ const ACTION_ICON = "i-ph-lightning";
 const TABLE_ICON = "i-ph-table";
 const ROW_ICON = "i-ph-rows";
 const CHANGE_ICON = "i-ph-pencil-simple";
-const APPROVALS_ROUTE = "/approvals";
-const APPROVALS_ORDER = 5.5;
+/** The route the Approvals tab's table and its actions call, under the page's own routes. */
+export const APPROVALS_ROUTE = "/approvals";
 const SOON_WITHIN_MS = 3 * 60 * 1000;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
@@ -66,7 +52,11 @@ const ROWS_COLUMN_WIDTH = 200;
 const AGENT_COLUMN_WIDTH = 140;
 const DATE_COLUMN_WIDTH = 132;
 
-const ApproveSchema = z.strictObject({ confirmText: z.string().optional() });
+/** What the Approve dialog posts: the text the member typed, when the action asks for one. */
+export const ApproveSchema = z.strictObject({
+  confirmText: z.string().optional(),
+});
+type ApproveBody = z.infer<typeof ApproveSchema>;
 
 /** One agent action waiting for the member's decision, as the page's table lists it. */
 export interface AgentApprovalRow {
@@ -196,40 +186,17 @@ const COLUMNS = {
   }),
 } satisfies Record<string, TableViewSourceColumn>;
 
-const APPROVE_URL = pageRoutePath(
-  AGENT_APPROVALS_PAGE_PATH,
-  `${APPROVALS_ROUTE}/{{row._id}}/approve`,
-);
-const DENY_URL = pageRoutePath(
-  AGENT_APPROVALS_PAGE_PATH,
-  `${APPROVALS_ROUTE}/{{row._id}}/deny`,
-);
-const DIALOG_URL = pageRoutePath(
-  AGENT_APPROVALS_PAGE_PATH,
-  `${APPROVALS_ROUTE}/{{row.id}}/dialog`,
-);
-
 /**
- * Settings > Account > Agent approvals: the agent actions that wait for the
- * signed-in member in the request workspace, each with Approve and Deny. Only
- * the member's own answer here, signed in, confirms a proposal that was put on
- * this page; an MCP client's own tool approval never does. Every member
- * reaches it.
+ * The Approvals tab's table: the agent actions that wait for the signed-in
+ * member in the request workspace, each with Approve and Deny. `pagePath` is
+ * the page whose routes below answer it.
  */
-@RegisterPage()
-export class AgentApprovalsSettingsController extends PageController(
-  "agent-approvals",
-  {
-    displayName: `${TEXTS}.title`,
-    category: accountSettingsCategory,
-    icon: ICON,
-    order: APPROVALS_ORDER,
-    description: `${TEXTS}.description`,
-  },
-) {
-  static table = TableView.fromSource({
+export function approvalsTable(pagePath: string) {
+  const route = (suffix: string) =>
+    pageRoutePath(pagePath, `${APPROVALS_ROUTE}${suffix}`);
+  return TableView.fromSource({
     caption: `${TEXTS}.table.caption`,
-    fetchUrl: pageRoutePath(AGENT_APPROVALS_PAGE_PATH, APPROVALS_ROUTE),
+    fetchUrl: route(""),
     labelKey: "action",
     searchPlaceholder: `${TEXTS}.search`,
     defaultSort: { field: "requestedAt", desc: true },
@@ -251,11 +218,11 @@ export class AgentApprovalsSettingsController extends PageController(
           variant: ButtonVariant.outline,
           target: {
             type: "api",
-            url: APPROVE_URL,
+            url: route("/{{row._id}}/approve"),
             method: "POST",
             successMessage: `${TEXTS}.action.approve_success`,
           },
-          confirm: { from: DIALOG_URL },
+          confirm: { from: route("/{{row.id}}/dialog") },
         },
         {
           label: `${TEXTS}.action.deny`,
@@ -265,7 +232,7 @@ export class AgentApprovalsSettingsController extends PageController(
           variant: ButtonVariant.outline,
           target: {
             type: "api",
-            url: DENY_URL,
+            url: route("/{{row._id}}/deny"),
             method: "POST",
             successMessage: `${TEXTS}.action.deny_success`,
           },
@@ -280,164 +247,166 @@ export class AgentApprovalsSettingsController extends PageController(
       ],
     },
   }).meta({ name: `${TEXTS}.table.caption`, icon: ICON });
+}
 
-  @AuthUserWithPermission(AgentApprovalsSettingsController)
-  declare user: User;
+/**
+ * A proposal of `user` put on the Approvals tab, asked for through the
+ * dashboard: an agent's bearer is refused, so only the member, signed in,
+ * answers it.
+ */
+async function ownProposal(
+  ctx: RequestContext,
+  user: User,
+  id: string,
+): Promise<McpActionProposal> {
+  assert(
+    !isAgentBearerToken(ctx.rawRequest.headers.authorization),
+    HTTP_FORBIDDEN,
+    `${TEXTS}.error.agent`,
+  );
+  const proposal = await GetModel(
+    McpActionProposalModel,
+    getRequestTenantId(ctx),
+  ).find(id);
+  assert(
+    proposal !== undefined &&
+      proposal.userId === String(user._id) &&
+      proposal.approvalRequestedAt !== undefined,
+    HTTP_NOT_FOUND,
+    `${TEXTS}.error.not_found`,
+  );
+  return proposal;
+}
 
-  private async ownProposal(
-    ctx: RequestContext,
-    id: string,
-  ): Promise<McpActionProposal> {
-    assert(
-      !isAgentBearerToken(ctx.rawRequest.headers.authorization),
-      HTTP_FORBIDDEN,
-      `${TEXTS}.error.agent`,
-    );
-    const proposal = await GetModel(
-      McpActionProposalModel,
-      getRequestTenantId(ctx),
-    ).find(id);
-    assert(
-      proposal !== undefined &&
-        proposal.userId === String(this.user._id) &&
-        proposal.approvalRequestedAt !== undefined,
-      HTTP_NOT_FOUND,
-      `${TEXTS}.error.not_found`,
-    );
-    return proposal;
+async function waitingProposal(
+  ctx: RequestContext,
+  user: User,
+  id: string,
+): Promise<McpActionProposal> {
+  const proposal = await ownProposal(ctx, user, id);
+  assert(
+    proposal.answer === undefined &&
+      proposal.usedAt === undefined &&
+      proposal.expiresAt > new Date(),
+    HTTP_CONFLICT,
+    `${TEXTS}.error.gone`,
+  );
+  return proposal;
+}
+
+/** The actions waiting for `user` in the request workspace. */
+export async function listApprovals(
+  ctx: RequestContext,
+  user: User,
+): Promise<{ results: AgentApprovalRow[]; total: number }> {
+  const waiting = await GetModel(
+    McpActionProposalModel,
+    getRequestTenantId(ctx),
+  ).waitingForApproval(String(user._id), new Date());
+  const results = waiting.map(rowOf);
+  return { results, total: results.length };
+}
+
+/** The dialog Approve asks in: the action as text, and the text to type when its dialog asks for one. */
+export async function approvalDialog(
+  ctx: RequestContext,
+  user: User,
+  id: string,
+): Promise<ConfirmDialogSerialized> {
+  const proposal = await waitingProposal(ctx, user, id);
+  const preview = PreviewSchema.safeParse(proposal.preview).data;
+  const confirmText = preview?.dialog?.confirmText;
+  const dialog: ConfirmDialog = {
+    title: `${TEXTS}.dialog.title`,
+    description: `${TEXTS}.dialog.description`,
+    icon: ICON,
+    confirmLabel: `${TEXTS}.action.approve`,
+    impact:
+      preview === undefined
+        ? [{ icon: ACTION_ICON, label: proposal.actionId }]
+        : impactOf(preview),
+  };
+  if (confirmText !== undefined) {
+    dialog.fields = [
+      {
+        id: "confirmText",
+        type: new DefaultDataTypes.StringType(),
+        label: `${TEXTS}.dialog.confirm_text_label`,
+        hint: confirmText,
+        required: true,
+      },
+    ];
   }
+  return serializeConfirmDialog(dialog);
+}
 
-  private async waitingProposal(
-    ctx: RequestContext,
-    id: string,
-  ): Promise<McpActionProposal> {
-    const proposal = await this.ownProposal(ctx, id);
-    assert(
-      proposal.answer === undefined &&
-        proposal.usedAt === undefined &&
-        proposal.expiresAt > new Date(),
-      HTTP_CONFLICT,
-      `${TEXTS}.error.gone`,
-    );
-    return proposal;
-  }
+/**
+ * Approves the proposal, with the text the member typed when its dialog asks
+ * for one: a text that does not match is refused before anything is written.
+ * The run itself stays with the agent's `execute_action`, which reads this
+ * approval.
+ */
+export async function approveProposal(
+  ctx: RequestContext,
+  user: User,
+  id: string,
+  { confirmText }: ApproveBody,
+): Promise<{ approved: true }> {
+  const proposal = await waitingProposal(ctx, user, id);
+  assert(
+    confirmTextMatches(proposal, confirmText),
+    HTTP_BAD_REQUEST,
+    `${TEXTS}.error.confirm_text`,
+  );
+  const tenantId = getRequestTenantId(ctx);
+  const patch: Partial<McpActionProposal> = { answer: "accept" };
+  if (confirmText !== undefined) patch.answerContent = { confirmText };
+  assert(
+    await GetModel(McpActionProposalModel, tenantId).transition(
+      proposal,
+      patch,
+    ),
+    HTTP_CONFLICT,
+    `${TEXTS}.error.gone`,
+  );
+  await RecordAuditEvents(
+    decisionEventsOf(
+      { tenantId, user },
+      proposal,
+      "approved",
+      await dashboardOrigin(ctx),
+    ),
+  );
+  return { approved: true };
+}
 
-  @Get(APPROVALS_ROUTE)
-  async list(
-    @Context() ctx: RequestContext,
-  ): Promise<{ results: AgentApprovalRow[]; total: number }> {
-    const waiting = await GetModel(
-      McpActionProposalModel,
-      getRequestTenantId(ctx),
-    ).waitingForApproval(String(this.user._id), new Date());
-    const results = waiting.map(rowOf);
-    return { results, total: results.length };
-  }
-
-  /** The dialog Approve asks in: the action as text, and the text to type when its dialog asks for one. */
-  @Get(`${APPROVALS_ROUTE}/:id/dialog`)
-  async dialog(
-    @Context() ctx: RequestContext,
-    @Parameter("id", "param") id: string,
-  ): Promise<ConfirmDialogSerialized> {
-    const proposal = await this.waitingProposal(ctx, id);
-    const preview = PreviewSchema.safeParse(proposal.preview).data;
-    const confirmText = preview?.dialog?.confirmText;
-    const dialog: ConfirmDialog = {
-      title: `${TEXTS}.dialog.title`,
-      description: `${TEXTS}.dialog.description`,
-      icon: ICON,
-      confirmLabel: `${TEXTS}.action.approve`,
-      impact:
-        preview === undefined
-          ? [{ icon: ACTION_ICON, label: proposal.actionId }]
-          : impactOf(preview),
-    };
-    if (confirmText !== undefined) {
-      dialog.fields = [
-        {
-          id: "confirmText",
-          type: new DefaultDataTypes.StringType(),
-          label: `${TEXTS}.dialog.confirm_text_label`,
-          hint: confirmText,
-          required: true,
-        },
-      ];
-    }
-    return serializeConfirmDialog(dialog);
-  }
-
-  /**
-   * Approves the proposal, with the text the member typed when its dialog
-   * asks for one: a text that does not match is refused before anything is
-   * written. The run itself stays with the agent's `execute_action`, which
-   * reads this approval.
-   */
-  @Post(`${APPROVALS_ROUTE}/:id/approve`)
-  async approve(
-    @Context() ctx: RequestContext,
-    @Parameter("id", "param") id: string,
-    @JSONBody() body: unknown,
-  ): Promise<{ approved: true }> {
-    const proposal = await this.waitingProposal(ctx, id);
-    const { confirmText } = assertValidation(body ?? {}, (value) =>
-      ApproveSchema.parse(value),
-    );
-    assert(
-      confirmTextMatches(proposal, confirmText),
-      HTTP_BAD_REQUEST,
-      `${TEXTS}.error.confirm_text`,
-    );
-    const tenantId = getRequestTenantId(ctx);
-    const patch: Partial<McpActionProposal> = { answer: "accept" };
-    if (confirmText !== undefined) patch.answerContent = { confirmText };
-    assert(
-      await GetModel(McpActionProposalModel, tenantId).transition(
-        proposal,
-        patch,
-      ),
-      HTTP_CONFLICT,
-      `${TEXTS}.error.gone`,
-    );
-    await RecordAuditEvents(
-      decisionEventsOf(
-        { tenantId, user: this.user },
-        proposal,
-        "approved",
-        await dashboardOrigin(ctx),
-      ),
-    );
-    return { approved: true };
-  }
-
-  /**
-   * Denies the proposal: it is spent and recorded as declined here, so the
-   * agent's `execute_action` finds it declined and runs nothing.
-   */
-  @Post(`${APPROVALS_ROUTE}/:id/deny`)
-  async deny(
-    @Context() ctx: RequestContext,
-    @Parameter("id", "param") id: string,
-  ): Promise<{ denied: true }> {
-    const proposal = await this.waitingProposal(ctx, id);
-    const tenantId = getRequestTenantId(ctx);
-    assert(
-      await GetModel(McpActionProposalModel, tenantId).transition(proposal, {
-        answer: "decline",
-        usedAt: new Date(),
-        outcome: { ok: false, code: "declined" },
-      }),
-      HTTP_CONFLICT,
-      `${TEXTS}.error.gone`,
-    );
-    await RecordAuditEvents(
-      decisionEventsOf(
-        { tenantId, user: this.user },
-        proposal,
-        "declined",
-        await dashboardOrigin(ctx),
-      ),
-    );
-    return { denied: true };
-  }
+/**
+ * Denies the proposal: it is spent and recorded as declined here, so the
+ * agent's `execute_action` finds it declined and runs nothing.
+ */
+export async function denyProposal(
+  ctx: RequestContext,
+  user: User,
+  id: string,
+): Promise<{ denied: true }> {
+  const proposal = await waitingProposal(ctx, user, id);
+  const tenantId = getRequestTenantId(ctx);
+  assert(
+    await GetModel(McpActionProposalModel, tenantId).transition(proposal, {
+      answer: "decline",
+      usedAt: new Date(),
+      outcome: { ok: false, code: "declined" },
+    }),
+    HTTP_CONFLICT,
+    `${TEXTS}.error.gone`,
+  );
+  await RecordAuditEvents(
+    decisionEventsOf(
+      { tenantId, user },
+      proposal,
+      "declined",
+      await dashboardOrigin(ctx),
+    ),
+  );
+  return { denied: true };
 }

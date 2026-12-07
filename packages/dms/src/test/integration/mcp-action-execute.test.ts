@@ -8,7 +8,7 @@ import {
   AGENT_TASKS_PAGE,
   FAILING_REASON,
 } from "../attachment-host/agent-tasks";
-import { actionTokenOf, setAgentActions } from "../helpers/action-tools";
+import { actionTokenOf } from "../helpers/action-tools";
 import {
   clientOf,
   SALES_A,
@@ -170,11 +170,11 @@ async function refusesASecondExecuteAMadeUp(): Promise<void> {
     actionId: archive,
     input: { rowIds: [idOf(w, HOSTILE_LABEL)] },
   });
-  const ownerB = await actionTokenOf(w.ownerB, "read-write");
+  const ownerB = await actionTokenOf(w.ownerB, "read-write", CHAT_CLIENT);
   expect(refusalCode(await execute(ownerB.token, preview.proposalId))).to.equal(
     "no_proposal",
   );
-  const other = await actionTokenOf(w.archiver, "read-write");
+  const other = await actionTokenOf(w.archiver, "read-write", CHAT_CLIENT);
   expect(refusalCode(await execute(other.token, preview.proposalId))).to.equal(
     "no_proposal",
   );
@@ -450,14 +450,6 @@ describe("[integration] /dms/mcp dashboard actions: proposals and execute", func
   this.timeout(TEST_TIMEOUT_MS);
 
   before(freshWorld);
-
-  beforeEach(async () => {
-    await setAgentActions(true);
-  });
-
-  after(async () => {
-    await setAgentActions(false);
-  });
 
   describe("proposals", () => {
     it(

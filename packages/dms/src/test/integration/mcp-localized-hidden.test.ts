@@ -1,12 +1,17 @@
 import { expect } from "chai";
 import { z } from "zod";
 import { AUDITED_NOTES_LOCATION } from "../attachment-host/audited-notes";
-import { actionTokenOf, setAgentActions } from "../helpers/action-tools";
+import {
+  restoreAiConfig,
+  actionTokenOf,
+  setAgentActions,
+} from "../helpers/action-tools";
 import {
   actionId,
   propose,
   proposed,
   refusalCode,
+  CHAT_CLIENT,
 } from "../helpers/action-world";
 import { resetDatabase } from "../helpers/db";
 import {
@@ -84,7 +89,7 @@ describe("[integration] /dms/mcp never answers a @Localized field hidden from AI
   before(seed);
 
   after(async () => {
-    await setAgentActions(false);
+    restoreAiConfig();
   });
 
   it("describes it as redacted, not localized, and leaves every language of it out of rows, loads and computations (fails if the localized read answers the hidden field's texts)", async () => {
@@ -137,8 +142,8 @@ describe("[integration] /dms/mcp never answers a @Localized field hidden from AI
   });
 
   it("refuses an agent action that writes any language of it, and previews another edit without it (fails if the action writes or answers the hidden field by language)", async () => {
-    await setAgentActions(true);
-    const agent = (await actionTokenOf(owner, "read-write")).token;
+    setAgentActions(true);
+    const agent = (await actionTokenOf(owner, "read-write", CHAT_CLIENT)).token;
     const edit = await actionId(agent, NOTES_PAGE, "edit");
     const written = await propose(agent, {
       actionId: edit,

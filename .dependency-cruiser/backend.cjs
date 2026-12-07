@@ -34,6 +34,7 @@ const loaderEntries = [
   "dms/client-ip",
   "dms/audit-trail",
   "dms/audit-observer",
+  "dms/ai",
 ];
 const faces = new Map(
   Object.entries({
