@@ -107,9 +107,11 @@ selector resolved in the browser's zone, and a malformed period answers 400.
 ## Audit trail — every write is recorded, you add events and values
 
 The DMS records every write a request, a cron or an automation step makes to a module's table,
-with the member, agent or system as actor and the changed fields, and no value. A `TableView`'s own
-routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs once, with the values the
-`audit` option opts in. A route no DMS guard authenticates records nothing, and neither does work
+with the member, agent or system as actor and the changed fields, and no value unless the table's
+`TableView` sets `audit: { fields: [...], outsideWrites: true }`, which costs one extra read per
+write. A `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs
+once, with the values the `audit` option opts in. A secret, hashed, encrypted or `hiddenFromAi`
+field is never recorded. A route no DMS guard authenticates records nothing, and neither does work
 no request, cron or automation started. A write inside an automation module step is recorded as its
 procedure and run with no wrapper. Wrap a cron in `runAsCron(name, work)`, and work an automation
 queues and runs later outside a step, or a step's `recordBusinessEvent` call, in
@@ -117,7 +119,7 @@ queues and runs later outside a step, or a step's `recordBusinessEvent` call, in
 
 Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an
 invoice sent). Call `RecordAuditEvent` with the actor and origin of `currentAuditSource()` only to
-add the values of a write, leaving out any secret field. Example and fields:
+add the values of a write its table did not opt in to, leaving out any secret field. Example and fields:
 `docs/03.auth-and-tenancy/07.audit-trail.md`.
 
 ## Navigation & access — module pages are owner-only
