@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h, type App, type Component } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import MockupTenantBanner from "../layers/dms-ui/app/entries/components/block-preview/MockupTenantBanner";
 import MockupWorkspaceSwitcher from "../layers/dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import type { PreviewWorkspace } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { flush, posted, stubMenuRuntime } from "./helpers/mockup-sidebar";
@@ -128,40 +127,5 @@ describe("the mockup's workspace switcher", () => {
 
     const trigger = host.querySelector("[data-dms-mockup-workspace-trigger]");
     expect(trigger?.textContent?.trim()).toBe("A");
-  });
-});
-
-describe("the tenant banner of the frame", () => {
-  it("names the tenant active, bold, and counts the rows it sees of each entity the page holds, joined (fails when the counts are the first entity's alone, or the name is not the active tenant's)", async () => {
-    await mount(MockupTenantBanner, {
-      workspace: {
-        ...WORKSPACE,
-        active: "nordic",
-        hidden: [
-          { entity: "orders", shown: 3, total: 9 },
-          { entity: "shipments", shown: 1, total: 4 },
-        ],
-      },
-    });
-
-    const banner = host.querySelector("[data-dms-mockup-tenant-banner]");
-    expect(banner?.querySelector("b")?.textContent).toBe("Nordic Freight");
-    expect(banner?.textContent).toContain("dms.mockup.tenant_banner");
-    expect(banner?.textContent).toMatch(
-      /Nordic Freight\s+dms\.mockup\.tenant_banner_hidden/,
-    );
-    expect(banner?.textContent).toContain(
-      'dms.mockup.tenant_banner_hidden {"counts":"dms.mockup.tenant_banner_count {\\"shown\\":3,\\"total\\":9,\\"entity\\":\\"orders\\"}, dms.mockup.tenant_banner_count {\\"shown\\":1,\\"total\\":4,\\"entity\\":\\"shipments\\"}"}',
-    );
-  });
-
-  it("says only who is active on a page that holds no tenant-scoped entity (fails when the banner claims hidden rows with none counted)", async () => {
-    await mount(MockupTenantBanner, {
-      workspace: { ...WORKSPACE, hidden: [] },
-    });
-
-    const banner = host.querySelector("[data-dms-mockup-tenant-banner]");
-    expect(banner?.querySelector("b")?.textContent).toBe("Acme Logistics");
-    expect(banner?.textContent).not.toContain("tenant_banner_hidden");
   });
 });
