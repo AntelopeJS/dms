@@ -9,12 +9,13 @@ import { parseDayKey } from "./agendaTime";
 
 /** The day styles `AgendaFormat.day` writes. */
 export type AgendaDayStyle =
-  "short" | "medium" | "long" | "weekday" | "weekdayShort";
+  "short" | "medium" | "long" | "date" | "weekday" | "weekdayShort";
 
 const DAY_STYLES: Record<AgendaDayStyle, Intl.DateTimeFormatOptions> = {
   short: { weekday: "short", day: "numeric" },
   medium: { weekday: "short", day: "numeric", month: "short" },
   long: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+  date: { day: "numeric", month: "long", year: "numeric" },
   weekday: { weekday: "long" },
   weekdayShort: { weekday: "short" },
 };

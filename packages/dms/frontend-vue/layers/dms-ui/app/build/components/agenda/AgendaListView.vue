@@ -64,6 +64,9 @@ function activate(row: AgendaListRow): void {
 
 const dayTitle = (key: string, isToday: boolean) =>
   isToday ? t("dms.agenda.list.today") : ctx.format.day(key, "weekday");
+/** The date beside the lead label: it names the weekday only when the lead ("Today") does not. */
+const dayDate = (key: string, isToday: boolean) =>
+  ctx.format.day(key, isToday ? "long" : "date");
 </script>
 
 <template>
@@ -89,7 +92,7 @@ const dayTitle = (key: string, isToday: boolean) =>
           {{ dayTitle(entry.day.key, entry.day.isToday) }}
         </span>
         <span class="text-muted">
-          {{ ctx.format.day(entry.day.key, "long") }}
+          {{ dayDate(entry.day.key, entry.day.isToday) }}
         </span>
       </h3>
       <ul role="list">

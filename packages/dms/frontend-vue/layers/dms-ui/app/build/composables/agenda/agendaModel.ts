@@ -147,10 +147,10 @@ export interface AgendaFormat {
   time: (epochMs: number) => string;
   /** "09:30 – 10:15", or the start alone when `end` is absent. */
   timeRange: (start: number, end?: number) => string;
-  /** A day key in the given style ("Mon 28", "Monday 28 September 2026"). */
+  /** A day key in the given style ("Mon 28", "Monday 28 September 2026", "28 September 2026"). */
   day: (
     key: AgendaDayKey,
-    style: "short" | "medium" | "long" | "weekday" | "weekdayShort",
+    style: "short" | "medium" | "long" | "date" | "weekday" | "weekdayShort",
   ) => string;
   /** "September 2026". */
   month: (year: number, month: number) => string;

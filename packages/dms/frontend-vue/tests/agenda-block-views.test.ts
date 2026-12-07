@@ -96,6 +96,22 @@ describe("each view draws the events of its range in the agenda's zone", () => {
     expect(titlesIn(el).join("|")).not.toContain(RETRO.title);
     expect(titlesIn(el).join("|")).toContain(REVIEW.title);
   });
+
+  it("heads each list day with its weekday once: Today beside the full date, a weekday beside the date without it; fails on a header that writes Tuesday beside Tuesday, 27 October 2026", async () => {
+    const { el } = await mountAgenda(route(), { views: ["list"] });
+    const list = one(el, "[aria-label='dms.agenda.list.label']");
+    const headers = all(list, "h3").map((header) =>
+      all(header, "span").map((part) => part.textContent?.trim()),
+    );
+    expect(headers).toEqual([
+      ["dms.agenda.list.today", "Monday, 26 October 2026"],
+      ["Tuesday", "27 October 2026"],
+      ["Wednesday", "28 October 2026"],
+      ["Thursday", "29 October 2026"],
+      ["Friday", "30 October 2026"],
+      ["Monday", "23 November 2026"],
+    ]);
+  });
 });
 
 describe("a weekly series", () => {
