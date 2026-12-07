@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import CellEditor, {
   type CellEditorProps,
-} from "../layers/dms-ui/app/build/components/cell-editing/CellEditor.vue";
-import type { CellEditorSpec } from "../layers/dms-ui/app/build/composables/cell-editing/cellEditor";
+} from "../layers/dms-ui/app/entries/components/cell-editing/CellEditor";
+import type { CellEditorSpec } from "../layers/dms-ui/app/entries/composables/cell-editing/cellEditor";
 
 const TYPED: CellEditorSpec = { commit: "type" };
 const PICKED: CellEditorSpec = { commit: "pick" };
