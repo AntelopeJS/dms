@@ -239,7 +239,7 @@ describe("inputs drawn at rest", () => {
     expect(cellOf(host, "p1", "title")).toBeNull();
   });
 
-  it("saves a typed cell on ArrowDown and moves the focus to the same column on the next row (fails when the arrow does not save or does not move)", async () => {
+  it("saves a typed cell on ArrowDown and moves the focus to the same column on the next row, its text selected (fails when the arrow does not save, does not move, or leaves typing to append)", async () => {
     const host = await mountAlways();
     const input = inputOf(host, "p1", "price");
     input.focus();
@@ -253,7 +253,9 @@ describe("inputs drawn at rest", () => {
       query: { id: "p1" },
       body: { price: 130 },
     });
-    expect(inputOf(host, "p2", "price").value).toBe("35");
+    const next = inputOf(host, "p2", "price");
+    expect(next.value).toBe("35");
+    expect([next.selectionStart, next.selectionEnd]).toEqual([0, 2]);
   });
 
   it("saves on Enter and keeps the keyboard in the input (fails when Enter drops the focus)", async () => {

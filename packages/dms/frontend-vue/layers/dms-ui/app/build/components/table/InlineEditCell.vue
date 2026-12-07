@@ -133,7 +133,9 @@ const moveTo = (target: Element) => {
     shownValue.click();
     return;
   }
-  target.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+  const input = target.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+  input?.focus();
+  if (input instanceof HTMLInputElement) input.select();
 };
 
 const onCommit = (move: CellMove) => {
