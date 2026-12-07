@@ -7,6 +7,8 @@ const PAGES = {
   team: `${ROOT}/agenda-team`,
   boxed: `${ROOT}/agenda-boxed`,
   embedded: `${ROOT}/agenda-embedded`,
+  planning: `${ROOT}/agenda-planning`,
+  roster: `${ROOT}/agenda-roster`,
 };
 
 function feature(name: string, api: string, demo: string): PlaygroundFeature {
@@ -125,5 +127,70 @@ export const AGENDA_FEATURES: PlaygroundFeature[] = [
     "A read-only agenda from a route",
     "FullAgenda({ fetchUrl }) without saveUrl",
     PAGES.embedded,
+  ),
+  feature(
+    "A timeline by slot: a row per person, a column per slot of the day",
+    'views: [{ type: "timeline", scale: "slot", duration: 7 }], slots',
+    PAGES.planning,
+  ),
+  feature(
+    "A task that outlasts the day runs on into the next day's first slots",
+    "slots, events[].start / end across two days",
+    PAGES.planning,
+  ),
+  feature(
+    "People in groups by trade, declared in the options",
+    "resources [{ id, label, description, group }], resourceGroups",
+    PAGES.planning,
+  ),
+  feature(
+    "A one-day view with a column per person, three at once",
+    'views: [{ type: "resources", resourcesAtOnce: 3 }]',
+    PAGES.planning,
+  ),
+  feature(
+    "The sidebar lists the people and picks the ones shown",
+    'sidebar: { sections: ["resources"] }',
+    PAGES.planning,
+  ),
+  feature(
+    "A task moved across people, a double booking refused",
+    "AgendaEventPatch.resourceIds, errors[{ index, message }]",
+    PAGES.planning,
+  ),
+  feature(
+    "The form assigns a task to people",
+    'fields: [{ id: "resourceIds" }]',
+    PAGES.planning,
+  ),
+  feature(
+    "A timeline by day over three weeks, opening on the current weeks",
+    'views: [{ type: "timeline", scale: "day", duration: 21 }]',
+    PAGES.roster,
+  ),
+  feature(
+    "People and stores served by the events route, a store folded",
+    "AgendaData.resources, resourceGroups[{ collapsed }]",
+    PAGES.roster,
+  ),
+  feature(
+    "A store whose rows are read-only",
+    "resources[{ editable: false }]",
+    PAGES.roster,
+  ),
+  feature(
+    "Shifts titled by their hours, absences over several days",
+    "timed events, allDay events with start and end days, eventContent.time: false",
+    PAGES.roster,
+  ),
+  feature(
+    "A legend above the views, no sidebar",
+    "sidebar: false, legend: { toggles: true }",
+    PAGES.roster,
+  ),
+  feature(
+    "A read-only agenda with its details in a popover",
+    'create: false, details: { container: "popover" }',
+    PAGES.roster,
   ),
 ];

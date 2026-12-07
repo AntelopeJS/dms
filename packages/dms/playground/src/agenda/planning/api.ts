@@ -1,0 +1,53 @@
+import {
+  Context,
+  Controller,
+  Get,
+  JSONBody,
+  Post,
+  type RequestContext,
+} from "@antelopejs/interface-api";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import type { AgendaData } from "@antelopejs/interface-dms/base/full-agenda-types";
+import type {
+  AgendaSaveRequest,
+  AgendaSaveResponse,
+} from "@antelopejs/interface-dms/base/full-agenda-save";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
+import { eventsFor, readAgendaQuery } from "../query";
+import { readAgendaSave } from "../save";
+import { AgendaStore } from "../store";
+import { AGENDA_PLANNING_API, PageAgendaPlanning } from "./page";
+import { completeTask, refuseTask, seedPlanning } from "./tasks";
+
+const store = new AgendaStore(seedPlanning, {
+  idPrefix: "planning",
+  refuse: refuseTask,
+  complete: completeTask,
+});
+
+/**
+ * The routes of the "Resource planning" demo: tasks planned on people by
+ * slot. The save writes a move across people or slots, and refuses a task
+ * dropped on a person who already holds one in that slot.
+ */
+export class AgendaPlanningController extends Controller(AGENDA_PLANNING_API) {
+  @AuthUserWithPermission(PageAgendaPlanning)
+  declare user: User;
+
+  @Get("events")
+  list(@Context() ctx: RequestContext): AgendaData {
+    const query = readAgendaQuery(ctx.url.searchParams);
+    return { events: store.answer(eventsFor(store.events, query)) };
+  }
+
+  @Post("save")
+  save(@JSONBody() body: AgendaSaveRequest): AgendaSaveResponse {
+    return store.save(readAgendaSave(body));
+  }
+
+  @Post("reset")
+  reset() {
+    store.reset();
+    return { reset: true };
+  }
+}
