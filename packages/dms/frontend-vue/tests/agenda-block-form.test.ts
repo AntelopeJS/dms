@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+/**
+ * The details form of the FullAgenda block: a click on an empty slot opens it,
+ * the time comes from the DMS time input, Create posts a `create` that a later
+ * change follows to the id the route answers, and a refusal shows under the
+ * field it names.
+ *
+ * @packageDocumentation
+ */
+import { describe, expect, it } from "vitest";
+import { CALENDARS, SPRINT } from "./fixtures/agendaData";
+import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
+import {
+  all,
+  chipsOf,
+  clickAt,
+  dragThrough,
+  mountAgenda,
+  one,
+  stubGridGeometry,
+  submitForm,
+  typeInto,
+  useAgendaHarness,
+  weekPoint,
+} from "./fixtures/agendaHarness";
+
+useAgendaHarness();
+
+const OPTIONS = {
+  views: ["week" as const],
+  details: { container: "popover" as const },
+};
+
+/** The input of a form field: its first one, or the nth when it holds several (a day and a time). */
+const inputOf = (el: HTMLElement, field: string, nth = 0): HTMLElement => {
+  const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
+  if (!input) throw new Error(`The ${field} field has no input ${nth}.`);
+  return input;
+};
+
+/** Opens the details of the sprint planning and its form. */
+async function editSprint(el: HTMLElement): Promise<void> {
+  await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
+  await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
+}
+
+/** What an input of a form field shows. */
+const shownIn = (el: HTMLElement, field: string, nth = 0): string => {
+  const input = inputOf(el, field, nth);
+  if (!(input instanceof HTMLInputElement))
+    throw new Error(`The ${field} field draws no input.`);
+  return input.value;
+};
+
+/** Clicks the empty Tuesday at 15:00 of the week and fills the form: a title and a start at 10:30. */
+async function createKickoff(el: HTMLElement): Promise<void> {
+  stubGridGeometry(el);
+  await clickAt(one(el, "[data-agenda-grid-body]"), weekPoint(1, 15 * 60 + 10));
+  await typeInto(inputOf(el, "title"), "Kickoff");
+  await typeInto(inputOf(el, "start", 1), "10:30");
+  await submitForm(el);
+}
+
+describe("a click on an empty slot", () => {
+  it("opens the form on that slot, a quarter-hour grid cell, with an hour to run; fails on a click that creates nothing or snaps to another hour", async () => {
+    const { el } = await mountAgenda(
+      new AgendaRoute({ events: [], calendars: CALENDARS }),
+      OPTIONS,
+    );
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-agenda-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    expect(shownIn(el, "start", 0)).toBe("2026-10-27");
+    expect(shownIn(el, "start", 1)).toBe("15 h");
+    expect(shownIn(el, "end", 1)).toBe("16 h");
+  });
+
+  it("posts a create with a tempId, the typed title and the time typed in the DMS time input; the end follows the start; fails on a time field that ignores what is typed", async () => {
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await createKickoff(el);
+    const change = onlyChange(seen.lastPost);
+    expect(change).toMatchObject({
+      kind: "create",
+      patch: {
+        title: "Kickoff",
+        start: "2026-10-27T10:30:00+01:00",
+        end: "2026-10-27T11:30:00+01:00",
+        allDay: false,
+        calendarId: "design",
+      },
+    });
+    expect(change.tempId).toMatch(/^tmp-/);
+    expect(change.id).toBeUndefined();
+  });
+
+  it("refuses an empty title under the title field and posts nothing; fails on a form that sends it", async () => {
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    const { el } = await mountAgenda(seen, OPTIONS);
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-agenda-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    await submitForm(el);
+    expect(one(el, "[data-field-error=title]").textContent).toBe(
+      "dms.agenda.form.required",
+    );
+    expect(seen.posts).toHaveLength(0);
+  });
+});
+
+describe("a new event while its create is on its way", () => {
+  it("takes the id the route answered: the change made meanwhile goes to it; fails on a change sent to the temporary id or dropped", async () => {
+    const held = Promise.withResolvers<{
+      events: Array<{
+        id: string;
+        tempId?: string;
+        title: string;
+        start: string;
+        end: string;
+        revision: string;
+      }>;
+    }>();
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    seen.willAnswer(held.promise);
+    const { el, settle } = await mountAgenda(seen, OPTIONS);
+    await createKickoff(el);
+    const created = onlyChange(seen.lastPost);
+    stubGridGeometry(el);
+    await dragThrough(
+      one(el, `[data-agenda-occurrence='${created.tempId}']`),
+      weekPoint(1, 10 * 60 + 40),
+      weekPoint(2, 14 * 60 + 40),
+    );
+    expect(seen.posts).toHaveLength(1);
+    held.resolve({
+      events: [
+        {
+          id: "srv-1",
+          tempId: created.tempId,
+          title: "Kickoff",
+          start: "2026-10-27T10:30:00+01:00",
+          end: "2026-10-27T11:30:00+01:00",
+          revision: "n1",
+        },
+      ],
+    });
+    await settle();
+    expect(seen.posts).toHaveLength(2);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "move",
+      id: "srv-1",
+      revision: "n1",
+      patch: { start: "2026-10-28T14:30:00+01:00" },
+    });
+  });
+});
+
+describe("an edit that the route refuses with a field", () => {
+  it("shows the message under that field, puts the event back where it was and raises no toast; fails on a refusal drawn nowhere or an event left at the refused title", async () => {
+    const seen = new AgendaRoute({ events: [SPRINT], calendars: CALENDARS });
+    seen.willAnswer({
+      errors: [{ index: 0, message: "That title is taken", field: "title" }],
+    });
+    const { el, toasts } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    expect(one(el, "[data-field-error=title]").textContent).toBe(
+      "That title is taken",
+    );
+    expect(all(el, "[data-agenda-event-form]")).toHaveLength(1);
+    expect(chipsOf(el, "Sprint planning")).toHaveLength(1);
+    expect(chipsOf(el, "Sprint kickoff")).toHaveLength(0);
+    expect(toasts.filter((toast) => toast.color === "warning")).toHaveLength(0);
+  });
+
+  it("saves the edit once the field is corrected: one update with the new title and the old one as previous", async () => {
+    const seen = new AgendaRoute({ events: [SPRINT], calendars: CALENDARS });
+    seen.willAnswer({
+      errors: [{ index: 0, message: "That title is taken", field: "title" }],
+    });
+    const { el } = await mountAgenda(seen, OPTIONS);
+    await editSprint(el);
+    await typeInto(inputOf(el, "title"), "Sprint kickoff");
+    await submitForm(el);
+    await typeInto(inputOf(el, "title"), "Kickoff of the sprint");
+    await submitForm(el);
+    expect(seen.posts).toHaveLength(2);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "update",
+      id: "e1",
+      patch: { title: "Kickoff of the sprint" },
+      previous: { title: "Sprint planning" },
+    });
+  });
+});

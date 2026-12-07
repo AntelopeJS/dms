@@ -1,0 +1,412 @@
+/**
+ * The real FullAgenda block mounted in jsdom over a stubbed network: the
+ * stand-ins of Nuxt UI and of the DMS inputs, an overlay that records the
+ * drawers, modals and questions the block opens, the toasts it raises, and
+ * the helpers that drive it through its DOM. Call `useAgendaHarness()` in the
+ * test file, then `mountAgenda(route, options, place)`.
+ *
+ * @packageDocumentation
+ */
+import "../helpers/vue-globals";
+import {
+  createApp,
+  defineComponent,
+  h,
+  markRaw,
+  nextTick,
+  provide,
+  ref,
+  type App,
+  type Component,
+} from "vue";
+import { afterEach, beforeEach, vi } from "vitest";
+import { registerDmsComponent } from "#dms/frontend-module";
+import {
+  installBlockNetwork,
+  provideBlockRuntime,
+} from "../helpers/block-network-runtime";
+import {
+  DMS_STAND_INS,
+  SLOT_STUBS,
+  UButton,
+  UFormField,
+  UInput,
+  UPopover,
+  USelectMenu,
+  slotStub,
+} from "./agendaStandIns";
+import type { AgendaRoute } from "./agendaRoute";
+import { DMS_CONTAINER_KEY } from "../../layers/dms-ui/app/entries/composables/containers/context";
+import { provideBlockFillsHeight } from "../../layers/dms-ui/app/composables/layout/useBlockFillsHeight";
+import type { FullAgendaPropsSerialized } from "../../layers/dms-ui/app/types/full-agenda.generated";
+
+const { default: FullAgendaBlock } =
+  await import("../../layers/dms-ui/app/components/blocks/FullAgendaBlock.vue");
+const { formatDuration, readTimeSpan } =
+  await import("../../layers/dms-core/app/utils/formatter");
+const { defineShortcuts } =
+  await import("@nuxt/ui/runtime/composables/defineShortcuts.js");
+
+for (const [name, component] of Object.entries<Component>(DMS_STAND_INS))
+  registerDmsComponent(name, component);
+
+export const COMPONENT_ID = "team";
+
+/** What the overlay recorded, and what it answers. */
+export interface Overlay {
+  confirms: Array<{ title?: string; confirmLabel?: string }>;
+  modals: number;
+  drawers: number;
+  /** What the next question answers. */
+  confirmAnswer: boolean;
+  /** What a modal answers: the scope a recurring change applies to. */
+  scopeAnswer: "occurrence" | "series" | undefined;
+}
+
+/** A toast the block raised. */
+export interface Toast {
+  title?: string;
+  description?: string;
+  color?: string;
+  actions?: Array<{ label: string; onClick: () => void }>;
+}
+
+/** What a test reads and drives of the mounted block. */
+export interface MountedAgenda {
+  el: HTMLElement;
+  route: AgendaRoute;
+  overlay: Overlay;
+  toasts: Toast[];
+  /** Lets the reads and writes the block has under way finish. */
+  settle: () => Promise<void>;
+}
+
+/** Where the block is mounted. */
+export interface AgendaPlace {
+  /** The block's container is this wide, in pixels. */
+  width?: number;
+  /** Its page gives it the height left. */
+  fillsHeight?: boolean;
+  /** Inside a drawer or a modal body. */
+  container?: boolean;
+  /** The page's URL query (`team.view`, `team.date`...) the block reads its state from. */
+  query?: Record<string, string>;
+}
+
+const mounted: Array<{ app: App; el: HTMLElement }> = [];
+const width = { current: 1200 };
+const overlay: Overlay = {
+  confirms: [],
+  modals: 0,
+  drawers: 0,
+  confirmAnswer: true,
+  scopeAnswer: undefined,
+};
+const toasts: Toast[] = [];
+
+/** The state every test of a file starts from, and the unmounting after it. */
+export function useAgendaHarness(): void {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-26T08:00:00Z"));
+    overlay.confirms.length = 0;
+    overlay.modals = 0;
+    overlay.drawers = 0;
+    overlay.confirmAnswer = true;
+    overlay.scopeAnswer = undefined;
+    toasts.length = 0;
+    width.current = 1200;
+  });
+  afterEach(() => {
+    for (const { app, el } of mounted.splice(0)) {
+      app.unmount();
+      el.remove();
+    }
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    window.history.replaceState({}, "", "/");
+  });
+}
+
+const BLOCK_HEIGHT = 600;
+
+/** A ResizeObserver that reports the container as `width.current` pixels wide, once, when it starts observing. */
+class FixedWidthObserver {
+  constructor(private readonly callback: ResizeObserverCallback) {}
+  observe(target: Element): void {
+    queueMicrotask(() =>
+      this.callback(
+        [
+          {
+            target,
+            contentRect: new DOMRect(0, 0, width.current, BLOCK_HEIGHT),
+            borderBoxSize: [],
+            contentBoxSize: [
+              { inlineSize: width.current, blockSize: BLOCK_HEIGHT },
+            ],
+            devicePixelContentBoxSize: [],
+          },
+        ],
+        this,
+      ),
+    );
+  }
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+const words = (key: string, params: Record<string, string | number> = {}) =>
+  Object.keys(params).length === 0 ? key : `${key} ${JSON.stringify(params)}`;
+
+/** Nuxt UI's overlay as the DMS containers use it, recording what each opens. */
+function recordingOverlay() {
+  return {
+    create: (
+      component: { __name?: string },
+      setup: { props: { title?: string; confirmLabel?: string } },
+    ) => ({
+      open: async () => {
+        const name = component.__name ?? "";
+        if (name.includes("Confirm")) {
+          overlay.confirms.push(setup.props);
+          return overlay.confirmAnswer;
+        }
+        if (name.includes("Drawer")) overlay.drawers += 1;
+        else overlay.modals += 1;
+        return overlay.scopeAnswer;
+      },
+      close: vi.fn(),
+      patch: vi.fn(),
+    }),
+  };
+}
+
+/** Mounts the block with `options`, reading and writing through `route`. */
+export async function mountAgenda(
+  route: AgendaRoute,
+  options: FullAgendaPropsSerialized = {},
+  place: AgendaPlace = {},
+): Promise<MountedAgenda> {
+  width.current = place.width ?? 1200;
+  await installBlockNetwork(route.fetch);
+  vi.stubGlobal("useDmsRoute", () => ({
+    path: "/agenda",
+    fullPath: "/agenda",
+    query: place.query ?? {},
+    params: {},
+  }));
+  vi.stubGlobal("useI18n", () => ({
+    locale: ref("en-GB"),
+    t: words,
+    te: () => true,
+  }));
+  vi.stubGlobal("useToast", () => ({
+    add: (toast: Toast) => {
+      toasts.push(toast);
+      return { id: toasts.length };
+    },
+    remove: () => undefined,
+  }));
+  vi.stubGlobal("ResizeObserver", FixedWidthObserver);
+  vi.stubGlobal("formatDuration", formatDuration);
+  vi.stubGlobal("readTimeSpan", readTimeSpan);
+  vi.stubGlobal("markRaw", markRaw);
+  vi.stubGlobal("useOverlay", recordingOverlay);
+  vi.stubGlobal("defineShortcuts", defineShortcuts);
+
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = defineComponent({
+    setup() {
+      provideBlockFillsHeight(ref(place.fillsHeight === true));
+      if (place.container)
+        provide(DMS_CONTAINER_KEY, { id: "container", close: async () => {} });
+      return () =>
+        h(FullAgendaBlock, {
+          componentId: COMPONENT_ID,
+          pageId: "agenda-page",
+          fetchUrl: "/api/agenda",
+          saveUrl: "/api/agenda/save",
+          timeZone: "Europe/Brussels",
+          weekStartsOn: 1,
+          ...options,
+        });
+    },
+  });
+  const app = createApp(root);
+  await provideBlockRuntime(app);
+  for (const name of SLOT_STUBS) app.component(name, slotStub(name));
+  app.component("UButton", UButton);
+  app.component("UInput", UInput);
+  app.component("UFormField", UFormField);
+  app.component("UPopover", UPopover);
+  app.component("USelectMenu", USelectMenu);
+  app.component("USelect", USelectMenu);
+  app.mount(el);
+  mounted.push({ app, el });
+  await settle();
+  return { el, route, overlay, toasts, settle };
+}
+
+/** Lets the promises and the timers the block started run. */
+export async function settle(rounds = 10): Promise<void> {
+  for (let round = 0; round < rounds; round++) {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+/** The elements of a selector. */
+export const all = (el: ParentNode, selector: string) => [
+  ...el.querySelectorAll<HTMLElement>(selector),
+];
+
+/** The first element of a selector; the test fails where it is missing. */
+export function one(el: ParentNode, selector: string): HTMLElement {
+  const found = el.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`Nothing matches ${selector}.`);
+  return found;
+}
+
+/** The button whose text or accessible name is `label`. */
+export function buttonLabelled(el: ParentNode, label: string): HTMLElement {
+  const found = all(el, "button").find(
+    (button) =>
+      button.textContent.trim() === label ||
+      button.getAttribute("aria-label") === label,
+  );
+  if (!found) throw new Error(`No button is labelled ${label}.`);
+  return found;
+}
+
+/** The chips of an event, by a text they show. */
+export const chipsOf = (el: ParentNode, text: string) =>
+  all(el, "[data-agenda-occurrence]").filter((chip) =>
+    chip.textContent.includes(text),
+  );
+
+/** A pointer event jsdom does not ship: a mouse event with a pointer's id and type. */
+class TestPointerEvent extends MouseEvent {
+  readonly pointerId = 1;
+  readonly pointerType = "mouse";
+  constructor(type: string, init: MouseEventInit) {
+    super(type, { bubbles: true, cancelable: true, buttons: 1, ...init });
+  }
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Presses on `target` at `from`, moves past the drag threshold to `to`, releases there. */
+export async function dragThrough(
+  target: Element,
+  from: Point,
+  to: Point,
+): Promise<void> {
+  const event = (type: string, point: Point, buttons = 1) =>
+    new TestPointerEvent(type, { clientX: point.x, clientY: point.y, buttons });
+  target.dispatchEvent(event("pointerdown", from));
+  window.dispatchEvent(event("pointermove", { x: from.x, y: from.y + 8 }));
+  window.dispatchEvent(event("pointermove", to));
+  window.dispatchEvent(event("pointerup", to, 0));
+  await settle();
+}
+
+/** A rectangle as `getBoundingClientRect` answers it. */
+const rectangle = (left: number, top: number, w: number, h: number) =>
+  ({
+    left,
+    top,
+    width: w,
+    height: h,
+    right: left + w,
+    bottom: top + h,
+    x: left,
+    y: top,
+    toJSON: () => ({}),
+  }) satisfies DOMRect;
+
+/** The geometry of a time grid: `width` pixels wide, `hourHeight` pixels an hour, from the page's corner. */
+export function stubGridGeometry(
+  el: HTMLElement,
+  geometry = { width: 1056, hourHeight: 48 },
+): void {
+  const box = rectangle(0, 0, geometry.width, geometry.hourHeight * 24);
+  const body = one(el, "[data-agenda-grid-body]");
+  body.getBoundingClientRect = () => box;
+  const scroller = body.parentElement?.parentElement;
+  if (scroller) scroller.getBoundingClientRect = () => box;
+}
+
+/** The geometry `stubGridGeometry` gives a week: the gutter, then seven equal columns. */
+const GUTTER = 56;
+const GRID = { width: 1056, hourHeight: 48 };
+
+/** The point of a week grid at `minutes` into the `day`th column (0 is Monday). */
+export function weekPoint(day: number, minutes: number): Point {
+  const column = (GRID.width - GUTTER) / 7;
+  return {
+    x: GUTTER + column * (day + 0.5),
+    y: (minutes / 60) * GRID.hourHeight,
+  };
+}
+
+/** A click on `target` at a point. */
+export async function clickAt(target: Element, point: Point): Promise<void> {
+  target.dispatchEvent(
+    new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      clientX: point.x,
+      clientY: point.y,
+    }),
+  );
+  await settle();
+}
+
+/** Types `text` into an input and blurs it, as a reader would. */
+export async function typeInto(
+  input: HTMLElement,
+  text: string,
+): Promise<void> {
+  if (!(input instanceof HTMLInputElement))
+    throw new Error("A text can be typed into an input only.");
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("blur"));
+  await settle();
+}
+
+/** Submits the form of the open details. */
+export async function submitForm(el: ParentNode): Promise<void> {
+  one(el, "[data-agenda-event-form]").dispatchEvent(
+    new Event("submit", { bubbles: true, cancelable: true }),
+  );
+  await settle();
+}
+
+/** The toast that offers the button `label`. */
+export function toastOffering(label: string): Toast {
+  const found = toasts.find((toast) =>
+    toast.actions?.some((action) => action.label === label),
+  );
+  if (!found) throw new Error(`No toast offers ${label}.`);
+  return found;
+}
+
+/** Presses the button `label` of a toast. */
+export async function pressToast(toast: Toast, label: string): Promise<void> {
+  const action = toast.actions?.find((candidate) => candidate.label === label);
+  if (!action) throw new Error(`The toast has no ${label} button.`);
+  action.onClick();
+  await settle();
+}
+
+/** A key pressed on `target` (the page by default). */
+export function onePress(key: string, target: Element = document.body): void {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+  );
+}

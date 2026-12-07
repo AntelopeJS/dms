@@ -1,0 +1,237 @@
+// @vitest-environment jsdom
+/**
+ * The FullAgenda block mounted whole: what each view draws, in which zone,
+ * and what navigation and the filters read from the route.
+ *
+ * @packageDocumentation
+ */
+import { describe, expect, it } from "vitest";
+import {
+  BACKEND,
+  CALENDARS,
+  RETRO,
+  REVIEW,
+  SPRINT,
+  STANDUP,
+  WEEK_EVENTS,
+} from "./fixtures/agendaData";
+import { AgendaRoute } from "./fixtures/agendaRoute";
+import {
+  all,
+  buttonLabelled,
+  chipsOf,
+  mountAgenda,
+  one,
+  useAgendaHarness,
+} from "./fixtures/agendaHarness";
+
+useAgendaHarness();
+
+const route = (events = WEEK_EVENTS) =>
+  new AgendaRoute({ events, calendars: CALENDARS });
+const titlesIn = (el: HTMLElement) =>
+  all(el, "[data-agenda-occurrence]").map((chip) => chip.textContent);
+
+describe("each view draws the events of its range in the agenda's zone", () => {
+  it("draws the day view: one day, the 09:00 Brussels event at 17:00 in Tokyo; fails on a view that draws instants in UTC or in the reader's zone", async () => {
+    const { el } = await mountAgenda(route(), {
+      views: ["day"],
+      timeZone: "Asia/Tokyo",
+    });
+    expect(titlesIn(el)).toEqual(["Sprint planning17:00 – 18:00"]);
+  });
+
+  it("draws the week view: the week's four events and none of another week; fails on a range that spills over", async () => {
+    const { el } = await mountAgenda(route(), {
+      views: ["week"],
+      timeZone: "Asia/Tokyo",
+    });
+    expect(titlesIn(el)).toEqual([
+      "Offsite",
+      "Sprint planning17:00 – 18:00",
+      "Design critique22:00 – 23:00",
+      "Backend sync19:00",
+    ]);
+  });
+
+  it("draws the days view: three days from the anchor, with the all-day event left out of 26-28 October", async () => {
+    const { el } = await mountAgenda(route(), { views: ["days"] });
+    expect(titlesIn(el)).toEqual([
+      "Sprint planning09:00 – 10:00",
+      "Design critique14:00 – 15:00",
+      "Backend sync11:00",
+    ]);
+  });
+
+  it("draws the month view: six weeks from the Monday of the first week, each timed event as a dot with its start time", async () => {
+    const { el, route: seen } = await mountAgenda(route(), {
+      views: ["month"],
+    });
+    expect(titlesIn(el)).toEqual([
+      "09:00Sprint planning",
+      "14:00Design critique",
+      "11:00Backend sync",
+      "Offsite",
+    ]);
+    expect(seen.lastRead.query).toMatchObject({
+      from: "2026-09-28",
+      to: "2026-11-08",
+    });
+  });
+
+  it("draws the list view: the events of 30 days under their day, the quarter review included and the year retro left out", async () => {
+    const { el } = await mountAgenda(route(), { views: ["list"] });
+    const list = one(el, "[aria-label='dms.agenda.list.label']");
+    const days = all(list, "section").map((day) =>
+      day.getAttribute("aria-label"),
+    );
+    expect(days).toEqual([
+      "Monday, 26 October 2026",
+      "Tuesday, 27 October 2026",
+      "Wednesday, 28 October 2026",
+      "Thursday, 29 October 2026",
+      "Friday, 30 October 2026",
+      "Monday, 23 November 2026",
+    ]);
+    expect(titlesIn(el).join("|")).not.toContain(RETRO.title);
+    expect(titlesIn(el).join("|")).toContain(REVIEW.title);
+  });
+});
+
+describe("a weekly series", () => {
+  it("keeps its 09:00 Brussels wall clock across the clock change while the block draws Tokyo; fails on a series that repeats the instant it started at", async () => {
+    const { el, settle } = await mountAgenda(
+      route([STANDUP]),
+      { views: ["week"], timeZone: "Asia/Tokyo" },
+      { query: { "team.date": "2026-10-19" } },
+    );
+    expect(titlesIn(el)).toEqual(["Standup16:00"]);
+    buttonLabelled(el, "dms.agenda.toolbar.next").click();
+    await settle();
+    expect(titlesIn(el)).toEqual(["Standup17:00"]);
+  });
+});
+
+describe("navigation and the view switcher read the route again", () => {
+  it("asks for the range, the view and the zone, and again after each step", async () => {
+    const {
+      el,
+      route: seen,
+      settle,
+    } = await mountAgenda(route(), {
+      views: ["week", "month"],
+    });
+    expect(seen.lastRead.query).toEqual({
+      from: "2026-10-26",
+      to: "2026-11-01",
+      view: "week",
+      tz: "Europe/Brussels",
+    });
+    buttonLabelled(el, "dms.agenda.toolbar.next").click();
+    await settle();
+    expect(seen.lastRead.query).toMatchObject({
+      from: "2026-11-02",
+      to: "2026-11-08",
+      view: "week",
+    });
+    one(el, "[data-segment=month]").click();
+    await settle();
+    expect(seen.lastRead.query).toEqual({
+      from: "2026-10-26",
+      to: "2026-12-06",
+      view: "month",
+      tz: "Europe/Brussels",
+    });
+    expect(seen.reads).toHaveLength(3);
+  });
+
+  it("draws the day view in a container narrower than 640 pixels; fails on a block that keeps the week", async () => {
+    const { route: seen } = await mountAgenda(
+      route(),
+      { views: ["week"] },
+      { width: 500 },
+    );
+    expect(seen.lastRead.query).toMatchObject({
+      from: "2026-10-26",
+      to: "2026-10-26",
+      view: "week:compact",
+    });
+  });
+});
+
+describe("the month view crowds a day", () => {
+  it("draws two chips and a 'more' of three for five events on one day; fails on a cell that draws every chip or hides the count", async () => {
+    const day = ["09", "10", "11", "12", "13"].map((hour, index) => ({
+      id: `m${index}`,
+      title: `Meeting ${index + 1}`,
+      start: `2026-10-27T${hour}:00:00+01:00`,
+      end: `2026-10-27T${hour}:30:00+01:00`,
+    }));
+    const { el } = await mountAgenda(route(day), { views: ["month"] });
+    expect(chipsOf(el, "Meeting")).toHaveLength(2);
+    expect(
+      buttonLabelled(
+        el,
+        'dms.agenda.month.more_label {"count":3,"day":"Tuesday, 27 October 2026"}',
+      ),
+    ).toBeDefined();
+  });
+});
+
+describe("the legend, the search and a facet narrow the events", () => {
+  it("hides the events of a calendar the legend unchecks and shows them again; fails on a legend that only restyles the row", async () => {
+    const { el, settle } = await mountAgenda(route(), { views: ["week"] });
+    const design = one(el, "[data-agenda-calendar=design]");
+    expect(design.getAttribute("aria-checked")).toBe("true");
+    design.click();
+    await settle();
+    expect(titlesIn(el).join("|")).not.toContain(SPRINT.title);
+    expect(titlesIn(el).join("|")).toContain(BACKEND.title);
+    one(el, "[data-agenda-calendar=design]").click();
+    await settle();
+    expect(titlesIn(el).join("|")).toContain(SPRINT.title);
+  });
+
+  it("sends the search as q once typing pauses and keeps the events that hold the words; fails on a search that never reaches the route or filters nothing", async () => {
+    const {
+      el,
+      route: seen,
+      settle,
+    } = await mountAgenda(route(), { views: ["week"], search: true });
+    const search = one(el, "input");
+    search.setAttribute("value", "backend");
+    Object.assign(search, { value: "backend" });
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await settle();
+    expect(seen.lastRead.query.q).toBe("backend");
+    expect(titlesIn(el)).toEqual(["Backend sync11:00"]);
+  });
+
+  it("keeps the events of the picked facet choice and tells the route; fails on a facet drawn but never applied", async () => {
+    const {
+      el,
+      route: seen,
+      settle,
+    } = await mountAgenda(route(), {
+      views: ["week"],
+      facets: [
+        {
+          id: "room",
+          label: "Room",
+          field: "location",
+          options: [
+            { value: "Room A", label: "Room A" },
+            { value: "Room B", label: "Room B" },
+          ],
+        },
+      ],
+    });
+    const select = one(el, "select");
+    Object.assign(select, { value: "Room B" });
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(titlesIn(el)).toEqual(["Design critique14:00 – 15:00"]);
+    expect(seen.lastRead.query.facet_room).toBe("Room B");
+  });
+});
