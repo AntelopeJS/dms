@@ -13,6 +13,7 @@ import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
   previewNavigation,
+  previewPadding,
   previewPageLayout,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { previewFrameOf } from "#dms-ui/app/entries/utils/blockPreview";
@@ -47,14 +48,18 @@ providePageFillHeight(computed(() => frame.value.fillHeight));
 const FLEX_COLUMN_CLASS = "flex flex-col";
 /** `EmptyLayout`'s stage, which fills the frame as it fills the window. */
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
-/** `DashboardFrame`'s region: the container's side gutters and its bottom padding. */
-const REGION_PADDING_CLASS = "pb-12 lg:pb-16";
-/** The dashboard panel's top padding (`dashboardPanel.slots.body` in `app.config.ts`), which the real settings page has. */
-const SETTINGS_TOP_PADDING_CLASS = "pt-5 lg:pt-7";
+/**
+ * A dashboard page's padding, beside the container's side gutters: the
+ * dashboard panel's top padding (`dashboardPanel.slots.body` in
+ * `app.config.ts`) and `DashboardFrame`'s region bottom padding.
+ */
+const DASHBOARD_PADDING_CLASS = "pt-5 pb-12 lg:pt-7 lg:pb-16";
 /** `EmptyLayout`'s main: its side gutters and bottom padding, which override the container's, with no width cap. */
-const EMPTY_REGION_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10 lg:px-5";
+const EMPTY_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10 lg:px-5";
 /** `EmptyLayout`'s main top padding when the brand is left out. */
 const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
+/** No padding: the container's side gutters taken off. */
+const UNPADDED_CLASS = "px-0 sm:px-0 lg:px-0";
 
 const settingsNav = computed(() => previewSettingsNav(previewNavigation.value));
 
@@ -78,11 +83,16 @@ const bodyClass = computed(() => {
   }
   return frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column;
 });
+/** The page's padding, the only padding between the frame's edges and its blocks. */
+const paddingClass = computed(() => {
+  if (!(previewPadding.value ?? true)) return UNPADDED_CLASS;
+  if (frame.value.dashboard) return DASHBOARD_PADDING_CLASS;
+  return frame.value.brand
+    ? EMPTY_PADDING_CLASS
+    : [EMPTY_PADDING_CLASS, EMPTY_TOP_PADDING_CLASS];
+});
 const columnClass = computed(() => [
-  frame.value.dashboard && REGION_PADDING_CLASS,
-  frame.value.dashboard && frame.value.settings && SETTINGS_TOP_PADDING_CLASS,
-  !frame.value.dashboard && EMPTY_REGION_PADDING_CLASS,
-  !frame.value.dashboard && !frame.value.brand && EMPTY_TOP_PADDING_CLASS,
+  paddingClass.value,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
   customAside.value && "min-w-0 flex-1",
 ]);
@@ -134,6 +144,7 @@ const columnClass = computed(() => [
           <LayoutContainer
             :full-width="frame.fullWidth"
             :class="columnClass"
+            data-dms-preview-column
           >
             <SettingsShell
               :nav="frame.settings ? 'live' : 'none'"

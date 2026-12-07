@@ -37,6 +37,7 @@ import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf, itemRects } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
+  previewPadding,
   previewPreferences,
   previewSketchesFramed,
   takeRenderChrome,
@@ -432,7 +433,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const theme = ref(options.initialState?.theme);
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
-  const padding = ref(options.initialState?.padding);
+  const padding = previewPadding;
+  padding.value = options.initialState?.padding;
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
@@ -469,7 +471,6 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       theme.value = message.theme ?? theme.value;
       locale.value = message.locale ?? locale.value;
       transparent.value = message.transparent ?? transparent.value;
-      padding.value = message.padding ?? padding.value;
       takeRenderChrome(message);
       [params.value, query.value] = [message.params, message.query];
       renderId = message.renderId;
