@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
+import { resolveProjectPath } from "../../config";
 import type { McpTool } from "../../mcp/tool";
 import { MCP_TOOLS } from "../../mcp/tools";
 import {
@@ -117,7 +118,7 @@ export function useWorkspace(): Workspace {
   beforeEach(clear);
   afterEach(clear);
   return {
-    root: () => process.cwd(),
+    root: resolveProjectPath,
     mockups: defaultMockupsDir,
     specBytes: () =>
       readFile(join(defaultMockupsDir(), NAME, "spec.json"), "utf8"),

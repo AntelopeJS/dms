@@ -52,6 +52,7 @@ const isConfirming = computed({
   />
   <UModal
     v-model:open="isConfirming"
+    :content="{ 'data-dms-chrome': '' }"
     :title="
       t('dms.mockup.history_restore_title', {
         number: confirming,

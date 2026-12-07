@@ -4,13 +4,11 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
-import DmsEmptyState from "../empty-state/EmptyState.vue";
-import DmsSectionHeader from "../section-header/SectionHeader.vue";
 import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";
 
-import DmsTopListRow from "./internal/TopListRow.vue";
+import { cssLength } from "../../build/utils/renderSafety";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
@@ -252,7 +250,9 @@ const emptyLabelDisplay = computed(() =>
     : t(EMPTY_LABEL_FALLBACK_KEY, EMPTY_LABEL_FALLBACK_TEXT),
 );
 
-const maxHeightStyle = computed(() => ({ maxHeight: props.maxHeight }));
+const maxHeightStyle = computed(() => ({
+  maxHeight: cssLength(props.maxHeight) ?? DEFAULT_MAX_HEIGHT,
+}));
 
 const EDGE_COLUMN_WIDTH = "6px";
 const RANK_COLUMN_WIDTH = "26px";
@@ -290,7 +290,7 @@ const gridStyle = computed(() => ({
   >
     <DmsSectionHeader
       size="card"
-      class="border-default border-b py-3.5 pr-4 pl-[18px]"
+      class="border-default border-b py-3.5 pr-4 pl-4.5"
       :title="processI18n(title)"
       :description="description ? processI18n(description) : undefined"
     >
@@ -307,7 +307,7 @@ const gridStyle = computed(() => ({
           <USkeleton
             v-else
             :aria-label="t('dms.a11y.loading')"
-            class="h-5 w-16 rounded-[5px]"
+            class="h-5 w-16 rounded-sm"
             aria-hidden="true"
           />
         </template>
@@ -362,7 +362,7 @@ const gridStyle = computed(() => ({
         v-else-if="hasError"
         :state="notFound ? 'not-found' : 'error'"
         :not-found="notFound"
-        class="min-h-48 px-[18px]"
+        class="min-h-48 px-4.5"
         @retry="refresh()"
       />
 
@@ -383,13 +383,13 @@ const gridStyle = computed(() => ({
         <div
           v-for="row in props.skeletonCount"
           :key="row"
-          class="flex items-center gap-3 px-[18px]"
-          :class="props.showBar ? 'h-[60px]' : 'h-14'"
+          class="flex items-center gap-3 px-4.5"
+          :class="props.showBar ? 'h-15' : 'h-14'"
         >
           <USkeleton
             v-if="showRank"
             :aria-label="t('dms.a11y.loading')"
-            class="size-[26px] shrink-0 rounded-[7px]"
+            class="size-6.5 shrink-0 rounded-md"
           />
           <div class="grid flex-1 gap-1.5">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-2/5" />
@@ -402,7 +402,7 @@ const gridStyle = computed(() => ({
           <USkeleton
             v-if="showRowDelta"
             :aria-label="t('dms.a11y.loading')"
-            class="h-3 w-[46px]"
+            class="h-3 w-11.5"
           />
         </div>
       </div>

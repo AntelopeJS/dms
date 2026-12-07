@@ -34,11 +34,11 @@ function onePage(tree: Json[], fixtures: Json = {}): Json {
 
 function compile(
   spec: Json,
-  live?: Parameters<typeof compileSpec>[3],
+  live?: NonNullable<Parameters<typeof compileSpec>[2]>["live"],
 ): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, undefined, live);
+  return compileSpec(DEMO, read.spec, { live });
 }
 
 function pathsOf(issues: readonly Pick<MockupIssue, "path">[]): string[] {

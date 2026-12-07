@@ -9,13 +9,13 @@ import {
   DEFAULT_FORM_CONTAINER_TYPE,
   DEFAULT_FORM_DRAWER_DIRECTION,
 } from "./types";
-import DmsFormBlock from "../../../components/form/FormBlock.vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import {
   resolveFormContainerTexts,
   type TableViewFormKind,
 } from "./utils/formTexts";
 import { dmsOwnDrawer } from "../containers/context";
+import { publicComponent } from "../../registry/publicComponent";
 const DEFAULT_MODAL_SIZE = "xl";
 export interface FormContainerConfig<T extends Data> {
   action: TableRowAction;
@@ -102,7 +102,7 @@ const createContainerOpeners = (
       description,
       size,
       containerId,
-      component: DmsFormBlock,
+      component: publicComponent("DmsFormBlock"),
       componentOptions: {
         ...processedOptions,
         ...(fetchUrl && { fetchUrl }),
@@ -139,7 +139,7 @@ const createContainerOpeners = (
         containerId,
         direction:
           config.formContainer?.direction ?? DEFAULT_FORM_DRAWER_DIRECTION,
-        component: DmsFormBlock,
+        component: publicComponent("DmsFormBlock"),
         componentOptions: {
           ...processedOptions,
           ...(fetchUrl && { fetchUrl }),

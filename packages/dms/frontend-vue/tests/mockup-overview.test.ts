@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
-  FakeEventSource,
+  FakeMockupFeed,
   flush,
   mockupState,
   rendered,
@@ -70,7 +70,7 @@ describe("opening the overview", () => {
     await measure();
 
     expect(frameIds()).toHaveLength(12);
-    expect(FakeEventSource.instances.map((source) => source.url)).toEqual([
+    expect(FakeMockupFeed.instances.map((source) => source.url)).toEqual([
       viewer.stream.url,
     ]);
   });

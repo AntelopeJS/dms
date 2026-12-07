@@ -5,6 +5,11 @@
     "maxNodeModuleJsDepth": 1,
     "types": ["node"]
   },
-  "include": ["./**/*.ts", "./**/*.js"],
+  "include": [
+    "./**/*.ts",
+    "./**/*.js",
+    "../layers/dms-layout/app/build/types/virtual-dms-design.d.ts",
+    "../public-components.generated.d.ts"
+  ],
   "exclude": []
 }

@@ -58,7 +58,7 @@ function held(
   key?: string,
 ): StoredPageCapture {
   return {
-    key: key ?? captureKey(defined(page), VIEWER_LOCALE),
+    key: key ?? captureKey(defined(page), VIEWER_LOCALE, {}, "light"),
     src: SRC,
     height: 900,
     blocks: LAYOUT,

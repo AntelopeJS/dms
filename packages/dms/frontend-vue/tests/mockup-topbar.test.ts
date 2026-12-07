@@ -37,20 +37,26 @@ describe("the top bar", () => {
     await viewer.say({ type: "ready" });
   }
 
-  it("holds the way back and the title on the left, the Pages / Database switch in the middle, and Preview, Export PDF, Build it and the menu on the right, with no undo, redo or comment (fails when a control stays in its old place or the switch is not centered)", async () => {
+  it("holds the way back and the title on the left, the Pages / Database / Components / Design system switch in the middle, and Preview, Export PDF, Build it and the menu on the right, with no undo, redo or comment (fails when a control stays in its old place or the switch is not centered)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
 
     expect(left?.querySelector("[data-dms-mockup-back]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-title-menu]")).not.toBeNull();
+    expect(left?.querySelector("[data-dms-mockup-health]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-issue-count]")).toBeNull();
     expect(middle?.hasAttribute("data-dms-mockup-view")).toBe(true);
     expect(
       [...(middle?.querySelectorAll('[role="radio"]') ?? [])].map((segment) =>
         segment.getAttribute("aria-label"),
       ),
-    ).toEqual(["dms.mockup.view_pages", "dms.mockup.view_database"]);
+    ).toEqual([
+      "dms.mockup.view_pages",
+      "dms.mockup.view_database",
+      "dms.mockup.mode_components",
+      "dms.mockup.mode_design",
+    ]);
     for (const control of ["preview-toggle", "export-pdf", "build", "more"]) {
       expect(
         right?.querySelector(`[data-dms-mockup-${control}]`),
@@ -65,11 +71,12 @@ describe("the top bar", () => {
     }
   });
 
-  it("lists History, the two widths and the shortcuts in the menu on a page, and no Real data item (fails when an item is missing, or the Real data item comes back)", async () => {
+  it("lists History, the design edits switch, the two widths and the shortcuts in the menu on a page, and no Real data or panel item (fails when an item is missing, or the Real data or a panel item comes back)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
       MENU_ITEM.history,
+      MENU_ITEM.designEdits,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
       MENU_ITEM.shortcuts,
@@ -111,6 +118,10 @@ describe("the top bar over the Overview", () => {
     ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
-    expect(items()).toEqual([MENU_ITEM.history, MENU_ITEM.shortcuts]);
+    expect(items()).toEqual([
+      MENU_ITEM.history,
+      MENU_ITEM.designEdits,
+      MENU_ITEM.shortcuts,
+    ]);
   });
 });

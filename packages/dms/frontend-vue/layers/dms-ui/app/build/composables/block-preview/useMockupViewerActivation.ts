@@ -1,4 +1,6 @@
 import { computed, type Ref } from "vue";
+import type { PreviewTheme } from "../../utils/blockPreview";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import {
@@ -28,6 +30,10 @@ interface ViewerActivationOptions {
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
   isSettled: Readonly<Ref<boolean>>;
+  /** The CSS variables the frames draw with, which a capture is current for. */
+  variables: Readonly<Ref<PreviewVariables>>;
+  /** The canvas's scheme, which a capture is current for. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /**
@@ -56,7 +62,8 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       const key = captureKey(
         page,
         locale.value,
-        undefined,
+        options.variables.value,
+        options.scheme.value,
         options.sidebars.value.get(page.id),
       );
       return findCapture(captures.value, page.id, key);

@@ -1,32 +1,18 @@
-import type {
-  DmsBrandingLogo,
-  DmsUiColors,
-} from "#dms-core/app/entries/shared/types/app-config";
+import design from "virtual:dms-design";
+import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
+import { designBrandingLogo, designUi, designUiColors } from "./theme/design";
 import { formControlsTheme } from "./theme/form-controls";
 import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
   navigationTheme,
 } from "./theme/navigation";
+import { DMS_SHADOWS } from "./theme/shadows";
 import { surfacesTheme } from "./theme/surfaces";
 
 const ANTELOPE_ICON = "/images/antelope-logo/icon.svg";
-
-function dmsColors(): DmsUiColors {
-  return {
-    primary: "dms",
-
-    secondary: "violet",
-    neutral: "neutral",
-
-    success: "emerald",
-    warning: "amber",
-    error: "red",
-    info: "cyan",
-  };
-}
 
 function dmsLogo(): DmsBrandingLogo {
   return {
@@ -42,7 +28,12 @@ function dmsLogo(): DmsBrandingLogo {
 
 export default {
   ui: {
-    colors: dmsColors(),
+    tv: {
+      twMergeConfig: {
+        extend: { classGroups: { shadow: [{ shadow: [...DMS_SHADOWS] }] } },
+      },
+    },
+    colors: designUiColors(design),
     icons: {
       arrowDown: "i-ph-arrow-down-light",
       arrowLeft: "i-ph-arrow-left-light",
@@ -83,9 +74,9 @@ export default {
     dashboardSearch: {
       slots: {
         modal:
-          "sm:max-w-[680px] sm:rounded-[18px] ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
+          "sm:max-w-170 sm:rounded-xl ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
         input:
-          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-[450] [&_input]:tracking-[-0.01em]",
+          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-medium [&_input]:tracking-normal",
       },
       variants: {
         fullscreen: {
@@ -97,18 +88,18 @@ export default {
       slots: {
         group: "p-1.5",
         footer:
-          "flex h-10 items-center gap-4 bg-(--dms-bg-muted) px-4 text-[11.5px] text-muted",
-        itemLabelBase: "text-[13.5px] font-medium",
+          "flex h-10 items-center gap-4 bg-(--dms-bg-muted) px-4 text-xs text-muted",
+        itemLabelBase: "text-sm font-medium",
         itemDescription: "text-xs",
       },
       variants: {
         size: {
           md: {
             label: `${EYEBROW_CLASS} px-2.5 pt-2.5 pb-1.5 text-dimmed`,
-            item: "h-11 items-center gap-3 rounded-[10px] px-2.5 before:rounded-[10px]",
+            item: "h-11 items-center gap-3 rounded-lg px-2.5 before:rounded-lg",
 
             itemLeadingIcon:
-              "size-7 rounded-lg border border-default bg-(--ui-bg) p-[5px] text-muted",
+              "size-7 rounded-lg border border-default bg-(--ui-bg) p-1.25 text-muted",
           },
         },
       },
@@ -128,11 +119,11 @@ export default {
 
         separator: "h-0 my-0.5 bg-transparent",
 
-        link: "text-[13.5px] gap-2.5",
-        linkLeadingIcon: "size-[17px]",
+        link: "text-sm gap-2.5",
+        linkLeadingIcon: "size-4.25",
         linkTrailingIcon: "size-4",
-        childLink: "text-[13px] gap-2.5 font-normal",
-        childLinkIcon: "size-[15px]",
+        childLink: "text-md gap-2.5 font-normal",
+        childLinkIcon: "size-3.75",
       },
       compoundVariants: [
         {
@@ -159,7 +150,7 @@ export default {
           level: true,
           active: true,
           class: {
-            link: "before:-start-1.5 before:rounded-s-none after:inset-y-0 after:w-[2px] after:rounded-none",
+            link: "before:-start-1.5 before:rounded-s-none after:inset-y-0 after:w-0.5 after:rounded-none",
           },
         },
 
@@ -176,17 +167,22 @@ export default {
     ...navigationTheme,
 
     ...dataTheme,
+
+    ...designUi(
+      { ...actionsTheme, ...formControlsTheme, ...surfacesTheme, ...dataTheme },
+      design,
+    ),
     breadcrumb: {
       slots: {
         list: "gap-1",
-        link: "text-[13.5px] font-medium rounded-[6px] px-1.5 py-[3px] hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
-        linkLeadingIcon: "size-[15px]",
+        link: "text-sm font-medium rounded-sm px-1.5 py-0.75 hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
+        linkLeadingIcon: "size-3.75",
         separatorIcon: "size-3.5",
       },
     },
   },
   branding: {
-    logo: dmsLogo(),
+    logo: designBrandingLogo(design.brand, dmsLogo()),
     footer: {
       copyright: "Antelope",
       githubStar: true,

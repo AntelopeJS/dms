@@ -44,24 +44,20 @@ function flowDot(host: HTMLElement): DrawnDot {
   };
 }
 
-/** The dot `dotGridStyle` draws at a view, read from its tile: the tile's circle scaled with the tile. */
+/** The dot `dotGridStyle` draws at a view, read from its radial gradient: the dot's radius is the gradient's first colour stop, and its colour the stop's colour. */
 function styleDot(view: { x: number; y: number; zoom: number }): DrawnDot {
   const style = dotGridStyle(view);
-  const [, encoded] = /url\("data:image\/svg\+xml,(.*)"\)/.exec(
-    style.backgroundImage,
-  ) ?? ["", ""];
-  const tile = new DOMParser().parseFromString(
-    decodeURIComponent(encoded),
-    "image/svg+xml",
+  const [, , , color, radius] = defined(
+    /^radial-gradient\(circle at ([\d.]+)px ([\d.]+)px, (.+) ([\d.]+)px, transparent [\d.]+px\)$/.exec(
+      style.backgroundImage,
+    ),
   );
-  const circle = defined(tile.querySelector("circle"));
   const [step] = style.backgroundSize.split(" ").map(Number.parseFloat);
   const [x, y] = style.backgroundPosition.split(" ").map(Number.parseFloat);
-  const scale = step / Number(tile.documentElement.getAttribute("width"));
   return {
     step,
-    radius: Number(circle.getAttribute("r")) * scale,
-    color: circle.getAttribute("fill"),
+    radius: Number(radius),
+    color: defined(color),
     originX: within(x, step),
     originY: within(y, step),
   };

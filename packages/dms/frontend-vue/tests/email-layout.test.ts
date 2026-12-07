@@ -185,3 +185,30 @@ describe("emailLogoUrl", () => {
     expect(emailLogoUrl(logo, base)).toBe("");
   });
 });
+
+describe("emailLogoUrl in a preview", () => {
+  it("keeps a logo the dashboard serves on this machine, and an inlined raster image; a preview that still asks for a public host fails it", () => {
+    expect(emailLogoUrl("/logo.png", "http://127.0.0.1:3457", true)).toBe(
+      "http://127.0.0.1:3457/logo.png",
+    );
+    expect(emailLogoUrl("/logo.png", "http://localhost:3001", true)).toBe(
+      "http://localhost:3001/logo.png",
+    );
+    expect(emailLogoUrl("data:image/png;base64,AAAA", "", true)).toBe(
+      "data:image/png;base64,AAAA",
+    );
+  });
+
+  it.each([
+    ["/logo.svg", "http://127.0.0.1:3457"],
+    ["data:image/svg+xml;base64,PHN2Zy8+", ""],
+    ["data:text/html;base64,PHA+", ""],
+    ["javascript:alert(1)", ""],
+    ["/logo.png", ""],
+  ])(
+    "still leaves out %s on %s; a preview that loads any URL fails it",
+    (logo, base) => {
+      expect(emailLogoUrl(logo, base, true)).toBe("");
+    },
+  );
+});

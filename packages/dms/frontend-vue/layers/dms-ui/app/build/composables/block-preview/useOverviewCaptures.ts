@@ -1,4 +1,6 @@
 import { computed, watch, type Ref, type ShallowRef } from "vue";
+import type { PreviewTheme } from "../../utils/blockPreview";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
@@ -34,6 +36,10 @@ export interface OverviewCaptureOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
   state: Readonly<ShallowRef<MockupState | undefined>>;
+  /** The CSS variables the live frames draw with, which a capture is current for. */
+  variables: Readonly<Ref<PreviewVariables>>;
+  /** The canvas's scheme, which a capture is current for. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /**
@@ -56,7 +62,8 @@ export interface OverviewCaptureOptions {
  * Mockups page, and refuses it when the spec changed since. The same capture
  * is sent again when the drawing moves without its key. A drawing of real
  * rows is never sent, since a capture is kept on disk and `mockups/` is
- * committed and read by the AI, nor is the drawing of a past version, which
+ * committed and read by the AI, nor is one drawn with CSS variables the
+ * editor has not written yet, nor the drawing of a past version, which
  * would replace the capture of the page it was before. A newer capture
  * cancels the send of an older first-page one, a failed send is dropped, and
  * a send outlives the Overview. The captures the live state no longer calls
@@ -74,6 +81,7 @@ export function useOverviewCaptures(
   let upload: AbortController | undefined;
   const failures = useCaptureFailures(options.isOpen);
   const { scheme, keys, otherKeys } = useCaptureKeys(options);
+  const isPreviewOnly = () => Object.keys(options.variables.value).length > 0;
   function needsCapture(page: string, key: string): boolean {
     return !findCapture(captures.value, page, key) && !failures.has(page, key);
   }
@@ -86,7 +94,9 @@ export function useOverviewCaptures(
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
     const drawing = options.state.value?.firstPageDrawing;
-    if (!first || !drawing || options.isReadOnly.value) return undefined;
+    if (!first || !drawing || options.isReadOnly.value || isPreviewOnly()) {
+      return undefined;
+    }
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && findCapture(captures.value, page, key)
@@ -150,7 +160,7 @@ export function useOverviewCaptures(
         ...drawn,
       });
       const captured = options.pages.value.find((entry) => entry.id === page);
-      if (captured && !options.isReadOnly.value) {
+      if (captured && !options.isReadOnly.value && !isPreviewOnly()) {
         persisted.send(page, taken, key, image, drawn);
       }
     },

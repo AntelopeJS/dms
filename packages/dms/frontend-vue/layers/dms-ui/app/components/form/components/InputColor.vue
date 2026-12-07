@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hexColor } from "../../../build/utils/tone";
+
 interface InputColorProps {
   id?: string;
   placeholder?: string;
@@ -18,21 +20,11 @@ const {
 const invalid = computed(() => color.value === "error");
 const modelValue = defineModel<string | null | undefined>();
 
-const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
-const FALLBACK_COLOR = "#000000";
-
-const validColor = computed(() => {
-  const value = modelValue.value;
-  return value && HEX_PATTERN.test(value) ? value : undefined;
-});
+const validColor = computed(() => hexColor(modelValue.value));
 const hasColor = computed(() => validColor.value !== undefined);
 
-const swatchValue = computed(() => validColor.value ?? FALLBACK_COLOR);
-
-const handlePickerInput = (event: Event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement)) return;
-  modelValue.value = target.value;
+const handlePickerInput = (value: string) => {
+  modelValue.value = value;
   emitFormChange();
 };
 
@@ -45,36 +37,40 @@ const handleTextInput = (value: string | number) => {
 
 <template>
   <div class="flex items-center gap-2">
-    <label
-      class="relative inline-flex size-8 shrink-0 cursor-pointer overflow-hidden rounded-md border bg-(--dms-bg-field) p-0.5 shadow-(--shadow-xs) has-focus-visible:outline-3"
-      :class="[
-        invalid
-          ? 'border-error has-focus-visible:border-error has-focus-visible:outline-(--dms-error-tint)'
-          : 'border-accented has-focus-visible:border-primary has-focus-visible:outline-(--dms-accent-tint-strong)',
-        { 'cursor-not-allowed opacity-50': props.disabled },
-      ]"
-    >
-      <span
-        aria-hidden="true"
-        class="size-full rounded-[5px]"
-        :class="!hasColor && 'border-accented border border-dashed'"
-        :style="hasColor ? { backgroundColor: swatchValue } : undefined"
-      />
-      <input
-        type="color"
-        class="absolute inset-0 size-full cursor-pointer opacity-0"
-        :value="swatchValue"
+    <UPopover :disabled="props.disabled">
+      <UButton
+        color="neutral"
+        variant="ghost"
         :disabled="props.disabled"
-        @input="handlePickerInput"
-      />
-    </label>
+        class="size-8 shrink-0 rounded-md border bg-(--dms-bg-field) p-0.5 shadow-(--shadow-xs) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
+        :class="
+          invalid
+            ? 'border-error focus-visible:border-error focus-visible:outline-(--dms-error-tint)'
+            : 'border-accented focus-visible:border-primary focus-visible:outline-(--dms-accent-tint-strong)'
+        "
+      >
+        <span
+          aria-hidden="true"
+          class="size-full rounded-sm"
+          :class="!hasColor && 'border-accented border border-dashed'"
+          :style="hasColor ? { backgroundColor: validColor } : undefined"
+        />
+      </UButton>
+      <template #content>
+        <UColorPicker
+          class="p-2"
+          :model-value="validColor"
+          @update:model-value="handlePickerInput"
+        />
+      </template>
+    </UPopover>
     <UInput
       :id="props.id"
       :model-value="modelValue ?? ''"
       :color="color"
       :highlight="highlight"
       v-bind="ariaAttrs"
-      :placeholder="props.placeholder ?? '#000000'"
+      :placeholder="props.placeholder ?? '#rrggbb'"
       :disabled="props.disabled"
       class="flex-1"
       :ui="{ base: 'font-mono' }"

@@ -62,6 +62,17 @@ async function mount(variant: "list" | "chips", props: NavProps = {}) {
       }),
   });
   app.component("UIcon", defineComponent({ render: () => h("i") }));
+  app.component(
+    "ULink",
+    defineComponent({
+      inheritAttrs: false,
+      props: { href: String },
+      setup:
+        (props, { attrs, slots }) =>
+        () =>
+          h("a", { ...attrs, href: props.href }, slots.default?.()),
+    }),
+  );
   app.mount(host);
   await nextTick();
 }

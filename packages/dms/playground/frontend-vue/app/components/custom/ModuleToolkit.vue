@@ -228,7 +228,7 @@ const invoiceText = computed(() =>
       description="Writes a composed text (an i18n key and typed parameters: money, dates, relative dates, numbers) in the reader's language and format. Switch the language: the sentence and its amount follow."
     >
       <ShowcaseDemo label="processText({ key, params })">
-        <p class="text-highlighted text-[13px]">{{ invoiceText }}</p>
+        <p class="text-highlighted text-md">{{ invoiceText }}</p>
       </ShowcaseDemo>
     </ShowcaseSection>
 

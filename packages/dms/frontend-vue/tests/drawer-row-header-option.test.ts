@@ -105,7 +105,7 @@ describe("useDrawer's row header", () => {
       },
     });
     const options = defined(defined(created[0]).props.headerComponentOptions);
-    expect(options.headingClass).toMatch(/text-\[17px\].* font-mono$/);
+    expect(options.headingClass).toMatch(/text-lg.* font-mono$/);
     expect(options).toMatchObject({
       headingBreakAfter: ".",
       subtitle: "helio › billing",

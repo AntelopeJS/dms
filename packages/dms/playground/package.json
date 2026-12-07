@@ -11,14 +11,15 @@
     "lint:client": "cd frontend-vue && ../node_modules/.bin/eslint --config ../checks/client-lint.config.mjs --max-warnings 0 .",
     "dev": "ajs project run -w",
     "frontend:dev": "ajs dms dev",
-    "types:prepare": "ajs dms prepare-types -q --out .frontend-vue-types --layer ../frontend-vue --module frontend-vue --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms",
+    "types:prepare": "ajs dms prepare-types -q --out .frontend-vue-types --layer ../frontend-vue --module frontend-vue --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design",
     "typecheck:frontend": "env -u npm_config_shamefully_hoist pnpm run types:prepare && pnpm --dir ../frontend-vue exec vue-tsc --noEmit -p ../playground/frontend-vue/tsconfig.json",
     "frontend:build": "ajs dms build",
     "frontend:start": "ajs dms start -b http://127.0.0.1:5010"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "0.11.19-next.378.ge10ba81",
+    "@antelopejs/dms-eslint-plugin": "workspace:*",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@types/node": "^24.19.4",
     "@typescript-eslint/parser": "^8.46.0",
     "eslint": "^10.9.1",

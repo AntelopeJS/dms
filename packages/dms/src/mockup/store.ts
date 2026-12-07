@@ -1,6 +1,5 @@
 import { type FSWatcher, watch } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
@@ -12,32 +11,18 @@ import {
   type MockupCreated,
   type MockupCreatedListener,
 } from "./created-watch";
-import {
-  batchOf,
-  type FixtureBatchAnswer,
-  fixtureOf,
-  withBatchRoutes,
-} from "./fixture-batch";
+import { DefinitionsWatch } from "./definitions-watch";
+import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
-import { keepingHistory, recordDiskText } from "./history";
+import { keepingHistory } from "./history";
 import {
   ANNOTATIONS_FILE,
-  MISSING_FILE,
-  parseFsError,
   mockupDirectory,
+  projectRootOf,
   SPEC_FILE,
 } from "./files";
-import type {
-  Json,
-  JsonObject,
-  MockupIssue,
-  MockupWarning,
-  MockupName,
-  MockupPageState,
-  MockupState,
-  MockupStateParts,
-} from "./model";
+import type { Json, MockupIssue, MockupName, MockupState } from "./model";
 import { parseMockupName, stateParts } from "./model";
 import {
   describeWithinBudget,
@@ -45,8 +30,13 @@ import {
   loadModuleContext,
 } from "./module-context";
 import type { PresenceSnapshot } from "./presence";
-import type { TenantFixtures } from "./tenancy";
-import { digestOf, readSpecText, withSpecLock } from "./source";
+import {
+  digestOf,
+  projectDefinitions,
+  readSpecFile,
+  recordDiskText,
+  withSpecLock,
+} from "./source";
 import {
   diffState,
   stateDigestOf,
@@ -59,6 +49,7 @@ import {
   type MockupSummary,
   outOfSyncOf,
 } from "./store-list";
+import { type Entry, lastGood, withFixtureRoutes } from "./store-entry";
 import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -78,32 +69,6 @@ export type { MockupCreated, MockupCreatedListener };
 type EventReader = (name: MockupName) => Promise<MockupEvent>;
 
 export type { MockupSummary };
-
-/** The last read of a spec: what was good, and what is wrong now. */
-interface Entry extends MockupStateParts {
-  revision: number;
-  /** The digest of the spec's text this entry was read from: the same text is the same entry, on the same day. */
-  textHash: string;
-  /** The start of the UTC day this entry was compiled on: a `$generate` fixture dates its rows back from it, so another day is another entry. */
-  day: number;
-  /** The state this entry makes, built once. */
-  state?: MockupState;
-  /**
-   * The `modulesVersion` the entry was compiled at, set on every entry: the
-   * real settings and the pages a spec extends, as well as what a catalog
-   * module registers, are read from the runtime, so the entry is stale once
-   * the version moves.
-   */
-  registryVersion?: number;
-  firstPageDrawing?: string;
-  pages: MockupPageState[];
-  fixtures: Map<string, JsonObject>;
-  tenantFixtures: TenantFixtures;
-  issues: MockupIssue[];
-  warnings: MockupWarning[];
-  /** The fixture batches answered so far, by tenant and page: each is built once for this read of the spec. */
-  batches: Map<string, FixtureBatchAnswer>;
-}
 
 /** Who listens to a mockup, and the state it was last sent: a change reaches it as the patch from there. */
 interface Subscriber {
@@ -125,34 +90,6 @@ export const MISSING_SPEC: MockupIssue = {
   ...userText("The spec file is missing", "Write the spec"),
 };
 
-/** `entry` with the route of its fixture batch on each page that reads a fixture. */
-function withFixtureRoutes(name: MockupName, entry: Entry): Entry {
-  return { ...entry, pages: withBatchRoutes({ name }, entry, entry.pages) };
-}
-
-/** The last good pages of `previous`, listing what is wrong now. */
-function lastGood(
-  previous: Entry | undefined,
-  revision: number,
-  issues: MockupIssue[],
-  textHash: string,
-  day: number,
-): Entry {
-  return {
-    revision,
-    textHash,
-    day,
-    firstPageDrawing: previous?.firstPageDrawing,
-    ...stateParts(previous ?? {}),
-    pages: previous?.pages ?? [],
-    fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
-    tenantFixtures: previous?.tenantFixtures ?? new Map(),
-    issues,
-    warnings: [],
-    batches: new Map(),
-  };
-}
-
 /**
  * The mockups of `mockupsDir`, compiled on read. A mockup someone subscribes
  * to is watched: a change of its spec or annotations reaches every
@@ -167,6 +104,7 @@ export class MockupStore {
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
+  private readonly definitions: DefinitionsWatch;
   private stopModules: (() => void) | undefined;
 
   /**
@@ -185,9 +123,14 @@ export class MockupStore {
         withModulePages: true,
       }),
   ) {
-    this.created = new CreatedWatcher(mockupsDir, (name) =>
-      this.readSpec(name),
+    this.definitions = new DefinitionsWatch(
+      projectRootOf(mockupsDir),
+      (name) => void this.rereadUsers(name),
     );
+    this.created = new CreatedWatcher(mockupsDir, async (name) => {
+      const read = await this.readSpec(name);
+      return read.kind === "text" ? read.text : undefined;
+    });
   }
 
   /**
@@ -301,21 +244,42 @@ export class MockupStore {
     const kept =
       cached?.day === today && !this.isStale(cached) ? cached : undefined;
     if (kept && this.watches.has(name)) return kept;
-    const text = await this.readSpec(name);
-    if (text === undefined) return undefined;
-    return kept?.textHash === digestOf(text) ? kept : this.load(name, text);
+    const read = await this.readSpec(name);
+    if (read.kind === "missing") return undefined;
+    if (read.kind === "refused") return this.unreadable(name, read.reason);
+    return kept?.textHash === digestOf(read.text)
+      ? kept
+      : this.load(name, read.text);
   }
 
-  private async readSpec(name: MockupName): Promise<string | undefined> {
-    try {
-      return await readFile(
-        join(mockupDirectory(this.mockupsDir, name), SPEC_FILE),
-        "utf8",
-      );
-    } catch (error) {
-      if (parseFsError(error).code === MISSING_FILE) return undefined;
-      throw error;
-    }
+  private readSpec(name: MockupName): Promise<RegularFileRead> {
+    return readSpecFile(this.mockupsDir, name);
+  }
+
+  /**
+   * The entry of a spec that does not read: the last good pages, and why as
+   * the issue of the whole file, which the editor shows in place of a page.
+   */
+  private unreadable(name: MockupName, reason: string): Entry {
+    const textHash = digestOf(reason);
+    const held = this.entries.get(name);
+    if (held?.textHash === textHash) return held;
+    return this.keep(name, {
+      ...lastGood(
+        held,
+        this.nextRevision(name),
+        [
+          {
+            path: "",
+            message: reason,
+            ...userText("The spec does not read", "Fix spec.json"),
+          },
+        ],
+        textHash,
+        startOfDay(this.clock()),
+      ),
+      unreadable: reason,
+    });
   }
 
   /**
@@ -326,9 +290,9 @@ export class MockupStore {
   private observeDisk(name: MockupName): Promise<void> {
     return keepingHistory(name, () =>
       withSpecLock(this.mockupsDir, name, async () => {
-        const text = await readSpecText(this.mockupsDir, name);
-        if (text !== undefined) {
-          await recordDiskText(this.mockupsDir, name, text);
+        const read = await readSpecFile(this.mockupsDir, name);
+        if (read.kind === "text") {
+          await recordDiskText(this.mockupsDir, name, read.text);
         }
       }),
     );
@@ -344,6 +308,7 @@ export class MockupStore {
   ): Promise<Entry | undefined> {
     const revision = this.nextRevision(name);
     await this.observeDisk(name);
+    if (this.watches.size) this.definitions.arm();
     const previous = this.entries.get(name);
     const textHash = digestOf(text);
     const read = parseSpec(text);
@@ -362,6 +327,7 @@ export class MockupStore {
             read.spec,
             now,
             this.loadModules,
+            await projectDefinitions(this.mockupsDir),
           )),
           batches: new Map(),
         })
@@ -423,12 +389,20 @@ export class MockupStore {
     if (entry.firstPageDrawing !== undefined) {
       entry.state.firstPageDrawing = entry.firstPageDrawing;
     }
+    if (entry.unreadable !== undefined) {
+      entry.state.specUnreadable = entry.unreadable;
+    }
     return entry.state;
   }
 
   private async specEvent(name: MockupName): Promise<MockupEvent> {
-    const text = await this.readSpec(name);
-    const entry = text === undefined ? undefined : await this.load(name, text);
+    const read = await this.readSpec(name);
+    const entry =
+      read.kind === "text"
+        ? await this.load(name, read.text)
+        : read.kind === "refused"
+          ? this.unreadable(name, read.reason)
+          : undefined;
     if (entry) return { event: "state", data: this.toState(name, entry) };
     const previous = this.entries.get(name);
     const revision = previous?.revision ?? 0;
@@ -488,6 +462,7 @@ export class MockupStore {
     this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
+    this.definitions.arm();
     return watched;
   }
 
@@ -522,6 +497,20 @@ export class MockupStore {
       mockupDirectory(this.mockupsDir, name),
       (filename) => this.changed(name, filename),
     );
+  }
+
+  /**
+   * Reads again every watched mockup that uses the named composition
+   * `name`, or that uses any when `name` is undefined.
+   */
+  private async rereadUsers(name: string | undefined): Promise<void> {
+    const reads = this.fileEvents.get(SPEC_FILE) ?? [];
+    for (const [mockup] of this.watches) {
+      const uses = this.entries.get(mockup)?.uses ?? [];
+      if (name === undefined ? uses.length > 0 : uses.includes(name)) {
+        await this.flush(mockup, SPEC_FILE, reads);
+      }
+    }
   }
 
   /** An entry of the mockups directory changed: a mockup directory came or went. */
@@ -584,5 +573,6 @@ export class MockupStore {
     this.stopModules = undefined;
     this.watcher?.close();
     this.watcher = undefined;
+    this.definitions.close();
   }
 }

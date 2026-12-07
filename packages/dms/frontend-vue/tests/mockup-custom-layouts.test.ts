@@ -182,7 +182,7 @@ describe("the custom layout a render carries", () => {
       paths: {},
       layout: KIOSK,
     };
-    expect(mockupPageRender(page, [], NAVIGATION).pageLayout).toEqual(KIOSK);
+    expect(mockupPageRender(page, [], NAVIGATION, "light").pageLayout).toEqual(KIOSK);
   });
 });
 

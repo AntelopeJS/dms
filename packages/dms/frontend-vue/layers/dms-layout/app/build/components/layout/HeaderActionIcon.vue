@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 
 /** The box of the `leadingIcon` this replaces, whichever of the two draws. */
-const ICON_CLASS = "size-[18px] shrink-0";
+const ICON_CLASS = "size-4.5 shrink-0";
 
 const mounted = ref(false);
 onMounted(() => {

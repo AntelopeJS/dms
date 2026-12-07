@@ -5,12 +5,8 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
-import {
-  freePageId,
-  type LivePages,
-  readResources,
-  sectionCategory,
-} from "./live-page";
+import { freePageId, type LivePages, readResources } from "./live-page";
+import { sectionCategory } from "./live-page-section";
 import {
   type JsonObject,
   jsonObjectSchema,

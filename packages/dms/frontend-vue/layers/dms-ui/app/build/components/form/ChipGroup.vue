@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { tv } from "tailwind-variants";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 
 /** One chip: its value, its label and, optionally, a mono count after it. */
 export interface ChipGroupItem {
@@ -37,13 +39,14 @@ const CHECK_ICON = "i-ph-check";
 
 const theme = tv({
   slots: {
-    chip: "focus-visible:outline-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-[11px] text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
-    count: "font-mono text-[10.5px] text-dimmed",
+    root: "flex flex-wrap gap-1.5",
+    chip: "focus-visible:outline-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.75 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
+    count: "font-mono text-2xs text-dimmed",
   },
   variants: {
     picked: {
       true: {
-        chip: "border-primary bg-primary/10 text-primary font-semibold",
+        chip: "border-primary bg-primary/10 text-primary hover:bg-primary/10 font-semibold",
         count: "text-primary opacity-70",
       },
       false: {
@@ -52,7 +55,7 @@ const theme = tv({
     },
     invalid: { true: "" },
     disabled: {
-      true: { chip: "cursor-not-allowed opacity-40" },
+      true: { chip: "cursor-not-allowed opacity-40 disabled:opacity-40" },
     },
   },
   compoundVariants: [
@@ -60,10 +63,12 @@ const theme = tv({
   ],
 });
 
+const chipGroup = atomTheme("chipGroup", theme);
+
 const pickedValues = computed(() => new Set(props.selected));
 const isPicked = (item: ChipGroupItem) => pickedValues.value.has(item.value);
 const ui = (item: ChipGroupItem) =>
-  theme({
+  chipGroup({
     picked: isPicked(item),
     invalid: props.invalid,
     disabled: props.disabled,
@@ -78,15 +83,17 @@ const chipAria = (item: ChipGroupItem) =>
 
 <template>
   <div
-    class="flex flex-wrap gap-1.5"
+    :class="chipGroup().root()"
+    v-bind="atomMarker({ chipGroup: 'default' })"
     :role="groupRole"
     :aria-label="props.label"
     :aria-disabled="props.disabled || undefined"
   >
-    <button
+    <UButton
       v-for="item in props.items"
       :key="item.value"
-      type="button"
+      color="neutral"
+      variant="ghost"
       v-bind="chipAria(item)"
       :data-value="item.value"
       :disabled="props.disabled"
@@ -102,6 +109,6 @@ const chipAria = (item: ChipGroupItem) =>
       <span v-if="item.count !== undefined" :class="ui(item).count()">
         {{ item.count }}
       </span>
-    </button>
+    </UButton>
   </div>
 </template>

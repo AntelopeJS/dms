@@ -1,3 +1,4 @@
+import { NO_DEFINITIONS } from "../../../utils/named-compositions";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import {
@@ -76,6 +77,7 @@ function planEditedHeader(
   const plan = planApply(page, structure, reconverted.page, {
     pointer: "/pages/0",
     oracle,
+    definitions: NO_DEFINITIONS,
   });
   return { ...plan, summary: summarize(plan.draft, structure) };
 }

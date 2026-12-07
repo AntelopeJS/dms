@@ -9,7 +9,7 @@ import {
 import { serverRenderNow } from "#dms-core/app/entries/composables/renderNow";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 
-const CELL_TEXT_CLASS = "text-[12.5px]";
+const CELL_TEXT_CLASS = "text-xs";
 
 type CellOptions = Parameters<DataTypeFormatter>[2];
 

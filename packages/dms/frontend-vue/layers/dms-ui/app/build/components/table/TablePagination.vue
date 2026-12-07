@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { injectLocal, useIntersectionObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -12,13 +13,15 @@ import { toneTextClass } from "../../utils/tone";
 
 const theme = tv({
   slots: {
-    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-[18px] pe-3.5 text-[12.5px] text-muted",
+    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5 text-xs text-muted",
 
     lead: "flex shrink-0 items-center gap-x-4",
     info: "shrink-0",
     count: "font-mono font-semibold tabular-nums text-default",
     pageSize: "flex items-center gap-2",
-    pageSizeSelect: "w-[68px] font-mono",
+    pageSizeLabel: "text-xs font-normal text-muted",
+    pageSizeContainer: "mt-0",
+    pageSizeSelect: "w-17 font-mono",
     separator: "h-3.5 w-px bg-(--ui-border-accented)",
     actions: "ms-auto flex items-center gap-0.5",
     pageInfo: "me-1.5 tabular-nums",
@@ -30,14 +33,14 @@ const theme = tv({
 
     hintText: "truncate max-sm:whitespace-normal",
 
-    placeholderCount: "h-3 w-20 rounded-[4px]",
-    placeholderPager: "ms-auto h-3 w-24 rounded-[4px]",
-    placeholderRoot: "min-h-[49px]",
+    placeholderCount: "h-3 w-20 rounded-sm",
+    placeholderPager: "ms-auto h-3 w-24 rounded-sm",
+    placeholderRoot: "min-h-12.25",
 
     summary: "inline-flex items-center gap-1.5 whitespace-nowrap",
     summarySeparator: "text-dimmed",
     summaryValue: "font-mono font-semibold tabular-nums text-default",
-    summaryPlaceholder: "h-3 w-10 rounded-[4px]",
+    summaryPlaceholder: "h-3 w-10 rounded-sm",
     legend: "flex flex-wrap items-center gap-x-3 gap-y-1",
     legendItem: "inline-flex items-center gap-1.5",
     legendDot: "size-2 shrink-0 rounded-full bg-current",
@@ -112,10 +115,7 @@ const currentPage = computed(
   () => (tableSharedData.value?.paginationState.value.pageIndex || 0) + 1,
 );
 
-const uiTablePaginationVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tablePagination"),
-});
+const uiTablePaginationVariant = atomTheme("tablePagination", theme);
 const uiTablePagination = computed(() => uiTablePaginationVariant());
 </script>
 
@@ -124,6 +124,7 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
     v-if="firstPageLoading"
     aria-hidden="true"
     :class="[uiTablePagination.root(), uiTablePagination.placeholderRoot()]"
+    v-bind="atomMarker({ tablePagination: 'default' })"
   >
     <USkeleton
       :aria-label="t('dms.a11y.loading')"
@@ -137,6 +138,7 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
   <nav
     v-else-if="rowCount"
     :class="uiTablePagination.root()"
+    v-bind="atomMarker({ tablePagination: 'default' })"
     :aria-label="t('dms.pagination.label')"
   >
     <span :class="uiTablePagination.lead()">
@@ -178,15 +180,21 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
 
       <template v-if="showPageSize && !accumulation">
         <span aria-hidden="true" :class="uiTablePagination.separator()" />
-        <label :class="uiTablePagination.pageSize()">
-          {{ t("dms.table.page_size_title") }}
+        <UFormField
+          :label="t('dms.table.page_size_title')"
+          :ui="{
+            root: uiTablePagination.pageSize(),
+            label: uiTablePagination.pageSizeLabel(),
+            container: uiTablePagination.pageSizeContainer(),
+          }"
+        >
           <USelect
             v-model="pageSize"
             :items="pageSizeItems"
             size="xs"
             :class="uiTablePagination.pageSizeSelect()"
           />
-        </label>
+        </UFormField>
       </template>
     </span>
 

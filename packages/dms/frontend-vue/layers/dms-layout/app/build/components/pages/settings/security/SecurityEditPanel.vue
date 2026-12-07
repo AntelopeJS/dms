@@ -132,7 +132,7 @@ watch(isOpen, async (value, previous) => {
         ref="form"
         :aria-label="props.editingLabel"
         novalidate
-        class="border-muted grid grid-cols-2 gap-x-5 gap-y-4 border-t p-[18px] max-sm:grid-cols-1"
+        class="border-muted grid grid-cols-2 gap-x-5 gap-y-4 border-t p-4.5 max-sm:grid-cols-1"
         @submit.prevent="emit('submit')"
         @keydown.esc.stop.prevent="cancel"
       >

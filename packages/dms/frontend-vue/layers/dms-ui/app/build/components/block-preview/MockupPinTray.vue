@@ -25,9 +25,8 @@ const { t } = useI18n();
     </header>
     <ul class="max-h-64 space-y-1 overflow-y-auto">
       <li v-for="entry in pins.tray.value" :key="entry.note.id">
-        <button
-          type="button"
-          class="hover:bg-elevated flex w-full cursor-grab touch-none items-center gap-2 rounded-md px-1 py-1 text-start text-xs select-none active:cursor-grabbing"
+        <DmsRowButton
+          class="cursor-grab touch-none gap-2 rounded-md px-1 py-1 text-xs select-none active:cursor-grabbing"
           :aria-expanded="pins.openId.value === entry.note.id"
           :data-dms-mockup-pin="entry.note.id"
           :data-status="entry.note.status"
@@ -36,12 +35,12 @@ const { t } = useI18n();
           @keydown.space.prevent="pins.toggleCard(entry.note.id)"
         >
           <span
-            class="bg-primary text-inverted flex size-5 shrink-0 items-center justify-center rounded-full rounded-bl-none text-[10px] font-semibold"
+            class="bg-primary text-inverted text-3xs flex size-5 shrink-0 items-center justify-center rounded-full rounded-bl-none font-semibold"
           >
             {{ entry.number }}
           </span>
           <span class="text-default truncate">{{ entry.note.text }}</span>
-        </button>
+        </DmsRowButton>
         <MockupPinCard
           v-if="pins.openId.value === entry.note.id"
           class="mt-1 w-full shadow-none"

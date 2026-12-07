@@ -13,7 +13,7 @@
 @container dms-canvas (max-width: 59.99rem) {
   .dms-canvas-corner,
   .dms-flow-canvas .vue-flow__panel.bottom:not(.center) {
-    margin-bottom: 4.5rem;
+    margin-bottom: calc(var(--spacing) * 18);
   }
 }
 
@@ -27,6 +27,6 @@
 @container dms-canvas (max-width: 29.99rem) {
   .dms-canvas-corner,
   .dms-flow-canvas .vue-flow__panel.bottom:not(.center) {
-    margin-bottom: 6.75rem;
+    margin-bottom: calc(var(--spacing) * 27);
   }
 }

@@ -90,8 +90,8 @@ async function mount(filters: TableFilter[]) {
   app = createApp(Host);
   const passthrough =
     (tag: string): FunctionalComponent =>
-    (_props, { slots }) =>
-      h(tag, slots.default?.());
+    (_props, { attrs, slots }) =>
+      h(tag, attrs, slots.default?.());
   app.component("UPopover", passthrough("div"));
   app.component("UButton", passthrough("button"));
   app.component("UIcon", passthrough("i"));

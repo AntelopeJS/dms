@@ -6,9 +6,10 @@ import { userText } from "./warning-text";
 
 /**
  * The query parameters the viewer and its preview read themselves: the
- * mockup, the page, the canvas width, the data shown, and the preview's state
- * and fixtures-only switch. The preview hands a page every other parameter of
- * the viewer's URL, `?record=` included.
+ * mockup, the page, the canvas width, the data shown, the preview's state and
+ * fixtures-only switch, and the editor's mode and Components selection. The
+ * preview hands a page every other parameter of the viewer's URL, `?record=`
+ * included.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "name",
@@ -17,6 +18,8 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "data",
   "state",
   "fixtures",
+  "mode",
+  "component",
 ]);
 
 type PageRoute = Pick<FixtureScope, "route" | "livePage">;
@@ -144,7 +147,7 @@ export function paramFilterOptions(config: BlockTypeDescriptor["config"]) {
       queryParamFilters: {
         ...queryParamFilters,
         description:
-          "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters.",
+          "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state, fixtures, mode and component. To follow the row a page with a route shows, prefer routeParamFilters.",
       },
     }),
   };

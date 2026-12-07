@@ -1,0 +1,391 @@
+import {
+  Controller,
+  Get,
+  HTTPResult,
+  Post,
+  Put,
+  RawBody,
+  ReadBody,
+  type RequestContext,
+  Route,
+} from "@antelopejs/interface-api";
+import {
+  type ColorValue,
+  generatePalette,
+  HOSTED_FONTS,
+  PALETTE_STEPS,
+  type PaletteStep,
+  parseCssColor,
+} from "@antelopejs/dms-design";
+import {
+  ApplyDesignDraft,
+  type CompiledDesignValues,
+  type DesignDocument,
+  type DesignDraft,
+  type DesignEdits,
+  type DesignOverlapChoices,
+  type DesignStructure,
+  type DesignTarget,
+  type DesignUpdate,
+  type DesignUpdated,
+  DiscardDesignDraft,
+  GetDesign,
+  type MutationOpts,
+  type OpResult,
+  RestoreDesignDraft,
+  SetDesignEdits,
+  UpdateDesign,
+} from "@antelopejs/interface-dms-builder";
+import { z } from "zod";
+import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
+import {
+  type CodeUsages,
+  projectCodeUsages,
+} from "../implementations/dms-builder/engine/code-usages";
+import {
+  DESIGN_UPDATE_INPUT,
+  designUpdateArgs,
+} from "../implementations/dms-builder/engine/design-input";
+import {
+  type DesignExport,
+  exportDesign,
+} from "../implementations/dms-builder/engine/design-export";
+import {
+  type DesignPreview,
+  previewDesign,
+  previewDocument,
+} from "../implementations/dms-builder/engine/design-preview";
+import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
+import { nameOf, notFound } from "./refusals";
+import {
+  IMPORT_BODY_LIMIT,
+  IMPORT_TARGETS,
+  importDesign,
+  importInput,
+  type ImportedDesign,
+} from "./design-import";
+import { MockupOwnerController } from "./owner-controller";
+
+const HTTP_BAD_REQUEST = 400;
+
+/** Where the mockup editor reads and writes the project's design system. */
+export const MOCKUP_DESIGN_API = "/api/mockup-design";
+
+const PREVIEW_ACTION = "Preview a design change in the mockup editor";
+
+const previewInput = DESIGN_UPDATE_INPUT.omit({
+  action: true,
+  uploads: true,
+  expectedVersion: true,
+});
+
+const paletteInput = z.strictObject({
+  color: z
+    .string()
+    .max(64)
+    .transform((text, context) => {
+      const color = parseCssColor(text);
+      if (color === undefined) {
+        context.addIssue({ code: "custom", message: "is not a CSS color" });
+        return z.NEVER;
+      }
+      return color;
+    }),
+});
+
+/** A palette made from one color, as DTCG color tokens of `color.<name>.<step>`. */
+export interface DesignPaletteAnswer {
+  anchor: PaletteStep;
+  tokens: Record<string, { $type: "color"; $value: ColorValue }>;
+}
+
+/**
+ * What `GET /api/mockup-design` answers: design_get's structure, the public
+ * variables of the design compiled now when it is editable, and the font
+ * families the builder hosts.
+ */
+export interface MockupDesignAnswer {
+  design: DesignStructure;
+  publicVariables: DesignPreview["publicVariables"];
+  hostedFonts: string[];
+  /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
+  componentsCss: DesignPreview["componentsCss"];
+  /** What `design/` holds and compiles to, when the read is a mockup's draft: what the dashboard's stylesheet draws under it, and what the draft's changes are made from. */
+  project?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
+    document?: DesignDocument;
+  };
+  /** The project's `design/`, which names the project whatever mockup is read. */
+  projectDirectory: string;
+}
+
+/**
+ * What `POST /api/mockup-design/import` answers: the import as mapped, its
+ * warnings and counts, the design it makes and what that compiles to, and
+ * the places a row of each type may take. Nothing is written.
+ */
+export interface MockupImportAnswer extends ImportedDesign {
+  compiled: DesignPreview;
+  targets: Record<string, readonly string[]>;
+}
+
+/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, the public atoms the project's Vue code uses, and the export of what is written. */
+export interface DesignOperations {
+  get(target?: DesignTarget): Promise<OpResult<DesignStructure>>;
+  update(
+    update: DesignUpdate,
+    opts?: MutationOpts & DesignTarget,
+  ): Promise<OpResult<DesignUpdated>>;
+  preview(
+    update: DesignUpdate,
+    mockup?: string,
+  ): Promise<OpResult<DesignPreview>>;
+  usages(): Promise<CodeUsages>;
+  compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
+  export(mockup?: string): Promise<OpResult<DesignExport>>;
+  apply(
+    mockup: string,
+    opts?: MutationOpts & { keep?: DesignOverlapChoices },
+  ): Promise<OpResult<DesignUpdated>>;
+  discard(mockup: string): Promise<OpResult<DesignDraft>>;
+  restore(mockup: string): Promise<OpResult<DesignDraft>>;
+  setEdits(edits: DesignEdits): Promise<OpResult<DesignEdits>>;
+}
+
+/** The builder's design operations. */
+export const BUILDER_DESIGN: DesignOperations = {
+  get: (target) => GetDesign(target),
+  update: (update, opts) => UpdateDesign(update, opts),
+  preview: previewDesign,
+  usages: projectCodeUsages,
+  compile: previewDocument,
+  export: exportDesign,
+  apply: (mockup, opts) => ApplyDesignDraft(mockup, opts),
+  discard: (mockup) => DiscardDesignDraft(mockup),
+  restore: (mockup) => RestoreDesignDraft(mockup),
+  setEdits: (edits) => SetDesignEdits(edits),
+};
+
+const applyInput = z.strictObject({
+  keep: z.record(z.string(), z.enum(["project", "draft"])).optional(),
+  expectedVersion: z.string().optional(),
+});
+
+const editsInput = z.strictObject({ edits: z.enum(["draft", "direct"]) });
+
+const JSON_VALUE = z.json();
+
+const jsonText = z.string().transform((text, context) => {
+  if (jsonDepth(text) > MAX_JSON_DEPTH) {
+    context.addIssue({
+      code: "custom",
+      message: `nests deeper than ${MAX_JSON_DEPTH} levels`,
+    });
+    return z.NEVER;
+  }
+  try {
+    return JSON_VALUE.parse(JSON.parse(text));
+  } catch {
+    context.addIssue({ code: "custom", message: "is not JSON" });
+    return z.NEVER;
+  }
+});
+
+/** The mockup `?mockup=` names, whose draft the request reads or writes; undefined for `design/`. */
+function targetOf(context: RequestContext): string | undefined {
+  const raw = context.url.searchParams.get("mockup");
+  return raw === null ? undefined : nameOf(raw);
+}
+
+function requiredTarget(context: RequestContext): string {
+  const mockup = targetOf(context);
+  if (mockup === undefined) throw notFound("mockup");
+  return mockup;
+}
+
+function badRequest(error: z.ZodError): HTTPResult {
+  return new HTTPResult(HTTP_BAD_REQUEST, { message: error.message });
+}
+
+function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
+  const json = jsonText.safeParse(body.toString("utf8"));
+  if (!json.success) throw badRequest(json.error);
+  const result = schema.safeParse(json.data);
+  if (!result.success) throw badRequest(result.error);
+  return result.data;
+}
+
+/**
+ * The routes the mockup editor's Design system mode reads and writes
+ * `design/` through: the same builder operations as the design_get and
+ * design_update tools, with design_update's input, a compile that writes
+ * nothing, which draws a change while it is made, and the export of the
+ * design as DTCG and `DESIGN.md`. Development only, and platform owners
+ * only, like the rest of the mockup API.
+ */
+export function registerDesignRoutes(
+  design: DesignOperations = BUILDER_DESIGN,
+) {
+  class MockupDesignController extends Controller(
+    MOCKUP_DESIGN_API,
+    MockupOwnerController,
+  ) {
+    @Get("/")
+    async read(): Promise<OpResult<MockupDesignAnswer>> {
+      await this.assertOwner();
+      const mockup = targetOf(this.requestContext);
+      const answer = await design.get(mockup === undefined ? {} : { mockup });
+      if (!answer.ok) return answer;
+      const compiled = answer.data.editable
+        ? await design.preview({ action: PREVIEW_ACTION }, mockup)
+        : undefined;
+      const data: MockupDesignAnswer = {
+        design: answer.data,
+        publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
+        componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
+        hostedFonts: HOSTED_FONTS.map(({ family }) => family),
+        projectDirectory: answer.data.directory,
+      };
+      if (answer.data.draft?.exists) {
+        const project = await design.get();
+        if (!project.ok) return project;
+        const { values, increasedContrast } = project.data.compiled;
+        data.project = project.data.editable
+          ? { values, increasedContrast, document: project.data.document }
+          : { values, increasedContrast };
+        data.projectDirectory = project.data.directory;
+      }
+      return { ...answer, data };
+    }
+
+    @Route("handler", "patch", "/")
+    async write(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
+      await this.assertOwner();
+      const mockup = targetOf(this.requestContext);
+      const [update, opts] = designUpdateArgs(
+        parsed(DESIGN_UPDATE_INPUT, body),
+      );
+      return design.update(
+        update,
+        mockup === undefined ? opts : { ...opts, mockup },
+      );
+    }
+
+    @Post("preview")
+    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreview>> {
+      await this.assertOwner();
+      const [update] = designUpdateArgs({
+        action: PREVIEW_ACTION,
+        ...parsed(previewInput, body),
+      });
+      return design.preview(update, targetOf(this.requestContext));
+    }
+
+    @Get("usages")
+    async usages(): Promise<CodeUsages> {
+      await this.assertOwner();
+      if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
+      return design.usages();
+    }
+
+    @Post("import")
+    async import(): Promise<OpResult<MockupImportAnswer>> {
+      await this.assertOwner();
+      const input = parsed(
+        importInput,
+        await ReadBody(this.requestContext, IMPORT_BODY_LIMIT),
+      );
+      const mockup = targetOf(this.requestContext);
+      const current = await design.get(mockup === undefined ? {} : { mockup });
+      if (!current.ok) return current;
+      if (!current.data.editable) {
+        return {
+          ok: false,
+          error: { code: "unsupported", detail: current.data.reason },
+        };
+      }
+      const imported = importDesign(input, current.data.document);
+      if (Array.isArray(imported)) {
+        return {
+          ok: false,
+          error: { code: "invalid_config", issues: imported },
+        };
+      }
+      const compiled = await design.compile(imported.document);
+      if (!compiled.ok) return compiled;
+      return {
+        ok: true,
+        data: {
+          ...imported,
+          compiled: compiled.data,
+          targets: Object.fromEntries(IMPORT_TARGETS),
+        },
+        changes: [],
+      };
+    }
+
+    @Get("export")
+    async export(): Promise<OpResult<DesignExport>> {
+      await this.assertOwner();
+      return design.export(targetOf(this.requestContext));
+    }
+
+    @Post("palette")
+    async palette(@RawBody() body: Buffer): Promise<DesignPaletteAnswer> {
+      await this.assertOwner();
+      if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
+      const { color } = parsed(paletteInput, body);
+      const palette = generatePalette(color);
+      const tokens = Object.fromEntries(
+        PALETTE_STEPS.map((step) => [
+          step,
+          { $type: "color" as const, $value: palette.steps[step] },
+        ]),
+      );
+      return { anchor: palette.anchor, tokens };
+    }
+  }
+  return MockupDesignController;
+}
+
+/**
+ * The routes of a mockup's draft of the design system, which `?mockup=`
+ * names: apply it to `design/`, discard it, take the last apply or discard
+ * back, and set where the editor writes. Development only, and platform
+ * owners only, like the rest of the mockup API.
+ */
+export function registerDesignDraftRoutes(
+  design: DesignOperations = BUILDER_DESIGN,
+) {
+  class MockupDesignDraftController extends Controller(
+    MOCKUP_DESIGN_API,
+    MockupOwnerController,
+  ) {
+    @Post("draft/apply")
+    async apply(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
+      await this.assertOwner();
+      return design.apply(
+        requiredTarget(this.requestContext),
+        parsed(applyInput, body),
+      );
+    }
+
+    @Post("draft/discard")
+    async discard(): Promise<OpResult<DesignDraft>> {
+      await this.assertOwner();
+      return design.discard(requiredTarget(this.requestContext));
+    }
+
+    @Post("draft/restore")
+    async restore(): Promise<OpResult<DesignDraft>> {
+      await this.assertOwner();
+      return design.restore(requiredTarget(this.requestContext));
+    }
+
+    @Put("edits")
+    async edits(@RawBody() body: Buffer): Promise<OpResult<DesignEdits>> {
+      await this.assertOwner();
+      return design.setEdits(parsed(editsInput, body).edits);
+    }
+  }
+  return MockupDesignDraftController;
+}

@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { tv } from "tailwind-variants";
 import type { Data } from "./TableRoot.vue";
 import { useTableConfigClipboard } from "../../composables/table/useTableConfigClipboard";
@@ -31,15 +32,15 @@ const applyImport = () => {
   if (success) emits("navigate", "root");
 };
 
-const uiTableMenuImportVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuImport"),
-});
+const uiTableMenuImportVariant = atomTheme("tableMenuImport", theme);
 const uiTableMenuImport = computed(() => uiTableMenuImportVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenuImport.root()">
+  <div
+    :class="uiTableMenuImport.root()"
+    v-bind="atomMarker({ tableMenuImport: 'default' })"
+  >
     <div :class="uiTableMenuImport.form()">
       <UTextarea
         v-model="code"

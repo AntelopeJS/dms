@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { isNumber } from "../../../../../dms-core/app/utils/type-check";
-import DmsEmptyState from "../../../components/empty-state/EmptyState.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
 import type { JsonObject } from "../../utils/json";
 import { cellText } from "../../utils/mockupRows";
 import {
@@ -117,32 +115,35 @@ const tabs = computed(() => [
       class="min-w-0 overflow-x-auto"
       data-dms-mockup-database-drawer-columns
     >
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-default border-b text-left">
-            <th class="text-dimmed py-2 pr-3 text-xs font-semibold" scope="col">
+      <DmsGridTable class="text-sm">
+        <template #thead>
+          <tr>
+            <th
+              class="py-2 pr-3 font-sans text-xs tracking-normal normal-case"
+              scope="col"
+            >
               {{ t("dms.mockup.database_col_column") }}
             </th>
-            <th class="text-dimmed py-2 pl-3 text-xs font-semibold" scope="col">
+            <th
+              class="py-2 pl-3 font-sans text-xs tracking-normal normal-case"
+              scope="col"
+            >
               {{ t("dms.mockup.database_col_type") }}
             </th>
           </tr>
-        </thead>
-        <tbody>
+        </template>
+        <template #tbody>
           <tr
             v-for="row in columns"
             :key="row.column.name"
-            class="border-default/60 border-b last:border-0"
             :data-dms-mockup-database-drawer-column="row.column.name"
           >
-            <td
-              class="text-highlighted py-2 pr-3 font-mono text-[12.5px] break-all"
-            >
+            <td class="text-highlighted py-2 pr-3 font-mono text-xs break-all">
               {{ row.column.name }}
             </td>
             <td class="py-2 pl-3">
               <span
-                class="inline-flex items-center gap-1.5 font-mono text-[11.5px] whitespace-nowrap"
+                class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
                 :class="row.typeClass"
               >
                 <UIcon
@@ -154,8 +155,8 @@ const tabs = computed(() => [
               </span>
             </td>
           </tr>
-        </tbody>
-      </table>
+        </template>
+      </DmsGridTable>
     </div>
 
     <DmsEmptyState
@@ -171,13 +172,13 @@ const tabs = computed(() => [
       class="min-w-0 overflow-x-auto"
       data-dms-mockup-database-drawer-rows
     >
-      <table class="w-max min-w-full border-separate border-spacing-0">
-        <thead>
+      <DmsGridTable class="w-max min-w-full border-separate border-spacing-0">
+        <template #thead>
           <tr>
             <th
               v-for="row in columns"
               :key="row.column.name"
-              class="border-default bg-elevated border-b px-2.5 py-1.5 text-left font-medium whitespace-nowrap"
+              class="border-default bg-elevated border-b px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
               scope="col"
             >
               <span class="flex items-center gap-1.5">
@@ -200,8 +201,8 @@ const tabs = computed(() => [
               </span>
             </th>
           </tr>
-        </thead>
-        <tbody>
+        </template>
+        <template #tbody>
           <tr
             v-for="(fixture, index) in rows"
             :key="index"
@@ -210,7 +211,7 @@ const tabs = computed(() => [
             <td
               v-for="row in columns"
               :key="row.column.name"
-              class="border-default max-w-60 truncate border-b px-2.5 py-1 font-mono text-[12.5px] whitespace-nowrap tabular-nums"
+              class="border-default max-w-60 truncate border-b px-2.5 py-1 font-mono text-xs whitespace-nowrap tabular-nums"
               :class="[
                 CELL_CLASSES[row.column.role],
                 isNumber(fixture[row.column.name]) ? 'text-right' : '',
@@ -218,7 +219,7 @@ const tabs = computed(() => [
             >
               <span
                 v-if="fixture[row.column.name] === null"
-                class="text-dimmed rounded-sm border border-dashed border-current px-1 text-[10px]"
+                class="text-dimmed rounded-sm border border-dashed border-current px-1 text-3xs"
               >
                 null
               </span>
@@ -227,8 +228,8 @@ const tabs = computed(() => [
               </template>
             </td>
           </tr>
-        </tbody>
-      </table>
+        </template>
+      </DmsGridTable>
     </div>
   </div>
 </template>

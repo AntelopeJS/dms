@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useFormField } from "@nuxt/ui/composables/useFormField";
-import DmsSegmentedControl from "../../segmented/SegmentedControl.vue";
 
 type SegmentValue = string | number;
 
@@ -32,7 +31,7 @@ function pick(value: SegmentValue | undefined): void {
 <template>
   <div
     :id="props.id"
-    class="w-fit max-w-full rounded-[9px]"
+    class="w-fit max-w-full rounded-md"
     :class="isInvalid && 'ring-error ring-1'"
     v-bind="ariaAttrs"
   >

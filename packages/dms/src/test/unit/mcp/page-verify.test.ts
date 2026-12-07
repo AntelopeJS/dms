@@ -99,6 +99,7 @@ function readsPageBlocks(): void {
       viewportWidth: 1440,
       documentWidth: 1440,
       dataBlocks: [{ path: "total", type: "KpiCard", state: "stale" }],
+      fixtures: 0,
     };
     expect(
       readDataBlocks(probe, "desktop").map((entry) => [
@@ -126,6 +127,26 @@ function readsPageBlocks(): void {
     expect(paired.get("kpis.revenue")?.path).to.equal("kpis.revenue");
     expect(paired.get("block-0")?.path).to.equal("kpis.orders");
     expect(paired.has("block-1")).to.equal(false);
+  });
+
+  it("pairs a mockup Composition linked to a custom component with the page block drawing that component, never with one the dashboard cannot resolve (fails pairing by dms-composition, or a link to a deleted component read as present)", () => {
+    const mockup = [
+      {
+        path: "loyalty",
+        componentName: "dms-composition",
+        builtBy: "ShopLoyaltyBanner",
+        rect: null,
+      },
+    ];
+    const drawn = block("banner", "ShopLoyaltyBanner");
+
+    expect(pairBlocks(mockup, [drawn]).get("loyalty")?.path).to.equal("banner");
+    expect(
+      pairBlocks(mockup, [
+        block("loyalty", "dms-composition"),
+        { ...drawn, unresolved: true },
+      ]).has("loyalty"),
+    ).to.equal(false);
   });
 
   it("reads a layout whose block options are null or name no string fetchUrl", async () => {
@@ -242,6 +263,31 @@ function namesSourcesAndJudgesOpeners(): void {
   });
 }
 
+function reportsBrokenLinks(): void {
+  it("names a broken link: the custom component a mockup Composition is built by, which the page does not draw (fails a line that names only dms-composition)", () => {
+    const report = emptyReport();
+    report.render.mockup = {
+      mockup: "shop",
+      page: "customers",
+      blocks: [
+        {
+          mockupPath: "loyalty",
+          type: "dms-composition",
+          builtBy: "ShopLoyaltyBanner",
+          status: "missing",
+        },
+        { mockupPath: "chart", type: "dms-chart-card", status: "missing" },
+      ],
+      extraPageBlocks: [],
+    };
+
+    expect(listFailures(report)).to.deep.equal([
+      "mockup: block loyalty is built by the custom component ShopLoyaltyBanner, which the page does not draw: the link is broken (place the component on the page, or link the Composition to the one that builds it)",
+      "mockup: block chart (dms-chart-card) has no counterpart on the page",
+    ]);
+  });
+}
+
 function checksRolesAndListsFailures(): void {
   it("checks a role only through a member of the workspace holding that role alone, never through an owner or a member with more roles", async () => {
     const tenant = "page-verify-pick-member";
@@ -295,7 +341,7 @@ function checksRolesAndListsFailures(): void {
     );
   });
 
-  it("lists one line per failed check and none for the checks that passed", () => {
+  it("lists one line per failed check, a sample value left on the page included, and none for the checks that passed", () => {
     const report = emptyReport();
     report.render.viewports.push({
       viewport: "mobile",
@@ -311,6 +357,7 @@ function checksRolesAndListsFailures(): void {
         },
         { ...block("wide", "dms-grid-block"), visible: false },
       ],
+      fixtures: 2,
       layout: {
         horizontalOverflow: true,
         overflowingBlocks: [],
@@ -355,6 +402,7 @@ function checksRolesAndListsFailures(): void {
       "mobile: block chart (dms-chart-card) is missing",
       "mobile: block wide (dms-grid-block) reaches outside the page width",
       "mobile: the page scrolls sideways",
+      "mobile: 2 values marked as sample data (data-fixture) still show",
       "data: TableView at orders is empty (reads /api/orders)",
       'form: form "New order": no form opened on click',
       "permissions: role Support should be refused but the page rendered",
@@ -406,5 +454,6 @@ describe("[unit] mcp page_verify", () => {
   readsPageBlocks();
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
+  reportsBrokenLinks();
   pairsAnExtensionsRealBlocks();
 });

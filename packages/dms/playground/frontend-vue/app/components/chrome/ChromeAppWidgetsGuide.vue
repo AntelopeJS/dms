@@ -74,7 +74,7 @@ function toggleOverlay(): void {
             size="sm"
             @click="toggleExtraWidget"
           />
-          <span class="text-muted text-[13px]">
+          <span class="text-muted text-md">
             Then hover the dock in the bottom-left corner.
           </span>
         </div>

@@ -82,16 +82,15 @@ onMounted(() => {
     :title="$t('page.accounts.title')"
     :description="$t('page.accounts.description')"
   >
-    <ul class="mt-[22px] grid gap-2">
+    <ul class="mt-5.5 grid gap-2">
       <DmsClientOnly>
         <li
           v-for="account in sortedAccounts"
           :key="account.userId"
           :class="[TILE_ROW_INTERACTIVE_CLASS, 'group relative py-2.5']"
         >
-          <button
-            type="button"
-            class="flex min-w-0 flex-1 items-center gap-3 text-start after:absolute after:inset-0 after:rounded-[10px] focus-visible:outline-none focus-visible:after:shadow-(--dms-focus-ring)"
+          <DmsRowButton
+            class="w-auto flex-1 after:absolute after:inset-0 after:rounded-lg hover:bg-transparent focus-visible:outline-none focus-visible:after:shadow-(--dms-focus-ring) disabled:opacity-100"
             :disabled="loading !== null"
             @click="handleSwitchAccount(account.userId)"
           >
@@ -99,9 +98,7 @@ onMounted(() => {
 
             <span class="min-w-0">
               <span class="flex items-center gap-2">
-                <span
-                  class="text-highlighted truncate text-[13.5px] font-semibold"
-                >
+                <span class="text-highlighted truncate text-sm font-semibold">
                   {{ account.name }}
                 </span>
                 <UBadge
@@ -119,7 +116,7 @@ onMounted(() => {
                 {{ account.email }}
               </span>
             </span>
-          </button>
+          </DmsRowButton>
 
           <UIcon
             v-if="loading === account.userId"

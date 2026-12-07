@@ -1,6 +1,11 @@
 import { rowWritesOf } from "./data-access";
 import { entityFixtureSchema, rowSources } from "./entities";
-import { ancestorsOf, type PageGraph, pageGraph } from "./compile-pages";
+import {
+  ancestorsOf,
+  type PageGraph,
+  pageGraph,
+  pageLinkTarget,
+} from "./page-links";
 import { fixtureKeyOf } from "./fixtures";
 import {
   nodesUnder,
@@ -14,7 +19,6 @@ import {
   type MockupSpecPage,
   type MockupWarning,
 } from "./model";
-import { pageLinkTarget } from "./page-links";
 import { userText } from "./warning-text";
 
 const TABLE_TYPE = "TableView";

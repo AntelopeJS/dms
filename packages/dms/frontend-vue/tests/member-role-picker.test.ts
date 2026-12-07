@@ -19,6 +19,7 @@ import {
 import { sameFormValue } from "../layers/dms-ui/app/entries/composables/unsaved-changes/formValue";
 import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 const ROLES_URL = "/settings/workspace/members/role-options";
 const ROLE_OPTIONS = {
@@ -87,6 +88,7 @@ async function mountPicker(props: NonNullable<VNode["props"]> = {}) {
   app.component("UIcon", stub("i"));
   app.component("USkeleton", stub("span"));
   app.component("ULink", stub("a"));
+  app.component("UButton", UButton);
   app.mount(host);
   await flush();
 }

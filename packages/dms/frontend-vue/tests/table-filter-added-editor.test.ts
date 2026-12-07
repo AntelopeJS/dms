@@ -82,7 +82,9 @@ async function mount(): Promise<HTMLElement> {
       },
     }),
   );
-  app.component("UButton", passthrough("button"));
+  const button: FunctionalComponent = (_props, { attrs, slots }) =>
+    h("button", attrs, slots.default?.());
+  app.component("UButton", button);
   app.component("UIcon", passthrough("i"));
   app.component("Suspense", passthrough("div"));
   const container = document.createElement("div");

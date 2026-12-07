@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed, toRef } from "vue";
-import DmsCheckList, { type CheckListItem } from "./CheckList.vue";
+import type { CheckListItem } from "./CheckList.vue";
 
 export type PasswordRulesVariant = "meter" | "summary";
 
@@ -97,7 +97,7 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
           {{ $t("dms.password_rules.head", { met: score, total }) }}
         </slot>
         <b
-          class="ms-auto font-mono text-[11px] font-semibold tracking-[0.06em] uppercase"
+          class="text-2xs ms-auto font-mono font-semibold tracking-wider uppercase"
           :class="TONE_TEXT[color]"
         >
           {{ $t(verdictKey) }}

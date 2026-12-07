@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from "vue";
-import DmsMeterBar, {
-  type MeterFormat,
-  type MeterSegment,
-  type MeterSize,
-  type MeterTone,
+import type {
+  MeterFormat,
+  MeterSegment,
+  MeterSize,
+  MeterTone,
 } from "./MeterBar.vue";
 import DmsBlockActions, {
   type BlockAction,
@@ -140,7 +140,7 @@ const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
 <template>
   <component :is="Wrapper">
     <div v-if="showSkeleton" class="grid min-w-0 gap-1.5" aria-busy="true">
-      <span class="flex h-5 min-w-0 items-center gap-2 text-[13px]">
+      <span class="text-md flex h-5 min-w-0 items-center gap-2">
         <span v-if="props.label" class="text-toned">
           {{ translate(props.label) }}
         </span>
@@ -164,7 +164,7 @@ const Wrapper = props.card ? resolveComponent("DmsCardPanel") : "div";
       </span>
     </div>
     <div v-else-if="hasError" class="grid min-w-0 gap-1.5">
-      <span v-if="props.label" class="text-toned text-[13px]">
+      <span v-if="props.label" class="text-toned text-md">
         {{ translate(props.label) }}
       </span>
       <DmsBlockInlineStatus

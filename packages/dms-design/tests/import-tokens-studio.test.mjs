@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  applyImport,
+  importTokensStudio,
+  resolveDesign,
+} from "../dist/index.js";
+import { designOf, fixtureText, issuesOf } from "./helpers/designs.mjs";
+
+const DTCG = fixtureText("imports/tokens-studio/default-dtcg.json");
+const LEGACY = fixtureText("imports/tokens-studio/transformer-legacy.json");
+
+/**
+ * @param {Record<string, string>} files
+ * @param {"light" | "dark"} theme
+ * @param {string} path
+ */
+const cssAt = (files, theme, path) => {
+  const design = designOf(files);
+  assert.ok(design !== undefined);
+  return resolveDesign([design], { theme, contrast: "normal" }).get(path)?.css;
+};
+
+/** @param {import("../dist/index.js").ImportProposal} proposal */
+const row = (proposal, id) => proposal.rows.find((each) => each.id === id);
+
+await test("both forms of a Tokens Studio export are read in full: every value is in a row or left out with its reason, 166 and 35; an importer that reads only the $value form fails it", () => {
+  for (const [text, total] of [
+    [DTCG, 166],
+    [LEGACY, 35],
+  ]) {
+    const proposal = importTokensStudio(text);
+    const values = proposal.rows.reduce(
+      (count, each) => count + Object.keys(each.values).length,
+      0,
+    );
+    assert.equal(values + proposal.leftovers.length, total);
+    assert.ok(proposal.leftovers.every((leftover) => leftover.reason !== ""));
+  }
+});
+
+await test("a set named light or dark applies in that theme, and a reference stays a reference to the placed palette; an import that copies #4a5568 into ui.text-muted fails it", () => {
+  const proposal = importTokensStudio(DTCG);
+  assert.deepEqual(row(proposal, "fg.muted")?.values, {
+    light: { kind: "alias", row: "colors.gray.700" },
+    dark: { kind: "alias", row: "colors.gray.300" },
+  });
+  const files = applyImport(proposal);
+  assert.equal(
+    JSON.parse(files["tokens/light.tokens.json"] ?? "{}").ui["text-muted"]
+      .$value,
+    "{color.gray.700}",
+  );
+  assert.equal(cssAt(files, "light", "ui.text-muted"), "#4a5568");
+  assert.equal(cssAt(files, "dark", "ui.text-muted"), "#e2e8f0");
+});
+
+await test("a set that applies everywhere may reference a token each theme defines, and it follows the theme; an import that drops card.background or freezes it to light fails it", () => {
+  const proposal = importTokensStudio(DTCG);
+  assert.deepEqual(row(proposal, "card.background")?.values, {
+    base: { kind: "alias", row: "bg.default" },
+  });
+  const files = applyImport(proposal);
+  assert.equal(cssAt(files, "light", "ui.bg-elevated"), "#ffffff");
+  assert.equal(cssAt(files, "dark", "ui.bg-elevated"), "#1a202c");
+});
+
+await test('math over references is evaluated with a note, in both forms; an import that keeps "{dimension.xs} * {dimension.scale}" as text or misses the legacy $sizing.base fails it', () => {
+  const sm = row(importTokensStudio(DTCG), "dimension.sm");
+  assert.equal(
+    sm?.values.base?.kind === "literal" ? sm.values.base.css : "",
+    "8px",
+  );
+  assert.ok(sm?.notes.includes("math evaluated: the expression is not kept"));
+  const large = row(importTokensStudio(LEGACY), "sizing.large");
+  assert.equal(
+    large?.values.base?.kind === "literal" ? large.values.base.css : "",
+    "8px",
+  );
+});
+
+await test("a set that applies everywhere evaluates a value over a token each theme defines once per theme; an import that evaluates it once, from light, fails it", () => {
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        space: { value: "{unit} * 2", type: "spacing" },
+        elevation: {
+          value: { x: "0", y: "1", blur: "2", spread: "0", color: "{tint}" },
+          type: "boxShadow",
+        },
+      },
+      light: {
+        unit: { value: "2", type: "spacing" },
+        tint: { value: "#000000", type: "color" },
+        gap: { value: "{space}", type: "spacing" },
+      },
+      dark: {
+        unit: { value: "3", type: "spacing" },
+        tint: { value: "#ffffff", type: "color" },
+        gap: { value: "{space}", type: "spacing" },
+      },
+    }),
+  );
+  /**
+   * @param {string} id
+   * @param {import("../dist/index.js").ImportContext} context
+   */
+  const css = (id, context) => {
+    const value = row(proposal, id)?.values[context];
+    return value?.kind === "literal" ? value.css : value?.kind;
+  };
+  assert.deepEqual(
+    [css("space", "light"), css("space", "dark")],
+    ["4px", "6px"],
+  );
+  assert.equal(css("space", "base"), undefined);
+  assert.deepEqual(
+    [css("elevation", "light"), css("elevation", "dark")],
+    ["0px 1px 2px 0px #000000", "0px 1px 2px 0px #ffffff"],
+  );
+  assert.equal(css("gap", "dark"), "alias");
+});
+
+await test("a loop in one theme only leaves the other theme's value whatever the token order; an import that caches the loop as unthemed fails it in one order", () => {
+  /** @param {boolean} loopFirst */
+  const darkOf = (loopFirst) => {
+    const b = { value: "{L} * 2", type: "spacing" };
+    const c = { value: "{b} + 1", type: "spacing" };
+    const z = { value: "{b} + 0", type: "spacing" };
+    const global = loopFirst ? { z, b, c } : { c, z, b };
+    const proposal = importTokensStudio(
+      JSON.stringify({
+        global,
+        light: { L: { value: "{c}", type: "spacing" } },
+        dark: { L: { value: "5", type: "spacing" } },
+      }),
+    );
+    const value = row(proposal, "c")?.values.dark;
+    return value?.kind === "literal" ? value.css : value?.kind;
+  };
+  assert.deepEqual([darkOf(true), darkOf(false)], ["11px", "11px"]);
+});
+
+await test('what DTCG cannot hold is left out with its reason: composites, color functions over references, multi-values, percentages and Tokens Studio functions; an import that writes "8 64" as a length fails it', () => {
+  const kinds = new Map(
+    importTokensStudio(DTCG).leftovers.map((leftover) => [
+      leftover.source,
+      leftover.kind,
+    ]),
+  );
+  assert.equal(kinds.get("theme: typography.H1.Bold"), "type");
+  assert.equal(kinds.get("dark: shadows.default"), "formula");
+  assert.equal(kinds.get("core: spacing.multi-value"), "invalid");
+  assert.equal(kinds.get("core: letterSpacing.increased"), "unit");
+  assert.equal(kinds.get("core: fontSizes.h1"), "formula");
+});
+
+await test("an imported font gets a generic family after it, with a note, since its files do not come with it, or the text falls back to serif; an import that writes Roboto alone fails it", () => {
+  const files = applyImport(importTokensStudio(DTCG));
+  assert.equal(cssAt(files, "light", "font.sans"), '"Roboto", sans-serif');
+});
+
+await test("Tokens Studio palettes land on tier 1 with the steps they have, nine from 100 to 900; an import that invents 50 and 950 fails it", () => {
+  const steps = importTokensStudio(DTCG)
+    .rows.filter(
+      (each) =>
+        each.target?.kind === "palette" && each.target.palette === "gray",
+    )
+    .map((each) => (each.target?.kind === "palette" ? each.target.step : ""));
+  assert.deepEqual(steps, [
+    "100",
+    "200",
+    "300",
+    "400",
+    "500",
+    "600",
+    "700",
+    "800",
+    "900",
+  ]);
+});
+
+await test("text that is not JSON is refused with a DesignError; an import that returns an empty proposal fails it", () => {
+  assert.ok(issuesOf(() => importTokensStudio("{")).length > 0);
+});

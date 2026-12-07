@@ -28,7 +28,7 @@
 - Grows with installable modules: an AI assistant with live mockups, database and API consoles, automations, SaaS billing, translations, mailing, marketing analytics and a media library.
 - Ships Claude Code skills (`dms`, `dms-project`, `dms-auth`, `dms-module`) so coding agents use its API the way the DMS expects. The `antelopejs` plugin adds the page-building skills.
 
-Its public contracts live in a separate package, [`@antelopejs/interface-dms`](https://www.npmjs.com/package/@antelopejs/interface-dms): modules import them from there, never from this runtime.
+Its public contracts live in a separate package, [`@antelopejs/interface-dms`](https://www.npmjs.com/package/@antelopejs/interface-dms). Modules import them from there, never from this runtime.
 
 ## Install
 
@@ -39,7 +39,7 @@ ajs project modules add @antelopejs/dms
 pnpm add -D @antelopejs/dms-frontend
 ```
 
-The DMS also needs an API module, a module implementing the database interface, and an authentication module: see [Installation](https://dms.antelopejs.com/docs/getting-started/installation). Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/building/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret` (the DMS refuses to start without the first three), and use Redis for realtime across several backend instances.
+The DMS also needs an API module, a module that implements the database interface, and an authentication module. [Installation](https://dms.antelopejs.com/docs/getting-started/installation) lists them. Its settings belong in the `config` block of `@antelopejs/dms` in `antelope.config.ts` ([Configuration](https://dms.antelopejs.com/docs/building/configuration)). In production, set `clientBaseUrl` and strong values for `auth.jwtSecret`, `htmlRender.serviceSecret` and `frontend.bootstrapSecret`. The DMS refuses to start without the first three. Use Redis for realtime across several backend instances.
 
 ## Quick start
 
@@ -80,6 +80,8 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported                 | Tested with               |
 | ------------------------------------------- | ------------------------- | ------------------------- |
 | `@antelopejs/core`                          | `~1.25.0`                 | `1.25.3`                  |
+| `@antelopejs/dms-design`                    | `~0.0.0`                  | `0.0.0`                   |
+| `@antelopejs/dms-eslint-plugin`             | `~0.0.0`                  | `0.0.0`                   |
 | `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66` | `0.3.6-next.144.gd69ab66` |
 | `@antelopejs/interface-api-util`            | `~0.3.3`                  | `0.3.3`                   |
 | `@antelopejs/interface-core`                | `~0.5.2`                  | `0.5.4`                   |
@@ -96,7 +98,7 @@ export class SalesPage extends PageController("sales", {
 
 <!-- antelopejs-docs-compat:end -->
 
-Each DMS release declares the renderer releases it runs on in `engines["@antelopejs/dms-frontend"]` of its frontend module, and the frontend's [compatibility table](https://dms.antelopejs.com/docs/frontend/introduction#compatibility) lists the renderer release line of each DMS release it covers. The DMS also runs embedded in an AdonisJS application: see [Run the DMS inside AdonisJS](https://dms.antelopejs.com/docs/getting-started/adonisjs).
+Each DMS release declares the renderer releases it runs on in `engines["@antelopejs/dms-frontend"]` of its frontend module. The frontend's [compatibility table](https://dms.antelopejs.com/docs/frontend/introduction#compatibility) lists the renderer release line of each DMS release it covers. To embed the DMS in an AdonisJS application, see [Run the DMS inside AdonisJS](https://dms.antelopejs.com/docs/getting-started/adonisjs).
 
 ## Documentation
 
@@ -110,11 +112,11 @@ Each DMS release declares the renderer releases it runs on in `engines["@antelop
 
 The runtime guides live in [`docs/`](./docs). The canonical contract reference belongs to [`@antelopejs/interface-dms`](../interface-dms/docs/index.md), not this runtime package.
 
-The package ships the core Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`; [Install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install) to use them. The plugin itself ships `antelopejs:dms-pages` and `antelopejs:dms-best-practices`.
+The package ships the core Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install). The plugin itself ships `antelopejs:dms-pages` and `antelopejs:dms-best-practices`.
 
 ## Contributing
 
-This package lives in the [`AntelopeJS/dms`](https://github.com/AntelopeJS/dms) pnpm workspace, next to `@antelopejs/interface-dms`. Read [CONTRIBUTING.md](https://github.com/AntelopeJS/dms/blob/main/CONTRIBUTING.md) and the [repository README](https://github.com/AntelopeJS/dms#contributing) for the development commands.
+This package lives in the [`AntelopeJS/dms`](https://github.com/AntelopeJS/dms) pnpm workspace, next to `@antelopejs/interface-dms`, `@antelopejs/interface-dms-builder`, `@antelopejs/dms-design` and `@antelopejs/dms-eslint-plugin`. Read [CONTRIBUTING.md](https://github.com/AntelopeJS/dms/blob/main/CONTRIBUTING.md) and the [repository README](https://github.com/AntelopeJS/dms#contributing) for the development commands.
 
 ## License
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DmsCopyButton from "#dms-ui/app/components/copy/CopyButton.vue";
 import type { StoreListingEntry } from "#dms-core/app/types/module-store";
 
 interface ModuleStoreRequirementsProps {
@@ -29,7 +28,7 @@ const dependents = computed(() =>
        The store never moves dms-frontend itself. -->
   <div
     v-if="requirement"
-    class="flex flex-col gap-1.5 rounded-[8px] bg-(--ui-warning)/8 px-2.5 py-1.5 text-xs text-(--ui-warning)"
+    class="flex flex-col gap-1.5 rounded-md bg-(--ui-warning)/8 px-2.5 py-1.5 text-xs text-(--ui-warning)"
   >
     <p>
       {{
@@ -49,7 +48,7 @@ const dependents = computed(() =>
       </p>
       <div
         v-if="requirement.command"
-        class="text-highlighted flex min-w-0 items-center gap-1 rounded-[6px] border border-(--ui-border) bg-(--dms-bg-muted) ps-2 font-mono text-[11px]"
+        class="text-highlighted text-2xs flex min-w-0 items-center gap-1 rounded-sm border border-(--ui-border) bg-(--dms-bg-muted) ps-2 font-mono"
       >
         <code class="min-w-0 flex-1 truncate" :title="requirement.command">
           {{ requirement.command }}

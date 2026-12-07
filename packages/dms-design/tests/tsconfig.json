@@ -1,0 +1,14 @@
+{
+  "antelopejs": { "editorOnly": true },
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "incremental": false,
+    "declaration": false,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": ["**/*.cjs", "**/*.mjs"]
+}

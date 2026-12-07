@@ -2,7 +2,6 @@
 import { pageRequestUrl } from "../../../build/composables/page/pageUrlValues";
 import { useConfirm } from "../../../composables/confirm/useConfirm";
 import { FORM_FIELD_SAVED_KEY } from "../../../composables/form/types/field-saved";
-import DmsCopyButton from "../../copy/CopyButton.vue";
 
 interface InputSecretProps {
   id?: string;
@@ -78,7 +77,7 @@ async function rotate(): Promise<void> {
       autocomplete="off"
       spellcheck="false"
       class="min-w-0 flex-1"
-      :ui="{ base: 'font-mono text-[12.5px]' }"
+      :ui="{ base: 'font-mono text-xs' }"
       @update:model-value="model = String($event ?? '')"
     >
       <template v-if="props.revealable && value" #trailing>

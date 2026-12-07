@@ -31,6 +31,9 @@ jobs:
         docs
         packages/dms/README.md
         packages/dms/docs
+        packages/dms-design/README.md
+        packages/dms-design/docs
+        packages/dms-eslint-plugin/README.md
         packages/interface-dms/README.md
         packages/interface-dms/docs
         packages/interface-dms-builder/README.md
@@ -174,7 +177,7 @@ jobs:
       matrix:
         os: [linux, windows]
         exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
-        shard: [1, 2]
+        shard: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -184,7 +187,7 @@ jobs:
         with:
           interface: "true"
 
-      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/2
+      - run: pnpm --dir packages/dms/frontend-vue test --shard=${{ matrix.shard }}/3
 
   frontend-verify:
     needs: select

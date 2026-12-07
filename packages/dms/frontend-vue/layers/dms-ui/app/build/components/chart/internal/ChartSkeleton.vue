@@ -20,7 +20,7 @@ const PERCENT_UNIT = "%";
 
 const RING_SIZE = "min(78%, 16rem)";
 const RING_HOLE_MASK =
-  "radial-gradient(circle, transparent 54%, #000 calc(54% + 1px))";
+  "radial-gradient(circle, transparent 54%, var(--ui-bg) calc(54% + 1px))";
 
 const { t } = useI18n();
 </script>
@@ -52,7 +52,7 @@ const { t } = useI18n();
       v-for="(barHeight, index) in GHOST_BAR_HEIGHTS"
       :key="index"
       :aria-label="t('dms.a11y.loading')"
-      class="flex-1 rounded-t-[4px] rounded-b-none"
+      class="flex-1 rounded-t-sm rounded-b-none"
       :style="{ height: `${barHeight}${PERCENT_UNIT}` }"
     />
   </div>

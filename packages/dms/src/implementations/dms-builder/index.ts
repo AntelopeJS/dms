@@ -37,6 +37,13 @@ import type {
   CreateResourceInput,
   DataSourceDescriptor,
   DeleteResourceOpts,
+  DesignDraft,
+  DesignEdits,
+  DesignOverlapChoices,
+  DesignStructure,
+  DesignTarget,
+  DesignUpdate,
+  DesignUpdated,
   EditableCategoryMeta,
   EditablePageMeta,
   EditableResourceMeta,
@@ -44,6 +51,7 @@ import type {
   FieldAspectsPatch,
   FieldPath,
   FieldSpec,
+  FrontendLayer,
   MoveDest,
   MutationOpts,
   OpResult,
@@ -61,9 +69,6 @@ import type {
   ResourceRef,
   ResourceStructure,
   ResourceSummary,
-  ThemeDraft,
-  ThemeLayer,
-  ThemeStructure,
 } from "@antelopejs/interface-dms-builder";
 import { analysisState, startAnalysis } from "./engine/analysis-job";
 import { withConnectionAccess } from "./engine/connection-access-config";
@@ -122,8 +127,18 @@ import {
 } from "./engine/resource-ops-delete";
 import { buildResourceStructure } from "./engine/resource-structure";
 import { configureColumnGroups } from "./engine/column-groups-write";
-import { getTheme, setTheme } from "./engine/theme";
-import { createThemeLayer } from "./engine/theme-scaffold";
+import { getDesign, updateDesign } from "./engine/design";
+import {
+  applyDesignDraft,
+  designEdits,
+  discardDesignDraft,
+  getDesignDraft,
+  restoreDesignDraft,
+  setDesignEdits,
+  updateDesignDraft,
+} from "./engine/design-draft";
+import { designDirectory } from "./engine/design-layout";
+import { createFrontendLayer } from "./engine/frontend-layer";
 import {
   invalidateSourceIndex,
   listCategorySummaries,
@@ -465,19 +480,51 @@ export async function ComposePage(
   return withConnectionAccess(() => composePage(input, opts));
 }
 
-export async function GetTheme(): Promise<OpResult<ThemeStructure>> {
-  return getTheme();
+export async function GetDesign(
+  target?: DesignTarget,
+): Promise<OpResult<DesignStructure>> {
+  return target?.mockup === undefined
+    ? getDesign(designDirectory(), { edits: designEdits() })
+    : getDesignDraft(target.mockup);
 }
 
-export async function SetTheme(
-  draft: ThemeDraft,
-  opts?: MutationOpts,
-): Promise<OpResult<{ version: string }>> {
-  return setTheme(draft, opts);
+export async function UpdateDesign(
+  update: DesignUpdate,
+  opts?: MutationOpts & DesignTarget,
+): Promise<OpResult<DesignUpdated>> {
+  const { mockup, ...mutation } = opts ?? {};
+  return mockup === undefined
+    ? updateDesign(designDirectory(), "design/", update, mutation)
+    : updateDesignDraft(mockup, update, mutation);
 }
 
-export async function CreateThemeLayer(): Promise<OpResult<ThemeLayer>> {
-  return createThemeLayer();
+export async function ApplyDesignDraft(
+  mockup: string,
+  opts?: MutationOpts & { keep?: DesignOverlapChoices },
+): Promise<OpResult<DesignUpdated>> {
+  return applyDesignDraft(mockup, opts);
+}
+
+export async function DiscardDesignDraft(
+  mockup: string,
+): Promise<OpResult<DesignDraft>> {
+  return discardDesignDraft(mockup);
+}
+
+export async function RestoreDesignDraft(
+  mockup: string,
+): Promise<OpResult<DesignDraft>> {
+  return restoreDesignDraft(mockup);
+}
+
+export async function SetDesignEdits(
+  edits: DesignEdits,
+): Promise<OpResult<DesignEdits>> {
+  return setDesignEdits(edits);
+}
+
+export async function CreateFrontendLayer(): Promise<OpResult<FrontendLayer>> {
+  return createFrontendLayer();
 }
 
 /**
@@ -490,6 +537,7 @@ export const Operations = {
   AddModule,
   AddQuery,
   AnalyseDatabase,
+  ApplyDesignDraft,
   CheckDatabaseConnection,
   ComposePage,
   ConfigureBlock,
@@ -503,22 +551,23 @@ export const Operations = {
   ConfigureResource,
   ConfigureTableView,
   CreateCategory,
+  CreateFrontendLayer,
   CreateLocalModule,
   CreatePage,
   CreateResource,
-  CreateThemeLayer,
   DeleteCategory,
   DeletePage,
   DeleteResource,
+  DiscardDesignDraft,
   GetAnalysis,
   GetCatalog,
   GetDatabaseConnection,
   GetDatabaseProject,
+  GetDesign,
   GetLatestAnalysis,
   GetMapping,
   GetPageStructure,
   GetResourceStructure,
-  GetTheme,
   ListCategories,
   ListDatabaseConnections,
   ListDataSources,
@@ -537,7 +586,9 @@ export const Operations = {
   RemoveField,
   RemoveQuery,
   RepairDatabaseConnections,
+  RestoreDesignDraft,
   SetDatabaseConnectionUrl,
+  SetDesignEdits,
   SetPageBlocks,
-  SetTheme,
+  UpdateDesign,
 } satisfies typeof BuilderOperations;

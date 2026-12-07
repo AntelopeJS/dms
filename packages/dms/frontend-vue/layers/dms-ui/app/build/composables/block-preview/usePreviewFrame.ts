@@ -11,6 +11,7 @@ import {
   parsePreviewOutboundMessage,
   previewCaptureRequestMessage,
   previewDismissMessage,
+  previewHelloMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewItemRect,
@@ -18,6 +19,7 @@ import {
   type PreviewTextMessage,
   type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewAtom } from "../../utils/previewAtom";
 import type { BlockItemAddress } from "../../utils/blockItems";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
@@ -27,8 +29,8 @@ interface PreviewFrameOptions {
   onReady: () => void;
   /** The preview drew the render that named this scope, whether it inspects or not, and the `renderId` that render carried. */
   onDrawn?: (scope: string, renderId?: number) => void;
-  /** A block of the preview was picked, by its layout path, or an item of its static items. */
-  onSelect: (path: string, item?: BlockItemAddress) => void;
+  /** A block of the preview was picked, by its layout path, with the atom of the canvas the click landed on in it and the item of its static items it landed in, when it did. */
+  onSelect: (path: string, atom?: PreviewAtom, item?: BlockItemAddress) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
   /** Where each block, and each static item of a list block, now sits, while inspecting. */
@@ -104,11 +106,56 @@ function settleCaptures(
   pending.clear();
 }
 
+/** Waits for the answer to capture `id`, which `send` asks the preview for, or for {@link CAPTURE_TIMEOUT_MS}. */
+function awaitCapture(
+  pending: Map<number, PendingCapture>,
+  id: number,
+  send: () => void,
+): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error("The preview did not answer"));
+    }, CAPTURE_TIMEOUT_MS);
+    pending.set(id, {
+      resolve: (image) => {
+        clearTimeout(timer);
+        resolve(image);
+      },
+      reject: (reason) => {
+        clearTimeout(timer);
+        reject(reason);
+      },
+    });
+    send();
+  });
+}
+
+/** Hands the capture its answer, the image or the preview's error. */
+function answerCapture(
+  pending: Map<number, PendingCapture>,
+  message: Extract<PreviewOutboundMessage, { type: "capture" }>,
+): void {
+  const waiting = pending.get(message.id);
+  pending.delete(message.id);
+  if ("image" in message) waiting?.resolve(message.image);
+  else waiting?.reject(new Error(message.error));
+}
+
+function greet(frame: HTMLIFrameElement | null | undefined): void {
+  frame?.contentWindow?.postMessage(
+    previewHelloMessage(),
+    window.location.origin,
+  );
+}
+
 /**
  * Talks to the preview iframe: posts it messages once it said `ready`, and
  * follows what it reports back. Only the frame's own window is listened to.
- * A new frame element is a new document, so nothing is posted to it before
- * it says `ready` in turn. A press in the preview is replayed as a
+ * Once it listens, it greets the frame with `hello`, which a preview that
+ * said `ready` before anyone listened answers with `ready` again. A new frame
+ * element is a new document, so nothing is posted to it before it says
+ * `ready` in turn. A press in the preview is replayed as a
  * `pointerdown` on the frame element, so the page's own listeners see it as
  * a press on the frame.
  */
@@ -136,15 +183,11 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     error: () => {},
     capture: (message) => {
-      if (message.type !== "capture") return;
-      const waiting = pending.get(message.id);
-      pending.delete(message.id);
-      if ("image" in message) waiting?.resolve(message.image);
-      else waiting?.reject(new Error(message.error));
+      if (message.type === "capture") answerCapture(pending, message);
     },
     select: (message) => {
       if (message.type === "select") {
-        options.onSelect(message.path, message.item);
+        options.onSelect(message.path, message.atom, message.item);
       }
     },
     "select-page": () => options.onSelectPage?.(),
@@ -192,7 +235,10 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     settleCaptures(pending, new Error("The preview was replaced"));
   });
   useDismissOnOutsidePress(options.frame, () => post(previewDismissMessage()));
-  onMounted(() => window.addEventListener("message", onMessage));
+  onMounted(() => {
+    window.addEventListener("message", onMessage);
+    greet(options.frame.value);
+  });
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
     settleCaptures(pending, new Error("The preview is gone"));
@@ -210,29 +256,15 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     height,
     isReady,
     post,
-    capture: () =>
-      new Promise<Blob>((resolve, reject) => {
-        if (!isReady.value) {
-          reject(new Error("The preview is not ready"));
-          return;
-        }
-        lastCaptureId += 1;
-        const id = lastCaptureId;
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          reject(new Error("The preview did not answer"));
-        }, CAPTURE_TIMEOUT_MS);
-        pending.set(id, {
-          resolve: (image) => {
-            clearTimeout(timer);
-            resolve(image);
-          },
-          reject: (reason) => {
-            clearTimeout(timer);
-            reject(reason);
-          },
-        });
-        post(previewCaptureRequestMessage(id));
-      }),
+    capture: () => {
+      if (!isReady.value) {
+        return Promise.reject(new Error("The preview is not ready"));
+      }
+      lastCaptureId += 1;
+      const id = lastCaptureId;
+      return awaitCapture(pending, id, () =>
+        post(previewCaptureRequestMessage(id)),
+      );
+    },
   };
 }

@@ -1,0 +1,132 @@
+import { computed, type Ref, ref, shallowRef, watch } from "vue";
+import type {
+  CompiledValues,
+  DesignRole,
+  DesignScheme,
+  DesignValues,
+  TokenFile,
+} from "../../utils/designSystem";
+import type { DesignPatch } from "../../utils/designSystemEdits";
+import {
+  type AdvancedToken,
+  advancedTokens,
+} from "../../utils/designSystemView";
+import {
+  designHealth,
+  healthCount,
+  type HealthFinding,
+  type HealthPlace,
+} from "../../utils/designHealth";
+import type { MockupIssue, MockupWarning } from "../../utils/mockup";
+import type { MockupMode } from "../../utils/mockupModes";
+import type { DesignSystem } from "./useDesignSystem";
+
+const INK_TOKEN = /^ui\.(on-[a-z]+)$/;
+
+function ownInks(tokens: readonly AdvancedToken[]): AdvancedToken[] {
+  return tokens.filter(
+    (token) => INK_TOKEN.test(token.path) && token.ownFiles.length > 0,
+  );
+}
+
+function withoutOwnInks(inks: readonly AdvancedToken[]): DesignPatch {
+  const byFile = new Map<TokenFile, Record<string, null>>();
+  for (const { path, ownFiles } of inks) {
+    const name = INK_TOKEN.exec(path)?.[1];
+    if (name === undefined) continue;
+    for (const file of ownFiles) {
+      byFile.set(file, { ...byFile.get(file), [name]: null });
+    }
+  }
+  return {
+    tokens: Object.fromEntries(
+      [...byFile].map(([file, names]) => [file, { ui: names }]),
+    ),
+  };
+}
+
+/** A role card the board shows and brings into view, `focusedAt` telling one "Go to" from the next. */
+export interface HealthFocus {
+  role: DesignRole | undefined;
+  focusedAt: number;
+}
+
+interface DesignHealthOptions {
+  design: DesignSystem;
+  /** Every variable the board draws in each scheme. */
+  canvasValues: Readonly<Ref<DesignValues | undefined>>;
+  issues: Readonly<Ref<readonly MockupIssue[]>>;
+  warnings: Readonly<Ref<readonly MockupWarning[]>>;
+  mode: Ref<MockupMode>;
+  canvasScheme: Ref<DesignScheme>;
+  /** Leads the Pages mode to a pointer of the spec: opens the page it is on, selects its block and scrolls to it. */
+  focusSpec: (pointer: string) => void;
+}
+
+/**
+ * The health of the mockup and its design system (D42), never blocking:
+ * what {@link designHealth} finds, counted in the top bar and listed in a
+ * side panel whose "Go to" opens the role card in its scheme, or leads the
+ * Pages mode to the block or page of a spec finding. For a label the project sets itself, the
+ * dev server compiles the design without it once per version, so the
+ * finding says what the compiler would choose.
+ */
+export function useDesignHealth(options: DesignHealthOptions) {
+  const { design } = options;
+  const isOpen = ref(false);
+  const focus = shallowRef<HealthFocus>();
+  const computedInks = shallowRef<CompiledValues>();
+
+  const inks = computed(() => {
+    const snapshot = design.snapshot.value;
+    const shown = design.shown.value;
+    return snapshot && shown ? ownInks(advancedTokens(snapshot, shown)) : [];
+  });
+
+  watch(
+    () => [design.snapshot.value?.version, inks.value.length] as const,
+    async () => {
+      computedInks.value = undefined;
+      if (inks.value.length === 0) return;
+      const asked = design.snapshot.value?.version;
+      const values = await design.compile(withoutOwnInks(inks.value));
+      if (asked === design.snapshot.value?.version) computedInks.value = values;
+    },
+    { immediate: true },
+  );
+
+  const findings = computed<HealthFinding[]>(() =>
+    designHealth({
+      values: design.shown.value,
+      canvasValues: options.canvasValues.value,
+      ownInks: new Set(inks.value.map(({ name }) => name)),
+      computedInks: computedInks.value,
+      issues: options.issues.value,
+      warnings: options.warnings.value,
+      designProblem:
+        design.status.value === "failed" ? design.problem.value : undefined,
+    }),
+  );
+
+  function goTo(place: HealthPlace): void {
+    isOpen.value = false;
+    if (place.mode === "design") {
+      options.mode.value = "design";
+      if (place.scheme) options.canvasScheme.value = place.scheme;
+      focus.value = { role: place.role, focusedAt: Date.now() };
+      return;
+    }
+    options.mode.value = "pages";
+    options.focusSpec(place.pointer ?? `/pages/${place.page}`);
+  }
+
+  return {
+    findings,
+    count: computed(() => healthCount(findings.value)),
+    isOpen,
+    focus,
+    goTo,
+  };
+}
+
+export type DesignHealth = ReturnType<typeof useDesignHealth>;

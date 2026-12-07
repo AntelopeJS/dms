@@ -1,6 +1,7 @@
 export type WiringReason =
   | "data"
   | "custom-component"
+  | "built-by"
   | "table"
   | "held-block"
   | "move"
@@ -17,6 +18,8 @@ export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
   data: "it reads data the live page does not serve: a fixture: reference standing for none of the page's liveRoutes, or a static* option its live block lacks. Wire it to a route or a query.",
   "custom-component":
     "a New component sketch that is new, edited, or put in place of a block. Build it as a custom component, or with blocks.",
+  "built-by":
+    "a Composition the custom component its builtBy names builds on the real page, and no live block stands for it: place that component on the page under the node's id, so the next apply pairs them.",
   table:
     "a table the mockup added, retyped, or whose columns, rows or source changed. Bind it to its resource with builder_configure_table_view.",
   "held-block":

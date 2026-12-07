@@ -5,16 +5,17 @@ import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
   PreviewNavigation,
+  PreviewVariables,
 } from "./blockPreviewMessages";
 import { parseBlockRects } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
 import {
-  mockupSchemeRender,
+  mockupPageRender,
   sidebarExtras,
   type MockupSidebarExtras,
 } from "./mockupFrame";
-import { currentSketchScheme, type SketchScheme } from "./sketch";
+import type { SketchScheme } from "./sketch";
 
 /** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
 export interface PageCapture {
@@ -101,31 +102,35 @@ const CAPTURE_VERSION = 5;
  * What draws `page` alone: a digest of its own state as the preview is sent
  * it, of the sidebar's sketches and workspace switcher, from `sidebar`, of the
  * route of its fixture batch, which holds the digest of the rows it draws, of
- * the language it is drawn in: its own, else
- * `locale`, the viewer's, which the frame follows when the page names none.
- * `scheme` is the one the dashboard is in, which a page that names no theme is
- * drawn in.
+ * the language it is drawn in: its own, else `locale`, the viewer's, which the
+ * frame follows when the page names none, and of the CSS variables it is drawn
+ * with. `scheme` is the canvas's, which a page that names no theme is drawn in.
  *
  * The sidebar's menu is left out, so a change to another page, or to the
  * pages' order or titles, keeps this page's key. A change to the page, its
- * theme or locale, its fixtures, the sketches or the tenant gives
- * a new key; so does the viewer's language for a page that names none. The key is short, and made of letters, digits and dashes, so
- * the server keeps it as the name of what its image was drawn from.
+ * theme or locale, its fixtures, the sketches, the tenant, the variables or
+ * the scheme gives a new key; so does the viewer's language for a page that
+ * names none. The key is short, and made of letters, digits and dashes, so the
+ * server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(
   page: MockupPageState,
   locale: string,
-  scheme: SketchScheme = currentSketchScheme(),
+  variables: PreviewVariables,
+  scheme: SketchScheme,
   sidebar: MockupSidebarExtras = {},
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupSchemeRender(scheme, page, page.tree, {
-        ...NO_MENU,
-        ...sidebarExtras(sidebar),
-      }),
+      mockupPageRender(
+        page,
+        page.tree,
+        { ...NO_MENU, ...sidebarExtras(sidebar) },
+        scheme,
+      ),
+      variables,
     ]),
   )}`;
 }

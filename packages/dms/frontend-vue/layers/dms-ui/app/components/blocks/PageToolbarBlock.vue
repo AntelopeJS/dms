@@ -27,9 +27,9 @@ const props = withDefaults(defineProps<PageToolbarBlockProps>(), {
 });
 
 const STATUS_TEXT_CLASSES: Record<PageToolbarSize, string> = {
-  xs: "text-[11.5px]",
-  sm: "text-[12.5px]",
-  md: "text-[13px]",
+  xs: "text-xs",
+  sm: "text-xs",
+  md: "text-md",
 };
 const REFRESH_ICON = "i-ph-arrow-clockwise";
 

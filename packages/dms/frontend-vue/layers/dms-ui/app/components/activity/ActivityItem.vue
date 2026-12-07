@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsListRow from "../list-row/ListRow.vue";
 import type { Tone } from "#dms-core/app/types/tone";
 
 interface Props {
@@ -78,7 +77,7 @@ const hasTitle = computed(() => !!props.title || !!slots.default);
       <span
         class="min-w-0"
         :class="[
-          props.mono && 'text-toned font-mono text-[12.5px]',
+          props.mono && 'text-toned font-mono text-xs',
           !props.wrap && 'truncate',
           !props.wrap && !props.mono && 'max-sm:whitespace-normal',
         ]"

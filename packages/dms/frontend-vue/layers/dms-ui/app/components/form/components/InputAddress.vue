@@ -551,15 +551,14 @@ const streetPlaceholder = computed(() => {
         v-if="autocompleteEnabled && showSuggestions && suggestions.length"
         class="border-default bg-default ring-default absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-auto rounded-md border shadow-lg ring"
       >
-        <button
+        <DmsRowButton
           v-for="suggestion in suggestions"
           :key="suggestion.id"
-          type="button"
-          class="text-default hover:bg-elevated block w-full px-3 py-2 text-left text-sm"
+          class="text-default block px-3 py-2 text-sm"
           @mousedown.prevent="applySuggestion(suggestion)"
         >
           {{ suggestion.label }}
-        </button>
+        </DmsRowButton>
       </div>
     </div>
 

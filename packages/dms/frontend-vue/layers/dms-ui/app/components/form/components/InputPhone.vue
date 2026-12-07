@@ -149,7 +149,7 @@ const selected = computed(() =>
         {{ t("dms.form.phone.country_none", { search: searchTerm }) }}
       </template>
       <template #item-trailing="{ item }">
-        <span class="text-dimmed text-[11px] tabular-nums">
+        <span class="text-dimmed text-2xs tabular-nums">
           {{ item.code }}
         </span>
       </template>

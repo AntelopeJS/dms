@@ -1,4 +1,13 @@
 {
-  "viewerOwned": ["name", "page", "width", "data", "state", "fixtures"],
+  "viewerOwned": [
+    "name",
+    "page",
+    "width",
+    "data",
+    "state",
+    "fixtures",
+    "mode",
+    "component"
+  ],
   "pageOwned": ["record", "supplier", "q"]
 }

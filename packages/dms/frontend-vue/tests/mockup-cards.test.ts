@@ -276,9 +276,8 @@ it("offers Sync from build on every built page a mockup page links to, changed o
   const [changed, unchanged] = rows.map((row) =>
     row.querySelector("[data-dms-mockup-resync]"),
   );
-  expect(changed?.classList).toContain("text-warning");
-  expect(unchanged?.classList).not.toContain("text-warning");
-  expect(unchanged?.classList).toContain("text-muted");
+  expect(changed?.getAttribute("data-color")).toBe("warning");
+  expect(unchanged?.getAttribute("data-color")).toBe("neutral");
 });
 
 it("syncs an unchanged page from its build, replacing its mockup page and opening it (fails on stopping at the first answer when the page did not change, replacing with another path or digest, or syncing into another mockup)", async () => {
@@ -357,4 +356,17 @@ it("releases nothing when the list cannot be read, or is not a list (fails when 
 
   expect(pageCapture("gone", "p1", "light")?.url).toBe("blob:test-1");
   expect(urls.revoked).toEqual([]);
+});
+
+it("lists a mockup whose spec does not read, saying why, so it can still be deleted or written over (fails when the row is dropped as malformed or the reason is not shown)", async () => {
+  const reason = "mockups/huge/spec.json is larger than 8388608 bytes";
+  const root = await mountCards([
+    draft,
+    { ...draft, name: "huge", pages: 0, unreadable: reason },
+  ]);
+
+  expect(text(card(root, "huge"), "[data-dms-mockup-unreadable]")).toBe(reason);
+  expect(
+    card(root, "stations-map").querySelector("[data-dms-mockup-unreadable]"),
+  ).toBe(null);
 });

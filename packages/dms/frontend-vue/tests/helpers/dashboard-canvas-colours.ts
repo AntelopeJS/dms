@@ -1,15 +1,21 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { compileDesign, dmsDefaultDesign } from "@antelopejs/dms-design";
 import { defined } from "./defined";
 
-/** The canvas colour of each scheme, as the dashboard's stylesheet gives it: the light one in the root block, the dark one after it. */
+const dms = dmsDefaultDesign();
+const { resolved } = compileDesign(dms.sources, dms);
+
+/** The value of a dashboard variable such as `--ui-bg-muted` in `scheme`, as the design system the DMS ships resolves it. */
+export function themeValue(
+  scheme: "light" | "dark",
+  variable: string,
+): string {
+  return defined(new Map(Object.entries(resolved[scheme])).get(variable));
+}
+
+/** The canvas colour of each scheme, as the DMS default design gives it. */
 export function canvasColours() {
-  const css = readFileSync(
-    resolve(__dirname, "../../layers/dms-layout/app/assets/css/main.css"),
-    "utf8",
-  );
-  const [light, dark] = [
-    ...css.matchAll(/--ui-bg-muted:\s*(#[\da-f]{6})/g),
-  ].map((match) => defined(match[1]));
-  return { light: defined(light), dark: defined(dark) };
+  return {
+    light: themeValue("light", "--ui-bg-muted"),
+    dark: themeValue("dark", "--ui-bg-muted"),
+  };
 }

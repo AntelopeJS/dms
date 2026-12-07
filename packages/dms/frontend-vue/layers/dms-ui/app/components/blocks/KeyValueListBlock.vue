@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { computed } from "vue";
-import DmsCardPanel from "../card/CardPanel.vue";
-import DmsKeyValueList, {
-  type KeyValueItem,
-} from "../key-value-list/KeyValueList.vue";
+import type { KeyValueItem } from "../key-value-list/KeyValueList.vue";
 import DmsBlockStatus, {
   type BlockEmptyText,
 } from "../../build/components/blocks/BlockStatus.vue";
@@ -105,12 +102,12 @@ const isEmpty = computed(
     resolvedItems.value.length === 0,
 );
 
-const listClass = computed(() => (props.card ? "px-[18px] py-2" : undefined));
+const listClass = computed(() => (props.card ? "px-4.5 py-2" : undefined));
 </script>
 
 <template>
   <component
-    :is="props.card ? DmsCardPanel : 'div'"
+    :is="props.card ? 'DmsCardPanel' : 'div'"
     v-bind="props.card ? { padded: false, title } : {}"
   >
     <DmsBlockStatus

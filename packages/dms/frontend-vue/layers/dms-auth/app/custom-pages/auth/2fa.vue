@@ -147,7 +147,7 @@ function switchMethod(method: TwoFactorMethod) {
     :title="$t('page.2fa.title')"
     :description="$t(METHOD_DESCRIPTION_KEYS[activeMethod])"
   >
-    <form class="mt-[22px] grid gap-4" @submit.prevent="verify">
+    <form class="mt-5.5 grid gap-4" @submit.prevent="verify">
       <AuthFormAlert :error="formError" />
 
       <UButton
@@ -183,23 +183,27 @@ function switchMethod(method: TwoFactorMethod) {
       </template>
     </form>
 
-    <div class="text-muted mt-5 flex flex-col items-center gap-1.5 text-[13px]">
-      <button
+    <div class="text-muted text-md mt-5 flex flex-col items-center gap-1.5">
+      <UButton
         v-if="hasEmail && activeMethod === 'totp'"
         type="button"
-        :class="AUTH_LINK_CLASS"
+        color="primary"
+        variant="link"
+        :class="[AUTH_LINK_CLASS, 'hover:text-primary active:text-primary']"
         @click="switchMethod('email')"
       >
         {{ $t("page.2fa.use_email") }}
-      </button>
-      <button
+      </UButton>
+      <UButton
         v-if="hasTotp && activeMethod === 'email'"
         type="button"
-        :class="AUTH_LINK_CLASS"
+        color="primary"
+        variant="link"
+        :class="[AUTH_LINK_CLASS, 'hover:text-primary active:text-primary']"
         @click="switchMethod('totp')"
       >
         {{ $t("page.2fa.use_totp") }}
-      </button>
+      </UButton>
       <DmsLink :to="backupTarget" :class="AUTH_LINK_CLASS">
         {{ $t("page.2fa.use_backup") }}
       </DmsLink>

@@ -162,9 +162,8 @@ const menuItems = computed(() =>
     :content="{ side: 'top', align: 'start', sideOffset: 6 }"
     :ui="{ content: 'w-56' }"
   >
-    <button
-      type="button"
-      class="hover:bg-elevated data-[state=open]:bg-elevated flex w-full items-center gap-2.5 rounded-md p-1.5 text-start transition-colors"
+    <DmsRowButton
+      class="data-[state=open]:bg-elevated gap-2.5 rounded-md p-1.5"
       :class="{
         'justify-center': props.collapsed,
         'bg-elevated': isOnSettings,
@@ -186,7 +185,7 @@ const menuItems = computed(() =>
         />
         <UIcon :name="TRIGGER_ICON" class="text-dimmed size-4 shrink-0" />
       </template>
-    </button>
+    </DmsRowButton>
 
     <template #content-top>
       <UserIdentity

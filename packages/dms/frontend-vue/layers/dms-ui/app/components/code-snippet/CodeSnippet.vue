@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, watch } from "vue";
-import DmsCopyButton from "../copy/CopyButton.vue";
+import { cssLength } from "../../build/utils/renderSafety";
 import {
   codeLanguageLabel,
   PLAIN_CODE_LANGUAGE,
@@ -87,7 +87,8 @@ const sizeStyle = computed(() => {
     return {
       maxHeight: `${props.maxLines * LINE_HEIGHT_PX + CODE_PADDING_PX}px`,
     };
-  return props.maxHeight ? { maxHeight: props.maxHeight } : undefined;
+  const maxHeight = cssLength(props.maxHeight);
+  return maxHeight ? { maxHeight } : undefined;
 });
 
 async function loadHighlighter(): Promise<void> {
@@ -105,7 +106,7 @@ watch(language, loadHighlighter);
 
 <template>
   <div
-    class="border-default relative min-w-0 overflow-hidden rounded-[10px] border bg-(--ui-bg)"
+    class="border-default relative min-w-0 overflow-hidden rounded-lg border bg-(--ui-bg)"
   >
     <div
       v-if="hasHead"
@@ -113,11 +114,11 @@ watch(language, loadHighlighter);
     >
       <span
         v-if="props.title"
-        class="text-highlighted min-w-0 truncate text-[12.5px] font-semibold"
+        class="text-highlighted min-w-0 truncate text-xs font-semibold"
       >
         {{ props.title }}
       </span>
-      <span class="text-dimmed ms-auto font-mono text-[11px]">
+      <span class="text-dimmed text-2xs ms-auto font-mono">
         {{ codeLanguageLabel(language) }}
       </span>
       <DmsCopyButton v-if="props.copy" :value="props.code" />
@@ -131,7 +132,7 @@ watch(language, loadHighlighter);
     />
     <!-- Focusable: a keyboard scrolls the code when it overflows. -->
     <pre
-      class="text-highlighted m-0 overflow-auto py-2 ps-3.5 font-mono text-[12.5px] leading-[19px]"
+      class="text-highlighted m-0 overflow-auto py-2 ps-3.5 font-mono text-xs leading-4.75"
       :class="[wrapClass, hasFloatingCopy ? 'pe-10' : 'pe-3.5']"
       :style="sizeStyle"
       :data-language="language"

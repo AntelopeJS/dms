@@ -7,6 +7,7 @@ import {
 } from "./access";
 import type { McpClient } from "./bridge";
 import type { McpChannel } from "./channel";
+import { withDesignContext } from "./design-context";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { sessionCapabilities } from "./session-capabilities";
@@ -46,6 +47,20 @@ const JsonRpcResponseSchema = z.union([
 const RequestIdSchema = z.object({ id: JsonRpcIdSchema });
 
 const InitializeParamsSchema = z.object({ protocolVersion: z.string() });
+const ArgumentsSchema = z.record(z.string(), z.json()).catch({});
+const MockupNameSchema = z.string();
+
+/** The mockup a tool call names in `argument`, whose draft its design context reads. */
+function mockupNamed(
+  args: JsonValue | undefined,
+  argument = "mockup",
+): string | undefined {
+  const named = MockupNameSchema.safeParse(
+    ArgumentsSchema.parse(args)[argument],
+  );
+  return named.success ? named.data : undefined;
+}
+
 const DeclaredCapabilitiesSchema = z.object({
   capabilities: z.object({ elicitation: JsonObjectSchema.optional() }),
 });
@@ -188,10 +203,18 @@ async function callTool(
       `${tool.name} is not available to this member now.`,
     );
   }
-  const result = await runTool(tool, parsed.data.arguments ?? {}, {
+  const ran = await runTool(tool, parsed.data.arguments ?? {}, {
     ...caller,
     member: memberOf(session),
   });
+  const result =
+    tool.designContext === true && ran.isError !== true
+      ? await withDesignContext(
+          ran,
+          caller.sessionId,
+          mockupNamed(parsed.data.arguments, tool.mockupArgument),
+        )
+      : ran;
   const content = result.content.map(contentBlock);
   return result.isError === true ? { content, isError: true } : { content };
 }

@@ -10,6 +10,7 @@
  * @packageDocumentation
  */
 
+import { CARD_UI } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import {
   CLOSING_OVERLAY_CLASS,
@@ -18,7 +19,7 @@ import {
 
 /** Floating panels (menus, popovers, toasts): accented hairline and the pop shadow. */
 const FLOATING_SURFACE =
-  "bg-default ring-accented shadow-(--dms-shadow-pop) rounded-[10px]";
+  "bg-default ring-accented shadow-(--dms-shadow-pop) rounded-lg";
 
 /** Topmost overlays: the brightest border and the modal shadow. */
 const OVERLAY_SURFACE =
@@ -34,29 +35,11 @@ const OVERLAY_SURFACE =
 const BACKDROP = `bg-(--dms-overlay) backdrop-blur-[2px] ${CLOSING_OVERLAY_CLASS}`;
 const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANEL_CLASS}`;
 
-const cardTheme = {
-  slots: {
-    header:
-      "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
-    title: `${EYEBROW_CLASS} text-muted`,
-    description: "mt-0.5 text-[13px]",
-    body: "p-[18px] sm:p-5",
-    footer: "flex items-center gap-2 px-4 py-2.5 sm:px-4 bg-(--dms-bg-muted)",
-  },
-  variants: {
-    variant: {
-      outline: {
-        root: "rounded-(--dms-radius-card) bg-(--dms-surface-card) ring ring-default shadow-(--dms-shadow-card)",
-      },
-    },
-  },
-};
-
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */
 const MENU_MD_SIZE = {
   label: `${EYEBROW_CLASS} text-dimmed px-2 pt-2 pb-1`,
-  item: "px-2 py-[5px] text-[13px]/5 gap-[9px] before:rounded-[6px]",
-  empty: "p-2.5 text-[13px]",
+  item: "px-2 py-1.25 text-md/5 gap-2.25 before:rounded-sm",
+  empty: "p-2.5 text-md",
   itemLeadingIcon: "size-4 my-0.5",
   itemTrailingIcon: "size-4 my-0.5",
   itemTrailingKbdsSize: "sm",
@@ -93,7 +76,7 @@ const popoverTheme = {
 const tooltipTheme = {
   slots: {
     content:
-      "bg-inverted text-inverted ring-0 rounded-[6px] h-auto min-h-6 px-2 py-1 text-xs font-medium shadow-(--dms-shadow-pop)",
+      "bg-inverted text-inverted ring-0 rounded-sm h-auto min-h-6 px-2 py-1 text-xs font-medium shadow-(--dms-shadow-pop)",
     arrow: "fill-(--ui-bg-inverted) stroke-(--ui-bg-inverted)",
     kbds: "opacity-70 *:bg-transparent *:text-current *:ring-current/40 *:shadow-none",
   },
@@ -102,9 +85,9 @@ const tooltipTheme = {
 const modalTheme = {
   slots: {
     content: `bg-default divide-y-0 ${CLOSING_PANEL}`,
-    header: "items-start gap-3 min-h-0 px-5 pt-[18px] pb-0 sm:px-5",
-    title: "text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]",
-    description: "mt-1 text-[13px]",
+    header: "items-start gap-3 min-h-0 px-5 pt-4.5 pb-0 sm:px-5",
+    title: "text-lg leading-tight font-semibold tracking-tight",
+    description: "mt-1 text-md",
     body: "px-5 pt-4 pb-5 sm:px-5 sm:pt-4 sm:pb-5",
     footer:
       "justify-end gap-2 px-5 py-3 sm:px-5 border-t border-default bg-(--dms-bg-muted)",
@@ -113,7 +96,7 @@ const modalTheme = {
   variants: {
     fullscreen: {
       false: {
-        content: `rounded-[16px] ${OVERLAY_SURFACE}`,
+        content: `rounded-xl ${OVERLAY_SURFACE}`,
       },
     },
     overlay: {
@@ -129,8 +112,8 @@ const slideoverTheme = {
     overlay: BACKDROP,
     content: `${OVERLAY_SURFACE} sm:shadow-(--dms-shadow-modal) ${CLOSING_PANEL}`,
     header: "px-5 sm:px-5",
-    title: "text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]",
-    description: "text-[13px]",
+    title: "text-lg leading-tight font-semibold tracking-tight",
+    description: "text-md",
     body: "p-5 sm:p-5",
     footer: "justify-end gap-2 px-5 py-3 sm:px-5 bg-(--dms-bg-muted)",
   },
@@ -138,11 +121,11 @@ const slideoverTheme = {
 
 /** Drawers read as the topmost surface: 16px corners on the open edge. */
 const DRAWER_EDGE_COMPOUNDS = [
-  { direction: "top", inset: false, class: { content: "rounded-b-[16px]" } },
-  { direction: "bottom", inset: false, class: { content: "rounded-t-[16px]" } },
-  { direction: "left", inset: false, class: { content: "rounded-r-[16px]" } },
-  { direction: "right", inset: false, class: { content: "rounded-l-[16px]" } },
-  { inset: true, class: { content: "rounded-[16px]" } },
+  { direction: "top", inset: false, class: { content: "rounded-b-xl" } },
+  { direction: "bottom", inset: false, class: { content: "rounded-t-xl" } },
+  { direction: "left", inset: false, class: { content: "rounded-r-xl" } },
+  { direction: "right", inset: false, class: { content: "rounded-l-xl" } },
+  { inset: true, class: { content: "rounded-xl" } },
   { direction: ["top", "bottom"], class: { handle: "!w-10 !h-1" } },
 ];
 
@@ -162,9 +145,9 @@ const drawerTheme = {
 const toastTheme = {
   slots: {
     root: "rounded-(--dms-radius-card) bg-default ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
-    title: "text-[13px]/[1.35] font-semibold",
-    description: "text-[13px]/[1.45]",
-    icon: "size-[18px] mt-px",
+    title: "text-md/snug font-semibold",
+    description: "text-md/normal",
+    icon: "size-4.5 mt-px",
     actions: "gap-1.5",
 
     close:
@@ -205,7 +188,7 @@ const toastTheme = {
  */
 const toasterTheme = {
   slots: {
-    viewport: "w-[calc(100%-2.5rem)] sm:w-[380px]",
+    viewport: "w-[calc(100%-2.5rem)] sm:w-95",
     base: "in-data-[expanded=false]:data-[front=false]:h-(--front-height) in-data-[expanded=false]:data-[front=false]:*:opacity-0 data-[state=closed]:in-data-[expanded=false]:data-[front=false]:animate-[fade-out_200ms_ease-in-out]",
   },
   variants: {
@@ -240,10 +223,10 @@ const toasterTheme = {
 
 const alertTheme = {
   slots: {
-    root: "rounded-[10px] px-3.5 py-3 gap-3",
-    title: "text-[13px] font-semibold",
-    description: "text-[13px] opacity-100",
-    icon: "size-[18px]",
+    root: "rounded-lg px-3.5 py-3 gap-3",
+    title: "text-md font-semibold",
+    description: "text-md opacity-100",
+    icon: "size-4.5",
   },
   variants: {
     title: {
@@ -276,12 +259,12 @@ const avatarTheme = {
       },
     },
     size: {
-      "3xs": { root: "text-[7px]" },
-      "2xs": { root: "text-[8px]" },
-      xs: { root: "text-[9px]" },
-      sm: { root: "text-[11px]" },
+      "3xs": { root: "text-3xs" },
+      "2xs": { root: "text-3xs" },
+      xs: { root: "text-3xs" },
+      sm: { root: "text-2xs" },
       md: { root: "text-xs" },
-      lg: { root: "text-[13px]" },
+      lg: { root: "text-md" },
       xl: { root: "text-sm" },
       "2xl": { root: "text-base" },
       "3xl": { root: "text-lg" },
@@ -290,7 +273,7 @@ const avatarTheme = {
 };
 
 const skeletonTheme = {
-  base: "bg-(--dms-skeleton) rounded-[6px]",
+  base: "bg-(--dms-skeleton) rounded-sm",
 };
 
 const progressTheme = {
@@ -316,15 +299,15 @@ const progressTheme = {
 
 const accordionTheme = {
   slots: {
-    trigger: "text-[13px] font-semibold text-highlighted py-3",
-    body: "text-[13px] text-muted pb-3",
+    trigger: "text-md font-semibold text-highlighted py-3",
+    body: "text-md text-muted pb-3",
     trailingIcon: "size-4 text-dimmed",
   },
 };
 
 /** Surface and feedback primitive themes, spread into `ui` of the app config. */
 export const surfacesTheme = {
-  card: cardTheme,
+  card: CARD_UI,
   dropdownMenu: menuTheme,
   contextMenu: menuTheme,
   popover: popoverTheme,

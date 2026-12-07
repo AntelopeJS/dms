@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "vue";
 import { TILE_ROW_INTERACTIVE_CLASS } from "#dms-ui/app/entries/utils/tileRow";
 import type { KeyValueItem } from "#dms-ui/app/components/key-value-list/KeyValueList.vue";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
@@ -59,12 +58,7 @@ const NEXT_ACTIONS: NextAction[] = [
   },
 ];
 
-const ACTION_CLASS = `${TILE_ROW_INTERACTIVE_CLASS} w-full py-[11px] text-start text-[13px]`;
-
-const EXTERNAL_LINK_ATTRIBUTES = {
-  target: "_blank",
-  rel: "noopener noreferrer",
-};
+const ACTION_CLASS = `${TILE_ROW_INTERACTIVE_CLASS} w-full py-2.75 text-start text-md`;
 
 const { t } = useI18n();
 const { uniqueLocales } = useUniqueLocales();
@@ -92,15 +86,6 @@ const recapItems = computed<KeyValueItem[]>(() => [
   },
 ]);
 
-function actionAttributes(
-  action: NextAction,
-): AnchorHTMLAttributes | ButtonHTMLAttributes {
-  if (action.isExternal) {
-    return { href: action.to, ...EXTERNAL_LINK_ATTRIBUTES };
-  }
-  return { type: "button", disabled: isOpening.value };
-}
-
 async function open(destination?: string) {
   if (isOpening.value) return;
   isOpening.value = true;
@@ -125,9 +110,9 @@ async function open(destination?: string) {
   >
     <template #eyebrow>
       <div
-        class="bg-success/10 text-success mb-4 grid size-[52px] place-items-center rounded-full shadow-[0_0_0_8px_color-mix(in_srgb,var(--ui-success)_6%,transparent)]"
+        class="bg-success/10 text-success shadow-halo-xl mb-4 grid size-13 place-items-center rounded-full"
       >
-        <UIcon name="i-ph-check-bold" class="size-[26px]" />
+        <UIcon name="i-ph-check-bold" class="size-6.5" />
       </div>
       <StepMeta :step="3" :label="$t('page.onboarding.steps.ready')" />
     </template>
@@ -144,11 +129,14 @@ async function open(destination?: string) {
       </i18n-t>
     </template>
 
-    <ul class="mt-[22px] grid gap-2">
+    <ul class="mt-5.5 grid gap-2">
       <li v-for="action in NEXT_ACTIONS" :key="action.id">
-        <component
-          :is="action.isExternal ? 'a' : 'button'"
-          v-bind="actionAttributes(action)"
+        <ULink
+          raw
+          :to="action.isExternal ? action.to : undefined"
+          :external="action.isExternal"
+          :target="action.isExternal ? '_blank' : undefined"
+          :disabled="!action.isExternal && isOpening"
           :class="ACTION_CLASS"
           @click="action.isExternal || open(action.to)"
         >
@@ -171,7 +159,7 @@ async function open(destination?: string) {
             "
             class="text-dimmed size-4"
           />
-        </component>
+        </ULink>
       </li>
     </ul>
 
@@ -181,11 +169,11 @@ async function open(destination?: string) {
       trailing-icon="i-ph-arrow-right"
       :ui="{ trailingIcon: 'ms-0' }"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
       @click="open()"
     />
 
-    <DmsKeyValueList class="mt-[18px]" :items="recapItems" />
+    <DmsKeyValueList class="mt-4.5" :items="recapItems" />
   </StageCard>
 </template>

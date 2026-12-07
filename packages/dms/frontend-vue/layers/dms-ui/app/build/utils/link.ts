@@ -2,12 +2,49 @@ import { pageLink } from "../composables/page/pageUrlValues";
 
 export type LinkKind = "internal" | "anchor" | "external";
 
-const EXTERNAL_LINK_PATTERN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const READING_ORIGIN = "http://site.invalid";
 
-/** Where `to` leads: a DMS route, an anchor on this page, or another site. */
+const LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
+const URL_SCHEME = /^([a-z][\d+.a-z-]*):/i;
+const LAST_TRIMMED_CODE = 0x20;
+
+/**
+ * Whether a link opens no script, read as the browser reads its scheme (tabs
+ * and newlines dropped, leading controls trimmed): an allowed scheme, or none
+ * and no `{{token}}` before its first `/`, `?` or `#` that could write one.
+ */
+export function isSafeLink(url: string): boolean {
+  const kept = url.replace(/[\t\n\r]/g, "");
+  let start = 0;
+  while (start < kept.length && kept.charCodeAt(start) <= LAST_TRIMMED_CODE) {
+    start += 1;
+  }
+  const read = kept.slice(start);
+  const scheme = URL_SCHEME.exec(read)?.[1];
+  if (scheme) return LINK_SCHEMES.has(scheme.toLowerCase());
+  return !(read.split(/[/?#]/, 1)[0] ?? "").includes("{{");
+}
+
+/**
+ * `to` when a link may lead there ({@link isSafeLink}): a path, query or
+ * anchor of this site, or a page, mail or call address. Undefined for any
+ * other scheme (`javascript:`, `data:`).
+ */
+export function safeLinkTarget(to: string | undefined): string | undefined {
+  return to && isSafeLink(to) ? to : undefined;
+}
+
+/**
+ * Where `to` leads: a DMS route, an anchor on this page, or another site,
+ * read as the browser reads it, so `//host` and `/\host` lead to another
+ * site like `https://host` does.
+ */
 export function linkKind(to: string): LinkKind {
   if (to.startsWith("#")) return "anchor";
-  return EXTERNAL_LINK_PATTERN.test(to) ? "external" : "internal";
+  return URL.canParse(to, READING_ORIGIN) &&
+    new URL(to, READING_ORIGIN).origin === READING_ORIGIN
+    ? "internal"
+    : "external";
 }
 
 /** Attributes that open an external link safely in a new tab. */
@@ -42,7 +79,7 @@ function isPlainClick(event: MouseEvent): boolean {
  * `external` turns off, would ask the server for the page.
  */
 export function buttonLinkProps(declared: string | undefined) {
-  const to = pageLink(declared);
+  const to = safeLinkTarget(pageLink(declared));
   if (!to) return {};
   const kind = linkKind(to);
   if (kind === "external") return { to, ...EXTERNAL_LINK_ATTRIBUTES };

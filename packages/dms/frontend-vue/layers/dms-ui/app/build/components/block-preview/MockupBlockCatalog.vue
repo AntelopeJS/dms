@@ -50,15 +50,14 @@ function onDragStart(event: DragEvent, type: string): void {
     </p>
     <section v-for="section in sections" :key="section.group" class="space-y-1">
       <h3
-        class="text-dimmed px-1 text-[11px] font-semibold tracking-wider uppercase"
+        class="text-dimmed text-2xs px-1 font-semibold tracking-wider uppercase"
       >
         {{ t(`dms.mockup.group_${section.group}`) }}
       </h3>
-      <button
+      <DmsRowButton
         v-for="block in section.blocks"
         :key="block.type"
-        type="button"
-        class="border-default bg-default hover:bg-elevated focus-visible:ring-primary text-default flex w-full cursor-grab items-center gap-2 rounded-md border px-2 py-1.5 text-start text-sm focus-visible:ring-2 focus-visible:outline-none"
+        class="border-default bg-default text-default cursor-grab gap-2 rounded-md border px-2 py-1.5 text-sm"
         :draggable="draggable"
         :title="block.meta.description"
         :data-dms-mockup-block-type="block.type"
@@ -71,7 +70,7 @@ function onDragStart(event: DragEvent, type: string): void {
           class="text-muted size-4 shrink-0"
         />
         <span class="truncate">{{ block.meta.name }}</span>
-      </button>
+      </DmsRowButton>
     </section>
   </div>
 </template>

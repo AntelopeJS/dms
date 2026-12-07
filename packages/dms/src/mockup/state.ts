@@ -289,6 +289,8 @@ export interface MockupState {
   firstPageDrawing?: string;
   /** True while `spec.json` is gone, as when the mockup is deleted or its folder renamed outside the dashboard; absent otherwise. */
   specMissing?: true;
+  /** Why `spec.json` does not read, while it does not: the pages are the last ones that read, and a write over it clears it; absent otherwise. */
+  specUnreadable?: string;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */

@@ -24,7 +24,7 @@ const { t } = useI18n();
     <UAvatar
       :src="props.src ?? undefined"
       :alt="props.name"
-      class="size-16 text-xl shadow-[0_0_0_3px_var(--ui-bg),0_0_0_4px_var(--ui-border-accented)]"
+      class="size-16 text-xl ring-3 ring-(--ui-bg) outline outline-offset-3 outline-(--ui-border-accented)"
     />
     <span
       v-if="props.loading"
@@ -35,13 +35,15 @@ const { t } = useI18n();
         class="text-highlighted size-5 animate-spin"
       />
     </span>
-    <button
+    <UButton
       type="button"
-      class="bg-elevated border-accented text-toned hover:text-highlighted absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border shadow-sm transition-colors"
+      color="neutral"
+      variant="ghost"
+      icon="i-ph-camera"
+      class="bg-elevated border-accented text-toned hover:bg-elevated hover:text-highlighted absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border p-0 font-normal shadow-sm"
+      :ui="{ leadingIcon: 'size-3.25' }"
       :aria-label="t('page.settings.profile.avatar_upload')"
       @click="emit('edit')"
-    >
-      <UIcon name="i-ph-camera" class="size-[13px]" />
-    </button>
+    />
   </div>
 </template>

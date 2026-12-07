@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -26,7 +27,7 @@ const theme = tv({
     trailingIconDefault: "size-4 text-dimmed",
     footer: "border-t-default border-t p-1.5",
     reset:
-      "text-default hover:bg-accented/30 flex w-full cursor-pointer select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm outline-none",
+      "text-default hover:bg-accented/30 flex w-full cursor-pointer select-none items-center justify-start gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm font-normal outline-none",
     resetIcon: "text-dimmed size-4 shrink-0",
     empty: "text-muted px-5 py-4 text-xs",
   },
@@ -123,15 +124,15 @@ function resetToDefault() {
   tableSharedData?.value?.resetSorting();
 }
 
-const uiTableMenuSortVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuSort"),
-});
+const uiTableMenuSortVariant = atomTheme("tableMenuSort", theme);
 const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenuSort.root()">
+  <div
+    :class="uiTableMenuSort.root()"
+    v-bind="atomMarker({ tableMenuSort: 'default' })"
+  >
     <p v-if="sortStatus" :class="uiTableMenuSort.status()">
       {{ t("dms.sort.sorted_by") }}
       <span :class="uiTableMenuSort.statusColumn()">
@@ -175,8 +176,9 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
     </p>
 
     <div v-if="canResetToDefault" :class="uiTableMenuSort.footer()">
-      <button
-        type="button"
+      <UButton
+        color="neutral"
+        variant="ghost"
         :class="uiTableMenuSort.reset()"
         @click="resetToDefault"
       >
@@ -185,7 +187,7 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
           :class="uiTableMenuSort.resetIcon()"
         />
         {{ t("dms.sort.reset_default") }}
-      </button>
+      </UButton>
     </div>
   </div>
 </template>

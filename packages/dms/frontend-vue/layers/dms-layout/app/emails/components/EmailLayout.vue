@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import design from "virtual:dms-design";
 import { emailLogoUrl, emailStyles } from "./index";
 
 const DARK_SCHEME_MEDIA = "(prefers-color-scheme: dark)";
@@ -15,7 +16,8 @@ const props = withDefaults(
     logoAlt?: string;
     /**
      * Leaves the logo out unless a mail client can load it: an absolute
-     * public http(s) URL, not an SVG (see `emailLogoUrl`).
+     * public http(s) URL, not an SVG; in a local preview of the design
+     * system, also a private host or an inlined image (see `emailLogoUrl`).
      */
     publicLogoOnly?: boolean;
   }>(),
@@ -29,7 +31,8 @@ const logo = appConfig.branding?.logo;
 const clientBaseUrl = runtimeConfig.public.dms?.clientBaseUrl ?? "";
 
 function logoSource(path: string | undefined): string {
-  if (props.publicLogoOnly) return emailLogoUrl(path, clientBaseUrl);
+  if (props.publicLogoOnly)
+    return emailLogoUrl(path, clientBaseUrl, design.preview);
   return path?.startsWith("/") ? `${clientBaseUrl}${path}` : (path ?? "");
 }
 

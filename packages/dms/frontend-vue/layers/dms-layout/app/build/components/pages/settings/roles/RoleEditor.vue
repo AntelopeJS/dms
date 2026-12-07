@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
 import { useTemplateRef } from "vue";
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
 import RolePermissionTree from "./RolePermissionTree.vue";
 import RolePanelHead from "./RolePanelHead.vue";
 import {
@@ -192,7 +191,7 @@ function toggleArea(id: string): void {
         :title="previewLabel"
         @click="emit('preview')"
       >
-        <span class="hidden max-w-[200px] truncate @3xl/editor:inline">
+        <span class="hidden max-w-50 truncate @3xl/editor:inline">
           {{ previewLabel }}
         </span>
       </UButton>
@@ -212,7 +211,7 @@ function toggleArea(id: string): void {
     </template>
 
     <div
-      class="border-default grid gap-x-4 gap-y-3.5 border-b px-[18px] py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+      class="border-default grid gap-x-4 gap-y-3.5 border-b px-4.5 py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
     >
       <UFormField
         :label="t('page.settings.roles.editor.field_name')"
@@ -259,12 +258,12 @@ function toggleArea(id: string): void {
     <!-- Phones (editor under 448px): the search takes the first line, the
          level tools and the count share the next. -->
     <div
-      class="border-muted flex flex-wrap items-center gap-2 border-b py-3 ps-[18px] pe-4"
+      class="border-muted flex flex-wrap items-center gap-2 border-b py-3 ps-4.5 pe-4"
     >
       <DmsSearchInput
         v-model="query"
         size="sm"
-        class="max-w-[280px] flex-[1_1_180px] @max-md/editor:max-w-none @max-md/editor:basis-full"
+        class="max-w-70 flex-[1_1_180px] @max-md/editor:max-w-none @max-md/editor:basis-full"
         :placeholder="t('page.settings.roles.editor.search_permissions')"
       />
       <template v-if="!hits">
@@ -300,7 +299,7 @@ function toggleArea(id: string): void {
         </UButton>
         <span
           v-if="depthCount > 0"
-          class="text-dimmed font-mono text-[10.5px] font-medium whitespace-nowrap tabular-nums"
+          class="text-dimmed text-2xs font-mono font-medium whitespace-nowrap tabular-nums"
           role="status"
           :title="t('page.settings.roles.editor.depth_hint', depthLabel)"
           data-role-tree-depth
@@ -318,7 +317,7 @@ function toggleArea(id: string): void {
       >
         <template v-if="hits">
           <span>
-            <b class="text-highlighted font-[650]">{{ hits.length }}</b>
+            <b class="text-highlighted font-semibold">{{ hits.length }}</b>
             {{ t("page.settings.roles.editor.matches", hits.length) }}
             {{ t("page.settings.roles.editor.in_areas", hitAreaCount) }}
           </span>
@@ -332,7 +331,7 @@ function toggleArea(id: string): void {
             :max="props.totalPermissions"
           />
           <span>
-            <b class="text-highlighted font-[650]">{{ selectedCount }}</b>
+            <b class="text-highlighted font-semibold">{{ selectedCount }}</b>
             {{
               t("page.settings.roles.editor.of_selected", {
                 total: props.totalPermissions,
@@ -343,7 +342,7 @@ function toggleArea(id: string): void {
       </div>
     </div>
 
-    <div v-if="ownerLevelLabels.length > 0" class="px-[18px] pt-3">
+    <div v-if="ownerLevelLabels.length > 0" class="px-4.5 pt-3">
       <DmsNoticeBanner
         size="sm"
         tone="warning"

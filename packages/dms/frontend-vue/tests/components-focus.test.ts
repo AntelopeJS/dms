@@ -1,0 +1,326 @@
+import { describe, expect, it } from "vitest";
+import {
+  componentsGraph,
+  type ComponentsGraph,
+} from "../layers/dms-ui/app/entries/utils/componentsGraph";
+import {
+  focusCenter,
+  focusFrame,
+  focusFrameSpans,
+  focusKey,
+  focusLinkPath,
+  focusLinks,
+  focusOn,
+  focusSides,
+  visit,
+  type FocusPlace,
+} from "../layers/dms-ui/app/entries/utils/componentsFocus";
+import type {
+  AtomUsage,
+  CompositionPlace,
+} from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
+import type { ProjectComposition } from "../layers/dms-ui/app/entries/utils/projectCompositions";
+
+const composition = (
+  name: string,
+  atoms: string[],
+  usedIn: ProjectComposition["usedIn"] = [],
+): ProjectComposition => ({ name, props: {}, atoms, usedIn, tree: {} });
+
+const COMPOSITIONS = [
+  composition(
+    "loyalty-banner",
+    ["DmsCardPanel", "DmsSectionHeader"],
+    [
+      { mockup: "shop", places: 2 },
+      { mockup: "crm", places: 3 },
+    ],
+  ),
+  composition("tier-pill", ["DmsCardPanel", "DmsStatusPill"]),
+];
+
+const PLACES = new Map<string, CompositionPlace[]>([
+  [
+    "loyalty-banner",
+    [
+      {
+        page: "customers",
+        pageTitle: "Customers",
+        pointer: "/0",
+        builtBy: "LoyaltyBanner",
+      },
+      { page: "orders", pageTitle: "Orders", pointer: "/1" },
+    ],
+  ],
+]);
+
+const USAGES: AtomUsage[] = [
+  {
+    kind: "mockup",
+    atom: "button",
+    variant: "primary",
+    page: "orders",
+    pageTitle: "Orders",
+    block: "b1",
+    blockType: "TableView",
+    pointer: "/0",
+  },
+];
+
+const graph: ComponentsGraph = componentsGraph({
+  compositions: COMPOSITIONS,
+  placesOf: (name) => PLACES.get(name) ?? [],
+  usages: USAGES,
+  openMockup: "shop",
+});
+
+const ids = (nodes: readonly { id: string }[]) => nodes.map((node) => node.id);
+
+describe("the Components graph", () => {
+  it("puts an organism's molecules before its atoms", () => {
+    expect(ids(graph.parts("table_view"))).toEqual([
+      "search_toolbar",
+      "tabs",
+      "tables",
+      "statuses",
+      "buttons",
+    ]);
+  });
+
+  it("makes a composition of the registry's cards and of the atoms no card draws", () => {
+    expect(ids(graph.parts("composition:loyalty-banner"))).toEqual([
+      "cards",
+      "registry:DmsSectionHeader",
+    ]);
+    expect(graph.node("registry:DmsSectionHeader")?.kind).toBe("registry-atom");
+  });
+
+  it("lists a composition's users: pages of the open mockup, the custom components that build it, then the other mockups", () => {
+    expect(ids(graph.users("composition:loyalty-banner"))).toEqual([
+      "page:customers",
+      "page:orders",
+      "builder:LoyaltyBanner",
+      "mockup:crm",
+    ]);
+    expect(graph.node("page:customers")?.label).toBe("Customers");
+  });
+
+  it("lists a card's users: molecules, organisms, then compositions and the pages that render it", () => {
+    expect(ids(graph.users("cards"))).toEqual([
+      "kpi_card",
+      "form",
+      "chart_card",
+      "composition:loyalty-banner",
+      "composition:tier-pill",
+    ]);
+    expect(ids(graph.users("table_view"))).toEqual(["page:orders"]);
+  });
+
+  it("knows no node the registry and the compositions do not make", () => {
+    expect(graph.node("composition:nowhere")).toBeUndefined();
+    expect(graph.parts("composition:nowhere")).toEqual([]);
+  });
+});
+
+describe("the Focus sides", () => {
+  it("shows the direct parts and users at depth 1", () => {
+    const sides = focusSides(graph, "kpi_card", 1);
+    expect(sides.parts.map(ids)).toEqual([["cards"]]);
+    expect(sides.users.map(ids)).toEqual([["kpi_row"]]);
+  });
+
+  it("adds the next step each way at depth 2, each node once", () => {
+    const sides = focusSides(graph, "search_toolbar", 2);
+    expect(sides.parts.map(ids)).toEqual([["fields", "buttons"]]);
+    expect(sides.users.map(ids)).toEqual([["table_view"], ["page:orders"]]);
+  });
+
+  it("goes as far as the links go with all", () => {
+    const sides = focusSides(graph, "statuses", "all");
+    expect(sides.users.map(ids)).toEqual([
+      ["record_card", "table_view", "composition:tier-pill"],
+      ["page:orders"],
+    ]);
+  });
+});
+
+const keyed = (
+  place: FocusPlace,
+  key: string,
+  altKey = false,
+): FocusPlace | undefined => focusKey(graph, place, { key, altKey });
+
+describe("the Focus keys", () => {
+  it("follows a link with Left and Right, and coming back the way it went is a step back, not a new one", () => {
+    const right = keyed(focusOn("search_toolbar"), "ArrowRight");
+    expect(right && focusCenter(right)).toBe("table_view");
+    const left = right && keyed(right, "ArrowLeft");
+    expect(left && focusCenter(left)).toBe("search_toolbar");
+    expect(left?.trail.map((step) => step.id)).toEqual([
+      "search_toolbar",
+      "table_view",
+    ]);
+    expect(left?.at).toBe(0);
+  });
+
+  it("goes through the siblings of the column it came from with Up and Down, on one step of the path", () => {
+    const left = keyed(focusOn("table_view"), "ArrowLeft");
+    expect(left && focusCenter(left)).toBe("search_toolbar");
+    const down = left && keyed(left, "ArrowDown");
+    expect(down && focusCenter(down)).toBe("tabs");
+    const up = down && keyed(down, "ArrowUp");
+    const wrapped = up && keyed(up, "ArrowUp");
+    expect(wrapped && focusCenter(wrapped)).toBe("buttons");
+    expect(wrapped?.trail.map((step) => step.id)).toEqual([
+      "table_view",
+      "buttons",
+    ]);
+  });
+
+  it("has no sibling to go to on the node Focus opened on", () => {
+    expect(keyed(focusOn("table_view"), "ArrowDown")).toBeUndefined();
+  });
+
+  it("walks the history with Alt and the arrows, siblings kept", () => {
+    const path = visit(
+      visit(focusOn("cards"), "kpi_card", ["kpi_card", "form"]),
+      "kpi_row",
+    );
+    const back = keyed(path, "ArrowLeft", true);
+    expect(back && focusCenter(back)).toBe("kpi_card");
+    const sibling = back && keyed(back, "ArrowDown");
+    expect(sibling && focusCenter(sibling)).toBe("form");
+    const forward = back && keyed(back, "ArrowRight", true);
+    expect(forward && focusCenter(forward)).toBe("kpi_row");
+    expect(keyed(path, "ArrowRight", true)).toBeUndefined();
+  });
+
+  it("cuts the forward history when a new link is followed", () => {
+    const path = visit(visit(focusOn("cards"), "kpi_card"), "kpi_row");
+    const back = keyed(path, "ArrowLeft", true);
+    const other = back && visit(back, "kpi_row");
+    expect(other?.trail.map((step) => step.id)).toEqual([
+      "cards",
+      "kpi_card",
+      "kpi_row",
+    ]);
+  });
+
+  it("stays put on a side with no link", () => {
+    expect(keyed(focusOn("buttons"), "ArrowLeft")).toBeUndefined();
+    expect(keyed(focusOn("page:orders"), "ArrowRight")).toBeUndefined();
+  });
+});
+
+describe("the Focus frame", () => {
+  const VIEW = { width: 1000, height: 800 };
+  const PADDING = 48;
+  const node = { x: 1000, y: 200, width: 544, height: 300 };
+
+  it("frames the node and its nearest columns at 100% when they fit", () => {
+    const span = { x: 700, y: 100, width: 880, height: 500 };
+    expect(focusFrame(node, [span], VIEW, PADDING)).toEqual({
+      zoom: 1,
+      x: 1140,
+      y: 350,
+    });
+  });
+
+  it("zooms out to frame them when they fit at a readable zoom (fails when a wide card hides its columns)", () => {
+    const span = { x: 600, y: 100, width: 1360, height: 500 };
+    const frame = focusFrame(node, [span], VIEW, PADDING);
+    expect(frame.zoom).toBeCloseTo(904 / 1360, 5);
+    expect({ x: frame.x, y: frame.y }).toEqual({ x: 1280, y: 350 });
+  });
+
+  it("keeps the node at natural size in the middle when its columns would need less than half size (fails when a tall column shrinks the node to unreadable)", () => {
+    const span = { x: 600, y: 0, width: 1360, height: 2600 };
+    expect(focusFrame(node, [span], VIEW, PADDING)).toEqual({
+      zoom: 1,
+      x: 1272,
+      y: 350,
+    });
+  });
+
+  it("frames the node with its parts when both sides need less than half size but the parts fit (fails when centring pushes the parts off screen)", () => {
+    const both = { x: 0, y: 100, width: 2200, height: 500 };
+    const parts = { x: 400, y: 100, width: 1144, height: 500 };
+    const frame = focusFrame(node, [both, parts], VIEW, PADDING);
+    expect(frame.zoom).toBeCloseTo(904 / 1144, 5);
+    expect({ x: frame.x, y: frame.y }).toEqual({ x: 972, y: 350 });
+  });
+
+  it("tries every shown column first, then the nearest ones, then the node with its parts (fails when a depth of 2 frames only the nearest columns while all fit)", () => {
+    const column = (at: number, x: number) => ({
+      at,
+      rect: { x, y: 0, width: 100, height: 200 },
+    });
+    const spans = focusFrameSpans([
+      column(-2, 0),
+      column(-1, 200),
+      column(0, 400),
+      column(1, 600),
+      column(2, 800),
+    ]);
+    expect(spans.map((span) => [span.x, span.width])).toEqual([
+      [0, 900],
+      [200, 500],
+      [200, 300],
+    ]);
+    const all = spans[0];
+    if (!all) throw new Error("no span");
+    expect(focusFrame(all, spans, VIEW, PADDING)).toEqual({
+      zoom: 1,
+      x: 450,
+      y: 100,
+    });
+  });
+
+  it("keeps the top of a node taller than the view in sight", () => {
+    const tall = { x: 0, y: 100, width: 600, height: 3000 };
+    expect(focusFrame(tall, [tall], VIEW, PADDING)).toEqual({
+      zoom: 1,
+      x: 300,
+      y: 500,
+    });
+  });
+});
+
+describe("the Focus links", () => {
+  const shown = (center: string, depth: 1 | 2 | "all") => {
+    const sides = focusSides(graph, center, depth);
+    const node = graph.node(center);
+    return [
+      ...sides.parts.map((nodes, index) => ({ at: -(index + 1), nodes })),
+      { at: 0, nodes: node ? [node] : [] },
+      ...sides.users.map((nodes, index) => ({ at: index + 1, nodes })),
+    ];
+  };
+  const named = (center: string, depth: 1 | 2 | "all") =>
+    focusLinks(graph, shown(center, depth)).map(
+      ({ part, whole }) => `${part.id}@${part.at}>${whole.id}@${whole.at}`,
+    );
+
+  it("links every part to its whole among the shown nodes, two of one column included (fails when only neighbouring columns are linked)", () => {
+    const links = named("table_view", 2);
+    expect(links).toContain("buttons@-1>search_toolbar@-1");
+    expect(links).toContain("fields@-2>search_toolbar@-1");
+    expect(links).toContain("search_toolbar@-1>table_view@0");
+    expect(links).toContain("table_view@0>page:orders@1");
+  });
+
+  it("draws no link across the node in focus, from a part to a user", () => {
+    expect(named("search_toolbar", 1)).not.toContain("buttons@-1>table_view@1");
+  });
+
+  it("routes a link inside one column as a curve on the column's outer side", () => {
+    const upper = { x: 100, y: 0, width: 200, height: 40 };
+    const lower = { x: 100, y: 100, width: 200, height: 40 };
+    expect(focusLinkPath(upper, lower, -1)).toBe(
+      "M 100 20 C 60 20, 60 120, 100 120",
+    );
+    expect(focusLinkPath(upper, lower, 1)).toBe(
+      "M 300 20 C 340 20, 340 120, 300 120",
+    );
+  });
+});

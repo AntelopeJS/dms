@@ -1,0 +1,83 @@
+{
+  "name": "@antelopejs/dms-eslint-plugin",
+  "version": "0.0.0",
+  "description": "The AntelopeJS DMS design-system ESLint plugin: reports raw controls, hard colours and sizes off the design system's scales in a frontend layer, and names the atom, token or class to use.",
+  "keywords": [
+    "antelopejs",
+    "design-system",
+    "dms",
+    "eslint",
+    "eslint-plugin",
+    "eslintplugin"
+  ],
+  "homepage": "https://dms.antelopejs.com/docs/building/design-system-lint",
+  "bugs": {
+    "url": "https://github.com/AntelopeJS/dms/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AntelopeJS/dms.git",
+    "directory": "packages/dms-eslint-plugin"
+  },
+  "type": "module",
+  "bin": {
+    "dms-design-lint": "bin/dms-design-lint.mjs",
+    "dms-no-suppressions": "bin/dms-no-suppressions.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "types",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./types/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./vocabulary": {
+      "types": "./types/vocabulary.d.mts",
+      "default": "./src/vocabulary.mjs"
+    },
+    "./no-suppressions": {
+      "types": "./types/no-suppressions.d.mts",
+      "default": "./bin/no-suppressions.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.mjs",
+    "release": "pnpm run typecheck && pnpm run test && release-it",
+    "knip": "knip --dependencies",
+    "knip:all": "knip"
+  },
+  "peerDependencies": {
+    "eslint": "^9.24.0 || ^10.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@antelopejs/tooling-configs": "~0.10.21",
+    "@types/node": "^24.19.4",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.9.1",
+    "knip": "^6.34.0",
+    "release-it": "^21.0.0",
+    "release-it-changelogen": "^0.1.0",
+    "typescript": "^6.0.3",
+    "vue-eslint-parser": "^10.4.2"
+  },
+  "packageManager": "pnpm@10.34.9"
+}

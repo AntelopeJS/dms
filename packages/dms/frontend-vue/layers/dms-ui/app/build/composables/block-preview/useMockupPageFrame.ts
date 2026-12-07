@@ -1,17 +1,23 @@
 import {
   computed,
-  useTemplateRef,
+  shallowRef,
   watch,
   type Ref,
   type ShallowRef,
+  type WatchSource,
 } from "vue";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
+import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
+import type { PreviewAtom } from "../../utils/previewAtom";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
   type PreviewNavigation,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupPageState,
   MockupState,
@@ -22,7 +28,6 @@ import { followedRecord } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
-import { currentSketchScheme } from "../../utils/sketch";
 import type { MockupEditing } from "./useMockupEditing";
 import { pageCamera as cameraOfPage } from "./mockupCanvasCameras";
 import { useMockupFrameRender } from "./useMockupFrameRender";
@@ -58,6 +63,10 @@ interface PageFrameOptions {
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's. */
+  variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -73,26 +82,69 @@ interface PageFrameOptions {
   onEscape: () => void;
 }
 
+/** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+function usePickedAtom(editing: MockupEditing) {
+  const atom = shallowRef<{ pointer: string; atom: CanvasAtom }>();
+  watch(editing.selection, (pointer) => {
+    if (atom.value && pointer !== atom.value.pointer) atom.value = undefined;
+  });
+  return {
+    atom,
+    record: (reported: PreviewAtom | undefined): void => {
+      const pointer = editing.selection.value;
+      const canvas = reported && reportedCanvasAtom(reported);
+      atom.value = pointer && canvas ? { pointer, atom: canvas } : undefined;
+    },
+  };
+}
+
+/** Draws the page again whenever what it draws from changes, the CSS variables aside, which are posted alone. */
+function watchDrawnInputs(
+  options: PageFrameOptions,
+  storeHeader: WatchSource,
+  sync: () => Promise<void>,
+): void {
+  watch(
+    [
+      options.shown,
+      () => options.currentPage.value?.id,
+      options.tenant,
+      options.navigation,
+      options.isStoreOpen,
+      storeHeader,
+      options.record,
+      options.query,
+      options.scheme,
+    ],
+    sync,
+  );
+}
+
 /**
- * The page view's frame: the preview iframe of the template's `preview`
- * element, drawn at the size the canvas and the zoom give it, which the page
- * is posted to whenever what it draws changes, and what the frame reports
- * back, a block picked, a link followed, the sections of its sidebar edited,
- * a zoom turned over it. The sketch states picked in the inspector are drawn
- * through it too, so a pick redraws. While Preview is on the frame reports no
- * block layout, so the layout of the page left behind is dropped when the
- * page changes. The canvas it scrolls in takes the shared input handler,
- * without keys, and its camera is the page's zoom with a scroll for a pan.
+ * The page view's frame: the preview iframe the page view binds as its
+ * `preview` element, drawn at the size the canvas and the zoom give it, which
+ * the page is posted to whenever what it draws changes, and what the frame
+ * reports back, a block picked, a link followed, the sections of its sidebar
+ * edited, a zoom turned over it. The sketch states picked in the inspector are
+ * drawn through it too, so a pick redraws. While Preview is on the frame
+ * reports no block layout, so the layout of the page left behind is dropped
+ * when the page changes. A change of the CSS variables is posted alone: the
+ * page is not drawn again. The canvas it scrolls in takes the shared input
+ * handler, without keys, and its camera is the page's zoom with a scroll for a
+ * pan.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { editing, tool } = options;
-  const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
-  const canvasElement = useTemplateRef<HTMLElement>("canvas");
-  const stageElement = useTemplateRef<HTMLElement>("stage");
+  const { tool } = options;
+  const elements = {
+    preview: shallowRef<HTMLIFrameElement | null>(null),
+    canvas: shallowRef<HTMLElement | null>(null),
+    stage: shallowRef<HTMLElement | null>(null),
+  };
   const sketchStates = useMockupSketchStates(() => void sync());
   const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
+  const picked = usePickedAtom(options.editing);
 
   async function sync(): Promise<void> {
     const page = options.currentPage.value;
@@ -107,26 +159,33 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }
 
+  function startDrawing(): Promise<void> {
+    bridge.post(previewVariablesMessage(options.variables.value));
+    return sync();
+  }
+
   function focusCanvas(): void {
-    canvasElement.value?.focus({ preventScroll: true });
+    elements.canvas.value?.focus({ preventScroll: true });
   }
 
   function deselect(): void {
-    editing.selection.value = undefined;
+    options.editing.selection.value = undefined;
     focusCanvas();
   }
 
   const bridge = usePreviewFrame({
-    frame: previewElement,
-    onReady: () => void sync(),
+    frame: elements.preview,
+    onReady: () => void startDrawing(),
     onDrawn: acks.drawn,
-    onSelect: (layoutPath, item) => {
-      editing.selectPath(layoutPath, item);
+    onSelect: (layoutPath, reported, item) => {
+      options.editing.selectPath(layoutPath, item);
+      picked.record(reported);
       focusCanvas();
     },
     onSelectPage: deselect,
-    onLayout: (blocks, _renderId, items) => editing.setLayout(blocks, items),
-    onText: (message) => editing.openText(message),
+    onLayout: (blocks, _renderId, items) =>
+      options.editing.setLayout(blocks, items),
+    onText: (message) => options.editing.openText(message),
     onNavigate: (id, linked) =>
       options.openPage(
         id,
@@ -144,38 +203,26 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onZoom: (message) => pageZoom.zoomFromFrame(message),
   });
   const size = useMockupFrameSize({
-    canvas: canvasElement,
+    canvas: elements.canvas,
     width: options.width,
     reportedHeight: bridge.height,
   });
   const { pageZoom, pageCamera, canvasBindings } = usePageCanvas(
-    { canvas: canvasElement, stage: stageElement },
-    options.tool,
+    { canvas: elements.canvas, stage: elements.stage },
+    tool,
     size,
   );
 
-  watch(
-    [
-      options.shown,
-      () => options.currentPage.value?.id,
-      options.tenant,
-      options.navigation,
-      options.isStoreOpen,
-      frames.storeHeader,
-      options.record,
-      options.query,
-      currentSketchScheme,
-    ],
-    sync,
+  watchDrawnInputs(options, frames.storeHeader, sync);
+  watch(options.variables, (variables) =>
+    bridge.post(previewVariablesMessage(variables)),
   );
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),
   );
   watch(
     () => options.currentPage.value?.id,
-    () => {
-      editing.setLayout([]);
-    },
+    () => options.editing.setLayout([]),
   );
 
   const focusWarning = useMockupWarningFocus({
@@ -183,22 +230,27 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     pages: options.pages,
     requested: options.requested,
     openPage: (id) => options.openPage(id),
-    editing,
-    canvas: canvasElement,
-    stage: stageElement,
+    editing: options.editing,
+    canvas: elements.canvas,
+    stage: elements.stage,
     scale: size.scale,
   });
 
   return {
+    /** The page view's iframe, its canvas, and the stage the iframe is scaled in. */
+    elements,
     bridge,
     sketchStates,
+    pageZoom,
     pageCamera,
     canvasBindings,
     focusCanvas,
+    /** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+    picked: picked.atom,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
-    onCanvasClick(event: MouseEvent): void {
+    onCanvasClick: (event: MouseEvent): void => {
       if (event.target !== event.currentTarget || tool.isHand.value) return;
       deselect();
     },
@@ -206,7 +258,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     /** The page in view, and the point of its frame's document, under a point of the screen. */
     toFrame: (client: ClientPoint): PagePoint | undefined =>
       framePoint(
-        stageElement.value,
+        elements.stage.value,
         options.currentPage.value?.id,
         size.scale.value,
         client,

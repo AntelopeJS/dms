@@ -7,6 +7,7 @@ import type {
 import type { TableViewColumn } from "../../../../composables/table-view/types/column";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isNull, isObject, isString } from "#dms-core/app/utils/type-check";
+import { cssLength } from "../../../utils/renderSafety";
 
 const FALLBACK_CARD_FIELD_COUNT = 4;
 
@@ -179,7 +180,7 @@ const CARD_MAX_WIDTH_FACTOR = 2;
  * and its cards stretch across the row instead of leaving a hole at its end.
  */
 export const CARD_GRID_CLASS =
-  "grid grid-cols-[repeat(auto-fit,minmax(min(var(--dms-card-min-width),100%),1fr))] gap-3 px-[18px] pt-4 pb-[18px]";
+  "grid grid-cols-[repeat(auto-fit,minmax(min(var(--dms-card-min-width),100%),1fr))] gap-3 px-4.5 pt-4 pb-4.5";
 
 /**
  * The style of a cards grid holding `count` cards of at least `minWidth` (a
@@ -190,7 +191,7 @@ export function cardGridStyle(
   minWidth: string | undefined,
   count: number,
 ): CSSProperties {
-  const width = minWidth || DEFAULT_CARD_MIN_WIDTH;
+  const width = cssLength(minWidth) ?? DEFAULT_CARD_MIN_WIDTH;
   const cards = Math.max(1, count);
   return {
     "--dms-card-min-width": width,

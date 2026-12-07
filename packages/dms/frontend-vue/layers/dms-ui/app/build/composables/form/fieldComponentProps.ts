@@ -85,18 +85,14 @@ async function loadedComponent(
 
 /** The props a field component declares, by the component it was read from. */
 interface DeclaredFieldProps {
-  component: Component | string | null;
+  component: Component | null | undefined;
   names: Set<string>;
 }
 
-/**
- * The names of the props `component` declares, read once it is loaded. A
- * component the registry does not resolve, a bare tag name, declares none.
- */
 async function loadDeclaredProps(
-  component: Component | string | null,
+  component: Component | null | undefined,
 ): Promise<DeclaredFieldProps> {
-  if (!component || isString(component)) return { component, names: new Set() };
+  if (!component) return { component, names: new Set() };
   return {
     component,
     names: declaredProps(await loadedComponent(component)),
@@ -110,11 +106,11 @@ async function loadDeclaredProps(
  * stays false while a newer component is read.
  */
 export async function useDeclaredFieldProps(
-  rendered: Ref<Component | string | null>,
+  rendered: Ref<Component | null | undefined>,
 ) {
   const declared = shallowRef<DeclaredFieldProps>();
   let latest = 0;
-  const read = async (target: Component | string | null): Promise<void> => {
+  const read = async (target: Component | null | undefined): Promise<void> => {
     latest += 1;
     const request = latest;
     const loaded = await loadDeclaredProps(target);

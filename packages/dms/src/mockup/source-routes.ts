@@ -25,7 +25,7 @@ import {
   digestOf,
   parseSpecObject,
   readSpecSource,
-  readSpecText,
+  readSpecFile,
   type SpecDigest,
   type SpecWriteResult,
   withSpecLock,
@@ -35,6 +35,7 @@ const HTTP_OK = 200;
 const HTTP_NOT_MODIFIED = 304;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
 
 const writeBodySchema = z
   .object({
@@ -113,8 +114,12 @@ export function registerSpecRoutes(
     ): Promise<HTTPResult> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const text = await readSpecText(mockupsDir, name);
-      if (text === undefined) throw notFound("mockup");
+      const read = await readSpecFile(mockupsDir, name);
+      if (read.kind === "missing") throw notFound("mockup");
+      if (read.kind === "refused") {
+        throw new HTTPResult(HTTP_UNPROCESSABLE, { message: read.reason });
+      }
+      const text = read.text;
       const digest = digestOf(text);
       const writtenBy = presence.writtenBy(name, digest);
       const etag = `"${digest}${writtenBy ? `:${encodeURIComponent(writtenBy.name)}` : ""}"`;

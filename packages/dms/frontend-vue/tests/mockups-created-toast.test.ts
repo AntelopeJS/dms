@@ -6,46 +6,43 @@
  */
 import { computed, nextTick, reactive, ref } from "vue";
 import { createI18n } from "vue-i18n";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import en from "../layers/dms-layout/app/entries/i18n/locales/layout-en-GB.json";
 import fr from "../layers/dms-layout/app/entries/i18n/locales/layout-fr-FR.json";
 import { dmsAppContext, emptyApp } from "./fixtures/dmsAppContext";
 
+import type {
+  FeedPayload,
+  RealtimeFeed,
+} from "../layers/dms-core/app/entries/utils/realtimeFeeds";
+
 const BASE = "http://backend.test";
-const REOPEN_WAIT_MS = 2500;
 
-class FakeEventSource {
-  static readonly CLOSED = 2;
-  static instances: FakeEventSource[] = [];
-  readyState = 1;
-  private readonly listeners = new Map<string, Array<(event: Event) => void>>();
-
-  constructor(readonly url: string) {
-    FakeEventSource.instances.push(this);
-  }
-
-  addEventListener(type: string, listener: (event: Event) => void): void {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  close(): void {
-    this.readyState = FakeEventSource.CLOSED;
-  }
-
-  send(data: string): void {
-    const event = new MessageEvent("created", { data });
-    for (const listener of this.listeners.get("created") ?? []) {
-      listener(event);
-    }
-  }
-
-  refuse(): void {
-    this.readyState = FakeEventSource.CLOSED;
-    for (const listener of this.listeners.get("error") ?? []) {
-      listener(new Event("error"));
-    }
-  }
+/** A feed the plugin follows on the tab's realtime engine. */
+interface FollowedFake {
+  feed: RealtimeFeed;
+  isStopped: boolean;
+  send: (payload: FeedPayload) => void;
 }
+
+const followed: FollowedFake[] = [];
+
+const realtime = {
+  follow: (feed: RealtimeFeed) => {
+    const entry: FollowedFake = {
+      feed,
+      isStopped: false,
+      send: (payload) => feed.onEvent("created", payload),
+    };
+    followed.push(entry);
+    return {
+      reattach: () => undefined,
+      stop: () => {
+        entry.isStopped = true;
+      },
+    };
+  },
+};
 
 /** The part of the dashboard's route the plugin reads. */
 interface StubRoute {
@@ -93,7 +90,7 @@ function stubDashboard(): void {
     t: (key: string, params?: Record<string, string>) =>
       i18n.global.t(key, params ?? {}, { locale: locale.value }),
   }));
-  vi.stubGlobal("EventSource", FakeEventSource);
+  vi.stubGlobal("useUserRealtime", () => realtime);
 }
 
 stubDashboard();
@@ -101,14 +98,14 @@ stubDashboard();
 const { default: plugin } =
   await import("../layers/dms-layout/app/entries/mockups/created-toast");
 
-function latestSource(): FakeEventSource {
-  const source = FakeEventSource.instances.at(-1);
-  if (!source) throw new Error("No stream was opened");
+function latestSource(): FollowedFake {
+  const source = followed.at(-1);
+  if (!source) throw new Error("No feed was followed");
   return source;
 }
 
 beforeEach(async () => {
-  FakeEventSource.instances = [];
+  followed.length = 0;
   toasts.length = 0;
   push.mockClear();
   route = reactive(freshRoute());
@@ -118,15 +115,13 @@ beforeEach(async () => {
   await plugin(dmsAppContext(emptyApp()));
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+const created = (name: string, title?: string): FeedPayload =>
+  title === undefined ? { name } : { name, title };
 
-const created = (name: string, title?: string) =>
-  JSON.stringify(title === undefined ? { name } : { name, title });
-
-it("opens the viewer of a mockup the created-mockups stream announces while the Mockups page is shown, with no toast (fails on a toast there, or a stream opened at another endpoint)", () => {
-  expect(latestSource().url).toBe(`${BASE}/api/mockup/events/created`);
+it("opens the viewer of a mockup the created-mockups stream announces while the Mockups page is shown, with no toast (fails on a toast there, or a feed followed at another endpoint)", () => {
+  expect(latestSource().feed.url).toBe(
+    `${BASE}/api/mockup/events/created/feed`,
+  );
 
   latestSource().send(created("orders", "Orders desk"));
 
@@ -194,44 +189,33 @@ it("writes the toast in the viewer's language", () => {
 
 it("encodes the mockup's name in the viewer's path and ignores an event that names none", () => {
   latestSource().send(created("a b&c"));
-  latestSource().send("not json");
-  latestSource().send(JSON.stringify({ title: "No name" }));
-  latestSource().send(JSON.stringify({ name: 3 }));
+  latestSource().send({ title: "No name" });
+  latestSource().send({ name: 3 });
+  latestSource().feed.onEvent("other", created("ignored"));
 
   expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=a%20b%26c");
   expect(toasts).toEqual([]);
 });
 
-it("streams only while the viewer owns the platform, the only user who reaches the mockup API (fails on streaming for any user)", async () => {
+it("follows the feed only while the viewer owns the platform, the only user who reaches the mockup API (fails on following it for any user)", async () => {
   const first = latestSource();
 
   isOwner.value = false;
   await nextTick();
-  expect(first.readyState).toBe(FakeEventSource.CLOSED);
-  const opened = FakeEventSource.instances.length;
+  expect(first.isStopped).toBe(true);
+  const opened = followed.length;
 
   isOwner.value = true;
   await nextTick();
-  expect(FakeEventSource.instances).toHaveLength(opened + 1);
-  expect(latestSource().readyState).toBe(1);
+  expect(followed).toHaveLength(opened + 1);
+  expect(latestSource().isStopped).toBe(false);
 });
 
-it("opens no stream for a viewer who is not the owner", async () => {
-  FakeEventSource.instances = [];
+it("follows no feed for a viewer who is not the owner", async () => {
+  followed.length = 0;
   isOwner = ref(false);
 
   await plugin(dmsAppContext(emptyApp()));
 
-  expect(FakeEventSource.instances).toEqual([]);
-});
-
-it("opens the stream again after the backend refused it", () => {
-  vi.useFakeTimers();
-  const first = latestSource();
-
-  first.refuse();
-  vi.advanceTimersByTime(REOPEN_WAIT_MS);
-
-  expect(FakeEventSource.instances.length).toBeGreaterThan(1);
-  expect(latestSource()).not.toBe(first);
+  expect(followed).toEqual([]);
 });

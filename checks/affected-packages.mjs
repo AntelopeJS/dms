@@ -39,6 +39,21 @@ export const PACKAGES = [
     dependsOn: [],
   },
   {
+    name: "dms-design",
+    root: "packages/dms-design",
+    reads: [
+      "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/**",
+      "packages/dms/frontend-vue/layers/dms-layout/app/app.config.ts",
+    ],
+    dependsOn: [],
+  },
+  {
+    name: "dms-eslint-plugin",
+    root: "packages/dms-eslint-plugin",
+    reads: [],
+    dependsOn: [],
+  },
+  {
     name: "dms",
     root: "packages/dms",
     reads: [
@@ -53,7 +68,12 @@ export const PACKAGES = [
       "packages/dms/playground/frontend-vue/package.json",
       "packages/dms/docs-data/examples.json",
     ],
-    dependsOn: ["interface-dms", "interface-dms-builder"],
+    dependsOn: [
+      "interface-dms",
+      "interface-dms-builder",
+      "dms-design",
+      "dms-eslint-plugin",
+    ],
   },
   {
     name: "frontend-vue",
@@ -64,7 +84,12 @@ export const PACKAGES = [
       "packages/dms/checks/**",
       "packages/dms/playground/frontend-vue/**",
     ],
-    dependsOn: ["interface-dms", "interface-dms-builder"],
+    dependsOn: [
+      "interface-dms",
+      "interface-dms-builder",
+      "dms-design",
+      "dms-eslint-plugin",
+    ],
   },
   {
     name: "playground",

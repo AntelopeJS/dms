@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InputEmits, RadioGroupEmits, TextareaEmits } from "@nuxt/ui";
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import type { MissingInterface } from "#dms-core/app/types/module-store";
 import {
   type DependencyDraft,
@@ -74,6 +74,8 @@ function updateField(
 function fieldId(index: number, field: string): string {
   return `store-dependency-${index}-${field}`;
 }
+
+const packageBadge = monoBadge("chip", "bg-elevated text-xs");
 </script>
 
 <template>
@@ -86,9 +88,9 @@ function fieldId(index: number, field: string): string {
     >
       <h4
         :id="fieldId(index, 'title')"
-        class="text-highlighted text-[13px] font-semibold"
+        class="text-highlighted text-md font-semibold"
       >
-        <code :class="[MONO_CHIP_CLASS, 'bg-elevated text-xs']">
+        <code v-bind="packageBadge">
           {{ group.missing.interfacePackage }}
         </code>
       </h4>

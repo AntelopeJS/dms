@@ -1,3 +1,4 @@
+import path from "node:path";
 import { z } from "zod";
 import type { HtmlRenderConfig } from "@antelopejs/interface-dms/html-render";
 import { defu } from "defu";
@@ -245,16 +246,6 @@ export interface McpConfig {
   publicUrl?: string;
 }
 
-/** Where the theme operations write the project's theme. */
-export interface BuilderThemeConfig {
-  /**
-   * Relative to `builder.projectRoot`, or absolute. When unset, the theme goes
-   * in the highest-priority frontend module registered from inside the
-   * project root.
-   */
-  layerPath?: string;
-}
-
 /**
  * The builder engine, which edits the pages, blocks, resources and queries of
  * the project's sources through `@antelopejs/interface-dms-builder`.
@@ -274,7 +265,6 @@ export interface BuilderConfig {
    * path resolves against the working directory, which is also the default.
    */
   projectRoot?: string;
-  theme?: BuilderThemeConfig;
 }
 
 /**
@@ -450,10 +440,43 @@ export function getBuilderConfig(): BuilderConfig {
   return globalConfig.builder ?? {};
 }
 
+/** The root of the project the builder reads and writes: `builder.projectRoot`, against the working directory, or the working directory. */
+export function resolveProjectRoot(): string {
+  const configured = getBuilderConfig().projectRoot;
+  if (configured) {
+    return path.isAbsolute(configured)
+      ? configured
+      : path.resolve(process.cwd(), configured);
+  }
+  return process.cwd();
+}
+
+let projectPath: string | undefined;
+
+/**
+ * Records the AntelopeJS project folder, where the dashboard reads `design/`
+ * and `mockups/`, so the backend reads and writes the same folders;
+ * `undefined` clears it.
+ *
+ * @param folder `GetRuntimeInfo().projectPath`
+ */
+export function recordProjectPath(folder: string | undefined): void {
+  projectPath = folder;
+}
+
+/** The folder {@link recordProjectPath} recorded, or {@link resolveProjectRoot} before that. */
+export function resolveProjectPath(): string {
+  return projectPath ?? resolveProjectRoot();
+}
+
 /** Replaces the whole `builder` configuration; `undefined` clears it. */
 export function setBuilderConfig(config: BuilderConfig | undefined): void {
   globalConfig = { ...globalConfig, builder: config };
 }
+
+/** What every builder call rejects with when this environment does not serve the builder. */
+export const BUILDER_DISABLED_MESSAGE =
+  "The DMS builder is not enabled in this environment. Set builder.enabled to true in the dms module's config, or leave it unset and run the project with ajs project dev.";
 
 /** Whether the builder engine is served, `dev` being the runtime's mode. */
 export function isBuilderEnabled(dev = false): boolean {

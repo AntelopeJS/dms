@@ -383,12 +383,14 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
 </script>
 
 <template>
-  <button
+  <UButton
     v-if="sidebarOpen"
     type="button"
+    color="neutral"
+    variant="ghost"
     aria-hidden="true"
     tabindex="-1"
-    class="bg-elevated/75 fixed inset-0 z-40 lg:hidden"
+    class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 rounded-none p-0 lg:hidden"
     v-bind="mockupAttrs"
     @click="closeMobileSidebar()"
   />
@@ -409,7 +411,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     :resizable="!isMockup && !lockedCollapsed"
     class="bg-(--dms-bg-sidebar)"
     :class="{
-      'fixed inset-y-0 start-0 z-50 flex w-[280px] max-w-[85vw] shadow-xl':
+      'fixed inset-y-0 start-0 z-50 flex w-70 max-w-[85vw] shadow-xl':
         sidebarOpen,
     }"
     @click="closeOnLinkClick"
@@ -468,29 +470,29 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         :tooltip="searchTooltip"
         icon="i-ph-magnifying-glass-light"
         variant="outline"
-        class="border-default text-dimmed hover:border-accented hover:text-muted h-8 w-full justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 text-[13px] font-normal ring-0 hover:bg-(--dms-bg-field)"
+        class="border-default text-dimmed hover:border-accented hover:text-muted text-md h-8 w-full justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
         :ui="{
           base: 'gap-2',
-          leadingIcon: 'size-[15px]',
+          leadingIcon: 'size-3.75',
           trailing:
-            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-[5px] [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-[5px] [&>kbd]:text-[11px] [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
+            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
         }"
       />
 
       <div
         v-if="sidebarModule"
-        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-[7px]"
+        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-1.75"
         :class="{ 'justify-center': isRail(sidebarRail) }"
         :data-dms-preview-module="isMockup ? sidebarModule.id : undefined"
       >
         <span
-          class="bg-primary/10 text-primary grid size-7 shrink-0 place-items-center rounded-[7px]"
+          class="bg-primary/10 text-primary grid size-7 shrink-0 place-items-center rounded-md"
         >
           <UIcon :name="sidebarModule.icon" class="size-4" />
         </span>
         <span
           v-if="!isRail(sidebarRail)"
-          class="text-highlighted min-w-0 truncate text-[13px] font-semibold"
+          class="text-highlighted text-md min-w-0 truncate font-semibold"
         >
           {{ sidebarModule.title }}
         </span>

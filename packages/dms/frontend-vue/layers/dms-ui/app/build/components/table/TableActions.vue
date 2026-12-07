@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import { nextTick, type ShallowRef } from "vue";
@@ -54,7 +55,7 @@ const theme = tv({
     searchContainer:
       "transition-width relative overflow-hidden duration-300 ease-in-out",
 
-    searchField: "w-[240px] max-sm:w-full",
+    searchField: "w-60 max-sm:w-full",
 
     quickFilterGroup: "inline-flex",
     quickFilter: "max-sm:h-8",
@@ -66,14 +67,14 @@ const theme = tv({
     triggerIndicator:
       "pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-(--dms-accent-fill) ring-2 ring-(--ui-bg)",
 
-    separator: "mx-1 h-[18px] w-px bg-(--ui-border) max-sm:hidden",
+    separator: "mx-1 h-4.5 w-px bg-(--ui-border) max-sm:hidden",
 
     displaySwitch:
       "inline-flex h-7 items-center gap-0.5 rounded-md border border-default bg-(--dms-bg-muted) p-0.5 max-sm:h-8",
     displaySwitchItem:
-      "inline-flex h-full items-center rounded-[6px] px-[7px] text-muted transition-colors hover:text-highlighted [&>svg]:size-[15px]",
+      "inline-flex h-full items-center rounded-sm px-1.75 font-normal text-muted transition-colors hover:bg-transparent hover:text-highlighted [&>svg]:size-3.75",
     groupBy:
-      "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-[11px] font-mono text-xs text-muted hover:text-highlighted max-sm:h-8",
+      "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-2.75 font-mono text-xs font-normal text-muted hover:bg-transparent hover:text-highlighted max-sm:h-8",
     groupByValue: "font-semibold text-default",
 
     archiveToggle: "max-sm:h-8",
@@ -84,7 +85,7 @@ const theme = tv({
   variants: {
     searchActive: {
       true: {
-        searchContainer: "w-40 sm:w-[220px]",
+        searchContainer: "w-40 sm:w-55",
       },
       false: {
         searchContainer: "w-0",
@@ -98,7 +99,7 @@ const theme = tv({
     displayActive: {
       true: {
         displaySwitchItem:
-          "bg-(--ui-bg) text-highlighted shadow-sm ring-1 ring-(--ui-border-accented)",
+          "bg-(--ui-bg) text-highlighted shadow-sm ring-1 ring-(--ui-border-accented) hover:bg-(--ui-bg)",
       },
     },
     archiveOn: {
@@ -354,15 +355,15 @@ const hasTrailingButtons = computed(
     (props.customButtons?.length ?? 0) > 0,
 );
 
-const uiTableActionsVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableActions"),
-});
+const uiTableActionsVariant = atomTheme("tableActions", theme);
 const uiTableActions = computed(() => uiTableActionsVariant());
 </script>
 
 <template>
-  <div :class="uiTableActions.root()">
+  <div
+    :class="uiTableActions.root()"
+    v-bind="atomMarker({ tableActions: 'default' })"
+  >
     <DmsSearchInput
       v-if="showSearch && isSearchField"
       ref="searchFieldRef"
@@ -544,8 +545,9 @@ const uiTableActions = computed(() => uiTableActionsVariant());
           :key="display.id"
           :text="t(display.label)"
         >
-          <button
-            type="button"
+          <UButton
+            color="neutral"
+            variant="ghost"
             role="radio"
             :aria-checked="activeDisplay === display.id"
             :aria-label="t(display.label)"
@@ -557,17 +559,21 @@ const uiTableActions = computed(() => uiTableActionsVariant());
             @click="setActiveDisplay(display.id)"
           >
             <UIcon :name="display.icon" />
-          </button>
+          </UButton>
         </UTooltip>
       </div>
     </template>
 
     <UDropdownMenu v-if="showGroupBy" :items="groupByItems">
-      <button type="button" :class="uiTableActions.groupBy()">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        :class="uiTableActions.groupBy()"
+      >
         {{ t("dms.table.kanban.group_by") }}
         <span :class="uiTableActions.groupByValue()">{{ groupByLabel }}</span>
         <UIcon :name="appConfig.ui.icons.chevronDown" class="size-3.5" />
-      </button>
+      </UButton>
     </UDropdownMenu>
 
     <span

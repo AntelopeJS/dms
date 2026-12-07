@@ -26,16 +26,16 @@ const { t } = useI18n();
 
 const theme = tv({
   slots: {
-    root: "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1.5 border-t border-muted py-3 ps-4 pe-3.5 text-start transition-colors first:border-t-0 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--dms-accent-line)",
-    name: "flex min-w-0 items-center gap-[7px] text-[13px] font-semibold text-highlighted",
+    root: "relative grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-2.5 gap-y-1.5 rounded-none border-t border-muted py-3 ps-4 pe-3.5 first:border-t-0",
+    name: "flex min-w-0 items-center gap-1.75 text-md font-semibold text-highlighted",
     members:
-      "flex items-center gap-1.5 font-mono text-[11px] font-medium text-muted",
-    sum: "col-span-full flex items-center gap-2 font-mono text-[11px] font-medium text-dimmed",
+      "flex items-center gap-1.5 font-mono text-2xs font-medium text-muted",
+    sum: "col-span-full flex items-center gap-2 font-mono text-2xs font-medium text-dimmed",
   },
   variants: {
     isActive: {
       true: {
-        root: "bg-(--dms-accent-tint) shadow-[inset_2px_0_0_var(--dms-accent)] hover:bg-(--dms-accent-tint)",
+        root: "bg-(--dms-accent-tint) before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-(--dms-accent) hover:bg-(--dms-accent-tint)",
       },
     },
     isEmpty: { true: { members: "text-dimmed" } },
@@ -53,8 +53,7 @@ const ui = computed(() =>
 </script>
 
 <template>
-  <button
-    type="button"
+  <DmsRowButton
     role="option"
     :aria-selected="props.isActive"
     :class="ui.root()"
@@ -89,5 +88,5 @@ const ui = computed(() =>
       />
       {{ props.summary }}
     </span>
-  </button>
+  </DmsRowButton>
 </template>

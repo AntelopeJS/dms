@@ -132,7 +132,7 @@ onMounted(async () => {
   >
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute -top-32 -right-24 size-[420px] rounded-full opacity-70 blur-3xl"
+      class="pointer-events-none absolute -top-32 -right-24 size-105 rounded-full opacity-70 blur-3xl"
       style="background: var(--dms-accent-tint-strong)"
     />
 
@@ -148,11 +148,11 @@ onMounted(async () => {
         <div class="grid gap-3">
           <h1
             id="playground-welcome-title"
-            class="text-highlighted text-[26px] leading-tight font-semibold tracking-tight text-balance sm:text-[32px]"
+            class="text-highlighted text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl"
           >
             Welcome to the AntelopeJS DMS playground
           </h1>
-          <p class="text-default max-w-2xl text-[15px] leading-relaxed">
+          <p class="text-default max-w-2xl text-sm leading-relaxed">
             A live test bed for the AntelopeJS Dashboard Management System.
             Every page in the sidebar is a real DMS feature, declared by a
             TypeScript page class on the backend and drawn by the DMS frontend,
@@ -223,7 +223,7 @@ onMounted(async () => {
           class="grid justify-items-center gap-2"
         >
           <div
-            class="border-default bg-default flex w-full items-center gap-3 rounded-[10px] border px-3.5 py-3"
+            class="border-default bg-default flex w-full items-center gap-3 rounded-lg border px-3.5 py-3"
             :class="{ 'ring-primary/40 ring-1': index === 1 }"
           >
             <DmsIconWell
@@ -232,7 +232,7 @@ onMounted(async () => {
               :tone="index === 1 ? 'primary' : 'neutral'"
             />
             <div class="min-w-0">
-              <p class="text-highlighted text-[13px] font-semibold">
+              <p class="text-highlighted text-md font-semibold">
                 {{ layer.title }}
               </p>
               <p class="text-muted truncate text-xs">{{ layer.detail }}</p>

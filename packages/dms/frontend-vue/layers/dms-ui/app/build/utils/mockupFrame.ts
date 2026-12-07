@@ -1,5 +1,9 @@
 import { textDigest } from "../../../../dms-core/app/utils/textDigest";
-import { isPreviewTheme, type PreviewNode } from "./blockPreview";
+import {
+  isPreviewTheme,
+  type PreviewNode,
+  type PreviewTheme,
+} from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
@@ -23,7 +27,6 @@ import {
 import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
 import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
-import { currentSketchScheme, type SketchScheme } from "./sketch";
 
 const HOME_ICON = "i-ph-house-light";
 /** The route of the real menu's Home, which the mockup's first page stands for, so Home is a page that opens. */
@@ -281,7 +284,7 @@ interface RenderRoute {
 }
 
 function renderIn(
-  scheme: SketchScheme,
+  scheme: PreviewTheme,
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
@@ -307,7 +310,7 @@ function renderIn(
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the page's theme, else the dashboard's, and its locale,
+ * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
  * inside `navigation`, under the page header its spec writes, in the page's
  * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
  * page's URL query `query`.
@@ -316,23 +319,13 @@ export function mockupPageRender(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  params?: Record<string, string>,
-  query?: Record<string, string>,
-): PreviewRenderMessage {
-  return renderIn(currentSketchScheme(), page, tree, navigation, {
+  scheme: PreviewTheme,
+  {
     params,
     query,
-  });
-}
-
-/** What the preview draws for a page as {@link mockupPageRender} does, but in `scheme` where the page names no theme, whatever the dashboard shows. */
-export function mockupSchemeRender(
-  scheme: SketchScheme,
-  page: MockupPageState,
-  tree: PreviewNode[],
-  navigation: PreviewNavigation,
+  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
 ): PreviewRenderMessage {
-  return renderIn(scheme, page, tree, navigation, {});
+  return renderIn(scheme, page, tree, navigation, { params, query });
 }
 
 /**
@@ -344,12 +337,11 @@ export function mockupStoreRender(
   page: MockupPageState,
   navigation: PreviewNavigation,
   header: PreviewHeader,
+  scheme: PreviewTheme,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     tree: [],
-    theme: isPreviewTheme(page.options.theme)
-      ? page.options.theme
-      : currentSketchScheme(),
+    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
     locale: page.options.locale,
     padding: true,
     navigation,

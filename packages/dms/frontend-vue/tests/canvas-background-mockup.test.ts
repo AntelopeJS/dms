@@ -4,7 +4,7 @@ import {
   DOT_GRID,
   dotGridStyle,
 } from "../layers/dms-ui/app/entries/utils/dotGrid";
-import { canvasColours } from "./helpers/dashboard-canvas-colours";
+import { canvasColours, themeValue } from "./helpers/dashboard-canvas-colours";
 import { defined } from "./helpers/defined";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import { flush, type MountedViewer } from "./helpers/mockup-runtime";
@@ -115,15 +115,25 @@ function luminance(rgb: readonly number[]): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+/** The dot's colour in `scheme`: the dimmed text token it mixes with transparent, resolved against that scheme's theme values, and the share of it that stays. */
+function dotInk(scheme: "light" | "dark") {
+  const [, variable, share] = defined(
+    /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/.exec(
+      DOT_GRID.color,
+    ),
+  );
+  return {
+    rgb: channels(themeValue(scheme, defined(variable))),
+    alpha: Number(share) / 100,
+  };
+}
+
 /** The contrast ratio of the dot, blended over `canvas`, against `canvas`. */
-function dotContrast(canvas: string): number {
-  const [red = 0, green = 0, blue = 0, alpha = 1] = (
-    /rgba\(([^)]+)\)/.exec(DOT_GRID.color)?.[1] ?? ""
-  )
-    .split(",")
-    .map(Number);
+function dotContrast(scheme: "light" | "dark"): number {
+  const canvas = canvasColours()[scheme];
+  const { rgb, alpha } = dotInk(scheme);
   const base = channels(canvas);
-  const dot = [red, green, blue].map(
+  const dot = rgb.map(
     (value, index) => value * alpha + (base[index] ?? 0) * (1 - alpha),
   );
   const [lighter = 0, darker = 0] = [luminance(dot), luminance(base)].sort(
@@ -136,7 +146,7 @@ describe("the dot grid's colour", () => {
   it.each(["light", "dark"] as const)(
     "reads on the canvas of the %s scheme, which the dots of both canvases share (fails when the dots are too faint to see on one of the two canvas colours)",
     (scheme) => {
-      expect(dotContrast(canvasColours()[scheme])).toBeGreaterThanOrEqual(1.5);
+      expect(dotContrast(scheme)).toBeGreaterThanOrEqual(1.5);
     },
   );
 });

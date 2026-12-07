@@ -15,7 +15,12 @@ interface VueVNode {
       pageId?: string;
       component?: {
         componentName?: string;
-        options?: { issue?: { key?: string }; sketch?: { html?: string } };
+        component?: object | null;
+        options?: {
+          issue?: { key?: string };
+          builtBy?: { component?: string };
+          sketch?: { html?: string };
+        };
       };
     };
     subTree?: VueVNode;
@@ -23,6 +28,10 @@ interface VueVNode {
   children?: VueVNode[] | string | null;
   suspense?: { activeBranch?: VueVNode | null } | null;
 }
+
+type DrawnComponent = NonNullable<
+  NonNullable<VueVNode["component"]>["props"]["component"]
+>;
 
 declare global {
   interface Element {
@@ -50,6 +59,8 @@ const ProbedBlockSchema = z.object({
   componentName: z.string().optional(),
   /** The preview notice drawn in place of the block, such as `needs_backend`. */
   issue: z.string().optional(),
+  /** The custom component a mockup block is built by on the real page (`options.builtBy`). */
+  builtBy: z.string().optional().catch(undefined),
   /** The markup of a sketch the preview draws in place of a block. */
   sketchHtml: z.string().optional(),
   rect: RectSchema.nullable(),
@@ -65,6 +76,8 @@ const ProbeSchema = z.object({
   dataBlocks: z.array(
     z.object({ path: z.string(), type: z.string(), state: z.string() }),
   ),
+  /** How many elements mark their value as sample data with `data-fixture`. */
+  fixtures: z.number(),
 });
 
 /** What the page shows once it has settled. */
@@ -75,7 +88,8 @@ export type PageProbe = z.infer<typeof ProbeSchema>;
  * this module. Walks every mounted Vue app for the `RecursiveComponent`
  * instances, measures the first element each draws (as the dashboard's
  * block anchors do) and marks it with the block's layout path for
- * {@link blockSelector}.
+ * {@link blockSelector}. A block whose name resolved to no component is
+ * drawn as an `unknown_component` notice, which is its issue.
  */
 function probeInPage(): PageProbe {
   const MARK = "data-page-verify-path";
@@ -106,6 +120,20 @@ function probeInPage(): PageProbe {
     const marked = element.getAttribute(MARK);
     element.setAttribute(MARK, marked ? `${marked} ${path}` : path);
   };
+  const probed = (
+    path: string,
+    component: DrawnComponent | undefined,
+    element: Element | null,
+  ): ProbedBlock => ({
+    path,
+    componentName: component?.componentName,
+    issue:
+      component?.options?.issue?.key ??
+      (component?.component ? undefined : "unknown_component"),
+    builtBy: component?.options?.builtBy?.component,
+    sketchHtml: component?.options?.sketch?.html,
+    rect: toPage(element),
+  });
   const visit = (vnode: VueVNode | null | undefined): void => {
     if (!vnode) return;
     const instance = vnode.component;
@@ -118,13 +146,7 @@ function probeInPage(): PageProbe {
       ) {
         const element = firstElement(instance.subTree);
         if (element) mark(element, layoutPath);
-        blocks.push({
-          path: layoutPath,
-          componentName: component?.componentName,
-          issue: component?.options?.issue?.key,
-          sketchHtml: component?.options?.sketch?.html,
-          rect: toPage(element),
-        });
+        blocks.push(probed(layoutPath, component, element));
       }
       visit(instance.subTree);
       return;
@@ -151,6 +173,7 @@ function probeInPage(): PageProbe {
         state: element.getAttribute("data-dms-block-state") ?? "",
       }),
     ),
+    fixtures: document.querySelectorAll("[data-fixture]").length,
   };
 }
 

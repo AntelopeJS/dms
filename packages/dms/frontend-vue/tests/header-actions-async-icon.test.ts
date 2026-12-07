@@ -155,7 +155,7 @@ describe("header action async icon component failures", () => {
     const host = await mountHeader();
     await settle();
     expect(button(host, "slow")?.querySelector("[data-icon]")?.className).toBe(
-      "size-[18px] shrink-0",
+      "size-4.5 shrink-0",
     );
   });
 });

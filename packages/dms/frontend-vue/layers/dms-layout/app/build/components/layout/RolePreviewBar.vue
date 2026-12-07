@@ -48,7 +48,7 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
 <template>
   <div
     v-if="preview.isActive.value"
-    class="text-toned flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-[12.5px]"
+    class="text-toned flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-xs"
     role="region"
     :aria-label="t('page.settings.roles.preview.region_label')"
   >
@@ -63,7 +63,7 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
         value-key="value"
         size="xs"
         variant="ghost"
-        class="text-highlighted -mx-1 max-w-[260px] font-semibold"
+        class="text-highlighted -mx-1 max-w-65 font-semibold"
         :placeholder="currentLabel"
         :search-input="{
           placeholder: t('page.settings.roles.preview.search_pages'),
@@ -125,7 +125,7 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
   <div
     v-else
     aria-hidden="true"
-    class="hidden h-[37px] items-center gap-2.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) ps-4 pe-3 [html[data-dms-role-preview=pending]_&]:flex"
+    class="hidden h-9.25 items-center gap-2.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) ps-4 pe-3 [html[data-dms-role-preview=pending]_&]:flex"
   >
     <USkeleton
       :aria-label="t('dms.a11y.loading')"

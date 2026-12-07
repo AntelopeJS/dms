@@ -115,11 +115,11 @@ watch([unreadCount, () => notifications.value[0]?._id], () => {
 
 <template>
   <div>
-    <div v-if="isFirstLoad" class="space-y-4 px-[18px] py-5">
+    <div v-if="isFirstLoad" class="space-y-4 px-4.5 py-5">
       <DmsRowSkeleton
         v-for="row in SKELETON_ROWS"
         :key="row"
-        well="size-[34px] rounded-[9px]"
+        well="size-8.5 rounded-[9px]"
         :lines="['h-3 w-56 max-w-full', 'h-2.5 w-80 max-w-full']"
       />
     </div>
@@ -128,7 +128,7 @@ watch([unreadCount, () => notifications.value[0]?._id], () => {
       <section v-for="(group, index) in groups" :key="group.key">
         <DmsEyebrowLabel
           as="h3"
-          class="border-muted bg-(--dms-bg-muted) pt-2 pr-[18px] pb-1.5 pl-[18px]"
+          class="border-muted bg-(--dms-bg-muted) pt-2 pr-4.5 pb-1.5 pl-4.5"
           :class="{ 'border-t': index > 0 }"
           :label="t(`page.settings.notifications.day_${group.key}`)"
         />

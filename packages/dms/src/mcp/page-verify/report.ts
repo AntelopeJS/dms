@@ -33,6 +33,8 @@ export interface RenderedBlock {
   drewNothing?: boolean;
   /** Not drawn on load, but once the tab holding it was selected. */
   inTab?: boolean;
+  /** Drawn as an unknown-component notice: the dashboard registers no component under its name. */
+  unresolved?: true;
 }
 
 /**
@@ -44,6 +46,8 @@ export interface ViewportRender {
   width: number;
   height: number;
   blocks: RenderedBlock[];
+  /** Values the page shows marked as sample data (`data-fixture`), which a built page replaces with real data. */
+  fixtures: number;
   layout: {
     /** The document is wider than the viewport: the page scrolls sideways. */
     horizontalOverflow: boolean;
@@ -62,6 +66,8 @@ export interface MockupBlockComparison {
   type: string;
   /** Layout path of the page block matched to it, by path then by type in order. */
   pagePath?: string;
+  /** The custom component the mockup links the block to, which builds it on the real page. */
+  builtBy?: string;
   status: "matched" | "missing";
 }
 

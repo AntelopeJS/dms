@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ComponentInfo } from "#dms-core/app/types/page";
+import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { isObject } from "../../../../dms-core/app/utils/type-check";
 import {
   type Slot,
@@ -10,9 +11,7 @@ import {
   type FunctionalComponent,
 } from "vue";
 import { DialogDescription, DialogTitle } from "reka-ui";
-import DmsIconWell from "../icon-well/IconWell.vue";
 import DmsModalEscHint from "../../build/components/modal/ModalEscHint.vue";
-import DmsFormRequiredLegend from "../form/FormRequiredLegend.vue";
 import {
   ConfirmActionError,
   type ConfirmBodyRender,
@@ -159,12 +158,19 @@ function checkRequiredFields(): boolean {
   return missing.length === 0;
 }
 
-const resolveComponentRef = (component: ComponentInfo | undefined) => {
-  const name = component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-};
+const fieldComponents = computed(
+  () =>
+    new Map(
+      props.fields.map((field) => [
+        field.id,
+        resolveDataComponent(field.component, resolveDmsComponent),
+      ]),
+    ),
+);
 
-const bodyComponent = computed(() => resolveComponentRef(props.component));
+const bodyComponent = computed(() =>
+  resolveDataComponent(props.component, resolveDmsComponent),
+);
 
 const isOpen = ref(true);
 const typedText = ref("");
@@ -206,7 +212,7 @@ const hasBody = computed(
 );
 
 const modalUi = computed(() => ({
-  content: "sm:max-w-[420px]",
+  content: "sm:max-w-105",
   header: hasBody.value ? "" : "pb-5",
 }));
 
@@ -377,11 +383,11 @@ function handleCancel() {
       <DmsIconWell v-if="headerIcon" :icon="headerIcon" :tone="props.color" />
       <div class="min-w-0 flex-1">
         <DialogTitle
-          class="text-highlighted text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]"
+          class="text-highlighted text-lg leading-tight font-semibold tracking-tight"
         >
           {{ props.title }}
         </DialogTitle>
-        <DialogDescription class="text-muted mt-1 text-[13px]">
+        <DialogDescription class="text-muted text-md mt-1">
           {{ props.description }}
         </DialogDescription>
       </div>
@@ -406,7 +412,7 @@ function handleCancel() {
           <li
             v-for="entry in impact"
             :key="entry.label"
-            class="flex items-center gap-2.5 px-3 py-2 text-[13px]"
+            class="text-md flex items-center gap-2.5 px-3 py-2"
           >
             <UIcon
               :name="entry.icon"
@@ -433,7 +439,7 @@ function handleCancel() {
           :data-confirm-field="field.id"
         >
           <component
-            :is="resolveComponentRef(field.component)"
+            :is="fieldComponents.get(field.id)"
             :id="`confirm-field-${field.id}`"
             v-model="values[field.id]"
             v-bind="field.component.options ?? {}"

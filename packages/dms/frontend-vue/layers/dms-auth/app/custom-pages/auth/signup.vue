@@ -209,7 +209,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       :label="$t('button.login')"
       to="/auth"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
     />
   </StageCard>
@@ -278,7 +278,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       />
     </UForm>
 
-    <p class="text-muted mt-5 text-center text-[13px]">
+    <p class="text-muted text-md mt-5 text-center">
       {{ $t("page.auth.already_have") }}
       <DmsLink to="/auth" :class="AUTH_LINK_CLASS">
         {{ $t("button.login") }}

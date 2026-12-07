@@ -12,16 +12,16 @@ import {
 } from "../form/keyValueRows";
 import type { RepeaterTableColumn } from "../form/repeaterTable";
 import { RepeaterTable } from "./defaultDisplayComponents";
+import { TAG_CHIP } from "../../atoms/badge";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 
 const SECRET_TAIL = 4;
 const SECRET_MASK = "••••";
-const TAG_CLASS =
-  "inline-flex h-5 items-center rounded-[5px] border border-default bg-elevated px-1.5 text-[11.5px]";
 const TAGS_CLASS = "inline-flex flex-wrap items-center gap-1";
-const CODE_CLASS = "font-mono text-[12px] truncate";
-const CODE_FULL_CLASS =
-  "font-mono text-[12px] wrap-anywhere whitespace-pre-wrap";
+const CODE_CLASS = "font-mono text-xs truncate";
+const CODE_FULL_CLASS = "font-mono text-xs wrap-anywhere whitespace-pre-wrap";
 
 const countOf = (value: Parameters<DataTypeFormatter>[0]): number => {
   if (Array.isArray(value)) return value.length;
@@ -98,10 +98,17 @@ function renderFullCode(value: Parameters<DataTypeFormatter>[0]) {
 
 function renderTags(value: Parameters<DataTypeFormatter>[0]) {
   if (!Array.isArray(value)) return "";
+  const tagChip = atomTheme("badge", TAG_CHIP)();
   return h(
     "span",
     { class: TAGS_CLASS },
-    value.map((tag) => h("span", { class: TAG_CLASS }, String(tag))),
+    value.map((tag) =>
+      h(
+        "span",
+        { class: tagChip.base(), ...atomMarker({ badge: "default" }) },
+        String(tag),
+      ),
+    ),
   );
 }
 

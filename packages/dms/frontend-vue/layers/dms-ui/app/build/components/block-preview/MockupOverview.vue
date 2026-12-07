@@ -11,7 +11,11 @@ import {
 import { overviewCamera } from "../../composables/block-preview/mockupCanvasCameras";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
-import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import type {
+  PreviewRect,
+  PreviewVariables,
+} from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupCategory,
   MockupModule,
@@ -33,7 +37,6 @@ import {
   showsOpenButton,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
-import { currentSketchScheme } from "../../utils/sketch";
 import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
@@ -100,6 +103,10 @@ const props = defineProps<{
   settings?: MockupSettings;
   /** The mockup's title, which each preview's top bar shows when a page has none. */
   navigationTitle: string;
+  /** The CSS variables each live frame draws its page with. */
+  variables: PreviewVariables;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: PreviewTheme;
   /** The viewer's tool: a left drag pans while its Hand is on. */
   tool: CanvasTool;
   /** Whether the minimap shows: not while the DB explorer covers the canvas. */
@@ -355,7 +362,7 @@ onBeforeUnmount(() => {
             shownCapture(
               overview.captures.value,
               frame.id,
-              currentSketchScheme(),
+              scheme,
               overview.captureKeys.value.get(frame.id),
             )
           "
@@ -430,6 +437,7 @@ onBeforeUnmount(() => {
             :height="slot.frame.rect.height"
             :drawing="overview.drawingOf(slot.page.id)"
             :is-moving="overview.isMoving"
+            :variables="variables"
             :is-active="overview.isOpen.value"
             @report="overview.report"
             @booted="overview.booted(slot.index)"
@@ -481,13 +489,30 @@ onBeforeUnmount(() => {
   transform-origin: bottom right;
 }
 
-.dms-overview-frame {
-  box-shadow: 0 0 0 var(--dms-line) var(--ui-border);
+.dms-overview-frame::before,
+.dms-overview-frame::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+  border-style: solid;
 }
 
-.dms-overview-frame:hover,
-.dms-overview-frame[data-picked] {
-  box-shadow: 0 0 0 calc(var(--dms-line) * 2) var(--ui-primary);
+.dms-overview-frame::before {
+  inset: calc(var(--dms-line) * -1);
+  border-width: var(--dms-line);
+  border-color: var(--ui-border);
+}
+
+.dms-overview-frame::after {
+  display: none;
+}
+
+.dms-overview-frame:hover::before,
+.dms-overview-frame[data-picked]::before {
+  inset: calc(var(--dms-line) * -2);
+  border-width: calc(var(--dms-line) * 2);
+  border-color: var(--ui-primary);
 }
 
 .dms-overview-frame[data-linked] {
@@ -495,9 +520,16 @@ onBeforeUnmount(() => {
   outline-offset: calc(var(--dms-line) * 4);
 }
 
-.dms-overview-frame:focus-visible {
-  box-shadow:
-    0 0 0 calc(var(--dms-line) * 4) var(--ui-bg-muted),
-    0 0 0 calc(var(--dms-line) * 6) var(--ui-primary);
+.dms-overview-frame:focus-visible::before {
+  inset: calc(var(--dms-line) * -4);
+  border-width: calc(var(--dms-line) * 4);
+  border-color: var(--ui-bg-muted);
+}
+
+.dms-overview-frame:focus-visible::after {
+  display: block;
+  inset: calc(var(--dms-line) * -6);
+  border-width: calc(var(--dms-line) * 2);
+  border-color: var(--ui-primary);
 }
 </style>

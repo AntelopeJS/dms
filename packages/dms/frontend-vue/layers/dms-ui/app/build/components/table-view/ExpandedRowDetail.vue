@@ -1,11 +1,9 @@
 <script setup lang="ts" generic="T extends Data">
-import { computed, type Component, type VNodeChild } from "vue";
+import { computed, type VNodeChild } from "vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { isObject } from "#dms-core/app/utils/type-check";
-import DmsKeyValueList, {
-  type KeyValueItem,
-} from "../../../components/key-value-list/KeyValueList.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
+import type { KeyValueItem } from "../../../components/key-value-list/KeyValueList.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { useColumnValueRenderer } from "../../composables/data-types/useColumnValueRenderer";
 import type {
   TableViewColumn,
@@ -81,11 +79,9 @@ const columnByKey = computed(
   () => new Map(fields.value.map(({ column }) => [column.accessorKey, column])),
 );
 
-const detailComponent = computed<Component | string | undefined>(() => {
-  const name = props.config.component?.componentName;
-  if (!name) return undefined;
-  return resolveDmsComponent(name) || name;
-});
+const detailComponent = computed(() =>
+  resolveDataComponent(props.config.component, resolveDmsComponent),
+);
 
 function renderField({ id: key, fullWidth }: KeyValueItem): VNodeChild {
   const column = key ? columnByKey.value.get(key) : undefined;
@@ -117,7 +113,7 @@ const FieldValue = (fieldProps: { item: KeyValueItem }) =>
     class="flex items-center justify-between gap-2"
     role="alert"
   >
-    <p class="text-error flex min-w-0 items-center gap-1.5 text-[12.5px]">
+    <p class="text-error flex min-w-0 items-center gap-1.5 text-xs">
       <UIcon name="i-ph-warning-circle" class="size-4 shrink-0" />
       <span class="truncate">{{ t("dms.table.load_error_title") }}</span>
     </p>
@@ -160,7 +156,7 @@ const FieldValue = (fieldProps: { item: KeyValueItem }) =>
   </section>
   <p
     v-else-if="props.config.fields?.some((field) => field.hideEmpty)"
-    class="text-dimmed text-[12.5px]"
+    class="text-dimmed text-xs"
   >
     {{ t("dms.form.empty_value") }}
   </p>

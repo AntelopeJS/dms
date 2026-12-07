@@ -147,12 +147,14 @@ onBeforeUnmount(() => {
       </span>
       <UButton
         v-if="assistant"
-        class="text-muted hover:text-secondary ms-auto gap-1.5 px-2 py-0.5 text-xs hover:bg-(--dms-assistant-tint)"
+        class="text-muted ms-auto gap-1.5 px-2 py-0.5 text-xs hover:bg-(--dms-assistant-tint) hover:text-(--ui-assistant)"
         color="neutral"
         variant="ghost"
         size="xs"
         :icon="isAssistantMode ? appConfig.ui.icons.search : assistant.icon"
-        :ui="{ leadingIcon: isAssistantMode ? undefined : 'text-secondary' }"
+        :ui="{
+          leadingIcon: isAssistantMode ? undefined : 'text-(--ui-assistant)',
+        }"
         data-slot="assistantToggle"
         @mousedown.prevent
         @click="switchMode"

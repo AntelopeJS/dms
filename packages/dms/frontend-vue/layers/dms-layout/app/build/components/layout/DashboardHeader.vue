@@ -240,7 +240,7 @@ const mobileBreadcrumb = computed(
     <UDashboardNavbar :toggle="false">
       <template #leading>
         <UButton
-          class="lg:hidden"
+          class="size-8 p-0 lg:hidden"
           :class="TOOLBAR_BUTTON_CLASS"
           color="neutral"
           variant="ghost"
@@ -250,12 +250,12 @@ const mobileBreadcrumb = computed(
           :aria-label="
             sidebarOpen ? t('header.close_sidebar') : t('header.open_sidebar')
           "
-          :ui="{ leadingIcon: 'size-[18px]' }"
+          :ui="{ leadingIcon: 'size-4.5' }"
           @click="sidebarOpen = !sidebarOpen"
         />
         <UTooltip :text="sidebarToggleLabel" :content="TOOLTIP_CONTENT">
           <UButton
-            class="hidden lg:flex"
+            class="hidden size-8 p-0 lg:flex"
             :class="TOOLBAR_BUTTON_CLASS"
             color="neutral"
             variant="ghost"
@@ -265,13 +265,13 @@ const mobileBreadcrumb = computed(
                 : appConfig.ui.icons.panelClose
             "
             :aria-label="sidebarToggleLabel"
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="sidebarCollapsed = !sidebarCollapsed"
           />
         </UTooltip>
         <span
           aria-hidden="true"
-          class="mx-1.5 hidden h-[18px] w-px bg-(--ui-border) lg:block"
+          class="mx-1.5 hidden h-4.5 w-px bg-(--ui-border) lg:block"
         />
       </template>
 
@@ -292,6 +292,7 @@ const mobileBreadcrumb = computed(
             :icon="isCurrentPageFavorite ? 'i-ph-star-fill' : 'i-ph-star-light'"
             variant="ghost"
             size="sm"
+            class="size-7 p-0"
             :color="isCurrentPageFavorite ? 'primary' : 'neutral'"
             :class="isCurrentPageFavorite ? undefined : TOOLBAR_BUTTON_CLASS"
             :disabled="!currentPageInfo"
@@ -312,6 +313,7 @@ const mobileBreadcrumb = computed(
           <UButton
             :icon="builderAction.icon || BUILDER_FALLBACK_ICON"
             variant="ghost"
+            class="size-8 p-0"
             :color="isActionActive(builderAction) ? 'primary' : 'neutral'"
             :class="
               isActionActive(builderAction) ? undefined : TOOLBAR_BUTTON_CLASS
@@ -322,7 +324,7 @@ const mobileBreadcrumb = computed(
                 ? isActionActive(builderAction)
                 : undefined
             "
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="selectAction(builderAction)"
           >
             <template v-if="iconComponents.has(builderAction.id)" #leading>
@@ -343,13 +345,14 @@ const mobileBreadcrumb = computed(
           <UButton
             :icon="action.icon"
             variant="ghost"
+            class="size-8 p-0"
             :color="isActionActive(action) ? 'primary' : 'neutral'"
             :class="isActionActive(action) ? undefined : TOOLBAR_BUTTON_CLASS"
             :aria-label="processI18n(action.label)"
             :aria-pressed="
               isActionToggle(action) ? isActionActive(action) : undefined
             "
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="selectAction(action)"
           >
             <template v-if="iconComponents.has(action.id)" #leading>

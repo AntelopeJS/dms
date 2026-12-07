@@ -167,7 +167,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       <UFormField
         :label="$t('form.password.label')"
         name="password"
-        :ui="{ hint: 'font-sans text-[12.5px]' }"
+        :ui="{ hint: 'font-sans text-xs' }"
       >
         <template #hint>
           <DmsLink to="/auth/forgot" :class="AUTH_LINK_CLASS">
@@ -218,7 +218,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
     <div
       v-if="extraLinks.length"
-      class="mt-5 flex flex-col items-center gap-2 text-[13px]"
+      class="text-md mt-5 flex flex-col items-center gap-2"
     >
       <DmsLink
         v-for="link in extraLinks"

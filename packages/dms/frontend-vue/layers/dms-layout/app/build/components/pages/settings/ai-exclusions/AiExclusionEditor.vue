@@ -166,14 +166,13 @@ async function save(): Promise<void> {
       </p>
       <ul class="grid grid-cols-1 gap-1 sm:grid-cols-2">
         <li v-for="item in checklist.fields" :key="item.field">
-          <button
-            type="button"
+          <DmsRowButton
             role="checkbox"
             :aria-checked="item.isHiddenInCode || excluded.has(item.field)"
             :aria-disabled="item.isHiddenInCode"
             :disabled="item.isHiddenInCode"
             :data-field="item.field"
-            class="hover:bg-elevated focus-visible:outline-primary flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm focus-visible:outline-2 disabled:cursor-not-allowed"
+            class="gap-2 rounded-md px-2 py-1.5 text-sm disabled:opacity-100"
             :class="
               item.isHiddenInCode || excluded.has(item.field)
                 ? 'bg-warning/10'
@@ -221,7 +220,7 @@ async function save(): Promise<void> {
               size="sm"
               class="shrink-0"
             />
-          </button>
+          </DmsRowButton>
         </li>
       </ul>
     </template>

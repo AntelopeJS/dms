@@ -20,6 +20,7 @@ const NOT_FOUND_KEYS = {
   lock: "$dms.refusals.mockup.lock_not_found",
   export: "$dms.refusals.mockup.export_not_found",
   capture: "$dms.refusals.mockup.capture_not_found",
+  composition: "$dms.refusals.mockup.composition_not_found",
   connection: "$dms.refusals.mockup.connection_not_found",
 } as const;
 

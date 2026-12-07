@@ -26,11 +26,11 @@ const props = withDefaults(defineProps<UserIdentityProps>(), {
     />
     <span class="flex min-w-0 flex-1 flex-col">
       <span
-        class="text-highlighted truncate text-[13px] leading-tight font-semibold"
+        class="text-highlighted text-md truncate leading-tight font-semibold"
       >
         {{ props.name }}
       </span>
-      <span class="text-muted truncate font-mono text-[11px] font-medium">
+      <span class="text-muted text-2xs truncate font-mono font-medium">
         {{ props.email }}
       </span>
     </span>
