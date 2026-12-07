@@ -165,6 +165,29 @@ describe("[unit] audit events — batches and counts", () => {
     expect(page.events).to.have.length(1);
   });
 
+  it("reads a full second page and no overlap with the first", async () => {
+    const tenantId = "audit-page-two-tenant";
+    const model = GetModel(AuditEventModel, tenantId);
+    const start = Date.now();
+    await model.appendAll(
+      Array.from({ length: 5 }, (_, index) =>
+        eventAt(tenantId, `r${index}`, new Date(start - index * 1000)),
+      ),
+    );
+
+    const first = await model.page({ tenantId, limit: 2 });
+    const second = await model.page({ tenantId, limit: 2, offset: 2 });
+
+    expect(first.events.map((event) => event.recordId)).to.deep.equal([
+      "r0",
+      "r1",
+    ]);
+    expect(second.events.map((event) => event.recordId)).to.deep.equal([
+      "r2",
+      "r3",
+    ]);
+  });
+
   it("exports every event once when more than an entry share one instant", async () => {
     const tenantId = "audit-export-ties-tenant";
     const at = new Date();

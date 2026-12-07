@@ -207,7 +207,7 @@ export class AuditEventModel extends BasicDataModel(
     const [rows, counted] = await Promise.all([
       this.matching(query)
         .orderBy(AT_INDEX, "desc")
-        .slice(offset, offset + query.limit)
+        .slice(offset, query.limit)
         .run(),
       this.matching(query)
         .slice(0, AUDIT_EVENT_COUNT_LIMIT + 1)
