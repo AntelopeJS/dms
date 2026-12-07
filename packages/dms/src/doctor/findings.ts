@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export const DOCTOR_CHECKS = [
   "unguarded-route",
   "action-permission-unchecked",
@@ -38,6 +40,25 @@ export interface DoctorReport {
   done: boolean;
   findings: DoctorFinding[];
 }
+
+/** `dms_doctor`'s answer as a client parses it. */
+export const DoctorReportSchema: z.ZodType<DoctorReport> = z.object({
+  done: z.boolean(),
+  findings: z.array(
+    z.object({
+      check: z.enum(DOCTOR_CHECKS),
+      subject: z.string(),
+      source: z.object({
+        symbol: z.string(),
+        file: z.string().optional(),
+        line: z.number().optional(),
+      }),
+      message: z.string(),
+      fix: z.string(),
+      pages: z.array(z.string()),
+    }),
+  ),
+});
 
 const CHECK_ORDER: ReadonlyMap<DoctorCheck, number> = new Map(
   DOCTOR_CHECKS.map((check, index) => [check, index]),

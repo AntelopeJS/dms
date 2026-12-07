@@ -11,6 +11,7 @@ import { JsonObjectSchema } from "./json";
 const CACHE_DIR_SEGMENTS = ["node_modules", ".cache", "dms"];
 const BRIDGE_CONFIG_FILE_NAME = "mcp.json";
 const BRIDGE_LAUNCHER_FILE_NAME = "mcp-bridge.cjs";
+const DOCTOR_LAUNCHER_FILE_NAME = "doctor.cjs";
 const PROJECT_MCP_JSON_FILE_NAME = ".mcp.json";
 const PROJECT_CODEX_CONFIG_SEGMENTS = [".codex", "config.toml"];
 /** The server's key in `.mcp.json` and `.codex/config.toml`, and so the `mcp__dms__` prefix of its tools in Claude Code. */
@@ -44,6 +45,7 @@ args = ["-e", ${JSON.stringify(`require('${LAUNCHER_FROM_NODE_MODULES}')`)}]
 `;
 
 const BRIDGE_MODULE_PATH = path.join(__dirname, "bridge.js");
+const DOCTOR_CLI_MODULE_PATH = path.join(__dirname, "..", "doctor", "cli.js");
 
 export interface BridgeFiles {
   projectPath: string;
@@ -89,6 +91,15 @@ export function formatMcpJson(value: JsonValue): string {
 
 function launcherSource(): string {
   return `require(${JSON.stringify(BRIDGE_MODULE_PATH)}).runBridge(require("node:path").join(__dirname, ${JSON.stringify(BRIDGE_CONFIG_FILE_NAME)}), process.stdin, process.stdout, process.argv.slice(2));\n`;
+}
+
+/**
+ * The launcher of the doctor CLI, which `node node_modules/.cache/dms/doctor.cjs`
+ * runs in the project root: no `bin` serves it, as a project that loads the DMS
+ * through `antelope.config.ts` alone has no `@antelopejs/dms` to run one from.
+ */
+function doctorLauncherSource(): string {
+  return `require(${JSON.stringify(DOCTOR_CLI_MODULE_PATH)}).runDoctorCli(require("node:path").join(__dirname, ${JSON.stringify(BRIDGE_CONFIG_FILE_NAME)}), process.stdout, process.stderr).then((code) => { process.exitCode = code; });\n`;
 }
 
 const MissingFileSchema = z.object({ code: z.literal("ENOENT") });
@@ -230,6 +241,10 @@ export async function publishBridge(files: BridgeFiles): Promise<void> {
   await writeFile(
     path.join(cacheDir, BRIDGE_LAUNCHER_FILE_NAME),
     launcherSource(),
+  );
+  await writeFile(
+    path.join(cacheDir, DOCTOR_LAUNCHER_FILE_NAME),
+    doctorLauncherSource(),
   );
   if (files.writeMcpJson) await ensureMcpJsonEntry(files.projectPath);
   if (files.writeCodexConfig) await ensureCodexConfigEntry(files.projectPath);

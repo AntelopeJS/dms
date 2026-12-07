@@ -209,6 +209,15 @@ async function relay(
   return post(await readConfig(configPath), line, origin);
 }
 
+/** Why a request that got no answer at all failed, as the failure line words it. */
+const UnansweredReasonSchema = z.union([
+  z.instanceof(NonLoopbackBackendError).transform((error) => error.message),
+  z
+    .instanceof(Error)
+    .transform((error) => `${BACKEND_UNREACHABLE} (${error.message})`),
+  z.unknown().transform((error) => `${BACKEND_UNREACHABLE} (${String(error)})`),
+]);
+
 function answerLine(
   id: FailureId | undefined,
   answer: RelayAnswer,
@@ -266,14 +275,35 @@ export function runBridge(
     relay(configPath, line, origin).then(
       (answer) => write(answerLine(id, answer)),
       (error: unknown) => {
-        if (id === undefined) return;
-        if (error instanceof NonLoopbackBackendError) {
-          write(failure(id, error.message));
-          return;
+        if (id !== undefined) {
+          write(failure(id, UnansweredReasonSchema.parse(error)));
         }
-        const reason = error instanceof Error ? error.message : String(error);
-        write(failure(id, `${BACKEND_UNREACHABLE} (${reason})`));
       },
     );
   });
+}
+
+/**
+ * Sends one JSON-RPC request through the credential at `configPath`, as the
+ * bridge would for a coding agent, and answers the JSON-RPC line the backend
+ * gave, or the failure line that says why it gave none.
+ *
+ * @throws {Error} When the credential file cannot be read
+ */
+export async function relayOnce(
+  configPath: string,
+  request: string,
+): Promise<string> {
+  const id = requestIdOf(request);
+  const origin: RelayOrigin = {
+    sessionId: randomUUID(),
+    client: undefined,
+    access: undefined,
+  };
+  await readConfig(configPath);
+  try {
+    return answerLine(id, await relay(configPath, request, origin)) ?? "";
+  } catch (error) {
+    return failure(id ?? null, UnansweredReasonSchema.parse(error));
+  }
 }

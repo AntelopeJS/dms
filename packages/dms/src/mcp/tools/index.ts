@@ -9,6 +9,7 @@ import { builderTableViewTool } from "./builder-table-view";
 import { BUILDER_THEME_TOOLS } from "./builder-theme";
 import { DATA_TOOLS } from "./data";
 import { DATABASE_TOOLS } from "./database";
+import { doctorTool } from "./doctor";
 import { MOCKUP_TOOLS } from "./mockup";
 import { PAGE_VERIFY_TOOLS } from "./page-verify";
 import { PAGE_TOOLS } from "./pages";
@@ -37,6 +38,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   ...PAGE_TOOLS,
   ...PAGE_VERIFY_TOOLS,
   typecheckTool,
+  doctorTool,
   queryLogsTool,
   ...DATABASE_TOOLS,
   ...MOCKUP_TOOLS,
