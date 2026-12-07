@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useAssistantActions } from "../../composables/block-preview/useAssistantActions";
+import { useCopyFeedback } from "../../composables/clipboard/useCopyFeedback";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -13,6 +15,7 @@ import { useMockupPanels } from "../../composables/block-preview/useMockupPanels
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupPreviewSrc } from "../../composables/block-preview/useMockupPreviewSrc";
 import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
+import { useMockupOwnAgent } from "../../composables/block-preview/useMockupOwnAgent";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
 import { useMockupSidebars } from "../../composables/block-preview/useMockupSidebars";
@@ -29,6 +32,7 @@ import {
   SIDE_PANEL_ROOM_CLASS,
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
+import { ownAgentPrompts } from "../../mockups/ownAgent";
 import type { MockupWidth } from "../../utils/mockup";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
@@ -36,6 +40,7 @@ import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupInspector from "./MockupInspector.vue";
+import MockupOwnAgent from "./MockupOwnAgent.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
@@ -78,7 +83,11 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * `mockup_export_pdf` does. A page that differs from its built page shows
  * Sync from build under Open in the Overview, and a badge over the canvas
  * while it is open; either converts that page from the built page again,
- * once confirmed (`useMockupSyncFromBuild`).
+ * once confirmed (`useMockupSyncFromBuild`). The top bar's "Use my own agent"
+ * opens the own-agent panel over the canvas: the plugin's install commands
+ * and a prompt to copy for each thing a coding agent does with this mockup. It
+ * opens by itself while no assistant runs. "Build it" and "Resolve with AI"
+ * have an arrow menu that copies the same prompt.
  */
 const props = defineProps<{
   name: string;
@@ -89,6 +98,9 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
+const assistant = useAssistantActions();
+const toast = useToast();
+const { copyText } = useCopyFeedback();
 const config = useDmsRuntimeConfig();
 const headerRef = useSidePanelHeaderRef();
 
@@ -159,7 +171,7 @@ const syncBuild = useMockupSyncFromBuild({
   ),
   isReadOnly,
 });
-const { handoff, runs, handOff, build, resolveComments } =
+const { handoff, runs, handOff, build, resolveComments, commandOf } =
   useMockupViewerHandoff({
     name: props.name,
     title: () => title.value,
@@ -169,6 +181,27 @@ const { handoff, runs, handOff, build, resolveComments } =
     catalog,
     isOverview,
   });
+
+const ownAgent = useMockupOwnAgent({
+  hasAssistant: computed(() => assistant.value !== null),
+});
+const agentPrompts = computed(() => {
+  const page = isOverview.value ? undefined : viewedPage.value;
+  return ownAgentPrompts(t, {
+    mockup: handoff.mockup(),
+    build: commandOf("build"),
+    resolve: commandOf("resolve-comments"),
+    ...(page && { page: { title: page.title } }),
+  });
+});
+
+/** Copies the full command for the developer's own agent, as the panel lists it. */
+async function copyAgentPrompt(
+  source: "build" | "resolve-comments",
+): Promise<void> {
+  await copyText(commandOf(source), true);
+  toast.add({ color: "success", title: t("dms.mockup.agent_copied") });
+}
 
 const selection = ref<string>();
 const locks = useMockupLocks({
@@ -368,9 +401,12 @@ const { problems, focusProblem } = useMockupPanelReveal({
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
       :export-progress="pdf.progress.value"
+      :is-own-agent-open="ownAgent.isOpen.value"
       @history="history.toggle"
       @database="database.toggle"
       @build="build"
+      @own-agent="ownAgent.toggle"
+      @copy-prompt="copyAgentPrompt('build')"
       @export="pdf.run"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
@@ -381,6 +417,11 @@ const { problems, focusProblem } = useMockupPanelReveal({
         :has-save-failed="editor.hasFailed.value"
         :has-request-failed="hasRequestFailed"
         :history="history"
+      />
+      <MockupOwnAgent
+        v-if="ownAgent.isOpen.value"
+        :prompts="agentPrompts"
+        @close="ownAgent.close"
       />
       <div class="grid min-h-0 flex-1" :class="gridClass">
         <MockupEditPanel
@@ -512,6 +553,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
             @close="closePage"
             @sync="syncBuild.syncOpen"
             @resolve="resolveComments"
+            @copy-prompt="copyAgentPrompt('resolve-comments')"
             @panel="setPanel($event, true)"
           />
         </div>

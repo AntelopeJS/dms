@@ -37,6 +37,7 @@ import type {
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import { ASSISTANT_ACTIONS_KEY } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
@@ -423,9 +424,17 @@ export async function flush(): Promise<void> {
 const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
   h("div", { ...attrs, "data-group": "" }, slots.default?.());
 
+/** What a viewer is mounted with besides its stubs. */
+export interface ViewerOptions {
+  /** Inside `/mockup`'s layout. */
+  inLayout?: boolean;
+  /** The assistant the tab has, provided under its public key as dms-assistant does; absent, the tab has none. */
+  assistant?: { isAvailable: boolean };
+}
+
 /** `DmsMockupViewer`'s app, inside `/mockup`'s layout with `inLayout`. */
 export async function createViewerApp(
-  options: { inLayout?: boolean } = {},
+  options: ViewerOptions = {},
 ): Promise<App> {
   const { default: MockupViewer } =
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
@@ -437,6 +446,7 @@ export async function createViewerApp(
       : MockupViewer,
   );
   app.use(createHead());
+  if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
   app.component("UDashboardGroup", DashboardGroup);
   for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
     app.component(name, component);
@@ -450,7 +460,7 @@ export async function createViewerApp(
  * current window, because switching Real data replaces the frame.
  */
 export async function mountViewer(
-  options: { inLayout?: boolean } = {},
+  options: ViewerOptions = {},
 ): Promise<MountedViewer> {
   const host = document.createElement("div");
   document.body.append(host);

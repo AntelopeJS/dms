@@ -16,7 +16,7 @@ export type MockupHandoffRequest =
   | { source: "resolve-comments"; page?: string };
 
 /** The full command the developer copies for a request that names the mockup alone. */
-type MockupCommand = Extract<
+export type MockupCommand = Extract<
   MockupHandoffRequest,
   { source: "build" | "resolve-comments" }
 >;
@@ -34,6 +34,10 @@ export interface MockupHandoff {
   /** Whether the last request went unclaimed: no assistant listens here. */
   isUnclaimed: Ref<boolean>;
   request: (request: MockupHandoffRequest) => void;
+  /** The mockup a request names now: its folder name, and its title when that differs. */
+  mockup: () => HandoffMockup;
+  /** The full command for a request that names the mockup alone, as the developer copies it. */
+  commandOf: (request: MockupCommand) => string;
 }
 
 /**
@@ -97,5 +101,11 @@ export function useMockupHandoff(options: {
         : next.prompt;
   }
 
-  return { fallback, isUnclaimed, request };
+  return {
+    fallback,
+    isUnclaimed,
+    request,
+    mockup: named,
+    commandOf: (next) => options.command(named(), next),
+  };
 }

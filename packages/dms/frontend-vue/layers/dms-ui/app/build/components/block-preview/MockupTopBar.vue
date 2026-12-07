@@ -40,6 +40,8 @@ const props = defineProps<{
   isBuilding: boolean;
   /** Whether the PDF export runs now. */
   isExporting: boolean;
+  /** Whether the own-agent panel is open. */
+  isOwnAgentOpen: boolean;
   /** How far the running PDF export is, once its job answered. */
   exportProgress?: PdfProgress;
 }>();
@@ -47,6 +49,8 @@ const width = defineModel<MockupWidth>("width", { required: true });
 const isPreviewing = defineModel<boolean>("previewing", { required: true });
 const emit = defineEmits<{
   build: [];
+  ownAgent: [];
+  copyPrompt: [];
   export: [];
   rename: [title: string];
   shortcuts: [];
@@ -74,6 +78,17 @@ const problemDot = computed<"error" | "warning" | undefined>(() => {
   }
   return props.problems.length ? "warning" : undefined;
 });
+
+const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    {
+      label: t("dms.mockup.agent_copy_prompt"),
+      icon: "i-ph-copy",
+      "data-dms-mockup-build-copy-prompt": "",
+      onSelect: () => emit("copyPrompt"),
+    },
+  ],
+]);
 
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
@@ -236,19 +251,51 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           {{ exportLabel }}
         </UButton>
       </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"
-      >
+      <MockupShortcutTip :label="t('dms.mockup.agent_open_hint')">
         <UButton
           size="sm"
-          color="primary"
-          icon="i-ph-hammer"
-          data-dms-mockup-build
-          @click="emit('build')"
+          color="neutral"
+          :variant="isOwnAgentOpen ? 'soft' : 'ghost'"
+          icon="i-ph-terminal-window"
+          :aria-pressed="isOwnAgentOpen"
+          data-dms-mockup-own-agent-toggle
+          @click="emit('ownAgent')"
         >
-          {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
+          {{ t("dms.mockup.agent_open") }}
         </UButton>
       </MockupShortcutTip>
+      <div class="flex items-center">
+        <MockupShortcutTip
+          :label="
+            t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')
+          "
+        >
+          <UButton
+            size="sm"
+            color="primary"
+            icon="i-ph-hammer"
+            class="rounded-e-none"
+            data-dms-mockup-build
+            @click="emit('build')"
+          >
+            {{
+              t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build")
+            }}
+          </UButton>
+        </MockupShortcutTip>
+        <MockupShortcutTip :label="t('dms.mockup.agent_copy_prompt')">
+          <UDropdownMenu :items="buildMenuItems" :content="{ align: 'end' }">
+            <UButton
+              size="sm"
+              color="primary"
+              icon="i-ph-caret-down"
+              class="border-inverted/30 rounded-s-none border-s"
+              :aria-label="t('dms.mockup.agent_copy_prompt')"
+              data-dms-mockup-build-menu
+            />
+          </UDropdownMenu>
+        </MockupShortcutTip>
+      </div>
       <MockupShortcutTip :label="t('dms.mockup.more')">
         <UChip
           :show="problemDot !== undefined"
