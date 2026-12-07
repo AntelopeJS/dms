@@ -11,6 +11,7 @@ import {
   type AuditPage,
   type AuditRecordLabel,
   RecordAuditEvents,
+  type TableViewAuditOptions,
 } from "../../../audit-trail";
 import {
   agentClaimOf,
@@ -63,7 +64,12 @@ type AuditedController = globalThis.Parameters<typeof fetchRowForGuard>[0] & {
   constructor: ConstructorParameters<typeof TableViewMeta>[0];
 };
 
-/** What the audit trail reads of a table view's `audit` option to record a table's values. */
+/**
+ * What the audit trail reads of a table view's `audit` option to record a
+ * table's values.
+ *
+ * @internal
+ */
 export interface AuditedValues {
   /** The field naming a row, when the table view records its values. */
   labelField?: string;
@@ -124,10 +130,15 @@ export function auditedValuesOf(
   table: string;
   archiveField?: string;
   meta: TableViewMeta;
+  fields: NonNullable<TableViewAuditOptions["fields"]>;
 } {
   const dataMeta = GetMetadata(controller, DataAPIMeta);
   const meta = GetMetadata(controller, TableViewMeta);
-  const fieldKinds = auditedFieldKindsOf(dataMeta.tableClass, meta);
+  const fieldKinds = auditedFieldKindsOf(
+    dataMeta.tableClass,
+    meta,
+    (key) => dataMeta.fields[key]?.dbName || key,
+  );
   const fields = meta.options.audit?.fields ?? "none";
   const listed = new Set(Array.isArray(fields) ? fields : []);
   const valueFields = (field: string) =>
@@ -141,11 +152,16 @@ export function auditedValuesOf(
     recordsValues: fields === "all" || listed.size > 0,
     valueFields,
     meta,
+    fields,
   };
 }
 
 function auditedTableOf(controller: AuditedController): AuditedTable {
-  const { meta, ...values } = auditedValuesOf(controller.constructor);
+  const {
+    meta,
+    fields: _fields,
+    ...values
+  } = auditedValuesOf(controller.constructor);
   return {
     ...values,
     idField: storedRowIdKey(controller),

@@ -1,10 +1,12 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
+import { Logging } from "@antelopejs/interface-core/logging";
 import type { Class } from "@antelopejs/interface-core/decorators";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import type { InstanceId } from "@antelopejs/interface-database";
 import { z } from "zod";
-import type { AuditEvent } from "../../../audit-trail";
+import type { AuditEvent, TableViewAuditOptions } from "../../../audit-trail";
+import { OwnedRegistry } from "../../../utils/internal/owned-registry";
 import { isFunction } from "../../../utils/internal/type-check";
 import { TableViewMeta } from "../meta";
 import {
@@ -19,21 +21,30 @@ import {
   type AuditedRow,
   auditedRowOf,
   changedFieldsOf,
+  INTERNAL_RECORD,
+  isRecordField,
+  modifiedFieldsOf,
   type StoredRow,
   valuesOf,
 } from "./audit-rows";
 
-const KEY_SEPARATOR = "\u0000";
 const STORED_ROW = z.record(z.string(), z.unknown());
 const KEYED_ROW = z.object({ _id: ROW_ID });
 
-/** The controllers of the table views that opted in, by table, then by route. */
-const optedIn = new Map<string, Map<string, ControllerClass>>();
+/** A table view that opted the writes made to its table outside a table view in to their values. */
+interface OptedInTableView {
+  schema: string;
+  table: string;
+  controller: ControllerClass;
+}
+
+/** The table views that opted in, each released with the module generation that declared it. */
+const optedIn = new OwnedRegistry<OptedInTableView>();
 
 /** Called with the schema and the name of a table a table view opted in. */
 type OptedInTableListener = (schema: string, table: string) => void;
 
-const optedInTableListeners = new Set<OptedInTableListener>();
+const optedInTableListeners = new OwnedRegistry<OptedInTableListener>();
 
 /** The table classes the audit trail reads rows of: those with the static `table` of `Table`. */
 interface ReadableTableClass {
@@ -48,62 +59,97 @@ function isReadableTableClass(
   return "table" in value && isFunction(value.table);
 }
 
-function tableKeyOf(schema: string, table: string): string {
-  return `${schema}${KEY_SEPARATOR}${table}`;
-}
-
-function tableOfKey(key: string): [schema: string, table: string] {
-  const separator = key.indexOf(KEY_SEPARATOR);
-  return [key.slice(0, separator), key.slice(separator + 1)];
-}
-
 function dataTableOf(controller: ControllerClass) {
   const dataMeta = GetMetadata(controller, DataAPIMeta);
-  const table = dataMeta.tableName || dataMeta.target.name;
   return {
     schema: dataMeta.schemaName,
-    table,
-    key: tableKeyOf(dataMeta.schemaName, table),
+    table: dataMeta.tableName || dataMeta.target.name,
     tableClass: dataMeta.tableClass,
   };
 }
 
-function optsIn(controller: ControllerClass): boolean {
+/**
+ * Whether a table view's `audit` option records values for the writes made to
+ * its table outside a table view: `outsideWrites` with some field opted in.
+ *
+ * @internal
+ */
+export function recordsOutsideWriteValues(
+  audit: TableViewAuditOptions | undefined,
+): boolean {
+  const fields = audit?.fields ?? "none";
   return (
-    GetMetadata(controller, TableViewMeta).options.audit?.outsideWrites === true
+    audit?.outsideWrites === true &&
+    fields !== "none" &&
+    (fields === "all" || fields.length > 0)
   );
+}
+
+function optsIn(controller: ControllerClass): boolean {
+  return recordsOutsideWriteValues(
+    GetMetadata(controller, TableViewMeta).options.audit,
+  );
+}
+
+function isOfTable(schema: string, table: string) {
+  return (entry: OptedInTableView) =>
+    entry.schema === schema && entry.table === table;
+}
+
+function tellListeners(schema: string, table: string): void {
+  for (const listener of optedInTableListeners.values()) {
+    try {
+      listener(schema, table);
+    } catch (error) {
+      Logging.Error(
+        `[dms] the audit trail could not ask for the rows of "${table}" before its writes: ${String(error)}`,
+      );
+    }
+  }
 }
 
 /**
  * Registers the table view of `controller` as one whose table's writes made
- * outside a table view record values. A module that loads again replaces its
- * entry, which is keyed by the controller's `location`.
+ * outside a table view record values, until the module generation that
+ * declared it is destroyed. A table view declared again on the same
+ * controller is registered once.
  *
  * @internal
  */
 export function recordOutsideWritesAudit(controller: ControllerClass): void {
-  const { schema, table, key } = dataTableOf(controller);
-  const registered = optedIn.get(key);
-  const controllers = registered ?? new Map<string, ControllerClass>();
-  controllers.set(controller.location, controller);
-  optedIn.set(key, controllers);
-  if (registered) return;
-  for (const listener of optedInTableListeners) listener(schema, table);
+  const { schema, table } = dataTableOf(controller);
+  const ofTable = isOfTable(schema, table);
+  if (
+    optedIn.has(
+      (entry) =>
+        ofTable(entry) && entry.controller.location === controller.location,
+    )
+  ) {
+    return;
+  }
+  const firstOfTable = !optedIn.has(ofTable);
+  optedIn.add({ schema, table, controller });
+  if (firstOfTable) tellListeners(schema, table);
 }
 
 /**
- * Calls `listener` once with the schema and the name of each table a table
- * view opted in with `audit.outsideWrites`: at once for the tables opted in so
- * far, then for each table as its first table view opts in. Returns the
- * function that stops the calls.
+ * Calls `listener` with the schema and the name of each table a table view
+ * opted in with `audit.outsideWrites`: at once for the tables opted in so far,
+ * then for each table as its first table view opts in, again after its module
+ * reloads. Returns the function that stops the calls.
  *
  * @internal
  */
 export function onOptedInTable(listener: OptedInTableListener): () => void {
   optedInTableListeners.add(listener);
-  for (const key of optedIn.keys()) listener(...tableOfKey(key));
+  const tables = new Map(
+    optedIn
+      .values()
+      .map((entry) => [JSON.stringify([entry.schema, entry.table]), entry]),
+  );
+  for (const { schema, table } of tables.values()) listener(schema, table);
   return () => {
-    optedInTableListeners.delete(listener);
+    optedInTableListeners.remove((entry) => entry === listener);
   };
 }
 
@@ -140,7 +186,24 @@ function combinedKinds(
     encrypted: [...unionOf(described, (kinds) => kinds.encrypted)],
     localized: unionOf(described, (kinds) => kinds.localized),
     dates: unionOf(described, (kinds) => kinds.dates),
+    columns: unionOf(described, (kinds) => kinds.columns),
   };
+}
+
+/**
+ * Whether a write outside a table view records the value of `field` for one
+ * table view: as for its own writes, but under `"all"` only for a field it has
+ * a column for, since such a write can set a stored field the table view never
+ * shows.
+ */
+function recordsOutsideValue(
+  values: ReturnType<typeof auditedValuesOf>,
+  field: string,
+): boolean {
+  return (
+    values.valueFields(field) &&
+    (values.fields !== "all" || values.fieldKinds.columns.has(field))
+  );
 }
 
 function rowReaderOf(
@@ -187,8 +250,11 @@ export function observedValueTableOf(
   schema: string,
   table: string,
 ): ObservedValueTable | undefined {
-  const registered = optedIn.get(tableKeyOf(schema, table));
-  const controllers = [...(registered?.values() ?? [])].filter(optsIn);
+  const controllers = optedIn
+    .values()
+    .filter(isOfTable(schema, table))
+    .map((entry) => entry.controller)
+    .filter(optsIn);
   if (controllers.length === 0) return undefined;
   const described = controllers.map((controller) =>
     auditedValuesOf(controller),
@@ -198,7 +264,7 @@ export function observedValueTableOf(
   );
   const valueFields = (field: string) =>
     !fieldKinds.secrets.has(field) &&
-    described.some((values) => values.valueFields(field));
+    described.some((values) => recordsOutsideValue(values, field));
   const labelField = described
     .map((values) => values.labelField)
     .find((field) => field !== undefined && valueFields(field));
@@ -220,18 +286,49 @@ interface ObservedRows {
   after?: StoredRow;
 }
 
+/** The record a write is described from: as stored, and as the audit trail compares it. */
+interface KnownRows {
+  stored: ObservedRows;
+  before?: AuditedRow;
+  after?: AuditedRow;
+}
+
+/**
+ * The fields an observed write changed, as the audit trail names them: the
+ * fields it set, with the `_internal` record a model writes replaced by the
+ * modified fields it holds, and no `_id`. With both rows known, a modified
+ * field is named when its value changed, and an update that names no field,
+ * such as an updater that computes its value, names every field that differs.
+ */
+function changedNamesOf(event: AuditEvent, rows: KnownRows): string[] {
+  const { stored, before, after } = rows;
+  if (event.changedFields.length === 0) {
+    return before && after ? changedFieldsOf(before, after) : [];
+  }
+  const named = event.changedFields.filter(isRecordField);
+  if (!event.changedFields.includes(INTERNAL_RECORD)) return named;
+  const modified = new Set(
+    [stored.before, stored.after].flatMap((row) =>
+      row ? modifiedFieldsOf(row) : [],
+    ),
+  );
+  const changed =
+    before && after
+      ? changedFieldsOf(before, after).filter((field) => modified.has(field))
+      : [...modified].filter((field) => (after?.get(field) ?? null) !== null);
+  return [...new Set([...named, ...changed])];
+}
+
 function changedValues(
   event: AuditEvent,
   table: AuditedValues,
-  rows: { before?: AuditedRow; after?: AuditedRow },
+  rows: KnownRows,
 ): AuditEvent {
   const { before, after } = rows;
-  const named = event.changedFields.length > 0;
-  const changedFields =
-    !named && before && after
-      ? changedFieldsOf(before, after)
-      : event.changedFields;
-  const valueFields = changedFields.filter(table.valueFields);
+  const changedFields = changedNamesOf(event, rows);
+  const valueFields = changedFields
+    .filter(table.valueFields)
+    .filter((field) => before || (after?.get(field) ?? null) !== null);
   const described: AuditEvent = { ...event, changedFields };
   const beforeValues = before && valuesOf(before, valueFields);
   const afterValues = after && valuesOf(after, valueFields);
@@ -269,7 +366,7 @@ export function withObservedValues(
     case "create":
     case "update":
       return before || after
-        ? changedValues(event, table, { before, after })
+        ? changedValues(event, table, { stored: rows, before, after })
         : event;
     case "delete":
       return before
