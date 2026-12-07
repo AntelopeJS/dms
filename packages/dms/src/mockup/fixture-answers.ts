@@ -307,6 +307,23 @@ const ANSWERS_BY_TYPE = new Map<
   ["ResourceForm", () => recordAnswer],
 ]);
 
+const FORM_TYPES: ReadonlySet<string> = new Set(["Form", "ResourceForm"]);
+
+/**
+ * What a form reads of `value`: a rows list, which is what an entity fixture
+ * answers once compiled, gives its first row, or an empty record while it
+ * holds none (a new form needs no row). Whether the list is an entity's is
+ * the entity warnings' to say. Any other value and any other block read it as
+ * it is.
+ */
+function recordOfEntityFixture(
+  descriptor: BlockTypeDescriptor,
+  value: Json,
+): Json {
+  if (!FORM_TYPES.has(descriptor.type) || !Array.isArray(value)) return value;
+  return value.at(0) ?? {};
+}
+
 /**
  * What block `descriptor` reads from its `fetchUrl`, or undefined for a block
  * whose answer is not checked here.
@@ -494,7 +511,9 @@ export function checkFixtureAnswer(
   const source = fixtureSource(scope, key);
   if (!source) return;
   const rows = rowsReadOneByOne(scope, source);
-  const answer = rows ? rows.at(0) : source.value;
+  const answer = rows
+    ? rows.at(0)
+    : recordOfEntityFixture(descriptor, source.value);
   if (answer === undefined) return;
   const page = scope.answers.pagePointers.get(source.pageId);
   const path =
