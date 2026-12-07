@@ -144,6 +144,36 @@ describe("[unit] mockup entity warnings: a block that writes rows to no entity",
     expect(warning.block).to.equal(undefined);
   });
 
+  it("compiles a ResourceForm in new or edit mode over its own page's entity fixture with no warning (fails when the form's record check rejects the entity fixture's rows)", () => {
+    for (const mode of ["new", "edit"]) {
+      for (const rows of [[], [{ id: "o1", total: 5 }]]) {
+        const spec = specOf(
+          ORDERS_ONLY,
+          page("orders", { orders: { entity: "orders", rows } }, [
+            form({ mode, fetchUrl: "fixture:orders" }),
+          ]),
+        );
+        expect(
+          agentText(
+            warningsOf(spec).filter(
+              ({ path }) => !path.startsWith("/entities/"),
+            ),
+          ),
+        ).to.deep.equal([]);
+      }
+    }
+  });
+
+  it("still rejects a row that is no record over an entity fixture read by a form (fails when the form's row is not checked)", () => {
+    const spec = specOf(
+      ORDERS_ONLY,
+      page("orders", { orders: ORDERS_FIXTURE }, [
+        form({ mode: "edit", fetchUrl: "fixture:notes" }),
+      ]),
+    );
+    expect(unbound(spec)).to.have.length(1);
+  });
+
   it("adds, rather than replaces, the fetchUrl a form lacks (fails when the fix always says replace)", () => {
     const spec = specOf(
       ORDERS_ONLY,

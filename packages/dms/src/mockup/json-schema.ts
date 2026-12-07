@@ -397,7 +397,7 @@ function pageDefinition(): JsonObject {
           maxLength: MAX_RELATIVE_ROUTE,
         },
         description:
-          'The live route a fixture key stands for: with Real data on, an option "fixture:<key>" reads it instead of the fixture.',
+          'The live route a fixture key stands for: a page converted from a live page reads it, through an option "fixture:<key>", in place of the fixture.',
       },
       fixtures: FIXTURES_SCHEMA,
       tree: {
