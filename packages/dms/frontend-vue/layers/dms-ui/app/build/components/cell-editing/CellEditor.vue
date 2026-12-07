@@ -99,6 +99,11 @@ const inputKey = ref(0);
 const controlError = ref<string>();
 /** Set once a key, a pick or a toggle ended the edit, until focus returns. */
 let isClosing = false;
+/**
+ * Set from a cancel until the input is drawn again. A browser blurs the input
+ * it removes, and a number field then applies the text it held.
+ */
+let isDiscarding = false;
 
 provide(FORM_CONTROL_ERRORS_KEY, {
   report: (_fieldId, message) => {
@@ -169,9 +174,13 @@ const keepKeyboard = () =>
 
 const discard = () => {
   isClosing = true;
+  isDiscarding = true;
   const hadKeyboard = !!root.value?.contains(document.activeElement);
   inputKey.value += 1;
   emit("cancel");
+  void nextTick(() => {
+    isDiscarding = false;
+  });
   if (hadKeyboard) void keepKeyboard();
 };
 
@@ -188,6 +197,7 @@ const end = (move: CellMove, target?: EventTarget | null) => {
 };
 
 const onUpdate = (value: FormFieldValue | undefined) => {
+  if (isDiscarding) return;
   const isClearedByPick =
     props.editor.commit === "pick" && (value === undefined || value === null);
   if (!isClearedByPick) emit("update:modelValue", value);

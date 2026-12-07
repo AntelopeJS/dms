@@ -6,6 +6,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onBeforeUnmount,
   provide,
   shallowReactive,
   ref,
@@ -59,6 +60,31 @@ const BufferedInput = defineComponent({
         onKeydown: (event: KeyboardEvent) => {
           if (event.key === "Enter") apply();
         },
+      });
+  },
+});
+
+/**
+ * Like reka's NumberField in Chrome: the browser blurs the focused input it
+ * removes, and the blur applies the typed text.
+ */
+const RemovalBlurInput = defineComponent({
+  props: { modelValue: { type: [String, Number], default: "" } },
+  emits: ["update:modelValue"],
+  setup(props, { emit }) {
+    const text = ref(String(props.modelValue));
+    const apply = () => {
+      if (text.value !== String(props.modelValue))
+        emit("update:modelValue", text.value);
+    };
+    onBeforeUnmount(apply);
+    return () =>
+      h("input", {
+        value: text.value,
+        onInput: (event: Event) => {
+          text.value = textOf(event);
+        },
+        onBlur: apply,
       });
   },
 });
@@ -257,6 +283,17 @@ describe("CellEditor after a cancel", () => {
     input().blur();
     await settle();
     expect(events.update).not.toHaveBeenCalled();
+  });
+
+  it("ignores the text the removed input applies as Escape draws it again (fails when the browser's blur of the removed input saves the typed text)", async () => {
+    drawnInput = RemovalBlurInput;
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    await settle();
+    type(input(), "999");
+    key(input(), "Escape");
+    await settle();
+    expect(events.update).not.toHaveBeenCalled();
+    expect(input().value).toBe("649");
   });
 
   it("saves a new edit when the focus leaves (fails when Escape leaves the editor closing)", async () => {
