@@ -7,6 +7,7 @@ import "./conditions";
 import "./tenant-models";
 import "./column-values";
 import "./owner-only";
+import "./custom-route";
 import "./module-table";
 import "./external-connection";
 import "./grouped-order";
