@@ -48,6 +48,14 @@ const COPIES = [
       ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
     ],
   },
+  {
+    source: "full-agenda-save.ts",
+    copy: "types/full-agenda-save.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
+    ],
+  },
 ];
 
 /**
