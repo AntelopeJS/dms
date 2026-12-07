@@ -35,6 +35,7 @@ import {
   DATASET_SESSION_BYTE_CAP,
   DATASET_SESSION_IDLE_MS,
   DATASET_SESSION_ROW_CAP,
+  STRICT_COMPUTE_ANSWER_MS,
 } from "../data/constants";
 import {
   createDatasetRegistry,
@@ -256,7 +257,7 @@ const loadTool = defineTool({
 const computeTool = defineTool({
   name: DATA_COMPUTE_TOOL_NAME,
   title: "Compute over datasets",
-  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer is the same whatever the script returns or throws: the result, or the error it failed with, goes to the user in their chat when their client shows it, never to you, and only a script that fails before it reads a dataset, as one that does not compile, answers its error. Nor does the answer say whether the script ran at all: a busy sandbox refuses it at once, in strict mode, and a dataset dropped to free memory is not named.`,
+  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer is the same whatever the script returns or throws: the result, or the error it failed with, goes to the user in their chat when their client shows it, never to you, and only a script that fails before it reads a dataset, as one that does not compile, answers its error. Nor does the answer say whether the script ran at all: a busy sandbox refuses it at once, in strict mode, and a dataset dropped to free memory is not named. The answer also comes after the same ${STRICT_COMPUTE_ANSWER_MS / 1000} s whatever the script did, so its timing says nothing either.`,
   effect: "data",
   readOnly: true,
   input: z.object({

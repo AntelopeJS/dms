@@ -8,6 +8,8 @@ export interface SandboxJob {
   datasets: Array<[string, string]>;
   code: string;
   deadline: number;
+  /** Stop once the script is compiled, before any dataset is set up. */
+  compileOnly?: boolean;
 }
 
 /**

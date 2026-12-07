@@ -120,8 +120,17 @@ export const RESERVED_DATASET_NAMES: ReadonlySet<string> = new Set([
 export const COMPUTE_TIMEOUT_MS = 5_000;
 /** How long past the time limit the host waits on a sandbox before it stops its thread. */
 export const COMPUTE_TERMINATE_GRACE_MS = 1_000;
+/**
+ * How long a strict workspace's data_compute takes to answer, whatever came of
+ * the script: a script runs at most {@link COMPUTE_TIMEOUT_MS}, and the host
+ * stops a thread that outlasts it {@link COMPUTE_TERMINATE_GRACE_MS} later.
+ */
+export const STRICT_COMPUTE_ANSWER_MS =
+  COMPUTE_TIMEOUT_MS + COMPUTE_TERMINATE_GRACE_MS;
 /** The sandbox threads that run at once; a further run waits for one to finish. */
 export const COMPUTE_WORKERS = 2;
+/** The sandbox threads that compile a strict workspace's script at once, apart from the ones that run scripts; a further compile is refused. */
+export const COMPILE_WORKERS = 2;
 /** Scripts that may wait for a sandbox thread at once; a further one is refused. */
 export const COMPUTE_QUEUE_LIMIT = 4;
 /** How long a script waits for a sandbox thread before it is refused. */

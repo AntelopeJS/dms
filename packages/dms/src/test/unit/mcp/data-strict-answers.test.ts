@@ -9,6 +9,9 @@ import {
   type DataTable,
   type MemberReader,
   runDataScript,
+  runScript,
+  COMPUTE_TIMEOUT_MS,
+  STRICT_COMPUTE_ANSWER_MS,
   type SandboxOutcome,
   STRICT_COMPUTE_NOTES,
 } from "../../../mcp/data";
@@ -32,6 +35,7 @@ const COMPILE_ERROR: SandboxOutcome = {
   stage: "compile",
 };
 const LOOP_TIMEOUT_MS = 30_000;
+const PADDED_TEST_TIMEOUT_MS = 60_000;
 
 /** A reader of a list route answering `ROWS`, counting its requests. */
 function ordersReader() {
@@ -167,5 +171,53 @@ describe("[unit] a sandbox call that does not wait", function () {
       "compute_busy",
     );
     await Promise.all(loops);
+  });
+});
+
+describe("[unit] a strict workspace's data_compute run", function () {
+  this.timeout(PADDED_TEST_TIMEOUT_MS);
+  const orders = new Map([["orders", "[]"]]);
+  const LATENCY_SLACK_MS = 2_000;
+
+  async function timed(code: string) {
+    const started = Date.now();
+    const run = await runScript(orders, code, true);
+    return { run, elapsed: Date.now() - started };
+  }
+
+  it("answers a script that does not compile the same whether or not every sandbox thread is busy (fails if the compile waits for a run thread, so a refusal replaces the error while another script holds them)", async () => {
+    const idle = await timed("return (");
+    const loops = [0, 1].map(() => runDataScript(orders, "while (true) {}"));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const [busy, refused] = await Promise.all([
+      timed("return ("),
+      timed("return 1;"),
+    ]);
+    await Promise.all(loops);
+    expect(idle.run).to.deep.include({ ok: false, stage: "compile" });
+    expect(busy.run).to.deep.equal(idle.run);
+    expect(refused.run).to.be.instanceOf(DataRefusal);
+  });
+
+  it("answers after one fixed time whatever the script's run time, and a compile error or a busy refusal after the same (fails if the latency follows the script, which can pick its run time from a row)", async () => {
+    const [fast, loop, broken] = await Promise.all([
+      timed("return 1;"),
+      timed("while (true) {}"),
+      timed("return ("),
+    ]);
+    const loops = [0, 1].map(() => runDataScript(orders, "while (true) {}"));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const refused = await timed("return 1;");
+    await Promise.all(loops);
+    for (const { elapsed } of [fast, loop, broken, refused]) {
+      expect(elapsed).to.be.within(
+        STRICT_COMPUTE_ANSWER_MS,
+        STRICT_COMPUTE_ANSWER_MS + LATENCY_SLACK_MS,
+      );
+    }
+  });
+
+  it("holds its answer at least as long as the script may run (fails if the fixed time is under the compute timeout, which a script that runs to its limit would outlast)", () => {
+    expect(STRICT_COMPUTE_ANSWER_MS).to.be.at.least(COMPUTE_TIMEOUT_MS);
   });
 });
