@@ -10163,6 +10163,134 @@
           ],
           "properties": {
             "type": {
+              "const": "Matrix"
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "fetchUrl": {
+                  "type": "string",
+                  "description": "Route listing the rows, as a table over a route does."
+                },
+                "saveUrl": {
+                  "type": "string",
+                  "description": "Route receiving the changed cells. Without it the grid is read-only."
+                },
+                "columns": {},
+                "rowIdKey": {
+                  "type": "string",
+                  "default": "_id"
+                },
+                "labelKey": {
+                  "type": "string",
+                  "description": "The column that names a row in the titles of its windows."
+                },
+                "capabilities": {
+                  "type": "object",
+                  "properties": {
+                    "search": {
+                      "type": "boolean"
+                    },
+                    "sort": {
+                      "type": "boolean"
+                    },
+                    "paginate": {
+                      "type": "boolean"
+                    },
+                    "filter": {
+                      "type": "boolean"
+                    }
+                  },
+                  "description": "What the list route handles itself. The browser does the rest."
+                },
+                "pageSize": {
+                  "type": "number"
+                },
+                "tabs": {},
+                "defaultSort": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "desc": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "field"
+                  ]
+                },
+                "realtimeTopic": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Topics whose events make the grid read its rows again."
+                },
+                "rowActions": {},
+                "saveMode": {
+                  "type": "string",
+                  "enum": [
+                    "immediate",
+                    "staged"
+                  ]
+                },
+                "review": {
+                  "type": "boolean",
+                  "description": "Lists the changes for the user to check before they are saved."
+                },
+                "undoSeconds": {
+                  "type": "number",
+                  "description": "Seconds the user can undo a saved change for."
+                },
+                "conflicts": {
+                  "type": "string",
+                  "enum": [
+                    "overwrite",
+                    "detect"
+                  ]
+                }
+              },
+              "required": [
+                "fetchUrl",
+                "columns"
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "id": {
+              "type": "string",
+              "description": "The child's id under its parent."
+            },
+            "slot": {
+              "type": "string",
+              "description": "The parent's slot it renders in."
+            },
+            "colSpan": {
+              "type": "number",
+              "description": "Columns it spans in a grid."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
               "const": "Meter"
             },
             "options": {

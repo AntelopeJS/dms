@@ -451,7 +451,8 @@
       "tab": "🗂️ Onglet",
       "global": "🌐 Global",
       "livetoggle": "📡 Direct / Pause",
-      "agenda": "📅 Agenda"
+      "agenda": "📅 Agenda",
+      "matrix": "🧮 Matrix"
     },
     "chart": {
       "no_data": "Aucune donnée",

@@ -578,6 +578,11 @@
           "description": "Supprimer l’événement qui a le focus",
           "condition": "Un événement a le focus et peut être supprimé"
         }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Enregistrer les modifications d'une Matrix"
+        }
       }
     },
     "notifications": {
@@ -1892,6 +1897,16 @@
         "state_saving": "enregistrement en cours",
         "state_conflict": "modifié entre-temps par quelqu’un d’autre"
       }
+    },
+    "matrix": {
+      "action_edit": "Modifier les cellules",
+      "cell_label": "{column} de {row}",
+      "cell_value": "{column} de {row} : {value}",
+      "saving": "Enregistrement",
+      "staged": "Modifiée, pas encore enregistrée. Valait {value}",
+      "edits_count": "{count} modification | {count} modifications",
+      "discard_all": "Tout abandonner",
+      "save_failed": "Les modifications n'ont pas pu être enregistrées"
     }
   }
 }

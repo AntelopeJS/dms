@@ -7,6 +7,8 @@ import { BlocksLiveApiController } from "./blocks/live-api";
 import { CardsDemoApiController } from "./chart/api/cards";
 import { DashboardApiController } from "./chart/api/dashboard";
 import { TopListDemoApiController } from "./chart/api/top-lists";
+import { ordersStore } from "./matrix/orders/data";
+import { listOrders } from "./matrix/orders/query";
 import { filterEntries } from "./table-view/request-log/api";
 
 const PROTOTYPE_KEYS = [
@@ -68,5 +70,19 @@ export const settled = Promise.all([
   ),
   assertKeysAreUnknown("request log filter mode", (key) => ({
     rows: filterEntries(new URLSearchParams(`filter_method=${key}:GET`)),
+  })),
+  assertKeysAreUnknown("matrix orders column", (key) => ({
+    value: ordersStore.read("ord-1", key) ?? null,
+    refusal: ordersStore.refusal({
+      rowId: "ord-1",
+      columnId: key,
+      value: 1,
+      previous: 1,
+    }),
+  })),
+  assertKeysAreUnknown("matrix orders filter column and mode", (key) => ({
+    column: listOrders(new URLSearchParams(`filter_${key}=is:paid`)).total,
+    mode: listOrders(new URLSearchParams(`filter_status=${key}:paid`)).total,
+    sort: listOrders(new URLSearchParams(`sortKey=${key}`)).results,
   })),
 ]);

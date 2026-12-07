@@ -98,6 +98,7 @@ declare module "vue" {
     DmsLiveToggleBlock: (typeof import("./layers/dms-ui/app/components/blocks/LiveToggleBlock.vue"))["default"];
     DmsLocalizedField: (typeof import("./layers/dms-ui/app/components/form/LocalizedField.vue"))["default"];
     DmsMasterDetail: (typeof import("./layers/dms-ui/app/components/master-detail/MasterDetail.vue"))["default"];
+    DmsMatrixBlock: (typeof import("./layers/dms-ui/app/components/blocks/MatrixBlock.vue"))["default"];
     DmsMeterBar: (typeof import("./layers/dms-ui/app/components/meter/MeterBar.vue"))["default"];
     DmsMeterBlock: (typeof import("./layers/dms-ui/app/components/meter/MeterBlock.vue"))["default"];
     DmsMockupViewer: (typeof import("./layers/dms-ui/app/components/block-preview/MockupViewer.vue"))["default"];

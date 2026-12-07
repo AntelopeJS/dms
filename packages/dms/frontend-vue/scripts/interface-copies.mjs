@@ -56,6 +56,14 @@ const COPIES = [
       ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
     ],
   },
+  {
+    source: "matrix-types.ts",
+    copy: "types/matrix.generated.ts",
+    replace: [
+      ['from "./block-save"', 'from "./block-save.generated"'],
+      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
+    ],
+  },
 ];
 
 /**
