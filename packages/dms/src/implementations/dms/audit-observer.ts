@@ -10,11 +10,13 @@ import type {
   AuditSource,
 } from "@antelopejs/interface-dms/audit-trail";
 import {
+  type ObservedValueTable,
   observedValueTableOf,
   onOptedInTable,
   rowsById,
   withObservedValues,
 } from "@antelopejs/interface-dms/base/table-view/internal/audit-outside-writes";
+import type { StoredRow } from "@antelopejs/interface-dms/base/table-view/internal/audit-rows";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -155,37 +157,58 @@ function logFailure(what: string, error: Error | string): void {
   );
 }
 
+/** The rows of a write to an opted-in table: as the write handed them over before it, and as read after it. */
+interface WriteRows {
+  table: ObservedValueTable;
+  before: Map<string, StoredRow>;
+  after?: Map<string, StoredRow>;
+}
+
 /**
- * The events with the values of the table views that opted the table in with
- * `audit.outsideWrites`: the rows before the write, as the write hands them
- * over, and the rows read once the write is done. A table that did not opt in
- * and a write that names no row take no read. A failure to describe the table,
- * read its rows or build a value is logged once, and the events keep naming
+ * The rows of a write to a table a table view opted in with
+ * `audit.outsideWrites`. The read after the write is sent before this returns,
+ * so a later write of the same call chain cannot land ahead of it. A table
+ * that did not opt in and a write that names no row take no read. A failure to
+ * describe the table or read its rows is logged, and the events keep naming
  * their fields only.
  */
-async function withObservedRowValues(
-  write: WriteEvent,
-  events: AuditEvent[],
-): Promise<AuditEvent[]> {
+async function rowsOfWrite(write: WriteEvent): Promise<WriteRows | undefined> {
   const { ids } = write;
-  if (!ids) return events;
+  if (!ids) return undefined;
   try {
     const table = observedValueTableOf(write.schema, write.table);
-    if (!table?.recordsValues) return events;
+    if (!table?.recordsValues) return undefined;
     const before = rowsById(write.before ?? []);
     const after =
       write.operation === "delete"
         ? undefined
         : await table.readRows(write.instance, ids);
+    return { table, before, after };
+  } catch (error) {
+    logFailure(
+      `read the values of a ${write.operation} of ${write.table}`,
+      error instanceof Error ? error : String(error),
+    );
+    return undefined;
+  }
+}
+
+function withRowValues(
+  write: WriteEvent,
+  events: AuditEvent[],
+  rows: WriteRows | undefined,
+): AuditEvent[] {
+  if (!rows) return events;
+  try {
     return events.map((event) =>
-      withObservedValues(event, table, {
-        before: before.get(event.recordId),
-        after: after?.get(event.recordId),
+      withObservedValues(event, rows.table, {
+        before: rows.before.get(event.recordId),
+        after: rows.after?.get(event.recordId),
       }),
     );
   } catch (error) {
     logFailure(
-      `read the values of a ${write.operation} of ${write.table}`,
+      `describe the values of a ${write.operation} of ${write.table}`,
       error instanceof Error ? error : String(error),
     );
     return events;
@@ -197,13 +220,13 @@ async function recordEvents(
   write: WriteEvent,
   at: Date,
 ): Promise<void> {
+  const rows = rowsOfWrite(write);
   const source = await principal.auditSource();
   const events = observedEventsOf(write, source, at).filter(
     ({ tenantId }) => !isTenantBeingDeleted(tenantId),
   );
-  if (events.length > 0) {
-    await RecordAuditEvents(await withObservedRowValues(write, events));
-  }
+  const recorded = withRowValues(write, events, await rows);
+  if (recorded.length > 0) await RecordAuditEvents(recorded);
 }
 
 function currentStepPrincipal(): AuditPrincipal | undefined {
@@ -229,13 +252,17 @@ export async function settleObservedWrites(): Promise<void> {
  * later. Returns the function that withdraws every request.
  */
 export function readRowsBeforeOptedInWrites(): () => void {
-  const withdrawals: (() => void)[] = [];
+  const withdrawals = new Map<string, () => void>();
   const stopListening = onOptedInTable((schema, table) => {
-    withdrawals.push(readRowsBeforeWrites(schema, table));
+    const key = JSON.stringify([schema, table]);
+    if (!withdrawals.has(key)) {
+      withdrawals.set(key, readRowsBeforeWrites(schema, table));
+    }
   });
   return () => {
     stopListening();
-    for (const withdraw of withdrawals.splice(0)) withdraw();
+    for (const withdraw of withdrawals.values()) withdraw();
+    withdrawals.clear();
   };
 }
 
