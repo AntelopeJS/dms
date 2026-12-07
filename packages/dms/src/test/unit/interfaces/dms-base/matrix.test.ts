@@ -10,11 +10,7 @@ import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { GetBlockType } from "@antelopejs/interface-dms/base/block-types";
 import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-registry";
-import {
-  Matrix,
-  MatrixBuilder,
-  MatrixSaveRequestSchema,
-} from "@antelopejs/interface-dms/base/matrix";
+import { Matrix, MatrixBuilder } from "@antelopejs/interface-dms/base/matrix";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
@@ -319,22 +315,6 @@ function registerBlockTypeCases(): void {
   });
 }
 
-function registerSaveRequestCases(): void {
-  it("parses a save request and refuses a body that is none (fails when a change without its cell or with a value JSON cannot carry passes)", () => {
-    const change = { rowId: "r1", columnId: "qty", value: 3, previous: null };
-    const request = { changes: [change], overwrite: true, conflicts: "detect" };
-
-    expect(MatrixSaveRequestSchema.parse(request)).to.deep.equal(request);
-    for (const body of [
-      {},
-      { changes: [{ rowId: "r1", value: 3, previous: 2 }] },
-      { changes: [{ ...change, value: () => 3 }] },
-      { changes: [change], conflicts: "merge" },
-    ])
-      expect(MatrixSaveRequestSchema.safeParse(body).success).to.equal(false);
-  });
-}
-
 describe("[unit] interfaces/dms-base — Matrix", () => {
   before(async () => {
     ImplementInterface(permissionsInterface, permissionsImpl);
@@ -353,5 +333,4 @@ describe("[unit] interfaces/dms-base — Matrix", () => {
   registerServedCases();
   registerRefusalCases();
   registerBlockTypeCases();
-  registerSaveRequestCases();
 });

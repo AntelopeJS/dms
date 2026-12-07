@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readMatrixQuery } from "@antelopejs/interface-dms/base/matrix";
 import { BlocksDemoApiController } from "./blocks/api";
 import { BlocksFeedApiController } from "./blocks/feed-api";
 import { BlocksGuardApiController } from "./blocks/guard-api";
@@ -10,6 +11,9 @@ import { TopListDemoApiController } from "./chart/api/top-lists";
 import { ordersStore } from "./matrix/orders/data";
 import { listOrders } from "./matrix/orders/query";
 import { filterEntries } from "./table-view/request-log/api";
+
+const ordersQuery = (query: string) =>
+  readMatrixQuery(new URLSearchParams(query));
 
 const PROTOTYPE_KEYS = [
   "constructor",
@@ -81,8 +85,8 @@ export const settled = Promise.all([
     }),
   })),
   assertKeysAreUnknown("matrix orders filter column and mode", (key) => ({
-    column: listOrders(new URLSearchParams(`filter_${key}=is:paid`)).total,
-    mode: listOrders(new URLSearchParams(`filter_status=${key}:paid`)).total,
-    sort: listOrders(new URLSearchParams(`sortKey=${key}`)).results,
+    column: listOrders(ordersQuery(`filter_${key}=is:paid`)).total,
+    mode: listOrders(ordersQuery(`filter_status=${key}:paid`)).total,
+    sort: listOrders(ordersQuery(`sortKey=${key}`)).results,
   })),
 ]);

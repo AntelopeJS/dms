@@ -1,8 +1,11 @@
+import type {
+  MatrixListFilter,
+  MatrixListQuery,
+} from "@antelopejs/interface-dms/base/matrix";
 import { ownEntry } from "../../own-entry";
 import { type Order, orders } from "./data";
 
 const DEFAULT_PAGE_SIZE = 20;
-const FILTER_PREFIX = "filter_";
 
 /** The columns the list filters on. */
 const FILTERED = { status: (order: Order) => order.status };
@@ -23,26 +26,23 @@ const SORTS = {
   dueDate: (a: Order, b: Order) => a.dueDate.localeCompare(b.dueDate),
 };
 
-function matchesFilters(order: Order, query: URLSearchParams): boolean {
-  return [...query.entries()].every(([name, raw]) => {
-    if (!name.startsWith(FILTER_PREFIX)) return true;
-    const separator = raw.indexOf(":");
-    const mode = ownEntry(MODES, raw.slice(0, separator));
-    const read = ownEntry(FILTERED, name.slice(FILTER_PREFIX.length));
-    return !mode || !read || mode(read(order), raw.slice(separator + 1));
-  });
+function passes(order: Order, { column, mode, value }: MatrixListFilter) {
+  const compare = ownEntry(MODES, mode);
+  const read = ownEntry(FILTERED, column);
+  return !compare || !read || compare(read(order), value);
 }
 
-function matchesSearch(order: Order, query: URLSearchParams): boolean {
-  const search = query.get("search")?.trim().toLowerCase();
+function matchesSearch(order: Order, search: string | undefined): boolean {
   if (!search) return true;
-  return `${order.reference} ${order.customer}`.toLowerCase().includes(search);
+  return `${order.reference} ${order.customer}`
+    .toLowerCase()
+    .includes(search.toLowerCase());
 }
 
-function sorted(rows: Order[], query: URLSearchParams): Order[] {
-  const compare = ownEntry(SORTS, query.get("sortKey") ?? "");
+function sorted(rows: Order[], sort: MatrixListQuery["sort"]): Order[] {
+  const compare = sort && ownEntry(SORTS, sort.field);
   if (!compare) return rows;
-  const direction = query.get("sortDirection") === "desc" ? -1 : 1;
+  const direction = sort.desc ? -1 : 1;
   return [...rows].sort((a, b) => compare(a, b) * direction);
 }
 
@@ -50,14 +50,16 @@ function sorted(rows: Order[], query: URLSearchParams): Order[] {
  * The orders a list query asks for: its search, its `filter_<column>` filters,
  * its sort, then the page its `offset` and `limit` name.
  */
-export function listOrders(query: URLSearchParams) {
+export function listOrders({ search, sort, filters, page }: MatrixListQuery) {
   const rows = sorted(
     orders.filter(
-      (order) => matchesSearch(order, query) && matchesFilters(order, query),
+      (order) =>
+        matchesSearch(order, search) &&
+        filters.every((filter) => passes(order, filter)),
     ),
-    query,
+    sort,
   );
-  const offset = Number(query.get("offset")) || 0;
-  const limit = Number(query.get("limit")) || DEFAULT_PAGE_SIZE;
+  const offset = page?.offset ?? 0;
+  const limit = page?.limit ?? DEFAULT_PAGE_SIZE;
   return { results: rows.slice(offset, offset + limit), total: rows.length };
 }

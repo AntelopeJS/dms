@@ -10,6 +10,10 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import {
+  readMatrixQuery,
+  readSaveRequest,
+} from "@antelopejs/interface-dms/base/matrix";
 import type { MatrixSaveResponse } from "@antelopejs/interface-dms/base/matrix-types";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
@@ -54,7 +58,7 @@ export class MatrixOrdersController extends Controller(ORDERS_API) {
     @Context() ctx: RequestContext,
     @AuthUserWithPermission(PageMatrixOrders.grid) _user: User,
   ) {
-    return listOrders(ctx.url.searchParams);
+    return listOrders(readMatrixQuery(ctx.url.searchParams));
   }
 
   @Post("save")
@@ -62,7 +66,10 @@ export class MatrixOrdersController extends Controller(ORDERS_API) {
     @JSONBody() body: unknown,
     @AuthUserWithPermission(PageMatrixOrders.grid.editAction) _user: User,
   ): Promise<MatrixSaveResponse> {
-    const { response, written } = saveMatrixChanges(body, ordersStore);
+    const { response, written } = saveMatrixChanges(
+      readSaveRequest(body),
+      ordersStore,
+    );
     if (written.length > 0) {
       await PublishMessage(ORDERS_TOPIC, ORDERS_SAVED_EVENT);
     }

@@ -910,6 +910,12 @@
         "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
         "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
         "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
+      },
+      "matrix": {
+        "not_a_save_request": "This is not a save request.",
+        "filter_invalid": "The filter \"{name}\" must name a column and hold a mode and a value, such as \"is:paid\", not \"{text}\".",
+        "page_invalid": "\"{name}\" must be a whole number, and \"limit\" at least 1, not \"{text}\".",
+        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\"."
       }
     }
   }
