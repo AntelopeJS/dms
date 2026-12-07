@@ -1,4 +1,5 @@
 import { isFunction } from "../../layers/dms-core/app/utils/type-check";
+import { isJsonValue } from "../../layers/dms-ui/app/entries/utils/json";
 import type { ApiAnswer } from "../helpers/api-data-runtime";
 import type { AgendaData } from "../../layers/dms-ui/app/types/full-agenda.generated";
 import type {
@@ -29,8 +30,11 @@ interface FetchOptions {
   body?: AgendaSaveRequest;
 }
 
-const wire = (answer: AgendaData | AgendaSaveResponse): ApiAnswer =>
-  JSON.parse(JSON.stringify(answer));
+function wire(answer: AgendaData | AgendaSaveResponse): ApiAnswer {
+  const copy: unknown = JSON.parse(JSON.stringify(answer));
+  if (!isJsonValue(copy)) throw new Error("The answer is not JSON.");
+  return copy;
+}
 
 export class AgendaRoute {
   readonly reads: RecordedRead[] = [];
@@ -49,9 +53,12 @@ export class AgendaRoute {
     options: FetchOptions = {},
   ): Promise<ApiAnswer> => {
     if (options.method === "POST" && url.startsWith(SAVE_URL)) {
-      const request: AgendaSaveRequest = JSON.parse(
-        JSON.stringify(options.body ?? { changes: [] }),
-      );
+      const request = options.body ?? {
+        changes: [],
+        from: "",
+        to: "",
+        view: "",
+      };
       this.posts.push(request);
       const answer = this.answers.shift() ?? {};
       return wire(await (isFunction(answer) ? answer(request) : answer));

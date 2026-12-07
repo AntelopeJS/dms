@@ -45,14 +45,16 @@ const hasError = computed(
 const hasStaleError = computed(
   () => !ctx.loading.value && Boolean(ctx.error.value) && !hasError.value,
 );
-const WINDOW_FAILED_KEYS: Record<number, string> = {
-  1: "window_failed_day",
-  7: "window_failed_week",
-};
+const WINDOW_FAILED_KEYS = new Map([
+  [1, "window_failed_day"],
+  [7, "window_failed_week"],
+]);
 const bandText = computed(() => {
   if (!ctx.windowFailed.value) return t("dms.agenda.toolbar.stale_error");
   const days = daysBetween(ctx.range.value.from, ctx.range.value.to) + 1;
-  return t(`dms.agenda.toolbar.${WINDOW_FAILED_KEYS[days] ?? "window_failed"}`);
+  return t(
+    `dms.agenda.toolbar.${WINDOW_FAILED_KEYS.get(days) ?? "window_failed"}`,
+  );
 });
 const UNREAD_RANGE_STYLE = {
   backgroundImage:

@@ -79,7 +79,7 @@ function isNoop(change: AgendaChange): boolean {
   const patch = change.patch ?? {};
   const previous = change.previous ?? {};
   return PATCH_KEYS.every((key) => {
-    if (!(key in patch)) return true;
+    if (!Object.hasOwn(patch, key)) return true;
     if (key !== "data") return sameValue(patch[key], previous[key]);
     const data = patch.data ?? {};
     return Object.keys(data).every((field) =>

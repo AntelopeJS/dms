@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CALENDARS, SPRINT, STANDUP } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
 import type { AgendaSaveResponse } from "../layers/dms-ui/app/types/full-agenda-save.generated";
+import type { AgendaEvent } from "../layers/dms-ui/app/types/full-agenda.generated";
 import {
   all,
   chipsOf,
@@ -291,9 +292,13 @@ describe("a second drag while the first change of the same event is written", ()
 
   describe("of an occurrence of a recurring event", () => {
     const DETACHED_DAY = "2026-10-26";
-    const SERIES_AFTER_DETACH = {
+    const SERIES_AFTER_DETACH: AgendaEvent = {
       ...STANDUP,
-      recurrence: { ...STANDUP.recurrence, exceptions: [DETACHED_DAY] },
+      recurrence: {
+        frequency: "weekly",
+        timeZone: "Europe/Brussels",
+        exceptions: [DETACHED_DAY],
+      },
       revision: "s2",
     };
 
