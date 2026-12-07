@@ -351,19 +351,53 @@ function allDayEnd(start: AgendaMoment, end: AgendaMoment): string {
     : end.day;
 }
 
-function momentErrors(values: AgendaFormValues, timeZone: string) {
+/** What a moment lacks: a real day, and a time unless the field shows its day only. */
+function momentError(
+  moment: AgendaMoment,
+  isTimed: boolean,
+): string | undefined {
+  if (!isDayKey(moment.day)) return AGENDA_FORM_ERRORS.invalidDate;
+  return isTimed && moment.minutes === null
+    ? AGENDA_FORM_ERRORS.timeRequired
+    : undefined;
+}
+
+/**
+ * The moments the form checks, by field id: the start and the end (which show
+ * a day only on an all-day event), and every other `datetime` field once its
+ * day or its time is filled (an empty one is left to the `required` check).
+ */
+function checkedMoments(
+  fields: AgendaFormField[],
+  values: AgendaFormValues,
+): Array<[id: string, moment: AgendaMoment | undefined, isTimed: boolean]> {
+  const isTimedEvent = !values.allDay;
+  const custom = fields
+    .filter((field) => !field.builtIn && field.kind === "datetime")
+    .map((field): [string, AgendaMoment | undefined, boolean] => {
+      const moment = readMoment(formValue(values, field.id));
+      const isFilled = moment && (moment.day !== "" || moment.minutes !== null);
+      return [field.id, isFilled ? moment : undefined, true];
+    });
+  return [
+    ["start", readMoment(values.start), isTimedEvent],
+    ["end", readMoment(values.end), isTimedEvent],
+    ...custom,
+  ];
+}
+
+function momentErrors(
+  fields: AgendaFormField[],
+  values: AgendaFormValues,
+  timeZone: string,
+) {
   const errors: AgendaFormErrors = {};
+  for (const [id, moment, isTimed] of checkedMoments(fields, values)) {
+    const error = moment && momentError(moment, isTimed);
+    if (error) errors[id] = error;
+  }
   const start = readMoment(values.start);
   const end = readMoment(values.end);
-  for (const [id, moment] of [
-    ["start", start],
-    ["end", end],
-  ] as const) {
-    if (!moment) continue;
-    if (!isDayKey(moment.day)) errors[id] = AGENDA_FORM_ERRORS.invalidDate;
-    else if (!values.allDay && moment.minutes === null)
-      errors[id] = AGENDA_FORM_ERRORS.timeRequired;
-  }
   if (!start || !end || errors.start || errors.end) return errors;
   const isBefore = values.allDay
     ? allDayEnd(start, end) < start.day
@@ -378,7 +412,7 @@ export function validateForm(
   values: AgendaFormValues,
   timeZone: string,
 ): AgendaFormErrors {
-  const errors: AgendaFormErrors = momentErrors(values, timeZone);
+  const errors: AgendaFormErrors = momentErrors(fields, values, timeZone);
   for (const field of fields) {
     if (!field.required || formError(errors, field.id)) continue;
     if (isEmptyValue(formValue(values, field.id)))

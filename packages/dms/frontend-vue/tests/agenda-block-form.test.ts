@@ -224,3 +224,98 @@ describe("an edit that the route refuses with a field", () => {
     });
   });
 });
+
+/** Opens the form on the empty Tuesday at 15:00 with a title typed and a due field with the day 30 October. */
+async function fillDueDay(el: HTMLElement): Promise<void> {
+  stubGridGeometry(el);
+  await clickAt(one(el, "[data-agenda-grid-body]"), weekPoint(1, 15 * 60 + 10));
+  await typeInto(inputOf(el, "title"), "Report");
+  await typeInto(inputOf(el, "due", 0), "2026-10-30");
+}
+
+describe("a datetime field of the form", () => {
+  const dueField = (required: boolean) => ({
+    id: "due",
+    kind: "datetime" as const,
+    label: "Due",
+    required,
+  });
+
+  it.each([true, false])(
+    "refuses a day with no time under the field, required %s, and posts nothing; fails on a form that saves the day as an empty value",
+    async (required) => {
+      const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+      const { el } = await mountAgenda(seen, {
+        ...OPTIONS,
+        fields: [
+          { id: "title" },
+          { id: "start" },
+          { id: "end" },
+          dueField(required),
+        ],
+      });
+      await fillDueDay(el);
+      await submitForm(el);
+      expect(one(el, "[data-field-error=due]").textContent).toBe(
+        "dms.agenda.form.time_required",
+      );
+      expect(seen.posts).toHaveLength(0);
+    },
+  );
+
+  it("tells a required field left empty it is required, not that its time is missing; fails on the wrong refusal", async () => {
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    const { el } = await mountAgenda(seen, {
+      ...OPTIONS,
+      fields: [{ id: "title" }, { id: "start" }, { id: "end" }, dueField(true)],
+    });
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-agenda-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    await typeInto(inputOf(el, "title"), "Report");
+    await submitForm(el);
+    expect(one(el, "[data-field-error=due]").textContent).toBe(
+      "dms.agenda.form.required",
+    );
+    expect(seen.posts).toHaveLength(0);
+  });
+
+  it("saves the day and the time as one instant in the agenda's zone once the time is typed; fails on a time that is dropped", async () => {
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    const { el } = await mountAgenda(seen, {
+      ...OPTIONS,
+      fields: [{ id: "title" }, { id: "start" }, { id: "end" }, dueField(true)],
+    });
+    await fillDueDay(el);
+    await typeInto(inputOf(el, "due", 1), "09:00");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "create",
+      patch: { data: { due: "2026-10-30T09:00:00+01:00" } },
+    });
+  });
+
+  it("saves a create while an optional field is left empty, with no value for it; fails on an error on a field the user did not touch", async () => {
+    const seen = new AgendaRoute({ events: [], calendars: CALENDARS });
+    const { el } = await mountAgenda(seen, {
+      ...OPTIONS,
+      fields: [
+        { id: "title" },
+        { id: "start" },
+        { id: "end" },
+        dueField(false),
+      ],
+    });
+    stubGridGeometry(el);
+    await clickAt(
+      one(el, "[data-agenda-grid-body]"),
+      weekPoint(1, 15 * 60 + 10),
+    );
+    await typeInto(inputOf(el, "title"), "Report");
+    await submitForm(el);
+    expect(all(el, "[data-field-error]")).toHaveLength(0);
+    expect(onlyChange(seen.lastPost).patch?.data?.due ?? null).toBeNull();
+  });
+});
