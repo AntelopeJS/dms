@@ -70,28 +70,36 @@ const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
 const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 
-/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the images the Overview drew of their pages, and the design system the editor tunes. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save or an open adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
   presence: PresenceBoard;
   pages: LivePages;
+  /** Undefined when nothing adds them: the builder is off, or the engine started with the built pages skipped. */
+  builtPages: LivePages | undefined;
   captures: PageCaptureStore;
   design: DesignOperations;
 }
 
-/** An engine over `store` with no stream open, nobody on any mockup, and the captures its project's dependency cache holds. */
+/**
+ * An engine over `store` with no stream open, nobody on any mockup, and the
+ * captures its project's dependency cache holds. It adds `pages` to the
+ * mockups while `store` reads the build, unless `skipBuiltPages`.
+ */
 export function createMockupEngine(
   store: MockupStore,
   presence = new PresenceBoard(store),
   pages: LivePages = BUILDER_PAGES,
   design: DesignOperations = BUILDER_DESIGN,
+  skipBuiltPages = false,
 ): MockupEngine {
   return {
     store,
     streams: new Set(),
     presence,
     pages,
+    builtPages: store.readsBuild && !skipBuiltPages ? pages : undefined,
     captures: new PageCaptureStore(pageCaptureCacheDir(store.mockupsDir)),
     design,
   };
@@ -200,9 +208,8 @@ export function registerMockupRoutes(engine: MockupEngine) {
     }
 
     /**
-     * The mockup's changes as server-sent events, from its state now. While
-     * the builder is on, the pages the project has built that the spec lacks
-     * are added to it first (see {@link addBuiltPages}), so a spec written
+     * The mockup's changes as server-sent events, from its state now. The
+     * engine's `builtPages` that the spec lacks are added to it first (see {@link addBuiltPages}), so a spec written
      * without them, by hand or by the AI, opens over the whole app.
      */
     @Get(":name/events")
@@ -228,8 +235,8 @@ export function registerMockupRoutes(engine: MockupEngine) {
       context.rawRequest.once("close", drop);
       out.on("close", drop);
       out.on("error", drop);
-      if (store.readsBuild) {
-        await addBuiltPages(store.mockupsDir, name, engine.pages);
+      if (engine.builtPages) {
+        await addBuiltPages(store.mockupsDir, name, engine.builtPages);
       }
       const exists = await store.state(name);
       if (!exists) {

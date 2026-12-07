@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   type LivePages,
   MAX_SUMMARY_LENGTH,
-  mockupLivePages,
+  mockupBuiltPages,
   mockupLockRefusals,
   mockupWriteGroupSchema,
   type MockupName,
@@ -155,7 +155,7 @@ export function refusedByLocks(
 /**
  * Writes `mockups/<name>/spec.json` as the AI's, with the summary and the
  * write group of its version, answering `{ ok, errors }`. While the mockup
- * engine reads the build (`pages`), the pages the project has built that
+ * engine adds the built pages (`pages`), the pages the project has built that
  * `spec` neither copies nor extends are added to it first (see
  * {@link withBuiltPages}). A refused spec, or one that changes a block
  * another viewer holds, leaves the file as it was.
@@ -165,7 +165,7 @@ export function saveSpec(
   name: MockupName,
   spec: JsonObject,
   version: Pick<SpecWriteMeta, "summary" | "group">,
-  pages: LivePages | undefined = mockupLivePages(),
+  pages: LivePages | undefined = mockupBuiltPages(),
 ): Promise<McpToolResult> {
   return withSpecLock(mockupsDir, name, async (write) => {
     const current = await readSpecSource(mockupsDir, name);
