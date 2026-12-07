@@ -50,6 +50,7 @@ const DROP_LINE_CLASS =
   "bg-primary pointer-events-none absolute inset-x-0 h-0.5 rounded-full";
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 
 const editing = inject(
   MOCKUP_SECTION_EDITING,
@@ -69,6 +70,7 @@ const menu = computed(() =>
     defaultSection: t("menu.section.pages"),
     emptySection: t("dms.mockup.section_empty"),
     select: requestPreviewPage,
+    translate: processI18n,
   }),
 );
 

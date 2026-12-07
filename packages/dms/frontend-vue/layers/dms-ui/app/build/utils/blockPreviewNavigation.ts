@@ -50,6 +50,8 @@ export interface PreviewNavigationModule {
   title: string;
   icon: string;
   items: PreviewNavigationItem[];
+  /** The module's menu as the real one groups it: the pages without a category, then one section per category in menu order. Absent when the module registers no category. */
+  sections?: PreviewNavigationSection[];
 }
 
 /** A settings entry a module brings, as its store card names it. */
@@ -177,7 +179,10 @@ export function isNavigationModule(
     isString(value.id) &&
     isString(value.title) &&
     isString(value.icon) &&
-    isNavigationItems(value.items)
+    isNavigationItems(value.items) &&
+    (value.sections === undefined ||
+      (Array.isArray(value.sections) &&
+        value.sections.every(isNavigationSection)))
   );
 }
 

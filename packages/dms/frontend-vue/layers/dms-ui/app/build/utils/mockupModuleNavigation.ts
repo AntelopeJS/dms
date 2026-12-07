@@ -1,6 +1,7 @@
 import type {
   PreviewNavigationItem,
   PreviewNavigationModule,
+  PreviewNavigationSection,
   PreviewSettingsNavGroup,
   PreviewStoreModule,
   PreviewStorePage,
@@ -61,6 +62,42 @@ export function modulePages(
 }
 
 /**
+ * The module's pages as its root's menu groups them: the pages filed under no
+ * category first, then a section per category the module registers, in menu
+ * order, a page under the category it names; a category with no listed page
+ * is left out. None when the module registers no category, or a page names
+ * none it registers.
+ */
+function moduleSections(
+  module: MockupModule,
+  pages: readonly ModulePage[],
+): PreviewNavigationSection[] | undefined {
+  if (module.kind !== "catalog" || !module.installed) return undefined;
+  if (module.categories.length === 0) return undefined;
+  const listed = listedPages(module, pages);
+  const filed = new Map(
+    module.pages.map(({ id, category }) => [id, category] as const),
+  );
+  const known = new Set(module.categories.map(({ id }) => id));
+  const categoryOf = (page: ModulePage): string | undefined => {
+    const category = filed.get(page.id);
+    return category !== undefined && known.has(category) ? category : undefined;
+  };
+  const sections: PreviewNavigationSection[] = [
+    {
+      items: listed
+        .filter((page) => categoryOf(page) === undefined)
+        .map(itemOf),
+    },
+    ...module.categories.map(({ id, title, icon }) => ({
+      category: { id, title, ...(icon !== undefined && { icon }) },
+      items: listed.filter((page) => categoryOf(page) === id).map(itemOf),
+    })),
+  ].filter((section) => section.items.length > 0);
+  return sections;
+}
+
+/**
  * The module the sidebar draws as the dashboard does inside a module: the
  * module the page `active` belongs to, with its pages. None while no page is
  * open, for a page of the app or of Settings, and for a module the mockup
@@ -80,7 +117,16 @@ export function activeModule(
     title: module.title,
     icon: module.icon,
     items: modulePages(module, pages),
+    ...sectionsOf(module, pages),
   };
+}
+
+function sectionsOf(
+  module: MockupModule,
+  pages: readonly ModulePage[],
+): { sections: PreviewNavigationSection[] } | undefined {
+  const sections = moduleSections(module, pages);
+  return sections && { sections };
 }
 
 /** A sidebar widget as far as its module is concerned: the registered id and the module it is scoped to. */

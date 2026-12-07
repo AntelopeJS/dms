@@ -125,6 +125,17 @@ export interface MockupModulePage {
   blocks: string[];
 }
 
+/** A category an installed module registers outside `/settings`, a heading of its root's menu. */
+export interface MockupModuleCategory {
+  /** The category's full id, such as `saas.billing`. */
+  id: string;
+  /** As registered, an i18n key (`$…`) included. */
+  title: string;
+  icon?: string;
+  /** The full id of the category it is filed under. */
+  category?: string;
+}
+
 /** A `RegisterPageExtension` an installed module registers: the extension's name and the full id of the page it extends. */
 export interface MockupModuleExtension {
   name: string;
@@ -189,6 +200,9 @@ export interface MockupInstalledModule {
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
   root?: MockupModuleRoot;
+  /** The categories it registers outside `/settings`, in menu order; the pages are filed under them. */
+  categories: MockupModuleCategory[];
+  /** The pages it owns outside `/settings`, in menu order. */
   pages: MockupModulePage[];
   extensions: MockupModuleExtension[];
   settings: MockupModuleSetting[];

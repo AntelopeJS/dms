@@ -14,6 +14,17 @@ export interface MockupModuleRoot {
   description?: string;
 }
 
+/** A category an installed module registers outside `/settings`, a heading of its root's menu. */
+export interface MockupModuleCategory {
+  /** The category's full id, such as `saas.billing`. */
+  id: string;
+  /** As registered, an i18n key (`$…`) included. */
+  title: string;
+  icon?: string;
+  /** The full id of the category it is filed under. */
+  category?: string;
+}
+
 /** A page an installed module owns outside `/settings`. */
 export interface MockupModulePage {
   /** The page's full id, such as `saas.billing`. */
@@ -86,6 +97,8 @@ export interface MockupInstalledModule {
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
   root?: MockupModuleRoot;
+  /** The categories it registers outside `/settings`, in menu order. */
+  categories: MockupModuleCategory[];
   pages: MockupModulePage[];
   extensions: MockupModuleExtension[];
   settings: MockupModuleSetting[];
@@ -122,6 +135,16 @@ function isModuleRoot(value: unknown): value is MockupModuleRoot {
     isString(value.title) &&
     isOptionalString(value.icon) &&
     isOptionalString(value.description)
+  );
+}
+
+function isModuleCategory(value: unknown): value is MockupModuleCategory {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isOptionalString(value.icon) &&
+    isOptionalString(value.category)
   );
 }
 
@@ -164,6 +187,8 @@ function isInstalledModule(value: unknown): value is MockupInstalledModule {
     isOptionalString(value.description) &&
     (value.tenancy === undefined || value.tenancy === true) &&
     (value.root === undefined || isModuleRoot(value.root)) &&
+    Array.isArray(value.categories) &&
+    value.categories.every(isModuleCategory) &&
     Array.isArray(value.pages) &&
     value.pages.every(isModulePage) &&
     Array.isArray(value.extensions) &&

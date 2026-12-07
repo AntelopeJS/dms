@@ -30,8 +30,19 @@ function isUnderSettings(fullId: string): boolean {
   return fullId === SETTINGS_ROOT || fullId.startsWith(`${SETTINGS_ROOT}.`);
 }
 
-function byFullId(left: RegisteredEntry, right: RegisteredEntry): number {
-  return left.fullId.localeCompare(right.fullId);
+/** Code-unit order, as the menu compares names. */
+function compareText(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+/** The menu's order: `order`, then title, then id. */
+function byMenuOrder(left: RegisteredEntry, right: RegisteredEntry): number {
+  return (
+    (left.order ?? 0) - (right.order ?? 0) ||
+    compareText(left.title, right.title) ||
+    compareText(left.fullId, right.fullId)
+  );
 }
 
 function settingOf(
@@ -69,7 +80,16 @@ function installedModule(
     .filter(
       (page) => owns(page) && !page.hidden && !isUnderSettings(page.fullId),
     )
-    .sort(byFullId);
+    .sort(byMenuOrder);
+  const categories = registry.categories
+    .filter(
+      (category) =>
+        owns(category) &&
+        !category.hidden &&
+        !isUnderSettings(category.fullId) &&
+        category.fullId !== `modules.${entry.id}`,
+    )
+    .sort(byMenuOrder);
   const settingCategories = registry.categories
     .filter(
       (category) =>
@@ -100,6 +120,12 @@ function installedModule(
         }),
       },
     }),
+    categories: categories.map((category) => ({
+      id: category.fullId,
+      title: category.title,
+      ...(category.icon !== undefined && { icon: category.icon }),
+      ...(category.category !== undefined && { category: category.category }),
+    })),
     pages: pages.map((page) => ({
       id: page.fullId,
       title: page.title,
