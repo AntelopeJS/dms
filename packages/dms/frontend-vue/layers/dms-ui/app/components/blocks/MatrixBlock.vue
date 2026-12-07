@@ -8,6 +8,8 @@ import MatrixCell from "../../build/components/matrix/MatrixCell.vue";
 import { detach } from "../../build/composables/detach";
 import { TABLE_CELL_RENDERERS } from "../../build/composables/table-view/tableCellRenderers";
 import type { MatrixColumn } from "../../build/composables/matrix/matrixContext";
+import type { TableViewConfig } from "../../composables/table-view/types";
+import type { Data } from "../../types/table/base";
 import { useMatrix } from "../../build/composables/matrix/useMatrix";
 
 /**
@@ -19,6 +21,10 @@ import { useMatrix } from "../../build/composables/matrix/useMatrix";
  * keyboard.
  */
 interface MatrixBlockProps {
+  /** The list route, as a source table serves it. */
+  location: string;
+  /** The table's built-in forms, which a source table serves empty. */
+  formComponents: TableViewConfig<Data>["formComponents"];
   /** The table's columns; `editable: false` shuts one to edits. */
   columns: MatrixColumn[];
   /** The key of the row id, `_id` by default. */
@@ -85,7 +91,16 @@ defineShortcuts({ meta_s: { usingInput: true, handler: saveFromKeyboard } });
 
 <template>
   <div>
-    <DmsTableView v-bind="{ ...$attrs, columns, rowIdKey, labelKey }" />
+    <DmsTableView
+      v-bind="{
+        ...$attrs,
+        location,
+        formComponents,
+        columns,
+        rowIdKey,
+        labelKey,
+      }"
+    />
     <DmsSaveBar
       v-if="hasSaveBar"
       class="mx-3"
