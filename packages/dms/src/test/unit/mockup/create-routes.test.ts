@@ -25,6 +25,10 @@ const SPEC = JSON.stringify({
 });
 
 const namedSchema = z.object({ name: z.string() });
+const createdSchema = z.object({
+  name: z.string(),
+  references: z.array(z.string()),
+});
 
 async function resetMockups({ dir }: ServedMockups): Promise<void> {
   const root = join(dir, "mockups");
@@ -51,16 +55,18 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
 
   beforeEach(() => resetMockups(served()));
 
-  it("creates a blank mockup that compiles with no issue and carries the given title (fails when the blank template breaks the spec or drops the title)", async () => {
+  it("creates a blank mockup that compiles with no issue and carries the given title (fails when the blank spec breaks or drops the title)", async () => {
     const { owner } = served();
 
     const answer = await owner.post(MOCKUP_API, {
       title: "  Front Desk ",
-      template: "blank",
     });
 
     expect(answer.status).to.equal(200);
-    expect(namedSchema.parse(answer.data).name).to.equal("front-desk");
+    expect(createdSchema.parse(answer.data)).to.deep.equal({
+      name: "front-desk",
+      references: [],
+    });
     const spec = await specOf(served(), "front-desk");
     expect(spec).to.deep.equal({
       version: 1,
@@ -79,22 +85,21 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     const { owner } = served();
 
     const answers = [];
-    for (const template of ["blank", "example", "blank"]) {
-      answers.push(await owner.post(MOCKUP_API, { title: "Orders", template }));
+    for (const title of ["Orders", "Orders", "Orders"]) {
+      answers.push(await owner.post(MOCKUP_API, { title }));
     }
 
     expect(
       answers.map(({ data }) => namedSchema.parse(data).name),
     ).to.deep.equal(["orders", "orders-2", "orders-3"]);
-    expect(await specOf(served(), "orders"))
-      .to.have.property("pages")
-      .with.length(1);
-    expect(await specOf(served(), "orders-2"))
-      .to.have.property("pages")
-      .with.length.greaterThan(1);
+    expect(await specOf(served(), "orders")).to.deep.equal({
+      version: 1,
+      title: "Orders",
+      pages: [{ id: "home", title: "Home", tree: [] }],
+    });
   });
 
-  it("copies the example pages from the example template, under the given title (fails when the template is ignored or keeps the example's title)", async () => {
+  it("ignores a template in the body: the example is no longer a starting point (fails when the route still reads or accepts `template`)", async () => {
     const { owner } = served();
 
     const answer = await owner.post(MOCKUP_API, {
@@ -102,11 +107,8 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       template: "example",
     });
 
-    expect(namedSchema.parse(answer.data).name).to.equal("order-desk-v2");
-    expect(await specOf(served(), "order-desk-v2")).to.deep.equal({
-      ...jsonObjectSchema.parse(shippedExampleSpec()),
-      title: "Order desk v2",
-    });
+    expect(answer.status).to.equal(400);
+    expect(await foldersOf(served())).to.deep.equal(["desk"]);
   });
 
   it("starts a mockup from the example template with no issue and no warning (fails when the shipped example carries a compiler warning)", () => {
@@ -128,7 +130,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       Array.from({ length: 6 }, (_, index) =>
         owner.post(MOCKUP_API, {
           title: "Race",
-          template: index % 2 ? "blank" : "example",
+          references: [{ name: `r${index}.txt`, data: "aGk=" }],
         }),
       ),
     );
@@ -143,7 +145,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
 
     const names = [];
     for (const title of ["???", "Schema", "Example", "Équipe café"]) {
-      const answer = await owner.post(MOCKUP_API, { title, template: "blank" });
+      const answer = await owner.post(MOCKUP_API, { title });
       names.push(namedSchema.parse(answer.data).name);
     }
 
@@ -161,20 +163,26 @@ describe("[unit] POST /api/mockup: refusals", () => {
 
   beforeEach(() => resetMockups(served()));
 
-  it("refuses a bad body and writes nothing (fails when an invalid title or template reaches the disk)", async () => {
+  it("refuses a bad body and writes nothing (fails when an invalid title, connection or reference reaches the disk)", async () => {
     const { owner } = served();
 
     const refused = await Promise.all(
       [
         undefined,
         {},
-        { title: "Desk" },
         { template: "blank" },
-        { title: "   ", template: "blank" },
-        { title: "x".repeat(121), template: "blank" },
-        { title: "Desk", template: "gallery" },
-        { title: "Desk", template: "blank", name: "other" },
-        { title: 4, template: "blank" },
+        { title: "   " },
+        { title: "x".repeat(121) },
+        { title: "Desk", name: "other" },
+        { title: 4 },
+        { title: "Desk", connection: { id: "", access: "read" } },
+        { title: "Desk", connection: { id: "crm" } },
+        { title: "Desk", connection: { id: "crm", access: "write" } },
+        { title: "Desk", connection: { id: "crm", access: "read", x: 1 } },
+        { title: "Desk", references: "a.png" },
+        { title: "Desk", references: [{ name: "a.png" }] },
+        { title: "Desk", references: [{ name: "a.png", data: "***" }] },
+        { title: "Desk", references: [{ name: "a.png", data: "aGk" }] },
       ].map(async (body) => (await owner.post(MOCKUP_API, body)).status),
     );
 
@@ -185,7 +193,6 @@ describe("[unit] POST /api/mockup: refusals", () => {
   it("refuses a caller that is not signed in, and writes nothing (fails when the route skips the owner check)", async () => {
     const answer = await createClient().post(MOCKUP_API, {
       title: "Sneaky",
-      template: "blank",
     });
 
     expect(answer.status).to.be.oneOf([401, 403]);
