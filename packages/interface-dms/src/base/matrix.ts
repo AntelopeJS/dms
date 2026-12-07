@@ -174,7 +174,7 @@ function readSort(query: URLSearchParams): MatrixListQuery["sort"] {
 /**
  * Reads the list query a `Matrix` sends its `fetchUrl`: its search, its sort,
  * its `filter_<column>` filters and its page. A list route hands the query
- * to its own lookup. The route reads `ctx.url.searchParams`.
+ * to its own lookup.
  *
  * A key the list does not send is ignored. A filter with no `<mode>:`, a
  * page that is not whole numbers (`limit` at least 1) and a `sortDirection`
