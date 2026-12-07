@@ -1,9 +1,4 @@
-import {
-  isBoolean,
-  isNumber,
-  isObject,
-  isString,
-} from "#dms-core/app/utils/type-check";
+import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
 
 import type { JsonValue } from "#dms-core/app/types/json";
 import type { BlockText } from "#dms-core/app/types/composed-text";
@@ -15,17 +10,18 @@ import {
   type AgendaField,
   type AgendaFieldKind,
   type AgendaFieldOption,
+  type AgendaResource,
 } from "../../../types/full-agenda.generated";
 import type { AgendaEventPatch } from "../../../types/full-agenda-save.generated";
 import type { AgendaOccurrence, AgendaPlacement } from "./agendaModel";
 import {
-  addDays,
-  isDayKey,
-  zonedDayKey,
-  zonedEpoch,
-  zonedIso,
-  zonedMinutes,
-} from "./agendaTime";
+  momentEpoch,
+  momentOf,
+  momentOfStored,
+  readMoment,
+  type AgendaMoment,
+} from "./agendaFormMoments";
+import { addDays, isDayKey, zonedDayKey, zonedIso } from "./agendaTime";
 
 /** A value of the form: what a field holds, `undefined` before it is set. */
 export type AgendaFormValue = JsonValue | undefined;
@@ -44,57 +40,6 @@ export const formValue = (
 /** A field's value as text: a number or a flag written out, anything else empty. */
 export const formText = (value: AgendaFormValue): string =>
   isString(value) || isNumber(value) || isBoolean(value) ? String(value) : "";
-
-/** A day and a time of day of the agenda's zone, as the date picker and the time input hold them. `minutes: null`: the time is empty. */
-export type AgendaMoment = { day: string; minutes: number | null };
-
-/** The moment an instant falls on in a zone. */
-const momentOf = (epoch: number, timeZone: string): AgendaMoment => ({
-  day: zonedDayKey(epoch, timeZone),
-  minutes: zonedMinutes(epoch, timeZone),
-});
-
-/** The moment a form value holds; `undefined` for a value that is none. */
-export function readMoment(value: AgendaFormValue): AgendaMoment | undefined {
-  if (value === null || !isObject(value) || Array.isArray(value))
-    return undefined;
-  const { day, minutes } = value;
-  if (!isString(day)) return undefined;
-  return { day, minutes: isNumber(minutes) ? minutes : null };
-}
-
-/** The instant of a moment in a zone; `null` while its day or its time is empty. */
-export function momentEpoch(
-  moment: AgendaMoment | undefined,
-  timeZone: string,
-): number | null {
-  if (!moment || !isDayKey(moment.day) || moment.minutes === null) return null;
-  return zonedEpoch(moment.day, moment.minutes, timeZone);
-}
-
-const HAS_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
-const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/;
-const MINUTES_PER_HOUR = 60;
-
-function momentOfStored(
-  value: AgendaFormValue,
-  timeZone: string,
-): AgendaMoment | undefined {
-  if (!isString(value) || !value) return undefined;
-  if (HAS_OFFSET.test(value)) {
-    const epoch = Date.parse(value);
-    return Number.isNaN(epoch) ? undefined : momentOf(epoch, timeZone);
-  }
-  const clock = WALL_CLOCK.exec(value);
-  if (clock) {
-    const [, day = "", hours = "0", minutes = "0"] = clock;
-    return {
-      day,
-      minutes: Number(hours) * MINUTES_PER_HOUR + Number(minutes),
-    };
-  }
-  return isDayKey(value) ? { day: value, minutes: null } : undefined;
-}
 
 /** What the form refuses, by field id: `$`-prefixed i18n keys. */
 export type AgendaFormErrors = Record<string, string>;
@@ -115,17 +60,21 @@ export interface AgendaFormField {
   options: AgendaFieldOption[];
   required: boolean;
   placeholder?: BlockText;
+  /** A `select` that holds a list of its options: the built-in `resourceIds`. */
+  multiple?: boolean;
 }
 
 /** What the fields are built from. */
 export interface AgendaFormSources {
   fields?: AgendaField[];
   calendars: AgendaCalendar[];
+  resources: AgendaResource[];
 }
 
 /** What a new event starts with besides its placement. */
 export interface AgendaFormDefaults {
   calendarId?: string;
+  resourceIds?: string[];
 }
 
 interface BuiltInDefault {
@@ -136,6 +85,7 @@ interface BuiltInDefault {
 const BUILT_IN_DEFAULTS: Record<AgendaBuiltInField, BuiltInDefault> = {
   title: { kind: "text", required: true },
   calendarId: { kind: "select", required: false },
+  resourceIds: { kind: "select", required: false },
   allDay: { kind: "boolean", required: false },
   start: { kind: "datetime", required: true },
   end: { kind: "datetime", required: true },
@@ -145,6 +95,7 @@ const BUILT_IN_DEFAULTS: Record<AgendaBuiltInField, BuiltInDefault> = {
 
 const BUILT_IN_SET: ReadonlySet<string> = new Set(AGENDA_BUILT_IN_FIELDS);
 const LABEL_KEY_PREFIX = "$dms.agenda.form.";
+const MINUTES_PER_HOUR = 60;
 const ALL_DAY_START_MINUTES = 9 * MINUTES_PER_HOUR;
 const ALL_DAY_END_MINUTES = 10 * MINUTES_PER_HOUR;
 
@@ -162,7 +113,9 @@ function isBuiltInField(id: string): id is AgendaBuiltInField {
 
 function defaultBuiltIns(sources: AgendaFormSources): AgendaField[] {
   return AGENDA_BUILT_IN_FIELDS.filter(
-    (id) => id !== "calendarId" || sources.calendars.length > 0,
+    (id) =>
+      (id !== "calendarId" || sources.calendars.length > 0) &&
+      (id !== "resourceIds" || sources.resources.length > 0),
   ).map((id) => ({ id }));
 }
 
@@ -170,6 +123,11 @@ function builtInOptions(
   id: AgendaBuiltInField,
   sources: AgendaFormSources,
 ): AgendaFieldOption[] {
+  if (id === "resourceIds")
+    return sources.resources.map((resource) => ({
+      value: resource.id,
+      label: resource.label,
+    }));
   if (id !== "calendarId") return [];
   return sources.calendars.map((calendar) => ({
     value: calendar.id,
@@ -193,6 +151,7 @@ function resolveField(
     options: field.options ?? (builtIn ? builtInOptions(builtIn, sources) : []),
     required: field.required ?? defaults?.required ?? false,
     placeholder: field.placeholder,
+    ...(builtIn === "resourceIds" && { multiple: true }),
   };
 }
 
@@ -263,6 +222,7 @@ export function valuesFromOccurrence(
     ...customValues(fields, event.data, timeZone),
     title: event.title,
     calendarId: event.calendarId ?? occurrence.calendar?.id,
+    resourceIds: event.resourceIds ?? [],
     allDay: occurrence.allDay,
     ...moments,
     location: event.location,
@@ -296,6 +256,7 @@ export function valuesFromPlacement(
     ...customValues(fields, undefined, timeZone),
     title: "",
     calendarId: defaults.calendarId,
+    resourceIds: defaults.resourceIds ?? [],
     allDay: placement.allDay,
     ...moments,
   };
@@ -431,6 +392,9 @@ function momentPatch(
 const textOrNull = (value: AgendaFormValue): string | null =>
   isEmptyValue(value) ? null : formText(value).trim();
 
+const idList = (value: AgendaFormValue): string[] =>
+  Array.isArray(value) ? value.filter(isString) : [];
+
 const PLAIN_PATCHES: Partial<
   Record<
     AgendaBuiltInField,
@@ -439,6 +403,7 @@ const PLAIN_PATCHES: Partial<
 > = {
   title: (value) => ({ title: formText(value).trim() }),
   calendarId: (value) => ({ calendarId: textOrNull(value) }),
+  resourceIds: (value) => ({ resourceIds: idList(value) }),
   location: (value) => ({ location: textOrNull(value) }),
   description: (value) => ({ description: textOrNull(value) }),
 };
@@ -483,3 +448,4 @@ export function buildPatch(
 }
 
 export * from "./agendaFormChanges";
+export * from "./agendaFormMoments";

@@ -9688,7 +9688,7 @@
       "meta": {
         "name": "Full agenda",
         "icon": "i-ph-calendar-dots",
-        "description": "A calendar by month, week, day or list, edited by dragging, with a sidebar and event details.",
+        "description": "A calendar by month, week, day, list, resource or timeline, edited by dragging, with a sidebar and event details.",
         "group": "data"
       },
       "config": {
@@ -10226,6 +10226,359 @@
             "widget": "json"
           }
         },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The key that events name the resource by.",
+                "ui": {
+                  "label": "Key"
+                }
+              },
+              "label": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "ui": {
+                  "label": "Label",
+                  "widget": "text"
+                }
+              },
+              "description": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "optional": true,
+                "ui": {
+                  "label": "Description",
+                  "widget": "text"
+                }
+              },
+              "group": {
+                "type": "string",
+                "optional": true,
+                "ui": {
+                  "label": "Group"
+                }
+              },
+              "editable": {
+                "type": "boolean",
+                "optional": true,
+                "ui": {
+                  "label": "Editable",
+                  "widget": "switch"
+                }
+              }
+            }
+          },
+          "optional": true,
+          "description": "The columns of a resources view and the rows of a timeline, in the order drawn.",
+          "ui": {
+            "label": "Resources",
+            "group": "data",
+            "widget": "json"
+          }
+        },
+        "resourceGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The key that resources name the group by.",
+                "ui": {
+                  "label": "Key"
+                }
+              },
+              "label": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "ui": {
+                  "label": "Label",
+                  "widget": "text"
+                }
+              },
+              "description": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "optional": true,
+                "ui": {
+                  "label": "Description",
+                  "widget": "text"
+                }
+              },
+              "collapsed": {
+                "type": "boolean",
+                "optional": true,
+                "ui": {
+                  "label": "Starts folded",
+                  "widget": "switch"
+                }
+              }
+            }
+          },
+          "optional": true,
+          "ui": {
+            "label": "Resource groups",
+            "group": "data",
+            "widget": "json"
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "ui": {
+                  "label": "Key"
+                }
+              },
+              "label": {
+                "type": "union",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "record",
+                        "keys": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "union",
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            {
+                              "type": "object",
+                              "truncated": true
+                            }
+                          ]
+                        },
+                        "optional": true
+                      },
+                      "plural": {
+                        "type": "string",
+                        "optional": true
+                      }
+                    }
+                  }
+                ],
+                "ui": {
+                  "label": "Label",
+                  "widget": "text"
+                }
+              },
+              "start": {
+                "type": "string",
+                "ui": {
+                  "label": "Ends at",
+                  "widget": "text"
+                }
+              },
+              "end": {
+                "type": "string",
+                "ui": {
+                  "label": "Ends at",
+                  "widget": "text"
+                }
+              }
+            }
+          },
+          "optional": true,
+          "description": "The named parts of the day of a timeline by slot.",
+          "ui": {
+            "label": "Named slots",
+            "group": "data",
+            "widget": "json"
+          }
+        },
         "views": {
           "type": "array",
           "items": {
@@ -10238,7 +10591,9 @@
                   "week",
                   "days",
                   "month",
-                  "list"
+                  "list",
+                  "resources",
+                  "timeline"
                 ]
               },
               {
@@ -10258,7 +10613,9 @@
                       "week",
                       "days",
                       "month",
-                      "list"
+                      "list",
+                      "resources",
+                      "timeline"
                     ],
                     "ui": {
                       "label": "Type",
@@ -10325,7 +10682,7 @@
                     "type": "string",
                     "optional": true,
                     "ui": {
-                      "label": "Day starts at",
+                      "label": "Ends at",
                       "widget": "text"
                     }
                   },
@@ -10333,7 +10690,7 @@
                     "type": "string",
                     "optional": true,
                     "ui": {
-                      "label": "Day ends at",
+                      "label": "Ends at",
                       "widget": "text"
                     }
                   },
@@ -10344,6 +10701,28 @@
                       "label": "Grid line every (min)",
                       "widget": "number",
                       "min": 5
+                    }
+                  },
+                  "scale": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "slot",
+                      "day"
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Timeline column",
+                      "widget": "segmented"
+                    }
+                  },
+                  "resourcesAtOnce": {
+                    "type": "number",
+                    "optional": true,
+                    "ui": {
+                      "label": "Resources at once",
+                      "widget": "number",
+                      "min": 1
                     }
                   }
                 }
@@ -10411,7 +10790,7 @@
           "optional": true,
           "description": "First hour of time grids. Defaults to 00:00.",
           "ui": {
-            "label": "Day starts at",
+            "label": "Ends at",
             "group": "appearance",
             "widget": "text"
           }
@@ -10421,7 +10800,7 @@
           "optional": true,
           "description": "Last hour of time grids. Defaults to 24:00.",
           "ui": {
-            "label": "Day ends at",
+            "label": "Ends at",
             "group": "appearance",
             "widget": "text"
           }
@@ -10453,7 +10832,7 @@
           "optional": true,
           "description": "Where time grids open scrolled to. Defaults to 08:00.",
           "ui": {
-            "label": "Scroll to",
+            "label": "Ends at",
             "group": "appearance",
             "widget": "text"
           }
@@ -11234,6 +11613,7 @@
                     "enum": [
                       "miniCalendar",
                       "calendars",
+                      "resources",
                       "upcoming",
                       "tip"
                     ]

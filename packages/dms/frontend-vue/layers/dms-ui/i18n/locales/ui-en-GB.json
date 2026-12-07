@@ -1791,7 +1791,9 @@
         "week": "Week",
         "days": "Days",
         "month": "Month",
-        "list": "List"
+        "list": "List",
+        "resources": "Resources",
+        "timeline": "Timeline"
       },
       "toolbar": {
         "view": "View",
@@ -1819,6 +1821,7 @@
         "mini_calendar": "Calendar",
         "calendars": "Calendars",
         "calendar_count": "{name}, {count} event | {name}, {count} events",
+        "resources": "Resources",
         "upcoming": "Upcoming",
         "upcoming_empty": "Nothing coming up"
       },
@@ -1850,6 +1853,7 @@
       "form": {
         "title": "Title",
         "calendarId": "Calendar",
+        "resourceIds": "Resources",
         "allDay": "All day",
         "start": "Start",
         "end": "End",
@@ -1862,6 +1866,13 @@
         "time_required": "Time required",
         "end_before_start": "The end must come after the start",
         "time": "Time"
+      },
+      "timeline": {
+        "label": "Timeline",
+        "resources": "Resources",
+        "fold_group": "Fold {name}",
+        "unfold_group": "Unfold {name}",
+        "read_only": "Read-only resource"
       },
       "grid": {
         "all_day": "All day",

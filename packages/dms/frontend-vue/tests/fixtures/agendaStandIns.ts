@@ -157,6 +157,52 @@ export const USelectMenu = defineComponent({
       ),
 });
 
+/** A select of the DMS: an option per item, a click toggles it in a multiple select, else picks it. */
+const DmsInputSelect = defineComponent({
+  inheritAttrs: false,
+  props: {
+    items: { type: Array<{ label: string; value: string }>, default: () => [] },
+    modelValue: { type: [String, Array], default: undefined },
+    multiple: { type: Boolean, default: false },
+  },
+  emits: ["update:modelValue"],
+  setup:
+    (props, { attrs, emit }) =>
+    () => {
+      const held = Array.isArray(props.modelValue) ? props.modelValue : [];
+      return h(
+        "div",
+        {
+          ...attrs,
+          "data-stub": "DmsInputSelect",
+          "data-multiple": String(props.multiple),
+        },
+        props.items.map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "data-option": item.value,
+              "aria-pressed": props.multiple
+                ? held.includes(item.value)
+                : item.value === props.modelValue,
+              onClick: () =>
+                emit(
+                  "update:modelValue",
+                  props.multiple
+                    ? held.includes(item.value)
+                      ? held.filter((value) => value !== item.value)
+                      : [...held, item.value]
+                    : item.value,
+                ),
+            },
+            item.label,
+          ),
+        ),
+      );
+    },
+});
+
 const typedInput = (tag: "input" | "textarea", type?: string) =>
   defineComponent({
     inheritAttrs: false,
@@ -186,7 +232,7 @@ export const DMS_STAND_INS = {
   DmsInputTextarea: typedInput("textarea"),
   DmsDatePicker: typedInput("input", "date"),
   DmsInputSwitch: slotStub("DmsInputSwitch"),
-  DmsInputSelect: slotStub("DmsInputSelect"),
+  DmsInputSelect,
   DmsRichText: slotStub("DmsRichText"),
   DmsInputCalendar: slotStub("DmsInputCalendar"),
   DmsSegmentedControl,

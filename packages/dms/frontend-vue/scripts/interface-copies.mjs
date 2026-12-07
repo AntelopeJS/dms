@@ -31,11 +31,29 @@ const COPIES = [
     ],
   },
   {
+    source: "full-agenda-resources.ts",
+    copy: "types/full-agenda-resources.generated.ts",
+    replace: [
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+    ],
+  },
+  {
     source: "full-agenda-types.ts",
     copy: "types/full-agenda.generated.ts",
     replace: [
       ['from "./block-save"', 'from "./block-save.generated"'],
       ['from "./form-types"', 'from "../composables/form/types/field"'],
+      [
+        '} from "./full-agenda-resources";',
+        '} from "./full-agenda-resources.generated";',
+      ],
+      [
+        'export * from "./full-agenda-resources";',
+        'export * from "./full-agenda-resources.generated";',
+      ],
       [
         'import type { ActionTargetSerialized } from "./types/action-target";',
         'import type { ActionTarget as ActionTargetSerialized } from "../composables/table-view/types/action-target";',

@@ -12,7 +12,10 @@ import {
   AgendaFacetSchema,
   AgendaFieldSchema,
   AgendaLegendSchema,
+  AgendaResourceGroupSchema,
+  AgendaResourceSchema,
   AgendaSidebarSchema,
+  AgendaSlotSchema,
   AgendaToolbarActionSchema,
   AgendaToolbarSchema,
   AgendaViewSchema,
@@ -63,8 +66,9 @@ export interface FullAgendaProps
 }
 
 /**
- * A calendar of events by month, week, day or list, moved and resized by
- * dragging, with a sidebar (mini calendar, legend, upcoming events) and the
+ * A calendar of events by month, week, day or list, or per resource in
+ * columns or on a timeline, moved and resized by dragging, with a sidebar
+ * (mini calendar, legend, resources, upcoming events) and the
  * details of an event in a drawer, a modal or a popover. Each change is saved
  * at once through `saveUrl`. The agenda fills a full page, sits in a boxed
  * page, in a grid column or in a modal, and adapts to the width it is given.
@@ -151,6 +155,27 @@ export const FullAgendaSchema = z.object({
     group: "data",
     widget: "json",
   }),
+  resources: ui(
+    z
+      .array(AgendaResourceSchema)
+      .optional()
+      .describe(
+        "The columns of a resources view and the rows of a timeline, in the order drawn.",
+      ),
+    { label: "Resources", group: "data", widget: "json" },
+  ),
+  resourceGroups: ui(z.array(AgendaResourceGroupSchema).optional(), {
+    label: "Resource groups",
+    group: "data",
+    widget: "json",
+  }),
+  slots: ui(
+    z
+      .array(AgendaSlotSchema)
+      .optional()
+      .describe("The named parts of the day of a timeline by slot."),
+    { label: "Named slots", group: "data", widget: "json" },
+  ),
   views: ui(
     z
       .array(z.union([z.enum(AGENDA_VIEW_TYPES), AgendaViewSchema]))
@@ -371,7 +396,7 @@ RegisterBlockType({
     name: "Full agenda",
     icon: DEFAULT_ICON,
     description:
-      "A calendar by month, week, day or list, edited by dragging, with a sidebar and event details.",
+      "A calendar by month, week, day, list, resource or timeline, edited by dragging, with a sidebar and event details.",
     group: "data",
   },
 });

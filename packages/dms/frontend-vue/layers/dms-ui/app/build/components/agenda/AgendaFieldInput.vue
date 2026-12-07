@@ -76,6 +76,7 @@ const EDITORS: Record<Exclude<AgendaFieldKind, "datetime">, FieldEditor> = {
         value: option.value,
         icon: option.icon,
       })),
+      ...(field.multiple && { multiple: true }),
     }),
   },
   richText: { component: publicComponent("DmsRichText"), options: () => ({}) },

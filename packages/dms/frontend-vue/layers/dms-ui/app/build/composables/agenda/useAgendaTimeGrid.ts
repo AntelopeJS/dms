@@ -20,10 +20,14 @@ import {
 import {
   GRID_GUTTER_WIDTH,
   gridColumnAt,
+  gridColumns,
   gridMinWidth,
   gridTemplate,
   hourMarks,
+  resourceHeaderCells,
+  type AgendaGridColumnModel,
 } from "./agendaTimeGridParts";
+import { parseSlots } from "./agendaSlots";
 import {
   DAY_MS,
   MINUTES_PER_DAY,
@@ -63,9 +67,11 @@ export interface AgendaGridItem {
   depth?: number;
 }
 
-/** What one day's column draws. */
+/** What one column draws: the events of its day, and of its resource in a `resources` view. */
 export interface AgendaGridColumnLayout {
+  key: string;
   day: AgendaDay;
+  resourceId?: string;
   items: AgendaGridItem[];
 }
 
@@ -74,6 +80,12 @@ export interface AgendaGridMark {
   key: string;
   top: number;
   label: string;
+}
+
+/** The line drawn across the columns at the start of a named slot of the day. */
+export interface AgendaGridSlotLine {
+  key: string;
+  top: number;
 }
 
 function byDay<T extends AgendaPlacedSpan>(spans: T[]): Map<AgendaDayKey, T[]> {
@@ -175,7 +187,7 @@ export interface AgendaGridBody {
   body: HTMLElement;
   /** Its scrolling area: the sticky gutter hides the first columns. */
   scroller: HTMLElement | null;
-  days: AgendaDay[];
+  columns: AgendaGridColumnModel[];
   metrics: AgendaGridMetrics;
 }
 
@@ -190,14 +202,15 @@ export function resolveGridBody(
   if (scrollerLeft !== undefined && x < scrollerLeft + GRID_GUTTER_WIDTH) {
     return null;
   }
-  const index = gridColumnAt(grid.days.length, x - rect.left, rect.width);
-  const day = grid.days[index];
-  if (!day) return null;
+  const index = gridColumnAt(grid.columns.length, x - rect.left, rect.width);
+  const column = grid.columns[index];
+  if (!column) return null;
   const { dayStart, dayEnd, hourHeight } = grid.metrics;
   const minutes = dayStart + ((y - rect.top) / hourHeight) * MINUTES_PER_HOUR;
   return {
-    day: day.key,
+    day: column.day.key,
     minutes: Math.min(Math.max(minutes, dayStart), dayEnd - 1),
+    ...(column.resourceId !== undefined && { resourceId: column.resourceId }),
   };
 }
 
@@ -221,21 +234,65 @@ function useGridHours(
   );
 }
 
+const timedByDay = (occurrences: readonly AgendaOccurrence[]) =>
+  byDay([...occurrences].filter((item) => !isAllDayRowItem(item)));
+
+function useSlotLines(
+  ctx: AgendaContext,
+  metrics: ComputedRef<AgendaGridMetrics>,
+) {
+  return computed<AgendaGridSlotLine[]>(() =>
+    parseSlots(ctx.options.value.raw.slots ?? [])
+      .filter(
+        (slot) =>
+          slot.startMinutes >= metrics.value.dayStart &&
+          slot.startMinutes < metrics.value.dayEnd,
+      )
+      .map((slot) => ({
+        key: slot.id,
+        top: pixelsOf(slot.startMinutes, metrics.value),
+      })),
+  );
+}
+
 /** The state of a time grid view, from the agenda's context. */
 export function useAgendaTimeGrid(ctx: AgendaContext) {
   const options = computed(() => ctx.options.value);
   const metrics = computed(() => gridMetrics(options.value, ctx.view.value));
   const days = computed(() => ctx.range.value.days);
-  const timed = computed(() =>
-    byDay(ctx.occurrences.value.filter((item) => !isAllDayRowItem(item))),
+  const isByResource = computed(() => ctx.view.value.type === "resources");
+  const columns = computed(() =>
+    gridColumns(
+      days.value,
+      isByResource.value ? ctx.shownResources.value : null,
+    ),
   );
+  const timed = computed(() => timedByDay(ctx.occurrences.value));
+  const timedOfResource = computed(
+    () =>
+      new Map(
+        [...ctx.resourceOccurrences.value].map(([id, list]) => [
+          id,
+          timedByDay(list),
+        ]),
+      ),
+  );
+  const timedIn = (column: AgendaGridColumnModel): AgendaOccurrence[] => {
+    const index =
+      column.resourceId === undefined
+        ? timed.value
+        : timedOfResource.value.get(column.resourceId);
+    return index?.get(column.day.key) ?? [];
+  };
 
   const columnLayouts = computed<AgendaGridColumnLayout[]>(() =>
-    days.value.map((day) => ({
-      day,
+    columns.value.map((column) => ({
+      key: column.key,
+      day: column.day,
+      resourceId: column.resourceId,
       items: columnItems(
-        day,
-        timed.value.get(day.key) ?? [],
+        column.day,
+        timedIn(column),
         metrics.value,
         options.value.raw.overlap ?? "columns",
       ),
@@ -245,10 +302,21 @@ export function useAgendaTimeGrid(ctx: AgendaContext) {
   return {
     metrics,
     days,
-    template: computed(() => gridTemplate(days.value.length, COLUMN_MIN_WIDTH)),
-    minWidth: computed(() => gridMinWidth(days.value.length, COLUMN_MIN_WIDTH)),
+    columns,
+    resourceCells: computed(() =>
+      isByResource.value
+        ? resourceHeaderCells(ctx.shownResources.value, days.value.length)
+        : [],
+    ),
+    template: computed(() =>
+      gridTemplate(columns.value.length, COLUMN_MIN_WIDTH),
+    ),
+    minWidth: computed(() =>
+      gridMinWidth(columns.value.length, COLUMN_MIN_WIDTH),
+    ),
     columnLayouts,
     hours: useGridHours(ctx, metrics),
+    slotLines: useSlotLines(ctx, metrics),
     linesStyle: computed(() => gridLinesStyle(metrics.value)),
     resolveBody: (
       body: HTMLElement,
@@ -257,7 +325,7 @@ export function useAgendaTimeGrid(ctx: AgendaContext) {
       y: number,
     ) =>
       resolveGridBody(
-        { body, scroller, days: days.value, metrics: metrics.value },
+        { body, scroller, columns: columns.value, metrics: metrics.value },
         x,
         y,
       ),

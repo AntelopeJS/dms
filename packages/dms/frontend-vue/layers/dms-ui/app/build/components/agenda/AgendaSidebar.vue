@@ -9,8 +9,10 @@ import {
 } from "vue";
 import AgendaLegend from "./AgendaLegend.vue";
 import AgendaMiniCalendar from "./AgendaMiniCalendar.vue";
+import AgendaResourceList from "./AgendaResourceList.vue";
 import AgendaUpcoming from "./AgendaUpcoming.vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
+import { isResourceView } from "../../composables/agenda/agendaRange";
 import type {
   ResolvedAgendaLegend,
   ResolvedAgendaSidebar,
@@ -20,7 +22,8 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 
 /**
  * The column beside the views (left or right), its sections in order: mini
- * calendar, calendars legend, upcoming, tip. In a compact container it is a
+ * calendar, calendars legend, resources (in a `resources` or `timeline` view),
+ * upcoming, tip. In a compact container it is a
  * modal sheet over the agenda (focus kept inside, given back on closing),
  * closed by its X, Esc, a click beside it, or once a day is picked or an
  * event opened; it fades out of the way while an event is dragged.
@@ -46,6 +49,9 @@ const { t } = useI18n();
 const { processText } = useComposedText();
 
 const isOverlay = computed(() => props.mode === "overlay");
+const showsResources = computed(
+  () => isResourceView(ctx.view.value.type) && ctx.resources.value.length > 0,
+);
 const isRight = computed(() => props.sidebar.position === "right");
 const width = computed(() => `${props.sidebar.width}px`);
 const tip = computed(() =>
@@ -150,6 +156,9 @@ function trapTab(event: KeyboardEvent): void {
         v-else-if="section === 'calendars' && props.legend"
         :legend="props.legend"
         layout="list"
+      />
+      <AgendaResourceList
+        v-else-if="section === 'resources' && showsResources"
       />
       <AgendaUpcoming v-else-if="section === 'upcoming'" />
       <p

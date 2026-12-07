@@ -53,6 +53,12 @@ export function useAgendaOccurrences(setup: AgendaOccurrenceSetup) {
         source.calendars.value.map((calendar) => [calendar.id, calendar]),
       ),
   );
+  const resourcesById = computed(
+    () =>
+      new Map(
+        source.resources.value.map((resource) => [resource.id, resource]),
+      ),
+  );
   const occurrencesOver = (
     days: Pick<AgendaRange, "from" | "to" | "start" | "end">,
     shownDays?: ReadonlySet<string>,
@@ -68,6 +74,7 @@ export function useAgendaOccurrences(setup: AgendaOccurrenceSetup) {
       editable: options.value.editable,
       detailsContainer: options.value.raw.details?.container ?? "drawer",
       calendars: calendarsById.value,
+      resources: resourcesById.value,
       marks: setup.overlay.value.marks,
     });
   const inRange = computed(() =>

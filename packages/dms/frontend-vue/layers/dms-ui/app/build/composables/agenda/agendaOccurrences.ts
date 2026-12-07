@@ -3,6 +3,7 @@ import type {
   AgendaDetailsContainer,
   AgendaEvent,
   AgendaRecurrence,
+  AgendaResource,
 } from "../../../types/full-agenda.generated";
 import type { AgendaDayKey, AgendaOccurrence } from "./agendaModel";
 import type { AgendaEditMark } from "./agendaChanges";
@@ -38,6 +39,8 @@ export interface AgendaNormalizeSettings {
   editable: boolean;
   detailsContainer: AgendaDetailsContainer;
   calendars: ReadonlyMap<string, AgendaCalendar>;
+  /** The resources by id: an event planned on one that is not `editable` is read-only. */
+  resources: ReadonlyMap<string, AgendaResource>;
   /** How the events with a change not written show it. */
   marks?: ReadonlyMap<string, AgendaEditMark>;
 }
@@ -186,6 +189,9 @@ function permissionsOf(
   const editable =
     settings.editable &&
     calendar?.editable !== false &&
+    (event.resourceIds ?? []).every(
+      (id) => settings.resources.get(id)?.editable !== false,
+    ) &&
     event.editable !== false;
   return {
     canMove: editable && event.startEditable !== false,
@@ -230,6 +236,7 @@ function toOccurrence(
         ? MINUTES_PER_DAY
         : zonedMinutes(bounds.end, timeZone),
     calendar,
+    resourceIds: event.resourceIds ?? [],
     paint: agendaPaint(event.color ?? calendar?.color),
     ...permissionsOf(event, calendar, settings),
     details: settings.detailsContainer,

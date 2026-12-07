@@ -54,6 +54,7 @@ export function previousOf(
   for (const key of PATCH_FIELDS)
     if (Object.hasOwn(patch, key)) copyField(previous, event, key);
   if (Object.hasOwn(patch, "allDay")) previous.allDay ??= false;
+  if (Object.hasOwn(patch, "resourceIds")) previous.resourceIds ??= [];
   if (patch.data) {
     const data = event.data ?? {};
     previous.data = Object.fromEntries(

@@ -21,7 +21,8 @@ const LATEST_NEW_MINUTES = 23 * MINUTES_PER_HOUR;
 /**
  * Where a click on an empty spot creates: a day, or a time with the default
  * length, at the instant under the pointer when the view knows it (the
- * second 02:30 of a fall-back day).
+ * second 02:30 of a fall-back day), or the whole unit under it (a slot of a
+ * timeline).
  */
 export function placementOfTarget(
   target: AgendaDropTarget,
@@ -39,7 +40,7 @@ export function placementOfTarget(
     target.instant ?? zonedEpoch(target.day, target.minutes, timeZone);
   return {
     start,
-    end: start + AGENDA_DEFAULT_DURATION_MINUTES * MINUTE_MS,
+    end: target.unitEnd ?? start + AGENDA_DEFAULT_DURATION_MINUTES * MINUTE_MS,
     allDay: false,
   };
 }

@@ -1,8 +1,9 @@
 import type { AgendaOverlap } from "../../../types/full-agenda.generated";
-import type { AgendaDay, AgendaOccurrence } from "./agendaModel";
+import type { AgendaDay, AgendaDayKey, AgendaOccurrence } from "./agendaModel";
 import { MINUTES_PER_DAY, MINUTE_MS, addDays, daysBetween } from "./agendaTime";
 import { packLanes } from "./agendaMonthLayout";
 import { shiftShownDay } from "./agendaRange";
+import type { AgendaGridColumnModel } from "./agendaTimeGridParts";
 
 /** What the grid reads of something placed: an occurrence or a drag preview. */
 export type AgendaPlacedSpan = Pick<
@@ -280,4 +281,79 @@ export function layoutAllDayRow(
     bars,
     lanes: bars.reduce((max, bar) => Math.max(max, bar.lane + 1), 0),
   };
+}
+
+/** A bar of the all-day row over the columns of a `resources` view: the resource whose columns it is over. */
+export interface AgendaAllDayColumnBar extends AgendaAllDayBar {
+  resourceId?: string;
+}
+
+/** The bars of the all-day row over time grid columns, and how many lanes they take. */
+export interface AgendaAllDayColumnLayout {
+  bars: AgendaAllDayColumnBar[];
+  lanes: number;
+}
+
+/** A run of consecutive columns of one resource. */
+interface ColumnRun {
+  resourceId?: string;
+  start: number;
+  columns: AgendaGridColumnModel[];
+}
+
+function columnRuns(columns: readonly AgendaGridColumnModel[]): ColumnRun[] {
+  const runs: ColumnRun[] = [];
+  columns.forEach((column, index) => {
+    const last = runs.at(-1);
+    if (last && last.resourceId === column.resourceId)
+      last.columns.push(column);
+    else
+      runs.push({
+        resourceId: column.resourceId,
+        start: index,
+        columns: [column],
+      });
+  });
+  return runs;
+}
+
+/**
+ * The all-day row over time grid columns: each run of columns of one
+ * resource lays out the bars of the events planned on it, side by side with
+ * the other runs and sharing their lanes.
+ */
+export function layoutAllDayColumns(
+  columns: readonly AgendaGridColumnModel[],
+  occurrencesOf: (resourceId: string | undefined) => AgendaOccurrence[],
+  hiddenDays: readonly number[] = [],
+): AgendaAllDayColumnLayout {
+  const bars: AgendaAllDayColumnBar[] = [];
+  let lanes = 0;
+  for (const run of columnRuns(columns)) {
+    const layout = layoutAllDayRow(
+      occurrencesOf(run.resourceId),
+      run.columns.map((column) => column.day),
+      hiddenDays,
+    );
+    lanes = Math.max(lanes, layout.lanes);
+    for (const bar of layout.bars)
+      bars.push({
+        ...bar,
+        first: bar.first + run.start,
+        last: bar.last + run.start,
+        ...(run.resourceId !== undefined && { resourceId: run.resourceId }),
+      });
+  }
+  return { bars, lanes };
+}
+
+/** The runs of consecutive columns of one resource: where each starts, for a row of previews. */
+export function resourceRuns(
+  columns: readonly AgendaGridColumnModel[],
+): Array<{ resourceId?: string; start: number; days: AgendaDayKey[] }> {
+  return columnRuns(columns).map((run) => ({
+    resourceId: run.resourceId,
+    start: run.start,
+    days: run.columns.map((column) => column.day.key),
+  }));
 }

@@ -2,19 +2,21 @@
 import { computed } from "vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import { timedSegment } from "../../composables/agenda/agendaTimeGridLayout";
-import type { AgendaDay } from "../../composables/agenda/agendaModel";
-import { placementSpan } from "../../composables/agenda/agendaTimeGridParts";
+import {
+  placementSpan,
+  type AgendaGridColumnModel,
+} from "../../composables/agenda/agendaTimeGridParts";
 import type { AgendaGridMetrics } from "../../composables/agenda/useAgendaTimeGrid";
 import AgendaGhost from "./AgendaGhost.vue";
 
 /**
  * Where a drag would put an event in the body of a time grid: a ghost in
- * each day's column the placement crosses, laid over the columns in the same
- * CSS grid. It alone reads the preview, so the columns and their chips do not
+ * each column the placement crosses (in the resource it is drawn in, in a
+ * `resources` view), laid over the columns in the same CSS grid. It alone reads the preview, so the columns and their chips do not
  * redraw while the pointer moves.
  */
 interface AgendaGridPreviewProps {
-  days: AgendaDay[];
+  columns: AgendaGridColumnModel[];
   metrics: AgendaGridMetrics;
   template: string;
 }
@@ -39,8 +41,19 @@ const boxes = computed<PreviewBox[]>(() => {
   const px = (minutes: number) =>
     ((minutes - dayStart) / MINUTES_PER_HOUR) * hourHeight;
   const found: PreviewBox[] = [];
-  props.days.forEach((day, index) => {
-    const segment = timedSegment(span, day, dayStart, dayEnd, minMinutes);
+  props.columns.forEach((column, index) => {
+    if (
+      preview.resourceId !== undefined &&
+      column.resourceId !== preview.resourceId
+    )
+      return;
+    const segment = timedSegment(
+      span,
+      column.day,
+      dayStart,
+      dayEnd,
+      minMinutes,
+    );
     if (segment)
       found.push({
         column: index,

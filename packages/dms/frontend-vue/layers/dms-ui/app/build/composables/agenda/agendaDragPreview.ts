@@ -27,19 +27,33 @@ export interface AgendaDragDeps {
   range: Readonly<Ref<AgendaRange>>;
   apply: AgendaContext["apply"];
   createAt: AgendaContext["createAt"];
+  /** Whether events can be dropped, or created, on the resource (`editable: false` refuses). */
+  isResourceEditable: (resourceId: string) => boolean;
   format: AgendaFormat;
   t: (key: string, params?: NamedValue) => string;
+}
+
+/**
+ * The step a drag snaps its times to in a view: a timeline by hour snaps to
+ * its `slotMinutes`, by slot to the minute (the target is already a slot
+ * start or end); every other view to the agenda's snap.
+ */
+export function viewSnapMinutes(view: ResolvedAgendaView): number {
+  if (view.type !== "timeline") return AGENDA_SNAP_MINUTES;
+  if (view.scale === "hour") return view.slotMinutes;
+  return view.scale === "slot" ? 1 : AGENDA_SNAP_MINUTES;
 }
 
 /** The configuration a placement reads, from the resolved options. */
 export function dragConfig(
   options: ResolvedAgendaOptions,
   hiddenDays: number[],
+  snapMinutes = AGENDA_SNAP_MINUTES,
 ): AgendaDragConfig {
   return {
     timeZone: options.timeZone,
     hiddenDays,
-    snapMinutes: AGENDA_SNAP_MINUTES,
+    snapMinutes,
     defaultDurationMinutes: AGENDA_DEFAULT_DURATION_MINUTES,
     minDurationMinutes: AGENDA_SNAP_MINUTES,
   };
@@ -47,16 +61,50 @@ export function dragConfig(
 
 /** The drag configuration of the view drawn. */
 export const viewDragConfig = (deps: AgendaDragDeps): AgendaDragConfig =>
-  dragConfig(deps.options.value, deps.view.value.hiddenDays);
+  dragConfig(
+    deps.options.value,
+    deps.view.value.hiddenDays,
+    viewSnapMinutes(deps.view.value),
+  );
 
-/** What a key's move reads of the view. */
+/** What a key's move reads of the view: a key moves a timeline by hour by its step, every other view by the agenda's snap. */
 export function viewNudgeContext(deps: AgendaDragDeps): AgendaNudgeContext {
   const config = viewDragConfig(deps);
+  const { view } = deps;
+  const isByHour =
+    view.value.type === "timeline" && view.value.scale === "hour";
   return {
-    snapMinutes: config.snapMinutes,
+    snapMinutes: isByHour ? config.snapMinutes : AGENDA_SNAP_MINUTES,
     hiddenDays: config.hiddenDays,
     timeZone: config.timeZone,
   };
+}
+
+/**
+ * The resource a drag is drawn in: a move goes where it drops, a resize stays
+ * in the resource of the chip it began on, a created range in the resource it
+ * began in.
+ */
+function previewResource(
+  source: AgendaDragSource,
+  target: AgendaDropTarget,
+): string | undefined {
+  if (source.kind === "move") return target.resourceId;
+  if (source.kind === "create")
+    return source.origin?.resourceId ?? target.resourceId;
+  return source.resourceId;
+}
+
+/** Whether a drag may land over `target`: a move or a created range is refused on a resource that is not editable. */
+export function isDropAllowed(
+  deps: AgendaDragDeps,
+  source: AgendaDragSource,
+  target: AgendaDropTarget,
+): boolean {
+  const resourceId = previewResource(source, target);
+  if (resourceId === undefined) return true;
+  if (source.kind !== "move" && source.kind !== "create") return true;
+  return deps.isResourceEditable(resourceId);
 }
 
 /** The preview of a drag over a target: where it lands. */
@@ -65,10 +113,12 @@ export function buildPreview(
   source: AgendaDragSource,
   target: AgendaDropTarget,
 ): AgendaDragPreview {
+  const resourceId = previewResource(source, target);
   return {
     kind: source.kind,
     ...(source.kind !== "create" && { occurrenceKey: source.occurrence.key }),
     ...placeDrag(source, target, viewDragConfig(deps)),
+    ...(resourceId !== undefined && { resourceId }),
   };
 }
 
@@ -78,5 +128,7 @@ export function samePreview(
   b: AgendaDragPreview | null,
 ): boolean {
   if (!a || !b) return a === b;
-  return samePlacement(a, b) && a.kind === b.kind;
+  return (
+    samePlacement(a, b) && a.kind === b.kind && a.resourceId === b.resourceId
+  );
 }

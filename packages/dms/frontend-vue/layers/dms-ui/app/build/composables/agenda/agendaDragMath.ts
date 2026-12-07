@@ -94,6 +94,8 @@ function placeMove(
       ? shiftDays(occurrence, days, config)
       : allDayPlacement(target.day, target.day, config);
   }
+  if (occurrence.allDay && isTimeTarget(origin))
+    return shiftDays(occurrence, days, config);
   if (isTimeTarget(target)) {
     return placeMoveAtTime(occurrence, origin, target, config);
   }
@@ -154,6 +156,7 @@ function placeResize(
         );
   }
   const edge =
+    (isEnd ? target.unitEnd : undefined) ??
     edgeInstant(target, config) ??
     dayEdgeInstant(occurrence, target, isEnd, config);
   if (isEnd) {
@@ -179,16 +182,21 @@ function placeRange(
   if (isTimeTarget(origin) && isTimeTarget(target)) {
     const [low, high] = ordered(origin, target);
     const snap = Math.max(config.snapMinutes, 1);
-    const start = zonedEpoch(
-      low.day,
-      Math.floor(low.minutes / snap) * snap,
-      config.timeZone,
-    );
-    const end = zonedEpoch(
-      high.day,
-      Math.floor(high.minutes / snap) * snap + snap,
-      config.timeZone,
-    );
+    const start =
+      low.unitEnd !== undefined && low.instant !== undefined
+        ? low.instant
+        : zonedEpoch(
+            low.day,
+            Math.floor(low.minutes / snap) * snap,
+            config.timeZone,
+          );
+    const end =
+      high.unitEnd ??
+      zonedEpoch(
+        high.day,
+        Math.floor(high.minutes / snap) * snap + snap,
+        config.timeZone,
+      );
     return timedFrom(start, clampLength(end - start, config));
   }
   const [first, last] = ordered(origin, target);

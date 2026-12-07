@@ -20,7 +20,7 @@ import {
 } from "./agendaDragBasics";
 import { detach } from "../detach";
 import { zonedDayKey } from "./agendaTime";
-import { placementChange } from "./agendaDragChange";
+import { placementChange, type AgendaResourceMove } from "./agendaDragChange";
 
 /** What a drop needs of the agenda (a part of `AgendaDragDeps`). */
 export interface AgendaDropCommitDeps {
@@ -39,6 +39,17 @@ interface Refocus {
 }
 
 const NO_REFOCUS: Refocus = { now: () => {}, settled: () => {} };
+
+/** The resource a move leaves and the one it drops on, when they are two. */
+function resourceMoveOf(
+  source: AgendaOccurrenceDrag,
+  dropResourceId: string | undefined,
+): AgendaResourceMove | undefined {
+  const from = source.resourceId;
+  if (source.kind !== "move" || from === undefined) return undefined;
+  if (dropResourceId === undefined || dropResourceId === from) return undefined;
+  return { from, to: dropResourceId };
+}
 
 export class AgendaDropCommitter {
   constructor(
@@ -87,11 +98,17 @@ export class AgendaDropCommitter {
       allDay: dropped.allDay,
     };
     if (source.kind === "create") {
-      this.deps.createAt(placement);
+      this.deps.createAt(placement, dropped.resourceId);
       this.say("picked", { when: this.describe(placement) });
       return;
     }
-    this.dropOccurrence(source, title, placement, keepsFocus);
+    this.dropOccurrence(
+      source,
+      title,
+      placement,
+      dropped.resourceId,
+      keepsFocus,
+    );
   }
 
   private write(
@@ -112,15 +129,21 @@ export class AgendaDropCommitter {
     source: AgendaOccurrenceDrag,
     title: string,
     placement: AgendaPlacement,
+    resourceId: string | undefined,
     keepsFocus: boolean,
   ): void {
     const { occurrence } = source;
     const timeZone = this.deps.options.value.timeZone;
     const refocusKey = keepsFocus ? occurrence.key : undefined;
-    if (samePlacement(placement, occurrencePlacement(occurrence))) return;
+    const resourceMove = resourceMoveOf(source, resourceId);
+    if (
+      !resourceMove &&
+      samePlacement(placement, occurrencePlacement(occurrence))
+    )
+      return;
     const kind = source.kind === "move" ? "move" : "resize";
     this.write(
-      placementChange(occurrence, placement, kind, timeZone),
+      placementChange(occurrence, placement, kind, timeZone, resourceMove),
       occurrence,
       refocusKey,
     );

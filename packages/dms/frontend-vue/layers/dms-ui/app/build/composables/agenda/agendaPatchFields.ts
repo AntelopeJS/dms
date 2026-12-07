@@ -19,6 +19,7 @@ export const PATCH_FIELDS: readonly AgendaPatchField[] = [
   "end",
   "allDay",
   "calendarId",
+  "resourceIds",
   "location",
   "description",
 ];

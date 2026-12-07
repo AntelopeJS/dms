@@ -1,10 +1,55 @@
-import type { AgendaPlacement } from "./agendaModel";
+import type { AgendaResource } from "../../../types/full-agenda.generated";
+import type { AgendaDay, AgendaPlacement } from "./agendaModel";
 import type { AgendaPlacedSpan } from "./agendaTimeGridLayout";
 import { addDays, zonedDayKey, zonedMinutes } from "./agendaTime";
 
 /** Pixels of the hour gutter. */
 export const GRID_GUTTER_WIDTH = 56;
 const MINUTES_PER_HOUR = 60;
+
+/** A column of a time grid: a day, and in a `resources` view the resource it is of. */
+export interface AgendaGridColumnModel {
+  key: string;
+  day: AgendaDay;
+  resourceId?: string;
+}
+
+/**
+ * The columns of a time grid: a column per day, or in a `resources` view a
+ * run of the days per resource, the resources first.
+ */
+export function gridColumns(
+  days: readonly AgendaDay[],
+  resources: readonly AgendaResource[] | null,
+): AgendaGridColumnModel[] {
+  if (!resources) return days.map((day) => ({ key: day.key, day }));
+  return resources.flatMap((resource) =>
+    days.map((day) => ({
+      key: `${resource.id}|${day.key}`,
+      day,
+      resourceId: resource.id,
+    })),
+  );
+}
+
+/** The columns under one resource of the header: where its cell starts and how many columns it spans. */
+export interface AgendaResourceHeaderCell {
+  resource: AgendaResource;
+  first: number;
+  span: number;
+}
+
+/** The resource cells of the header row of a `resources` view, over `daysPerResource` columns each. */
+export function resourceHeaderCells(
+  resources: readonly AgendaResource[],
+  daysPerResource: number,
+): AgendaResourceHeaderCell[] {
+  return resources.map((resource, index) => ({
+    resource,
+    first: index * daysPerResource,
+    span: daysPerResource,
+  }));
+}
 
 /** `grid-template-columns` of the grid: the gutter, then a column per day. */
 export function gridTemplate(count: number, columnMinWidth: number): string {

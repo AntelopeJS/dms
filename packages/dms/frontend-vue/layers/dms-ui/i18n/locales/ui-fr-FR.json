@@ -1791,7 +1791,9 @@
         "week": "Semaine",
         "days": "Jours",
         "month": "Mois",
-        "list": "Liste"
+        "list": "Liste",
+        "resources": "Ressources",
+        "timeline": "Chronologie"
       },
       "toolbar": {
         "view": "Vue",
@@ -1819,6 +1821,7 @@
         "mini_calendar": "Calendrier",
         "calendars": "Calendriers",
         "calendar_count": "{name}, {count} événement | {name}, {count} événements",
+        "resources": "Ressources",
         "upcoming": "À venir",
         "upcoming_empty": "Rien de prévu"
       },
@@ -1850,6 +1853,7 @@
       "form": {
         "title": "Titre",
         "calendarId": "Calendrier",
+        "resourceIds": "Ressources",
         "allDay": "Toute la journée",
         "start": "Début",
         "end": "Fin",
@@ -1862,6 +1866,13 @@
         "time_required": "Heure requise",
         "end_before_start": "La fin doit venir après le début",
         "time": "Heure"
+      },
+      "timeline": {
+        "label": "Chronologie",
+        "resources": "Ressources",
+        "fold_group": "Replier {name}",
+        "unfold_group": "Déplier {name}",
+        "read_only": "Ressource en lecture seule"
       },
       "grid": {
         "all_day": "Journée",

@@ -43,6 +43,8 @@ export interface AgendaInteractionSetup {
   occurrences: ComputedRef<AgendaOccurrence[]>;
   /** The calendar a new event starts in: the first shown. */
   newEventCalendar: () => string | undefined;
+  /** Whether an event can be created on the resource (`editable: false` refuses). */
+  isResourceEditable: (resourceId: string) => boolean;
   /** The data was read once and no read runs: a deep-linked event missing is gone. */
   isSettled: () => boolean;
   apply: AgendaContext["apply"];
@@ -79,12 +81,15 @@ function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
 function useAgendaCreate(setup: AgendaInteractionSetup) {
   const { raw, options, details } = setup;
 
-  function createAt(placement: AgendaPlacement): void {
+  function createAt(placement: AgendaPlacement, resourceId?: string): void {
     if (!options.value.canCreate) return;
+    if (resourceId !== undefined && !setup.isResourceEditable(resourceId))
+      return;
     details.value = {
       occurrence: null,
       placement,
       calendarId: setup.newEventCalendar(),
+      ...(resourceId !== undefined && { resourceIds: [resourceId] }),
       mode: "edit",
       container: raw.details?.container ?? "drawer",
     };
@@ -94,7 +99,7 @@ function useAgendaCreate(setup: AgendaInteractionSetup) {
     if (!options.value.canCreate) return;
     const trigger = options.value.createTrigger;
     if (trigger === "drag" || (trigger === "doubleClick") !== double) return;
-    createAt(placementOfTarget(target, options.value));
+    createAt(placementOfTarget(target, options.value), target.resourceId);
   }
 
   function createNew(): void {
