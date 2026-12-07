@@ -1,4 +1,4 @@
-/** @vitest-environment jsdom */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import CellEditor, {
@@ -142,7 +142,7 @@ describe("CellEditor", () => {
     );
   });
 
-  it("saves once when the focus leaves the cell, not when it enters a picker", async () => {
+  it("saves once with the move leave when the focus leaves the cell, not when it enters a picker", async () => {
     const { input, events } = mountEditor({ editor: TYPED, open: true });
     const popper = document.createElement("div");
     popper.setAttribute(POPPER, "");
@@ -156,7 +156,7 @@ describe("CellEditor", () => {
     input.focus();
     input.blur();
     await settle();
-    expect(events.commit.mock.calls).toEqual([["stay"]]);
+    expect(events.commit.mock.calls).toEqual([["leave"]]);
     popper.remove();
   });
 

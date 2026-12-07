@@ -82,7 +82,7 @@ const inputValue = computed(() =>
     : props.inlineEdit.valueOf(row.value, columnId.value),
 );
 
-/** Set once Enter, Escape or a pick ended an edit the keyboard was in. */
+/** Set once Enter, Escape or a pick ended the edit with the keyboard in it. */
 let shouldRefocus = false;
 
 const start = () => props.inlineEdit.start(row.value, columnId.value);
@@ -101,11 +101,6 @@ const startOnFocus = () => {
 const setDraft = (value: FormFieldValue | undefined) => {
   if (!isEditing.value) start();
   props.inlineEdit.setDraft(value);
-  if (column.value?.editor.commit === "pick") shouldRefocus = true;
-};
-
-const markEnter = (event: KeyboardEvent) => {
-  if (event.key === "Enter" && event.defaultPrevented) shouldRefocus = true;
 };
 
 const cancel = () => {
@@ -117,7 +112,7 @@ const toggle = (value: FormFieldValue | undefined) =>
   props.inlineEdit.toggle(row.value, columnId.value, value);
 
 /** The cell of the same column on the nearest row above or below that has one. */
-const adjacentCell = (move: Exclude<CellMove, "stay">): Element | undefined => {
+const adjacentCell = (move: "up" | "down"): Element | undefined => {
   const step = move === "up" ? "previousElementSibling" : "nextElementSibling";
   let rowElement = cellRoot.value?.closest("tr")?.[step];
   while (rowElement) {
@@ -142,14 +137,15 @@ const moveTo = (target: Element) => {
 };
 
 const onCommit = (move: CellMove) => {
-  const neighbour = move === "stay" ? undefined : adjacentCell(move);
+  const neighbour =
+    move === "up" || move === "down" ? adjacentCell(move) : undefined;
   const saved = props.inlineEdit.commit(row.value, columnId.value);
   if (neighbour) {
     shouldRefocus = false;
     moveTo(neighbour);
     return;
   }
-  if (move !== "stay") shouldRefocus = true;
+  shouldRefocus = move !== "leave";
   void saved.then((isDone) => {
     if (!isDone) shouldRefocus = false;
   });
@@ -220,7 +216,6 @@ watch(isEditing, (editing, wasEditing) => {
       @update:model-value="setDraft"
       @commit="onCommit"
       @cancel="cancel"
-      @keydown="markEnter"
     >
       <UIcon
         v-if="isSaving"

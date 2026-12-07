@@ -9,10 +9,12 @@ import type { FormField } from "../../../composables/form/types/field";
 export type CellCommit = "type" | "pick" | "toggle";
 
 /**
- * Where the keyboard goes once a cell saved: it stays on the cell, or moves
- * to the same column on the row above or below. The grid moves it.
+ * Where the keyboard goes once a cell saved. `stay` keeps it on the cell
+ * (Enter, a pick). `up` and `down` move it to the same column on the row
+ * above or below. `leave` means it already left: the focus moved elsewhere
+ * or the user clicked outside the cell, so the grid leaves it there.
  */
-export type CellMove = "stay" | "up" | "down";
+export type CellMove = "stay" | "up" | "down" | "leave";
 
 /**
  * How the editor opens the picker of an input whose control is a trigger:

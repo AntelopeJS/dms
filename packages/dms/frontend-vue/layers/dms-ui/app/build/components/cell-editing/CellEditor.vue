@@ -21,8 +21,8 @@ import { whenFocusable } from "../../utils/whenFocusable";
  * sends the keyboard to `enterMove`. ArrowUp and ArrowDown save a typed value
  * and move to the row above or below, so a number never steps by one. A pick
  * saves at once, and so does a toggle, which emits its value with the commit.
- * Focus leaving the cell, or a click outside it while it is `open`, saves;
- * an open picker counts as inside the cell.
+ * Focus leaving the cell, or a click outside it while it is `open`, saves
+ * with the move `leave`. An open picker counts as inside the cell.
  */
 export interface CellEditorProps {
   field: FormField;
@@ -39,7 +39,7 @@ export interface CellEditorProps {
   invalid?: boolean;
   disabled?: boolean;
   /** Where Enter sends the keyboard once it saved. */
-  enterMove?: CellMove;
+  enterMove?: Exclude<CellMove, "leave">;
 }
 
 const props = withDefaults(defineProps<CellEditorProps>(), {
@@ -138,7 +138,7 @@ const onKeydown = (event: KeyboardEvent) => {
 const onFocusOut = (event: FocusEvent) => {
   if (isClosing || isWithinCell(event.relatedTarget)) return;
   setTimeout(() => {
-    if (!isClosing) end("stay");
+    if (!isClosing) end("leave");
   }, 0);
 };
 
@@ -153,7 +153,7 @@ useEventListener(document, "keydown", onPickerEscape, { capture: true });
 onClickOutside(
   root,
   () => {
-    if (props.open && !isClosing) end("stay");
+    if (props.open && !isClosing) end("leave");
   },
   { ignore: [POPPER_SELECTOR] },
 );
