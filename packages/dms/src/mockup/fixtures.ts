@@ -9,6 +9,7 @@ import type {
 } from "./model";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
+import { userText } from "./warning-text";
 
 /** Where the mockup API is served. */
 export const MOCKUP_API = "/api/mockup";
@@ -74,16 +75,14 @@ export interface FixtureScope extends LinkScope {
    * state.
    */
   livePage?: true;
-  /**
-   * The live route each fixture key stands for, when the page is compiled
-   * with Real data; undefined compiles it on its fixtures alone.
-   */
-  routes?: Readonly<Record<string, string>>;
 }
 
 export type DataKind = "fixture" | "rows";
 
 const ROWS_SUFFIX = "/rows";
+
+/** The route answering the first row of a fixture's rows, or an empty record while it holds none. */
+const FIRST_SUFFIX = "/first";
 
 /** The route answering one row of a fixture's rows, by `?id=`. */
 const RECORD_SUFFIX = "/record";
@@ -131,6 +130,41 @@ export function recordUrl(
   return `${fixtureUrl(name, pageId, key)}${RECORD_SUFFIX}?id={{params.${param}}}`;
 }
 
+/** The block types that read their `fetchUrl` as one record. */
+export const FORM_TYPES: ReadonlySet<string> = new Set([
+  "Form",
+  "ResourceForm",
+]);
+
+/**
+ * The route a form reads its record from when it names the fixture `key`: the
+ * first row of the fixture's rows, as the spec check reads it, for a fixture
+ * that is a rows list the page reads whole. Undefined for any other fixture,
+ * which the form reads as it is.
+ */
+function firstRowUrl(scope: FixtureScope, key: string): string | undefined {
+  const source = fixtureSource(scope, key);
+  if (!source || rowsReadOneByOne(scope, source)) return undefined;
+  return parseRows(source.value) === undefined
+    ? undefined
+    : `${dataUrl(scope, key, "fixture")}${FIRST_SUFFIX}`;
+}
+
+/**
+ * The compiled `options` of a form whose spec wrote `fetchUrl`, reading the
+ * first row of the fixture it names when that fixture is a rows list the page
+ * reads whole (see {@link FORM_TYPES}).
+ */
+export function readingFirstRow(
+  fetchUrl: Json | undefined,
+  options: JsonObject,
+  scope: FixtureScope,
+): JsonObject {
+  const key = fixtureKeyOf(fetchUrl);
+  const url = key === undefined ? undefined : firstRowUrl(scope, key);
+  return url === undefined ? options : { ...options, fetchUrl: url };
+}
+
 /** The fixture `key` a page reads, and the page holding it: its own, else its nearest ancestor holding it. */
 export interface FixtureSource {
   pageId: string;
@@ -152,16 +186,13 @@ export function fixtureSource(
 }
 
 /**
- * The URL a block reads the fixture `key` from: its live route under Real
- * data, the mockup's fixture route otherwise. The only place the two meet.
+ * The URL a block reads the fixture `key` from: the mockup's fixture route.
  */
 export function dataUrl(
   scope: FixtureScope,
   key: string,
   kind: DataKind,
 ): string {
-  const { routes } = scope;
-  if (routes && Object.hasOwn(routes, key)) return routes[key];
   const pageId = fixtureSource(scope, key)?.pageId ?? scope.pageId;
   const url = fixtureUrl(scope.name, pageId, key);
   return kind === "rows" ? `${url}${ROWS_SUFFIX}` : url;
@@ -183,6 +214,10 @@ export function checkFixture(
     message: scope.ancestors.length
       ? `neither the page nor its parents have a fixture named "${key}"`
       : `the page has no fixture named "${key}"`,
+    ...userText(
+      `No fixture named "${key}"`,
+      "Add the fixture, or read another",
+    ),
   });
   return undefined;
 }

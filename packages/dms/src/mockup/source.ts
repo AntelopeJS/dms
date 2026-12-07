@@ -33,6 +33,7 @@ import type {
   MockupSpec,
 } from "./model";
 import { isJsonObject, jsonObjectSchema, specValueAt } from "./model";
+import { userText } from "./warning-text";
 
 const JSON_INDENT = 2;
 const FIRST_INDENT = /^[ \t]+(?=\S)/m;
@@ -355,14 +356,24 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     if (issues.length) {
       return {
         ok: false,
-        errors: issues.map(({ path, message }) => ({ path, message })),
+        errors: issues,
         warnings,
       };
     }
     const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
     const tooLarge = specTooLarge(text);
     if (tooLarge) {
-      return { ok: false, errors: [{ path: "", message: tooLarge }], warnings };
+      return {
+        ok: false,
+        errors: [
+          {
+            path: "",
+            message: tooLarge,
+            ...userText("The spec is too large", "Remove content from it"),
+          },
+        ],
+        warnings,
+      };
     }
     const previous = await readSpecFile(mockupsDir, name);
     if (previous.kind === "text") {

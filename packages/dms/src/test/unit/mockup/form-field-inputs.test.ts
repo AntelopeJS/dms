@@ -12,6 +12,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -130,6 +131,36 @@ describe("a mockup form field written with a type and no component", () => {
   });
 });
 
+describe("a mockup form reading a fixture", () => {
+  const fetchUrlOf = (
+    fixtures: Json,
+    type = "ResourceForm",
+  ): Json | undefined =>
+    compile(
+      [
+        {
+          type,
+          options: {
+            fetchUrl: "fixture:book",
+            fields: [{ id: "title", type: "string" }],
+          },
+        },
+      ],
+      fixtures,
+    ).pages[0].tree[0].options?.fetchUrl;
+
+  it("reads the first row of a rows fixture, and a record fixture as it is, in a ResourceForm as in a Form (fails when either form is given the whole rows array)", () => {
+    for (const type of ["ResourceForm", "Form"]) {
+      expect(fetchUrlOf({ book: [{ title: "Dune" }] }, type)).to.equal(
+        "/api/mockup/demo/pages/home/fixtures/book/first",
+      );
+      expect(fetchUrlOf({ book: { title: "Dune" } }, type)).to.equal(
+        "/api/mockup/demo/pages/home/fixtures/book",
+      );
+    }
+  });
+});
+
 describe("a mockup form field that writes its input or cannot get one", () => {
   it("keeps a component or an inputComponent the spec writes, and falls back to the type's on null as the factory does (fails when a written input is replaced, or a null one reaches the form component)", () => {
     const written = { componentName: "dms-input-textarea", options: {} };
@@ -171,7 +202,7 @@ describe("a mockup form field that writes its input or cannot get one", () => {
       },
     ]);
 
-    expect(compiled.issues).to.deep.equal([
+    expect(agentText(compiled.issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/fields/1/type",
         message:

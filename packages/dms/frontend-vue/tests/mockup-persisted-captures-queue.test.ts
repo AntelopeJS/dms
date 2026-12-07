@@ -63,14 +63,27 @@ afterEach(() => {
 describe("the captures a viewer sends the server", () => {
   it("sends the newer capture of a page taken while the older one was being sent (fails when a page recaptured during its send keeps its old image on the server)", async () => {
     const { captures, unmount } = mountCaptures();
-    captures.send("p1", "old", image("old"), {});
+    captures.send("p1", "light", "old", image("old"), {});
     await vi.waitFor(() => expect(puts).toHaveLength(1));
 
-    captures.send("p1", "new", image("new"), {});
+    captures.send("p1", "light", "new", image("new"), {});
     puts[0]?.finish();
     await settle();
 
     expect(puts.map(({ key }) => key)).toEqual(["old", "new"]);
+    unmount();
+  });
+
+  it("sends the capture of each scheme of a page, the second never replacing the first still waiting (fails when the queue is keyed by page alone, so the dark capture drops the light one)", async () => {
+    const { captures, unmount } = mountCaptures();
+    captures.send("p1", "light", "kl", image("light"), {});
+    await vi.waitFor(() => expect(puts).toHaveLength(1));
+
+    captures.send("p1", "dark", "kd", image("dark"), {});
+    puts[0]?.finish();
+    await settle();
+
+    expect(puts.map(({ key }) => key)).toEqual(["kl", "kd"]);
     unmount();
   });
 });

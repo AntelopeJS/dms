@@ -3,7 +3,12 @@ import type { PreviewTheme } from "../../utils/blockPreview";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
-import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import {
+  captureKey,
+  findCapture,
+  mockupCaptures,
+} from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { useMockupActivation } from "./useMockupActivation";
 
 /** What opening a page, or the module store, in the page view is driven by. */
@@ -16,7 +21,8 @@ interface ViewerActivationOptions {
   isStoreOpen: Readonly<Ref<boolean>>;
   /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
-  realData: Readonly<Ref<boolean>>;
+  /** What the sidebar of each page draws besides its menu, by page id, which its capture is drawn with. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   width: Readonly<Ref<MockupWidth>>;
   /** The URL the page view's frame loads. */
   document: Readonly<Ref<string>>;
@@ -46,24 +52,21 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
     scope: computed(() => {
       if (options.isStoreOpen.value) return STORE_SCOPE;
       const page = options.framePage.value;
-      return page
-        ? activationScope(page.id, options.tenant.value, options.realData.value)
-        : undefined;
+      return page ? activationScope(page.id, options.tenant.value) : undefined;
     }),
     capture: computed(() => {
       const page = options.framePage.value;
       if (!page || options.isStoreOpen.value) return undefined;
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
-      const capture = captures.value.get(page.id);
       const key = captureKey(
         page,
-        options.realData.value,
         locale.value,
         options.variables.value,
         options.scheme.value,
+        options.sidebars.value.get(page.id),
       );
-      return capture?.key === key ? capture : undefined;
+      return findCapture(captures.value, page.id, key);
     }),
     isRequested: computed(
       () => options.isRequested.value || options.isStoreOpen.value,

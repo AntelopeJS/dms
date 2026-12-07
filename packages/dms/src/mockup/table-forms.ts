@@ -30,6 +30,7 @@ import { NavCardGrid } from "@antelopejs/interface-dms/base/nav-card-grid";
 import type { JsonObject } from "./model";
 import { jsonObjectSchema } from "./model";
 import { linkTo, pageLinkTarget, pageLinkUrl } from "./page-links";
+import { userText } from "./warning-text";
 
 type FormContainer = NonNullable<TableViewOptions["formContainer"]>;
 type RowActions = Pick<TableViewRowActionOptions, "add" | "edit" | "details">;
@@ -232,6 +233,10 @@ function formPageUrl(
     scope.issues.push({
       path: `${at}/urlSlug`,
       message: `a custom page form opens on a spec page: set formContainer.pages.${FORM_PAGE_CONFIG_KEYS[kind.form]}.urlSlug to "page:<id>", or drop customPage to have the mockup draw the generated page`,
+      ...userText(
+        "A custom form page has no target",
+        "Set its urlSlug to a page, or drop customPage",
+      ),
     });
     return "";
   }
@@ -240,6 +245,10 @@ function formPageUrl(
       path: `${at}/customPage`,
       message:
         "the spec page is the form, as a page the module registers itself: set customPage to true",
+      ...userText(
+        "The form page is not marked custom",
+        "Set customPage to true",
+      ),
     });
   }
   const page = scope.pages.get(target);
@@ -247,6 +256,10 @@ function formPageUrl(
     scope.issues.push({
       path: `${at}/urlSlug`,
       message: `the ${kind.form} form opens on a row: give the page "${target}" a route, ":id"`,
+      ...userText(
+        `The ${kind.form} page has no route`,
+        "Give it a route parameter",
+      ),
     });
   }
   return linkTo(

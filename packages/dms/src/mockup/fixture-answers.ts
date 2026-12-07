@@ -11,6 +11,7 @@ import type {
 } from "@antelopejs/interface-dms/base/query-response";
 import { z } from "zod";
 import {
+  FORM_TYPES,
   type FixtureScope,
   fixtureKeyOf,
   fixtureSource,
@@ -18,6 +19,7 @@ import {
 } from "./fixtures";
 import type { Json, JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, jsonPointer, specValueAt } from "./model";
+import { userText } from "./warning-text";
 
 /** One key of the answer a block reads from its `fetchUrl`. */
 interface AnswerKey {
@@ -307,6 +309,21 @@ const ANSWERS_BY_TYPE = new Map<
 ]);
 
 /**
+ * What a form reads of `value`: a rows list, which is what an entity fixture
+ * answers once compiled, gives its first row, or an empty record while it
+ * holds none (a new form needs no row). Whether the list is an entity's is
+ * the entity warnings' to say. Any other value and any other block read it as
+ * it is.
+ */
+function recordOfEntityFixture(
+  descriptor: BlockTypeDescriptor,
+  value: Json,
+): Json {
+  if (!FORM_TYPES.has(descriptor.type) || !Array.isArray(value)) return value;
+  return value.at(0) ?? {};
+}
+
+/**
  * What block `descriptor` reads from its `fetchUrl`, or undefined for a block
  * whose answer is not checked here.
  */
@@ -457,6 +474,10 @@ function periodProblems(
     {
       problem: `${keys} ${needs} a PeriodSelector on the page; the built page shows no change figure without one`,
       fix: `add a PeriodSelector block to the page, or remove ${keys} from the fixture`,
+      ...userText(
+        `${keys.charAt(0).toUpperCase()}${keys.slice(1)} ${needs} a PeriodSelector`,
+        "Add a PeriodSelector",
+      ),
     },
   ];
 }
@@ -465,6 +486,9 @@ function periodProblems(
 interface FixtureProblem {
   problem: string;
   fix: string;
+  /** The row's head and its fix line in the Problems menu. */
+  title: string;
+  hint: string;
 }
 
 /**
@@ -482,11 +506,13 @@ export function checkFixtureAnswer(
 ): void {
   const key = fixtureKeyOf(node.options?.fetchUrl);
   const reader = key === undefined ? undefined : answerOf(descriptor);
-  if (key === undefined || !reader || scope.routes) return;
+  if (key === undefined || !reader) return;
   const source = fixtureSource(scope, key);
   if (!source) return;
   const rows = rowsReadOneByOne(scope, source);
-  const answer = rows ? rows.at(0) : source.value;
+  const answer = rows
+    ? rows.at(0)
+    : recordOfEntityFixture(descriptor, source.value);
   if (answer === undefined) return;
   const page = scope.answers.pagePointers.get(source.pageId);
   const path =
@@ -496,7 +522,11 @@ export function checkFixtureAnswer(
   const problems = [
     ...reader.problems(answer).map((problem) => ({
       problem,
-      fix: `rewrite the fixture at ${path} as ${descriptor.type} reads it: ${reader.expects}`,
+      fix: `rewrite the fixture as ${reader.expects}`,
+      ...userText(
+        `Fixture ${key} has the wrong shape for ${descriptor.type}`,
+        "Rewrite the fixture",
+      ),
     })),
     ...periodProblems(
       reader,
@@ -505,10 +535,12 @@ export function checkFixtureAnswer(
     ),
   ];
   scope.answers.warnings.push(
-    ...problems.map(({ problem, fix }) => ({
+    ...problems.map(({ problem, fix, title, hint }) => ({
       path,
       message: `fixture "${key}" read by ${descriptor.type} at ${pointer}: ${problem}`,
       fix,
+      title,
+      hint,
       block: pointer,
     })),
   );

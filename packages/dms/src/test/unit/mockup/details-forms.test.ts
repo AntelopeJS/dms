@@ -8,6 +8,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -160,7 +161,7 @@ describe("[unit] mockup details forms", () => {
       formPage("order-edit", "view"),
     ]);
 
-    expect(compiled.issues).to.deep.equal([
+    expect(agentText(compiled.issues)).to.deep.equal([
       {
         path: "/pages/1/tree/0/options/mode",
         message:

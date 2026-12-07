@@ -1,0 +1,227 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { expect } from "chai";
+import { z } from "zod";
+import { saveWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
+import { issueMemberToken } from "../../implementations/dms-auth/services";
+import { claimsOf, MCP_ROUTE, mcpPost, type Person } from "./data-tools";
+import { getBaseUrl } from "./http";
+
+const TOKEN_TTL_MS = 15 * 60 * 1000;
+const HTTP_OK = 200;
+
+/** A member token as a test holds it: the secret and its public id. */
+export interface TestToken {
+  token: string;
+  id: string;
+}
+
+/** A member token for the person, issued to `client` when one is named. */
+export async function actionTokenOf(
+  person: Person,
+  scope: MemberTokenScope,
+  client?: string,
+): Promise<TestToken> {
+  const grant = {
+    userId: person.userId,
+    tenantId: person.tenantId,
+    scope,
+    ttlMs: TOKEN_TTL_MS,
+    sessionId: claimsOf(person.accessToken).sessionId,
+  };
+  const issued = await issueMemberToken(
+    client === undefined ? grant : { ...grant, client },
+  );
+  return { token: issued.token, id: issued.id ?? "" };
+}
+
+/** Turns the platform's agent actions switch on or off, in the database. */
+export async function setAgentActions(enabled: boolean): Promise<void> {
+  const model = GetModel(SystemStateModel);
+  const state = await model.getConfig();
+  if (state === undefined) {
+    await model.insert({
+      has_onboarded: true,
+      agent_actions_enabled: enabled,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    return;
+  }
+  state.agent_actions_enabled = enabled;
+  await model.updateConfig(state);
+}
+
+/** Turns one workspace's agent actions switch on or off, in the database. */
+export async function setWorkspaceAgentActions(
+  tenantId: string,
+  enabled: boolean,
+): Promise<void> {
+  await saveWorkspaceAgentActionSettings(tenantId, { enabled });
+}
+
+/** Sends `initialize` in a session, declaring elicitation or not, and answers the session id the server assigned, if any. */
+export async function initializeSession(
+  bearer: string,
+  sessionId: string | undefined,
+  elicitation: boolean,
+): Promise<string | undefined> {
+  const response = await mcpPost(
+    bearer,
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: elicitation ? { elicitation: {} } : {},
+        clientInfo: { name: "test", version: "1" },
+      },
+    },
+    sessionId === undefined ? {} : { "mcp-session-id": sessionId },
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  return z.string().optional().parse(response.headers["mcp-session-id"]);
+}
+
+const EventSchema = z.looseObject({
+  id: z.union([z.string(), z.number()]).optional(),
+  method: z.string().optional(),
+  params: z.looseObject({}).optional(),
+  result: z.looseObject({}).optional(),
+});
+
+/** One JSON-RPC message an event stream carried. */
+export type StreamedMessage = z.infer<typeof EventSchema>;
+
+function eventsOf(text: string) {
+  const blocks = text.split("\n\n");
+  const rest = blocks.pop() ?? "";
+  const events = blocks.flatMap((block) => {
+    const data = block
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => line.slice("data: ".length))
+      .join("\n");
+    return data === "" ? [] : [EventSchema.parse(JSON.parse(data))];
+  });
+  return { events, rest };
+}
+
+function postExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  headers: Record<string, string>,
+): Promise<Response> {
+  return fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${bearer}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-session-id": sessionId,
+      "x-antelopejs-namespace": "default",
+      ...headers,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "execute_action", arguments: { proposalId } },
+    }),
+  });
+}
+
+async function readStream(
+  response: Response,
+  onRequest: (request: StreamedMessage) => Promise<void>,
+): Promise<StreamedMessage[]> {
+  const reader = response.body?.getReader();
+  const decoder = new TextDecoder();
+  const messages: StreamedMessage[] = [];
+  let buffered = "";
+  for (;;) {
+    const chunk = await reader?.read();
+    if (chunk === undefined || chunk.done) break;
+    buffered += decoder.decode(chunk.value, { stream: true });
+    const { events, rest } = eventsOf(buffered);
+    buffered = rest;
+    for (const event of events) {
+      messages.push(event);
+      if (event.method !== undefined) await onRequest(event);
+    }
+  }
+  return messages;
+}
+
+/**
+ * Calls `execute_action` accepting an event stream, with `headers` added,
+ * hands each server request the stream carries to `onRequest`, and answers
+ * every message the stream carried, the result last.
+ */
+export async function streamedExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  onRequest: (request: StreamedMessage) => Promise<void>,
+  headers: Record<string, string> = {},
+): Promise<{ contentType: string; messages: StreamedMessage[] }> {
+  const response = await postExecute(bearer, sessionId, proposalId, headers);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("text/event-stream")) {
+    return {
+      contentType,
+      messages: [EventSchema.parse(await response.json())],
+    };
+  }
+  return { contentType, messages: await readStream(response, onRequest) };
+}
+
+/**
+ * Calls `execute_action` from a client that accepts an event stream but
+ * declares no elicitation, runs `onStreamOpen` once the response has opened
+ * its stream, which is when the call has started to wait, and answers every
+ * message the stream carried, the result last.
+ */
+export async function waitedExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  onStreamOpen: () => Promise<void>,
+): Promise<{ contentType: string; messages: StreamedMessage[] }> {
+  const response = await postExecute(bearer, sessionId, proposalId, {});
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("text/event-stream")) {
+    return {
+      contentType,
+      messages: [EventSchema.parse(await response.json())],
+    };
+  }
+  await onStreamOpen();
+  return {
+    contentType,
+    messages: await readStream(response, () => Promise.resolve()),
+  };
+}
+
+/** Posts a client's JSON-RPC answer to a server request, as a member. */
+export async function answerRequest(
+  bearer: string,
+  sessionId: string,
+  id: string,
+  result: { [key: string]: JsonValue },
+): Promise<number> {
+  const response = await fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${bearer}`,
+      "content-type": "application/json",
+      "mcp-session-id": sessionId,
+      "x-antelopejs-namespace": "default",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id, result }),
+  });
+  return response.status;
+}

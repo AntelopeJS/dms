@@ -123,13 +123,9 @@ function drawnOf(pages: unknown[]): string[] {
 async function compiled(projectRoot: string, spec: JsonObject) {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(
-    DESK,
-    read.spec,
-    undefined,
-    undefined,
-    await readDefinitions(projectRoot),
-  );
+  return compileSpec(DESK, read.spec, {
+    definitions: await readDefinitions(projectRoot),
+  });
 }
 
 describe("[unit] named compositions", () => {

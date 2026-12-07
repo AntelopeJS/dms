@@ -4,7 +4,6 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { assert as throwHttpAssert } from "@antelopejs/interface-api-util";
-import { GetMetadata } from "@antelopejs/interface-core";
 import {
   type DataControllerCallback,
   type DataControllerInstance,
@@ -22,7 +21,8 @@ import type { GuardFn } from "../../types/guards";
 import { fetchRowForGuard } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
-import { getTableViewMetaFor } from "./meta";
+import { beginAuditedRowWrite, CREATED_ROW } from "./audit";
+import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
 
@@ -183,11 +183,6 @@ interface GuardInvocationConfig<P, B, A = void> {
   ) => Promise<void | AnsweredWork<A>>;
 }
 
-const getIdField = (controller: GuardedController): string => {
-  const meta = GetMetadata(controller.constructor, TableViewMeta);
-  return meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD;
-};
-
 /**
  * The row stored under the primary key `key`, read back for an after-write.
  *
@@ -211,7 +206,7 @@ type GuardInvocationConfigs = {
 const ACTION_GUARD_CONFIGS: GuardInvocationConfigs = {
   edit: {
     invokeGuard: async (controller, ctx, params, body, guard) => {
-      const idField = getIdField(controller);
+      const idField = storedRowIdKey(controller);
       const id = String(params.id);
       const current = await fetchRowForGuard(controller, id, idField);
       throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
@@ -281,6 +276,28 @@ export const guardedGetRoute = DefaultRoutes.WithGetGuard(
   },
 );
 
+function editedRowId(
+  params: GuardedActionParams["new" | "edit"],
+): string | undefined {
+  return isObject(params) && "id" in params ? String(params.id) : undefined;
+}
+
+/**
+ * The parameters a write route runs with: an edit reads its row at the column
+ * the table view's row id key is stored in, as its guard reads it.
+ */
+function writtenParams<P extends GuardedActionParams["new" | "edit"]>(
+  controller: GuardedController,
+  params: P,
+): P {
+  if (!isObject(params) || !("id" in params)) return params;
+  const idField = storedRowIdKey(controller);
+  return {
+    ...params,
+    index: idField === DEFAULT_ROW_ID_FIELD ? undefined : idField,
+  };
+}
+
 async function runAfterWrite(
   afterWrite: () => void | Promise<void>,
   actionName: GuardedActionName,
@@ -343,7 +360,9 @@ export const createGuardedConfirmRoute = <
  * `baseRoute` behind the `actionName` guard. A guard receives the body
  * parsed by `Validation.ParseBody`, so one that is not a JSON object is
  * refused with 400 before the guard runs, and the route then writes the body
- * as the guard left it.
+ * as the guard left it. An edit's `baseRoute` receives the column the table
+ * view's `rowIdKey` is stored in as `index`, so it writes the row the guard
+ * judged.
  *
  * @internal
  */
@@ -378,8 +397,21 @@ export const createGuardedWriteRoute = <
       ...rest: Rest
     ) {
       await AssertConnectionWritable(this.constructor);
+      const audit = await beginAuditedRowWrite(
+        this,
+        ctx,
+        actionName === "new" ? "create" : "update",
+        editedRowId(params),
+      );
+      const written = writtenParams(this, params);
       const guard = getGuardForAction(this, actionName);
-      if (!guard) return baseRoute.func.call(this, ctx, params, body, ...rest);
+      if (!guard) {
+        const result = await audit.run(() =>
+          baseRoute.func.call(this, ctx, written, body, ...rest),
+        );
+        audit.written(CREATED_ROW.safeParse(result).data?._id);
+        return result;
+      }
       const writtenBody = Validation.ParseBody(body);
       const afterWrite = await config.invokeGuard(
         this,
@@ -388,13 +420,10 @@ export const createGuardedWriteRoute = <
         writtenBody,
         guard,
       );
-      const result = await baseRoute.func.call(
-        this,
-        ctx,
-        params,
-        writtenBody,
-        ...rest,
+      const result = await audit.run(() =>
+        baseRoute.func.call(this, ctx, written, writtenBody, ...rest),
       );
+      audit.written(CREATED_ROW.safeParse(result).data?._id);
       if (afterWrite) await runAfterWrite(() => afterWrite(result), actionName);
       return result;
     },

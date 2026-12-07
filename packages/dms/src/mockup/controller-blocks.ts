@@ -13,7 +13,6 @@ import {
 } from "@antelopejs/interface-dms/base/table-view";
 import { allowedKeysError } from "../validation";
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
-import { RESOURCE_FORM_MODES } from "@antelopejs/interface-dms/base/resource-form-schema";
 import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
@@ -23,10 +22,13 @@ import {
   dataUrl,
   fixtureKeyOf,
   parseRows,
+  readingFirstRow,
   rewriteObject,
 } from "./fixtures";
-import type { JsonObject, MockupNode, MockupWarning } from "./model";
+import type { JsonObject, MockupNode } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
+import { modeWarnings } from "./resource-form-mode";
+import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
   fixtureQueryIssue,
@@ -165,6 +167,7 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: 'a mockup table reads its rows from "fixture:<key>"',
+      ...userText("Table reads no fixture", "Set fetchUrl to a fixture key"),
     });
     return undefined;
   }
@@ -179,6 +182,10 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: `the fixture "${key}" is not an array of row objects`,
+      ...userText(
+        `Fixture "${key}" is not table rows`,
+        "Make it an array of row objects",
+      ),
     });
     return undefined;
   }
@@ -315,10 +322,14 @@ function buildTable(
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
   scope.warnings.push(
     ...valuelessQuickFilters(columns, source.quickFilters).map(
-      ({ index, message }) => ({
+      ({ index, field, message }) => ({
         path: `${pointer}/quickFilters/${index}/field`,
         message: `TableView quickFilters: ${message}`,
         fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
+        ...userText(
+          `Quick filter "${field}" has no values to pick`,
+          "Use a select column, or remove it",
+        ),
       }),
     ),
   );
@@ -374,6 +385,7 @@ function buildTable(
     scope.issues.push({
       path: pointer,
       message: error instanceof Error ? error.message : String(error),
+      ...userText("The table cannot be built", "Check the table's options"),
     });
     return undefined;
   }
@@ -395,7 +407,7 @@ const tableView: ControllerBlock = {
       type: "string",
       optional: true,
       description:
-        'The title of the table, such as "Orders". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them.',
+        'The title of the table, such as "Orders". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them.',
     },
     fetchUrl: {
       type: "string",
@@ -491,26 +503,6 @@ const VIEW_MODE = "view";
 /** The `ResourceForm` option a mockup reads itself, which a `Form` lacks. */
 const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
 
-const resourceFormModeSchema = z.enum(RESOURCE_FORM_MODES);
-
-/** A warning when `written` sets a `mode` no `ResourceForm` has: the mockup draws the form editable. */
-function modeWarnings(written: JsonObject, pointer: string): MockupWarning[] {
-  if (
-    !Object.hasOwn(written, "mode") ||
-    resourceFormModeSchema.safeParse(written.mode).success
-  ) {
-    return [];
-  }
-  const modes = RESOURCE_FORM_MODES.map((mode) => `"${mode}"`).join(", ");
-  return [
-    {
-      path: `${pointer}/mode`,
-      message: `ResourceForm has no mode ${JSON.stringify(written.mode)}, so the mockup draws the form editable: a mode is one of ${modes}`,
-      fix: `replace ${pointer}/mode with one of ${modes}, or remove it`,
-    },
-  ];
-}
-
 /**
  * A serialized form reading one fixture record and saving nowhere: the
  * preview draws it as a `Form`, so it is checked as one. In `view` mode every
@@ -528,15 +520,21 @@ const resourceForm: ControllerBlock = {
       scope.issues.push({
         path: `${optionsAt}/fetchUrl`,
         message: 'a mockup form reads its record from "fixture:<key>"',
+        ...userText("Form reads no fixture", "Set fetchUrl to a fixture key"),
       });
     }
     if (Object.hasOwn(written, "submitUrl")) {
       scope.issues.push({
         path: `${optionsAt}/submitUrl`,
         message: "a mockup form saves nowhere: leave submitUrl out",
+        ...userText("The form saves nowhere", "Remove submitUrl"),
       });
     }
-    const options = rewriteObject(written, optionsAt, scope);
+    const options = readingFirstRow(
+      written.fetchUrl,
+      rewriteObject(written, optionsAt, scope),
+      scope,
+    );
     const form = GetBlockType(FORM_TYPE);
     if (!form) return { ...node, options };
     validateBlockOptions(form, node, options, optionsAt, {

@@ -1,4 +1,12 @@
+export * from "./agentActionSettings.table";
+export * from "./agentConnections.table";
+export * from "./aiDataSettings.table";
+export * from "./aiExclusions.table";
 export * from "./attachments.table";
+export * from "./auditEvents.table";
+export * from "./memberTokens.table";
+export * from "./oauthAuthorizations.table";
+export * from "./oauthClients.table";
 export * from "./setupToken.table";
 export * from "./signInAttempts.table";
 export * from "./systemState.table";
@@ -6,3 +14,4 @@ export * from "./userEmailChanges.table";
 export * from "./userKnownDevices.table";
 export * from "./userNotificationPreferences.table";
 export * from "./userNotifications.table";
+export * from "./mcpActionProposals.table";

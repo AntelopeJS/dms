@@ -154,12 +154,12 @@ describe("renaming the mockup in place", () => {
     await key(input, "Enter");
     await saved();
 
-    find("[data-dms-mockup-undo]")?.click();
+    find("[data-dms-canvas-undo]")?.click();
     await saved();
     expect(runtime.file.spec.title).toBe("Order desk");
     expect(shownTitle()).toBe("Order desk");
 
-    find("[data-dms-mockup-redo]")?.click();
+    find("[data-dms-canvas-redo]")?.click();
     await saved();
     expect(runtime.file.spec.title).toBe("Sales hub");
     expect(shownTitle()).toBe("Sales hub");

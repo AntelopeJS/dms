@@ -7,16 +7,20 @@ import {
   type Ref,
 } from "vue";
 import { dotGridStyle } from "../../utils/dotGrid";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
+import {
+  wheelPixels,
+  wheelZoomFactor,
+} from "../../../components/flow-canvas/canvasWheel";
 import {
   ARROW_PAN_FAST_PX,
   ARROW_PAN_PX,
-  MIDDLE_BUTTON,
   PAN_DIRECTIONS,
-  wheelPixels,
-  wheelZoomFactor,
 } from "../../utils/mockupOverview";
-import { isFieldKey } from "../../utils/mockupShortcuts";
 import type { CanvasCamera } from "./useCanvasCamera";
+
+/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
+const MIDDLE_BUTTON = 1;
 
 interface CanvasGestureOptions {
   /** The element that takes the gestures and clips the canvas. */

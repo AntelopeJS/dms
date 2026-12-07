@@ -438,7 +438,7 @@ describe("the outline as a tree (verifier v3)", () => {
     const root = await mount();
     expect(
       root.querySelector(
-        '[data-menu-item="dms.mockup.design_system.outline_compositions"]',
+        '[data-menu-label="dms.mockup.design_system.outline_compositions"]',
       ),
     ).not.toBe(null);
     find(root, '[data-dms-outline-filter-item="used"]').click();

@@ -121,6 +121,7 @@ export class ColumnValueOrdersPage extends RootPageController(
   static content = TableView(ColumnValueOrderController, {
     realtime: false,
     rowActions: { add: true },
+    formContainer: { type: "page" },
     tabsFrom: { column: "status" },
   });
 }

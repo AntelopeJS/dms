@@ -19,6 +19,7 @@ import {
 import {
   type BlockTarget,
   resolveBlockTarget,
+  typedBlock,
   type TargetResult,
 } from "./block-target";
 import { buildCatalog } from "./catalog";
@@ -40,6 +41,7 @@ import {
 import { resourceRefResolver } from "./resource-index";
 import { type PageRecord } from "./scan";
 import { findPageRecord } from "./source-index";
+import { tableViewOptionIssues } from "./table-view-checks";
 import {
   createImportCollector,
   InvalidValueError,
@@ -316,13 +318,20 @@ export function configureBlock(
   const resolved = resolveBlockTarget(cls, parsed.segments);
   const refused =
     opts?.agent === true
-      ? requestRefusal(
-          patchRequestIssues(
+      ? requestRefusal([
+          ...patchRequestIssues(
             patchedOptions(resolved),
             patch,
             opts.replace ?? false,
           ),
-        )
+          ...(resolved.ok
+            ? tableViewOptionIssues(
+                typedBlock(resolved.target),
+                patch,
+                "/patch",
+              )
+            : []),
+        ])
       : undefined;
   if (refused) {
     return refused;
@@ -523,7 +532,10 @@ export function addBlock(
   }
   const refused =
     opts?.agent === true
-      ? requestRefusal(requestIssues(input.config, "/config"))
+      ? requestRefusal([
+          ...requestIssues(input.config, "/config"),
+          ...tableViewOptionIssues(input, input.config, "/config"),
+        ])
       : undefined;
   if (refused) {
     return refused;

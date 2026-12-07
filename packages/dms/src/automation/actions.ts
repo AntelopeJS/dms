@@ -1,3 +1,4 @@
+import { runAsAutomation } from "@antelopejs/interface-dms/audit-trail";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { Send } from "@antelopejs/interface-email";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -12,8 +13,11 @@ import {
 } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
+import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { sendNotificationAction } from "./send-notification";
+import { TENANT_ACTIONS } from "./tenants";
+import { USER_ACTIONS } from "./users";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 export const SEND_EMAIL_ACTION_ID = "dms.send-email";
@@ -228,6 +232,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
 
   async dryRun(input, ctx) {
     const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
+    await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {
       return { kind: "already-member", userId: existing.userId };
@@ -241,7 +246,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
   },
   async execute(input, ctx) {
     const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
-
+    await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {
       ctx.log(
@@ -250,14 +255,16 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
       );
       return { kind: "already-member", userId: existing.userId };
     }
-    const result = await inviteUserToTenant({
-      tenantId,
-      email: input.email,
-      roleIds: input.roleIds ?? [],
-      asTenantOwner: input.asTenantOwner ?? false,
-      sendEmail: input.sendEmail ?? true,
-      ...invitationDetails(input),
-    });
+    const result = await runAsAutomation(ctx, () =>
+      inviteUserToTenant({
+        tenantId,
+        email: input.email,
+        roleIds: input.roleIds ?? [],
+        asTenantOwner: input.asTenantOwner ?? false,
+        sendEmail: input.sendEmail ?? true,
+        ...invitationDetails(input),
+      }),
+    );
     if (result.kind === "added") {
       ctx.log(
         "info",
@@ -279,4 +286,6 @@ export const ACTIONS: ActionType[] = [
   sendEmailAction,
   sendNotificationAction,
   inviteUserAction,
+  ...USER_ACTIONS,
+  ...TENANT_ACTIONS,
 ];

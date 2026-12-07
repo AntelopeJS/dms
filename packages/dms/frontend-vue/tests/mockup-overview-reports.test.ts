@@ -14,7 +14,6 @@ import {
   type MockupOverview,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOverview";
 import type { PreviewBlockRect } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { overviewPages } from "./helpers/mockup-overview";
 
@@ -24,7 +23,6 @@ let host: HTMLElement | undefined;
 afterEach(() => {
   app?.unmount();
   host?.remove();
-  clearMockupCaptures("demo");
   vi.unstubAllGlobals();
 });
 
@@ -53,7 +51,7 @@ function overviewComponent() {
         isOpen: ref(true),
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
-        dataMode: ref(undefined),
+        sidebars: ref(new Map()),
         modules: computed(() => []),
         isReadOnly: ref(false),
         state: shallowRef(undefined),

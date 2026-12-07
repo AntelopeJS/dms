@@ -1,6 +1,7 @@
 import { allowedKeysError } from "../validation";
 import type { MockupIssue, MockupSpec } from "./model";
 import { specSchema, zodIssues } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * How deep a spec's JSON may nest, objects and arrays counted alike: a node
@@ -46,7 +47,16 @@ export function parseSpec(text: string): SpecRead {
     const message = error instanceof Error ? error.message : String(error);
     return {
       ok: false,
-      issues: [{ path: "", message: `invalid JSON: ${message}` }],
+      issues: [
+        {
+          path: "",
+          message: `invalid JSON: ${message}`,
+          ...userText(
+            "The spec is not valid JSON",
+            "Fix the syntax of the file",
+          ),
+        },
+      ],
     };
   }
   if (jsonDepth(text) > MAX_JSON_DEPTH) {
@@ -56,6 +66,7 @@ export function parseSpec(text: string): SpecRead {
         {
           path: "",
           message: `the spec nests deeper than ${MAX_JSON_DEPTH} levels`,
+          ...userText("The spec nests too deep", "Flatten its blocks"),
         },
       ],
     };

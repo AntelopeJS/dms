@@ -20,7 +20,7 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
  * component that builds it on the real page, convert a live page into one, build
  * it back into that page and print it to a PDF. They read and write
  * `mockups/` under the working directory at each call. All but `mockup_install_modules` change the project
- * no further than the builder edits, so Safe mode serves them; installing
+ * no further than the builder edits, so MCP mode serves them; installing
  * the modules a mockup lists changes the project's configuration and
  * dependencies, so it needs Full access and the user's approval.
  */

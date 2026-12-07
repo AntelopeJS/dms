@@ -62,8 +62,8 @@ function urlsOf(tree: readonly MockupNode[] | undefined): string[] {
   ];
 }
 
-describe("[unit] mockup Real data", () => {
-  it("compiles a linked page twice: fixtures in tree, live routes in realTree, one set of paths", () => {
+describe("[unit] mockup live routes", () => {
+  it("compiles a linked page on its fixtures, keeping the live page it converts", () => {
     const compiled = compile({ version: 1, pages: [linkedPage()] });
     const [page] = compiled.pages;
 
@@ -72,37 +72,23 @@ describe("[unit] mockup Real data", () => {
       "/api/mockup/demo/pages/books/fixtures/api-books-revenue",
       "/api/mockup/demo/pages/books/fixtures/rows-api-books-list/rows",
     ]);
-    expect(urlsOf(page.realTree)).to.deep.equal([
-      "/api/books/stats/revenue",
-      "/api/books/list",
-    ]);
     expect(page.paths).to.deep.equal({
       "block-0": "/pages/0/tree/0",
       "block-1": "/pages/0/tree/1",
     });
-    expect(page.livePage).to.deep.equal({ ref: "/books" });
+    expect(page.livePage).to.deep.equal({
+      ref: "/books",
+      version: "9f2c1a7b3d0e4a55",
+    });
   });
 
-  it("gives a page with no live routes no real tree, so a hand-made mockup reads its fixtures alone", () => {
+  it("reads the fixtures alone from a hand-made page", () => {
     const { liveRoutes: _routes, livePage: _page, ...handMade } = linkedPage();
     const [page] = compile({ version: 1, pages: [handMade] }).pages;
 
-    expect(page.realTree).to.equal(undefined);
     expect(page.livePage).to.equal(undefined);
     expect(urlsOf(page.tree)).to.deep.equal([
       "/api/mockup/demo/pages/books/fixtures/api-books-revenue",
-      "/api/mockup/demo/pages/books/fixtures/rows-api-books-list/rows",
-    ]);
-  });
-
-  it("reads a key the live routes do not name from its fixture, even under Real data", () => {
-    const page = linkedPage({
-      liveRoutes: { "api-books-revenue": "/api/books/stats/revenue" },
-    });
-    const [compiled] = compile({ version: 1, pages: [page] }).pages;
-
-    expect(urlsOf(compiled.realTree)).to.deep.equal([
-      "/api/books/stats/revenue",
       "/api/mockup/demo/pages/books/fixtures/rows-api-books-list/rows",
     ]);
   });

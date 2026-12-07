@@ -12,12 +12,9 @@ import {
   compositionOfCard,
   type CardFrame,
 } from "../../utils/designComposition";
-import {
-  framesBounds,
-  outsideView,
-  OVERVIEW_ZOOM,
-} from "../../utils/mockupOverview";
-import { isFieldKey } from "../../utils/mockupShortcuts";
+import { CANVAS_ZOOM } from "../../../components/flow-canvas/canvasCamera";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
+import { framesBounds, outsideView } from "../../utils/mockupOverview";
 import { atomKey } from "../../utils/designComponents";
 import {
   findReach,
@@ -127,7 +124,7 @@ export function useComponentsFocus(options: {
       }
       const target = fitTarget(selection, root);
       if (!target) return;
-      const maxZoom = selection.state ? OVERVIEW_ZOOM.max : 1;
+      const maxZoom = selection.state ? CANVAS_ZOOM.max : 1;
       if (canvas.fit(target, maxZoom)) {
         canvas.owed.value = undefined;
       }

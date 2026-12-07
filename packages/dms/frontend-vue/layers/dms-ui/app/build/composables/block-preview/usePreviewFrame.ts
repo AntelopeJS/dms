@@ -14,25 +14,31 @@ import {
   previewHelloMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
+  type PreviewItemRect,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
   type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
 import type { PreviewAtom } from "../../utils/previewAtom";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
 interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
-  /** The preview drew the render that named this scope, whether it inspects or not. */
-  onDrawn?: (scope: string) => void;
-  /** A block of the preview was picked, by its layout path, and the atom of the canvas the click landed on in it. */
-  onSelect: (path: string, atom?: PreviewAtom) => void;
+  /** The preview drew the render that named this scope, whether it inspects or not, and the `renderId` that render carried. */
+  onDrawn?: (scope: string, renderId?: number) => void;
+  /** A block of the preview was picked, by its layout path, with the atom of the canvas the click landed on in it and the item of its static items it landed in, when it did. */
+  onSelect: (path: string, atom?: PreviewAtom, item?: BlockItemAddress) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
-  /** Where each block now sits, while inspecting. */
-  onLayout?: (blocks: PreviewBlockRect[], renderId?: number) => void;
+  /** Where each block, and each static item of a list block, now sits, while inspecting. */
+  onLayout?: (
+    blocks: PreviewBlockRect[],
+    renderId?: number,
+    items?: PreviewItemRect[],
+  ) => void;
   /** A text of a block was double-clicked, while inspecting. */
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
@@ -100,6 +106,42 @@ function settleCaptures(
   pending.clear();
 }
 
+/** Waits for the answer to capture `id`, which `send` asks the preview for, or for {@link CAPTURE_TIMEOUT_MS}. */
+function awaitCapture(
+  pending: Map<number, PendingCapture>,
+  id: number,
+  send: () => void,
+): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error("The preview did not answer"));
+    }, CAPTURE_TIMEOUT_MS);
+    pending.set(id, {
+      resolve: (image) => {
+        clearTimeout(timer);
+        resolve(image);
+      },
+      reject: (reason) => {
+        clearTimeout(timer);
+        reject(reason);
+      },
+    });
+    send();
+  });
+}
+
+/** Hands the capture its answer, the image or the preview's error. */
+function answerCapture(
+  pending: Map<number, PendingCapture>,
+  message: Extract<PreviewOutboundMessage, { type: "capture" }>,
+): void {
+  const waiting = pending.get(message.id);
+  pending.delete(message.id);
+  if ("image" in message) waiting?.resolve(message.image);
+  else waiting?.reject(new Error(message.error));
+}
+
 function greet(frame: HTMLIFrameElement | null | undefined): void {
   frame?.contentWindow?.postMessage(
     previewHelloMessage(),
@@ -132,27 +174,26 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       options.onReady();
     },
     drawn: (message) => {
-      if (message.type === "drawn") options.onDrawn?.(message.scope);
+      if (message.type === "drawn") {
+        options.onDrawn?.(message.scope, message.renderId);
+      }
     },
     resize: (message) => {
       if (message.type === "resize") height.value = message.height;
     },
     error: () => {},
     capture: (message) => {
-      if (message.type !== "capture") return;
-      const waiting = pending.get(message.id);
-      pending.delete(message.id);
-      if ("image" in message) waiting?.resolve(message.image);
-      else waiting?.reject(new Error(message.error));
+      if (message.type === "capture") answerCapture(pending, message);
     },
     select: (message) => {
-      if (message.type === "select")
-        options.onSelect(message.path, message.atom);
+      if (message.type === "select") {
+        options.onSelect(message.path, message.atom, message.item);
+      }
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
       if (message.type === "layout")
-        options.onLayout?.(message.blocks, message.renderId);
+        options.onLayout?.(message.blocks, message.renderId, message.items);
     },
     text: (message) => {
       if (message.type === "text") options.onText?.(message);
@@ -215,29 +256,15 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     height,
     isReady,
     post,
-    capture: () =>
-      new Promise<Blob>((resolve, reject) => {
-        if (!isReady.value) {
-          reject(new Error("The preview is not ready"));
-          return;
-        }
-        lastCaptureId += 1;
-        const id = lastCaptureId;
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          reject(new Error("The preview did not answer"));
-        }, CAPTURE_TIMEOUT_MS);
-        pending.set(id, {
-          resolve: (image) => {
-            clearTimeout(timer);
-            resolve(image);
-          },
-          reject: (reason) => {
-            clearTimeout(timer);
-            reject(reason);
-          },
-        });
-        post(previewCaptureRequestMessage(id));
-      }),
+    capture: () => {
+      if (!isReady.value) {
+        return Promise.reject(new Error("The preview is not ready"));
+      }
+      lastCaptureId += 1;
+      const id = lastCaptureId;
+      return awaitCapture(pending, id, () =>
+        post(previewCaptureRequestMessage(id)),
+      );
+    },
   };
 }

@@ -1,8 +1,5 @@
-import {
-  isNumber,
-  isObject,
-  isString,
-} from "../../../../dms-core/app/utils/type-check";
+import type { isObject } from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { isPreviewTree, type PreviewNode } from "./blockPreview";
 import { isPreviewHeader, type PreviewHeaderAction } from "./previewHeader";
 import {
@@ -16,7 +13,17 @@ import {
   type MockupModule,
   type MockupPagePlace,
 } from "./mockupModules";
-import { isMockupSettings, type MockupSettings } from "./mockupSettings";
+import {
+  isOptionalFooterPlacement,
+  isOptionalString,
+  isRecord,
+} from "./recordGuards";
+import {
+  isMockupSettings,
+  isRegisteredPage,
+  type MockupRegisteredPage,
+  type MockupSettings,
+} from "./mockupSettings";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
@@ -38,7 +45,7 @@ export type {
   MockupModuleSetting,
   MockupPagePlace,
 } from "./mockupModules";
-export { providesTenancy } from "./mockupModules";
+export { isMockupModules, providesTenancy } from "./mockupModules";
 export type {
   MockupEntityField,
   MockupEntityState,
@@ -49,15 +56,25 @@ export type {
 export interface MockupIssue {
   path: string;
   message: string;
+  /** What is wrong, in a few words: the head of its row in the Problems menu. */
+  title: string;
+  /** The change that clears it, in a few words: the fix line of its row. */
+  hint: string;
 }
+
+/** The pointer and the sentence of a spec the backend refused to write. */
+export type MockupRefusal = Pick<MockupIssue, "path" | "message">;
 
 /** What the spec likely does not show as meant, with the change that clears it. */
 export interface MockupWarning extends MockupIssue {
-  /** The change to the spec that clears it; absent from a backend that sends none. */
+  /** The change to the spec that clears it, as the agent reads it; absent from a backend that sends none. */
   fix?: string;
   /** The pointer of the block it concerns, when `path` is elsewhere, such as the fixture the block reads. */
   block?: string;
 }
+
+/** What a problem row leads to: the pointer it is at and the block it is about; an issue has no block. */
+export type MockupProblemTarget = Pick<MockupWarning, "path" | "block">;
 
 export interface MockupPageOptions {
   theme?: string;
@@ -68,6 +85,8 @@ export interface MockupPageOptions {
 export interface MockupLivePage {
   /** Its builder ref, the page "Build it" updates. */
   ref: string;
+  /** The version of the live page the spec page records: the live page is out of sync once its own version moves on. */
+  version: string;
 }
 
 /** A section of the sidebar: a category of the dashboard's menu, its pages under its header. */
@@ -75,6 +94,8 @@ export interface MockupCategory {
   id: string;
   title: string;
   icon?: string;
+  /** `"footer"` pins the section at the bottom of the sidebar, as a root category with that placement; absent for the scrolling menu. */
+  placement?: "footer";
 }
 
 /** The route of a sub-page: its parameter, and the row it shows while no link names one. */
@@ -111,11 +132,6 @@ export interface MockupPageState {
   options: MockupPageOptions;
   /** What `DmsBlockPreview` draws: fixtures resolved, sketch nodes passed through. */
   tree: PreviewNode[];
-  /**
-   * `tree` reading its live routes instead of fixtures, drawn with Real data
-   * on. Present only when the page names live routes.
-   */
-  realTree?: PreviewNode[];
   /**
    * The route of the page's fixture batch, `?v=` the digest of its content
    * and of which fixtures a tenant sees only its own rows of: it changes with
@@ -159,7 +175,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
   sidebar?: MockupSidebar;
-  /** Absent when the spec lists no module. */
+  /** The mockup's modules: the catalog modules the project runs, then the spec's own; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
@@ -169,6 +185,10 @@ export interface MockupState {
   connection?: string;
   /** The dashboard's real settings: its menu and its pages, which the viewer draws as they are. Absent while no settings root is registered. */
   settings?: MockupSettings;
+  /** The pages the installed modules own outside the settings, as the real dashboard serves them: the viewer draws them read-only. Absent when no installed module owns one. */
+  modulePages?: MockupRegisteredPage[];
+  /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when there is none. */
+  absentModules?: string[];
   pages: MockupPageState[];
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; absent from a backend that reports none. */
@@ -217,17 +237,6 @@ export type MockupSummary = MockupSummaryBase &
   );
 
 export type MockupWidth = "desktop" | "mobile";
-
-export type MockupDataMode = "real" | "sample";
-
-export const MOCKUP_DATA_MODES: readonly MockupDataMode[] = ["real", "sample"];
-
-export function isMockupDataMode(
-  value: string | undefined,
-): value is MockupDataMode {
-  const modes: readonly unknown[] = MOCKUP_DATA_MODES;
-  return modes.includes(value);
-}
 
 export const MOCKUP_WIDTH_OPTIONS: readonly MockupWidth[] = [
   "desktop",
@@ -289,18 +298,14 @@ export function readQueryValue(
   return isString(first) && first !== "" ? first : undefined;
 }
 
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
-}
-
 function isIssue(value: Parameters<typeof isObject>[0]): value is MockupIssue {
-  return isRecord(value) && isString(value.path) && isString(value.message);
+  return (
+    isRecord(value) &&
+    isString(value.path) &&
+    isString(value.message) &&
+    isString(value.title) &&
+    isString(value.hint)
+  );
 }
 
 function isWarning(
@@ -308,8 +313,7 @@ function isWarning(
 ): value is MockupWarning {
   return (
     isRecord(value) &&
-    isString(value.path) &&
-    isString(value.message) &&
+    isIssue(value) &&
     (value.fix === undefined || isString(value.fix)) &&
     (value.block === undefined || isString(value.block))
   );
@@ -323,7 +327,8 @@ export function isMockupCategory(
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
-    isOptionalString(value.icon)
+    isOptionalString(value.icon) &&
+    isOptionalFooterPlacement(value.placement)
   );
 }
 
@@ -349,18 +354,18 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
-/** Whether a page's content reads right: its options, its tree and the real one, its fixtures, the live page it converts and the pointers of its paths. */
+/** Whether a page's content reads right: its options, its tree, its fixtures, the live page it converts and the pointers of its paths. */
 function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
   return (
     isRecord(value) &&
     isRecord(value.options) &&
     Array.isArray(value.tree) &&
     isPreviewTree(value.tree) &&
-    (value.realTree === undefined ||
-      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
     isOptionalString(value.fixtures) &&
     (value.livePage === undefined ||
-      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
+      (isRecord(value.livePage) &&
+        isString(value.livePage.ref) &&
+        isString(value.livePage.version))) &&
     isRecord(value.paths) &&
     Object.values(value.paths).every((pointer) => isString(pointer))
   );
@@ -419,7 +424,9 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
     (value.modules === undefined || isMockupModules(value.modules)) &&
     (value.entities === undefined || isMockupEntities(value.entities)) &&
     (value.tenants === undefined || isMockupTenants(value.tenants)) &&
-    (value.settings === undefined || isMockupSettings(value.settings))
+    (value.settings === undefined || isMockupSettings(value.settings)) &&
+    isOptionalList(value.modulePages, isRegisteredPage) &&
+    isOptionalList(value.absentModules, isString)
   );
 }
 

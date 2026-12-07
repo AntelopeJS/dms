@@ -116,6 +116,7 @@ GetMetadata(NativeDocumentController, DataAPIMeta).fields.id.dbName = "_id";
 const form = TableView(NativeDocumentController, {
   rowIdKey: "id",
   rowActions: { add: true, edit: true, details: true },
+  formContainer: { type: "page" },
   guards: {
     get: async (context, { current }) => {
       const user = await authenticateRequestUser(context);

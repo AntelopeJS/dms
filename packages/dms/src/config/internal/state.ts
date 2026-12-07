@@ -1,4 +1,5 @@
 import path from "node:path";
+import { z } from "zod";
 import type { HtmlRenderConfig } from "@antelopejs/interface-dms/html-render";
 import { defu } from "defu";
 import type { RealtimeConfig } from "../../types";
@@ -233,6 +234,16 @@ export interface McpConfig {
    * the bridge is not written.
    */
   backendUrl?: string;
+  /**
+   * The public URL agents reach `/dms/mcp` on, without a trailing slash:
+   * the OAuth issuer of `/dms/mcp` and the start of its canonical URI and of
+   * every URL its OAuth metadata names. Defaults to `apiBaseUrl`. Set it when
+   * `apiBaseUrl` is an origin that does not relay an agent's bearer to the
+   * backend, such as the dashboard's dev server, or to the dashboard's
+   * origin when only the dashboard is public and its server relays the
+   * agent's bearer to `/dms/mcp` and the `/.well-known/oauth-*` documents.
+   */
+  publicUrl?: string;
 }
 
 /**
@@ -267,10 +278,25 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
     renderTimeout?: number;
   };
 
+/** The record-level audit trail. */
+export interface AuditConfig {
+  /** How many days an audit event is kept before the nightly purge deletes it. Defaults to 365. */
+  retentionDays?: number;
+}
+
 export interface Config {
   auth?: AuthConfig;
   htmlRender?: DmsHtmlRenderConfig;
   homepage?: string;
+  /**
+   * The ISO 4217 code of the currency the dashboard writes an amount in when
+   * a block names none (`"USD"`). A block's own `currencyCode` and a value's
+   * own `currency` win. The one for the whole project, not per workspace.
+   * Unset, amounts are in `"EUR"`.
+   *
+   * The start is refused on a code `Intl.NumberFormat` rejects.
+   */
+  currency?: string;
   /** Prefills the login form once without submitting or enabling keep-login. */
   loginPrefill?: LoginPrefillConfig;
   apiBaseUrl?: string;
@@ -290,6 +316,7 @@ export interface Config {
   provisioningLease?: Partial<ProvisioningLeaseConfig>;
   mcp?: McpConfig;
   builder?: BuilderConfig;
+  audit?: AuditConfig;
 }
 
 const REFRESH_TOKEN_LIFETIME_DAYS = 30;
@@ -344,6 +371,29 @@ let devApiBaseUrl: string | undefined;
 
 export function getConfig(): Config {
   return globalConfig;
+}
+
+const DEFAULT_AUDIT_RETENTION_DAYS = 365;
+const RETENTION_DAYS = z.number().positive().finite();
+
+/**
+ * Refuses an `audit.retentionDays` that is set but not a positive number of
+ * days, so a misconfigured retention stops the start instead of falling back.
+ *
+ * @throws Error naming the configured value
+ */
+export function assertAuditConfig(config: Config): void {
+  const days = config.audit?.retentionDays;
+  if (days === undefined || RETENTION_DAYS.safeParse(days).success) return;
+  throw new Error(
+    `[DMS] audit.retentionDays must be a positive number of days, not ${JSON.stringify(days)}.`,
+  );
+}
+
+/** How long audit events are kept, in milliseconds. */
+export function getAuditRetentionMs(): number {
+  const days = RETENTION_DAYS.safeParse(globalConfig.audit?.retentionDays);
+  return (days.data ?? DEFAULT_AUDIT_RETENTION_DAYS) * MILLISECONDS_PER_DAY;
 }
 
 const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {

@@ -189,8 +189,8 @@ describe("the design system's health", () => {
         values: compiled(limeWithDarkerFillAtIncreasedContrast()),
         ownInks: new Set(["--ui-on-primary"]),
         warnings: [
-          { path: "/pages/0", message: "one" },
-          { path: "/pages/0", message: "two" },
+          { path: "/pages/0", message: "one", title: "One", hint: "Fix one" },
+          { path: "/pages/0", message: "two", title: "Two", hint: "Fix two" },
         ],
       }),
     );
@@ -214,12 +214,19 @@ describe("the design system's health", () => {
       input({
         values: dms({ "--ui-text-dimmed": "#d0d0d0" }),
         issues: [
-          { path: "/pages/0/tree/0/options/title", message: "Required" },
+          {
+            path: "/pages/0/tree/0/options/title",
+            message: "Required",
+            title: "Title is required",
+            hint: "Set the title",
+          },
         ],
         warnings: [
           {
             path: "/pages/1/tree/2/children/0",
             message: "#ff0000 is a hard colour",
+            title: "Hard colour",
+            hint: "Use a design token",
           },
         ],
         designProblem: "design/theme.json: is not JSON",

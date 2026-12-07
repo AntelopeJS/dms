@@ -7,8 +7,10 @@ import {
   jsonPointer,
   type MockupData,
   type MockupIssue,
+  type MockupNode,
   type MockupSpec,
 } from "./model";
+import { userText } from "./warning-text";
 
 /** The JSON Schema of a spec's `data`. */
 export const DATA_SCHEMA: JsonObject = {
@@ -125,22 +127,39 @@ function optionText(at: readonly string[], value: Json | undefined): string {
   return word.success ? `${name} ${JSON.stringify(word.data)}` : name;
 }
 
+/** An option of `node` that writes rows now: where it sits, its value and what to do instead. */
+interface WritingNow {
+  at: readonly string[];
+  value: Json | undefined;
+  fix: string;
+}
+
+function writingNow(node: MockupNode): WritingNow[] {
+  return WRITING_OPTIONS.filter(({ type }) => node.type === type).flatMap(
+    ({ at, writes, fix }) => {
+      const value = valueAt(node.options, at);
+      return writes(value) ? [{ at, value, fix }] : [];
+    },
+  );
+}
+
+/** The options of `node` that write rows, each as a message names it, such as `rowActions.add` or `mode "edit"`; none for a block that only reads. */
+export function rowWritesOf(node: MockupNode): string[] {
+  return writingNow(node).map(({ at, value }) => optionText(at, value));
+}
+
 function writingIssues(
   { node, path }: SpecNode,
   { connection }: MockupData,
 ): MockupIssue[] {
-  return WRITING_OPTIONS.filter(({ type }) => node.type === type).flatMap(
-    ({ at, writes, fix }) => {
-      const value = valueAt(node.options, at);
-      if (!writes(value)) return [];
-      return [
-        {
-          path: jsonPointer([...path, "options", ...at]),
-          message: `${optionText(at, value)} writes rows, and the connection "${connection}" is read-only (data.access is "read"): ${fix}`,
-        },
-      ];
-    },
-  );
+  return writingNow(node).map(({ at, value, fix }) => ({
+    path: jsonPointer([...path, "options", ...at]),
+    message: `${optionText(at, value)} writes rows, and the connection "${connection}" is read-only (data.access is "read"): ${fix}`,
+    ...userText(
+      "Writes to a read-only connection",
+      "Turn the option off, or allow writes",
+    ),
+  }));
 }
 
 /**

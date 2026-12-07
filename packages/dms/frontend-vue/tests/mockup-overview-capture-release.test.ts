@@ -18,7 +18,7 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, sayFrom, answerCapture, bootLive, measure, click } =
+const { find, findAll, drawFrom, answerCapture, bootLive, measure, click } =
   overviewDriver(() => viewer);
 
 const urls = stubObjectUrls();
@@ -71,7 +71,7 @@ const livePages = () =>
 async function captureEveryPage(count: number): Promise<void> {
   for (let round = 0; round < count; round += 1) {
     for (const page of livePages()) {
-      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+      await drawFrom(page, LAYOUT);
       await answerCapture(
         page,
         new Blob([`${page}-${round}`], { type: "image/webp" }),
@@ -104,7 +104,7 @@ describe("storing the image of the first page of a past version", () => {
       return (await served?.(url, init)) ?? {};
     });
     await click("[data-dms-mockup-history]");
-    await click('[data-dms-mockup-version="1"]');
+    await click('[data-dms-mockup-version-preview="1"]');
     await measure();
     await bootLive();
 
@@ -170,7 +170,14 @@ describe("the captures of a page or a mockup that is gone", () => {
       "state",
       mockupState({
         pages: overviewPages(3),
-        issues: [{ path: "", message: "Whatever the backend words it" }],
+        issues: [
+          {
+            path: "",
+            message: "Whatever the backend words it",
+            title: "The spec is not valid JSON",
+            hint: "Fix the syntax of the file",
+          },
+        ],
         specMissing: true,
       }),
     );

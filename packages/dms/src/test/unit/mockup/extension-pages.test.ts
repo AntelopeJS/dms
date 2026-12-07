@@ -58,7 +58,7 @@ function compiled(
 ): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, undefined, livePages(...pages));
+  return compileSpec(DEMO, read.spec, { live: livePages(...pages) });
 }
 
 const text = z.string().optional();
@@ -258,7 +258,9 @@ describe("[unit] mockup page extension targets", () => {
         message: `extends "${MEMBERS}", which no running module registers: the viewer draws the page's blocks alone`,
       })),
     );
-    expect(result.warnings[0]?.fix).to.contain("mockup_install_modules");
+    expect(result.warnings[0]?.fix).to.equal(
+      `install the module that registers ${MEMBERS}, or name a page the project has, { "op": "replace", "path": "/pages/0/extends", "value": "<full page id>" }`,
+    );
   });
 
   it("takes the target's registered title, icon and description for the page, and the lead's when no module registers the target (fails when the lead's title is shown over the real page's)", () => {

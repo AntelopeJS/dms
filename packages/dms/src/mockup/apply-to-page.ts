@@ -81,7 +81,15 @@ function failure(
   message: string,
   errors: Failure["errors"] = [],
 ): Failure {
-  return { ok: false, error, message, errors };
+  return {
+    ok: false,
+    error,
+    message,
+    errors: errors.map(({ path, message: sentence }) => ({
+      path,
+      message: sentence,
+    })),
+  };
 }
 
 function stale(

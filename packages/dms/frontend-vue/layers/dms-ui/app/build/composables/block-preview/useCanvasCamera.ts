@@ -9,16 +9,18 @@ import {
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import {
-  fitCamera,
-  framesBounds,
-  revealCamera,
   zoomAt,
   zoomFloor,
   ZOOM_STEP,
-  type OverviewCamera,
-  type OverviewFrame,
+  type CanvasView,
   type ViewportPoint,
   type ViewportSize,
+} from "../../../components/flow-canvas/canvasCamera";
+import {
+  fitCamera,
+  framesBounds,
+  revealCamera,
+  type OverviewFrame,
 } from "../../utils/mockupOverview";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import { roomOf, type ViewportRoom } from "../../utils/canvasRoom";
@@ -33,9 +35,11 @@ const REST_MS = 250;
 
 /** What the floating toolbar's zoom reads and drives, on any canvas. */
 export interface CanvasZoom {
-  camera: Readonly<Ref<OverviewCamera>>;
+  camera: Readonly<Ref<CanvasView>>;
   /** One step in or out, around the middle of the viewport. */
   step: (direction: 1 | -1) => void;
+  /** Zooms to 100%, around the middle of the viewport. */
+  reset: () => void;
   /** Shows every frame, and keeps showing them all as their sizes come in, until the camera is moved. */
   fitAll: () => void;
 }
@@ -74,10 +78,10 @@ interface CanvasCameraOptions {
 }
 
 function between(
-  from: OverviewCamera,
-  to: OverviewCamera,
+  from: CanvasView,
+  to: CanvasView,
   progress: number,
-): OverviewCamera {
+): CanvasView {
   const at = (start: number, end: number) => start + (end - start) * progress;
   return {
     x: at(from.x, to.x),
@@ -86,7 +90,7 @@ function between(
   };
 }
 
-function useCamera(camera: Ref<OverviewCamera>) {
+function useCamera(camera: Ref<CanvasView>) {
   let easing: number | undefined;
 
   function stop(): void {
@@ -94,12 +98,12 @@ function useCamera(camera: Ref<OverviewCamera>) {
     easing = undefined;
   }
 
-  function jump(next: OverviewCamera): void {
+  function jump(next: CanvasView): void {
     stop();
     camera.value = next;
   }
 
-  function ease(next: OverviewCamera): void {
+  function ease(next: CanvasView): void {
     if (isReducedMotionActive()) {
       jump(next);
       return;
@@ -182,7 +186,7 @@ export function useCanvasCamera(
 ): CanvasCamera & { viewport: CanvasViewport } {
   const { frames, isOpen, fitPadding, revealPadding } = options;
   const { camera, jump, ease } = useCamera(
-    useDmsState<OverviewCamera>(
+    useDmsState<CanvasView>(
       `dms.mockup.${options.canvas}.camera:${options.mockup}`,
       () => ({ x: 0, y: 0, zoom: 1 }),
     ),
@@ -204,13 +208,13 @@ export function useCanvasCamera(
     { immediate: false },
   );
 
-  function fitted(): OverviewCamera | undefined {
+  function fitted(): CanvasView | undefined {
     const bounds = framesBounds(frames.value);
     if (!bounds || !viewport.hasSize.value) return undefined;
     return fitCamera(bounds, viewport.room(), fitPadding.value);
   }
 
-  function opened(): OverviewCamera | undefined {
+  function opened(): CanvasView | undefined {
     const rect = isOpening.value
       ? options.opening?.(viewport.room())
       : undefined;
@@ -224,7 +228,7 @@ export function useCanvasCamera(
     if (next) jump(next);
   });
 
-  function moved(next: OverviewCamera, isEased = false): void {
+  function moved(next: CanvasView, isEased = false): void {
     isFitted.value = false;
     isOpening.value = false;
     isMoving.value = true;
@@ -244,6 +248,9 @@ export function useCanvasCamera(
     return true;
   }
 
+  const zoomed = (zoom: number, at: ViewportPoint): CanvasView =>
+    zoomAt(camera.value, zoom, at, zoomFloor(fitted()));
+
   return {
     camera,
     isMoving,
@@ -257,21 +264,14 @@ export function useCanvasCamera(
       }),
     zoomBy: (factor, client) => {
       const at = client ? viewport.toViewport(client) : viewport.middle();
-      moved(
-        zoomAt(
-          camera.value,
-          camera.value.zoom * factor,
-          at,
-          zoomFloor(fitted()),
-        ),
-      );
+      moved(zoomed(camera.value.zoom * factor, at));
     },
     step: (direction) => {
       const zoom = camera.value.zoom * ZOOM_STEP ** direction;
-      moved(
-        zoomAt(camera.value, zoom, viewport.middle(), zoomFloor(fitted())),
-        true,
-      );
+      moved(zoomed(zoom, viewport.middle()), true);
+    },
+    reset: () => {
+      moved(zoomed(1, viewport.middle()), true);
     },
     fitAll: () => {
       const next = fitted();

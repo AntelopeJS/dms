@@ -82,7 +82,7 @@ function toolOver(described: ReadonlyMap<string, string>) {
 describe("[unit] mockup_module_catalog", () => {
   useWorkspace();
 
-  it("is served in Safe mode, since it only reads", () => {
+  it("is served in MCP mode, since it only reads", () => {
     expect(registeredTool.effect).to.equal("read");
     expect(isToolAllowed(registeredTool, "safe")).to.equal(true);
   });

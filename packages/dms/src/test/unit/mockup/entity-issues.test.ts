@@ -7,6 +7,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -44,7 +45,7 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       customers: CUSTOMERS,
     });
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: "/entities/orders/fields/customerId/to",
         message:
@@ -58,10 +59,12 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
 
   it("reports a fixture whose entity is none, at its `entity`, and says so when the spec has no entities (fails when the fixture is read as plain data)", () => {
     expect(
-      issuesOf(
-        specOf(
-          { orders: { fields: {} } },
-          page("orders", { orders: rows("order") }),
+      agentText(
+        issuesOf(
+          specOf(
+            { orders: { fields: {} } },
+            page("orders", { orders: rows("order") }),
+          ),
         ),
       ),
     ).to.deep.equal([
@@ -71,7 +74,9 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       },
     ]);
     expect(
-      issuesOf(specOf({}, page("orders", { orders: rows("orders") }))),
+      agentText(
+        issuesOf(specOf({}, page("orders", { orders: rows("orders") }))),
+      ),
     ).to.deep.equal([
       {
         path: "/pages/0/fixtures/orders/entity",
@@ -88,7 +93,7 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
       }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: `${ROW_AT}/1/note`,
         message:
@@ -141,7 +146,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", bad, good, empty) }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal(
+    expect(agentText(issuesOf(spec))).to.deep.equal(
       [
         ["s", "s (string): expected a string, got 1"],
         ["n", 'n (number): expected a finite number, got "1"'],
@@ -188,7 +193,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", order(1, "c9"), order(2, 7)) }),
     );
 
-    expect(issuesOf(known)).to.deep.equal([
+    expect(agentText(issuesOf(known))).to.deep.equal([
       {
         path: `${ROW_AT}/2/customerId`,
         message: 'customerId (ref): no row of customers has the id "c9"',
@@ -207,10 +212,78 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       page("orders", { orders: rows("orders", { id: 1042 }) }),
     );
 
-    expect(issuesOf(spec)).to.deep.equal([
+    expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: `${ROW_AT}/0/id`,
         message: "id (string): expected a string, got 1042",
+      },
+    ]);
+  });
+});
+
+describe("[unit] mockup entities: what the checks report of an entity's own rows", () => {
+  const OWN_AT = "/entities/orders/rows";
+
+  it("reports an unknown field and a wrong value of an own row at the entity's rows, as a fixture row's (fails when own rows go unchecked or are reported at a fixture path)", () => {
+    const spec = specOf({
+      orders: {
+        fields: ORDER_FIELDS,
+        rows: [
+          { id: "o1", total: 5 },
+          { id: "o2", total: "free", note: "x" },
+        ],
+      },
+      customers: CUSTOMERS,
+    });
+
+    expect(agentText(issuesOf(spec))).to.deep.equal([
+      {
+        path: `${OWN_AT}/1/total`,
+        message: 'total (price): expected a finite number, got "free"',
+      },
+      {
+        path: `${OWN_AT}/1/note`,
+        message:
+          'the entity "orders" has no field "note": its fields are id, customerId, total',
+      },
+    ]);
+  });
+
+  it("checks an own row's ref against the ids of the target's own rows, and accepts an id only an entity's own rows hold (fails when known ids ignore own rows, so a valid ref is refused or a wrong one passes)", () => {
+    const entities = (customers: JsonObject[]): JsonObject => ({
+      orders: {
+        fields: ORDER_FIELDS,
+        rows: [
+          { id: "o1", customerId: "c1" },
+          { id: "o2", customerId: "c9" },
+        ],
+      },
+      customers: { ...CUSTOMERS, rows: customers },
+    });
+
+    expect(agentText(issuesOf(specOf(entities([{ id: "c1" }]))))).to.deep.equal(
+      [
+        {
+          path: `${OWN_AT}/1/customerId`,
+          message: 'customerId (ref): no row of customers has the id "c9"',
+        },
+      ],
+    );
+    expect(
+      issuesOf(specOf(entities([{ id: "c1" }, { id: "c9" }]))),
+    ).to.deep.equal([]);
+  });
+
+  it("reports a fixture's unknown entity at the fixture only, and none for an own row (fails when the unknown-entity issue moves to the own rows)", () => {
+    const spec = specOf(
+      { orders: { fields: {}, rows: [{ id: "o1" }] } },
+      page("p", { ghosts: rows("ghost", { id: "g1" }) }),
+    );
+
+    expect(agentText(issuesOf(spec))).to.deep.equal([
+      {
+        path: "/pages/0/fixtures/ghosts/entity",
+        message: 'no entity is named "ghost": the entities are orders',
       },
     ]);
   });

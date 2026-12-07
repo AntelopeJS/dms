@@ -16,6 +16,14 @@ function decisionId(tenantId: string, inviteId: string): string {
 }
 
 /**
+ * The invite as a plain record, the only object a provider such as PostgreSQL
+ * stores inside a field: it refuses a class instance.
+ */
+function plainInvite(invite: UserInvite): UserInvite {
+  return Object.assign({}, invite);
+}
+
+/**
  * Arbitrates terminal invite outcomes using an insert-only primary key, never a lease.
  *
  * @internal
@@ -54,7 +62,7 @@ export class InviteResolutionsModel extends BasicDataModel(
     try {
       await this.insert({
         tenantId,
-        invite,
+        invite: plainInvite(invite),
         inviteToken: invite.token,
         reason,
         extensionKeys,
@@ -101,7 +109,7 @@ export class InviteResolutionsModel extends BasicDataModel(
     try {
       await this.insert({
         tenantId,
-        invite,
+        invite: plainInvite(invite),
         inviteToken: invite.token,
         reason: "cancelled",
         extensionKeys: [],

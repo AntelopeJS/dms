@@ -3,6 +3,7 @@ export {
   BULK_ALL_MATCHING_KEY,
   type BulkRowSource,
   countWithSearch,
+  deleteRows,
   MAX_BULK_MATCHING_ROWS,
   resolveBulkRowIds,
   summarizeWithSearch,

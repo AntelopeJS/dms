@@ -16,6 +16,10 @@ const SECTION_EDIT_PARSERS: Record<
   MockupSectionEdit["kind"],
   (fields: Record<string, JsonValue>) => MockupSectionEdit | undefined
 > = {
+  addPage: ({ title, category }) =>
+    isString(title) && isOptionalText(category)
+      ? { kind: "addPage", title, ...(isString(category) && { category }) }
+      : undefined,
   addCategory: ({ title }) =>
     isString(title) ? { kind: "addCategory", title } : undefined,
   updateCategory: ({ category, title, icon }) =>

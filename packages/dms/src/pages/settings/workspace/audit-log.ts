@@ -1,0 +1,257 @@
+import { Context, Get, type RequestContext } from "@antelopejs/interface-api";
+import {
+  AUDIT_EVENT_COUNT_LIMIT,
+  ListAuditEvents,
+} from "@antelopejs/interface-dms/audit-trail";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
+import {
+  DefaultDisplays,
+  TableView,
+} from "@antelopejs/interface-dms/base/table-view";
+import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
+import {
+  PageController,
+  pageRoutePath,
+  RegisterPage,
+  workspaceSettingsCategory,
+} from "@antelopejs/interface-dms/page";
+import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
+import { auditLogFiltersOf, NO_EVENTS } from "./audit-log-filters";
+import {
+  AUDIT_LOG_TEXTS,
+  type AuditLogRow,
+  auditLogRowOf,
+} from "./audit-log-rows";
+
+const TEXTS = AUDIT_LOG_TEXTS;
+const AUDIT_LOG_PATH = "/settings/workspace/audit";
+const EVENTS_URL = pageRoutePath(AUDIT_LOG_PATH, "/events");
+const AUDIT_LOG_ORDER = 4;
+const PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 200;
+const CONTENT_LANGUAGE_HEADER = "x-content-language";
+const DEFAULT_LANGUAGE = "en";
+
+type Tone = NonNullable<
+  DefaultDisplays.StatusPillDisplayOptions["tones"]
+>[string];
+
+/** A badge column: each value labelled by its own i18n key, in its own tone. */
+function badgeColumn(group: string, tones: Record<string, Tone>) {
+  return {
+    type: new DefaultDataTypes.SelectType({
+      items: Object.keys(tones).map((value) => ({
+        value,
+        label: `${TEXTS}.${group}.${value}`,
+      })),
+    }),
+    display: new DefaultDisplays.StatusPillDisplay({ tones }),
+  };
+}
+
+function boundedNumber(
+  text: string | null,
+  fallback: number,
+  max: number,
+): number {
+  const value = Number(text);
+  return Number.isInteger(value) && value >= 0
+    ? Math.min(value, max)
+    : fallback;
+}
+
+/** Settings > Workspace > Audit log: who changed which record, and when. Read only. */
+@RegisterPage()
+export class AuditLogSettingsController extends PageController("audit", {
+  displayName: "$menu.audit_log",
+  category: workspaceSettingsCategory,
+  icon: "i-ph-clipboard-text",
+  order: AUDIT_LOG_ORDER,
+  description: "$page.settings.description.audit_log",
+  permission: { description: `${AUDIT_LOG_TEXTS}.permission_description` },
+  noComponentPermissions: true,
+}) {
+  static events = TableView.fromSource({
+    caption: `${TEXTS}.caption`,
+    fetchUrl: EVENTS_URL,
+    capabilities: { paginate: true, filter: true },
+    pageSize: PAGE_SIZE,
+    rowClick: "single",
+    emptyStates: {
+      firstRun: {
+        title: `${TEXTS}.empty.title`,
+        description: `${TEXTS}.empty.description`,
+        icon: "i-ph-clipboard-text",
+      },
+    },
+    rowActions: {
+      custom: [
+        {
+          label: `${TEXTS}.details.open`,
+          icon: "i-ph-sidebar-simple",
+          isDefault: true,
+          isVisible: true,
+          target: {
+            type: "drawer",
+            direction: "right",
+            component: CustomComponent("DmsAuditEventDrawer"),
+            title: `${TEXTS}.details.title`,
+            rowTitle: "{recordTitle}",
+          },
+        },
+      ],
+    },
+    columns: {
+      at: {
+        name: `${TEXTS}.columns.at`,
+        type: new DefaultDataTypes.DateType(),
+        display: new DefaultDisplays.TwoLineDisplay({ primaryField: "when" }),
+        filterable: true,
+        size: 175,
+        order: 1,
+      },
+      actor: {
+        name: `${TEXTS}.columns.actor`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.TwoLineDisplay({
+          primaryField: "actor",
+          subField: "client",
+        }),
+        filterable: true,
+        size: 130,
+        order: 2,
+      },
+      actorKind: {
+        name: `${TEXTS}.columns.actor_kind`,
+        ...badgeColumn("kind", {
+          user: "neutral",
+          agent: "info",
+          system: "secondary",
+        }),
+        filterable: true,
+        size: 110,
+        order: 3,
+      },
+      action: {
+        name: `${TEXTS}.columns.action`,
+        ...badgeColumn("action", {
+          create: "success",
+          update: "info",
+          delete: "error",
+          archive: "warning",
+          restore: "secondary",
+          action: "primary",
+        }),
+        filterable: true,
+        size: 120,
+        order: 4,
+      },
+      outcome: {
+        name: `${TEXTS}.columns.outcome`,
+        ...badgeColumn("outcome", {
+          declined: "warning",
+          cancelled: "neutral",
+          expired: "secondary",
+          refused: "error",
+          approved: "success",
+        }),
+        isVisible: false,
+        order: 5,
+      },
+      actionId: {
+        name: `${TEXTS}.columns.action_id`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.MonoDisplay(),
+        isVisible: false,
+        order: 6,
+      },
+      changedFields: {
+        name: `${TEXTS}.columns.changed_fields`,
+        type: new DefaultDataTypes.StringType(),
+        cellWrap: true,
+        size: 125,
+        order: 7,
+      },
+      table: {
+        name: `${TEXTS}.columns.table`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.TwoLineDisplay({
+          primaryField: "tableTitle",
+          subField: "recordTitle",
+        }),
+        cellWrap: true,
+        filterable: true,
+        size: 145,
+        order: 8,
+      },
+      recordId: {
+        name: `${TEXTS}.columns.record`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.MonoDisplay({ copy: true }),
+        filterable: true,
+        isVisible: false,
+        order: 9,
+      },
+      surface: {
+        name: `${TEXTS}.columns.surface`,
+        ...badgeColumn("surface", {
+          dashboard: "neutral",
+          mcp: "info",
+          automation: "secondary",
+          cron: "secondary",
+        }),
+        isVisible: false,
+        order: 10,
+      },
+      client: {
+        name: `${TEXTS}.columns.client`,
+        type: new DefaultDataTypes.StringType(),
+        isVisible: false,
+        order: 11,
+      },
+      ip: {
+        name: `${TEXTS}.columns.ip`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.MonoDisplay(),
+        isVisible: false,
+        order: 12,
+      },
+      actorId: {
+        name: `${TEXTS}.columns.actor_id`,
+        type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.MonoDisplay({ copy: true }),
+        filterable: true,
+        isVisible: false,
+        order: 13,
+      },
+    },
+  });
+
+  /** One page of the tenant's audit events, newest first, as the table filters them. */
+  @Get("/events")
+  async listEvents(
+    @Context() ctx: RequestContext,
+    @AuthUserWithPermission(AuditLogSettingsController) _user: User,
+  ): Promise<{ results: AuditLogRow[]; total: number }> {
+    const query = ctx.url.searchParams;
+    const filters = auditLogFiltersOf(query);
+    if (filters === NO_EVENTS) return { results: [], total: 0 };
+    const page = await ListAuditEvents({
+      tenantId: getRequestTenantId(ctx),
+      ...filters,
+      offset: boundedNumber(query.get("offset"), 0, AUDIT_EVENT_COUNT_LIMIT),
+      limit:
+        boundedNumber(query.get("limit"), PAGE_SIZE, MAX_PAGE_SIZE) ||
+        PAGE_SIZE,
+    });
+    const header = ctx.rawRequest.headers[CONTENT_LANGUAGE_HEADER];
+    const language = isString(header) ? header : DEFAULT_LANGUAGE;
+    return {
+      results: page.events.map((event) => auditLogRowOf(event, language)),
+      total: page.total,
+    };
+  }
+}

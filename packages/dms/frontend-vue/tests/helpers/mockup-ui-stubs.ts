@@ -149,6 +149,7 @@ UTooltip.props = ["text", "kbds"];
 /** The `data-*` keys of an item, which Nuxt UI puts on the item it draws, as the viewer's menus set them. */
 const PASSED_ATTRIBUTES = [
   "data-dms-mockup-history",
+  "data-dms-mockup-problem",
   "data-dms-mockup-shortcuts-open",
   "data-dms-mockup-title-edit",
 ] as const;
@@ -158,7 +159,10 @@ interface MenuItem extends Partial<
   Record<(typeof PASSED_ATTRIBUTES)[number], string>
 > {
   label?: string;
+  badge?: string;
   slot?: string;
+  ui?: { label?: string };
+  description?: string;
   type?: string;
   checked?: boolean;
   disabled?: boolean;
@@ -187,37 +191,69 @@ export const UDropdownMenu: FunctionalComponent<{
   return h("div", [
     slots.default?.(),
     ...items.map((item) =>
-      h(
-        "button",
-        {
-          ...passedAttributes(item),
-          type: "button",
-          role: item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
-          "aria-checked": item.type === "checkbox" ? !!item.checked : undefined,
-          disabled: item.disabled,
-          "data-menu-item": item.label,
-          "data-menu-kbds": JSON.stringify(item.kbds ?? []),
-          onClick: async (event: Event) => {
-            const trigger =
-              event.currentTarget instanceof Element
-                ? event.currentTarget.parentElement?.firstElementChild
-                : undefined;
-            if (item.type === "checkbox") item.onUpdateChecked?.(!item.checked);
-            item.onSelect?.();
-            await nextTick();
-            const close = new Event("closeAutoFocus", { cancelable: true });
-            props.content?.onCloseAutoFocus?.(close);
-            if (!close.defaultPrevented && trigger instanceof HTMLElement) {
-              trigger.focus();
-            }
-          },
-        },
-        slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
-      ),
+      item.type === "label"
+        ? h("div", [
+            h(
+              "div",
+              {
+                "data-menu-label": item.label,
+                "data-menu-badge": item.badge,
+                "data-menu-label-class": item.ui?.label,
+              },
+              item.label,
+            ),
+            h(
+              "div",
+              { "data-menu-label-content": item.label },
+              slots[`${item.slot}-label`]?.({ item }),
+            ),
+          ])
+        : h(
+            "button",
+            {
+              ...passedAttributes(item),
+              type: "button",
+              role: item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
+              "aria-checked":
+                item.type === "checkbox" ? !!item.checked : undefined,
+              disabled: item.disabled,
+              "data-menu-item": item.label,
+              "data-menu-description": item.description,
+              "data-menu-kbds": JSON.stringify(item.kbds ?? []),
+              onClick: async (event: Event) => {
+                const trigger =
+                  event.currentTarget instanceof Element
+                    ? event.currentTarget.parentElement?.firstElementChild
+                    : undefined;
+                if (item.type === "checkbox")
+                  item.onUpdateChecked?.(!item.checked);
+                item.onSelect?.();
+                await nextTick();
+                const close = new Event("closeAutoFocus", { cancelable: true });
+                props.content?.onCloseAutoFocus?.(close);
+                if (!close.defaultPrevented && trigger instanceof HTMLElement) {
+                  trigger.focus();
+                }
+              },
+            },
+            slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
+          ),
     ),
   ]);
 };
 UDropdownMenu.props = ["items", "content"];
+
+/** Stands in for Nuxt UI's chip: it draws what it wraps, and the colour of the dot it shows, none while `show` is off. */
+const UChip: FunctionalComponent<{ show?: boolean; color?: string }> = (
+  props,
+  { slots },
+) =>
+  h(
+    "span",
+    { "data-chip": props.show ? (props.color ?? "") : undefined },
+    slots.default?.(),
+  );
+UChip.props = ["show", "color"];
 
 /** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open, with the `data-*` keys of its `content` props on the content, as Nuxt UI binds them to the content element. */
 const UPopover: FunctionalComponent<{
@@ -258,6 +294,7 @@ export const MOCKUP_UI_STUBS = {
   USlideover,
   UIcon,
   UTooltip,
+  UChip,
   UKbd,
   UDropdownMenu,
   UPopover,

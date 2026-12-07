@@ -167,7 +167,7 @@ describe("[integration] mcp route access", () => {
       },
     );
     expect(RefusalSchema.parse(refused.data).error.message).to.contain(
-      "is not available in Safe mode",
+      "is not available in MCP mode",
     );
   });
 });

@@ -8,7 +8,6 @@ import {
 import { defined } from "./helpers/defined";
 import {
   flush,
-  mockupPage,
   VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
@@ -28,8 +27,16 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, live, sayFrom, answerCapture, bootLive, measure } =
-  overviewDriver(() => viewer);
+const {
+  find,
+  findAll,
+  live,
+  drawFrom,
+  sayFrom,
+  answerCapture,
+  bootLive,
+  measure,
+} = overviewDriver(() => viewer);
 
 stubObjectUrls();
 
@@ -52,7 +59,7 @@ function held(
   overrides: Partial<StoredPageCapture> = {},
 ): StoredPageCapture {
   return {
-    key: captureKey(page, false, VIEWER_LOCALE, {}, "light"),
+    key: captureKey(page, VIEWER_LOCALE, {}, "light"),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -133,6 +140,31 @@ describe("the Overview of a mockup whose captures the server holds", () => {
     expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
   });
 
+  it("keeps the height of a stale capture while the live frame takes over and lays out through the heights 1674, 800, 1849 and 2454, and takes the one it is drawn at (fails when a height the preview reports before it drew the page resizes the frame)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openBoard({
+      stored: {
+        p1: held(defined(PAGES[0]), { key: "c1-old", height: 1674 }),
+        p2: held(defined(PAGES[1])),
+        p3: held(defined(PAGES[2])),
+      },
+    });
+    const heightOf = () =>
+      find('[data-dms-mockup-overview-frame="p1"]')?.style.height;
+    const seen = [heightOf()];
+
+    for (const reported of [1674, 800, 1849, 2454]) {
+      await sayFrom("p1", { type: "resize", height: reported });
+      await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+      await vi.advanceTimersByTimeAsync(1_000);
+      seen.push(heightOf());
+    }
+    await drawFrom("p1", LAYOUT);
+
+    expect(seen).toEqual(Array.from({ length: 5 }, () => "1674px"));
+    expect(heightOf()).toBe("2454px");
+  });
+
   it("draws live the page whose stored capture was taken in another language than the viewer's, which the frame follows for a page that names none (fails when a capture is current whatever language it was drawn in)", async () => {
     const unnamed = PAGES.map((page) => ({
       ...page,
@@ -142,7 +174,7 @@ describe("the Overview of a mockup whose captures the server holds", () => {
       {
         stored: {
           p1: held(defined(unnamed[0]), {
-            key: captureKey(defined(unnamed[0]), false, "fr-FR", {}, "light"),
+            key: captureKey(defined(unnamed[0]), "fr-FR", {}, "light"),
           }),
           p2: held(defined(unnamed[1])),
           p3: held(defined(unnamed[2])),
@@ -166,7 +198,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     });
     expect(livePages()).toEqual(["p3"]);
 
-    await sayFrom("p3", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p3", LAYOUT);
     await answerCapture("p3", webp("p3"));
 
     await vi.waitFor(() =>
@@ -174,13 +206,8 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
         {
           page: "p3",
           body: {
-            key: captureKey(
-              defined(PAGES[2]),
-              false,
-              VIEWER_LOCALE,
-              {},
-              "light",
-            ),
+            scheme: "light",
+            key: captureKey(defined(PAGES[2]), VIEWER_LOCALE, {}, "light"),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,
           },
@@ -189,33 +216,10 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     );
   });
 
-  it("sends an image of a page that reads real data to nobody, since the server keeps what it is sent on disk (fails when a drawing of live rows is uploaded)", async () => {
-    const real = mockupPage({
-      id: "live",
-      title: "Live",
-      tree: [{ type: "KpiCard", options: { title: "Sample" } }],
-      realTree: [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }],
-      livePage: { ref: "/orders" },
-    });
-    const made = mockupPage({ id: "made", title: "Made" });
-    await openBoard({}, [real, made]);
-
-    await sayFrom("live", { type: "layout", blocks: LAYOUT });
-    await answerCapture("live", webp("live"));
-    await sayFrom("made", { type: "layout", blocks: LAYOUT });
-    await answerCapture("made", webp("made"));
-
-    await vi.waitFor(() =>
-      expect(runtime.pageCaptures.uploads.map(({ page }) => page)).toEqual([
-        "made",
-      ]),
-    );
-  });
-
   it("tries a failed send again with the next capture, and keeps the canvas drawn meanwhile (fails when a failure drops the image for good, or blocks the images behind it)", async () => {
     await openBoard({});
     runtime.pageCaptures.isFailing = true;
-    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p1", LAYOUT);
     await answerCapture("p1", webp("p1"));
     await vi.waitFor(() => expect(runtime.authFetch).toHaveBeenCalled());
     await flush();
@@ -223,7 +227,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     expect(runtime.pageCaptures.uploads).toEqual([]);
 
     runtime.pageCaptures.isFailing = false;
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
     await answerCapture("p2", webp("p2"));
 
     await vi.waitFor(() =>

@@ -9,6 +9,7 @@ import {
   type SketchScope,
   sketchComponentSchema,
 } from "./sketch";
+import { userText } from "./warning-text";
 
 /** The reusable component a sketch became (see {@link sketchFingerprint}). */
 export type SketchComponentLink = z.infer<typeof sketchComponentSchema>;
@@ -59,12 +60,20 @@ function warnOfSketchLink(
     scope.warnings.push({
       path: at,
       message: `this sketch became the reusable component "${link.name}", which ${file} does not define yet: compose it from the registry after the sketch`,
+      ...userText(
+        `Component "${link.name}" is not defined`,
+        "Compose it from the registry",
+      ),
     });
   }
   if (sketchFingerprint(drawn.data) !== link.sketch) {
     scope.warnings.push({
       path: at,
       message: `this sketch changed since it became the reusable component "${link.name}": ${file} does not follow it until it is changed too; convert the sketch again under that name once it does`,
+      ...userText(
+        `Sketch changed since "${link.name}"`,
+        "Convert it again under that name",
+      ),
     });
   }
 }

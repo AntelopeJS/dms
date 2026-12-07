@@ -3,8 +3,8 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
-import { onMounted, ref, useTemplateRef } from "vue";
-import { useResizeObserver } from "@vueuse/core";
+import { onMounted, useTemplateRef, watch } from "vue";
+import { useDragScroll } from "../../composables/scroll/useDragScroll";
 import { tv } from "tailwind-variants";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { toneTextClass, uiColorVar } from "../../utils/tone";
@@ -120,26 +120,16 @@ const onTabClick = (tab: TableTabItem) => {
   activeId.value = tab.id;
 };
 
-const FADE_EDGE = "24px";
 const navRef = useTemplateRef<HTMLElement>("nav");
-const fadeStart = ref(false);
-const fadeEnd = ref(false);
-const syncFades = () => {
-  const nav = navRef.value;
-  if (!nav) return;
-  fadeStart.value = nav.scrollLeft > 1;
-  fadeEnd.value = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
-};
-useResizeObserver(navRef, syncFades);
-onMounted(syncFades);
-const fadeStyle = computed(() => {
-  if (!fadeStart.value && !fadeEnd.value) return undefined;
-  const start = fadeStart.value ? "transparent" : "var(--ui-bg)";
-  const end = fadeEnd.value ? "transparent" : "var(--ui-bg)";
-  return {
-    maskImage: `linear-gradient(to right, ${start}, var(--ui-bg) ${FADE_EDGE}, var(--ui-bg) calc(100% - ${FADE_EDGE}), ${end})`,
-  };
-});
+const { reveal } = useDragScroll(navRef);
+
+function revealActiveTab(instant: boolean): void {
+  const tab = navRef.value?.querySelector<HTMLElement>("[aria-current]");
+  if (tab) reveal(tab, { instant });
+}
+
+watch(activeId, () => revealActiveTab(false), { flush: "post" });
+onMounted(() => revealActiveTab(true));
 
 const { locale, t } = useI18n();
 const countFormat = computed(() => readableNumberFormat(locale.value));
@@ -151,9 +141,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     ref="nav"
     :class="ui.root()"
     v-bind="atomMarker({ tableTabs: 'default' })"
-    :style="fadeStyle"
     :aria-label="props.label"
-    @scroll.passive="syncFades"
   >
     <component
       :is="link ? DmsAutoLink : ULink"

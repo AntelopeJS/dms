@@ -5,7 +5,11 @@ import {
 } from "../../../../dms-core/app/utils/type-check";
 import type { PreviewSketch } from "./blockPreview";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
-import { isOptionalString, isRecord } from "./recordGuards";
+import {
+  isOptionalFooterPlacement,
+  isOptionalString,
+  isRecord,
+} from "./recordGuards";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -25,6 +29,8 @@ export interface PreviewNavigationCategory {
   id: string;
   title: string;
   icon?: string;
+  /** `"footer"` draws the section pinned at the bottom of the sidebar. */
+  placement?: "footer";
 }
 
 /** A section of the sidebar: a category and its entries, or the default section's entries. */
@@ -44,6 +50,8 @@ export interface PreviewNavigationModule {
   title: string;
   icon: string;
   items: PreviewNavigationItem[];
+  /** The module's menu as the real one groups it: the pages without a category, then one section per category in menu order. Absent when the module registers no category. */
+  sections?: PreviewNavigationSection[];
 }
 
 /** A settings entry a module brings, as its store card names it. */
@@ -55,18 +63,17 @@ export interface PreviewStoreSetting {
 /**
  * A page a module's store card lists: a sidebar entry, marked owner only when
  * the module's root holds it and not when it extends a page elsewhere.
- * `registered` marks a page the module registers in the DMS runtime, which the
- * mockup does not draw: the card lists it and opens nothing.
  */
 export interface PreviewStorePage extends PreviewNavigationItem {
   ownerOnly: boolean;
-  registered?: true;
 }
 
 /**
  * A module as the module store draws its card, and as the Modules button
- * counts it. A catalog module the project does not run is `installed: false`,
- * with the command that installs it; the card offers to install it.
+ * counts it. A catalog module the project runs is `installed`. One to install,
+ * a catalog module the project does not run or a custom one the spec adds, is
+ * `installed: false`; a catalog one carries the command that installs it, and
+ * its card offers to install it.
  */
 export interface PreviewStoreModule {
   id: string;
@@ -76,7 +83,7 @@ export interface PreviewStoreModule {
   /** The npm package the build installs; none for a custom module. */
   package?: string;
   installed: boolean;
-  /** The command that adds it in this project; only for a catalog module the project does not run. */
+  /** The command that adds it in this project; only for a catalog module the project does not run, none for a custom one. */
   command?: string;
   /** What is left to do by hand after {@link command}, in a project whose module list the store cannot write; the card then offers no Install. */
   manual?: string;
@@ -149,7 +156,8 @@ function isNavigationCategory(
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
-    isOptionalString(value.icon)
+    isOptionalString(value.icon) &&
+    isOptionalFooterPlacement(value.placement)
   );
 }
 
@@ -171,7 +179,10 @@ export function isNavigationModule(
     isString(value.id) &&
     isString(value.title) &&
     isString(value.icon) &&
-    isNavigationItems(value.items)
+    isNavigationItems(value.items) &&
+    (value.sections === undefined ||
+      (Array.isArray(value.sections) &&
+        value.sections.every(isNavigationSection)))
   );
 }
 
@@ -183,10 +194,7 @@ function isStoreSetting(value: unknown): value is PreviewStoreSetting {
 
 function isStorePage(value: unknown): value is PreviewStorePage {
   return (
-    isNavigationItem(value) &&
-    isRecord(value) &&
-    isBoolean(value.ownerOnly) &&
-    (value.registered === undefined || value.registered === true)
+    isNavigationItem(value) && isRecord(value) && isBoolean(value.ownerOnly)
   );
 }
 
@@ -232,8 +240,8 @@ export interface PreviewNavigation {
   title?: string;
   /** The default section first, then each category in the menu's order. */
   sections: PreviewNavigationSection[];
-  /** The pages that extend a page of the dashboard's Settings, under a Settings header after the sections; read-only, never edited. */
-  settings?: PreviewNavigationItem[];
+  /** The routes of the app's own pages the spec's pages were converted from: the sidebar leaves their entries out of the app's menu it draws. */
+  livePages?: string[];
   /**
    * The settings navigation beside a page in the settings layout, in place of
    * the host app's own; inert. The entry of the active page is `active`.
@@ -241,7 +249,7 @@ export interface PreviewNavigation {
   settingsNav?: PreviewSettingsNavGroup[];
   /** The module the active page belongs to: the sidebar draws as inside a module, its pages instead of the app's menu. */
   module?: PreviewNavigationModule;
-  /** The installed modules: the Modules button counts them and the module store lists them. */
+  /** The mockup's modules, installed or to install: the Modules button counts them and the module store lists them. */
   modules?: PreviewStoreModule[];
   /** The module store is open, drawn in place of the page. */
   store?: true;
@@ -251,6 +259,8 @@ export interface PreviewNavigation {
   editable?: boolean;
   /** Sketches the spec adds below the sidebar's own widgets. */
   widgets?: PreviewSidebarWidget[];
+  /** The catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. */
+  absentModules?: string[];
   /** SaaS mode: the workspace the switcher widget lists, and a banner above the page. */
   workspace?: PreviewWorkspace;
 }
@@ -265,9 +275,10 @@ type PreviewNavigationPages = Pick<
   | "active"
   | "editable"
   | "sections"
-  | "settings"
+  | "livePages"
   | "settingsNav"
   | "widgets"
+  | "absentModules"
 >;
 
 type PreviewNavigationModules = Pick<
@@ -293,10 +304,14 @@ function isNavigationPages(value: unknown): value is PreviewNavigationPages {
     (value.editable === undefined || value.editable === true) &&
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
-    (value.settings === undefined || isNavigationItems(value.settings)) &&
+    (value.livePages === undefined ||
+      (Array.isArray(value.livePages) && value.livePages.every(isString))) &&
     (value.settingsNav === undefined || isSettingsNav(value.settingsNav)) &&
     (value.widgets === undefined ||
-      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
+      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget))) &&
+    (value.absentModules === undefined ||
+      (Array.isArray(value.absentModules) &&
+        value.absentModules.every(isString)))
   );
 }
 

@@ -9,6 +9,7 @@ import type {
 } from "./model";
 import { jsonObjectSchema, PAGE_LINK_PREFIX, pageIdSchema } from "./model";
 import type { SketchLinks } from "./sketch";
+import { userText } from "./warning-text";
 
 /** Where the viewer draws a mockup: `?name=` the mockup, `?page=` the page. */
 export const MOCKUP_VIEWER_PATH = "/mockup";
@@ -112,6 +113,10 @@ export function linkTo(
     scope.issues.push({
       path: pointer,
       message: `no page has the id "${target}": the pages are ${[...scope.pages.keys()].join(", ")}`,
+      ...userText(
+        `No page has the id "${target}"`,
+        "Link to a page of the spec",
+      ),
     });
   }
   return pageLinkUrl(scope.name, target, recordFor(scope, target, row));

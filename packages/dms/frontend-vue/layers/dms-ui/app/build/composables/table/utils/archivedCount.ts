@@ -6,10 +6,10 @@ type Translate = (
 
 /**
  * The caption count while a table lists its archived rows. The default
- * ("Archived: 13", "Archives : 13") agrees with no noun, so it reads right
- * over invoices as over members; a table view's `archivedCountLabel` names
- * its rows instead: a `$` key receiving `{ count }` and pluralized on it, or
- * a text whose `{count}` is replaced.
+ * ("13 archived", "13 aux archives") reads after the caption ("Invoices 13
+ * archived") and agrees with no noun; a table view's `archivedCountLabel`
+ * names its rows instead: a `$` key receiving `{ count }` and pluralized on
+ * it, or a text whose `{count}` is replaced.
  */
 export function formatArchivedCount(
   translate: Translate,

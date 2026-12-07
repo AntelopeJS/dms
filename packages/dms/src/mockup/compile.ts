@@ -11,6 +11,7 @@ import {
 } from "./compile-nodes";
 import { readOnlyConnectionIssues } from "./data-access";
 import { compileEntities, entityIssues } from "./entities";
+import { entityWarnings } from "./entity-warnings";
 import { fixtureAnswers, sampleAnswer } from "./fixture-answers";
 import { formPageModeIssues } from "./form-page-modes";
 import { materializeFixtures } from "./generate";
@@ -129,6 +130,10 @@ export interface CompiledSpec {
   connection?: string;
   /** The dashboard's real settings, read from the registries. */
   settings?: MockupSettings;
+  /** The pages the installed modules own, read from the registries. */
+  modulePages?: RegisteredPage[];
+  /** The catalog modules the mockup lacks: neither run by the project nor listed by the spec. */
+  absentModules?: string[];
   pages: MockupPageState[];
   /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
@@ -141,32 +146,51 @@ export interface CompiledSpec {
   uses: string[];
 }
 
+/** What {@link compileSpec} reads besides the spec; each field is optional. */
+export interface CompileSpecOptions {
+  /** Anchors the dates a `$generate` fixture makes up. Defaults to now. */
+  now?: number;
+  /** The pages the project registers that the spec extends. */
+  live?: ReadonlyMap<string, RegisteredPage>;
+  /** The named compositions its Composition blocks may use. */
+  definitions?: CompositionDefinitions;
+  /** The ids of the catalog modules the project runs. */
+  installed?: readonly string[];
+}
+
 /**
  * Compiles a parsed spec against the block types registered now, leaving its
  * `modules` unread: see {@link compileSpecWithModules}. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
  * emitted, and its issues are listed. A sketch that reads a variable outside
  * the public variables of the project's design system, or writes a literal
- * colour, is drawn with a warning. `now` anchors the dates a `$generate`
- * fixture makes up: the last 30 days before it. `live` holds the pages the
- * project registers that the spec extends: a page it extends that `live` lacks
- * is drawn from the extending pages alone. `definitions` holds the named
- * compositions its Composition blocks may use.
+ * colour, is drawn with a warning. `options.now` anchors the dates a
+ * `$generate` fixture makes up: the last 30 days before it. `options.live`
+ * holds the pages the project registers that the spec extends: a page it
+ * extends that `live` lacks is drawn from the extending pages alone.
+ * `options.definitions` holds the named compositions its Composition blocks may
+ * use. `options.installed` holds the ids of the catalog modules the project
+ * runs: a page extending one of theirs is listed in the module's root, as one
+ * extending a module the spec lists is.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
-  now: number = Date.now(),
-  live: ReadonlyMap<string, RegisteredPage> = new Map(),
-  definitions: CompositionDefinitions = NO_DEFINITIONS,
+  options: CompileSpecOptions = {},
 ): CompiledSpec {
+  const {
+    now = Date.now(),
+    live = new Map<string, RegisteredPage>(),
+    definitions = NO_DEFINITIONS,
+    installed = [],
+  } = options;
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
       ...page,
       pointer: `/pages/${index}`,
     })),
   );
-  const entries = placePages(spec.modules ?? [], pages);
+  const entries = placePages([...(spec.modules ?? []), ...installed], pages);
   const fixtures = new Map(
     pages.map((page) => [
       page.id,
@@ -224,6 +248,7 @@ export function compileSpec(
     ],
     warnings: [
       ...pageDescriptionWarnings(spec),
+      ...entityWarnings(spec),
       ...scope.warnings,
       ...scope.answers.warnings,
     ],

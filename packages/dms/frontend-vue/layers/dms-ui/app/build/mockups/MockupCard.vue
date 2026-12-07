@@ -11,11 +11,12 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  * stage over the image, its title with a menu to open, rename, copy or delete
  * it, where it came from, its open comments, and when it last changed. The
  * whole card opens the viewer, and a built mockup lists the real pages it
- * made, each a link of its own.
+ * made, each a link of its own. Each of them that a mockup page links to also
+ * offers Sync from build, in the warning tone once the built page changed.
  */
 const props = defineProps<{
   mockup: MockupSummary;
-  /** The path of the page being turned back into its mockup, while it is. */
+  /** The path of the built page being synced into its mockup, while it is. */
   resyncing?: string;
 }>();
 
@@ -189,8 +190,8 @@ const menu = computed(() => [
             {{ page.title }}
           </DmsLink>
           <UButton
-            v-if="page.changed && page.pageId"
-            color="warning"
+            v-if="page.pageId"
+            :color="page.changed ? 'warning' : 'neutral'"
             variant="link"
             size="xs"
             class="relative font-normal"

@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import {
-  MOCKUP_SETTINGS_SLOT,
-  mockupMenu,
-} from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
+import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
@@ -22,6 +19,7 @@ import {
   settingsNavigation,
 } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
 import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
+import { settingsMenuWith } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 import { installedModule } from "./helpers/mockup-module-fixtures";
 
 const SAAS: MockupModule = installedModule({
@@ -101,20 +99,28 @@ describe("where the viewer lists a settings page", () => {
     expect(isAppPage(NOTIFICATIONS)).toBe(false);
   });
 
-  it("fills the sidebar's Settings group with the spec's settings pages and the pages extending a Settings page, in the spec's order, leaving a hidden page out (fails when the group lists the extensions alone)", () => {
+  it("keeps every settings page, every page extending a Settings page and every module page out of the sidebar's sections, which list the app's pages alone (fails when the navigation lists a settings page in the main menu)", () => {
     const navigation = mockupNavigation({
       title: "Shop",
       categories: [],
-      pages: PAGES,
+      pages: [
+        ...PAGES,
+        {
+          id: "fleet-map",
+          title: "Map",
+          place: { kind: "module", module: "fleet" },
+        },
+        {
+          id: "mine",
+          title: "Mine",
+          place: { kind: "settings", section: "account" },
+        },
+      ],
       active: "home",
       modules: [SAAS],
     });
 
-    expect(navigation.settings).toEqual([
-      { id: "notifications", label: "Notifications", icon: "i-ph-bell" },
-      { id: "billing-notes", label: "Invoice notes", icon: undefined },
-      { id: "members-extra", label: "Seat quota", icon: undefined },
-    ]);
+    expect(navigation).not.toHaveProperty("settings");
     expect(navigation.sections.flatMap((section) => section.items)).toEqual([
       { id: "home", label: "Home", icon: "i-ph-house-light" },
     ]);
@@ -131,36 +137,32 @@ describe("where the viewer lists a settings page", () => {
     expect(navigation.active).toBe("notifications");
   });
 
-  it("is a row of the menu's Settings group, active while its page is open, after the app's sections (fails when the menu draws the group from the extensions alone)", () => {
-    const select = vi.fn<(id: string) => void>();
-    const navigation = mockupNavigation({
-      title: "Shop",
-      categories: [],
-      pages: PAGES,
-      active: "notifications",
-    });
-    const { groups } = mockupMenu(navigation, {
-      defaultSection: "Pages",
-      settingsSection: "Settings",
-      select,
-    });
+  it("is no row of the sidebar menu, whichever page is open: the menu has no Settings group, as the dashboard's sidebar has no Settings entry (fails when the menu draws a Settings group from the settings pages)", () => {
+    for (const active of ["home", "notifications", "billing-notes"]) {
+      const navigation = mockupNavigation({
+        title: "Shop",
+        categories: [],
+        pages: PAGES,
+        active,
+      });
+      const { groups, footer } = mockupMenu(navigation, {
+        defaultSection: "Pages",
+        emptySection: "No page yet",
+        select: vi.fn<(id: string) => void>(),
+      });
 
-    const group = groups.at(-1);
-    expect(group?.[0]).toMatchObject({
-      label: "Settings",
-      slot: MOCKUP_SETTINGS_SLOT,
-    });
-    expect(
-      group
-        ?.slice(1)
-        .map((row) => [String(row["data-dms-preview-page"]), row.active]),
-    ).toEqual([
-      ["notifications", true],
-      ["billing-notes", false],
-      ["members-extra", false],
-    ]);
-    group?.[1]?.onSelect?.(new Event("select"));
-    expect(select).toHaveBeenCalledWith("notifications");
+      const rows = [...groups, ...footer].flat();
+      expect(
+        rows
+          .filter((row) => row.type !== "label")
+          .map((row) => String(row["data-dms-preview-page"])),
+        active,
+      ).toEqual(["home"]);
+      expect(
+        rows.filter((row) => row.type === "label").map((row) => row.label),
+        active,
+      ).toEqual(["Pages"]);
+    }
   });
 
   it("is a row of the Overview's Settings section, after the modules' (fails when the Overview drops a settings page that extends nothing)", () => {
@@ -303,6 +305,120 @@ describe("the settings navigation beside a page in the settings layout", () => {
   });
 });
 
+describe("the settings navigation, a page that names its section", () => {
+  const mine = (id: string, section?: "account" | "workspace") => ({
+    id,
+    title: id,
+    place: section
+      ? { kind: "settings" as const, section }
+      : { kind: "settings" as const },
+  });
+  const entries = (groups: ReturnType<typeof settingsNavigation>) =>
+    groups.map((group) => [group.label, group.items.map((item) => item.id)]);
+
+  it("files a workspace page in the Workspace group after the real workspace pages, an account page in the Account group after the real account pages, and `true` under the root (fails when every settings page lands under the root)", () => {
+    const groups = settingsNavigation(REAL_SETTINGS, [
+      mine("team", "workspace"),
+      mine("mine", "account"),
+      mine("loose"),
+    ]);
+
+    expect(entries(groups)).toEqual([
+      [
+        "$page.settings.shell.account",
+        ["settings.user.profile", "settings.user.notifications", "mine"],
+      ],
+      [
+        "$page.settings.shell.workspace",
+        ["settings.workspace.members", "settings.workspace.billing", "team"],
+      ],
+      ["$page.settings.title", ["settings.about", "loose"]],
+    ]);
+  });
+
+  it("keeps the spec's order within one group (fails when the pages of a section are reordered)", () => {
+    const groups = settingsNavigation(REAL_SETTINGS, [
+      mine("b", "workspace"),
+      mine("a", "workspace"),
+    ]);
+
+    expect(groups[1]?.items.slice(-2).map((item) => item.id)).toEqual([
+      "b",
+      "a",
+    ]);
+  });
+
+  it("opens the page the spec holds, under the section's path (fails when the entry opens a real page or the root's path)", () => {
+    const menu = settingsMenuWith(REAL_SETTINGS.menu, [
+      { id: "team", title: "Team", section: "workspace" },
+      { id: "mine", title: "Mine", section: "account" },
+      { id: "loose", title: "Loose" },
+    ]);
+
+    expect(menu.children.workspace?.children["~team"]).toMatchObject({
+      fullId: "team",
+      fullSlug: "/settings/workspace/team",
+      layoutUrl: "/settings/workspace/team",
+    });
+    expect(menu.children.user?.children["~mine"]).toMatchObject({
+      fullId: "mine",
+      fullSlug: "/settings/user/mine",
+      layoutUrl: "/settings/user/mine",
+    });
+    expect(menu.children["~loose"]).toMatchObject({
+      fullId: "loose",
+      fullSlug: "/settings/loose",
+    });
+  });
+
+  it("creates the category the real menu lacks, the account first and the workspace after it, before the root's pages, under the real names (fails when the page falls back to the root, or the groups come in the wrong order)", () => {
+    const groups = settingsNavigation(undefined, [
+      mine("loose"),
+      mine("team", "workspace"),
+      mine("mine", "account"),
+    ]);
+
+    expect(entries(groups)).toEqual([
+      ["$page.settings.shell.account", ["mine"]],
+      ["$page.settings.shell.workspace", ["team"]],
+      ["$page.settings.title", ["loose"]],
+    ]);
+    const menu = settingsMenuWith(undefined, [
+      { id: "team", title: "Team", section: "workspace" },
+      { id: "mine", title: "Mine", section: "account" },
+    ]);
+    expect(menu.childrenOrders.slice(0, 2)).toEqual(["user", "workspace"]);
+    expect(menu.children.user).toMatchObject({
+      fullId: "settings.user",
+      fullSlug: "/settings/user",
+    });
+  });
+
+  it("creates only the workspace category when only the account's exists, after it (fails when the workspace group leads the account's)", () => {
+    const withoutWorkspace: MockupMenuNode = {
+      ...REAL_SETTINGS.menu,
+      children: Object.fromEntries(
+        Object.entries(REAL_SETTINGS.menu.children).filter(
+          ([key]) => key === "user",
+        ),
+      ),
+      childrenOrders: ["user"],
+    };
+
+    const groups = settingsNavigation({ menu: withoutWorkspace, pages: [] }, [
+      mine("team", "workspace"),
+    ]);
+
+    expect(entries(groups)).toEqual([
+      [
+        "$page.settings.shell.account",
+        ["settings.user.profile", "settings.user.notifications"],
+      ],
+      ["$page.settings.shell.workspace", ["team"]],
+    ]);
+  });
+});
+
 describe("the settings navigation a render carries", () => {
   const render = (settingsNav: JsonValue) =>
     parsePreviewMessage({
@@ -352,6 +468,13 @@ describe("the state of a page under Settings", () => {
     expect(
       parseMockupState(state({ kind: "settings" }))?.pages[0]?.place,
     ).toEqual({ kind: "settings" });
+    expect(
+      parseMockupState(state({ kind: "settings", section: "workspace" }))
+        ?.pages[0]?.place,
+    ).toEqual({ kind: "settings", section: "workspace" });
+    expect(
+      parseMockupState(state({ kind: "settings", section: "billing" })),
+    ).toBeUndefined();
     expect(parseMockupState(state({ kind: "elsewhere" }))).toBeUndefined();
   });
 });

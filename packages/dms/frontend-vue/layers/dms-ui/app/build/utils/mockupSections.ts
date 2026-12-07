@@ -16,6 +16,12 @@ type MoveCategoryEdit = { kind: "moveCategory"; category: string; to: number };
 
 /** One change to the sidebar's sections, from the left panel or the preview's sidebar. */
 export type MockupSectionEdit =
+  | {
+      kind: "addPage";
+      title: string;
+      /** The section it is added last to: none for the default one. */
+      category?: string;
+    }
   | { kind: "addCategory"; title: string }
   | {
       kind: "updateCategory";
@@ -99,6 +105,7 @@ export function specSections(
 function categoryJson(category: MockupCategory): JsonObject {
   const written: JsonObject = { id: category.id, title: category.title };
   if (category.icon) written.icon = category.icon;
+  if (category.placement) written.placement = category.placement;
   return written;
 }
 
@@ -164,7 +171,7 @@ function updateCategory(
   const icon = edit.icon === undefined ? category.icon : edit.icon || undefined;
   if (title === category.title && icon === category.icon) return spec;
   const next = categories.map((entry, at) =>
-    at === index ? { id: entry.id, title, icon } : entry,
+    at === index ? { ...entry, title, icon } : entry,
   );
   return withCategories(spec, next);
 }
@@ -245,10 +252,10 @@ export function sectionCoalesceKey(
     : undefined;
 }
 
-/** Applies a section edit; the very spec when it changes nothing. */
+/** Applies a section edit but `addPage`, which `applyMockupEdit` applies; the very spec when it changes nothing. */
 export function applySectionEdit(
   spec: MockupSpecDocument,
-  edit: MockupSectionEdit,
+  edit: Exclude<MockupSectionEdit, { kind: "addPage" }>,
 ): MockupSpecDocument {
   switch (edit.kind) {
     case "addCategory":

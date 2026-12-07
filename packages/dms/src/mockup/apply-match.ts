@@ -92,7 +92,7 @@ function nameOf(entry: LiveEntry): string {
 }
 
 /**
- * Whether `node` can stand for `entry`: a Custom sketch stands only for a
+ * Whether `node` can stand for `entry`: a New component sketch stands only for a
  * block the page draws as one, whose source the builder cannot write again.
  */
 function canStandFor(node: MockupNode, entry: LiveEntry): boolean {
@@ -229,7 +229,7 @@ export function placeUnder(
  * the block its parent stands for, over the whole tree; then, for a node left
  * over, a free block of that name anywhere on the page, which the mockup
  * moved: the one the node still draws first, then one drawn as it is, then
- * the first in page order. A Custom sketch stands only for a block the page
+ * the first in page order. A New component sketch stands only for a block the page
  * draws as one, so a block the builder cannot write again is left without a
  * node only when no sketch of its name is left without a block. `reconverted` is the page converted now, one node
  * per block: it pairs each block with the node it would be had the mockup

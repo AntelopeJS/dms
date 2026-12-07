@@ -5,6 +5,7 @@ import type {
   RequestPrincipal,
 } from "../request-authenticators";
 import { isString } from "../../utils/internal/type-check";
+import { requestAuditPrincipal } from "./request-audit-source";
 
 const HTTP_UNAUTHORIZED = 401;
 const BEARER_SCHEME = /^Bearer\s+(\S+)$/i;
@@ -175,6 +176,7 @@ async function verifyRequestPrincipal(
   }
   const snapshot = { tenantId: principal.tenantId, userId: principal.user._id };
   requestPrincipals.set(request, { authorization, principal: snapshot });
+  ctx.principal ??= requestAuditPrincipal(ctx, snapshot);
   return principal;
 }
 
@@ -203,4 +205,5 @@ export function bindVerifiedRequestPrincipal(
     return;
   }
   requestPrincipals.set(request, { authorization, principal: { ...identity } });
+  ctx.principal ??= requestAuditPrincipal(ctx, identity);
 }

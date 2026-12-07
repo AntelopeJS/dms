@@ -42,7 +42,7 @@ function discardTemporary(temporaryPath: string): void {
  * target: the dev server watching the layer never reads a half-written file,
  * and a failed write leaves the previous content in place.
  */
-function writeFileAtomically(filePath: string, bytes: Buffer): void {
+export function writeFileAtomically(filePath: string, bytes: Buffer): void {
   const suffix = randomBytes(TEMPORARY_NAME_BYTES).toString("hex");
   const temporaryPath = path.join(
     path.dirname(filePath),

@@ -106,7 +106,7 @@ function checkParam(
 /**
  * The pages of a compiled spec with every fixture URL read from the version
  * `seq` instead of from the mockup as it is now. The URLs sit in the options
- * of the nodes of `tree` and `realTree`, the only place the prefix appears.
+ * of the nodes of `tree`, the only place the prefix appears.
  */
 function readingVersion(
   pages: MockupPageState[],
@@ -134,7 +134,6 @@ function readingVersion(
   return pages.map((page) => ({
     ...page,
     tree: page.tree.map(node),
-    ...(page.realTree && { realTree: page.realTree.map(node) }),
   }));
 }
 
@@ -342,12 +341,13 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionAnswer> {
       await this.assertOwner();
       const { version, state } = await compiledOf(rawName, rawSeq);
-      const { seq, at, by, summary, spec } = version;
+      const { seq, at, by, summary, pages, spec } = version;
       return {
         seq,
         at,
         by,
         summary,
+        ...(pages && { pages }),
         spec,
         state,
         annotations:

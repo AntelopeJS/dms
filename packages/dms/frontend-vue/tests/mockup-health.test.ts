@@ -80,6 +80,8 @@ async function mount(
         {
           path: "/pages/1/tree/1/options/html",
           message: "#c47a3d is a hard colour: use var(--ui-primary)",
+          title: "A hard colour in the html option",
+          hint: "Use var(--ui-primary)",
         },
       ],
     }),
@@ -128,7 +130,12 @@ describe("the Health badge and panel", () => {
 
   it("turns red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {
     await mount(fakeDesign(), [
-      { path: "/pages/0/title", message: "Required" },
+      {
+        path: "/pages/0/title",
+        message: "Required",
+        title: 'Wrong kind of value for "title"',
+        hint: "Write the kind of value it takes",
+      },
     ]);
 
     const badge = find("[data-dms-mockup-health]");
@@ -155,9 +162,9 @@ describe("the Health badge and panel", () => {
 
     expect(find("[data-dms-mockup-health-panel]")).toBeNull();
     expect(runtime.route.query.page).toBe("customers");
-    expect(find("[data-dms-mockup-inspector] h2")?.textContent).toContain(
-      "Sketch",
-    );
+    expect(
+      findAll("[data-dms-mockup-inspector] h2").at(-1)?.textContent,
+    ).toContain("Sketch");
   });
 
   it("reports white the project sets on the primary fill, at normal and at increased contrast, counted once, with the contrast the compiler would reach, and marks the primary card (fails when a manual override goes unreported, a context goes unnamed or the badge counts each context)", async () => {

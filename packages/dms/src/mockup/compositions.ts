@@ -11,6 +11,7 @@ import {
   issueText,
 } from "../utils/named-compositions";
 import { type JsonObject, jsonPointer, type MockupIssue } from "./model";
+import { userText } from "./warning-text";
 
 /** The block type a composition is written as. */
 export const COMPOSITION_TYPE = "Composition";
@@ -61,6 +62,12 @@ export function drawnUse(
           message: read
             ? `${file} is no named composition: ${read.reason}`
             : `no named composition "${uses}": ${file} is missing`,
+          ...userText(
+            read
+              ? `"${uses}" is no composition`
+              : `Composition "${uses}" is missing`,
+            read ? "Fix its file under design/components" : "Create its file",
+          ),
         },
       ],
     };
@@ -73,6 +80,7 @@ export function drawnUse(
     (prop) => ({
       path: `${pointer}${jsonPointer(["props", prop])}`,
       message: `"${uses}" takes no prop "${prop}": ${known}`,
+      ...userText(`"${uses}" takes no prop "${prop}"`, "Remove it"),
     }),
   );
   const tree = expandComposition(read.definition, props);
@@ -81,6 +89,10 @@ export function drawnUse(
     ...(drawn.error?.issues ?? []).map((issue) => ({
       path: `${pointer}/props`,
       message: `"${uses}" draws tree.${issueText(issue)} with these props`,
+      ...userText(
+        `"${uses}" draws an invalid tree`,
+        "Change its props or its file",
+      ),
     })),
   );
   return { options: { tree }, issues };

@@ -19,6 +19,7 @@ import {
   docsExamplesSpecTexts,
   EXAMPLE_MOCKUP,
   MOCKUP_DATA_DIR,
+  agentText,
 } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
@@ -118,7 +119,7 @@ function reportsBadBlocks(): void {
       ]),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/children/0",
         message: "Grid accepts only GridRow as children",
@@ -135,7 +136,7 @@ function reportsBadBlocks(): void {
     const node = { type: "NoSuchBlock", options: { title: "x" } };
     const { issues, pages } = compile(onePage([node]));
 
-    expect(issues.map(({ path }) => path)).to.deep.equal([
+    expect(agentText(issues).map(({ path }) => path)).to.deep.equal([
       "/pages/0/tree/0/type",
     ]);
     expect(issues[0].message).to.match(
@@ -170,7 +171,7 @@ function rewritesFixtureReferences(): void {
     expect(pages[0].tree[0].options?.fetchUrl).to.equal(
       "/api/mockup/demo/pages/home/fixtures/sales",
     );
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/1/options/actions/0/to",
         message: 'the page has no fixture named "nowhere"',
@@ -379,7 +380,7 @@ function checksSketchMarkupAndSiblingIds(): void {
       ]),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/children/1/id",
         message: 'another child of this block already has the id "kpi"',
@@ -433,7 +434,7 @@ function validatesDepthAndRuntimeBlocks(): void {
 
     expect(quoted.ok).to.equal(true);
     expect(read.ok).to.equal(false);
-    expect(read.ok ? [] : read.issues).to.deep.equal([
+    expect(agentText(read.ok ? [] : read.issues)).to.deep.equal([
       {
         path: "",
         message: `the spec nests deeper than ${MAX_JSON_DEPTH} levels`,
@@ -492,7 +493,7 @@ function validatesTablesAndPageIds(): void {
       ),
     );
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/columns/name/type",
         message: `no data type is registered as "no-such-type"; the data types are ${registeredDataTypeIds().join(", ")}`,

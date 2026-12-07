@@ -274,7 +274,18 @@ export function createLocalModule(
   draft: ConfigDraft,
   step: CreateLocalModuleStep,
 ): void {
-  const scaffold = scaffoldLocalModule(step.id, step.path, step.connection);
+  const scaffold = scaffoldLocalModule(
+    step.id,
+    step.path,
+    step.connection,
+    step.root,
+  );
+  if (
+    scaffold.rootId !== undefined &&
+    draft.scaffolds.some((earlier) => earlier.rootId === scaffold.rootId)
+  ) {
+    refuse(`the batch registers the module root "${scaffold.rootId}" twice`);
+  }
   draft.scaffolds.push(scaffold);
   addModule(draft, step.id, { ...step.entry, source: scaffold.source });
 }

@@ -1,21 +1,18 @@
 import { type FixtureBatchAnswer, withBatchRoutes } from "./fixture-batch";
 import type {
   JsonObject,
-  MockupCategory,
-  MockupEntityState,
-  MockupModule,
   MockupIssue,
   MockupWarning,
   MockupName,
   MockupPageState,
-  MockupSettings,
   MockupState,
-  MockupTenant,
+  MockupStateParts,
 } from "./model";
+import { stateParts } from "./model";
 import type { TenantFixtures } from "./tenancy";
 
 /** The last read of a spec: what was good, and what is wrong now. */
-export interface Entry {
+export interface Entry extends MockupStateParts {
   revision: number;
   /** Why the spec does not read, for an entry made of the last good one. */
   unreadable?: string;
@@ -33,14 +30,6 @@ export interface Entry {
    */
   registryVersion?: number;
   firstPageDrawing?: string;
-  title?: string;
-  categories?: MockupCategory[];
-  sidebar?: MockupState["sidebar"];
-  modules?: MockupModule[];
-  entities?: MockupEntityState[];
-  tenants?: MockupTenant[];
-  connection?: string;
-  settings?: MockupSettings;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
@@ -70,14 +59,7 @@ export function lastGood(
     textHash,
     day,
     firstPageDrawing: previous?.firstPageDrawing,
-    title: previous?.title,
-    categories: previous?.categories,
-    sidebar: previous?.sidebar,
-    modules: previous?.modules,
-    entities: previous?.entities,
-    tenants: previous?.tenants,
-    connection: previous?.connection,
-    settings: previous?.settings,
+    ...stateParts(previous ?? {}),
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { VALIDATION_KEYS } from "./field-refusal";
+
 const MAX_FILENAME_LENGTH = 255;
 const MAX_MIMETYPE_LENGTH = 255;
 const MAX_STORAGE_NAME_LENGTH = 64;
@@ -26,13 +28,10 @@ function hasControlChars(value: string): boolean {
  */
 function withPathSafety(schema: z.ZodString) {
   return schema
-    .refine((value) => !value.includes(".."), "must not contain '..'")
-    .refine((value) => !value.startsWith("/"), "must be relative")
-    .refine((value) => !value.includes("\\"), "must not contain backslashes")
-    .refine(
-      (value) => !hasControlChars(value),
-      "must not contain control characters",
-    );
+    .refine((value) => !value.includes(".."), VALIDATION_KEYS.unsafePath)
+    .refine((value) => !value.startsWith("/"), VALIDATION_KEYS.unsafePath)
+    .refine((value) => !value.includes("\\"), VALIDATION_KEYS.unsafePath)
+    .refine((value) => !hasControlChars(value), VALIDATION_KEYS.unsafePath);
 }
 
 /**
@@ -46,12 +45,9 @@ const filenameSchema = z
   .max(MAX_FILENAME_LENGTH)
   .refine(
     (value) => !value.includes("/") && !value.includes("\\"),
-    "filename must not contain path separators",
+    VALIDATION_KEYS.invalidFileName,
   )
-  .refine(
-    (value) => !hasControlChars(value),
-    "filename must not contain control characters",
-  );
+  .refine((value) => !hasControlChars(value), VALIDATION_KEYS.invalidFileName);
 
 const resourceKeySchema = withPathSafety(
   z.string().min(1).max(MAX_RESOURCE_KEY_LENGTH),
@@ -66,7 +62,7 @@ const storageNameSchema = z
   .string()
   .min(1)
   .max(MAX_STORAGE_NAME_LENGTH)
-  .regex(/^[a-zA-Z0-9._-]+$/, "storage name has an invalid format");
+  .regex(/^[a-zA-Z0-9._-]+$/, VALIDATION_KEYS.invalid);
 
 /**
  * The signed upload token minted per File/Image field when a page layout is

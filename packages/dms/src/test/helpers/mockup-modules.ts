@@ -118,6 +118,7 @@ export function moduleContext({
   live = NO_MODULES.live,
   projectKind = NO_MODULES.projectKind,
   settings,
+  modulePages,
 }: {
   running?: readonly string[];
   registry?: RegistrySnapshot;
@@ -126,6 +127,7 @@ export function moduleContext({
   live?: ModuleContext["live"];
   projectKind?: ModuleContext["projectKind"];
   settings?: ModuleContext["settings"];
+  modulePages?: ModuleContext["modulePages"];
 } = {}): ModuleContext {
   return {
     catalog,
@@ -134,6 +136,7 @@ export function moduleContext({
     registry,
     live,
     ...(settings && { settings }),
+    ...(modulePages && { modulePages }),
     runtime: running.flatMap((id) => {
       const entry = catalog.find((candidate) => candidate.id === id);
       return entry

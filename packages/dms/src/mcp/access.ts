@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { McpConfig } from "../config";
 import { ownValue } from "../utils/own-value";
 import type { McpTool, McpToolEffect } from "./tool";
@@ -18,9 +19,21 @@ const EFFECTS_BY_ACCESS: Readonly<
   full: new Set<McpToolEffect>(["read", "builder", "project"]),
 };
 
-/** Whether a session with this access may list and call the tool. */
+/** Whether a local session with this access may list and call the tool. */
 export function isToolAllowed(tool: McpTool, access: McpAccess): boolean {
   return ownValue(EFFECTS_BY_ACCESS, access)?.has(tool.effect) ?? false;
+}
+
+/**
+ * Whether a member token with this scope may list and call the tool: only
+ * `data` tools, and with a `read` scope only those that only read.
+ */
+export function isToolAllowedForMember(
+  tool: McpTool,
+  scope: MemberTokenScope,
+): boolean {
+  if (tool.effect !== "data") return false;
+  return scope === "read-write" || tool.readOnly === true;
 }
 
 /**

@@ -88,14 +88,14 @@ Assert only what a user observes: HTTP answers, `UserModel.getOwners()`, and `ha
 | Model action | Code |
 | --- | --- |
 | `Init` | the `system_state` fixture with `has_onboarded: false` (packages/dms/src/db/tables/systemState.table.ts:12-18) |
-| `RegReadUsers` | `postRegister` reads one users row and asserts `error.admin_already_set` (packages/dms/src/routes/onboarding.ts:53-55) |
-| `RegClaim` | `claim` deletes the one `setup_token` row and goes on only when it removed it (onboarding.ts:57-58; packages/dms/src/db/models/setupToken.model.ts). `announceSetupToken` creates the row at start (packages/dms/src/db/setup-token.ts) |
-| `RegInsert` | `createOwner` inserts the admin with `owner: true` (onboarding.ts:79-89); `users.email` has a plain `@Index()` (packages/interface-dms/src/auth/db/tables/users.table.ts:40-42) |
-| `RegTenant` | `applyTenantOwnership` (onboarding.ts:94-97; packages/interface-dms/src/tenant-ownership.ts), `applyAdmittedTenantOwnership` and `mirrorPlatformOwner` (packages/interface-dms/src/internal/tenant-ownership.ts) |
-| `RegReadState`, `RegWriteState` | `completeOnboarding` (onboarding.ts:101-114), the answer (line 63), `getConfig` and `updateConfig` (packages/dms/src/db/models/systemState.model.ts) |
-| `RegFails` | any await of `postRegister` after the claim that throws, and the `error.user_creation_failed` assert (onboarding.ts:92); `restoreUnusedToken` (onboarding.ts:64-73) puts the token back when no user exists |
-| `PollReadState`, `PollReadUsers` | `getInformations` (onboarding.ts:29-42) |
-| `OAuthReadState` | `oauthCallback` calls `resolveOAuthUser` (packages/dms/src/routes/auth/oauth/callback.ts:84-90); `decideOAuthResolution` allows creation (linking-policy.ts:115-119), `allowAccountCreation` defaults to `false` (config.ts:16, 45-46); `createOAuthUser` reads `has_onboarded`, counts owners when it is false, and refuses without an owner (identity-resolution.ts:118-134) |
+| `RegReadUsers` | `postRegister` reads one users row and asserts `error.admin_already_set` (packages/dms/src/routes/onboarding.ts:52-54) |
+| `RegClaim` | `claim` deletes the one `setup_token` row and goes on only when it removed it (onboarding.ts:56-57; packages/dms/src/db/models/setupToken.model.ts). `announceSetupToken` creates the row at start (packages/dms/src/db/setup-token.ts) |
+| `RegInsert` | `createOwner` inserts the admin with `owner: true` (onboarding.ts:78-88); `users.email` has a plain `@Index()` (packages/interface-dms/src/auth/db/tables/users.table.ts:40-42) |
+| `RegTenant` | `applyTenantOwnership` (onboarding.ts:93-96; packages/interface-dms/src/tenant-ownership.ts), `applyAdmittedTenantOwnership` and `mirrorPlatformOwner` (packages/interface-dms/src/internal/tenant-ownership.ts) |
+| `RegReadState`, `RegWriteState` | `completeOnboarding` (onboarding.ts:100-113), the answer (line 62), `getConfig` and `updateConfig` (packages/dms/src/db/models/systemState.model.ts) |
+| `RegFails` | any await of `postRegister` after the claim that throws, and the `error.user_creation_failed` assert (onboarding.ts:91); `restoreUnusedToken` (onboarding.ts:63-72) puts the token back when no user exists |
+| `PollReadState`, `PollReadUsers` | `getInformations` (onboarding.ts:30-43) |
+| `OAuthReadState` | `oauthCallback` calls `resolveOAuthUser` (packages/dms/src/routes/auth/oauth/callback.ts:82-88); `decideOAuthResolution` allows creation (linking-policy.ts:115-119), `allowAccountCreation` defaults to `false` (config.ts:16, 45-46); `createOAuthUser` reads `has_onboarded`, counts owners when it is false, and refuses without an owner (identity-resolution.ts:118-134) |
 | `OAuthCreatesUser` | `createOAuthUser` inserts `owner: false` (identity-resolution.ts:136-145) |
 | no action | `signup` (packages/dms/src/routes/auth/signup.ts) creates a user only with a valid invitation, which needs an existing member, so it adds no user before onboarding |
 
@@ -125,4 +125,4 @@ On a scratch copy of this folder, apply one model edit at a time and run `check.
 | A unique email index makes the losing insert answer 409: `RegFails` answers `"409"` | `BROKEN TypeOK` | same |
 | Drop the owner gate on OAuth creation (identity-resolution.ts:130-134): `OAuthReadState` always goes to `create` | invite-only unchanged; `BROKEN OwnerlessStaysOpen` | same |
 
-A `BROKEN` line also prints a counterexample, which comes from the run that checks every core and can differ from run to run, so the table records only the rule. Every scratch run exited 1. With the edits dropped, both configurations exit 0. Dropping the register's users read (onboarding.ts:53-55) changes no rule: the spent setup token refuses every later register, and an OAuth account cannot exist before the owner, so the read only turns a 403 into a 400.
+A `BROKEN` line also prints a counterexample, which comes from the run that checks every core and can differ from run to run, so the table records only the rule. Every scratch run exited 1. With the edits dropped, both configurations exit 0. Dropping the register's users read (onboarding.ts:52-54) changes no rule: the spent setup token refuses every later register, and an OAuth account cannot exist before the owner, so the read only turns a 403 into a 400.

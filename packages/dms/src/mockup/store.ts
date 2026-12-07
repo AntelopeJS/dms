@@ -43,8 +43,14 @@ import {
   type MockupStateDigest,
   type MockupStatePatch,
 } from "./state-patch";
-import { listMockups, type MockupSummary } from "./store-list";
+import {
+  listMockups,
+  type MockupListing,
+  type MockupSummary,
+  outOfSyncOf,
+} from "./store-list";
 import { type Entry, lastGood, withFixtureRoutes } from "./store-entry";
+import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
@@ -77,9 +83,11 @@ interface Watch {
   watcher?: FSWatcher;
 }
 
-const MISSING_SPEC: MockupIssue = {
+/** The issue of a mockup whose `spec.json` is gone. */
+export const MISSING_SPEC: MockupIssue = {
   path: "",
   message: `${SPEC_FILE} is missing`,
+  ...userText("The spec file is missing", "Write the spec"),
 };
 
 /**
@@ -112,6 +120,7 @@ export class MockupStore {
         describe: describeWithinBudget,
         targets,
         withSettings: true,
+        withModulePages: true,
       }),
   ) {
     this.definitions = new DefinitionsWatch(
@@ -129,11 +138,20 @@ export class MockupStore {
    * and by name among those changed at the same time.
    */
   list(): Promise<MockupSummary[]> {
-    return listMockups({
+    return listMockups(this.listing());
+  }
+
+  /** The pages of `name` that differ from their live page: see {@link outOfSyncOf}. */
+  outOfSync(name: MockupName): Promise<string[] | undefined> {
+    return outOfSyncOf(this.listing(), name);
+  }
+
+  private listing(): MockupListing {
+    return {
       mockupsDir: this.mockupsDir,
       livePages: this.livePages,
       readSpec: (name) => this.readSpec(name),
-    });
+    };
   }
 
   /** The mockup now, or undefined when its spec does not exist. */
@@ -250,7 +268,13 @@ export class MockupStore {
       ...lastGood(
         held,
         this.nextRevision(name),
-        [{ path: "", message: reason }],
+        [
+          {
+            path: "",
+            message: reason,
+            ...userText("The spec does not read", "Fix spec.json"),
+          },
+        ],
         textHash,
         startOfDay(this.clock()),
       ),

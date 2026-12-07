@@ -11,7 +11,25 @@ import {
 import { isObjectValue } from "./json";
 import { parsePreviewAtom, type PreviewAtom } from "./previewAtom";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
-import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
+import {
+  parseBlockItemAddress,
+  parseBlockRects,
+  parseFont,
+  parseItemRects,
+  parseRect,
+  type PreviewBlockRect,
+  type PreviewFont,
+  type PreviewItemRect,
+  type PreviewRect,
+} from "./blockPreviewRects";
+
+export type {
+  PreviewBlockRect,
+  PreviewFont,
+  PreviewItemRect,
+  PreviewRect,
+} from "./blockPreviewRects";
+import type { BlockItemAddress } from "./blockItems";
 import {
   isPreviewFixtureBatch,
   type PreviewFixtureBatch,
@@ -41,6 +59,12 @@ import {
   type PreviewVariablesMessage,
 } from "./blockPreviewVariables";
 import {
+  parsePressMessage,
+  parseZoomMessage,
+  type PreviewPressMessage,
+  type PreviewZoomMessage,
+} from "./blockPreviewPointer";
+import {
   isDismissMessage,
   isHelloMessage,
   type PreviewDismissMessage,
@@ -51,6 +75,7 @@ export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
 export * from "./blockPreviewVariables";
 export * from "./blockPreviewSignals";
+export * from "./blockPreviewPointer";
 
 export { isPreviewNavigation } from "./blockPreviewNavigation";
 export type {
@@ -66,25 +91,6 @@ export type {
   PreviewStoreSetting,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
-
-/** A box in the preview's document, in CSS pixels from its top-left corner. */
-export interface PreviewRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** How a text is drawn, so an input laid over it reads the same. */
-export interface PreviewFont {
-  family: string;
-  size: string;
-  weight: string;
-  lineHeight: string;
-  letterSpacing: string;
-  color: string;
-  align: string;
-}
 
 /** Parent → iframe: draw this tree. */
 export interface PreviewRenderMessage {
@@ -178,6 +184,8 @@ export interface PreviewDrawnMessage {
   type: "drawn";
   /** The `scope` of the render this acknowledges. */
   scope: string;
+  /** The `renderId` the render carried, which tells two renders of one scope apart. */
+  renderId?: number;
 }
 
 /** Iframe → parent: the content is now this tall, in CSS pixels. */
@@ -202,13 +210,8 @@ export interface PreviewSelectMessage {
   path: string;
   /** The innermost atom of the Components canvas the click landed on in that block. */
   atom?: PreviewAtom;
-}
-
-/** Where one block of the preview sits. */
-export interface PreviewBlockRect {
-  /** Layout path of the block, as `select` names it. */
-  path: string;
-  rect: PreviewRect;
+  /** The static item the click landed in, none for a click on the block itself. */
+  item?: BlockItemAddress;
 }
 
 /**
@@ -220,6 +223,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** Where the static items of list blocks sit, apart from `blocks`, which a drop lands among. */
+  items?: PreviewItemRect[];
   /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
   renderId?: number;
 }
@@ -273,35 +278,6 @@ export interface PreviewSectionEditMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "section-edit";
   edit: MockupSectionEdit;
-}
-
-/**
- * Iframe → parent: the pointer was pressed in the preview, with this button.
- * The parent's own document never sees a press in the iframe, and inspecting
- * keeps the press from moving the focus there.
- */
-export interface PreviewPressMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "press";
-  button: number;
-}
-
-/**
- * Iframe → parent: Ctrl or ⌘ and the wheel, or a pinch, turned over the page,
- * which the parent's own document never sees. The preview keeps the browser
- * from zooming the page itself. The wheel's deltas are as the event gave
- * them, `deltaMode` included; `x` and `y` are the pointer's, in the frame's
- * document.
- */
-export interface PreviewZoomMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "zoom";
-  deltaX: number;
-  deltaY: number;
-  /** `WheelEvent.deltaMode`: 0 pixels, 1 lines, 2 pages. */
-  deltaMode: number;
-  x: number;
-  y: number;
 }
 
 export type PreviewOutboundMessage =
@@ -413,8 +389,16 @@ export function previewReadyMessage(): PreviewReadyMessage {
   return { channel: PREVIEW_CHANNEL, type: "ready" };
 }
 
-export function previewDrawnMessage(scope: string): PreviewDrawnMessage {
-  return { channel: PREVIEW_CHANNEL, type: "drawn", scope };
+export function previewDrawnMessage(
+  scope: string,
+  renderId?: number,
+): PreviewDrawnMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "drawn",
+    scope,
+    ...(renderId !== undefined && { renderId }),
+  };
 }
 
 export function previewResizeMessage(height: number): PreviewResizeMessage {
@@ -432,23 +416,27 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
 export function previewSelectMessage(
   path: string,
   atom?: PreviewAtom,
+  item?: BlockItemAddress,
 ): PreviewSelectMessage {
   return {
     channel: PREVIEW_CHANNEL,
     type: "select",
     path,
     ...(atom && { atom }),
+    ...(item && { item }),
   };
 }
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
   renderId?: number,
+  items?: PreviewItemRect[],
 ): PreviewLayoutMessage {
   return {
     channel: PREVIEW_CHANNEL,
     type: "layout",
     blocks,
+    ...(items !== undefined && items.length > 0 && { items }),
     ...(renderId !== undefined && { renderId }),
   };
 }
@@ -484,16 +472,6 @@ export function previewEscapeMessage(): PreviewEscapeMessage {
   return { channel: PREVIEW_CHANNEL, type: "escape" };
 }
 
-export function previewPressMessage(button: number): PreviewPressMessage {
-  return { channel: PREVIEW_CHANNEL, type: "press", button };
-}
-
-export function previewZoomMessage(
-  zoom: Omit<PreviewZoomMessage, "channel" | "type">,
-): PreviewZoomMessage {
-  return { channel: PREVIEW_CHANNEL, type: "zoom", ...zoom };
-}
-
 export function previewSectionEditMessage(
   edit: MockupSectionEdit,
 ): PreviewSectionEditMessage {
@@ -523,7 +501,9 @@ interface PostedFields {
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
+  item?: JsonValue;
   blocks?: JsonValue;
+  items?: JsonValue;
   text?: JsonValue;
   rect?: JsonValue;
   font?: JsonValue;
@@ -540,36 +520,37 @@ interface PostedFields {
   atom?: JsonValue;
 }
 
-/** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
-const WHEEL_DELTA_MODES: readonly number[] = [0, 1, 2];
-
-function isFiniteNumber(value: JsonValue | undefined): value is number {
-  return isNumber(value) && Number.isFinite(value);
-}
-
 const OUTBOUND_PARSERS: Record<
   Extract<Parameters<typeof Object.hasOwn>[1], string>,
   (data: PostedFields) => PreviewOutboundMessage | undefined
 > = {
   ready: () => previewReadyMessage(),
-  drawn: ({ scope }) =>
-    isString(scope) ? previewDrawnMessage(scope) : undefined,
+  drawn: ({ scope, renderId }) =>
+    isString(scope) && (renderId === undefined || isNumber(renderId))
+      ? previewDrawnMessage(scope, renderId)
+      : undefined,
   resize: ({ height }) =>
     isNumber(height) && Number.isFinite(height)
       ? { channel: PREVIEW_CHANNEL, type: "resize", height }
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path, atom }) =>
-    isString(path)
-      ? previewSelectMessage(path, parsePreviewAtom(atom))
-      : undefined,
-  layout: ({ blocks, renderId }) => {
+  select: ({ path, atom, item }) => {
+    if (!isString(path)) return undefined;
+    const parsedAtom = parsePreviewAtom(atom);
+    if (item === undefined) return previewSelectMessage(path, parsedAtom);
+    const address = parseBlockItemAddress(item);
+    return address
+      ? previewSelectMessage(path, parsedAtom, address)
+      : undefined;
+  },
+  layout: ({ blocks, renderId, items }) => {
     const parsed = parseBlockRects(blocks);
-    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+    const boxes = parseItemRects(items);
+    if (!parsed || !boxes || (renderId !== undefined && !isNumber(renderId))) {
       return undefined;
     }
-    return previewLayoutMessage(parsed, renderId);
+    return previewLayoutMessage(parsed, renderId, boxes);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);
@@ -590,19 +571,8 @@ const OUTBOUND_PARSERS: Record<
     const parsed = parseSectionEdit(edit);
     return parsed ? previewSectionEditMessage(parsed) : undefined;
   },
-  press: ({ button }) =>
-    isNumber(button) && Number.isInteger(button)
-      ? previewPressMessage(button)
-      : undefined,
-  zoom: ({ deltaX, deltaY, deltaMode, x, y }) =>
-    isFiniteNumber(deltaX) &&
-    isFiniteNumber(deltaY) &&
-    isFiniteNumber(deltaMode) &&
-    WHEEL_DELTA_MODES.includes(deltaMode) &&
-    isFiniteNumber(x) &&
-    isFiniteNumber(y)
-      ? previewZoomMessage({ deltaX, deltaY, deltaMode, x, y })
-      : undefined,
+  press: ({ button }) => parsePressMessage(button),
+  zoom: parseZoomMessage,
   capture: parseCaptureAnswer,
 };
 

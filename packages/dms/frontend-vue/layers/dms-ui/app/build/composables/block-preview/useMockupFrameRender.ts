@@ -39,7 +39,6 @@ interface FrameRenderOptions {
   record: Readonly<Ref<string | undefined>>;
   /** The query of the page, as its URL gives it. */
   query: Readonly<Ref<Record<string, string> | undefined>>;
-  realData: Readonly<Ref<boolean>>;
   /** The tenant the page is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
@@ -93,8 +92,7 @@ export function useMockupFrameRender(
     page: MockupPageState,
   ): Promise<FrameRender | undefined> {
     const tenant = options.tenant.value;
-    const realData = options.realData.value;
-    const picked = sketchStates.treeOf(page, realData);
+    const picked = sketchStates.treeOf(page);
     const tree =
       tenant === undefined
         ? picked
@@ -102,7 +100,7 @@ export function useMockupFrameRender(
     const params = mockupPageParams(page, options.record.value);
     const read = await fixturesForRender(batches, page, tenant, reportFailure);
     if (!read) return undefined;
-    const scope = mockupRenderScope(page.id, tenant, realData, tree, params);
+    const scope = mockupRenderScope(page.id, tenant, tree, params);
     return {
       message: withRenderData(
         mockupPageRender(
@@ -114,7 +112,7 @@ export function useMockupFrameRender(
         ),
         { scope, fixtures: read.fixtures },
       ),
-      activation: activationScope(page.id, tenant, realData),
+      activation: activationScope(page.id, tenant),
       scope,
     };
   }

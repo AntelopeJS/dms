@@ -147,7 +147,7 @@ describe("[unit] mockup settings pages", () => {
         const target = registeredPage(MEMBERS, [liveBlock("table")], {
           layout,
         });
-        return compileSpec(NAME, read.spec, undefined, livePages(target))
+        return compileSpec(NAME, read.spec, { live: livePages(target) })
           .pages[0];
       };
       const spec = specOf([page("seats", { extends: MEMBERS })], {
@@ -160,6 +160,41 @@ describe("[unit] mockup settings pages", () => {
       expect(served("dms-default-layout")).to.not.have.property("layout");
       expect(pageOf(spec, "seats")).to.not.have.property("layout");
     });
+  });
+});
+
+describe("[unit] mockup settings pages, their section", () => {
+  it("carries the section a page names into its place, and none for `true` (fails when the section is dropped, or `true` is given one)", () => {
+    const spec = specOf([
+      page("root", { settings: true }),
+      page("mine", { settings: "account" }),
+      page("team", { settings: "workspace" }),
+    ]);
+
+    expect(pageOf(spec, "root").place).to.deep.equal({ kind: "settings" });
+    expect(pageOf(spec, "mine").place).to.deep.equal({
+      kind: "settings",
+      section: "account",
+    });
+    expect(pageOf(spec, "team").place).to.deep.equal({
+      kind: "settings",
+      section: "workspace",
+    });
+  });
+
+  it("gives a sub-page the section of its settings page (fails when a detail page of a workspace page falls back to the settings root)", () => {
+    const spec = specOf([
+      page("webhooks", { settings: "workspace" }),
+      page("webhook", { parent: "webhooks", route: ":id", menu: false }),
+      page("deep", { parent: "webhook", route: ":sub", menu: false }),
+    ]);
+
+    for (const id of ["webhook", "deep"]) {
+      expect(pageOf(spec, id).place, id).to.deep.equal({
+        kind: "settings",
+        section: "workspace",
+      });
+    }
   });
 });
 
@@ -197,14 +232,59 @@ describe("[unit] mockup settings pages, what they may not also set", () => {
     ).to.deep.equal([]);
   });
 
-  it("takes only true: `settings: false` is no page of the settings, in the zod model and in the JSON Schema alike (fails when a boolean is read as a flag)", () => {
-    const spec = specOf([page("a", { settings: false })]);
+  it("takes only true or a section: `settings: false` or another string is no page of the settings, in the zod model and in the JSON Schema alike (fails when a boolean is read as a flag, or any string is accepted)", () => {
+    for (const refused of [false, "billing", "Account", ""]) {
+      const spec = specOf([page("a", { settings: refused })]);
 
-    expect(issuesOf(spec).map((issue) => issue.path)).to.deep.equal([
-      "/pages/0/settings",
+      expect(
+        issuesOf(spec).map((issue) => issue.path),
+        JSON.stringify(refused),
+      ).to.deep.equal(["/pages/0/settings"]);
+      expect(validate(spec), JSON.stringify(refused)).to.equal(false);
+    }
+    for (const accepted of [true, "account", "workspace"]) {
+      const spec = specOf([page("a", { settings: accepted })]);
+
+      expect(issuesOf(spec), JSON.stringify(accepted)).to.deep.equal([]);
+      expect(validate(spec), JSON.stringify(accepted)).to.equal(true);
+    }
+  });
+
+  it("says a refused section in a sentence that tells the fix, not the zod code (fails when the union reports a raw issue)", () => {
+    const issue = issuesOf(specOf([page("a", { settings: "billing" })]))[0];
+
+    expect(issue?.message).to.not.contain("invalid_union");
+  });
+
+  it("refuses `category`, `module` and `extends` on a page that names a section too (fails when only `settings: true` carries the refusals)", () => {
+    for (const settings of ["account", "workspace"]) {
+      const paths = issuesOf(
+        specOf([page("a", { settings, category: "shop" })], {
+          categories: [{ id: "shop", title: "Shop" }],
+        }),
+      ).map((issue) => issue.path);
+
+      expect(paths, settings).to.include("/pages/0/settings");
+    }
+  });
+
+  it("refuses a page that extends a page of the spec filed in a section, by that section's full id (fails when the full id ignores the section)", () => {
+    const refused = (settings: string, extendsId: string) =>
+      issuesOf(
+        specOf([
+          page("members", { settings }),
+          page("more", { extends: extendsId }),
+        ]),
+      ).map((issue) => issue.path);
+
+    expect(refused("workspace", "settings.workspace.members")).to.deep.equal([
+      "/pages/1/extends",
     ]);
-    expect(validate(spec)).to.equal(false);
-    expect(validate(specOf([page("a", { settings: true })]))).to.equal(true);
+    expect(refused("account", "settings.user.members")).to.deep.equal([
+      "/pages/1/extends",
+    ]);
+    expect(refused("workspace", "settings.members")).to.deep.equal([]);
+    expect(refused("account", "settings.account.members")).to.deep.equal([]);
   });
 
   it("refuses a page that extends a settings page of the spec, by its full id, at its extends (fails when only the bare ids of the spec's pages are refused)", () => {

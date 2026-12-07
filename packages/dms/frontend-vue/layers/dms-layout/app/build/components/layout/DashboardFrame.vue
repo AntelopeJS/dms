@@ -7,7 +7,10 @@ import GithubStarPrompt from "./GithubStarPrompt.vue";
 import RolePreviewBar from "./RolePreviewBar.vue";
 import { useAppWidgets } from "../../../composables/useAppWidgets";
 import { useVisitNavBadges } from "../../composables/navigation/useVisitNavBadges";
-import { useSidePanelRoom } from "#dms-ui/app/entries/composables/layout/sidePanelState";
+import {
+  SIDE_PANEL_ROOM_CLASS,
+  useSidePanelRoom,
+} from "#dms-ui/app/entries/composables/layout/sidePanelState";
 
 const DASHBOARD_STORAGE_KEY = "dms-dashboard";
 const DASHBOARD_SIZE_UNIT = "px";
@@ -20,8 +23,8 @@ const DOCK_CLEARANCE_CLASS =
 const DOCK_CHIP_REM = 3;
 const DOCK_EDGE_REM = 1.375;
 
-const SIDE_PANEL_ROOM_CLASS =
-  "end-[var(--dms-side-rail-width,0px)] lg:end-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]";
+const HEADER_HEIGHT = "var(--ui-header-height)";
+const PANEL_UI = { body: SIDE_PANEL_ROOM_CLASS };
 const dockHeight = (chips: number): string =>
   `${chips * DOCK_CHIP_REM + DOCK_EDGE_REM}rem`;
 
@@ -66,7 +69,7 @@ const regionAttrs = computed(() =>
     : {},
 );
 
-const groupAttrs = useSidePanelRoom(SIDE_PANEL_ROOM_CLASS);
+const { vars, headerRef } = useSidePanelRoom({ fallbackTop: HEADER_HEIGHT });
 </script>
 
 <template>
@@ -74,15 +77,17 @@ const groupAttrs = useSidePanelRoom(SIDE_PANEL_ROOM_CLASS);
     data-dms-docks-side-panel
     :storage-key="DASHBOARD_STORAGE_KEY"
     :unit="DASHBOARD_SIZE_UNIT"
-    v-bind="groupAttrs"
+    :style="vars"
   >
     <DashboardSidebar />
 
-    <UDashboardPanel>
+    <UDashboardPanel :ui="PANEL_UI">
       <template #header>
-        <DashboardHeader />
-        <DashboardBanners />
-        <RolePreviewBar />
+        <div ref="headerRef" class="shrink-0">
+          <DashboardHeader />
+          <DashboardBanners />
+          <RolePreviewBar />
+        </div>
       </template>
 
       <template #body>

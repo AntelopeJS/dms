@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import {
+  createHead as createClientHead,
+  renderDOMHead,
+} from "@unhead/vue/client";
+import {
+  createHead as createServerHead,
+  renderSSRHead,
+} from "@unhead/vue/server";
+import {
   createApp,
   createSSRApp,
-  defineAsyncComponent,
   defineComponent,
   h,
   nextTick,
@@ -22,6 +29,7 @@ import {
   readSidePanelPreferences,
   SIDE_PANEL_COOKIE,
   type SidePanelPreferences,
+  useSidePanelRoom,
 } from "../layers/dms-ui/app/entries/composables/layout/sidePanelState";
 import { SIDE_PANEL_KEYBOARD_STEP_PX } from "../layers/dms-layout/app/entries/composables/layout/useSidePanelWidth";
 import {
@@ -37,19 +45,25 @@ import {
   registerShellUi,
 } from "./helpers/live-shell-runtime";
 import { engine } from "./helpers/api-data-runtime";
-import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
+import {
+  FOLD_RAIL_WIDTH,
+  isInSidePanelRoom,
+  mountFoldedRail,
+  type RailMarker,
+} from "./helpers/side-rail";
 
 const PANEL_COMPONENT = "DemoSidePanel";
-const SLOW_PANEL_COMPONENT = "SlowSidePanel";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const WIDTH_VARIABLE = "--dms-side-panel-width";
 const RAIL_VARIABLE = "--dms-side-rail-width";
+const TOP_VARIABLE = "--dms-side-panel-top";
 const DEFAULT_WIDTH = 440;
 const OVERLAYS_STATE_KEY = "dms-app-overlays";
 
 let isDesktop: boolean;
 let mountedPanels: number;
 let app: App | undefined;
+let head: ReturnType<typeof createClientHead> | undefined;
 let disposeRuntime: () => void;
 
 const useDmsState = engine.useDmsState;
@@ -81,10 +95,14 @@ const PanelBody = defineComponent({
 const Group: FunctionalComponent = (_, { attrs, slots }) =>
   h("div", { ...attrs, "data-group": "" }, slots.default?.());
 
-const Panel: FunctionalComponent = (_, { slots }) =>
+/** Nuxt UI's dashboard panel: its `ui.body` classes go on the element around the body slot. */
+const Panel: FunctionalComponent<{ ui?: { body?: string } }> = (
+  props,
+  { slots },
+) =>
   h("div", { "data-page-panel": "" }, [
     slots.header?.(),
-    h("div", { "data-body": "" }, slots.body?.()),
+    h("div", { "data-body": "", class: props.ui?.body }, slots.body?.()),
     slots.footer?.(),
   ]);
 
@@ -122,18 +140,42 @@ function appRoot(layout: Ref<string>, page: Ref<string>): Component {
   };
 }
 
-function mountApp(layout = ref("default"), page = ref("home")): HTMLElement {
+function mount(root: Component): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
-  app = withStubs(createApp(appRoot(layout, page)));
+  head = createClientHead();
+  app = withStubs(createApp(root)).use(head);
   app.mount(host);
   return host;
 }
 
-function renderApp(): Promise<string> {
-  return renderToString(
-    withStubs(createSSRApp(appRoot(ref("default"), ref("home")))),
+function mountApp(layout = ref("default"), page = ref("home")): HTMLElement {
+  return mount(appRoot(layout, page));
+}
+
+async function render(
+  root: Component,
+): Promise<{ markup: string; htmlAttrs: string }> {
+  const serverHead = createServerHead();
+  const markup = await renderToString(
+    withStubs(createSSRApp(root)).use(serverHead),
   );
+  const { htmlAttrs } = await renderSSRHead(serverHead);
+  return { markup, htmlAttrs };
+}
+
+function renderApp(): Promise<{ markup: string; htmlAttrs: string }> {
+  return render(appRoot(ref("default"), ref("home")));
+}
+
+/** Lets the rail observer and Vue settle, then writes the head to `<html>`. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  if (head) await renderDOMHead(head);
+}
+
+function rootStyle(variable: string): string {
+  return document.documentElement.style.getPropertyValue(variable);
 }
 
 function aside(host: ParentNode): HTMLElement | null {
@@ -144,11 +186,11 @@ function group(host: ParentNode): HTMLElement | null {
   return host.querySelector<HTMLElement>("[data-group]");
 }
 
-async function flushPromises(): Promise<void> {
-  for (let round = 0; round < 4; round += 1) {
-    await new Promise((resolve) => setTimeout(resolve));
-    await nextTick();
-  }
+function expectRoomBelowHeader(root: ParentNode): void {
+  const header = root.querySelector("[data-dms-persistent-header]");
+  expect(header).not.toBeNull();
+  expect(isInSidePanelRoom(header)).toBe(false);
+  expect(isInSidePanelRoom(root.querySelector("article"))).toBe(true);
 }
 
 function press(target: Element | null | undefined, key: string): void {
@@ -169,9 +211,12 @@ beforeEach(async () => {
 afterEach(() => {
   app?.unmount();
   app = undefined;
+  head = undefined;
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("style");
   disposeRuntime();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("side panel registry", () => {
@@ -252,38 +297,122 @@ describe("useSidePanel", () => {
 });
 
 describe("side panel host on the server", () => {
-  it("renders the open panel and reserves its width in the frame", async () => {
+  it("renders the open panel under the header's default height, its width kept free below a full-width header (fails when the whole frame shrinks, header included, or the panel is drawn from the top of the window)", async () => {
     registerSidePanel(panel("a", { ariaLabel: "Assistant" }));
     storePreferences({ openId: "a", widths: { a: 500 } });
-    const markup = await renderApp();
-    expect(markup).toContain("data-dms-side-panel");
+    const { markup, htmlAttrs } = await renderApp();
     expect(markup).toContain('aria-label="Assistant"');
     expect(markup).toContain("data-panel-body");
-    expect(markup).toContain(`${WIDTH_VARIABLE}:500px`);
-    expect(markup).toContain(
-      "lg:end-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]",
-    );
+    expect(htmlAttrs).toContain(`${TOP_VARIABLE}:var(--ui-header-height)`);
+
+    const page = document.createElement("div");
+    page.innerHTML = markup;
+    expect(aside(page)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe("500px");
+    expect(group(page)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe("500px");
+    expectRoomBelowHeader(page);
   });
 
   it("renders nothing, and reserves nothing, when no panel is open", async () => {
     registerSidePanel(panel("a"));
-    const markup = await renderApp();
+    const { markup } = await renderApp();
     expect(markup).not.toContain("data-dms-side-panel");
-    expect(markup).not.toContain(WIDTH_VARIABLE);
+    const page = document.createElement("div");
+    page.innerHTML = markup;
+    expect(group(page)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe("");
   });
 
   it("renders nothing for a signed-out visitor or an unregistered panel", async () => {
     storePreferences({ openId: "gone", widths: {} });
-    expect(await renderApp()).not.toContain("data-dms-side-panel");
+    expect((await renderApp()).markup).not.toContain("data-dms-side-panel");
     registerSidePanel(panel("a"));
     storePreferences({ openId: "a", widths: {} });
     engine.useDmsUserSession().user.value = null;
-    expect(await renderApp()).not.toContain("data-dms-side-panel");
+    expect((await renderApp()).markup).not.toContain("data-dms-side-panel");
   });
 });
 
+describe("the room a frame keeps", () => {
+  const Headless = defineComponent({
+    setup() {
+      const { vars } = useSidePanelRoom({ fallbackTop: "3rem" });
+      return () => h("main", { style: vars.value });
+    },
+  });
+
+  it("starts the panel at the fallback on the server and at the top of the window once a frame with no header mounted (fails when a page without a header keeps the panel below the server's guess)", async () => {
+    expect((await render(Headless)).htmlAttrs).toContain(
+      `${TOP_VARIABLE}:3rem`,
+    );
+
+    mount(Headless);
+    await settle();
+    expect(rootStyle(TOP_VARIABLE)).toBe("0px");
+  });
+
+  it("starts the panel at the header's bottom edge, follows it when the window resizes, and lets go when the frame unmounts (fails when the panel covers the header or keeps the server's guess)", async () => {
+    let headerBottom = 92;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return this.firstElementChild?.hasAttribute(
+          "data-dms-persistent-header",
+        )
+          ? new DOMRect(0, 0, 1200, headerBottom)
+          : new DOMRect();
+      },
+    );
+    registerSidePanel(panel("a"));
+    useSidePanel("a").open();
+    mountApp();
+    await settle();
+    expect(rootStyle(TOP_VARIABLE)).toBe("92px");
+
+    headerBottom = 140;
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+    expect(rootStyle(TOP_VARIABLE)).toBe("140px");
+
+    app?.unmount();
+    app = undefined;
+    await settle();
+    expect(rootStyle(TOP_VARIABLE)).toBe("");
+  });
+
+  it("docks the panel under the header, next to a module's rail, above the frame the app draws after it (fails when the panel starts at the top of the window, sits under the rail, or the full-width frame covers it)", () => {
+    registerSidePanel(panel("a"));
+    useSidePanel("a").open();
+    const host = mountApp();
+    expect(aside(host)?.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "lg:top-(--dms-side-panel-top,0px)",
+        "end-(--dms-side-rail-width,0px)",
+        "lg:z-10",
+      ]),
+    );
+  });
+
+  it.each<RailMarker>(["attribute", "assistant-class"])(
+    "keeps a module's rail, marked by its %s, clear of the page from the moment it is drawn until it goes (fails when the rail covers the page)",
+    async (marker) => {
+      registerSidePanel(panel("a"));
+      const host = mountApp();
+      await settle();
+      expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
+
+      const { remove } = mountFoldedRail(marker);
+      await settle();
+      expect(rootStyle(RAIL_VARIABLE)).toBe(`${FOLD_RAIL_WIDTH}px`);
+      expect(group(host)?.getAttribute("style")).toBeNull();
+      expectRoomBelowHeader(host);
+
+      remove();
+      await settle();
+      expect(rootStyle(RAIL_VARIABLE)).toBe("0px");
+    },
+  );
+});
+
 describe("side panel host", () => {
-  it("docks the panel at its width, the frame keeping the same room free", async () => {
+  it("docks the panel at its width, the page below the full-width header keeping the same room free (fails when the frame keeps no room or shrinks its header)", async () => {
     registerSidePanel(panel("a"));
     const host = mountApp();
     expect(aside(host)).toBeNull();
@@ -295,27 +424,11 @@ describe("side panel host", () => {
     expect(aside(host)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe(width);
     expect(group(host)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe(width);
     expect(aside(host)?.querySelector("[data-panel-body]")).not.toBeNull();
-  });
+    expectRoomBelowHeader(host);
 
-  it("keeps the folded rail's width free beside the frame while no panel is open (fails when the rail covers the page)", async () => {
-    registerSidePanel(panel("a"));
-    const host = mountApp();
+    useSidePanel("a").close();
     await nextTick();
-    expect(group(host)?.getAttribute("style")).toBeNull();
-
-    const { remove } = mountFoldedRail();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(group(host)?.style.getPropertyValue(RAIL_VARIABLE)).toBe(
-      `${FOLD_RAIL_WIDTH}px`,
-    );
-    expect(group(host)?.className).toContain(
-      "end-[var(--dms-side-rail-width,0px)]",
-    );
     expect(group(host)?.style.getPropertyValue(WIDTH_VARIABLE)).toBe("");
-
-    remove();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(group(host)?.getAttribute("style")).toBeNull();
   });
 
   it("hides the panel on pages with no surface that keeps room for it (fails when a bare preview shows the panel)", async () => {
@@ -399,32 +512,6 @@ describe("side panel host", () => {
     const host = mountApp();
     press(aside(host), "Escape");
     expect(useSidePanel("a").isOpen.value).toBe(true);
-  });
-});
-
-describe("side panel host while its component loads", () => {
-  it("shows a loading status while the panel's component loads, then the panel (fails when a stalled load leaves the panel empty and silent)", async () => {
-    let load!: (component: Component) => void;
-    const loading = new Promise<Component>((resolve) => {
-      load = resolve;
-    });
-    registerSidePanel(panel("slow", { component: SLOW_PANEL_COMPONENT }));
-    const host = mountApp();
-    app?.component(
-      SLOW_PANEL_COMPONENT,
-      defineAsyncComponent(() => loading),
-    );
-
-    useSidePanel("slow").open();
-    await flushPromises();
-    const status = aside(host)?.querySelector('[role="status"]');
-    expect(status?.textContent).toContain("dms.a11y.loading");
-    expect(aside(host)?.querySelector("[data-panel-body]")).toBeNull();
-
-    load(PanelBody);
-    await flushPromises();
-    expect(aside(host)?.querySelector('[role="status"]')).toBeNull();
-    expect(aside(host)?.querySelector("[data-panel-body]")).not.toBeNull();
   });
 });
 

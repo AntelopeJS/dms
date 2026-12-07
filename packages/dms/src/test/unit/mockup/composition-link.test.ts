@@ -46,13 +46,7 @@ function compiledTree(...tree: JsonObject[]) {
     }),
   );
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const compiled = compileSpec(
-    DESK,
-    read.spec,
-    Date.now(),
-    new Map(),
-    definitions,
-  );
+  const compiled = compileSpec(DESK, read.spec, { definitions });
   return { ...compiled, tree: compiled.pages[0].tree };
 }
 

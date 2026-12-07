@@ -31,9 +31,10 @@ import {
 } from "../../utils/blockPreviewMessages";
 import { admitted } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
-import { blockRects, documentRect, fontOf } from "./previewGeometry";
+import { blockRects, documentRect, fontOf, itemRects } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
+  previewPadding,
   previewPreferences,
   previewSketchesFramed,
   takeRenderChrome,
@@ -45,15 +46,14 @@ import {
   pressOutsideMenus,
   useZoomForwarding,
 } from "./previewPointer";
+import { createRenderScope } from "./previewRenderScope";
 import { createSwapHold } from "./previewSwapHold";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
-import { createPreviewFixtureAnswers } from "../../utils/previewFixtureAnswers";
 import { setLocalFetchAnswerer } from "../../../../../dms-core/app/utils/localFetchAnswers";
-import { refreshPageBlocks } from "../../../utils/blockRefresh";
 
 /** What the embedded preview shows: `?state=` first, then each message. */
 export interface BlockPreviewEmbed {
@@ -125,8 +125,11 @@ interface EmbedOptions {
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
 
-/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are. */
-export type FrameSettle = (frame: HTMLElement) => Promise<void>;
+/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are or when `signal` aborts. */
+export type FrameSettle = (
+  frame: HTMLElement,
+  signal?: AbortSignal,
+) => Promise<void>;
 
 /**
  * Sets the class the color mode plugin keeps on `<html>`, without writing the
@@ -180,41 +183,48 @@ function answerCapture(
 
 /**
  * Tells the parent that a render it named a scope of is drawn, once its blocks
- * have their data and its fonts are ready ({@link whenDrawn}): not once the
- * frame is still, which a `capture` waits for and an animation delays. It
+ * have their data and its fonts are ready ({@link whenDrawn}), or, for a frame
+ * whose `settle` also waits for the frame to be still, once it is. It
  * tells so whether the preview inspects or not. A render that another
  * replaced before it was drawn is not told, nor is one whose blocks never
- * loaded: the parent bounds its wait for those. `onDrawn` is called once the
- * parent was told.
+ * loaded: the parent bounds its wait for those. The message names the render's
+ * `renderId`, so a parent that rendered the same scope again knows which
+ * render it answers. `onDrawn` is called once the parent was told.
  */
 function createDrawnReport(
   { root, settle = whenDrawn }: EmbedOptions,
   onDrawn: () => void,
 ) {
   let latest = 0;
-  let isStopped = false;
-  async function report(scope: string, turn: number): Promise<void> {
+  const stopped = new AbortController();
+  async function report(
+    scope: string,
+    renderId: number | undefined,
+    turn: number,
+  ): Promise<void> {
     await nextTick();
     const frame = root.value ? frameOf(root.value) : undefined;
     if (!frame) return;
     try {
-      await settle(frame);
+      await settle(frame, stopped.signal);
     } catch {
       return;
     }
-    if (turn === latest && !isStopped) {
-      postToParent(previewDrawnMessage(scope));
+    if (turn === latest && !stopped.signal.aborted) {
+      postToParent(previewDrawnMessage(scope, renderId));
       onDrawn();
     }
   }
   return {
-    /** A render came, which names `scope` or none: it replaces the one before. */
-    after(scope: string | undefined): void {
+    /** A render came, which names `scope` or none and may carry a `renderId`: it replaces the one before. */
+    after(scope: string | undefined, renderId?: number): void {
       latest += 1;
-      if (scope !== undefined) report(scope, latest).catch(() => undefined);
+      if (scope !== undefined) {
+        report(scope, renderId, latest).catch(() => undefined);
+      }
     },
     stop(): void {
-      isStopped = true;
+      stopped.abort();
     },
   };
 }
@@ -274,37 +284,6 @@ function createPageHold(options: EmbedOptions, scope: Readonly<Ref<string>>) {
         message.scope !== scope.value;
       if (options.isMockupPage && options.root.value && isOtherScope) {
         hold.begin(frameOf(options.root.value));
-      }
-    },
-  };
-}
-
-/**
- * The scope of the blocks drawn, how many renders came, and the fixtures the
- * frame answers its blocks' reads from.
- */
-function createRenderScope() {
-  const scope = ref("");
-  const renders = ref(0);
-  const fixtures = createPreviewFixtureAnswers();
-  return {
-    scope,
-    renders,
-    answer: fixtures.answer,
-    /**
-     * Takes in the scope and the fixtures of a `render`. Fixtures that changed
-     * under the scope the blocks are of refresh their data in place: they are
-     * not remounted.
-     */
-    enter(message: PreviewRenderMessage): void {
-      const isBatchChanged =
-        message.fixtures !== undefined && fixtures.replace(message.fixtures);
-      renders.value += 1;
-      const next = message.scope ?? `render:${renders.value}`;
-      const isSameScope = next === scope.value;
-      scope.value = next;
-      if (isBatchChanged && isSameScope) {
-        nextTick(refreshPageBlocks).catch(() => undefined);
       }
     },
   };
@@ -387,10 +366,11 @@ function layoutReporter(
         isForced = false;
         if (!isReporting()) return;
         const blocks = blockRects();
-        const layout = JSON.stringify(blocks);
+        const items = itemRects();
+        const layout = JSON.stringify([blocks, items]);
         if (!forced && layout === lastLayout) return;
         lastLayout = layout;
-        postToParent(previewLayoutMessage(blocks, renderId()));
+        postToParent(previewLayoutMessage(blocks, renderId(), items));
       });
     },
     cancel: (): void => {
@@ -418,7 +398,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const theme = ref(options.initialState?.theme);
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
-  const padding = ref(options.initialState?.padding);
+  const padding = previewPadding;
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
@@ -438,7 +418,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
-    onSelect: (path, atom) => postToParent(previewSelectMessage(path, atom)),
+    onSelect: (path, atom, item) =>
+      postToParent(previewSelectMessage(path, atom, item)),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,
@@ -455,12 +436,11 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       theme.value = message.theme ?? theme.value;
       locale.value = message.locale ?? locale.value;
       transparent.value = message.transparent ?? transparent.value;
-      padding.value = message.padding ?? padding.value;
       takeRenderChrome(message);
       [params.value, query.value] = [message.params, message.query];
       renderId = message.renderId;
       renderScope.enter(message);
-      drawn.after(message.scope);
+      drawn.after(message.scope, message.renderId);
     },
     theme: (message) => {
       if (message.type !== "theme") return;
@@ -502,6 +482,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   watch(inspecting, () => reportLayout(true));
 
   onMounted(() => {
+    padding.value = options.initialState?.padding;
     if (options.fixturesOnly) {
       applyFixturesOnlyPolicy(document, window.location);
     }

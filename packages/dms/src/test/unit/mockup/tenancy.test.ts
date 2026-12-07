@@ -8,6 +8,7 @@ import {
   parseSpec,
   tenantRows,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("desk");
 
@@ -121,7 +122,7 @@ describe("[unit] mockup tenants in the spec", () => {
       }),
     );
 
-    expect(result.issues).to.deep.equal([
+    expect(agentText(result.issues)).to.deep.equal([
       {
         path: "/fixtures/tenants/2/id",
         message: 'another tenant already has the id "acme"',
@@ -156,14 +157,44 @@ describe("[unit] mockup tenants in the spec", () => {
 
     const { fixtures: _tenants, ...noTenants } = stray;
     expect(
-      compiled(noTenants).issues.filter((issue) =>
-        issue.path.endsWith("/tenantId"),
+      agentText(
+        compiled(noTenants).issues.filter((issue) =>
+          issue.path.endsWith("/tenantId"),
+        ),
       ),
     ).to.deep.equal([
       {
         path: "/pages/0/fixtures/plans/rows/0/tenantId",
         message:
           'the entity "plans" has no field "tenantId": its fields are id, label',
+      },
+    ]);
+  });
+});
+
+describe("[unit] mockup tenants in an entity's own rows", () => {
+  it("reports an own row of a tenant-scoped entity whose tenantId names no tenant, at the entity's rows, and none for a plain entity's (fails when own rows skip the tenant check, or a plain entity's are flagged)", () => {
+    const spec = specOf({
+      entities: {
+        orders: {
+          tenantScoped: true,
+          fields: { total: { type: "number" } },
+          rows: [
+            { id: "o1", tenantId: "acme", total: 1 },
+            { id: "o2", tenantId: "ghost", total: 2 },
+          ],
+        },
+        plans: {
+          fields: { label: { type: "string" }, tenantId: { type: "string" } },
+          rows: [{ id: "p1", tenantId: "ghost" }],
+        },
+      },
+    });
+
+    expect(agentText(compiled(spec).issues)).to.deep.equal([
+      {
+        path: "/entities/orders/rows/1/tenantId",
+        message: 'no tenant has the id "ghost": the tenants are acme, nordic',
       },
     ]);
   });

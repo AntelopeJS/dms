@@ -36,7 +36,10 @@ export default defineConfig({
         },
         apiBaseUrl: "${@api.API_PUBLIC_BASE_URL}",
         clientBaseUrl: dmsClientUrl,
-        mcp: { backendUrl: "${@api.API_LOCAL_BASE_URL}" },
+        mcp: {
+          backendUrl: "${@api.API_LOCAL_BASE_URL}",
+          publicUrl: "${@api.API_LOCAL_BASE_URL}",
+        },
         frontend: {
           bootstrapSecret: process.env.DMS_BOOTSTRAP_SECRET,
         },
@@ -55,7 +58,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/mongodb",
-        version: "~1.8.13",
+        version: "1.8.16-next.266.gc88c5e7",
       },
       config: {
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
@@ -78,7 +81,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "~1.7.9",
+        version: "1.7.13-next.204.g50cf018",
       },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],

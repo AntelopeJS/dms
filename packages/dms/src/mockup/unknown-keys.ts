@@ -1,5 +1,6 @@
-import type { z } from "zod";
+import { z } from "zod";
 import type { Json, MockupWarning } from "./model";
+import { userText } from "./warning-text";
 import { isJsonObject, jsonPointer, jsonSchema } from "./model";
 
 type Segment = string | number;
@@ -25,6 +26,44 @@ function collectDropped(
       found.push([...at, key]);
     }
   }
+}
+
+function singular(word: string): string {
+  const base = word.endsWith("ies")
+    ? `${word.slice(0, -3)}y`
+    : word.replace(/s$/, "");
+  return `${base.charAt(0).toUpperCase()}${base.slice(1)}`;
+}
+
+function valueAt(root: Json, path: readonly Segment[]): Json | undefined {
+  let current: Json | undefined = root;
+  for (const segment of path) {
+    if (Array.isArray(current)) current = current[Number(segment)];
+    else if (isJsonObject(current)) current = current[String(segment)];
+    else return undefined;
+  }
+  return current;
+}
+
+/**
+ * What a row names the dropped key by: the key alone at the top level, and a
+ * nested key as its owner, such as `Field ref`, then the key, with no path.
+ */
+function ownerOf(
+  blockType: string,
+  written: Json,
+  path: readonly Segment[],
+): string {
+  if (path.length === 1) return blockType;
+  const holder = z.string().safeParse(path.at(-3));
+  const owner = valueAt(written, path.slice(0, -1));
+  const id = z
+    .string()
+    .safeParse(isJsonObject(owner) ? (owner.id ?? owner.name) : undefined);
+  if (holder.success && id.success) {
+    return `${singular(holder.data)} ${id.data}`;
+  }
+  return blockType;
 }
 
 /** What `schema` keeps of `written`, as JSON; undefined when `written` breaks it. */
@@ -63,6 +102,12 @@ export function unknownKeyWarnings(
         path: at,
         message: `${blockType} does not know the key "${path.join(".")}", so the mockup draws nothing from it`,
         fix: `remove the key, { "op": "remove", "path": ${JSON.stringify(at)} }, or move what it says to an option ${blockType} has`,
+        ...userText(
+          path.length === 1
+            ? `${blockType} does not know the key "${path[0]}"`
+            : `${ownerOf(blockType, written, path)} does not know the key ${path.at(-1)}`,
+          "Remove the key",
+        ),
       };
     });
 }

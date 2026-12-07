@@ -96,6 +96,25 @@ export function resolveClientBaseUrl(
   );
 }
 
+/**
+ * Refuses a `currency` the dashboard could not write an amount in: it reads
+ * the code as written, so one `Intl.NumberFormat` rejects (`"dollars"`, an
+ * empty or padded string) would break every card that falls back on it.
+ *
+ * @param raw The `currency` of the DMS configuration, `undefined` when unset
+ * @throws When the value is set and `Intl.NumberFormat` rejects it
+ */
+export function assertCurrencyCode(raw: string | undefined): void {
+  if (raw === undefined) return;
+  try {
+    new Intl.NumberFormat("en", { style: "currency", currency: raw }).format(0);
+  } catch {
+    throw new Error(
+      `[DMS] currency must be an ISO 4217 code such as "USD", which Intl.NumberFormat accepts; got "${raw}".`,
+    );
+  }
+}
+
 const MIN_SETUP_TOKEN_LENGTH = 16;
 
 /**

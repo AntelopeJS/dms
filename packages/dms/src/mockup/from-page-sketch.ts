@@ -75,7 +75,7 @@ function heightFor(lines: number): number {
 }
 
 /**
- * The Custom sketch standing for a block a mockup cannot draw; its caller
+ * The New component sketch standing for a block a mockup cannot draw; its caller
  * puts it where the block sat. Its caption is the reason's line. It shows
  * the block's name and type and the blocks under it, nothing else: every
  * name is checked against

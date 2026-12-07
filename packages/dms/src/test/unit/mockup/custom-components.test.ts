@@ -159,13 +159,9 @@ describe("[unit] a sketch that became a reusable component", () => {
       }),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    const { issues, warnings } = compileSpec(
-      DESK,
-      read.spec,
-      Date.now(),
-      new Map(),
+    const { issues, warnings } = compileSpec(DESK, read.spec, {
       definitions,
-    );
+    });
     expect(issues).to.deep.equal([]);
     return warnings.filter(({ path }) => path.endsWith("/options/component"));
   }
@@ -222,13 +218,9 @@ describe("[unit] a sketch that became a reusable component", () => {
       }),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
-    const { issues } = compileSpec(
-      DESK,
-      read.spec,
-      Date.now(),
-      new Map(),
-      definitionsOf(),
-    );
+    const { issues } = compileSpec(DESK, read.spec, {
+      definitions: definitionsOf(),
+    });
 
     expect(issues.map(({ path }) => path)).to.deep.equal([
       "/pages/0/tree/0/options/component/name",

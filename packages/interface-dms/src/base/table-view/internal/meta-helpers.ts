@@ -9,6 +9,7 @@ import {
   Validator,
 } from "@antelopejs/interface-data-api/metadata";
 import {
+  type Constructible,
   getModifiedFields,
   LocalizationModifier,
 } from "@antelopejs/interface-database-decorators";
@@ -17,6 +18,7 @@ import { adaptFieldValidationSchema } from "../../form-schema";
 import { ReadonlyBehaviorType } from "../../types";
 import type { ColumnOptions, TableViewMeta } from "../meta";
 import { serializeColumnDisplay } from "./column-display";
+import { keysReadingHiddenFields } from "./hidden-fields";
 import { decoratedClass } from "../../../utils/internal/decorated-class";
 import {
   isBoolean,
@@ -45,12 +47,22 @@ type FieldDecoratorArguments = Parameters<
   Parameters<typeof MakeMethodAndPropertyDecorator>[0]
 >;
 
+/** The `@Localized` fields of a table view's table, none when it has no table. */
+function localizedFieldsOf(
+  tableClass: Constructible | undefined,
+): PropertyKey[] {
+  if (!tableClass) return [];
+  return getModifiedFields(tableClass.prototype, LocalizationModifier);
+}
+
 /** @internal */
 export function buildTableConfig(
   view: TableViewMeta,
   serialize: typeof serializeType,
 ) {
   const datameta = GetMetadata(view.target, DataAPIMeta);
+  const localized = localizedFieldsOf(datameta.tableClass);
+  const hiddenFromAi = keysReadingHiddenFields(datameta);
 
   return {
     location: GetMetadata(view.target, ControllerMeta).location,
@@ -64,6 +76,7 @@ export function buildTableConfig(
           header: options.name ?? key,
           isVisible: options.isVisible,
           type: serialize(options.type),
+          ...(localized.includes(key) && { localized: true }),
           accessorKey: key,
           listable: !!meta.listable?.list,
           enableSorting: meta.sortable !== undefined,
@@ -75,6 +88,9 @@ export function buildTableConfig(
           accessMode: meta.mode,
           readonlyBehavior:
             options.readonlyBehavior ?? ReadonlyBehaviorType.default,
+          ...((options.ai === false || hiddenFromAi.has(key)) && {
+            ai: false,
+          }),
         };
       }),
   };

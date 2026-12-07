@@ -220,7 +220,28 @@ it("shows each card's stored image at its own versioned URL, and a placeholder w
   expect(authFetch).not.toHaveBeenCalled();
 });
 
-it("badges a built mockup with a changed page Out of sync and updates that page's mockup from it (fails on keeping it Built, offering to update an unchanged page or one no mockup page links to, converting into another mockup, or opening the stale mockup without converting the page again)", async () => {
+it("badges a built mockup with a changed page Out of sync (fails on keeping it Built)", async () => {
+  const drifted = {
+    ...built,
+    name: "drifted",
+    builtPages: [
+      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: true },
+      { path: "/stock", title: "Stock", changed: false },
+    ],
+  };
+  const root = await mountCards([drifted]);
+
+  expect(text(card(root, "drifted"), "[data-dms-mockup-status]")).toBe(
+    "Out of sync",
+  );
+  expect(
+    card(root, "drifted")
+      .querySelector("[data-dms-mockup-status]")
+      ?.getAttribute("data-color"),
+  ).toBe("warning");
+});
+
+it("offers Sync from build on every built page a mockup page links to, changed or not, none on a page no mockup page links to, and a warning tone only on the changed one (fails on offering it only for a changed page, for a page with no `pageId`, or on the same tone for both)", async () => {
   const drifted = {
     ...built,
     name: "drifted",
@@ -233,59 +254,94 @@ it("badges a built mockup with a changed page Out of sync and updates that page'
         changed: false,
       },
       { path: "/stock", title: "Stock", changed: true },
+      { path: "/docks", title: "Docks", changed: false },
     ],
   };
-  const root = await mountCards([built, drifted]);
+  const root = await mountCards([drifted]);
 
-  expect(text(card(root, "drifted"), "[data-dms-mockup-status]")).toBe(
-    "Out of sync",
-  );
+  const rows = [
+    ...card(root, "drifted").querySelectorAll("[data-dms-mockup-page]"),
+  ].flatMap((link) => link.closest("li") ?? []);
   expect(
-    card(root, "drifted")
-      .querySelector("[data-dms-mockup-status]")
-      ?.getAttribute("data-color"),
-  ).toBe("warning");
-  expect(
-    card(root, "bike-rental").querySelector("[data-dms-mockup-resync]"),
-  ).toBeNull();
-  const buttons = card(root, "drifted").querySelectorAll(
-    "[data-dms-mockup-resync]",
+    rows.map((row) => [
+      row.querySelector("[data-dms-mockup-page]")?.getAttribute("href"),
+      row.querySelector("[data-dms-mockup-resync]")?.textContent?.trim(),
+    ]),
+  ).toEqual([
+    ["/bikes", "Sync from build"],
+    ["/bikes/new", "Sync from build"],
+    ["/stock", undefined],
+    ["/docks", undefined],
+  ]);
+  const [changed, unchanged] = rows.map((row) =>
+    row.querySelector("[data-dms-mockup-resync]"),
   );
-  expect(buttons).toHaveLength(1);
+  expect(changed?.getAttribute("data-color")).toBe("warning");
+  expect(unchanged?.getAttribute("data-color")).toBe("neutral");
+});
 
+it("syncs an unchanged page from its build, replacing its mockup page and opening it (fails on stopping at the first answer when the page did not change, replacing with another path or digest, or syncing into another mockup)", async () => {
+  const synced = {
+    ...built,
+    name: "synced",
+    builtPages: [
+      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: false },
+    ],
+  };
+  const root = await mountCards([synced]);
   authFetch.mockReset();
   authFetch
     .mockResolvedValueOnce({
-      url: "/mockup?name=bikes",
-      stale: true,
+      url: "/mockup?name=synced",
+      stale: false,
       digest: "d1",
     })
-    .mockResolvedValueOnce({ url: "/mockup?name=bikes&page=bikes" });
-  buttons[0]?.dispatchEvent(new MouseEvent("click"));
+    .mockResolvedValueOnce({ url: "/mockup?name=synced&page=bikes" });
+
+  card(root, "synced")
+    .querySelector("[data-dms-mockup-resync]")
+    ?.dispatchEvent(new MouseEvent("click"));
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
 
   expect(authFetch.mock.calls.map(([, options]) => options?.body)).toEqual([
-    { path: "/bikes", mockup: "drifted" },
-    { path: "/bikes", mockup: "drifted", replace: true, digest: "d1" },
+    { path: "/bikes", mockup: "synced" },
+    { path: "/bikes", mockup: "synced", replace: true, digest: "d1" },
   ]);
-  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=bikes&page=bikes");
+  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=synced&page=bikes");
 });
 
 it("releases the captures of a mockup the full list no longer names once the cards mount, asking for the unfiltered list and not reading the page's rows (fails when a vanished mockup keeps its URLs, a listed one loses them, or the filtered page decides)", async () => {
-  storePageCapture("gone", "p1", "k", image("gone"));
-  storePageCapture("bike-rental", "p1", "k", image("kept"));
+  storePageCapture("gone", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("gone"),
+  });
+  storePageCapture("bike-rental", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("kept"),
+  });
   authFetch.mockResolvedValue({ results: [built, draft] });
 
   await mountCards([draft]);
 
-  await vi.waitFor(() => expect(pageCapture("gone", "p1")).toBeUndefined());
+  await vi.waitFor(() =>
+    expect(pageCapture("gone", "p1", "light")).toBeUndefined(),
+  );
   expect(authFetch.mock.calls.map(([url]) => url)).toEqual(["/api/mockup"]);
-  expect(pageCapture("bike-rental", "p1")?.url).toBe("blob:test-2");
+  expect(pageCapture("bike-rental", "p1", "light")?.url).toBe("blob:test-2");
   expect(urls.revoked).toEqual(["blob:test-1"]);
 });
 
 it("releases nothing when the list cannot be read, or is not a list (fails when a failed or malformed answer is read as an empty list)", async () => {
-  storePageCapture("gone", "p1", "k", image("gone"));
+  storePageCapture("gone", {
+    page: "p1",
+    scheme: "light",
+    key: "k",
+    image: image("gone"),
+  });
   authFetch.mockRejectedValueOnce(new Error("offline"));
 
   await mountCards([built]);
@@ -298,7 +354,7 @@ it("releases nothing when the list cannot be read, or is not a list (fails when 
   await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(2));
   await nextTick();
 
-  expect(pageCapture("gone", "p1")?.url).toBe("blob:test-1");
+  expect(pageCapture("gone", "p1", "light")?.url).toBe("blob:test-1");
   expect(urls.revoked).toEqual([]);
 });
 

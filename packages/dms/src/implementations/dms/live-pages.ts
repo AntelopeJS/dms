@@ -5,9 +5,11 @@ import type {
 } from "@antelopejs/interface-dms/component";
 import { ResolveComponentSlots } from "@antelopejs/interface-dms/internal/component-slots";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { resolveCategoryInfo } from "@antelopejs/interface-dms/page/internal/category-resolution";
 import { assembleLayoutComponents } from "@antelopejs/interface-dms/page/internal/extension-assembly";
+import { filterPageComponents } from "@antelopejs/interface-dms/page/internal/metadata-layout-response";
 import { metadataOwner } from "@antelopejs/interface-dms/page/internal/metadata-owner";
 import {
   pageExtensionOwnerOf,
@@ -107,10 +109,12 @@ const keepEveryExtension: ExtensionFilter = () => true;
 /**
  * The page `fullId` as the real dashboard serves it to a user who sees every
  * component: its own components with the extensions `keepExtension` keeps
- * assembled in (all of them by default), the slots resolved and each table
- * view told its place. It waits for the page to finish registering and for the
- * extensions registered against it to be applied, so what it reads is the
- * settled layout. `undefined` when no module registers the page, or it failed
+ * assembled in (all of them by default), the slots resolved, the options its
+ * `onFilter` hooks set, and each table view told its place. The hooks run as
+ * the layout route runs them for the owner, with no user, so none reads a row,
+ * and not at all on a page the route serves unfiltered. It waits for the page
+ * to finish registering and for the extensions registered against it to be
+ * applied, so what it reads is the settled layout. `undefined` when no module registers the page, or it failed
  * to register.
  */
 export async function readRegisteredPage(
@@ -131,7 +135,14 @@ export async function readRegisteredPage(
   );
   const declared = declaredPaths(owner.ownComponents);
   const resolved = await ResolveComponentSlots(assembled);
-  const placed = withTableViewPlacements(resolved);
+  const served =
+    info.publicAccess === true || owner.skipComponentPermissions
+      ? resolved
+      : await filterPageComponents(metadata, resolved, new Set(["*"]), {
+          tenantId: DEFAULT_TENANT_ID,
+          user: undefined,
+        });
+  const placed = withTableViewPlacements(served);
   const category = resolveCategoryInfo(info.category);
   const layout = owner.layoutRef?.layout?.componentName;
   return {

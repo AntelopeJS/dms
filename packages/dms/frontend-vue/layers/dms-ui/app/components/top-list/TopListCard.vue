@@ -12,6 +12,7 @@ import { cssLength } from "../../build/utils/renderSafety";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { formatValue } from "../../composables/chart/formatValue";
 import { resolveSparklineAccent } from "../../composables/chart/resolveSparklineAccent";
 import { usePeriodScopePreset } from "#dms-core/app/composables/period/usePeriodScope";
@@ -38,6 +39,7 @@ interface Props extends DefaultComponentProps {
   periodScope?: string;
   realtimeTopic?: string | string[];
   valueFormat?: ValueFormat;
+  /** ISO 4217 code of an amount; defaults to the project's currency. */
   currencyCode?: string;
   valuePrecision?: ValuePrecision;
   /** Unit after each formatted value, space included (" ms"); `$` key or literal. */
@@ -99,11 +101,12 @@ const props = withDefaults(defineProps<Props>(), {
   badgeColor: "primary",
   sparklineAccent: "auto",
   valueFormat: "number",
-  currencyCode: "EUR",
   maxHeight: DEFAULT_MAX_HEIGHT,
   skeletonCount: SKELETON_ROW_COUNT,
   actions: () => [],
 });
+
+const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
 
 const { locale, t } = useI18n();
 const { processI18n } = useTranslation();
@@ -197,7 +200,7 @@ function formattedValue(item: TopListItem): string {
     item.value,
     props.valueFormat,
     locale.value,
-    props.currencyCode,
+    currency.value,
     props.valuePrecision,
   );
   return `${formatted}${valueSuffixText.value}`;

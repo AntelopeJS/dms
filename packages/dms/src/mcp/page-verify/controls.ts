@@ -46,7 +46,9 @@ export async function guardWrites(
 }
 
 /** How a person names a control: its ARIA label, else its text. */
-export async function nameOf(control: Locator): Promise<string> {
+export async function nameOf(
+  control: Pick<Locator, "getAttribute" | "innerText">,
+): Promise<string> {
   const label = await control.getAttribute("aria-label").catch(() => null);
   const text = label ?? (await control.innerText().catch(() => ""));
   return text.replace(/\s+/g, " ").trim().slice(0, NAME_CHARS);

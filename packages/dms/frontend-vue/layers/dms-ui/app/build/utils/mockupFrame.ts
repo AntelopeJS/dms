@@ -7,7 +7,6 @@ import {
 import {
   previewRenderMessage,
   type PreviewNavigation,
-  type PreviewNavigationItem,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
   type PreviewWorkspace,
@@ -22,7 +21,6 @@ import type {
 import {
   activeModule,
   isAppPage,
-  isSettingsPage,
   settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
@@ -66,7 +64,14 @@ export function mockupPageIcon(
 
 type NavigationPage = Pick<
   MockupPageState,
-  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
+  | "id"
+  | "title"
+  | "icon"
+  | "category"
+  | "menu"
+  | "parent"
+  | "place"
+  | "livePage"
 >;
 
 /**
@@ -97,8 +102,10 @@ export interface MockupNavigationSource {
   editable?: boolean;
   /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
-  /** The modules the mockup installs: the Modules button counts them, the store lists them, and their widgets are in the sidebar. */
+  /** The mockup's modules, installed or to install: the Modules button counts them and the store lists them. */
   modules?: readonly MockupModule[];
+  /** The catalog modules the mockup lacks: the sidebar draws no widget of theirs. */
+  absentModules?: readonly string[];
   /** The dashboard's real settings, whose menu the settings navigation beside a settings page lists. */
   settings?: MockupSettings;
   /** Whether the module store is open in place of the page. */
@@ -106,6 +113,12 @@ export interface MockupNavigationSource {
   /** The workspace the switcher widget lists and the banner names; none when absent. */
   workspace?: PreviewWorkspace;
 }
+
+/** What the sidebar of one page draws besides its menu, which differs by tenant and by page. */
+export type MockupSidebarExtras = Pick<
+  MockupNavigationSource,
+  "widgets" | "workspace"
+>;
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
   return {
@@ -138,24 +151,17 @@ function menuEntryOf(
   return undefined;
 }
 
-/** The Settings section's entries: the spec's settings pages and the pages that extend a Settings page, in the spec's order. */
-function settingsItems(
-  pages: readonly NavigationPage[],
-): PreviewNavigationItem[] {
-  return pages
-    .filter((page) => page.menu !== false && isSettingsPage(page))
-    .map((page) => ({ id: page.id, label: page.title, icon: page.icon }));
-}
-
 /**
  * The mockup's pages as the preview's sidebar lists them: the app's pages
- * under their sections, each with its icon, then the settings pages and the
- * pages that extend a Settings page under a Settings header. A page with `menu: false` is left
- * out, and while it is the current one, its nearest listed parent is. A page
- * of a module is never in the app's menu: while one is current, the sidebar
- * draws as inside that module, its pages in place of the app's menu. The
- * modules the mockup lists fill the Modules button and the module store; the
- * mockup's own sketches follow.
+ * under their sections, each with its icon. A page of Settings, and one that
+ * extends a Settings page, is never in the sidebar, as the dashboard's has no
+ * Settings entry: the settings navigation, which `settingsNav` carries, and
+ * the Overview list them. A page with `menu: false` is left out, and while it
+ * is the current one, its nearest listed parent is. A page of a module is
+ * never in the app's menu: while one is current, the sidebar draws as inside
+ * that module, its pages in place of the app's menu. The modules the mockup
+ * lists fill the Modules button and the module store; the mockup's own
+ * sketches follow.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
@@ -169,7 +175,9 @@ export function mockupNavigation(
     indexed,
     ({ page }) => page.category,
   );
-  const settings = settingsItems(source.pages);
+  const livePages = source.pages.flatMap((page) =>
+    page.livePage ? [page.livePage.ref] : [],
+  );
   const settingsNav = settingsNavigation(source.settings, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore
@@ -185,15 +193,31 @@ export function mockupNavigation(
         icon: sidebarIcon(page, index),
       })),
     })),
-    ...(settings.length > 0 && { settings }),
+    ...(livePages.length > 0 && { livePages }),
     ...(settingsNav.length > 0 && { settingsNav }),
     ...(module && { module }),
     ...(modules.length > 0 && {
       modules: storeModules(modules, source.pages),
     }),
     ...(isStore && { store: true as const }),
+    ...(source.absentModules &&
+      source.absentModules.length > 0 && {
+        absentModules: [...source.absentModules],
+      }),
     active: isStore ? undefined : menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
+    ...sidebarExtras(source),
+  };
+}
+
+/**
+ * What the preview's sidebar draws besides its menu: the spec's sketches and,
+ * in SaaS mode, the workspace switcher. Empty when there is neither.
+ */
+export function sidebarExtras(
+  source: MockupSidebarExtras,
+): Pick<PreviewNavigation, "widgets" | "workspace"> {
+  return {
     ...(source.widgets &&
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
@@ -204,8 +228,8 @@ export function mockupNavigation(
 
 /**
  * What the blocks a render draws are of: the page, as one tenant sees it when
- * SaaS mode is on, on its fixtures or its live routes, as `tree` draws it and
- * `params` fill it. Another page, tenant, data mode, tree or row remounts the
+ * SaaS mode is on, on its fixtures, as `tree` draws it and
+ * `params` fill it. Another page, tenant, tree or row remounts the
  * blocks, which read their options once when they mount; a change of the
  * fixtures alone leaves the scope as it was, and the blocks read them again
  * in place.
@@ -213,14 +237,12 @@ export function mockupNavigation(
 export function mockupRenderScope(
   pageId: string,
   tenant: string | undefined,
-  realData: boolean,
   tree: readonly PreviewNode[],
   params?: Record<string, string>,
 ): string {
   return JSON.stringify([
     pageId,
     tenant ?? null,
-    realData,
     textDigest(JSON.stringify([tree, params ?? null])),
   ]);
 }
@@ -245,22 +267,18 @@ export function withRenderData(
   };
 }
 
-/**
- * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
- * inside `navigation`, under the page header its spec writes, in the page's
- * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
- * page's URL query `query`.
- */
-export function mockupPageRender(
+/** The route values a page's blocks read in a render. */
+interface RenderRoute {
+  params?: Record<string, string>;
+  query?: Record<string, string>;
+}
+
+function renderIn(
+  scheme: PreviewTheme,
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  scheme: PreviewTheme,
-  {
-    params,
-    query,
-  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
+  { params, query }: RenderRoute,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
@@ -278,6 +296,26 @@ export function mockupPageRender(
     },
     ...(page.layout && { pageLayout: page.layout }),
   });
+}
+
+/**
+ * What the preview draws for a page of the mockup: `tree`, the page's own or
+ * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
+ * inside `navigation`, under the page header its spec writes, in the page's
+ * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
+ * page's URL query `query`.
+ */
+export function mockupPageRender(
+  page: MockupPageState,
+  tree: PreviewNode[],
+  navigation: PreviewNavigation,
+  scheme: PreviewTheme,
+  {
+    params,
+    query,
+  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
+): PreviewRenderMessage {
+  return renderIn(scheme, page, tree, navigation, { params, query });
 }
 
 /**

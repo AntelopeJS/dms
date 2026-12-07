@@ -1,7 +1,7 @@
 import { useKeyboardPlatform } from "../../../composables/global/keyboardPlatform";
+import { comboKeys } from "../../../components/flow-canvas/canvasKeys";
 import {
   MOCKUP_SHORTCUTS,
-  comboKeys,
   type MockupShortcutId,
 } from "../../utils/mockupShortcuts";
 

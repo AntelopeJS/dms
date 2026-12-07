@@ -42,6 +42,10 @@ export interface KpiCardProps extends BaseComponentProps {
    */
   realtimeTopic?: string | string[];
   valueFormat?: ValueFormat;
+  /**
+   * ISO 4217 code of the amount ("USD"). Defaults to the project's currency:
+   * `currency` of the DMS module config, EUR when it sets none.
+   */
   currencyCode?: string;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
@@ -149,7 +153,7 @@ export const KpiCardSchema = z.object({
       .string()
       .optional()
       .describe(
-        "The currency, as a three-letter code such as EUR, when the value is an amount.",
+        "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency.",
       ),
     { label: "Currency", group: "appearance" },
   ),

@@ -34,12 +34,14 @@ export interface MockupVersions {
   /** Whether the spec changed while a version was previewed. */
   hasNewer: Readonly<Ref<boolean>>;
   isRestoring: Readonly<Ref<boolean>>;
+  /** The number of the version whose restore waits for the developer's confirmation. */
+  confirming: Ref<number | undefined>;
   toggle: () => void;
   close: () => void;
   /** Shows version `seq` read-only in the canvas. */
   preview: (seq: number) => Promise<void>;
   backToCurrent: () => void;
-  /** Writes the previewed version as the current spec. */
+  /** Writes the confirmed version as the current spec. */
   restore: () => Promise<void>;
 }
 
@@ -58,6 +60,7 @@ export function useMockupVersions(
   const previewing = shallowRef<MockupVersion>();
   const hasNewer = ref(false);
   const isRestoring = ref(false);
+  const confirming = ref<number>();
   let previewedHead: string | undefined;
   let requested = 0;
 
@@ -88,6 +91,7 @@ export function useMockupVersions(
 
   function close(): void {
     isOpen.value = false;
+    confirming.value = undefined;
     backToCurrent();
   }
 
@@ -110,19 +114,20 @@ export function useMockupVersions(
   }
 
   async function restore(): Promise<void> {
-    const version = previewing.value;
-    if (!version || isRestoring.value) return;
+    const seq = confirming.value;
+    confirming.value = undefined;
+    if (seq === undefined || isRestoring.value) return;
     isRestoring.value = true;
     try {
       const answer = parseRestore(
         await options.authFetch(
-          mockupHistoryEndpoint(options.name, `/${version.seq}/restore`),
+          mockupHistoryEndpoint(options.name, `/${seq}/restore`),
           { method: "POST" },
         ),
       );
       if (answer?.ok) {
         backToCurrent();
-        options.onRestored(version.seq);
+        options.onRestored(seq);
         await load();
       } else {
         options.onRestoreFailed(
@@ -159,6 +164,7 @@ export function useMockupVersions(
     previewing,
     hasNewer,
     isRestoring,
+    confirming,
     toggle,
     close,
     preview,

@@ -19,8 +19,11 @@ export function getPluginI18n() {
 
 /**
  * Whether a DMS display string is marked as an i18n key, and the key it holds.
+ * A value that is not a string (a spec option of the wrong kind) is no key and
+ * holds no text.
  */
-export function readTranslationKey(value: string) {
+export function readTranslationKey(value: Parameters<typeof isString>[0]) {
+  if (!isString(value)) return { isKey: false, key: "" };
   const isKey = value.startsWith(TRANSLATION_KEY_PREFIX);
   return { isKey, key: isKey ? value.slice(1) : value };
 }
@@ -33,7 +36,7 @@ export function readTranslationKey(value: string) {
  */
 export function resolveI18nKey(
   translate: I18nTranslate,
-  key: string,
+  key: Parameters<typeof isString>[0],
   params?: Parameters<I18nTranslate>[1] | null,
 ): string {
   const marked = readTranslationKey(key);
@@ -41,7 +44,7 @@ export function resolveI18nKey(
     return translate(marked.key, params ?? {});
   }
 
-  return key;
+  return marked.key;
 }
 
 /**
@@ -74,10 +77,10 @@ export function resolveApiMessage(
  */
 export function resolveOptionalI18nKey(
   translate: I18nTranslate,
-  key: string | undefined,
+  key: Parameters<typeof isString>[0],
   params?: Parameters<I18nTranslate>[1] | null,
 ): string | undefined {
-  if (!key) {
+  if (!isString(key) || key === "") {
     return undefined;
   }
 

@@ -1,8 +1,11 @@
+import { useHead } from "@unhead/vue";
+import { createHead } from "@unhead/vue/client";
 import {
   computed,
   createApp,
   defineComponent,
   h,
+  provide,
   reactive,
   ref,
   shallowRef,
@@ -46,6 +49,7 @@ const DemoWidget = defineComponent({
 
 export function stubSidebarRuntime(
   widgets: SidebarWidget[] = [{ id: "demo", component: "DemoWidget" }],
+  menuTree: typeof SITE_LAYOUT_TREE | null = SITE_LAYOUT_TREE,
 ) {
   const readApiData = vi.fn(() => ({
     data: ref(null),
@@ -63,11 +67,13 @@ export function stubSidebarRuntime(
     isDmsHydrating: () => false,
     useDmsUserSession: () => ({ loggedIn: ref(true) }),
     shallowRef,
+    provide,
+    useHead,
     useDmsCookie: <T>(_key: string, options: { default: () => T }) =>
       ref(options.default()),
     useSiteLayout: () => ({
       siteLayout: ref({}),
-      siteLayoutTree: ref(SITE_LAYOUT_TREE),
+      siteLayoutTree: ref(menuTree),
       findMatchingRoute: () => null,
       findMatchingRouteOrCategory: () => null,
     }),
@@ -150,6 +156,7 @@ export async function mountSidebar(
           }),
   });
   registerMenu(app);
+  app.use(createHead());
   app.component(
     "UDashboardGroup",
     defineComponent({

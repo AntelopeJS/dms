@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
+import { VALIDATION_KEYS } from "./field-refusal";
 import { passwordSchema } from "./password";
 
 /** Longest current password accepted for verification; bounds hashing work. */
@@ -29,7 +30,9 @@ export const securitySchema = {
     currentPassword: currentPasswordSchema,
   }),
   confirmEmailChange: z.object({
-    code: z.string().regex(EMAIL_CHANGE_CODE_PATTERN),
+    code: z
+      .string()
+      .regex(EMAIL_CHANGE_CODE_PATTERN, VALIDATION_KEYS.codeIncomplete),
   }),
 
   addTwoFactorMethod: z.object({

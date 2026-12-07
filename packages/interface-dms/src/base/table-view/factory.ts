@@ -7,8 +7,15 @@ import { StampUploadFieldTokens } from "../../uploads";
 import type { FormBuilder } from "../form-types";
 import { applyArchiveModeDefaultRules } from "../helpers/archive-mode-helpers";
 import { type TableViewAccess, TableViewMeta } from "./meta";
-import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
+import {
+  TABLE_VIEW_COMPONENT_NAME,
+  UNTITLED_TABLE_VIEW_NAME,
+} from "./internal/options";
 import { assertArchiveFieldFilter } from "./internal/archive-filter";
+import {
+  recordOutsideWritesAudit,
+  recordsOutsideWriteValues,
+} from "./internal/audit-outside-writes";
 import type { TableViewOptions, TableViewOptionsSerialized } from "./options";
 import { resourceForm, stampAttachmentFields } from "./internal/resource-form";
 import { TableViewRoutes } from "./routes";
@@ -125,9 +132,7 @@ export function TableView<T extends ControllerClass>(
     isExportEnabled,
   });
 
-  const isPageMode =
-    options.formContainer === undefined ||
-    options.formContainer.type === "page";
+  const isPageMode = options.formContainer?.type === "page";
   const builder = new ComponentBuilder<TableViewOptionsSerialized>(
     TABLE_VIEW_COMPONENT_NAME,
   );
@@ -145,13 +150,13 @@ export function TableView<T extends ControllerClass>(
     formsArePages: isPageMode,
   });
 
-  recordTableView(meta, builder, access, options);
+  recordTableView(controller, meta, builder, access, options);
 
   const served = serializeTableView(prepared);
   builder
     .options(served.options)
     .meta({
-      name: options.caption || "TableView",
+      name: options.caption || UNTITLED_TABLE_VIEW_NAME,
       icon: "i-ph-table",
     })
     .onCreated((parentPage) => {
@@ -223,6 +228,7 @@ function buildTableViewForms<T extends ControllerClass>(
  * write; a read-only one's options stand in only while none writes.
  */
 function recordTableView<T extends ControllerClass>(
+  controller: T,
   meta: TableViewMeta,
   builder: ComponentBuilder<TableViewOptionsSerialized>,
   access: TableViewAccess,
@@ -235,6 +241,9 @@ function recordTableView<T extends ControllerClass>(
     return;
   }
   meta.setOptions(options);
+  if (recordsOutsideWriteValues(options.audit)) {
+    recordOutsideWritesAudit(controller);
+  }
 }
 
 declare module "../types/watch" {

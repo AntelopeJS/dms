@@ -1,4 +1,10 @@
-import type { MockupSpecModule, MockupSpecPagePlacement } from "./model";
+import type {
+  MockupIssue,
+  MockupSpecModule,
+  MockupSpecPagePlacement,
+} from "./model";
+import { settingsFullId } from "./settings-sections";
+import { userText } from "./warning-text";
 
 /** Whether a spec's `modules` entry names a catalog module, as a custom module is an object. */
 export function isCatalogModule(entry: MockupSpecModule): entry is string {
@@ -6,9 +12,11 @@ export function isCatalogModule(entry: MockupSpecModule): entry is string {
 }
 
 /** A problem of a spec's `modules` or of a page that names one, at its path into the spec. */
-export interface ModuleIssue {
+export interface ModuleIssue extends Pick<
+  MockupIssue,
+  "message" | "title" | "hint"
+> {
   path: Array<string | number>;
-  message: string;
 }
 
 function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
@@ -22,6 +30,10 @@ function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
           ? ["modules", index]
           : ["modules", index, "id"],
         message: `the module "${id}" is already listed`,
+        ...userText(
+          `Module "${id}" is listed twice`,
+          "Remove one of the entries",
+        ),
       });
     }
     seen.add(id);
@@ -47,6 +59,10 @@ export function catalogModuleIssues(
             {
               path: ["modules", index],
               message: `no module has the id "${entry}": the modules are ${known.join(", ")}`,
+              ...userText(
+                `No module has the id "${entry}"`,
+                "Use the id of a catalog module",
+              ),
             },
           ];
     }
@@ -55,6 +71,10 @@ export function catalogModuleIssues(
           {
             path: ["modules", index, "id"],
             message: `"${entry.id}" is the catalog module's id: give the custom module another one`,
+            ...userText(
+              `"${entry.id}" is a catalog module's id`,
+              "Give the custom module another id",
+            ),
           },
         ]
       : [];
@@ -75,12 +95,16 @@ function pageIssues(
 ): ModuleIssue[] {
   const at = (field: string): Array<string | number> => ["pages", index, field];
   const issues: ModuleIssue[] = [];
-  if (page.settings === true) {
+  if (page.settings !== undefined) {
     for (const field of SETTINGS_EXCLUDED_FIELDS) {
       if (page[field] !== undefined) {
         issues.push({
           path: at("settings"),
           message: `a settings page is listed under /settings and takes no ${field}: leave ${field} out, or leave settings out`,
+          ...userText(
+            `A settings page takes no ${field}`,
+            `Leave ${field} out, or settings`,
+          ),
         });
       }
     }
@@ -90,6 +114,10 @@ function pageIssues(
       issues.push({
         path: at("module"),
         message: `no module of the spec has the id "${page.module}": list it in modules first`,
+        ...userText(
+          `No module has the id "${page.module}"`,
+          "List it in modules first",
+        ),
       });
     }
     if (page.extends !== undefined) {
@@ -97,12 +125,17 @@ function pageIssues(
         path: at("extends"),
         message:
           "a page is added to a module or extends an existing page, not both: leave module or extends out",
+        ...userText(
+          "A page has a module and extends",
+          "Leave module, or extends, out",
+        ),
       });
     }
     if (page.category !== undefined) {
       issues.push({
         path: at("category"),
         message: "a module page sits at its module's root: leave category out",
+        ...userText("A module page has a category", "Leave category out"),
       });
     }
   }
@@ -112,6 +145,10 @@ function pageIssues(
         issues.push({
           path: at(field),
           message: `${field} places an extension of an existing page: set extends, or leave ${field} out`,
+          ...userText(
+            `${field} needs extends`,
+            `Set extends, or leave ${field} out`,
+          ),
         });
       }
     }
@@ -121,12 +158,20 @@ function pageIssues(
     issues.push({
       path: at("after"),
       message: "an extension goes before or after an anchor, not both",
+      ...userText(
+        "An extension has two anchors",
+        "Keep before, or after, not both",
+      ),
     });
   }
   if (pageIds.has(page.extends)) {
     issues.push({
       path: at("extends"),
       message: `"${page.extends}" is a page of this spec: a mockup changes its own pages directly, so edit it instead of extending it`,
+      ...userText(
+        "It extends a page of this spec",
+        "Edit that page instead of extending it",
+      ),
     });
   }
   return issues;
@@ -149,7 +194,9 @@ export function moduleIssues(
   );
   const pageIds = new Set(
     pages.flatMap((page) =>
-      page.settings === true ? [page.id, `settings.${page.id}`] : [page.id],
+      page.settings === undefined
+        ? [page.id]
+        : [page.id, settingsFullId(page.settings, page.id)],
     ),
   );
   return [

@@ -61,6 +61,8 @@ describe("[unit] mockup sketch vocabulary", () => {
         path: `${AT}/css`,
         message:
           "var(--ui-primray) is not a public variable, so the sketch's frame does not receive it: the nearest public name is --ui-primary",
+        title: "var(--ui-primray) is not a public variable",
+        hint: "Write a public variable",
       },
     ]);
   });

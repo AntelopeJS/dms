@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useSidePanelRoom } from "../../composables/layout/sidePanelState";
+import {
+  sidePanelWidthStyle,
+  useActiveSidePanel,
+} from "../../composables/layout/sidePanelState";
+import {
+  SIDE_RAIL_WIDTH_VARIABLE,
+  useSideRailWidth,
+} from "../../composables/layout/useSideRailWidth";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import {
   AA_CONTRAST,
@@ -19,9 +26,22 @@ const { t } = useI18n();
 const K = "dms.mockup.health";
 const { findings, count, isOpen, goTo } = props.health;
 /** The panel stops short of the assistant's folded bar and of a docked side panel, as the editor's frame does, so neither covers its right edge. */
-const room = useSidePanelRoom(
-  "right-[var(--dms-side-rail-width,0px)] lg:right-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]",
-);
+const ROOM_CLASS =
+  "right-[var(--dms-side-rail-width,0px)] lg:right-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]";
+const { panel, width } = useActiveSidePanel();
+const railWidth = useSideRailWidth();
+/** Its room, empty while there is neither a docked panel nor a rail, so the panel keeps its own layout; it sits in the body, outside the frame whose variables would reach it. */
+const room = computed(() => {
+  const hasRail = railWidth.value > 0;
+  const hasRoom = hasRail || !!panel.value;
+  const style: Record<string, string> = {};
+  if (panel.value) Object.assign(style, sidePanelWidthStyle(width.value));
+  if (hasRail) style[SIDE_RAIL_WIDTH_VARIABLE] = `${railWidth.value}px`;
+  return {
+    class: hasRoom ? ROOM_CLASS : undefined,
+    style: hasRoom ? style : undefined,
+  };
+});
 const rows = computed(() =>
   findings.value.map((finding, index) => ({
     finding,

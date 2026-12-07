@@ -3,8 +3,9 @@ export const DOT_GRID = Object.freeze({
   /** Step between two dots, in px at zoom 1. */
   gap: 24,
   /** Diameter of a dot, in px at zoom 1. */
-  size: 1.2,
-  color: "color-mix(in srgb, var(--ui-text-dimmed) 35%, transparent)",
+  size: 1.4,
+  /** A mid-tone of the dimmed text token at half opacity, which reads on the light canvas and on the dark one alike. */
+  color: "color-mix(in srgb, var(--ui-text-dimmed) 50%, transparent)",
 });
 
 /** Where a canvas looks: screen = `x` + world × `zoom`, as Vue Flow's viewport and the Overview's camera both measure it. */

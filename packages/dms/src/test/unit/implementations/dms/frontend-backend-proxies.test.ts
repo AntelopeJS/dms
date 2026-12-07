@@ -44,6 +44,17 @@ describe("[unit] frontend module backend proxies", () => {
     ]);
   });
 
+  it("accepts the bearer auth and the OAuth discovery documents under /.well-known (fails if an agent's MCP endpoint cannot be declared)", () => {
+    const declared: FrontendBackendProxy[] = [
+      { path: "/dms/mcp", auth: "bearer" },
+      { path: "/.well-known/oauth-protected-resource", auth: "bearer" },
+      { path: "/.well-known/oauth-protected-resource/dms/mcp", auth: "bearer" },
+      { path: "/.well-known/oauth-authorization-server", auth: "bearer" },
+    ];
+    register("proxies-bearer", declared);
+    expect(proxiesOf("proxies-bearer")).to.deep.equal(declared);
+  });
+
   it("hands out a copy the caller cannot use to change the declaration", () => {
     register("proxies-copy", [{ path: "/media/**", auth: "none" }]);
     const copy = proxiesOf("proxies-copy");
@@ -52,6 +63,13 @@ describe("[unit] frontend module backend proxies", () => {
   });
 
   for (const proxy of [
+    { path: "/.well-known/**" },
+    { path: "/.well-known/security.txt" },
+    { path: "/.well-known/oauth-protected-resourcex" },
+    { path: "/.well-known/oauth-authorization-server-x/**" },
+    { path: "/.well-known" },
+    { path: "/.hidden/**" },
+    { path: "/media/.well-known/oauth-protected-resource/../x" },
     { path: "media/**" },
     { path: "/" },
     { path: "/**" },

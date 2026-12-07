@@ -367,9 +367,9 @@ export async function CreateLocalModule(
   entry?: ModuleEntryInput,
   opts: CreateLocalModuleOpts = {},
 ): Promise<OpResult<ProjectConfigResult>> {
-  const { connection, ...configOpts } = opts;
+  const { connection, root, ...configOpts } = opts;
   return configureProject(
-    [{ op: "CreateLocalModule", id, path, entry, connection }],
+    [{ op: "CreateLocalModule", id, path, entry, connection, root }],
     configOpts,
   );
 }

@@ -44,7 +44,7 @@ import type {
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
-import { isFieldKey } from "../../../../utils/mockupShortcuts";
+import { isFieldKey } from "../../../../../components/flow-canvas/canvasKeys";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import ComponentCard from "./ComponentCard.vue";

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -15,6 +15,18 @@ export function readBridgeConfig(
   return BridgeConfigSchema.parse(
     JSON.parse(readFileSync(join(projectPath, BRIDGE_CONFIG), "utf8")),
   );
+}
+
+/** Points the bridge config at a new process token, as a fresh start would. */
+export function rewriteBridgeToken(
+  token: string,
+  projectPath: string = MODULE_ROOT,
+): void {
+  const path = join(projectPath, BRIDGE_CONFIG);
+  const config = z
+    .record(z.string(), z.unknown())
+    .parse(JSON.parse(readFileSync(path, "utf8")));
+  writeFileSync(path, JSON.stringify({ ...config, token }));
 }
 
 export function fileMode(path: string): number {

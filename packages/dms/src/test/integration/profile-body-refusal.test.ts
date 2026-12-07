@@ -20,7 +20,7 @@ describe("[integration] the profile route refusing a body that is not an object"
     expect(response.data).to.equal("$dms.refusals.body.not_an_object");
   });
 
-  it("prefixes the first issue of an invalid profile with its field (fails on a route that answers the bare message and so loses the field the form shows it under)", async () => {
+  it("answers the field and its translation key for an invalid profile (fails on a route that answers a key with no top-level field, which the form cannot place under its input)", async () => {
     const user = await registerUser();
     const response = await authorizedClient(user.accessToken).post(
       `${PROFILE}/`,
@@ -28,6 +28,9 @@ describe("[integration] the profile route refusing a body that is not an object"
     );
 
     expect(response.status).to.equal(HTTP_BAD_REQUEST);
-    expect(response.data).to.match(/^name: \S/);
+    expect(response.data).to.deep.equal({
+      field: "name",
+      message: "$dms.field_errors.required",
+    });
   });
 });

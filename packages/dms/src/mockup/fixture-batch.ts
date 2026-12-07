@@ -167,7 +167,7 @@ function answerOf(
 export function batchOf(
   route: PagesRoute,
   source: BatchSource,
-  page: Pick<MockupPageState, "id" | "tree" | "realTree">,
+  page: Pick<MockupPageState, "id" | "tree">,
   tenant?: string,
 ): FixtureBatchAnswer {
   const cacheKey = JSON.stringify([tenant, page.id]);
@@ -175,8 +175,7 @@ export function batchOf(
   if (cached) return cached;
   const batch: FixtureBatch = {};
   const scoped: string[] = [];
-  const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
-  for (const ref of fixtureRefsOf(route, trees)) {
+  for (const ref of fixtureRefsOf(route, [page.tree])) {
     const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
     if (fixture === undefined) continue;
     batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;

@@ -104,6 +104,28 @@ A route you write for a `periodScope` widget reads its period with `@Period() pe
 (`/period-request`), never `from` / `to` / `preset` read by hand: it gets the windows the
 selector resolved in the browser's zone, and a malformed period answers 400.
 
+## Audit trail — every write is recorded, you add events and values
+
+The DMS records every write a request, a cron or an automation step makes to a module's table,
+with the member, agent or system as actor and the changed fields, and no value unless the table's
+`TableView` sets `audit: { fields: [...], outsideWrites: true }`, which costs one extra read per
+write that names its rows, two for an update. A `TableView`'s own routes (`new`, `edit`, `delete`, `archive`, `restore`) record theirs
+once, with the values the `audit` option opts in. A secret, hashed, encrypted or `hiddenFromAi`
+field is never recorded. A route no DMS guard authenticates records nothing, and neither does work
+no request, cron or automation started. A write inside an automation module step is recorded as its
+procedure and run with no wrapper. Wrap a cron in `runAsCron(name, work)`, and work an automation
+queues and runs later outside a step, or a step's `recordBusinessEvent` call, in
+`runAsAutomation({ procedureId, runId }, work)`, both from `@antelopejs/interface-dms/audit-trail`.
+Mark a table the module keeps for itself (a queue, a cache, a counter) with
+`@ExcludeFromAuditTrail()` from the same path, and none of its writes outside a `TableView` are
+recorded.
+
+Call `recordBusinessEvent({ table, recordId, name })` for an event that is not a write (an
+invoice sent). Call `RecordAuditEvent` with the actor and origin of `currentAuditSource()` only to
+add the values of a write its table did not opt in to, leaving out any secret field. Fields:
+`docs/03.auth-and-tenancy/07.audit-trail.md`; values, `outsideWrites` and the `RecordAuditEvent`
+example: `docs/03.auth-and-tenancy/08.audit-trail-values.md`.
+
 ## Navigation & access — module pages are owner-only
 
 Three constraints are enforced at registration: a page's `category` must **descend from the

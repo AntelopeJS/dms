@@ -1,4 +1,7 @@
-import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
+import {
+  getTableViewMetaFor,
+  storedRowIdKey,
+} from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
@@ -29,7 +32,6 @@ import {
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { SearchableMeta } from "@antelopejs/interface-dms/base";
-import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view";
 import { ownValue } from "../../utils/own-value";
 import { resolveFilterTokens } from "./filter-tokens";
 import {
@@ -43,7 +45,11 @@ import {
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 const HTTP_BAD_REQUEST = 400;
-const MIN_SEARCH_LENGTH = 2;
+/**
+ * The shortest search the list route applies: it reads a shorter one as no
+ * search at all and answers every row.
+ */
+export const MIN_SEARCH_LENGTH = 2;
 const IDS_KEY = "ids";
 const ID_KEY_KEY = "idKey";
 
@@ -241,9 +247,9 @@ export async function applyArchiveFilter(
 }
 
 /**
- * The field `ids` names rows by: `idKey` when the request names one the
- * listed rows carry — what a relation picker stores, its `keyMapping.value`
- * — else the table's row id key.
+ * The stored column `ids` names rows by: `idKey` when the request names one
+ * the listed rows carry — what a relation picker stores, its
+ * `keyMapping.value` — else the column the table's row id key is stored in.
  */
 function resolveIdsField(
   thisObj: DataControllerInstance,
@@ -252,8 +258,7 @@ function resolveIdsField(
 ): string {
   const requested = reqCtx.url.searchParams.get(ID_KEY_KEY);
   if (requested && pluck?.has(requested)) return requested;
-  const tableViewMeta = getTableViewMetaFor(thisObj);
-  return tableViewMeta?.options?.rowIdKey || DEFAULT_ROW_ID_FIELD;
+  return storedRowIdKey(thisObj);
 }
 
 /**

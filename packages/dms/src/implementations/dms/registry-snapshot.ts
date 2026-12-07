@@ -25,6 +25,8 @@ export interface RegisteredEntry {
   category?: string;
   /** The `module` option the entry declares. */
   module?: string;
+  /** The entry's `order` in its category's menu; none sorts as 0. */
+  order?: number;
   hidden: boolean;
   /** The id of the AntelopeJS module that registered the entry; none when it was registered outside any. */
   owner?: string;
@@ -59,6 +61,7 @@ function entryOf(info: CategoryInfo | PageInfo): RegisteredEntry {
     hidden: info.hidden === true,
     blocks: Object.keys(blocks),
     ...(info.icon !== undefined && { icon: info.icon }),
+    ...(info.order !== undefined && { order: info.order }),
     ...(info.description !== undefined && { description: info.description }),
     ...(parent !== undefined && { category: parent.fullId }),
     ...(info.module !== undefined && { module: info.module }),

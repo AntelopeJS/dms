@@ -6,6 +6,7 @@ import {
   type MockupSpec,
 } from "./model";
 import { pageLinkTarget } from "./page-links";
+import { userText } from "./warning-text";
 
 const TABLE_TYPE = "TableView";
 const RESOURCE_FORM_TYPE = "ResourceForm";
@@ -21,26 +22,32 @@ const VIEW_MODE = "view";
  * do about one that is not as it should be: the real `TableView` draws a
  * row's details read-only, and its edit form open to changes.
  */
-const ROW_PAGE_MODES: Record<RowPage, { inView: boolean; advice: string }> = {
+const ROW_PAGE_MODES: Record<
+  RowPage,
+  { inView: boolean; advice: string; hint: string }
+> = {
   details: {
     inView: true,
+    hint: "Set mode to view",
     advice:
       'set mode to "view", so the form is drawn read-only, as the table\'s own details are',
   },
   edit: {
     inView: false,
+    hint: "Set mode to edit",
     advice: 'set mode to "edit", so its fields can be changed',
   },
 };
 
 const rowPageSchema = z.object({ urlSlug: z.string() }).passthrough();
 
-/** The part of a table's `formContainer` that names its row pages. */
-const pageContainerSchema = z
+/** The part of a table's `formContainer` that names its form pages. */
+export const pageContainerSchema = z
   .object({
     type: z.literal("page"),
     pages: z
       .object({
+        new: rowPageSchema.optional(),
         details: rowPageSchema.optional(),
         edit: rowPageSchema.optional(),
       })
@@ -114,6 +121,10 @@ export function formPageModeIssues(spec: MockupSpec): MockupIssue[] {
           .map(({ kind, table }) => ({
             path: jsonPointer([...path, "options", "mode"]),
             message: `this page is the ${kind} page of the table at ${table}: ${ROW_PAGE_MODES[kind].advice}`,
+            ...userText(
+              `The ${kind} form is in the wrong mode`,
+              ROW_PAGE_MODES[kind].hint,
+            ),
           })),
   );
 }

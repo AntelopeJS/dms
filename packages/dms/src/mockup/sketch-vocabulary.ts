@@ -12,6 +12,7 @@ import type { MockupIssue } from "./model";
 import type { SketchDrawn } from "./sketch";
 import { type CssText, markupCss } from "./sketch-html";
 import { type CSSToken, cssTokenizer } from "./sketch-tokens";
+import { userText } from "./warning-text";
 
 const {
   isTokenCloseCurly,
@@ -363,11 +364,31 @@ function vocabularyWarnings(
       .filter((name) => !declared.has(name))
       .flatMap((name) => {
         const message = variableFinding(name, vocabulary);
-        return message === undefined ? [] : [{ path: at, message }];
+        return message === undefined
+          ? []
+          : [
+              {
+                path: at,
+                message,
+                ...(vocabulary.aliases.has(name)
+                  ? userText(
+                      `var(${name}) is an old alias`,
+                      `Write var(${vocabulary.aliases.get(name)})`,
+                    )
+                  : userText(
+                      `var(${name}) is not a public variable`,
+                      "Write a public variable",
+                    )),
+              },
+            ];
       }),
     ...[...use.literals].map((literal) => ({
       path: at,
       message: literalFinding(literal, vocabulary),
+      ...userText(
+        `${literal} is a literal colour`,
+        "Write a public colour variable",
+      ),
     })),
   ]);
 }

@@ -4,6 +4,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  useId,
   useTemplateRef,
   watch,
 } from "vue";
@@ -35,9 +36,10 @@ defineOptions({ inheritAttrs: false });
  * sketch to a page of the mockup opens that page in the mockup, on the row
  * `routeParams` names when it passes one. The frame takes the height of the
  * markup it shows, measured on a hidden twin frame; the sketch's `height` is
- * drawn until the first measure. The frame is drawn again when the
- * dashboard's theme switches, and in development when a change to the
- * project's `design/` is applied.
+ * drawn until the first measure. The caption shows in a tooltip to the right
+ * of a help icon beside the mark, and describes that icon to screen readers.
+ * The frame is drawn again when the dashboard's theme switches, and in
+ * development when a change to the project's `design/` is applied.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -48,6 +50,7 @@ const OBSERVED_ATTRIBUTES = ["class", "style", PREVIEW_VARIABLES_ATTRIBUTE];
 
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
+const captionId = useId();
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const twin = useTemplateRef<HTMLIFrameElement>("twin");
 const fit = useSketchFit(twin);
@@ -130,14 +133,24 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
       v-if="isFramed"
       class="text-muted text-2xs flex items-center gap-2 font-mono font-semibold tracking-widest uppercase"
     >
-      <span data-dms-preview-sketch-label>{{ label }}</span>
-      <span
-        v-if="sketch.caption"
-        class="font-sans text-xs font-normal tracking-normal normal-case"
-        data-dms-preview-sketch-caption
-      >
-        {{ sketch.caption }}
-      </span>
+      <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
+      <template v-if="sketch.caption">
+        <UTooltip :text="sketch.caption" :content="{ side: 'right' }">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="link"
+            icon="i-ph-question"
+            class="rounded-full p-0"
+            :aria-label="t('dms.block_preview.sketch_caption_help')"
+            :aria-describedby="captionId"
+            data-dms-preview-sketch-help
+          />
+        </UTooltip>
+        <span :id="captionId" class="sr-only" data-dms-preview-sketch-caption>
+          {{ sketch.caption }}
+        </span>
+      </template>
     </figcaption>
     <iframe
       v-if="srcdoc"

@@ -18,7 +18,7 @@ import {
 } from "./manage";
 import MockupCreateModal from "./MockupCreateModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
-import { resyncFromPage } from "./resync";
+import { syncFromBuild } from "./resync";
 
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
@@ -42,7 +42,7 @@ const { confirm } = useConfirm();
 const toast = useToast();
 const router = useDmsRouter();
 
-/** The path of the page being turned back into its mockup, while it is. */
+/** The path of the built page being synced into its mockup, while it is. */
 const resyncing = ref<string>();
 const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
@@ -99,7 +99,7 @@ async function create(request: MockupCreateRequest): Promise<void> {
 async function resync(mockup: string, path: string): Promise<void> {
   resyncing.value = path;
   try {
-    await router.push(await resyncFromPage($authFetch, mockup, path));
+    await router.push(await syncFromBuild($authFetch, mockup, { path }));
   } catch (error) {
     presentError(error, { fallbackKey: "dms.mockup.resync_failed" });
   } finally {

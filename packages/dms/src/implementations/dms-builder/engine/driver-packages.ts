@@ -17,6 +17,8 @@ interface ReleaseSegment {
 interface Driver {
   package: string;
   segments: ReleaseSegment[];
+  /** The one release built for each preview of `@antelopejs/interface-database`, by that preview. */
+  previews?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -39,7 +41,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/postgres",
       segments: [
         { from: "0.4.1", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.4.2", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "0.4.2", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "0.4.9", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],
@@ -49,7 +52,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/mysql",
       segments: [
         { from: "0.2.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "0.2.4", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "0.2.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "0.2.12", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],
@@ -59,8 +63,12 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/mongodb",
       segments: [
         { from: "1.8.3", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "1.8.4", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "1.9.0", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
+      previews: new Map([
+        ["0.4.6-next.160.ge6d2fb7", "1.8.16-next.266.gc88c5e7"],
+      ]),
     },
   ],
   [
@@ -69,7 +77,8 @@ const DRIVERS: ReadonlyMap<DatabaseEngine, Driver> = new Map<
       package: "@antelopejs/rethinkdb",
       segments: [
         { from: "1.10.2", interfaceDatabase: ">=0.4.0 <0.4.1" },
-        { from: "1.10.3", interfaceDatabase: ">=0.4.1 <0.5.0" },
+        { from: "1.10.3", interfaceDatabase: ">=0.4.1 <0.4.6" },
+        { from: "1.10.10", interfaceDatabase: ">=0.4.6 <0.5.0" },
       ],
     },
   ],
@@ -107,12 +116,17 @@ export function resolvedInterfaceDatabase(): string | undefined {
 /**
  * The range of a driver's releases built for `interfaceDatabase`: from its first such segment to
  * the start of the segment after its last one. The newest segment stops at the driver's next
- * minor, since no later release is known to be built for that version.
+ * minor, since no later release is known to be built for that version. A preview gets the one
+ * release its driver names for it: a stable release resolves a stable copy of the interface, and
+ * when its module provides the project's copy, core refuses every module pinned to the preview.
  */
 function rangeFor(
-  { segments }: Driver,
+  { segments, previews }: Driver,
   interfaceDatabase: string,
 ): string | undefined {
+  if (semver.prerelease(interfaceDatabase)) {
+    return previews?.get(interfaceDatabase);
+  }
   const fitting = segments
     .map(({ from, interfaceDatabase: needs }, index) => ({
       from,

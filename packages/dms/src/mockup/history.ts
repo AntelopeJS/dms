@@ -50,11 +50,22 @@ export type CompositionUses = Record<
   z.infer<typeof usedDefinitionSchema>
 >;
 
+const pageCountsSchema = z.object({
+  added: z.number().int().nonnegative(),
+  changed: z.number().int().nonnegative(),
+  removed: z.number().int().nonnegative(),
+});
+
+/** How many pages a version added, changed and removed against the version before it. */
+export type MockupPageCounts = z.infer<typeof pageCountsSchema>;
+
 const versionSchema = z.object({
   seq: z.number().int().positive(),
   at: z.string(),
   by: z.enum(MOCKUP_AUTHORS),
   summary: z.string(),
+  /** Absent from a version recorded before counts were kept, and from a mockup's first one. */
+  pages: pageCountsSchema.optional().catch(undefined),
   /** A sealed version never takes a later write in: a restore stays what it says. */
   sealed: z.boolean().optional(),
   /** The write group of the AI writes folded into it; a version without one folds by time. */
@@ -72,6 +83,7 @@ export interface MockupVersionSummary {
   at: string;
   by: MockupAuthor;
   summary: string;
+  pages?: MockupPageCounts;
 }
 
 /** What a write says about itself, so its version can be told apart. */
@@ -140,19 +152,17 @@ function withoutPages(spec: JsonObject): JsonObject {
   return rest;
 }
 
-/**
- * What changed from `previous` to `next`, at page level: "Added Orders,
- * Customers · Changed Overview · Removed Coupons". A page is the same page by
- * its id. The first version of a mockup says how many pages it was created with.
- */
-export function summarizeChange(
-  previous: JsonObject | undefined,
-  next: JsonObject,
-): string {
+interface PageChanges {
+  before: PageEntry[];
+  after: PageEntry[];
+  added: PageEntry[];
+  changed: PageEntry[];
+  removed: PageEntry[];
+}
+
+/** The pages `next` adds, changes and removes against `previous`; a page is the same page by its id. */
+function diffPages(previous: JsonObject, next: JsonObject): PageChanges {
   const after = pagesOf(next);
-  if (!previous) {
-    return `Created with ${after.length} ${after.length === 1 ? "page" : "pages"}`;
-  }
   const before = pagesOf(previous);
   const beforeById = new Map(before.map((entry) => [entry.id, entry]));
   const afterIds = new Set(after.map((entry) => entry.id));
@@ -162,6 +172,40 @@ export function summarizeChange(
     const earlier = beforeById.get(entry.id);
     return earlier && !isDeepStrictEqual(earlier.page, entry.page);
   });
+  return { before, after, added, changed, removed };
+}
+
+/**
+ * How many pages `next` adds, changes and removes against `previous`, or
+ * undefined for a mockup's first version, which the summary already counts.
+ */
+export function countPageChanges(
+  previous: JsonObject | undefined,
+  next: JsonObject,
+): MockupPageCounts | undefined {
+  if (!previous) return undefined;
+  const { added, changed, removed } = diffPages(previous, next);
+  return {
+    added: added.length,
+    changed: changed.length,
+    removed: removed.length,
+  };
+}
+
+/**
+ * What changed from `previous` to `next`, at page level: "Added Orders,
+ * Customers · Changed Overview · Removed Coupons". A page is the same page by
+ * its id. The first version of a mockup says how many pages it was created with.
+ */
+export function summarizeChange(
+  previous: JsonObject | undefined,
+  next: JsonObject,
+): string {
+  if (!previous) {
+    const { length } = pagesOf(next);
+    return `Created with ${length} ${length === 1 ? "page" : "pages"}`;
+  }
+  const { before, after, added, changed, removed } = diffPages(previous, next);
   const parts = [
     listed(
       "Added",
@@ -287,7 +331,13 @@ export async function listVersionsIn(
 ): Promise<MockupVersionSummary[]> {
   const versions = await readVersionsIn(directory);
   return versions
-    .map(({ seq, at, by, summary }) => ({ seq, at, by, summary }))
+    .map(({ seq, at, by, summary, pages }) => ({
+      seq,
+      at,
+      by,
+      summary,
+      ...(pages && { pages }),
+    }))
     .reverse();
 }
 
@@ -342,11 +392,13 @@ export async function recordIn(
   const joined = head && joins(head, options, at) ? head : undefined;
   const earlier = joined ? await readAt(directory, seqs.at(-2)) : head;
   const seq = joined ? joined.seq : (head?.seq ?? 0) + 1;
+  const pages = countPageChanges(earlier?.spec, spec);
   const version: MockupVersion = {
     seq,
     at: at.toISOString(),
     by: options.by,
     summary: options.summary ?? summarizeChange(earlier?.spec, spec),
+    ...(pages && { pages }),
     ...(options.sealed && { sealed: true }),
     ...(options.group !== undefined && { group: options.group }),
     spec,

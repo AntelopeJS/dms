@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { isNumber } from "#dms-core/app/utils/type-check";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { type Slot, computed } from "vue";
 import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
@@ -52,8 +53,10 @@ interface KeyValueListProps {
   /** Loading: values turn to skeletons, or `skeletonCount` rows are drawn. */
   loading?: boolean;
   skeletonCount?: number;
-  /** Default ISO 4217 code of `money` values. */
+  /** Default ISO 4217 code of `money` values; the project's currency when unset. */
   currency?: string;
+  /** Attributes the row at an index carries on its root element. */
+  itemAttrs?: (index: number) => Record<string, string> | undefined;
 }
 
 interface KeyValueListSlots {
@@ -70,7 +73,7 @@ const props = withDefaults(defineProps<KeyValueListProps>(), {
   columns: 1,
   loading: false,
   skeletonCount: 3,
-  currency: "EUR",
+  itemAttrs: undefined,
 });
 const slots = defineSlots<KeyValueListSlots>();
 
@@ -143,7 +146,7 @@ function formatMoney(item: KeyValueItem, value: string | number): string {
   try {
     return readableNumberFormat(locale.value, {
       style: "currency",
-      currency: item.currency ?? props.currency,
+      currency: item.currency ?? props.currency ?? useDefaultCurrency(),
     }).format(value);
   } catch {
     return formatNumber(item, value);
@@ -229,6 +232,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           v-for="(item, index) in props.items"
           :key="keyOf(item, index)"
           :class="rowClass(index, item.fullWidth)"
+          v-bind="props.itemAttrs?.(index)"
         >
           <dt class="text-muted min-w-30 flex-none">{{ item.label }}</dt>
           <dd

@@ -58,6 +58,29 @@ permission), `permission: …` (a specific `Partial<Permission> | Action`),
 controller that a page or `DataController` wraps **inherit** its auth — don't re-add login
 checks; only add finer ones (ownership, a specific permission).
 
+## What DMS guards and what you guard
+
+An unguarded route is open on purpose: DMS never adds a guard you did not ask for. Know which entry points it covers.
+
+**Guarded automatically** (login plus the page permission, per the page options above):
+
+- the `TableViewRoutes.*` routes of a `TableView`
+- the page layout route
+- custom routes declared under a page controller, which inherit the page permission
+
+**You guard** with `@AuthUser()` or `@AuthUserWithPermission(...)` on the handler:
+
+- a `Form`'s `submitUrl`
+- the `fetchUrl` of a `Chart`, `KpiCard`, `Grid` or `CustomComponent`
+- the targets of a row action, a bulk action and a button
+- custom `Controller` routes
+- `DefaultRoutes`
+- custom `DataController` methods
+
+A `permission` option on an action only **hides** it in the UI. The route it calls stays open until its handler carries the guard.
+
+Tenant data needs `@TenantScopedModel`. Without it a query reads every tenant's rows.
+
 ## Permissions & RBAC
 
 Permissions are **hierarchical and auto-derived** from the page → component → action tree.

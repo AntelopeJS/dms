@@ -28,6 +28,8 @@ const STATE_FIELDS = allFields([
   "tenants",
   "connection",
   "settings",
+  "modulePages",
+  "absentModules",
   "issues",
   "warnings",
 ]);

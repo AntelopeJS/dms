@@ -1,6 +1,10 @@
+import { useHead } from "@unhead/vue";
+import { createHead } from "@unhead/vue/client";
 import {
   computed,
   createApp,
+  h,
+  inject,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -12,6 +16,7 @@ import {
   watch,
   type App,
   type Component,
+  type FunctionalComponent,
   type Ref,
   type ShallowRef,
 } from "vue";
@@ -35,6 +40,7 @@ import type {
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -220,6 +226,10 @@ export interface MockupRuntime {
   locale: Ref<string>;
   /** Has the fake backend answer the requests `answer` gives an answer to, before it answers any other. */
   intercept: (answer: RequestInterceptor) => void;
+  /** The confirmation dialogs the viewer opened, oldest first, and the answer each one gets. */
+  confirms: { asked: ConfirmOptions[]; answer: boolean };
+  /** The pages the fake backend answers out of sync with their built page; the viewer reads them again when the tab shows. */
+  outOfSync: string[];
 }
 
 /** The answer to a request the fake backend does not answer by itself, or undefined to leave it to the backend. */
@@ -242,18 +252,22 @@ function uploadOf(init: FakeRequest): CaptureUpload {
 const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
+const OUT_OF_SYNC_SUFFIX = "/out-of-sync";
 const CAPTURE_URL = "/api/mockup/demo/capture";
 const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
 
-/** What the dashboard auto-imports from Vue, which the viewer's composables use without importing. */
+/** What the dashboard auto-imports from Vue and its head, and the realtime connection the fake feed answers, which the viewer's composables use without importing. */
 const VUE_GLOBALS = {
   computed,
+  inject,
   onBeforeUnmount,
   onMounted,
   provide,
   ref,
   shallowRef,
+  useHead,
   useTemplateRef,
+  useUserRealtime: () => fakeMockupFeeds,
   watch,
 };
 
@@ -278,10 +292,33 @@ function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
   };
 }
 
+/** The answer of `GET /api/mockup`: each of `options.mockups` as a draft. */
+function mockupList(options: RuntimeOptions) {
+  const results = (options.mockups ?? []).map((mockup) => ({
+    ...mockup,
+    openComments: 0,
+    updatedAt: "2026-11-13T10:00:00.000Z",
+    status: "draft",
+  }));
+  return { results, total: results.length };
+}
+
+/** Stubs the confirmation dialog: each one opened is recorded and given the answer set. */
+function stubConfirm(): MockupRuntime["confirms"] {
+  const confirms: MockupRuntime["confirms"] = { asked: [], answer: true };
+  vi.stubGlobal("useConfirm", () => ({
+    confirm: async (dialog: ConfirmOptions) => {
+      confirms.asked.push(dialog);
+      return confirms.answer;
+    },
+  }));
+  return confirms;
+}
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeMockupFeed.instances = [];
-  sessionStorage.clear();
+  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
   const file: MockupRuntime["file"] = {
@@ -296,6 +333,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     options.captures,
   );
   const interceptors: RequestInterceptor[] = [];
+  const outOfSync: string[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
     for (const intercept of interceptors) {
       const answered = intercept(url, init);
@@ -307,16 +345,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
     }
-    if (url === "/api/mockup") {
-      const results = (options.mockups ?? []).map((mockup) => ({
-        ...mockup,
-        openComments: 0,
-        updatedAt: "2026-11-13T10:00:00.000Z",
-        status: "draft",
-      }));
-      return { results, total: results.length };
-    }
+    if (url === "/api/mockup") return mockupList(options);
     if (url === CATALOG_URL) return { blocks: options.blocks ?? [] };
+    if (url.endsWith(OUT_OF_SYNC_SUFFIX)) return { pages: [...outOfSync] };
     if (url === SPEC_URL) return answerSpec(file, init);
     if (url.startsWith(LOCKS_URL)) {
       return lockTable.answer(url, init, {
@@ -329,7 +360,6 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   for (const [name, value] of Object.entries(VUE_GLOBALS)) {
     vi.stubGlobal(name, value);
   }
-  vi.stubGlobal("useUserRealtime", () => fakeMockupFeeds);
   const locale = ref(VIEWER_LOCALE);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: Record<string, number>) =>
@@ -376,9 +406,16 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     (key: string, options?: { default?: () => JsonValue }) =>
       shared(`cookie:${key}`, options?.default ?? (() => null)),
   );
-  document.documentElement.classList.remove("dark");
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.remove("dark");
+  }
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
+  vi.stubGlobal("useDrawer", () => ({
+    open: () => {
+      throw new Error("No drawer is mounted: call mountDrawers()");
+    },
+  }));
   return {
     authFetch,
     design,
@@ -395,6 +432,8 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     pushes,
     locale,
     intercept: (answer) => interceptors.push(answer),
+    confirms: stubConfirm(),
+    outOfSync,
   };
 }
 
@@ -424,19 +463,26 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
-/**
- * Mounts `DmsMockupViewer` against the fake feed and a spied preview window.
- * The spy follows the preview's current window, because switching Real data
- * replaces the frame.
- */
-export async function mountViewer(
+/** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */
+const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
+  h("div", { ...attrs, "data-group": "" }, slots.default?.());
+
+/** `DmsMockupViewer`'s app, with `standIns` for the components the stubs leave out, inside `/mockup`'s layout with `inLayout`. */
+export async function createViewerApp(
   standIns: Readonly<Record<string, Component>> = {},
-): Promise<MountedViewer> {
+  options: { inLayout?: boolean } = {},
+): Promise<App> {
   const { default: MockupViewer } =
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
-  const host = document.createElement("div");
-  document.body.append(host);
-  const app: App = createApp(MockupViewer);
+  const { default: MockupLayout } =
+    await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
+  const app = createApp(
+    options.inLayout
+      ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }
+      : MockupViewer,
+  );
+  app.use(createHead());
+  app.component("UDashboardGroup", DashboardGroup);
   for (const [name, component] of Object.entries({
     ...PUBLIC_COMPONENTS,
     ...MOCKUP_UI_STUBS,
@@ -445,6 +491,21 @@ export async function mountViewer(
   }
   for (const [name, component] of Object.entries(standIns))
     app.component(name, component);
+  return app;
+}
+
+/**
+ * Mounts `DmsMockupViewer` against the fake feed and a spied preview window,
+ * inside `/mockup`'s layout with `inLayout`. The spy follows the preview's
+ * current window, because switching the page replaces the frame.
+ */
+export async function mountViewer(
+  standIns: Readonly<Record<string, Component>> = {},
+  options: { inLayout?: boolean } = {},
+): Promise<MountedViewer> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = await createViewerApp(standIns, options);
   app.mount(host);
   await flush();
   const posted: PreviewInboundMessage[] = [];

@@ -22,13 +22,14 @@ import {
   objectOf,
 } from "../json.mjs";
 import { isSameProcess, startTimeOf } from "../identity.mjs";
-import { freePort, restartablePort, stopRecorded } from "../processes.mjs";
+import { restartablePort, stopRecorded } from "../processes.mjs";
 import {
   backendsFolder,
   createRunFolders,
   readRun,
   saveRun,
 } from "../run-state.mjs";
+import { reservedPorts } from "../reserved-ports.mjs";
 import { down } from "../stack.mjs";
 
 /** How many runs the tests made, which tells their databases apart */
@@ -128,7 +129,7 @@ const registry = createServer((request) => {
   });
 });
 registry.requestTimeout = 0;
-const registryPort = await freePort();
+const registryPort = await restartablePort(reservedPorts({}));
 await new Promise((resolve) =>
   registry.listen(registryPort, "127.0.0.1", resolve),
 );
@@ -239,7 +240,7 @@ export async function newRun(t) {
     join(playground, "node_modules/@antelopejs/interface-t"),
   );
   const paths = createRunFolders(join(parent, "run"));
-  const apiPort = await restartablePort();
+  const apiPort = await restartablePort(reservedPorts(paths));
   runs += 1;
   const prefix = `verify_t${runs}`;
   const state = {

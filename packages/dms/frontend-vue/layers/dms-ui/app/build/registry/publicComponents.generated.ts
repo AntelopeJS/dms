@@ -15,6 +15,8 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsBannerBlock: [],
   DmsBlockPreview: [],
   DmsBooleanCard: [],
+  DmsCanvasMinimap: [],
+  DmsCanvasToolbar: ["default"],
   DmsCardBlock: ["actions", "default", "footer"],
   DmsCardPanel: ["actions", "default", "footer", "header"],
   DmsCascaderPath: [],

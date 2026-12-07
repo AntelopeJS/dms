@@ -2,7 +2,9 @@ import { ImplementInterface } from "@antelopejs/interface-core";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { Events } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import { WriteObservers } from "@antelopejs/interface-database";
 import { RegisterSchema } from "@antelopejs/interface-database-decorators";
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -16,6 +18,8 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
+import "./mcp/approvals";
+import { WORKSPACE_OWNER_SETTINGS_GRANT } from "./mcp/workspace-settings";
 import "./routes";
 import {
   Hook,
@@ -23,14 +27,20 @@ import {
   UnsettleHook,
 } from "@antelopejs/interface-dms/hooks";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
+import { RegisterPermissionsResolver } from "@antelopejs/interface-dms/permissions-resolver";
 import type { ScheduledTask } from "node-cron";
 import {
+  connectTenantProvisioningSource,
+  disconnectTenantProvisioningSource,
+  observeTenantDeletion,
   registerAutomationNodes,
   unregisterAutomationNodes,
 } from "./automation";
+import { getAutomationInterface } from "./automation/automation-interface";
 import { startBuilder } from "./builder";
 import {
   applyConfig,
+  assertAuditConfig,
   type Config,
   getConfig,
   getFrontendConfig,
@@ -48,7 +58,14 @@ import {
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
+  readRowsBeforeOptedInWrites,
+  recordObservedWrite,
+  settleObservedWrites,
+} from "./implementations/dms/audit-observer";
+import {
   registerInviteExtensionCleanup,
+  registerAuditTrailErasure,
+  registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
 } from "./hooks";
@@ -58,6 +75,7 @@ import {
   initFrontendBootstrapSecret,
   registerDevReloadRoute,
 } from "./store/frontend";
+import { assertPermissionGuardsResolve } from "./implementations/dms/guards";
 import { publishDevBootstrapCredential } from "./implementations/dms/services";
 import {
   cancelMissingCategoryCheck,
@@ -68,6 +86,7 @@ import {
   startPendingExtensionReport,
   stopPendingExtensionReport,
 } from "./page-extensions";
+import { MEMBER_ACTIONS } from "./pages/members";
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
   BUILDER_PAGES,
@@ -79,6 +98,7 @@ import {
 import { deriveOAuthRelaySecret } from "./routes/oauth";
 import { frontendModule } from "./frontend-module";
 import {
+  assertCurrencyCode,
   assertProductionSecrets,
   resolveClientBaseUrl,
 } from "./config/startup-config";
@@ -93,15 +113,19 @@ export * from "./config";
 
 let cronTasks: ScheduledTask[] = [];
 let staleExportsSweep: Promise<void> = Promise.resolve();
+let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
+let mcp: typeof import("./mcp") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env, projectPath } = await GetRuntimeInfo();
   recordProjectPath(projectPath);
 
+  assertCurrencyCode(config.currency);
+  assertAuditConfig(config);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),
@@ -111,11 +135,14 @@ export async function construct(config: Config): Promise<void> {
 
   await setupFrontendBootstrap(dev);
 
-  registerTenantDeletedCleanup();
+  registerTenantDeletedCleanup(observeTenantDeletion);
+  registerAuditTrailExport();
+  registerAuditTrailErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
   await implementInterfaces();
+  RegisterPermissionsResolver(WORKSPACE_OWNER_SETTINGS_GRANT);
   await startBuilder(dev, env);
   await registerDmsFrontend(dev);
 
@@ -131,7 +158,8 @@ export async function construct(config: Config): Promise<void> {
     await (await import("./mcp")).startMockupExport(defaultMockupsDir());
   }
 
-  await (await import("./mcp")).startMcp(dev);
+  mcp = await import("./mcp");
+  await mcp.startMcp(dev);
 }
 
 async function setupFrontendBootstrap(dev: boolean): Promise<void> {
@@ -243,6 +271,10 @@ async function implementInterfaces(): Promise<void> {
     await import("./implementations/dms/api-base-url"),
   );
   void ImplementInterface(
+    await import("@antelopejs/interface-dms/audit-trail"),
+    await import("./implementations/dms/audit-trail"),
+  );
+  void ImplementInterface(
     await import("@antelopejs/interface-dms/client-ip"),
     await import("./implementations/dms/client-ip"),
   );
@@ -290,12 +322,14 @@ function cancelDeferredNotifications(): void {
 }
 
 export function destroy(): void {
+  mcp?.stopMcp();
   cancelDeferredNotifications();
   closeDevReloadStreams();
   endMockupEngine();
 }
 
 function onModulesStarted(): void {
+  connectTenantProvisioningSource();
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -306,6 +340,7 @@ function onModulesStarted(): void {
 }
 
 export async function start(): Promise<void> {
+  assertPermissionGuardsResolve();
   await allowClientOrigin();
   await configureRealtime(globalRealtimeConfig);
   await RegisterSchema(CORE_SCHEMA_NAME);
@@ -315,21 +350,32 @@ export async function start(): Promise<void> {
   await registerExistingTenantInstances();
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
-  staleExportsSweep = runSweepStaleExports().catch((error: unknown) => {
+  await getAutomationInterface();
+  stopReadingRowsBeforeWrites = readRowsBeforeOptedInWrites();
+  WriteObservers.register(recordObservedWrite);
+  staleExportsSweep = runAsCron(
+    SWEEP_STALE_EXPORTS_CRON_NAME,
+    runSweepStaleExports,
+  ).catch((error: unknown) => {
     Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
   cronTasks = registerDmsCrons();
 
-  void runCleanupUserInvites().catch((error: unknown) => {
-    Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
-  });
-  await registerAutomationNodes();
+  void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
+    (error: unknown) => {
+      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
+    },
+  );
+  await registerAutomationNodes(MEMBER_ACTIONS);
   await startModuleUpdateWatcher();
   startPendingExtensionReport();
   Events.ModulesStarted.register(onModulesStarted);
 }
 
 export async function stop(): Promise<void> {
+  WriteObservers.unregister(recordObservedWrite);
+  stopReadingRowsBeforeWrites();
+  await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();
   await defaultTenantProvisioning;
@@ -338,6 +384,7 @@ export async function stop(): Promise<void> {
   stopPendingExtensionReport();
   await stopModuleUpdateWatcher();
   await unregisterAutomationNodes();
+  disconnectTenantProvisioningSource();
   try {
     const teardowns = await Promise.allSettled(
       cronTasks.map(async (task) => task.destroy()),

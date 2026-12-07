@@ -121,7 +121,7 @@ async function openHistory(): Promise<void> {
 }
 
 async function preview(seq: number): Promise<void> {
-  await click(`[data-dms-mockup-version="${seq}"]`);
+  await click(`[data-dms-mockup-version-preview="${seq}"]`);
 }
 
 function lastTitle() {
@@ -153,6 +153,7 @@ describe("mockup version history: the list", () => {
     expect(rows[1]?.textContent).toContain("dms.mockup.history_by_ai");
     expect(rows[2]?.textContent).toContain("dms.mockup.history_by_disk");
     expect(rows[0]?.textContent).toContain("dms.mockup.history_current");
+    expect(rows[1]?.textContent).not.toContain("dms.mockup.history_current");
     expect(rows[0]?.querySelector("time")?.getAttribute("datetime")).toBe(
       versions[0]?.at,
     );
@@ -217,7 +218,7 @@ describe("mockup version history: previewing a version", () => {
     );
     expect(find("[data-dms-mockup-overlay]")).toBeNull();
     expect(find("[data-dms-mockup-pin-capture]")).toBeNull();
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("draws the page header of the version, not the current page's, over the previewed blocks (fails when a version is drawn without its header)", async () => {
@@ -308,14 +309,13 @@ describe("mockup version history: previewing a version", () => {
     expect(find("[data-dms-mockup-newer]")).toBeNull();
   });
 
-  it("goes back to the current spec with Back to current, Escape or the newest version", async () => {
+  it("goes back to the current spec with Back to current or Escape", async () => {
     await mount();
     await openHistory();
 
     for (const leave of [
       () => click("[data-dms-mockup-back-to-current]"),
       pressEscape,
-      () => click(`[data-dms-mockup-version="3"]`),
     ]) {
       await preview(1);
       expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
@@ -344,6 +344,26 @@ describe("mockup version history: restoring", () => {
     runtime.authFetch.mock.calls.filter(([url]) =>
       String(url).endsWith("/restore"),
     );
+
+  it("restores a version straight from the list after the confirmation, without previewing it first (fails when the row restores the previewed version or skips the question)", async () => {
+    await mount();
+    await openHistory();
+    await preview(2);
+
+    await click('[data-dms-mockup-version-restore="1"]');
+
+    expect(find("[role=dialog]")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.history_restore_title 1",
+    );
+    expect(restores()).toHaveLength(0);
+
+    await click("[data-dms-mockup-restore-confirm]");
+
+    expect(restores()).toEqual([
+      [`${HISTORY_URL}/1/restore`, { method: "POST" }],
+    ]);
+    expect(find("[data-dms-mockup-version-banner]")).toBeNull();
+  });
 
   it("asks before it restores, and sends nothing when the developer cancels", async () => {
     await mount();
@@ -546,27 +566,5 @@ describe("mockup version history: the comments of a version", () => {
     await viewer.publish("annotations", { annotations: [STILL_OPEN] });
 
     expect(find('[data-dms-mockup-pin="on-one"]')).toBeNull();
-  });
-});
-
-describe("mockup version history: converted pages", () => {
-  it("draws a version's page converted from a live page on its live tree and the frame that allows live routes, as the current page is (fails when a version is always drawn on fixtures)", async () => {
-    const realTree = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
-    versionState = mockupState({
-      pages: [
-        mockupPage({
-          tree: [{ type: "KpiCard", options: { title: OLD_TITLE } }],
-          realTree,
-          livePage: { ref: "/orders" },
-        }),
-      ],
-    });
-    await mount();
-    await openHistory();
-    await preview(1);
-    await viewer.say({ type: "ready" });
-
-    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview?frame=page");
-    expect(rendered(viewer.posted).at(-1)?.tree).toEqual(realTree);
   });
 });

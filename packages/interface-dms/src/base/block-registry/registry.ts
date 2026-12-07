@@ -101,6 +101,8 @@ function jsonPointer(path: PropertyKey[]): string {
 export interface BlockOptionIssue {
   pointer: string;
   message: string;
+  /** The zod issue behind the message, with its code and params; absent for an issue the registry raises itself. */
+  zodIssue?: z.core.$ZodIssue;
 }
 
 /** The options satisfy the block type's schema. */
@@ -149,6 +151,7 @@ export function ValidateBlockOptions(
     issues: result.error.issues.map((issue) => ({
       pointer: jsonPointer(issue.path),
       message: issue.message,
+      zodIssue: issue,
     })),
   };
 }

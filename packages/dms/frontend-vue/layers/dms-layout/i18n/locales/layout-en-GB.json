@@ -40,7 +40,10 @@
       "modules": "Modules",
       "settings": "Settings"
     },
-    "security": "Security"
+    "security": "Security",
+    "ai_exclusions": "Hide fields from AI",
+    "audit_log": "Audit log",
+    "agent_actions": "Agent actions"
   },
   "footer": {
     "french": "French",
@@ -123,7 +126,10 @@
         "region": "The language the dashboard speaks to you in, your time zone and how dates and times are written. Follows you on every device.",
         "preset_store": "Discover available presets",
         "module_store": "Discover available modules",
-        "component_store": "Discover available components"
+        "component_store": "Discover available components",
+        "ai_exclusions": "Fields of this workspace's data that no AI agent reads, in any table that shows them.",
+        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent.",
+        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions, in this workspace and, for platform owners, in every workspace of the platform. Each action is confirmed by the member first."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -703,6 +709,260 @@
         "roles": "Roles",
         "member": "Member",
         "two_factor_on_short": "On"
+      },
+      "ai_exclusions": {
+        "strict": {
+          "section_title": "Strict mode",
+          "section_description": "Applies to this workspace only. Off by default.",
+          "title": "Keep every value of this workspace's data from AI",
+          "description": "AI agents get the structure of the data (pages, columns, types) and no value or row count. A computed result, an error and a row count go to your chat only. Agents cannot read rows or run dashboard actions."
+        },
+        "caption": "Fields hidden from AI",
+        "column": {
+          "tables": "Tables",
+          "fields": "Hidden fields",
+          "route": "Data route",
+          "status": "Status"
+        },
+        "status": {
+          "active": "Active",
+          "not_found": "Not found"
+        },
+        "no_table": "No table you can see",
+        "editor": {
+          "name": "Hidden fields editor",
+          "description": "Pick a table, then check the fields no AI agent may read"
+        },
+        "add": "Hide fields",
+        "add_title": "Hide fields from AI",
+        "add_description": "AI agents never read a checked field: it is left out of every row they read, and they cannot filter, sort or search on it.",
+        "edit": "Edit",
+        "edit_title": "Edit hidden fields",
+        "remove": "Show to AI again",
+        "remove_confirm": {
+          "title": "Show these fields to AI again?",
+          "description": "AI agents will read every field of this data route again."
+        },
+        "removed": "The fields are shown to AI again",
+        "count": "No data route | {count} data route | {count} data routes",
+        "empty": {
+          "title": "AI reads every field",
+          "description": "Hide the fields AI agents must never read, such as personal data. Fields the project hides in its code stay hidden in every workspace."
+        },
+        "error": {
+          "title": "The hidden fields could not be loaded",
+          "description": "Reload the page. The fields stay hidden from AI meanwhile."
+        },
+        "invalid": "Pick a data route and its fields.",
+        "not_found": "This data route hides no field.",
+        "editor_ui": {
+          "page": "Page",
+          "table": "Table",
+          "route": "Data route",
+          "existing": "This data route already hides fields: you are editing them.",
+          "not_found": "Not found",
+          "in_code": "Hidden in code",
+          "save": "Save",
+          "failed": "The hidden fields were not saved",
+          "none": "No page you can open shows a table.",
+          "load_failed": "The pages and tables could not be read, so nothing can be saved."
+        }
+      },
+      "audit_log": {
+        "caption": "Audit log",
+        "columns": {
+          "at": "When",
+          "actor": "Member",
+          "actor_kind": "By",
+          "action": "Action",
+          "action_id": "Agent action",
+          "outcome": "Outcome",
+          "table": "Table",
+          "record": "Record",
+          "changed_fields": "Fields",
+          "surface": "Source",
+          "client": "Client",
+          "ip": "IP address",
+          "actor_id": "Member ID"
+        },
+        "when": "{at}",
+        "erased_member": "Deleted member",
+        "permission_description": "Shows the activity of every table in the workspace, including tables this role cannot open: who changed which record, when and from where.",
+        "empty": {
+          "title": "No activity recorded yet",
+          "description": "Every change made in a table, by a member or their agent, appears here."
+        },
+        "details": {
+          "open": "Details",
+          "title": "Activity",
+                    "open_record": "Open the record",
+          "changes": "Changed fields",
+          "deleted_values": "Values at deletion",
+          "secret": "Never recorded: this field holds a secret.",
+          "no_changes": "This change names no field.",
+          "values_not_recorded": "This table records which fields changed, not their values."
+        },
+        "kind": {
+          "user": "Member",
+          "agent": "Agent",
+          "system": "System"
+        },
+        "action": {
+          "create": "Created",
+          "update": "Updated",
+          "delete": "Deleted",
+          "archive": "Archived",
+          "restore": "Restored",
+          "action": "Agent action"
+        },
+        "outcome": {
+          "declined": "Declined",
+          "cancelled": "Cancelled",
+          "expired": "Expired",
+          "refused": "Refused by the DMS",
+          "approved": "Approved"
+        },
+        "surface": {
+          "dashboard": "Dashboard",
+          "mcp": "AI agent (MCP)",
+          "automation": "Automation",
+          "cron": "Scheduled job"
+        }
+      },
+      "connected_agents": {
+        "title": "Connected agents",
+        "description": "The agents you let reach your data through the DMS MCP server, such as Claude Code or Cursor.",
+        "table": {
+          "caption": "Your connected agents"
+        },
+        "search": "Search agents",
+        "summary": "{workspace} · connected {date}",
+        "footer_count": "No connection | {count} connection | {count} connections",
+        "column": {
+          "client": "Agent",
+          "workspace": "Workspace",
+          "scope": "Access",
+          "created": "Connected",
+          "last_used": "Last used",
+          "expires": "Expires"
+        },
+        "scope": {
+          "read": "Read",
+          "read_write": "Read and write"
+        },
+        "empty": {
+          "title": "No connected agent",
+          "description": "Add this DMS to Claude Code or Cursor as an MCP server, then sign in from the agent: it shows up here."
+        },
+        "action": {
+          "revoke": "Revoke",
+          "revoke_success": "Agent disconnected",
+          "revoke_confirm_title": "Revoke this agent?",
+          "revoke_confirm_description": "Its tokens stop working at once. The agent has to sign in again to reconnect."
+        },
+        "error": {
+          "gone": "This connection no longer exists."
+        }
+      },
+      "agent_approvals": {
+        "title": "Agent approvals",
+        "description": "The actions your agents proposed that wait for your approval. Only your answer here, signed in, lets one run.",
+        "table": {
+          "caption": "Agent actions waiting for your approval"
+        },
+        "search": "Search actions",
+        "footer_count": "Nothing waiting | {count} action waiting | {count} actions waiting",
+        "column": {
+          "action": "Action",
+          "rows": "Rows",
+          "agent": "Agent",
+          "requested": "Requested",
+          "expires": "Expires"
+        },
+        "rows": "No row | {count} row | {count} rows",
+        "rows_more": "{names} and {count} more",
+        "empty": {
+          "title": "No agent action waits for you",
+          "description": "Actions your agents propose appear here when your workspace requires approval in the dashboard."
+        },
+        "action": {
+          "approve": "Approve",
+          "approve_success": "Action approved",
+          "deny": "Deny",
+          "deny_success": "Action denied",
+          "deny_confirm_title": "Deny this action?",
+          "deny_confirm_description": "The agent is told you declined it, and nothing runs."
+        },
+        "dialog": {
+          "title": "Approve this action?",
+          "description": "Your agent asks to run this action as you. Approve it only if you asked for it.",
+          "more_rows": "More rows",
+          "confirm_text_label": "Type this text to confirm"
+        },
+        "error": {
+          "agent": "Only you, signed in to the dashboard, approve or deny an agent's action. An agent cannot.",
+          "not_found": "This action is not waiting for you.",
+          "gone": "This action was already answered, run or has expired.",
+          "confirm_text": "The text you typed does not match."
+        }
+      },
+      "workspace_agents": {
+        "title": "Agent connections",
+        "description": "The agents members connected to this workspace through the DMS MCP server.",
+        "table": {
+          "caption": "Agents connected to this workspace"
+        },
+        "column": {
+          "member": "Member"
+        },
+        "empty": {
+          "title": "No agent is connected to this workspace",
+          "description": "A member's agent shows up here once they approve it."
+        }
+      },
+      "agent_consent": {
+        "title": "Connect an agent",
+        "description": "Approve or deny an agent that asks to reach your data.",
+        "panel_title": "An agent asks for access",
+        "panel_description": "An agent asks to use the DMS as you. It sees only what you can see in the workspace you pick.",
+        "unverified": "Unverified",
+        "client_host": "Its details come from {host}.",
+        "wants_access": "This name is what the agent says about itself: the DMS cannot check it. Approve only if you just started this connection.",
+        "redirect_host": "You will be sent back to {host}.",
+        "workspace": "Workspace",
+        "scope": {
+          "label": "Access",
+          "read": "Read",
+          "read_description": "The agent reads the pages and tables you can see.",
+          "read_write": "Read and write",
+          "read_write_description": "The agent may also run the actions you can run."
+        },
+        "revoke_hint": "You can revoke it at any time in Settings › Connected agents.",
+        "approve": "Approve",
+        "deny": "Deny",
+        "gone_title": "This request has expired",
+        "gone_description": "Start the connection again from your agent.",
+        "no_workspace": "You are a member of no workspace to connect the agent to.",
+        "error": {
+          "gone": "This request has expired or was already answered.",
+          "not_a_member": "You are not a member of this workspace.",
+          "write_not_held": "You do not hold the permission to grant write access in this workspace.",
+          "answer": "Could not answer the request."
+        }
+      },
+      "agent_actions": {
+        "section_title": "This workspace",
+        "section_description": "Applies to this workspace only. On by default, and it takes effect only while the platform allows agent actions. Members also need the \"Run dashboard actions through an agent\" permission.",
+        "enabled_title": "Let agents run dashboard actions in this workspace",
+        "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
+        "approval_required_title": "Require approval in the dashboard",
+        "approval_required_description": "Each action waits on the member's Agent approvals page, where only they, signed in, approve or deny it. Without it, the member confirms in their agent's own MCP prompt, which a client hook can answer with no person.",
+        "platform_section_title": "Platform",
+        "platform_section_description": "Applies to every workspace on this platform, not only this one. Off by default. Only platform owners change it.",
+        "platform_enabled_title": "Let agents run dashboard actions on the platform",
+        "platform_enabled_description": "For every workspace of the platform. A workspace can still turn agent actions off for itself.",
+        "permission_title": "Run dashboard actions through an agent",
+        "permission_description": "An agent acting for the member may run the dashboard actions the member holds, once the member confirms each one."
       }
     },
     "dms_preview": {

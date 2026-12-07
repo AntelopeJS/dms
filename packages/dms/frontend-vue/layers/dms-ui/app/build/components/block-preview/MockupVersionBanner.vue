@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref } from "vue";
-
 defineProps<{
   /** The number of the version previewed. */
   seq: number;
@@ -10,12 +8,6 @@ defineProps<{
 const emit = defineEmits<{ restore: []; back: [] }>();
 
 const { t } = useI18n();
-const isConfirming = ref(false);
-
-function confirm(): void {
-  isConfirming.value = false;
-  emit("restore");
-}
 </script>
 
 <template>
@@ -38,7 +30,7 @@ function confirm(): void {
         icon="i-ph-arrow-u-up-left"
         :disabled="isRestoring"
         data-dms-mockup-restore
-        @click="isConfirming = true"
+        @click="emit('restore')"
       >
         {{ t("dms.mockup.history_restore") }}
       </UButton>
@@ -52,33 +44,5 @@ function confirm(): void {
         {{ t("dms.mockup.history_back") }}
       </UButton>
     </div>
-    <UModal
-      v-model:open="isConfirming"
-      :content="{ 'data-dms-chrome': '' }"
-      :title="t('dms.mockup.history_restore_title', { number: seq })"
-    >
-      <template #body>
-        <p class="text-default text-sm">
-          {{ t("dms.mockup.history_restore_body") }}
-        </p>
-      </template>
-      <template #footer>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          data-dms-mockup-restore-cancel
-          @click="isConfirming = false"
-        >
-          {{ t("dms.mockup.history_cancel") }}
-        </UButton>
-        <UButton
-          color="primary"
-          data-dms-mockup-restore-confirm
-          @click="confirm"
-        >
-          {{ t("dms.mockup.history_restore") }}
-        </UButton>
-      </template>
-    </UModal>
   </div>
 </template>

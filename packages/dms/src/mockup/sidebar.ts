@@ -7,6 +7,7 @@ import type {
 } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
 import { checkSketch, type SketchDrawn } from "./sketch";
+import { userText } from "./warning-text";
 
 /**
  * The widget the viewer draws for `widget`, under the sketch rules: markup
@@ -27,6 +28,10 @@ function compileWidget(
       issues.push({
         path: `${pointer}/${field}`,
         message: `a sidebar widget is static HTML and CSS, so it may not hold ${what}`,
+        ...userText(
+          "Sidebar widget holds forbidden markup",
+          "Keep it to static HTML and CSS",
+        ),
       });
     }
   }

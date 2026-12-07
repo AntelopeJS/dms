@@ -4,6 +4,7 @@ import { RunWithModuleContext } from "@antelopejs/interface-core/modules";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import {
   Component,
+  ComponentBuilder,
   type ComponentInfo,
 } from "@antelopejs/interface-dms/component";
 import * as pageInterface from "@antelopejs/interface-dms/page";
@@ -41,6 +42,7 @@ import {
 import type { RegisteredMenuNode } from "../../../types";
 import {
   definePage,
+  definePermissionedPage,
   failingComponent,
   registerPage,
   settle,
@@ -92,6 +94,25 @@ describe("[unit] a registered page read as the dashboard serves it", () => {
       page?.components[2]?.children?.map((child) => child.id),
     ).to.deep.equal(["note", "table"]);
     expect(page?.components[0]?.componentName).to.be.a("string");
+  });
+
+  it("draws the options the page's onFilter hooks set, run as the owner with no user so no hook reads a row (fails when the mockup draws the registered options, or runs the hooks with a user or without every permission)", async () => {
+    const seen: { permissions: string[]; user: unknown }[] = [];
+    const footer = new ComponentBuilder<{ currency: string }>("lp-footer")
+      .options({ currency: "USD" })
+      .onFilter((permissions, options, _permissionId, context) => {
+        seen.push({ permissions: [...permissions], user: context.user });
+        return { ...options, currency: "EUR" };
+      });
+    class Target extends definePermissionedPage("lp-filtered") {
+      static footer = footer;
+    }
+    await registerPage(Target);
+
+    const page = await readRegisteredPage("pages.lp-filtered");
+
+    expect(page?.components[0]?.options).to.deep.equal({ currency: "EUR" });
+    expect(seen).to.deep.equal([{ permissions: ["*"], user: undefined }]);
   });
 
   it("answers nothing for a page no module registers (fails when an unknown id reads as an empty page)", async () => {
@@ -260,12 +281,9 @@ describe("[unit] a registered page read for the spec that extends it", () => {
       );
       if (!read.ok) throw new Error(JSON.stringify(read.issues));
       const { compileSpec } = await import("../../../mockup");
-      const state = compileSpec(
-        mockupNameSchema.parse("demo"),
-        read.spec,
-        undefined,
-        new Map([[id, target]]),
-      ).pages[0];
+      const state = compileSpec(mockupNameSchema.parse("demo"), read.spec, {
+        live: new Map([[id, target]]),
+      }).pages[0];
       return (state?.tree ?? []).map((node, index) => ({
         path: `block-${index}`,
         componentName: node.live ? node.componentName : "Kpi",

@@ -7,8 +7,7 @@ import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import type { FieldCondition } from "../../form-types";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
-import { DEFAULT_ROW_ID_FIELD } from "../options";
-import { getTableViewMetaFor } from "./meta";
+import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 
 type WriteMode = "new" | "edit";
 
@@ -112,7 +111,7 @@ export const withColumnConditions = <
       current = await fetchRowForGuard(
         this,
         String(params.id),
-        tableMeta.options.rowIdKey || DEFAULT_ROW_ID_FIELD,
+        storedRowIdKey(this),
       );
       throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
       row = { ...current, ...body };

@@ -178,15 +178,6 @@ describe("[unit] mockup conversion guarantees on routes", () => {
       `submitUrl=${fixture}/api-books-create`,
       `callbackUrl=${fixture}/api-books-hook`,
     ]);
-    expect(urlOptionsIn(page.realTree ?? [])).to.deep.equal([
-      "fetchUrl=/api/kpi",
-      "fetchUrl=/api/book/list",
-      "fetchUrl=/api/card",
-      "badgesUrl=/api/books/counts",
-      "fetchUrl=/api/books/get",
-      "submitUrl=/api/books/create",
-      "callbackUrl=/api/books/hook",
-    ]);
   });
 });
 
@@ -219,9 +210,6 @@ describe("[unit] mockup conversion guarantees on routes it cannot keep", () => {
     ]);
     expect(urlOptionsIn(page.tree)).to.deep.equal([
       "badgesUrl=/api/mockup/books/pages/books/fixtures/api-counts-params-id",
-    ]);
-    expect(urlOptionsIn(page.realTree ?? [])).to.deep.equal([
-      "badgesUrl=/api/counts/{{params.id}}",
     ]);
     expect(compiled(converted).issues).to.deep.equal([]);
   });

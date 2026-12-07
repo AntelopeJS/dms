@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
-import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
-import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import MockupProblemsHeading from "./MockupProblemsHeading.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
 
@@ -27,15 +26,14 @@ const { keysOf } = useMockupShortcutKeys();
 const {
   mode,
   width,
-  realData,
-  hasRealData,
   isPreviewing,
   title,
   health,
   issues,
   isConnected,
   isOverview,
-  panels,
+  problems,
+  focusProblem,
   history,
   editing,
   database,
@@ -82,6 +80,13 @@ const exportLabel = computed(() => {
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
 );
+/** The dot on the `⋯` button: red while the spec has errors, amber with warnings only, none when it is clean. */
+const problemDot = computed<"error" | "warning" | undefined>(() => {
+  if (problems.value.some((problem) => problem.severity === "error")) {
+    return "error";
+  }
+  return problems.value.length ? "warning" : undefined;
+});
 
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
@@ -106,6 +111,48 @@ const view = computed<MockupView>({
   },
 });
 
+/** A problem row wraps its message and its location, which a long one would stretch the menu for. */
+const PROBLEM_ROW_UI = {
+  itemLabel: "whitespace-normal line-clamp-2",
+  itemDescription: "whitespace-normal line-clamp-2",
+} as const;
+
+/** The group's heading in the menu's own type, 11px sans-serif as written, not the uppercase mono of an eyebrow. */
+const PROBLEMS_HEADING_UI = {
+  label:
+    "gap-0 px-2 pt-1.5 pb-0.5 font-sans text-2xs font-normal tracking-normal normal-case text-muted",
+} as const;
+
+function problemsGroup(): DropdownMenuItem[] {
+  const errors = problems.value.filter((p) => p.severity === "error").length;
+  const warnings = problems.value.length - errors;
+  const counts = [
+    errors ? t("dms.mockup.problems_errors", { count: errors }, errors) : "",
+    warnings
+      ? t("dms.mockup.problems_warnings", { count: warnings }, warnings)
+      : "",
+  ].filter(Boolean);
+  return [
+    {
+      type: "label",
+      label: t("dms.mockup.problems"),
+      badge: counts.join(" · "),
+      slot: "problems-heading",
+      ui: PROBLEMS_HEADING_UI,
+      "data-dms-mockup-problems": "",
+    },
+    ...problems.value.map((problem): DropdownMenuItem => ({
+      label: problem.message,
+      description: [problem.where, problem.fix].filter(Boolean).join(" · "),
+      slot: "problem",
+      ui: PROBLEM_ROW_UI,
+      severity: problem.severity,
+      "data-dms-mockup-problem": problem.severity,
+      onSelect: () => focusProblem(problem.target),
+    })),
+  ];
+}
+
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const session: DropdownMenuItem[] = [
     {
@@ -118,16 +165,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   ];
   session.push({
     type: "checkbox",
-    label: t("dms.mockup.real_data"),
-    icon: "i-ph-database",
-    checked: hasRealData.value && realData.value,
-    disabled: !hasRealData.value,
-    onUpdateChecked: (checked: boolean) => {
-      realData.value = checked;
-    },
-  });
-  session.push({
-    type: "checkbox",
     label: t("dms.mockup.design_edits_direct"),
     icon: "i-ph-lightning",
     checked: design.edits.value === "direct",
@@ -135,7 +172,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     "data-dms-mockup-design-edits": "",
     onUpdateChecked: (checked: boolean) => void setEdits(checked),
   });
-  const groups: DropdownMenuItem[][] = [session];
+  const groups: DropdownMenuItem[][] = problems.value.length
+    ? [problemsGroup(), session]
+    : [session];
   if (!isPageHidden.value) {
     groups.push(
       MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
@@ -149,41 +188,19 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       })),
     );
   }
-  groups.push(
-    [
-      {
-        label: t("dms.mockup.shortcuts_title"),
-        icon: "i-ph-keyboard",
-        kbds: keysOf("shortcuts"),
-        "data-dms-mockup-shortcuts-open": "",
-        onSelect: () => {
-          showsShortcuts.value = true;
-        },
+  groups.push([
+    {
+      label: t("dms.mockup.shortcuts_title"),
+      icon: "i-ph-keyboard",
+      kbds: keysOf("shortcuts"),
+      "data-dms-mockup-shortcuts-open": "",
+      onSelect: () => {
+        showsShortcuts.value = true;
       },
-    ],
-    [
-      panelItem("left", t("dms.mockup.edit_panel"), "left_panel"),
-      panelItem("right", t("dms.mockup.inspector"), "right_panel"),
-    ],
-  );
+    },
+  ]);
   return groups;
 });
-
-function panelItem(
-  side: MockupPanelSide,
-  label: string,
-  shortcut: MockupShortcutId,
-): DropdownMenuItem {
-  return {
-    type: "checkbox",
-    label,
-    kbds: keysOf(shortcut),
-    icon: "i-ph-sidebar-simple",
-    checked: panels.open.value[side] && !isPageHidden.value,
-    disabled: isPageHidden.value,
-    onUpdateChecked: () => panels.toggle(side),
-  };
-}
 </script>
 
 <template>
@@ -284,16 +301,38 @@ function panelItem(
         </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip :label="t('dms.mockup.more')">
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
-          <UButton
-            size="sm"
-            color="neutral"
-            :variant="history.isOpen.value ? 'soft' : 'ghost'"
-            icon="i-ph-dots-three-bold"
-            :aria-label="t('dms.mockup.more')"
-            data-dms-mockup-more
-          />
-        </UDropdownMenu>
+        <UChip
+          :show="problemDot !== undefined"
+          :color="problemDot"
+          size="md"
+          inset
+          :data-dms-mockup-problem-dot="problemDot"
+        >
+          <UDropdownMenu
+            :items="menuItems"
+            :content="{ align: 'end' }"
+            :ui="{ content: 'max-h-[70vh] w-96 overflow-y-auto' }"
+          >
+            <UButton
+              size="sm"
+              color="neutral"
+              :variant="history.isOpen.value ? 'soft' : 'ghost'"
+              icon="i-ph-dots-three-bold"
+              :aria-label="t('dms.mockup.more')"
+              data-dms-mockup-more
+            />
+            <template #problems-heading-label="{ item }">
+              <MockupProblemsHeading :label="item.label" :badge="item.badge" />
+            </template>
+            <template #problem-leading="{ item }">
+              <span
+                class="mt-1.5 size-2 shrink-0 self-start rounded-full"
+                :class="item.severity === 'error' ? 'bg-error' : 'bg-warning'"
+                aria-hidden="true"
+              />
+            </template>
+          </UDropdownMenu>
+        </UChip>
       </MockupShortcutTip>
     </div>
   </header>

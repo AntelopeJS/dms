@@ -1,0 +1,145 @@
+import { pageRoutePath } from "@antelopejs/interface-dms/page";
+import axios, { type AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import { parseAuthBody } from "../helpers/auth";
+import { parseBody } from "../helpers/parse-body";
+import { usePostgres } from "../helpers/postgres-server";
+import { ReplicaProcess } from "../helpers/replica-process";
+import {
+  dockerAvailable,
+  LIVE_SUITE_NOTE,
+  START_TIMEOUT_MS,
+} from "../unit/builder/helpers/database-servers";
+
+const BOOT_TIMEOUT_MS = 240_000;
+const SETUP_TOKEN = "postgres-invites-setup-token-0123456789";
+const ADMIN = {
+  email: "admin@postgres-invites.test",
+  password: "AdminPassw0rd!",
+};
+const INVITEE_PASSWORD = "InviteePassw0rd!";
+const NO_PROVISIONING_HOLD_MS = 0;
+const HTTP_OK = 200;
+
+const ROLES = pageRoutePath("/settings/workspace/roles");
+const MEMBERS = pageRoutePath("/settings/workspace/members");
+const INVITES = pageRoutePath("/settings/workspace/invites");
+
+const CreatedBody = z.object({ id: z.string() });
+const InvitesBody = z.object({
+  results: z.array(z.object({ _id: z.string(), email: z.string() })),
+});
+const LinkBody = z.object({ url: z.string() });
+const MembersBody = z.object({
+  results: z.array(z.object({ email: z.string(), isTenantOwner: z.boolean() })),
+});
+
+const INVITEES = [
+  { kind: "member", email: "member@postgres-invites.test", owner: false },
+  { kind: "owner", email: "owner@postgres-invites.test", owner: true },
+] as const;
+
+const suite = dockerAvailable ? describe : describe.skip;
+
+function replicaClient(baseURL: string): AxiosInstance {
+  return axios.create({
+    baseURL,
+    validateStatus: () => true,
+    headers: { "x-antelopejs-namespace": "default" },
+  });
+}
+
+suite(
+  `[integration] invitations accepted on a real PostgreSQL server${LIVE_SUITE_NOTE}`,
+  function () {
+    this.timeout(START_TIMEOUT_MS + BOOT_TIMEOUT_MS);
+
+    const postgres = usePostgres();
+    let replica: ReplicaProcess | undefined;
+    let visitor: AxiosInstance;
+    let admin: AxiosInstance;
+    let roleId: string;
+
+    before(async () => {
+      replica = await ReplicaProcess.start(
+        "postgres-invites",
+        NO_PROVISIONING_HOLD_MS,
+        { postgresUrl: postgres(), env: { DMS_SETUP_TOKEN: SETUP_TOKEN } },
+      );
+      await replica.started();
+      visitor = replicaClient(replica.baseUrl);
+      const registered = await visitor.post("/api/onboarding/register", {
+        ...ADMIN,
+        firstName: "Postgres",
+        lastName: "Admin",
+        setupToken: SETUP_TOKEN,
+      });
+      expect(registered.status, JSON.stringify(registered.data)).to.equal(
+        HTTP_OK,
+      );
+      const session = parseAuthBody(
+        await visitor.post("/api/auth/login", ADMIN),
+      );
+      admin = replicaClient(replica.baseUrl);
+      admin.defaults.headers.common.Authorization = `Bearer ${session.access_token}`;
+      roleId = parseBody(
+        CreatedBody,
+        await admin.post(`${ROLES}/create`, { name: "Invited" }),
+      ).id;
+    });
+
+    after(async () => {
+      await replica?.remove();
+    });
+
+    async function inviteIdOf(email: string): Promise<string> {
+      const invites = parseBody(
+        InvitesBody,
+        await admin.get("/api/tables/admin-invites/list"),
+      );
+      const invite = invites.results.find((row) => row.email === email);
+      if (!invite) throw new Error(`${email} has no pending invitation`);
+      return invite._id;
+    }
+
+    for (const invitee of INVITEES) {
+      it(`accepts an invitation as ${invitee.kind} through its copied link, and the invitee joins as ${invitee.kind} (fails when the invitation's decision stores the invite as a class instance, which PostgreSQL refuses with 'Unsupported value of kind opaque', or when a decision read back without its null recipient, as PostgreSQL returns it, counts as a different decision)`, async () => {
+        const invited = await admin.post(`${MEMBERS}/invite`, {
+          emails: [invitee.email],
+          roles: invitee.owner ? [] : [roleId],
+          language: "en",
+          asTenantOwner: invitee.owner,
+        });
+        expect(invited.status, JSON.stringify(invited.data)).to.equal(HTTP_OK);
+
+        const link = await admin.post(
+          `${INVITES}/${await inviteIdOf(invitee.email)}/link`,
+        );
+        expect(link.status, JSON.stringify(link.data)).to.equal(HTTP_OK);
+        const token = new URL(parseBody(LinkBody, link).url).searchParams.get(
+          "token",
+        );
+
+        const signup = await visitor.post("/api/auth/signup", {
+          name: `Invited ${invitee.kind}`,
+          email: invitee.email,
+          password: INVITEE_PASSWORD,
+          lang: "en",
+          token,
+        });
+        expect(signup.status, JSON.stringify(signup.data)).to.equal(HTTP_OK);
+
+        const members = parseBody(
+          MembersBody,
+          await admin.get("/api/tables/members/list"),
+        );
+        expect(
+          members.results.filter((member) => member.email === invitee.email),
+        ).to.deep.equal([
+          { email: invitee.email, isTenantOwner: invitee.owner },
+        ]);
+      });
+    }
+  },
+);

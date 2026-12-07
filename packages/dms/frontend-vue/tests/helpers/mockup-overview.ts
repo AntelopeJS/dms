@@ -3,6 +3,7 @@ import { isString } from "../../layers/dms-core/app/utils/type-check";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
+  type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
@@ -208,6 +209,29 @@ function liveFrames(find: Find, findAll: FindAll) {
       );
       await flush();
       return true;
+    },
+    /**
+     * Has the live frame of `page` say its page is drawn and final, as its
+     * preview does once the last render it was handed has settled: its blocks
+     * laid out, then `drawn`, both naming that render.
+     */
+    drawFrom: async (
+      page: string,
+      blocks: PreviewBlockRect[],
+    ): Promise<void> => {
+      const target = windowOf(page);
+      const rendered = postedTo(target).messages.findLast(
+        (posted) => posted.type === "render",
+      );
+      say(target, { type: "layout", blocks, renderId: rendered?.renderId });
+      if (rendered?.scope !== undefined) {
+        say(target, {
+          type: "drawn",
+          scope: rendered.scope,
+          renderId: rendered.renderId,
+        });
+      }
+      await flush();
     },
     /**
      * Has the live frame of `page` say something, as its own window. A

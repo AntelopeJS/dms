@@ -112,6 +112,7 @@ const {
   hasError,
   notFound,
   refresh,
+  itemAttrs,
 } = useBlockItems<ActivityFeedItem>({
   items: () => props.items,
   fetchUrl: props.fetchUrl,
@@ -122,6 +123,17 @@ const {
   watchActions: props.watchActions,
   componentId: props.componentId,
 });
+
+const listIndexes = computed(
+  () => new Map(list.value.map((item, index) => [item, index])),
+);
+
+function itemAttrsOf(
+  item: ActivityFeedItem,
+): Record<string, string> | undefined {
+  const index = listIndexes.value.get(item);
+  return index === undefined ? undefined : itemAttrs(index);
+}
 
 const entries = computed<ActivityFeedItem[]>(() =>
   props.maxItems ? list.value.slice(0, props.maxItems) : list.value,
@@ -355,6 +367,7 @@ const wrapperProps = computed(() =>
             :wrap="props.wrap"
             :to="pageLink(item.to)"
             :interactive="!!item.to"
+            v-bind="itemAttrsOf(item)"
           />
         </section>
         <div

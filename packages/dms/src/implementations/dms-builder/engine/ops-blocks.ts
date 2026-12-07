@@ -34,7 +34,8 @@ import {
 } from "./page-category-move";
 import { pageVersion } from "./page-structure";
 import { resourceRefResolver } from "./resource-index";
-import { type CategoryRecord, joinSlug } from "./scan";
+import { type CategoryRecord, isModuleRoot, joinSlug } from "./scan";
+import { type ModuleRoot, moduleOfFile } from "./modules";
 import {
   findCategoryRecord,
   findPageRecord,
@@ -312,10 +313,11 @@ function resolvePagePlacement(
  */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export function slugError(
+export function slugIssue(
   name: string,
-  kind: "page" | "category",
-): OpResult<never> | undefined {
+  subject: string,
+  becomes: string,
+): string | undefined {
   if (SLUG.test(name)) {
     return undefined;
   }
@@ -324,9 +326,34 @@ export function slugError(
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return invalidConfig<never>(
-    `"${name}" cannot name a ${kind}: it becomes a folder, a route and a class name, so it must be lowercase letters, digits and dashes${suggestion ? ` — try "${suggestion}"` : ""}`,
+  return `"${name}" cannot ${subject}: it becomes ${becomes}, so it must be lowercase letters, digits and dashes${suggestion ? ` — try "${suggestion}"` : ""}`;
+}
+
+export function slugError(
+  name: string,
+  kind: "page" | "category",
+): OpResult<never> | undefined {
+  const issue = slugIssue(
+    name,
+    `name a ${kind}`,
+    "a folder, a route and a class name",
   );
+  return issue === undefined ? undefined : invalidConfig<never>(issue);
+}
+
+/**
+ * The local module, other than the project's own, whose `RegisterModule` call declares `category`
+ * as its root: where a page created under it with no `module` belongs. None for any other category,
+ * and for a root the project's own module declares.
+ */
+export function declaringModule(
+  category: CategoryRecord,
+): ModuleRoot | undefined {
+  if (!isModuleRoot(category) || category.registeredIn === undefined) {
+    return undefined;
+  }
+  const owner = moduleOfFile(category.registeredIn);
+  return owner && !owner.isProject ? owner : undefined;
 }
 
 type PageData = { ref: PageRef; filepath: string };
@@ -357,8 +384,9 @@ export function stagePage(
   if (findPageRecord(ref)) {
     return duplicate<PageData>(input.name, "page");
   }
+  const module = input.module ?? declaringModule(category)?.id;
   const misplaced = moduleError(
-    input.module,
+    module,
     category.importModule,
     `category "${input.category}"`,
   );
@@ -371,7 +399,7 @@ export function stagePage(
     category,
     input.name,
     input.dir,
-    input.module,
+    module,
   );
   if (!placement) {
     return unsupported<PageData>(

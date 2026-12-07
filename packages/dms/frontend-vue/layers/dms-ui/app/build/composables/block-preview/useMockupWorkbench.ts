@@ -4,15 +4,13 @@ import {
   onMounted,
   ref,
   shallowRef,
-  type Ref,
   onBeforeUnmount,
+  type Ref,
   watch,
 } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { DesignScheme } from "../../utils/designSystem";
-import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { mockupNavigation } from "../../utils/mockupFrame";
-import { mockupWorkspace } from "../../utils/mockupTenancy";
+import type { MockupWidth } from "../../utils/mockup";
 import { selfContained } from "../../utils/schemeDeclarations";
 import { currentSketchScheme } from "../../utils/sketch";
 import { applyDraftFaces } from "./previewVariables";
@@ -26,13 +24,17 @@ import { useMockupEditing } from "./useMockupEditing";
 import { useMockupGridLayout } from "./useMockupGridLayout";
 import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
+import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
+import { useMockupPanelReveal } from "./useMockupPanelReveal";
 import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
-import { useMockupRealData } from "./useMockupRealData";
+import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
 import { useMockupSession } from "./useMockupSession";
+import { useMockupSidebars } from "./useMockupSidebars";
+import { useMockupSyncFromBuild } from "./useMockupSyncFromBuild";
 import { useMockupTenancy } from "./useMockupTenancy";
 import { useMockupToolModes } from "./useMockupToolModes";
 import { useMockupViewerActivation } from "./useMockupViewerActivation";
@@ -41,6 +43,7 @@ import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useComponentsCanvas } from "./useComponentsCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
+import { useMockupViewerTool } from "./useMockupViewerTool";
 import { useSchemeDeclarations } from "./useSchemeDeclarations";
 
 /**
@@ -54,8 +57,7 @@ export const PREVIEW_POST_MAX_WAIT_MS = 150;
 interface WorkbenchOptions {
   name: string;
   initialWidth?: MockupWidth;
-  initialData?: MockupDataMode;
-  /** The tenant SaaS mode starts on, when the page's query names one. */
+  /** The tenant SaaS mode starts on, as the page's query names it. */
   initialTenant?: string;
 }
 
@@ -101,20 +103,10 @@ function useWorkbenchMockup(
     spec,
     route,
   });
-  const { currentPage, viewedPage, framePage, pages, isOverview } = viewed;
-  const database = useMockupDatabase({
-    name: options.name,
-    shown: viewed.shown,
-    current: state,
-    openPage,
-    authFetch: $authFetch,
-  });
-  const dataChoice = useMockupRealData(
-    currentPage,
+  const { viewedPage, framePage, pages, isOverview } = viewed;
+  const database = useMockupDatabase({ shown: viewed.shown, openPage });
+  const { previewSrc } = useMockupPreviewSrc(
     computed(() => (viewed.isStoreOpen.value ? undefined : framePage.value)),
-    pages,
-    isOverview,
-    options.initialData,
   );
   const tenancy = useMockupTenancy(
     viewed.modules,
@@ -122,6 +114,20 @@ function useWorkbenchMockup(
     options.initialTenant,
   );
   const pdf = useMockupViewerExport(options.name, tenancy.tenant);
+  const { sidebars, sidebarOf } = useMockupSidebars(
+    viewed.shown,
+    tenancy.tenant,
+    pages,
+  );
+  const syncBuild = useMockupSyncFromBuild({
+    name: options.name,
+    viewer: session.viewer,
+    pages,
+    openPage: computed(() =>
+      isOverview.value ? undefined : viewedPage.value?.id,
+    ),
+    isReadOnly: viewed.isReadOnly,
+  });
   const handoffs = useMockupViewerHandoff({
     name: options.name,
     title: () => viewed.title.value,
@@ -152,8 +158,11 @@ function useWorkbenchMockup(
     closePage,
     database,
     pdf,
+    previewSrc,
+    sidebars,
+    sidebarOf,
+    syncBuild,
     ...viewed,
-    ...dataChoice,
     ...tenancy,
     ...handoffs,
   };
@@ -220,6 +229,7 @@ function useWorkbenchEditing(
     openPage: (id) => (requestedPage.value = id),
     revision: computed(() => state.value?.revision),
     selection,
+    onSelect: () => mockup.panels.reveal("right"),
     isHeld: locks.isHeld,
     holders: locks.holders,
   });
@@ -240,7 +250,7 @@ function useWorkbenchEditing(
     isOpen: mockup.isOverview,
     pages: mockup.pages,
     categories: mockup.categories,
-    dataMode: mockup.choice,
+    sidebars: mockup.sidebars,
     modules: mockup.modules,
     isReadOnly: mockup.isReadOnly,
     state,
@@ -252,26 +262,6 @@ function useWorkbenchEditing(
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
 
-/** The sidebar the page frame draws: the mockup's pages, sections and modules, editable while the page is. */
-function workbenchNavigation(mockup: WorkbenchMockup, editable: boolean) {
-  return mockupNavigation({
-    title: mockup.title.value,
-    categories: mockup.categories.value,
-    pages: mockup.pages.value,
-    active: mockup.currentPage.value?.id,
-    editable,
-    widgets: mockup.shown.value?.sidebar?.widgets,
-    modules: mockup.modules.value,
-    settings: mockup.settings.value,
-    isStoreOpen: mockup.isStoreOpen.value,
-    workspace: mockupWorkspace(
-      mockup.shown.value,
-      mockup.tenant.value,
-      mockup.viewedPage.value?.id,
-    ),
-  });
-}
-
 function useWorkbenchActivation(
   mockup: WorkbenchMockup,
   { overview, previewVariables }: WorkbenchEditing,
@@ -282,7 +272,7 @@ function useWorkbenchActivation(
     framePage: mockup.framePage,
     isStoreOpen: mockup.isStoreOpen,
     tenant: mockup.tenant,
-    realData: mockup.realData,
+    sidebars: mockup.sidebars,
     width: mockup.width,
     document: mockup.previewSrc,
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
@@ -292,20 +282,61 @@ function useWorkbenchActivation(
   });
 }
 
-/** The editing panels show on the current spec's page view alone: the Overview, the DB explorer, Preview, a past version and a generated form page edit nothing. */
-function canEditPage(
+/** Which panels show, the sidebar the page frame draws, and the section writes, all of which follow whether the spec can be edited now. */
+function useWorkbenchLayout(
   mockup: WorkbenchMockup,
+  editing: WorkbenchEditing["editing"],
   isPreviewing: Readonly<Ref<boolean>>,
+  focusCanvas: () => void,
 ) {
-  return computed(
-    () =>
-      !!mockup.spec.value &&
-      !mockup.isReadOnly.value &&
-      !mockup.isOverview.value &&
-      !mockup.database.isOpen.value &&
-      !isPreviewing.value &&
-      !mockup.isVirtual.value,
-  );
+  const grid = useMockupGridLayout({
+    panels: mockup.panels,
+    spec: mockup.spec,
+    isReadOnly: mockup.isReadOnly,
+    isOverview: mockup.isOverview,
+    isDatabase: mockup.database.isOpen,
+    isPreviewing,
+    isVirtual: mockup.isVirtual,
+    isHistoryOpen: mockup.history.isOpen,
+    focusCanvas,
+  });
+  const navigation = useMockupNavigation({
+    title: mockup.title,
+    categories: mockup.categories,
+    pages: mockup.pages,
+    currentPage: mockup.currentPage,
+    viewedPage: mockup.viewedPage,
+    modules: mockup.modules,
+    settings: mockup.settings,
+    absentModules: mockup.absentModules,
+    isStoreOpen: mockup.isStoreOpen,
+    canEdit: grid.canEdit,
+    sidebarOf: mockup.sidebarOf,
+  });
+  const sections = useMockupSectionWrites({
+    spec: mockup.spec,
+    canEdit: grid.canEdit,
+    edit: editing.edit,
+  });
+  return { ...grid, navigation, sections };
+}
+
+/** What the compiler reports on the spec, which the top bar's menu lists, and what leads to the block a problem is about. */
+function useWorkbenchProblems(
+  mockup: WorkbenchMockup,
+  selection: WorkbenchEditing["editing"]["selection"],
+  focusWarning: ReturnType<typeof useMockupPageFrame>["focusWarning"],
+) {
+  return useMockupPanelReveal({
+    panels: mockup.panels,
+    selection,
+    issues: mockup.issues,
+    warnings: mockup.warnings,
+    spec: mockup.spec,
+    catalog: mockup.catalog.byType,
+    focusWarning,
+    closeDatabase: mockup.database.close,
+  });
 }
 
 function useWorkbenchCanvas(
@@ -336,6 +367,12 @@ function useWorkbenchCanvas(
       isOverview.value ? overview.toFrame(client) : frame.toFrame(client),
     previewed: computed(() => history.previewing.value?.annotations),
   });
+  const viewerTool = useMockupViewerTool({
+    isPlacing: pins.isPlacing,
+    isActive: computed(
+      () => studio.mode.value === "pages" && !database.isOpen.value,
+    ),
+  });
   const { isPreviewing, mode: toolMode } = useMockupToolModes({
     name: mockup.name,
     editing,
@@ -345,13 +382,10 @@ function useWorkbenchCanvas(
     focusCanvas: () => frame.focusCanvas(),
   });
 
-  const canEdit = canEditPage(mockup, isPreviewing);
-  const navigation = computed(() => workbenchNavigation(mockup, canEdit.value));
-  const sections = useMockupSectionWrites({
-    spec,
-    canEdit,
-    edit: editing.edit,
-  });
+  const layout = useWorkbenchLayout(mockup, editing, isPreviewing, () =>
+    frame.focusCanvas(),
+  );
+  const { canEdit, navigation, sections } = layout;
   const shortcuts = useMockupViewerShortcuts({
     editor: mockup.editor,
     editing,
@@ -364,9 +398,10 @@ function useWorkbenchCanvas(
     isReadOnly,
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
+    chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
     closeDatabase: database.close,
-    fitPage: () => frame.pageZoom.fit(),
+    page: () => frame.pageCamera,
     ...studio,
   });
 
@@ -375,6 +410,7 @@ function useWorkbenchCanvas(
   const frame = useMockupPageFrame({
     name: mockup.name,
     editing,
+    tool: viewerTool,
     width: mockup.width,
     shown: mockup.shown,
     pages: mockup.pages,
@@ -383,7 +419,6 @@ function useWorkbenchCanvas(
     requested: mockup.requestedPage,
     record: mockup.record,
     query: mockup.query,
-    realData: mockup.realData,
     tenant: mockup.tenant,
     navigation,
     isStoreOpen: mockup.isStoreOpen,
@@ -400,13 +435,14 @@ function useWorkbenchCanvas(
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });
 
-  const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
-    panels: mockup.panels,
-    canEdit,
-    isHistoryOpen: history.isOpen,
-  });
+  const { problems, focusProblem } = useWorkbenchProblems(
+    mockup,
+    editing.selection,
+    frame.focusWarning,
+  );
   return {
     pins,
+    viewerTool,
     isPreviewing,
     toolMode,
     activation,
@@ -417,9 +453,13 @@ function useWorkbenchCanvas(
     frame,
     /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
     previewVariables,
-    showsLeft,
-    showsInspector,
-    gridClass,
+    showsLeft: layout.showsLeft,
+    showsInspector: layout.showsInspector,
+    gridClass: layout.gridClass,
+    handles: layout.handles,
+    setPanel: layout.setPanel,
+    problems,
+    focusProblem,
   };
 }
 
@@ -441,7 +481,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     canvasScheme: studio.canvasScheme,
     focusSpec: (pointer) => {
       mockup.database.close();
-      canvas.frame.focusWarning({ path: pointer, message: "" });
+      canvas.frame.focusWarning({ path: pointer });
     },
   });
   return {

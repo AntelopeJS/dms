@@ -56,6 +56,17 @@
       }
     },
     {
+      "id": "dms-auth-custom-action-route-guard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "My table has a row action that calls a custom route to archive an order, and I set a permission option on the action. Is the route protected?",
+      "expect": {
+        "skills": ["dms-auth"],
+        "acceptable": ["dms-pages", "dms"],
+        "mustMention": ["AuthUserWithPermission", "hides"]
+      }
+    },
+    {
       "id": "dms-auth-not-saas-billing",
       "area": "dms",
       "style": "clean",

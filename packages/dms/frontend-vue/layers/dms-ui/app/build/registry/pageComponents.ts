@@ -7,10 +7,13 @@ import { PUBLIC_COMPONENT_SLOTS } from "./publicComponents.generated";
  * and no other component of the DMS layers.
  */
 export const DMS_PAGE_SECTIONS: ReadonlySet<string> = new Set([
+  "DmsAgentConsent",
+  "DmsAiExclusionEditor",
   "DmsAppearanceAccessibility",
   "DmsAppearanceScale",
   "DmsAppearanceSidebar",
   "DmsAppearanceTheme",
+  "DmsAuditEventDrawer",
   "DmsMemberRolePicker",
   "DmsNotificationInboxDisplay",
   "DmsNotificationPreferencesForm",

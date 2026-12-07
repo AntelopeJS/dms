@@ -63,6 +63,8 @@ interface StatGroupProps {
   skeletonCount?: number;
   /** Accessible name of the group (announced as a navigation when it links). */
   label?: string;
+  /** Attributes the cell at an index carries on its root element. */
+  itemAttrs?: (index: number) => Record<string, string> | undefined;
 }
 
 const props = withDefaults(defineProps<StatGroupProps>(), {
@@ -73,6 +75,7 @@ const props = withDefaults(defineProps<StatGroupProps>(), {
   loading: false,
   skeletonCount: 4,
   label: undefined,
+  itemAttrs: undefined,
 });
 
 const MIN_COLUMNS = 1;
@@ -192,6 +195,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
           :tone="wellTone(item)"
           :loading="props.loading"
           :class="JOINED_HAIRLINES"
+          v-bind="props.itemAttrs?.(index)"
         />
       </template>
     </div>
@@ -220,6 +224,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
           :tone="wellTone(item)"
           :loading="props.loading"
           stack
+          v-bind="props.itemAttrs?.(index)"
         />
       </template>
     </div>

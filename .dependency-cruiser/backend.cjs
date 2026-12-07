@@ -33,6 +33,8 @@ const loaderEntries = [
   "dms/client-base-url",
   "dms/api-base-url",
   "dms/client-ip",
+  "dms/audit-trail",
+  "dms/audit-observer",
 ];
 const faces = new Map(
   Object.entries({
@@ -79,6 +81,7 @@ const faces = new Map(
       "run-in-batches/index",
     ],
     realtime: ["table-view/index"],
+    automation: ["automation-interface"],
     config: ["startup-config", "client-origin-cors", "session-handoff"],
   }),
 );

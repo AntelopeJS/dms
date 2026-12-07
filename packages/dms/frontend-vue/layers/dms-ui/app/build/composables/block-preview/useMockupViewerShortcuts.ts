@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, type Ref } from "vue";
+import type { CanvasZoomControls } from "../../../components/flow-canvas/canvasCamera";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import {
-  isFieldKey,
   isInspectorEscape,
   matchShortcuts,
   type MockupShortcutId,
@@ -15,6 +16,7 @@ import type { MockupPanels } from "./useMockupPanels";
 import type { MockupPins } from "./useMockupPins";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import type { MockupVersions } from "./useMockupVersions";
+import type { MockupViewerTool } from "./useMockupViewerTool";
 
 interface ViewerShortcutsOptions {
   editor: MockupSpecEditor;
@@ -29,6 +31,8 @@ interface ViewerShortcutsOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
+  /** Chooses the toolbar's Select or Hand tool. */
+  chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
   mode: Readonly<Ref<MockupMode>>;
@@ -37,8 +41,8 @@ interface ViewerShortcutsOptions {
   canvasScheme: Ref<DesignScheme>;
   /** Closes the DB explorer, back to the canvas. */
   closeDatabase: () => void;
-  /** Fits the open page's width in the canvas. */
-  fitPage: () => void;
+  /** The open page's zoom, which fit and reset act on while a page shows. */
+  page: () => CanvasZoomControls;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -62,8 +66,11 @@ function always(act: () => void): () => boolean {
  * Escape a field of the inspector left, and by an Escape the preview frame
  * reports. Outside the Pages mode, undo and redo take back the design
  * system's writes, and no key reaches the hidden page. Escape steps back from
- * the innermost thing going on: an armed block, the comment tool, a pin, the
- * selection, and in Preview, the comment tool or a pin before Preview itself.
+ * the innermost thing going on: an armed block, the comment tool, a pin, a
+ * selected item (its block stays selected), the selection, and in Preview, the
+ * comment tool or a pin before Preview itself. The actions on a block, moving,
+ * duplicating, removing and stepping to a neighbour, wait while one of its
+ * items is selected: what the canvas outlines is the item.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -92,6 +99,11 @@ export function useMockupViewerShortcuts(
 
   function stepBack(): boolean {
     if (editing.cancelPlacing() || pins.cancel()) return true;
+    if (editing.itemSelection.value !== undefined) {
+      editing.itemSelection.value = undefined;
+      panels.reveal("right");
+      return true;
+    }
     const hasSelection = editing.selection.value !== undefined;
     editing.selection.value = undefined;
     return hasSelection;
@@ -99,13 +111,18 @@ export function useMockupViewerShortcuts(
 
   function onSelection(act: () => void): () => boolean {
     return () => {
-      if (editing.selection.value === undefined) return false;
+      const isBlockSelected =
+        editing.selection.value !== undefined &&
+        editing.itemSelection.value === undefined;
+      if (!isBlockSelected) return false;
       act();
       return true;
     };
   }
 
   const actions: Record<MockupShortcutId, () => boolean> = {
+    pointer_tool: always(() => options.chooseTool("pointer")),
+    hand_tool: always(() => options.chooseTool("hand")),
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
     shortcuts: always(() => (options.showsShortcuts.value = true)),
@@ -123,7 +140,10 @@ export function useMockupViewerShortcuts(
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
     fit_all: always(() =>
-      options.isOverview.value ? overview.fitAll() : options.fitPage(),
+      options.isOverview.value ? overview.fitAll() : options.page().fit(),
+    ),
+    reset_zoom: always(() =>
+      options.isOverview.value ? overview.reset() : options.page().reset(),
     ),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),

@@ -4,12 +4,6 @@ import type {
 } from "@antelopejs/interface-dms/base/block-types";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DATA_SCHEMA } from "./data-access";
-import {
-  DEFAULT_GENERATED_ROWS,
-  GENERATE_KEY,
-  GENERATE_KINDS,
-  MAX_GENERATED_ROWS,
-} from "./generate";
 import type { Json, JsonObject } from "./model";
 import {
   ENTITIES_SCHEMA,
@@ -18,6 +12,7 @@ import {
   SPEC_FIXTURES_SCHEMA,
 } from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
+import { SETTINGS_SECTIONS } from "./settings-sections";
 import {
   DOTTED_ID_PATTERN,
   jsonSchema,
@@ -50,6 +45,7 @@ import {
   COMPOSITION_NODE,
   COMPOSITION_OPTIONS,
 } from "./json-schema-composition";
+import { generateDefinition } from "./json-schema-generate";
 import { HEADER_ACTION } from "./json-schema-header";
 import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
@@ -206,81 +202,12 @@ const COMPONENT_NODE: JsonObject = {
   },
 };
 
-const RANGE: JsonObject = {
-  type: "array",
-  prefixItems: [{ type: "number" }, { type: "number" }],
-  minItems: 2,
-  maxItems: 2,
-  description: "[min, max], the minimum not above the maximum.",
-};
-
-function rangeKind(key: string, description: string): JsonObject {
-  return {
-    type: "object",
-    required: [key],
-    additionalProperties: false,
-    description,
-    properties: { [key]: RANGE },
-  };
-}
-
-function generateDefinition(): JsonObject {
-  return {
-    type: "object",
-    required: [GENERATE_KEY],
-    additionalProperties: false,
-    description:
-      "Rows the server makes up, the same on every read of the spec: they are seeded by the mockup, the page and the fixture key. Read as an array of row objects, by a table's `fixture:<key>` as by any other block.",
-    properties: {
-      [GENERATE_KEY]: {
-        type: "object",
-        required: ["fields"],
-        additionalProperties: false,
-        properties: {
-          rows: {
-            type: "integer",
-            minimum: 1,
-            maximum: MAX_GENERATED_ROWS,
-            default: DEFAULT_GENERATED_ROWS,
-            description: "How many rows.",
-          },
-          fields: {
-            type: "object",
-            minProperties: 1,
-            description: "The value of each row field, by its kind.",
-            additionalProperties: {
-              anyOf: [
-                {
-                  enum: [...GENERATE_KINDS],
-                  description:
-                    '"id" is a unique text id (r1, r2...); "name", "email" (of the same row\'s person), "company", "city", "text" (a short sentence) and "date" (an ISO 8601 date and time within the last 30 days) are realistic text; "boolean" is true or false.',
-                },
-                rangeKind(
-                  "number",
-                  "A number in the range: an integer when both bounds are.",
-                ),
-                rangeKind("money", "An amount in the range, to the cent."),
-                {
-                  type: "array",
-                  items: { type: "string" },
-                  minItems: 1,
-                  description: "One of these values for each row.",
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-  };
-}
-
 /** The properties of a page that place it in a module, under the settings or on an existing page. */
 const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
   settings: {
-    const: true,
+    enum: [true, ...SETTINGS_SECTIONS],
     description:
-      "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.",
+      'Adds the page to the dashboard\'s Settings. true files it directly under the settings root, settingsCategory: its full id is settings.<id> and its path /settings/<id>. "account" files it in the Account section, accountSettingsCategory: settings.user.<id>, /settings/user/<id>. "workspace" files it in the Workspace section, workspaceSettingsCategory: settings.workspace.<id>, /settings/workspace/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.',
   },
   module: {
     type: "string",
@@ -404,7 +331,7 @@ function pageDefinition(): JsonObject {
           maxLength: MAX_RELATIVE_ROUTE,
         },
         description:
-          'The live route a fixture key stands for: with Real data on, an option "fixture:<key>" reads it instead of the fixture.',
+          'The live route a fixture key stands for: a page converted from a live page reads it, through an option "fixture:<key>", in place of the fixture.',
       },
       fixtures: FIXTURES_SCHEMA,
       tree: {
@@ -508,6 +435,12 @@ export function buildMockupSchema(
             icon: {
               type: "string",
               description: "An icon name, e.g. i-ph-shopping-cart.",
+            },
+            placement: {
+              type: "string",
+              enum: ["footer"],
+              description:
+                'The section is pinned in the sidebar footer, above Modules, as RootCategory\'s placement: "footer". Left out, it sits in the scrolling menu.',
             },
           },
         },

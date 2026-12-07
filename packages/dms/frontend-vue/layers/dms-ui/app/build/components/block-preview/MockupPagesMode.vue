@@ -3,13 +3,11 @@ import { computed } from "vue";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { componentSettings } from "../../utils/designComponents";
 import { registryVariantOf } from "../../utils/designTuner";
-import { dotGridStyle } from "../../utils/dotGrid";
 import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
-
 import MockupConvertModal from "./MockupConvertModal.vue";
-import MockupEditOverlay from "./MockupEditOverlay.vue";
+import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
@@ -17,15 +15,13 @@ import MockupDatabase from "./MockupDatabase.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupPlacementChip from "./MockupPlacementChip.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
-import MockupReplaceModal from "./MockupReplaceModal.vue";
-import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
 const {
+  name,
   state,
   isConnected,
   history,
@@ -51,8 +47,11 @@ const {
   isVirtual,
   closePage,
   database,
-  choice,
   previewSrc,
+  tenant,
+  sidebars,
+  syncBuild,
+  viewerTool,
   handoff,
   runs,
   handOff,
@@ -68,12 +67,15 @@ const {
   showsLeft,
   showsInspector,
   gridClass,
+  handles,
+  setPanel,
   previewVariables,
   canvasScheme,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
   sketchStates,
+  canvasBindings,
   frameWidth,
   scale,
   previewStyle,
@@ -111,24 +113,26 @@ function tune(): void {
       :has-catalog-failed="catalog.hasFailed.value"
       :rows="editing.rows.value"
       :selection="editing.selection.value"
+      :layers="editing.layers"
       :pages="spec.pages"
       :categories="specCategories(spec)"
       :current-page="viewedPage?.id"
       @arm="editing.armPlacing"
       @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
       @drag-end="editing.drag.value = undefined"
-      @select="(pointer) => (editing.selection.value = pointer)"
+      @select="editing.selectBlock"
       @open="(id) => (requestedPage = id)"
       @edit="editing.edit"
       @section="sections.write"
+      @close="setPanel('left', false)"
     />
-    <div class="relative min-h-0 min-w-0">
+    <div class="dms-canvas-container relative min-h-0 min-w-0">
       <main
         v-show="!isOverview || isEmpty"
         ref="canvas"
         tabindex="-1"
         class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
-        :style="dotGridStyle()"
+        v-bind="canvasBindings"
         data-dms-mockup-canvas
         @click="onCanvasClick"
       >
@@ -157,60 +161,29 @@ function tune(): void {
               ref="preview"
               :key="previewSrc"
               class="bg-default ring-default relative block rounded-md ring-1"
-              :class="
-                activation.isFrameShown.value
-                  ? [
-                      'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
-                      !activation.isFrameInteractive.value &&
-                        'pointer-events-none',
-                    ]
-                  : 'pointer-events-none opacity-0'
-              "
+              :class="activation.frameClass.value"
               :src="activation.isBooted.value ? previewSrc : undefined"
               :title="t('dms.mockup.frame_title')"
               :style="previewStyle"
             />
-            <MockupEditOverlay
+            <MockupEditLayer
               v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
-              :selected="
-                locks.blocker.value ? undefined : editing.selected.value
-              "
-              :can-move-up="editing.canMoveUp.value"
-              :can-move-down="editing.canMoveDown.value"
-              :is-dragging="!!editing.drag.value"
-              :is-placing="!!editing.placing.value"
-              :drop-line="editing.drop.value?.line"
-              :text="editing.text.value"
+              :editing="editing"
+              :is-blocked="!!locks.blocker.value"
               :scale="scale"
               :tune="tuneLabel"
               @tune="tune"
-              @move-up="editing.moveBy(-1)"
-              @move-down="editing.moveBy(1)"
-              @duplicate="editing.duplicate"
-              @remove="editing.remove"
-              @drag-start="
-                editing.drag.value = editing.selection.value
-                  ? {
-                      kind: 'move',
-                      pointer: editing.selection.value,
-                      type: editing.selected.value?.label ?? '',
-                    }
-                  : undefined
-              "
-              @drag-end="editing.drag.value = undefined"
-              @drag-over="editing.dragOver"
-              @drag-leave="editing.drop.value = undefined"
-              @drop="editing.dropAt"
-              @place-hover="editing.hoverPlacing"
-              @place="editing.placeAt"
-              @text-commit="editing.commitText"
-              @text-cancel="editing.text.value = undefined"
             />
             <MockupPinLayer
               v-if="currentPage && !isVirtual && !isOverview"
               :pins="pins"
               :page="currentPage.id"
               :scale="scale"
+            />
+            <div
+              v-if="viewerTool.isHand.value"
+              class="absolute inset-0 z-40"
+              data-dms-mockup-page-pan
             />
           </div>
         </div>
@@ -221,15 +194,22 @@ function tune(): void {
         class="absolute inset-0"
         :overview="overview"
         :pins="pins"
+        :name="name"
+        :tenant="tenant"
+        :sidebars="sidebars"
         :pages="pages"
         :categories="categories"
         :modules="modules"
         :settings="settings"
         :navigation-title="title"
-        :data-mode="choice"
         :variables="previewVariables"
         :scheme="canvasScheme"
+        :tool="viewerTool"
+        :has-minimap="!database.isOpen.value"
+        :out-of-sync="syncBuild.outOfSync.value"
+        :syncing="syncBuild.syncing.value"
         @open="openPage"
+        @sync="syncBuild.sync"
       />
       <MockupDatabase
         v-if="database.isOpen.value"
@@ -245,8 +225,12 @@ function tune(): void {
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
+        :handles="handles"
+        :out-of-sync="syncBuild.open.value"
         @close="closePage"
+        @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
+        @panel="setPanel($event, true)"
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
@@ -257,7 +241,7 @@ function tune(): void {
       :is-loading="history.isLoading.value"
       :has-failed="history.hasFailed.value"
       @preview="history.preview"
-      @current="history.backToCurrent"
+      @restore="history.confirming.value = $event"
       @close="history.close"
     />
     <MockupInspector
@@ -265,6 +249,7 @@ function tune(): void {
       :spec="spec"
       :page="pageIndex"
       :selection="editing.selection.value"
+      :item="editing.itemSelection.value"
       :catalog="catalog.byType.value"
       :issues="issues"
       :warnings="warnings"
@@ -281,20 +266,7 @@ function tune(): void {
         (pointer, state) =>
           currentPage && sketchStates.pick(currentPage.id, pointer, state)
       "
-    />
-    <MockupPlacementChip
-      v-if="editing.placing.value"
-      :name="editing.placing.value.name"
-    />
-    <MockupSectionDeleteModal
-      :removing="sections.removing.value"
-      @cancel="sections.cancel"
-      @confirm="sections.confirm"
-    />
-    <MockupReplaceModal
-      v-model:pointer="replacing"
-      :blocks="catalog.blocks.value"
-      @pick="editing.replaceWith"
+      @close="setPanel('right', false)"
     />
     <MockupConvertModal
       v-if="spec"

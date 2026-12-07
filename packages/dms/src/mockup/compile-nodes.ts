@@ -6,7 +6,7 @@ import { COMPOSITION_TYPE } from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DMS_VERSION } from "./dms-version";
 import type { FixtureScope } from "./fixtures";
-import { rewriteObject } from "./fixtures";
+import { FORM_TYPES, readingFirstRow, rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
@@ -20,6 +20,7 @@ import {
   validateBlockChildren,
   validateBlockOptions,
 } from "./validate";
+import { userText } from "./warning-text";
 
 /** The page a node is compiled on. */
 export interface PageScope extends FixtureScope {
@@ -57,6 +58,7 @@ function compileChildren(
       scope.issues.push({
         path: child.id === undefined ? childPointer : `${childPointer}/id`,
         message: `another child of this block already has the id "${child.id ?? index}"`,
+        ...userText("Two children share an id", "Give one of them another id"),
       });
     }
     return compileNode(child, childPointer, childPath, scope);
@@ -101,6 +103,10 @@ const controllerKind: NodeKind = {
       scope.issues.push({
         path: pointer,
         message: `${descriptor.type} needs a controller class, which a mockup cannot build: draw it with a sketch`,
+        ...userText(
+          `${descriptor.type} cannot be built here`,
+          "Draw it with a sketch",
+        ),
       });
       return compileChildren(
         withOptions(node, pointer, scope),
@@ -119,7 +125,17 @@ function compileBlock(
   layoutPath: string,
   scope: PageScope,
 ): MockupNode {
-  const compiled = withOptions(node, pointer, scope);
+  const rewritten = withOptions(node, pointer, scope);
+  const compiled = FORM_TYPES.has(descriptor.type)
+    ? {
+        ...rewritten,
+        options: readingFirstRow(
+          node.options?.fetchUrl,
+          rewritten.options,
+          scope,
+        ),
+      }
+    : rewritten;
   const at = `${pointer}/options`;
   validateBlockOptions(descriptor, node, compiled.options, at, scope);
   validateBlockChildren(
@@ -186,15 +202,27 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
     return {
       path: `${pointer}/type`,
       message: `no block type is registered as "${node.type}" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
+      ...userText(
+        `Unknown block type "${node.type}"`,
+        "Use a registered block type",
+      ),
     };
   }
   if (node.componentName !== undefined) {
     return {
       path: `${pointer}/componentName`,
       message: `no registered block emits the component "${node.componentName}"`,
+      ...userText(
+        `Unknown component "${node.componentName}"`,
+        "Use a registered block's component",
+      ),
     };
   }
-  return { path: pointer, message: "a node needs a type or a componentName" };
+  return {
+    path: pointer,
+    message: "a node needs a type or a componentName",
+    ...userText("A block has no type", "Give it a type"),
+  };
 }
 
 /** Emitted as written: the preview draws its `unknown_block` notice. */
@@ -218,12 +246,9 @@ const NODE_KINDS: readonly NodeKind[] = [
   unknownKind,
 ];
 
-/**
- * A compiled node as its tree draws it: on the fixtures alone, its options
- * reach no live route; with Real data, as compiled.
- */
+/** A compiled node as its tree draws it: on the fixtures alone, its options reach no live route. */
 function drawnOn(node: MockupNode, scope: PageScope): MockupNode {
-  if (scope.routes || !node.options) return node;
+  if (!node.options) return node;
   return { ...node, options: confineToFixtures(node.options, scope) };
 }
 

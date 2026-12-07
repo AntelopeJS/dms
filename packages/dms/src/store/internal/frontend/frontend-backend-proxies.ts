@@ -10,12 +10,19 @@ import {
 type BackendProxyAuth = Required<FrontendBackendProxy>["auth"];
 
 const SEGMENT = "(?:\\*|[A-Za-z0-9][A-Za-z0-9._~-]*)";
+const NAMED_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._~-]*";
+/**
+ * The only dot-prefixed segment a path may start with: the OAuth discovery
+ * documents of RFC 9728 and RFC 8414 under `/.well-known`.
+ */
+const OAUTH_DISCOVERY =
+  "\\.well-known/oauth-(?:protected-resource|authorization-server)";
 const PROXY_PATH = new RegExp(
-  `^/[A-Za-z0-9][A-Za-z0-9._~-]*(?:/${SEGMENT})*(?:/\\*\\*)?$`,
+  `^/(?:${OAUTH_DISCOVERY}|${NAMED_SEGMENT})(?:/${SEGMENT})*(?:/\\*\\*)?$`,
 );
 /** The renderer's own paths, never a backend's. */
 const RENDERER_PREFIXES = ["/api/_dms", "/@", "/assets", "/node_modules"];
-const AUTH_MODES = new Set<BackendProxyAuth>(["session", "none"]);
+const AUTH_MODES = new Set<BackendProxyAuth>(["session", "none", "bearer"]);
 const DEFAULT_AUTH: BackendProxyAuth = "session";
 
 function isRendererPath(path: string): boolean {
@@ -56,8 +63,9 @@ export function resolveBackendProxies(
       `Frontend module "${config.name}" declares invalid backendProxies: ` +
         `${invalid.map((proxy) => JSON.stringify(proxy)).join(", ")}. ` +
         'Each entry is { path: "/x", "/x/*" or "/x/**" (first segment ' +
-        "literal, outside /api/_dms, /@, /assets and /node_modules), auth?: " +
-        '"session" | "none" }.',
+        "literal, or an OAuth discovery document under /.well-known, outside " +
+        "/api/_dms, /@, /assets and /node_modules), auth?: " +
+        '"session" | "none" | "bearer" }.',
     );
   }
   return declared.map((proxy) => ({

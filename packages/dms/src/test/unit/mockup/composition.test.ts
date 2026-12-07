@@ -189,6 +189,20 @@ describe("[unit] a spec written for a newer DMS", () => {
   });
 });
 
+/** What {@link ValidateBlockOptions} answers, without the zod issue behind each message. */
+function refusalOf(type: string, options: Json) {
+  const validation = ValidateBlockOptions(type, options);
+  return validation.valid
+    ? validation
+    : {
+        valid: false,
+        issues: validation.issues.map(({ pointer, message }) => ({
+          pointer,
+          message,
+        })),
+      };
+}
+
 describe("[unit] how deep a composition nests", () => {
   it(`accepts atoms nested ${MAX_COMPOSITION_DEPTH} deep and refuses one level more, at the tree, however deep (fails when the depth is uncapped or a deep tree overflows the stack)`, () => {
     const nestedOf = (depth: number) => ({
@@ -201,9 +215,7 @@ describe("[unit] how deep a composition nests", () => {
       ValidateBlockOptions("Composition", nestedOf(MAX_COMPOSITION_DEPTH)),
     ).to.deep.equal({ valid: true });
     for (const depth of [MAX_COMPOSITION_DEPTH + 1, 5000]) {
-      expect(
-        ValidateBlockOptions("Composition", nestedOf(depth)),
-      ).to.deep.equal({
+      expect(refusalOf("Composition", nestedOf(depth))).to.deep.equal({
         valid: false,
         issues: [
           {
@@ -228,17 +240,15 @@ describe("[unit] how deep a composition nests", () => {
       },
     });
     for (const depth of [MAX_COMPOSITION_DEPTH + 1, 3000]) {
-      expect(ValidateBlockOptions("Composition", labelOf(depth))).to.deep.equal(
-        {
-          valid: false,
-          issues: [
-            {
-              pointer: "/tree/props/label",
-              message: `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
-            },
-          ],
-        },
-      );
+      expect(refusalOf("Composition", labelOf(depth))).to.deep.equal({
+        valid: false,
+        issues: [
+          {
+            pointer: "/tree/props/label",
+            message: `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+          },
+        ],
+      });
     }
   });
 
@@ -260,7 +270,7 @@ describe("[unit] how deep a composition nests", () => {
           ],
         },
       };
-      expect(ValidateBlockOptions("Composition", options)).to.deep.equal({
+      expect(refusalOf("Composition", options)).to.deep.equal({
         valid: false,
         issues: [
           {

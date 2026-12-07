@@ -11,6 +11,7 @@ import {
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
 } from "./sketch-limits";
+import { userText } from "./warning-text";
 
 /** The node type of a sketch: static HTML and CSS of a part the DMS lacks. */
 export const SKETCH_TYPE = "sketch";
@@ -267,6 +268,10 @@ function drawnAt(
     site.issues.push({
       path: field === "html" ? htmlAt : `${site.at}/css`,
       message: `a sketch is static HTML and CSS, so it may not hold ${what}`,
+      ...userText(
+        "Sketch holds forbidden markup",
+        "Keep it to static HTML and CSS",
+      ),
     });
   }
   return { html: "" };
@@ -343,6 +348,7 @@ export function compileSketch(
     scope.issues.push({
       path: `${pointer}/children`,
       message: "a sketch has no children",
+      ...userText("A sketch has children", "Remove them: a sketch draws alone"),
     });
   }
   const at = `${pointer}/options`;

@@ -1,16 +1,26 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { isToolAllowed, type McpAccess } from "./access";
+import {
+  isToolAllowed,
+  isToolAllowedForMember,
+  type McpAccess,
+} from "./access";
 import type { McpClient } from "./bridge";
+import type { McpChannel } from "./channel";
 import { withDesignContext } from "./design-context";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
+import type { McpMember } from "./member";
+import { sessionCapabilities } from "./session-capabilities";
 import {
   type McpInputSchema,
+  type McpTextContent,
   type McpTool,
   type McpToolResult,
   ThrownReasonSchema,
   thrownResult,
 } from "./tool";
+
+export type { McpMember } from "./member";
 
 /** The protocol revisions this server speaks, newest first. */
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -51,6 +61,9 @@ function mockupNamed(
   return named.success ? named.data : undefined;
 }
 
+const DeclaredCapabilitiesSchema = z.object({
+  capabilities: z.object({ elicitation: JsonObjectSchema.optional() }),
+});
 const CallParamsSchema = z.object({
   name: z.string(),
   arguments: JsonObjectSchema.optional(),
@@ -58,10 +71,42 @@ const CallParamsSchema = z.object({
 
 type JsonRpcId = z.infer<typeof JsonRpcIdSchema>;
 
-/** One MCP session's view: the tools it may list and call. */
-export interface McpSession {
-  access: McpAccess;
-  tools: readonly McpTool[];
+/**
+ * One MCP session's view: the tools it may list and call. A local session,
+ * holding the process token, has an access level; a member session acts as
+ * the member its token names.
+ */
+export type McpSession =
+  | { access: McpAccess; tools: readonly McpTool[] }
+  | { member: McpMember; tools: readonly McpTool[] };
+
+function memberOf(session: McpSession): McpMember | undefined {
+  return "member" in session ? session.member : undefined;
+}
+
+function allowsByScope(session: McpSession, tool: McpTool): boolean {
+  return "member" in session
+    ? isToolAllowedForMember(tool, session.member.scope)
+    : isToolAllowed(tool, session.access);
+}
+
+async function isAvailable(
+  session: McpSession,
+  tool: McpTool,
+): Promise<boolean> {
+  if (tool.available === undefined) return true;
+  return "member" in session ? tool.available(session.member) : false;
+}
+
+function refusalOf(session: McpSession, tool: McpTool): string {
+  if ("member" in session) {
+    return tool.effect === "data"
+      ? `${tool.name} changes data, and this member token is read-only.`
+      : `${tool.name} is not available to a member token: it serves only the data tools.`;
+  }
+  return tool.effect === "data"
+    ? `${tool.name} is served only to a member token: it acts as a member of the project.`
+    : `${tool.name} is not available in MCP mode: it changes the project past what the builder edits.`;
 }
 
 class MethodError extends Error {
@@ -90,10 +135,14 @@ type ListedTool = {
   _meta?: { "anthropic/alwaysLoad": true };
 };
 
-function listTools(session: McpSession): JsonValue {
+async function listTools(session: McpSession): Promise<JsonValue> {
+  const scoped = session.tools.filter((tool) => allowsByScope(session, tool));
+  const available = await Promise.all(
+    scoped.map((tool) => isAvailable(session, tool)),
+  );
   return {
-    tools: session.tools
-      .filter((tool) => isToolAllowed(tool, session.access))
+    tools: scoped
+      .filter((_tool, index) => available[index] === true)
       .map((tool) => {
         const listed: ListedTool = {
           name: tool.name,
@@ -102,7 +151,9 @@ function listTools(session: McpSession): JsonValue {
           inputSchema: tool.inputSchema,
           annotations: {
             title: tool.title,
-            readOnlyHint: tool.effect === "read",
+            readOnlyHint:
+              tool.effect === "read" ||
+              (tool.effect === "data" && tool.readOnly === true),
           },
         };
         if (tool.alwaysLoad === true) {
@@ -116,6 +167,15 @@ function listTools(session: McpSession): JsonValue {
 interface McpCaller {
   sessionId: string | undefined;
   client: McpClient | undefined;
+  member?: McpMember;
+  channel?: McpChannel;
+}
+
+/** One text block as `tools/call` answers it, its annotations kept: they say who the block is for. */
+function contentBlock({ type, text, annotations }: McpTextContent): JsonValue {
+  return annotations === undefined
+    ? { type, text }
+    : { type, text, annotations };
 }
 
 async function callTool(
@@ -134,13 +194,19 @@ async function callTool(
       `Unknown tool: ${parsed.data.name}`,
     );
   }
-  if (!isToolAllowed(tool, session.access)) {
+  if (!allowsByScope(session, tool)) {
+    throw new MethodError(JSON_RPC_INVALID_PARAMS, refusalOf(session, tool));
+  }
+  if (!(await isAvailable(session, tool))) {
     throw new MethodError(
       JSON_RPC_INVALID_PARAMS,
-      `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`,
+      `${tool.name} is not available to this member now.`,
     );
   }
-  const ran = await runTool(tool, parsed.data.arguments ?? {}, caller);
+  const ran = await runTool(tool, parsed.data.arguments ?? {}, {
+    ...caller,
+    member: memberOf(session),
+  });
   const result =
     tool.designContext === true && ran.isError !== true
       ? await withDesignContext(
@@ -149,7 +215,7 @@ async function callTool(
           mockupNamed(parsed.data.arguments, tool.mockupArgument),
         )
       : ran;
-  const content = result.content.map(({ type, text }) => ({ type, text }));
+  const content = result.content.map(contentBlock);
   return result.isError === true ? { content, isError: true } : { content };
 }
 
@@ -160,7 +226,13 @@ async function runTool(
   caller: McpCaller,
 ): Promise<McpToolResult> {
   try {
-    return await tool.call(args, caller.sessionId, caller.client);
+    return await tool.call(
+      args,
+      caller.sessionId,
+      caller.client,
+      caller.member,
+      caller.channel,
+    );
   } catch (error) {
     return thrownResult(tool.name, ThrownReasonSchema.parse(error));
   }
@@ -174,6 +246,14 @@ async function dispatch(
 ): Promise<JsonValue> {
   switch (method) {
     case "initialize":
+      if (caller.member !== undefined && caller.sessionId !== undefined) {
+        sessionCapabilities.record(
+          caller.member,
+          caller.sessionId,
+          DeclaredCapabilitiesSchema.safeParse(params).data?.capabilities
+            .elicitation !== undefined,
+        );
+      }
       return {
         protocolVersion: negotiatedVersion(params),
         capabilities: { tools: { listChanged: false } },
@@ -182,7 +262,7 @@ async function dispatch(
     case "ping":
       return {};
     case "tools/list":
-      return listTools(session);
+      return await listTools(session);
     case "tools/call":
       return callTool(session, params, caller);
     default:
@@ -211,12 +291,15 @@ function errorAnswer(
  * names it; `undefined` when the caller named none.
  * @param client The client the bridge was started for, such as the dashboard
  * chat; `undefined` for a coding agent's own session.
+ * @param channel The way back to the client while a tool call runs, when the
+ * transport has one.
  */
 export async function answerMcpMessage(
   session: McpSession,
   message: JsonValue,
   sessionId: string | undefined,
   client?: McpClient,
+  channel?: McpChannel,
 ): Promise<JsonValue | undefined> {
   const parsed = JsonRpcMessageSchema.safeParse(message);
   if (!parsed.success) {
@@ -231,7 +314,12 @@ export async function answerMcpMessage(
     return {
       jsonrpc: "2.0",
       id,
-      result: await dispatch(session, method, params, { sessionId, client }),
+      result: await dispatch(session, method, params, {
+        sessionId,
+        client,
+        member: memberOf(session),
+        channel,
+      }),
     };
   } catch (error) {
     if (error instanceof MethodError) {

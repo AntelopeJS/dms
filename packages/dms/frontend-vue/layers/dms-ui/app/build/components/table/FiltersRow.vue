@@ -4,7 +4,7 @@ import { atomMarker } from "../../atoms/marker";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
-import type { ShallowRef } from "vue";
+import { nextTick, watch, type ShallowRef } from "vue";
 import { isJsonObject } from "../../utils/json";
 import type {
   Data,
@@ -113,6 +113,9 @@ const resolveFilterComponent = (filter: TableFilter) => {
   return { ...candidate, options: { ...opts, placeholder, items } };
 };
 
+const resolveFilterEditor = (filter: TableFilter) =>
+  resolveDataComponent(resolveFilterComponent(filter), resolveDmsComponent);
+
 const updateFilterValue = (index: number, value: TableFilter["value"]) => {
   const updated = [...filters.value];
   const current = updated[index];
@@ -147,6 +150,37 @@ const reset = async () => {
 };
 
 const addFilterOpen = ref(false);
+
+/** The column whose chip has its value editor open. */
+const editingFilter = ref<string>();
+
+const setEditorOpen = (accessorKey: string, open: boolean) => {
+  if (open) editingFilter.value = accessorKey;
+  else if (editingFilter.value === accessorKey) editingFilter.value = undefined;
+};
+
+const hasNoValue = (filter: TableFilter): boolean =>
+  filter.value === undefined ||
+  filter.value === null ||
+  filter.value === "" ||
+  (Array.isArray(filter.value) && filter.value.length === 0);
+
+/**
+ * Opens the editor of a filter added with no value, so its chip never sits
+ * there empty ("—") waiting for a second click.
+ */
+const openEditorOfAddedFilter = async (keys: string[], previous: string[]) => {
+  const addedKey = keys.find((key) => !previous.includes(key));
+  const added = filters.value.find((filter) => filter.accessorKey === addedKey);
+  if (!added || !hasNoValue(added) || !resolveFilterComponent(added)) return;
+  await nextTick();
+  editingFilter.value = added.accessorKey;
+};
+
+watch(
+  () => filters.value.map((filter) => filter.accessorKey),
+  openEditorOfAddedFilter,
+);
 
 const { locale } = useI18n();
 const { getDataType } = useDataTypes();
@@ -261,7 +295,11 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
         :key="`${filter.accessorKey}-${index}`"
         :class="ui.item({ pinned: !!filter.pinned })"
       >
-        <UPopover :content="{ align: 'start', sideOffset: 6 }">
+        <UPopover
+          :open="editingFilter === filter.accessorKey"
+          :content="{ align: 'start', sideOffset: 6 }"
+          @update:open="setEditorOpen(filter.accessorKey, $event)"
+        >
           <UButton
             color="neutral"
             variant="ghost"
@@ -285,12 +323,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
               </span>
               <Suspense>
                 <Component
-                  :is="
-                    resolveDataComponent(
-                      resolveFilterComponent(filter),
-                      resolveDmsComponent,
-                    )
-                  "
+                  :is="resolveFilterEditor(filter)"
                   v-if="resolveFilterComponent(filter)"
                   :model-value="editorValue(filter)"
                   :class="ui.inputWrapper()"

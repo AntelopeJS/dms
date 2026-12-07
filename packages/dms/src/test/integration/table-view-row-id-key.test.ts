@@ -1,0 +1,247 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import {
+  BY_CODE_LOCATION,
+  BY_REF_LOCATION,
+  LOCKED_STATUS,
+  OPEN_STATUS,
+  ROW_KEY_TICKETS_TABLE,
+  RowKeyTicketModel,
+} from "../attachment-host/row-id-key";
+import { authorizedClient, registerUser } from "../helpers/auth";
+import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
+import { resetDatabase } from "../helpers/db";
+
+const HTTP_OK = 200;
+const HTTP_FORBIDDEN = 403;
+const SETTLE_MS = 200;
+
+const tickets = () => GetModel(RowKeyTicketModel);
+
+/** Inserts a ticket and answers its primary key. */
+async function insertTicket(ticket: {
+  _id?: string;
+  code: string;
+  status: string;
+  note?: string;
+  isArchived?: boolean;
+}): Promise<string> {
+  const [key] = await tickets().insert(ticket);
+  return key;
+}
+
+/**
+ * Inserts the open ticket whose `code` is `code`, which a request at the row id
+ * key names, and an open decoy whose primary key is `code`, both archived or
+ * not, as a delete in archive mode only takes archived rows.
+ *
+ * @returns The primary key of the first.
+ */
+async function ticketAndDecoy(
+  code: string,
+  isArchived: boolean,
+): Promise<string> {
+  await insertTicket({
+    _id: code,
+    code: `${code}-decoy`,
+    status: OPEN_STATUS,
+    isArchived,
+  });
+  return insertTicket({ code, status: OPEN_STATUS, isArchived });
+}
+
+const storedTicket = (key: string) => tickets().get(key);
+
+const ListedRefs = z.object({
+  results: z.array(z.object({ ref: z.string() })),
+});
+const BulkIds = z.object({ ids: z.array(z.string()) });
+
+const sorted = (values: string[]) =>
+  [...values].sort((a, b) => a.localeCompare(b));
+
+async function expectOk(request: Promise<{ status: number; data: unknown }>) {
+  const response = await request;
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+}
+
+/** Empties the database and answers a client signed in as its owner. */
+async function freshOwner(): Promise<AxiosInstance> {
+  await resetDatabase();
+  const registered = await registerUser({ owner: true, name: "Owner" });
+  return authorizedClient(registered.accessToken);
+}
+
+describe("[integration] a table view whose row id key is not the primary key", () => {
+  let owner: AxiosInstance;
+
+  before(async () => {
+    owner = await freshOwner();
+  });
+
+  it("deletes the row its row rules judged, not the locked row whose primary key is the id (fails when the delete reads the primary key)", async () => {
+    await insertTicket({
+      _id: "D-1",
+      code: "D-other",
+      status: LOCKED_STATUS,
+      isArchived: true,
+    });
+    const judged = await insertTicket({
+      code: "D-1",
+      status: OPEN_STATUS,
+      isArchived: true,
+    });
+
+    await expectOk(owner.delete(`${BY_CODE_LOCATION}/delete?id=D-1`));
+
+    expect(await storedTicket(judged)).to.equal(undefined);
+    expect((await storedTicket("D-1"))?.status).to.equal(LOCKED_STATUS);
+  });
+
+  it("deletes at the column the row id key is stored in, under its row rules, and audits the deleted row (fails when they read the field name)", async () => {
+    const free = await ticketAndDecoy("R-1", true);
+    const locked = await insertTicket({
+      code: "R-2",
+      status: LOCKED_STATUS,
+      isArchived: true,
+    });
+
+    await expectOk(owner.delete(`${BY_REF_LOCATION}/delete?id=R-1&id=R-2`));
+
+    expect(await storedTicket(free)).to.equal(undefined);
+    expect(await storedTicket(locked)).to.not.equal(undefined);
+    expect(await storedTicket("R-1")).to.not.equal(undefined);
+    const [removal] = await waitForAuditEvents(ROW_KEY_TICKETS_TABLE, "R-1", 1);
+    expect(removal.action).to.equal("delete");
+    expect(removal.before).to.deep.equal({ status: OPEN_STATUS });
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect(await auditEventsOf(ROW_KEY_TICKETS_TABLE, "R-2")).to.deep.equal([]);
+  });
+
+  it("archives at the column the row id key is stored in, under its row rules (fails when they read the field name)", async () => {
+    const free = await ticketAndDecoy("A-1", false);
+    const locked = await insertTicket({ code: "A-2", status: LOCKED_STATUS });
+
+    await expectOk(owner.put(`${BY_REF_LOCATION}/archive?ids=A-1&ids=A-2`));
+
+    expect((await storedTicket(free))?.isArchived).to.equal(true);
+    expect((await storedTicket(locked))?.isArchived).to.not.equal(true);
+    expect((await storedTicket("A-1"))?.isArchived).to.not.equal(true);
+  });
+
+  it("applies the column conditions to the edited row and audits it, read at the column the row id key is stored in (fails when they read the field name)", async () => {
+    const edited = await insertTicket({
+      code: "E-1",
+      status: OPEN_STATUS,
+      note: "kept while open",
+    });
+    await insertTicket({ _id: "E-1", code: "E-decoy", status: OPEN_STATUS });
+
+    await expectOk(
+      owner.put(`${BY_REF_LOCATION}/edit?id=E-1`, {
+        status: "closed",
+        note: "hidden once closed",
+      }),
+    );
+
+    const stored = await storedTicket(edited);
+    expect(stored?.status).to.equal("closed");
+    expect(stored?.note ?? null).to.equal(null);
+    expect((await storedTicket("E-1"))?.status).to.equal(OPEN_STATUS);
+    const [update] = await waitForAuditEvents(ROW_KEY_TICKETS_TABLE, "E-1", 1);
+    expect(update.action).to.equal("update");
+    expect(update.before).to.deep.equal({ status: OPEN_STATUS });
+    expect(update.after).to.deep.equal({ status: "closed" });
+  });
+
+  it("lists the rows ids name at the column the row id key is stored in (fails when the list reads the field name)", async () => {
+    await ticketAndDecoy("L-1", false);
+
+    const listed = await owner.get(`${BY_REF_LOCATION}/list?ids=L-1`);
+
+    expect(listed.status, JSON.stringify(listed.data)).to.equal(HTTP_OK);
+    const refs = ListedRefs.parse(listed.data).results.map((row) => row.ref);
+    expect(refs).to.deep.equal(["L-1"]);
+  });
+
+  it("hands a bulk action every matching row by the value at the column the row id key is stored in (fails when it plucks the field name)", async () => {
+    await ticketAndDecoy("B-1", false);
+    const listed = await owner.get(`${BY_REF_LOCATION}/list?limit=500`);
+    expect(listed.status, JSON.stringify(listed.data)).to.equal(HTTP_OK);
+    const refs = ListedRefs.parse(listed.data).results.map((row) => row.ref);
+
+    const matching = await owner.post(
+      `${BY_REF_LOCATION}/matching?allMatching=true`,
+    );
+
+    expect(matching.status, JSON.stringify(matching.data)).to.equal(HTTP_OK);
+    const { ids } = BulkIds.parse(matching.data);
+    expect(ids).to.include("B-1");
+    expect(sorted(ids)).to.deep.equal(sorted(refs));
+  });
+});
+
+describe("[integration] a table view whose row id key holds one value on several rows", () => {
+  let owner: AxiosInstance;
+
+  before(async () => {
+    owner = await freshOwner();
+  });
+
+  it("deletes no row of a key one of whose rows the row rules refuse, and the rows of a key they all allow (fails when one allowed row admits the key)", async () => {
+    const lockedTwin = await insertTicket({
+      code: "N-1",
+      status: LOCKED_STATUS,
+      isArchived: true,
+    });
+    const openTwin = await insertTicket({
+      code: "N-1",
+      status: OPEN_STATUS,
+      isArchived: true,
+    });
+    const free = await insertTicket({
+      code: "N-2",
+      status: OPEN_STATUS,
+      isArchived: true,
+    });
+
+    await expectOk(owner.delete(`${BY_CODE_LOCATION}/delete?id=N-1&id=N-2`));
+
+    expect(await storedTicket(lockedTwin)).to.not.equal(undefined);
+    expect(await storedTicket(openTwin)).to.not.equal(undefined);
+    expect(await storedTicket(free)).to.equal(undefined);
+  });
+
+  it("archives no row of a key one of whose rows the row rules refuse (fails when one allowed row admits the key)", async () => {
+    const lockedTwin = await insertTicket({
+      code: "N-3",
+      status: LOCKED_STATUS,
+    });
+    const openTwin = await insertTicket({ code: "N-3", status: OPEN_STATUS });
+
+    await expectOk(owner.put(`${BY_CODE_LOCATION}/archive?ids=N-3`));
+
+    expect((await storedTicket(lockedTwin))?.isArchived).to.not.equal(true);
+    expect((await storedTicket(openTwin))?.isArchived).to.not.equal(true);
+  });
+
+  it("refuses an edit by a key one of whose rows the row rules refuse, and writes no row (fails when one allowed row admits the key)", async () => {
+    const lockedTwin = await insertTicket({
+      code: "N-4",
+      status: LOCKED_STATUS,
+    });
+    const openTwin = await insertTicket({ code: "N-4", status: OPEN_STATUS });
+
+    const response = await owner.put(`${BY_CODE_LOCATION}/edit?id=N-4`, {
+      status: "closed",
+    });
+
+    expect(response.status, JSON.stringify(response.data)).to.equal(
+      HTTP_FORBIDDEN,
+    );
+    expect((await storedTicket(lockedTwin))?.status).to.equal(LOCKED_STATUS);
+    expect((await storedTicket(openTwin))?.status).to.equal(OPEN_STATUS);
+  });
+});

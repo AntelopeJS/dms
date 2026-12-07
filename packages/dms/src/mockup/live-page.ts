@@ -26,13 +26,9 @@ import type {
   MockupSpec,
   MockupSpecPage,
 } from "./model";
-import {
-  jsonObjectSchema,
-  pageIdSchema,
-  parseMockupName,
-  specSchema,
-} from "./model";
+import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
 import { menuOrder, placePage, withCategory } from "./page-placement";
+import { sectionCategory } from "./live-page-section";
 import { queued } from "./queue";
 import {
   projectDefinitions,
@@ -140,7 +136,15 @@ function failure(
   message: string,
   errors: Failure["errors"] = [],
 ): Failure {
-  return { ok: false, error, message, errors };
+  return {
+    ok: false,
+    error,
+    message,
+    errors: errors.map(({ path, message: sentence }) => ({
+      path,
+      message: sentence,
+    })),
+  };
 }
 
 function trimmedPath(path: string): string {
@@ -297,41 +301,6 @@ function specWith(
   return pages.length === 1
     ? { ...replaced.spec, title: page.title, pages }
     : { ...replaced.spec, pages };
-}
-
-/** The built-in section the mockup's default section stands for, in the app and in each module. */
-const DEFAULT_SECTION_ID = "pages";
-const FALLBACK_CATEGORY_ID = "section";
-
-/** A category id as a mockup spec takes it, from a builder category id. */
-function categoryIdOf(id: string): string {
-  const slug = id
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+/, "")
-    .slice(0, 64);
-  return pageIdSchema.safeParse(slug).success ? slug : FALLBACK_CATEGORY_ID;
-}
-
-/**
- * The mockup category of the live page's sidebar section, none for the
- * default Pages section, which a mockup draws for a page without category.
- */
-function sectionCategory(
-  structure: PageStructure,
-  categories: readonly CategorySummary[],
-): MockupCategory | undefined {
-  const ref = structure.page.section;
-  if (ref === undefined) return undefined;
-  const section = categories.find((category) => category.ref === ref);
-  const id = ref.split(".").at(-1) ?? ref;
-  if (!section || id === DEFAULT_SECTION_ID) return undefined;
-  const category: MockupCategory = {
-    id: categoryIdOf(id),
-    title: section.displayName,
-  };
-  if (section.icon !== undefined) category.icon = section.icon;
-  return category;
 }
 
 /** `spec` with `page` filed under `category`, which joins the spec's categories unless one has its id or title. */
@@ -497,7 +466,7 @@ async function writeConverted(
 }
 
 /** A page id for `ref` that no page of `spec` has: its slug, suffixed when taken. */
-function freePageId(spec: MockupSpec, ref: string): string {
+export function freePageId(spec: MockupSpec, ref: string): string {
   const taken = new Set(spec.pages.map((page) => page.id));
   const base = slugOf(ref);
   let id = base;

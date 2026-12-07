@@ -2,6 +2,7 @@ import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-t
 import type { TableViewOptions } from "@antelopejs/interface-dms/base/table-view";
 import type { FixtureScope } from "./fixtures";
 import type { MockupIssue } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * The query parameters the viewer and its preview read themselves: the
@@ -32,13 +33,19 @@ interface ParamFilterOptions {
 function routeParamIssue(
   param: string,
   { route, livePage }: PageRoute,
-): string | undefined {
+): { message: string; hint: string } | undefined {
   if (!route) {
     if (livePage) return undefined;
-    return `the page has no route, so it has no parameter "${param}": give it a parent and "route": ":${param}"`;
+    return {
+      message: `the page has no route, so it has no parameter "${param}": give it a parent and "route": ":${param}"`,
+      hint: "Give the page a parent and a route",
+    };
   }
   if (route.param === param) return undefined;
-  return `the page's route has no parameter "${param}": its parameter is "${route.param}"`;
+  return {
+    message: `the page's route has no parameter "${param}": its parameter is "${route.param}"`,
+    hint: `Use "${route.param}", the page's parameter`,
+  };
 }
 
 /**
@@ -67,13 +74,21 @@ export function paramFilterIssues(
       issues.push({
         path: `${pointer}/${name}`,
         message: `${name} needs capabilities.filter: the rows route applies the filters`,
+        ...userText(
+          `${name} needs filtering on`,
+          "Set capabilities.filter to true",
+        ),
       });
     }
   }
   for (const param of routeParams) {
-    const message = routeParamIssue(param, page);
-    if (message) {
-      issues.push({ path: `${pointer}/routeParamFilters/${param}`, message });
+    const found = routeParamIssue(param, page);
+    if (found) {
+      issues.push({
+        path: `${pointer}/routeParamFilters/${param}`,
+        message: found.message,
+        ...userText(`The page has no parameter "${param}"`, found.hint),
+      });
     }
   }
   for (const param of queryParams) {
@@ -81,6 +96,10 @@ export function paramFilterIssues(
     issues.push({
       path: `${pointer}/queryParamFilters/${param}`,
       message: `the viewer reads "?${param}=" itself, so no filter sees it: name the parameter otherwise, or filter by the open row with routeParamFilters`,
+      ...userText(
+        `The viewer reads "?${param}" itself`,
+        "Name the parameter another way",
+      ),
     });
   }
   return issues;
@@ -103,6 +122,10 @@ export function fixtureQueryIssue(
   return {
     path: pointer,
     message: `a fixture key takes no query: read "fixture:${key.slice(0, start)}" and filter its rows with routeParamFilters or queryParamFilters`,
+    ...userText(
+      "A fixture key takes no query",
+      "Filter the rows with routeParamFilters",
+    ),
   };
 }
 

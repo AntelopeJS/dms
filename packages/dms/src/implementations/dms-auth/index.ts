@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import {
+  AGENT_TOKEN_CLAIM,
+  type AgentTokenClaim,
+} from "@antelopejs/interface-dms/auth/internal/agent-claim";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
@@ -10,6 +14,13 @@ import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getErrorMessage } from "@antelopejs/interface-dms/base/types";
 import { GenerateHtml } from "@antelopejs/interface-dms/html-render";
 export * from "./account-emails";
+export {
+  issueMemberToken,
+  type MemberPrincipal,
+  revokeMemberToken,
+  verifyMemberToken,
+} from "./member-tokens";
+import type { MemberPrincipal, MemberTokenBinding } from "./member-tokens";
 import { AdminInviteTemplate } from "./email-templates";
 import type { JwtPayload } from "jsonwebtoken";
 import { getAuthConfig, getClientBaseUrl, getConfig } from "../../config";
@@ -33,6 +44,8 @@ import {
   verifyUserToken,
 } from "./token-secret";
 import { assertTokenSessionAlive, loadTokenSession } from "./token-session";
+import { isLiveConnection } from "./member-tokens";
+import { AgentConnectionModel } from "../../db/models";
 import { DatabaseUnavailable, readBeforeDeadline } from "./database-deadline";
 import { INVITE_EXPIRY_DAYS } from "@antelopejs/interface-dms/invites";
 
@@ -46,6 +59,12 @@ const INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR =
 const INVALID_TWO_FACTOR_TOKEN_ERROR = "error.invalid_2fa_token";
 const TWO_FACTOR_TOKEN_PURPOSE = "2fa";
 const ACCESS_TOKEN_PURPOSE = "access";
+/**
+ * An access token the DMS signs for its own routes on behalf of an agent
+ * connection: its `sessionId` claim names the connection, not a sign-in session.
+ */
+const AGENT_ACCESS_TOKEN_PURPOSE = "agent-access";
+const AGENT_ACCESS_TOKEN_LIFETIME_SECONDS = 5 * 60;
 const REFRESH_TOKEN_PURPOSE = "refresh";
 const INVALID_SESSION_TOKEN_ERROR = "$dms.refusals.auth.invalid_session_token";
 const MISSING_SESSION_ID_ERROR = "An access or refresh token needs a sessionId";
@@ -73,18 +92,15 @@ async function validateUserToken(
   data: TenantTokenInput,
   checkEmailValidation: boolean = false,
 ): Promise<User> {
-  const { claims, user } = await verifiedSession(
-    data.rawToken,
+  const { claims, user, purpose } = await verifiedSession(data.rawToken, [
     ACCESS_TOKEN_PURPOSE,
-  );
+    AGENT_ACCESS_TOKEN_PURPOSE,
+  ]);
 
-  const session = await readBeforeDeadline(() =>
-    loadTokenSession(claims.sessionId),
-  );
-  try {
-    assertTokenSessionAlive(claims.sessionId, session, user);
-  } catch (error: unknown) {
-    throw new HTTPResult(HTTP_UNAUTHORIZED, getErrorMessage(error));
+  if (purpose === AGENT_ACCESS_TOKEN_PURPOSE) {
+    await assertConnectionAlive(claims, user);
+  } else {
+    await assertSessionAlive(claims, user);
   }
 
   void recordUserActivity(GetModel(UserModel), user).catch((error: unknown) => {
@@ -104,13 +120,50 @@ async function validateUserToken(
   return user;
 }
 
+/**
+ * @throws HTTPResult(401) when the token's sign-in session has ended
+ * @throws HTTPResult(503) when the database cannot be read to check it
+ */
+async function assertSessionAlive(
+  claims: VerifiedSessionClaims,
+  user: User,
+): Promise<void> {
+  const session = await readBeforeDeadline(() =>
+    loadTokenSession(claims.sessionId),
+  );
+  try {
+    assertTokenSessionAlive(claims.sessionId, session, user);
+  } catch (error: unknown) {
+    throw new HTTPResult(HTTP_UNAUTHORIZED, getErrorMessage(error));
+  }
+}
+
+/**
+ * @throws HTTPResult(401) when the token's agent connection was revoked,
+ * expired, or belongs to another user or tenant
+ * @throws HTTPResult(503) when the database cannot be read to check it
+ */
+async function assertConnectionAlive(
+  claims: VerifiedSessionClaims,
+  user: User,
+): Promise<void> {
+  const connection = await readBeforeDeadline(() =>
+    GetModel(AgentConnectionModel).get(claims.sessionId),
+  );
+  const owner = { userId: String(user._id), tenantId: claims.tenantId };
+  if (!isLiveConnection(connection, owner, new Date())) {
+    throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
+  }
+}
+
 function isSessionPayload(
   payload: string | JwtPayload,
-  purpose: string,
-): payload is JwtPayload & VerifiedSessionClaims {
+  purposes: readonly string[],
+): payload is JwtPayload & VerifiedSessionClaims & { purpose: string } {
   return (
     !isString(payload) &&
-    payload.purpose === purpose &&
+    isString(payload.purpose) &&
+    purposes.includes(payload.purpose) &&
     isString(payload.id) &&
     !!payload.id &&
     isString(payload.tenantId) &&
@@ -131,17 +184,17 @@ function isSessionPayload(
  */
 async function verifiedSession(
   token: string,
-  purpose: string,
-): Promise<{ claims: VerifiedSessionClaims; user: User }> {
+  purposes: readonly string[],
+): Promise<{ claims: VerifiedSessionClaims; user: User; purpose: string }> {
   const claims = verifyUserToken(token);
-  if (!claims || !isSessionPayload(claims, purpose)) {
+  if (!claims || !isSessionPayload(claims, purposes)) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
   }
   const user = await readBeforeDeadline(() => loadTokenUser(claims));
   if (!user) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
   }
-  return { claims, user };
+  return { claims, user, purpose: claims.purpose };
 }
 
 export namespace internal {
@@ -227,11 +280,74 @@ export async function isRejectedBearerToken(
   }
 }
 
+/**
+ * Whether a request's bearer token is one the DMS signed for an agent acting
+ * for a member through `/dms/mcp`: it carries the agent claim, which a
+ * browser's token never does.
+ *
+ * @param authorization The raw `authorization` header, possibly absent
+ */
+export function isAgentBearerToken(authorization: string | undefined): boolean {
+  const token = authorization?.match(BEARER_SCHEME)?.[1];
+  if (!token) return false;
+  return verifyUserToken(token)?.[AGENT_TOKEN_CLAIM] !== undefined;
+}
+
 function requireSessionId(sessionId: string | undefined): string {
   if (!sessionId) {
     throw new Error(MISSING_SESSION_ID_ERROR);
   }
   return sessionId;
+}
+
+/** The claims that bind an agent's access token to what its member token lives with. */
+function bindingClaims(binding: MemberTokenBinding) {
+  if (binding.kind === "connection") {
+    return {
+      sessionId: binding.connectionId,
+      purpose: AGENT_ACCESS_TOKEN_PURPOSE,
+      lifetimeSeconds: AGENT_ACCESS_TOKEN_LIFETIME_SECONDS,
+    };
+  }
+  return {
+    sessionId: requireSessionId(binding.sessionId),
+    purpose: ACCESS_TOKEN_PURPOSE,
+    lifetimeSeconds: Math.floor(getAuthConfig().accessTokenLifetime / 1000),
+  };
+}
+
+/**
+ * Sign the access token an agent holding the member token `principal` calls
+ * the DMS's routes with, marked as the agent's with the member token's id and
+ * client for the audit trail. A token of a sign-in session is the member's
+ * own access token, bound to that session. A token of an agent connection is
+ * a short-lived `agent-access` token whose `sessionId` claim names the
+ * connection: the routes accept it while the connection lives, for its user
+ * and tenant. It never leaves the backend; the MCP data tools send it only
+ * to the backend's own origin.
+ *
+ * @throws Error when a session-bound principal names no session
+ */
+export function generateMemberAccessToken(
+  principal: MemberPrincipal,
+): TokenResult {
+  const agent: AgentTokenClaim = {};
+  if (principal.tokenId !== undefined) agent.tokenId = principal.tokenId;
+  if (principal.client !== undefined) agent.client = principal.client;
+  const { sessionId, purpose, lifetimeSeconds } = bindingClaims(
+    principal.binding,
+  );
+  const token = signUserToken(
+    principal.user,
+    {
+      tenantId: principal.tenantId,
+      sessionId,
+      purpose,
+      [AGENT_TOKEN_CLAIM]: agent,
+    },
+    lifetimeSeconds,
+  );
+  return { token, expiresIn: lifetimeSeconds * 1000 };
 }
 
 /**
@@ -290,7 +406,7 @@ export function generateRefreshToken(
 }
 
 export async function validateRefreshToken(token: string) {
-  const { claims } = await verifiedSession(token, REFRESH_TOKEN_PURPOSE);
+  const { claims } = await verifiedSession(token, [REFRESH_TOKEN_PURPOSE]);
   return claims;
 }
 

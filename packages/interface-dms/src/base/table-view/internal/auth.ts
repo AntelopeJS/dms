@@ -16,7 +16,10 @@ import { getRequestTenantId } from "../../../request-tenant";
 import { AssertTenantAccess } from "../../../tenant-access";
 import { AuthUser } from "../../../auth";
 import type { User } from "../../../auth/db";
+import { isControllerClass } from "../../../utils/internal/controller-class";
 import { getTableViewMetaFor } from "./meta";
+import { GetPagePermissionIdsReaching } from "../../../page/registry";
+import { selectUrl } from "../../data-types/internal/relation-endpoints";
 
 /**
  * The read actions of a table view, named once so the route that checks one,
@@ -52,6 +55,20 @@ export const GATE_BYPASSABLE_ACTIONS = [
 ];
 
 const HTTP_FORBIDDEN = 403;
+
+const authorizedRequestUsers = new WeakMap<object, User>();
+
+/**
+ * The user a table-view write route authorized for the request `ctx`
+ * serves, once {@link withActionCheck} let it through.
+ *
+ * @internal
+ */
+export function getAuthorizedRequestUser(
+  ctx: RequestContext,
+): User | undefined {
+  return authorizedRequestUsers.get(ctx.rawRequest);
+}
 
 const missingPermissionRefusal = (permissionIds: string[]) =>
   new HTTPResult(
@@ -120,10 +137,32 @@ export async function authorizeAction(
     }
     return permissions;
   }
-  if (!(await HasAnyPermission(permissions, permissionIds))) {
-    throw missingPermissionRefusal(permissionIds);
+  const required =
+    actionId === SELECT_ACTION
+      ? selectRequirements(thisObj, meta)
+      : permissionIds;
+  if (!(await HasAnyPermission(permissions, required))) {
+    throw missingPermissionRefusal(required);
   }
   return permissions;
+}
+
+/**
+ * What lets a caller read the select route: the `select` action is granted to
+ * every member, so it is no gate. The caller instead holds the `list` of the
+ * table view, the page that mounts it, or a page whose form or field picks
+ * from it.
+ */
+function selectRequirements(
+  thisObj: DataControllerInstance,
+  meta: ReturnType<typeof getTableViewMetaFor>,
+): string[] {
+  const controller = thisObj.constructor;
+  const pageIds = GetPagePermissionIdsReaching(
+    meta.componentBuilders,
+    isControllerClass(controller) ? [selectUrl(controller)] : [],
+  );
+  return [...new Set([...meta.actionPermissionIds(LIST_ACTION), ...pageIds])];
 }
 
 /**
@@ -148,6 +187,7 @@ export function withActionCheck<O, R, P, B>(
       user: User,
     ) {
       await authorizeAction(this, actionId, user, getRequestTenantId(ctx));
+      authorizedRequestUsers.set(ctx.rawRequest, user);
       return baseRoute.func.call(this, ctx, params, body);
     },
   };
