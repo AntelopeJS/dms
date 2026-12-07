@@ -1,4 +1,4 @@
-import { Controller } from "@antelopejs/interface-api";
+import { Controller, JSONBody, Post } from "@antelopejs/interface-api";
 import {
   DataController,
   RegisterDataController,
@@ -16,6 +16,8 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import {
   RegisterPage,
@@ -28,9 +30,11 @@ import {
   TableView,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
+import { z } from "zod";
 
 export const AUDITED_CONTACTS_TABLE = "audited-contacts";
 export const AUDITED_CONTACTS_LOCATION = "/api/audited/contacts";
+export const AUDITED_CONTACTS_WRITES = "/api/audited/contacts-writes";
 /** The name of a contact the row rules refuse to delete or archive. */
 export const AUDITED_LOCKED_NAME = "Locked";
 
@@ -94,4 +98,26 @@ export class AuditedContactsPage extends RootPageController(
     },
     audit: { fields: ["name", "apiKey"] },
   });
+}
+
+const ContactBody = z.object({ name: z.string(), apiKey: z.string() });
+
+/**
+ * A custom route that writes the table, outside its table view. The table
+ * view lists `audit.fields` and does not set `audit.outsideWrites`.
+ */
+export class AuditedContactWritesController extends Controller(
+  AUDITED_CONTACTS_WRITES,
+) {
+  @Model(AuditedContactModel)
+  declare contacts: AuditedContactModel;
+
+  @Post("/")
+  async create(
+    @AuthUser() _user: User,
+    @JSONBody() body: unknown,
+  ): Promise<{ id: string }> {
+    const [id] = await this.contacts.insert(ContactBody.parse(body));
+    return { id };
+  }
 }

@@ -11,6 +11,7 @@ import "./module-table";
 import "./external-connection";
 import "./grouped-order";
 import "./audited";
+import "./audited-outside";
 import "./audited-notes";
 import "./agent-tasks";
 import "./row-id-key";
