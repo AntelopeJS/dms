@@ -29,6 +29,12 @@ skill (shipped with `@antelopejs/core`).
   `@RegisterPage()`. Its **static fields are blocks** — `Form`, `TableView`, `Grid`, `KpiCard`,
   `ChartCard`, … — fluent builders producing a serializable description; every block type is
   registered in the block catalog (`ListBlockTypes()`). Each field and `.child()` is a permission.
+- **Use `FullAgenda` for any calendar screen.** Meetings, appointments and shifts are a `FullAgenda`
+  (`/base/full-agenda`) over a module route that answers `AgendaData` (`fetchUrl`, read with `from`,
+  `to`, `view` and `tz`) and a save route that receives `{ changes }` (`saveUrl`). Never draw a
+  calendar in a custom component. The save route loops over `changes`, answers refusals and
+  conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
+  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`).
 - **Blocks fetch their own data** through URLs (`fetchUrl`, `submitUrl`), usually routes declared
   with `@Get` / `@Post` on the same page class, served under `/dms/pages<slug>` (name them with
   `pageRoutePath(slug, route)`); a plain `Controller` the frontend calls sits under
