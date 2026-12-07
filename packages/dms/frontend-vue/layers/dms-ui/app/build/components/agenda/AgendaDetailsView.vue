@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { isString } from "#dms-core/app/utils/type-check";
-import { computed, defineComponent, h } from "vue";
-import DOMPurify from "isomorphic-dompurify";
+import { computed } from "vue";
 import type {
   AgendaContext,
   AgendaOccurrence,
@@ -19,6 +18,7 @@ import {
 import { zonedDayKey } from "../../composables/agenda/agendaTime";
 import type { AgendaEventActionSerialized } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
+import DisplayRichText from "../../../components/form/components/DisplayRichText.vue";
 
 /**
  * The read view of an event: when, its calendar and place, its description
@@ -33,14 +33,6 @@ interface AgendaDetailsViewProps {
 
 const props = defineProps<AgendaDetailsViewProps>();
 
-const SanitizedHtml = defineComponent({
-  props: { html: { type: String, required: true } },
-  setup: (own) => () =>
-    h("div", {
-      class: "prose prose-neutral dark:prose-invert max-w-none text-sm",
-      innerHTML: own.html,
-    }),
-});
 const { t } = useI18n();
 const { processText } = useComposedText();
 
@@ -63,9 +55,6 @@ const when = computed(() => {
 const calendar = computed(() => props.occurrence.calendar);
 const description = computed(() => event.value.description ?? "");
 const isHtml = computed(() => HTML_PATTERN.test(description.value));
-const safeHtml = computed(() =>
-  isHtml.value ? DOMPurify.sanitize(description.value) : "",
-);
 const values = computed(() => event.value.data ?? {});
 const customFields = computed(() =>
   fieldsWithValues(
@@ -94,8 +83,6 @@ const textOf = (field: AgendaFormField): string => {
   }
   return formText(value);
 };
-const richTextOf = (field: AgendaFormField): string =>
-  DOMPurify.sanitize(formText(formValue(values.value, field.id)));
 const actions = computed(() => props.details.actionsOf(props.occurrence));
 const actionColor = (action: AgendaEventActionSerialized) =>
   action.tone ?? "neutral";
@@ -168,7 +155,7 @@ const statusLabel = computed(() =>
       </template>
     </dl>
 
-    <SanitizedHtml v-if="isHtml" :html="safeHtml" />
+    <DisplayRichText v-if="isHtml" :model-value="description" />
     <p v-else-if="description" class="text-default text-sm whitespace-pre-line">
       {{ description }}
     </p>
@@ -182,9 +169,9 @@ const statusLabel = computed(() =>
       >
         <dt class="text-muted">{{ processText(field.label) }}</dt>
         <dd class="min-w-0">
-          <SanitizedHtml
+          <DisplayRichText
             v-if="field.kind === 'richText'"
-            :html="richTextOf(field)"
+            :model-value="formText(formValue(values, field.id))"
           />
           <span v-else class="text-default whitespace-pre-line">
             {{ textOf(field) }}
