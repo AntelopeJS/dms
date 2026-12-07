@@ -212,7 +212,7 @@ function position(
   const { originalSource, originalLine } = entry.data;
   const source = originalSource.startsWith("file:")
     ? fileURLToPath(originalSource)
-    : originalSource;
+    : path.resolve(path.dirname(fileURLToPath(script.url)), originalSource);
   return {
     file: path.relative(projectPath, source).split(path.sep).join("/"),
     line: originalLine + 1,
