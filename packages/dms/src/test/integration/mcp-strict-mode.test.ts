@@ -9,6 +9,7 @@ import {
   readablePages,
   SITE_LAYOUT_PATH,
   SiteLayoutSchema,
+  STRICT_COMPUTE_ANSWER_MS,
 } from "../../mcp/data";
 import { AI_EXCLUSIONS_PAGE_PATH } from "../../mcp/exclusions";
 import {
@@ -41,7 +42,9 @@ import {
 
 const HTTP_BAD_REQUEST = 400;
 const BUSY_SETTLE_MS = 300;
-const BUSY_REFUSAL_MAX_MS = 2000;
+const LATENCY_SLACK_MS = 2000;
+const RUN_THREADS = 2;
+const ENDINGS_TIMEOUT_MS = 150_000;
 const STRICT_ROUTE = `${AI_EXCLUSIONS_ROUTE}/strict`;
 const USER_CONTENT = { "mcp-client-capabilities": "user-content" };
 const ROW_TOOL = "data_read_rows";
@@ -284,16 +287,17 @@ async function answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew(): Promi
   ] as const) {
     const forModel = new Set<string>();
     const forUser = new Set<string>();
-    for (const code of ENDINGS) {
-      const answer = await callToolBlocks(
-        w.ownerToken.token,
-        "data_compute",
-        { code },
-        headers,
+    for (let start = 0; start < ENDINGS.length; start += RUN_THREADS) {
+      const answers = await Promise.all(
+        ENDINGS.slice(start, start + RUN_THREADS).map((code) =>
+          callToolBlocks(w.ownerToken.token, "data_compute", { code }, headers),
+        ),
       );
-      ForModel.parse(JSON.parse(answer.blocks[0]?.text ?? ""));
-      forModel.add(modelPart(answer));
-      for (const text of userTexts(answer)) forUser.add(text);
+      for (const answer of answers) {
+        ForModel.parse(JSON.parse(answer.blocks[0]?.text ?? ""));
+        forModel.add(modelPart(answer));
+        for (const text of userTexts(answer)) forUser.add(text);
+      }
     }
     expect([...forModel], JSON.stringify(headers)).to.have.length(1);
     expect(forUser.size, JSON.stringify([...forUser])).to.equal(userBlocks);
@@ -371,14 +375,21 @@ async function refusesABusySandboxAtOnceAndAnswersTheModelAsAnyRun(): Promise<vo
   await loadSales(w.ownerToken.token);
   const call = (code: string) =>
     callToolBlocks(w.ownerToken.token, "data_compute", { code }, USER_CONTENT);
+  const ranAt = Date.now();
   const ran = await call("return 1;");
+  const ranAfter = Date.now() - ranAt;
   const loops = [call("while (true) {}"), call("while (true) {}")];
   await new Promise((resolve) => setTimeout(resolve, BUSY_SETTLE_MS));
   const started = Date.now();
   const refused = await call("return 1;");
   const waited = Date.now() - started;
   await Promise.all(loops);
-  expect(waited).to.be.lessThan(BUSY_REFUSAL_MAX_MS);
+  for (const took of [ranAfter, waited]) {
+    expect(took).to.be.within(
+      STRICT_COMPUTE_ANSWER_MS,
+      STRICT_COMPUTE_ANSWER_MS + LATENCY_SLACK_MS,
+    );
+  }
   expect(modelPart(refused)).to.equal(modelPart(ran));
   expect(userTexts(refused).join()).to.match(/compute_busy/);
   expect(userTexts(ran).join()).to.not.match(/compute_busy/);
@@ -444,7 +455,7 @@ describe("[integration] /dms/mcp strict mode", function () {
   it(
     "answers the model of a strict workspace one answer, error flag included, whatever type, item types, error or limit a script ended in, and the user a different block for each (fails if the model's block holds the result's type or item types, a failure's text or name, or flags a failure the script picked from a row)",
     answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew,
-  );
+  ).timeout(ENDINGS_TIMEOUT_MS);
 
   it(
     "answers the model of a strict workspace one data_load answer whatever number of rows it loaded, and the user the row count (fails if the model's block holds rowCount, total, isPartial or the types of the loaded values)",
@@ -452,7 +463,7 @@ describe("[integration] /dms/mcp strict mode", function () {
   );
 
   it(
-    "refuses a script at once while every sandbox thread is busy and answers the model as it answers a run, the refusal for the user alone (fails if the call queues for a thread, whose wait measures how long other scripts ran, or the model's block shows the refusal)",
+    "refuses a script while every sandbox thread is busy, after the same time as a run, and answers the model as it answers a run, the refusal for the user alone (fails if the call queues for a thread, whose wait measures how long other scripts ran, answers sooner than a run, or the model's block shows the refusal)",
     refusesABusySandboxAtOnceAndAnswersTheModelAsAnyRun,
   );
 
