@@ -11,7 +11,7 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "@antelopejs/dms-frontend": ">=0.11.19-next.378.ge10ba81 <0.12.0"
+    "@antelopejs/dms-frontend": ">=0.11.19-0 <0.12.0"
   },
   "scripts": {
     "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design",
@@ -83,7 +83,7 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "0.11.19-next.378.ge10ba81",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@antelopejs/tooling-configs": "~0.10.21",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",
