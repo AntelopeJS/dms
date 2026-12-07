@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { type HTMLAttributes, type Slot, computed, normalizeClass } from "vue";
+import {
+  type HTMLAttributes,
+  type Slot,
+  computed,
+  normalizeClass,
+  useTemplateRef,
+} from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
@@ -15,9 +21,9 @@ interface RadioRowProps {
 }
 
 interface RadioRowSlots {
-  /** Content above the row, inside the frame (a preview). A button or link in it takes its own click; a click elsewhere picks the row. */
+  /** Content above the row, inside the frame (a preview). An interactive element in it (a button, a link, a `[role=button]` or a `[tabindex]` element) takes its own click; a click elsewhere picks the row. */
   media?: () => ReturnType<Slot>;
-  /** Before the text: an icon or an avatar. A button or link here takes its own click. */
+  /** Before the text: an icon or an avatar. An interactive element here takes its own click. */
   leading?: () => ReturnType<Slot>;
   /** The row's title. */
   label?: () => ReturnType<Slot>;
@@ -30,6 +36,7 @@ const props = withDefaults(defineProps<RadioRowProps>(), {
   disabled: false,
   class: undefined,
 });
+const inputRef = useTemplateRef<HTMLInputElement>("input");
 const model = defineModel<string | number>();
 const slots = defineSlots<RadioRowSlots>();
 
@@ -66,6 +73,9 @@ const theme = tv({
   },
 });
 
+const INTERACTIVE = "a,button,[role=button],input,select,textarea,[tabindex]";
+const NATIVE_INTERACTIVE = "a,button,input,select,textarea";
+
 const radioRow = atomTheme("radioRow", theme);
 const checked = computed(() => model.value === props.value);
 const ui = computed(() =>
@@ -89,6 +99,30 @@ function pick(event: Event) {
   });
 }
 
+/**
+ * Keeps the label's activation from picking the row when the click came from a
+ * non-native control of a slot (`[role=button]`, `[tabindex]`). A native
+ * control already stops the label and keeps its own default action, so it is
+ * left alone, and so is the click the label sends to the radio itself.
+ */
+function keepSlotControlClick(event: MouseEvent) {
+  const { target, currentTarget } = event;
+  if (!(target instanceof Element) || !(currentTarget instanceof Element)) {
+    return;
+  }
+  if (target === inputRef.value) return;
+  let custom = false;
+  for (
+    let node: Element | null = target;
+    node && node !== currentTarget;
+    node = node.parentElement
+  ) {
+    if (node.matches(NATIVE_INTERACTIVE)) return;
+    if (node.matches(INTERACTIVE)) custom = true;
+  }
+  if (custom) event.preventDefault();
+}
+
 function groupOf(input: HTMLInputElement): HTMLInputElement[] {
   if (!input.name) return [input];
   const scope = input.form ?? input.getRootNode();
@@ -105,8 +139,10 @@ function groupOf(input: HTMLInputElement): HTMLInputElement[] {
   <label
     :class="ui.root({ class: normalizeClass(props.class) })"
     data-dms-atom="radioRow"
+    @click="keepSlotControlClick"
   >
     <input
+      ref="input"
       type="radio"
       :name="name"
       :value="value"

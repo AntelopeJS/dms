@@ -35,3 +35,38 @@ test("a DmsRadioRow is picked through its radio role and its text, while a butto
   await expect(comfortable).toBeChecked();
   await expect(compact).not.toBeChecked();
 });
+
+test("a non-native control in a DmsRadioRow's media or leading slot fires on a click or Enter and leaves the selection alone", async ({
+  adminPage,
+}) => {
+  await adminPage.goto(SHOWCASE);
+  const group = adminPage.getByRole("radiogroup", {
+    name: "Custom controls",
+  });
+  const comfortable = group.getByRole("radio").nth(0);
+  const compact = group.getByRole("radio").nth(1);
+  const clicked = adminPage.getByText(/Custom clicked:/);
+  await expect(comfortable).toBeChecked();
+
+  await group.getByRole("button", { name: "Media action Compact" }).click();
+  await group.getByRole("button", { name: "Leading action Compact" }).click();
+  await expect(clicked).toHaveText(
+    "Custom clicked: Media Compact, Leading Compact",
+  );
+  await expect(comfortable).toBeChecked();
+  await expect(compact).not.toBeChecked();
+
+  await group.getByRole("button", { name: "Media action Compact" }).focus();
+  await adminPage.keyboard.press("Enter");
+  await group.getByRole("button", { name: "Leading action Compact" }).focus();
+  await adminPage.keyboard.press("Enter");
+  await expect(clicked).toHaveText(
+    "Custom clicked: Media Compact, Leading Compact, Media Compact, Leading Compact",
+  );
+  await expect(comfortable).toBeChecked();
+  await expect(compact).not.toBeChecked();
+
+  await compact.check();
+  await expect(compact).toBeChecked();
+  await expect(comfortable).not.toBeChecked();
+});
