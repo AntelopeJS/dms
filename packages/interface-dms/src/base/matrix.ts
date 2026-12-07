@@ -1,8 +1,10 @@
+import { z } from "zod";
 import { Action, ComponentBuilder } from "../component";
 import { HasPermission } from "../permissions";
 import type { BlockConflictMode, BlockSaveMode } from "./block-save";
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
 import "./matrix-schema";
+import type { MatrixSaveRequest } from "./matrix-types";
 import { LIST_ACTION } from "./table-view/internal/auth";
 import { configureSourceTable } from "./table-view/internal/source-table";
 import type { TableViewOptionsSerialized } from "./table-view/options";
@@ -67,6 +69,24 @@ export interface MatrixOptionsSerialized extends TableViewOptionsSerialized {
   conflicts?: BlockConflictMode;
 }
 
+/**
+ * Parses the body a `Matrix` posts to its `saveUrl`. A save route parses its
+ * body with it and answers a 400 when the parse fails.
+ */
+export const MatrixSaveRequestSchema = z.object({
+  changes: z.array(
+    z.object({
+      rowId: z.string(),
+      columnId: z.string(),
+      value: z.json(),
+      previous: z.json(),
+    }),
+  ),
+  force: z.boolean().optional(),
+  overwrite: z.boolean().optional(),
+  conflicts: z.enum(["overwrite", "detect"]).optional(),
+}) satisfies z.ZodType<MatrixSaveRequest>;
+
 /** The builder of a `Matrix`. */
 export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
   /**
@@ -90,14 +110,14 @@ export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
 }
 
 /**
- * Matrix — an editable grid over a module's own routes.
+ * An editable grid over a module's own routes.
  *
  * Use a Matrix where a module screen would otherwise build its own grid of
- * inputs: records, quantities by size and store, a weekly roster. The rows
- * come from `fetchUrl` as they do for `TableView.fromSource`, with the same
- * list query and toolbar. A changed cell goes to `saveUrl`, which a caller
- * holding the block's `edit` action may use: the route guards itself with
- * `editAction`.
+ * inputs, such as records, quantities by size and store, or a weekly roster.
+ * The rows come from `fetchUrl` as they do for `TableView.fromSource`, with
+ * the same list query and toolbar. A changed cell goes to `saveUrl`. Only a
+ * caller holding the block's `edit` action is served `saveUrl`, and the
+ * route guards itself with `editAction`.
  *
  * @example
  * ```typescript

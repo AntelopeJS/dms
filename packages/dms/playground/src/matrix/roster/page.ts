@@ -26,7 +26,7 @@ export class PageMatrixRoster extends PageController(
     category: matrixCategory,
     order: 3,
     description:
-      "Pick a shift for a person on a day: each pick is saved at once, and the last save wins.",
+      "Pick a shift for a person on a day. Each pick is saved at once, and the last save wins.",
   },
   DefaultLayout({ fullWidth: true }),
 ) {

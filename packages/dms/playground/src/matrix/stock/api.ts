@@ -1,9 +1,6 @@
 import { Controller, Get, JSONBody, Post } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import type {
-  MatrixSaveRequest,
-  MatrixSaveResponse,
-} from "@antelopejs/interface-dms/base/matrix-types";
+import type { MatrixSaveResponse } from "@antelopejs/interface-dms/base/matrix-types";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { saveMatrixChanges } from "../save";
 import { STOCK_API, listStock, stockStore } from "./data";
@@ -19,9 +16,9 @@ export class MatrixStockController extends Controller(STOCK_API) {
 
   @Post("save")
   save(
-    @JSONBody() request: MatrixSaveRequest,
+    @JSONBody() body: unknown,
     @AuthUserWithPermission(PageMatrixStock.grid.editAction) _user: User,
   ): MatrixSaveResponse {
-    return saveMatrixChanges(request, stockStore).response;
+    return saveMatrixChanges(body, stockStore).response;
   }
 }

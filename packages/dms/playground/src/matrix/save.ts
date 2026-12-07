@@ -1,12 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
+import { HTTPResult } from "@antelopejs/interface-api";
 import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
+import { MatrixSaveRequestSchema } from "@antelopejs/interface-dms/base/matrix";
 import type {
   MatrixChange,
   MatrixRow,
-  MatrixSaveRequest,
   MatrixSaveResponse,
 } from "@antelopejs/interface-dms/base/matrix-types";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
@@ -28,16 +29,28 @@ export interface MatrixSave {
   written: MatrixChange[];
 }
 
+const HTTP_BAD_REQUEST = 400;
+
 /**
- * Applies a save request the way the protocol says: a change whose cell is
- * gone or whose value the store refuses is named in `errors`, one whose cell
- * moved since the grid read it in `conflicts` (under `detect`, unless the
- * user chose to overwrite), and every other change is written.
+ * Applies the save request `body` the way the protocol says: a change whose
+ * cell is gone or whose value the store refuses is named in `errors`, one
+ * whose cell moved since the grid read it in `conflicts` (under `detect`,
+ * unless the user chose to overwrite), and every other change is written.
+ * A body that is no save request is answered a 400.
  */
 export function saveMatrixChanges(
-  request: MatrixSaveRequest,
+  body: unknown,
   store: MatrixStore,
 ): MatrixSave {
+  const parsed = MatrixSaveRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new HTTPResult(
+      HTTP_BAD_REQUEST,
+      JSON.stringify({ message: "This is not a save request." }),
+      "application/json",
+    );
+  }
+  const request = parsed.data;
   const errors: BlockSaveRefusal[] = [];
   const conflicts: BlockSaveConflict<JsonValue>[] = [];
   const written: MatrixChange[] = [];

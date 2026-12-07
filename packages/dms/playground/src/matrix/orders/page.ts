@@ -40,7 +40,7 @@ export class PageMatrixOrders extends PageController(
     category: matrixCategory,
     order: 1,
     description:
-      "Edit a customer, a quantity or a due date in the grid and reload: the change is kept. Set a quantity to 0, which the route refuses, or edit one order in two tabs to meet a conflict.",
+      "Edit a customer, a quantity, or a due date in the grid, then reload the page to see the change kept. Set a quantity to 0, which the route refuses, or edit one order in two tabs to meet a conflict.",
   },
   DefaultLayout({ fullWidth: true }),
 ) {
