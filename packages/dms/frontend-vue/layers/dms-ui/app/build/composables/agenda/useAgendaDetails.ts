@@ -39,13 +39,21 @@ import {
 } from "./agendaForm";
 import { zonedDayKey } from "./agendaTime";
 
-type AgendaScopeAnswer = AgendaRecurringScope | null;
-
-function useAgendaRecurringPrompt() {
+/**
+ * The scope of a change of a recurring occurrence, as `recurringEdit` says:
+ * the one it names, or the user's answer to the question; `null` when the
+ * user backed out.
+ */
+export function useRecurringScope(
+  recurringEdit: () => AgendaRecurringEdit | undefined,
+) {
   const { open } = useModal();
   const { t } = useI18n();
-
-  async function ask(kind: "update" | "delete"): Promise<AgendaScopeAnswer> {
+  return async (
+    kind: "update" | "delete",
+  ): Promise<AgendaRecurringScope | null> => {
+    const edit = recurringEdit() ?? "ask";
+    if (edit !== "ask") return edit;
     const title = t("dms.agenda.details.recurring_title");
     const answer = await open<AgendaRecurringScope | undefined>({
       title,
@@ -62,25 +70,6 @@ function useAgendaRecurringPrompt() {
       },
     }).result;
     return answer ?? null;
-  }
-
-  return { ask };
-}
-
-/**
- * The scope of a change of a recurring occurrence, as `recurringEdit` says:
- * the one it names, or the user's answer to the question; `null` when the
- * user backed out.
- */
-export function useRecurringScope(
-  recurringEdit: () => AgendaRecurringEdit | undefined,
-) {
-  const recurring = useAgendaRecurringPrompt();
-  return async (
-    kind: "update" | "delete",
-  ): Promise<AgendaRecurringScope | null> => {
-    const edit = recurringEdit() ?? "ask";
-    return edit === "ask" ? recurring.ask(kind) : edit;
   };
 }
 
@@ -101,7 +90,7 @@ function editKeyOf(state: AgendaDetailsState | null): string | null {
 }
 
 /** Forgets the values typed in the agenda's form (closed, saved, cancelled). */
-export function clearAgendaDraft(ctx: AgendaContext): void {
+function clearAgendaDraft(ctx: AgendaContext): void {
   drafts.delete(ctx);
 }
 
@@ -137,15 +126,20 @@ function refusalErrors(
   };
 }
 
-/** The question before a delete: the DMS's own words, naming the event. */
-export function useDeleteQuestion() {
+/** Asks before a delete, in the DMS's own words naming the event; resolves whether the user went on. */
+export function useConfirmDelete() {
   const { t } = useI18n();
-  return (event: Pick<AgendaEvent, "title">) => ({
-    title: t("dms.agenda.details.delete_title"),
-    description: t("dms.agenda.details.delete_description", {
-      title: event.title,
-    }),
-  });
+  const { confirm } = useConfirm();
+  return (event: Pick<AgendaEvent, "title">): Promise<boolean> =>
+    confirm({
+      title: t("dms.agenda.details.delete_title"),
+      description: t("dms.agenda.details.delete_description", {
+        title: event.title,
+      }),
+      color: "error",
+      confirmLabel: t("dms.agenda.details.delete"),
+      initialFocus: "cancel",
+    });
 }
 
 interface AgendaDraftSetup {
@@ -271,7 +265,7 @@ function useDetailsSave(ctx: AgendaContext, setup: AgendaDetailsSaveSetup) {
   async function scopeFor(
     target: AgendaOccurrence,
     kind: "update" | "delete",
-  ): Promise<AgendaScopeAnswer | undefined> {
+  ): Promise<AgendaRecurringScope | null | undefined> {
     return target.recurring ? scopeOf(kind) : undefined;
   }
 
@@ -322,9 +316,7 @@ function useDetailsSave(ctx: AgendaContext, setup: AgendaDetailsSaveSetup) {
 
 /** The details of the agenda `ctx`, as its details components use them. */
 export function useAgendaDetails(ctx: AgendaContext) {
-  const { t } = useI18n();
-  const { confirm } = useConfirm();
-  const deleteQuestion = useDeleteQuestion();
+  const confirmDelete = useConfirmDelete();
 
   const state = computed(() => ctx.details.value);
   const occurrence = computed(() => state.value?.occurrence ?? null);
@@ -375,15 +367,6 @@ export function useAgendaDetails(ctx: AgendaContext) {
     draft,
   });
 
-  function confirmDelete(target: AgendaOccurrence): Promise<boolean> {
-    return confirm({
-      ...deleteQuestion(target.event),
-      color: "error",
-      confirmLabel: t("dms.agenda.details.delete"),
-      initialFocus: "cancel",
-    });
-  }
-
   async function remove(): Promise<void> {
     const target = occurrence.value;
     if (!target || !canDelete.value) return;
@@ -392,7 +375,7 @@ export function useAgendaDetails(ctx: AgendaContext) {
       (ctx.options.value.raw.recurringEdit ?? "ask") === "ask";
     const scope = await scopeFor(target, "delete");
     if (scope === null) return;
-    if (!asks && !(await confirmDelete(target))) return;
+    if (!asks && !(await confirmDelete(target.event))) return;
     ctx.closeDetails();
     await ctx.apply(deleteChange(target, timeZone.value, scope), target);
   }
@@ -402,13 +385,6 @@ export function useAgendaDetails(ctx: AgendaContext) {
     return ctx.options.value.eventActions.filter((action) =>
       meetsRowCondition(action.visibleWhen, row),
     );
-  }
-
-  function runAction(
-    action: AgendaEventActionSerialized,
-    target: AgendaOccurrence,
-  ) {
-    ctx.runEventAction(action, target);
   }
 
   return {
@@ -429,8 +405,8 @@ export function useAgendaDetails(ctx: AgendaContext) {
     save,
     remove,
     actionsOf,
-    runAction,
-    close: () => ctx.closeDetails(),
+    runAction: ctx.runEventAction,
+    close: ctx.closeDetails,
   };
 }
 

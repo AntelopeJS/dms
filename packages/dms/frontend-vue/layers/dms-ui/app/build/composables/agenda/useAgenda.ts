@@ -9,7 +9,7 @@ import {
   type Ref,
 } from "vue";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
-import { useDeleteQuestion } from "./useAgendaDetails";
+import { useConfirmDelete } from "./useAgendaDetails";
 import { followRefresh } from "./agendaDetailsSync";
 import type {
   AgendaContext,
@@ -17,7 +17,6 @@ import type {
   AgendaOccurrence,
 } from "./agendaModel";
 import type { AgendaDragController } from "./agendaDragModel";
-import { useConfirm } from "../../../composables/confirm/useConfirm";
 import { useAgendaDrag } from "./useAgendaDrag";
 import {
   useAgendaFrame,
@@ -111,17 +110,9 @@ function buildContext(parts: AgendaParts): AgendaContext {
 function useConfirmedRemove(
   remove: (occurrence: AgendaOccurrence) => Promise<void>,
 ) {
-  const { confirm } = useConfirm();
-  const { t } = useI18n();
-  const deleteQuestion = useDeleteQuestion();
+  const confirmDelete = useConfirmDelete();
   return async (occurrence: AgendaOccurrence) => {
-    const isConfirmed = await confirm({
-      ...deleteQuestion(occurrence.event),
-      color: "error",
-      confirmLabel: t("dms.agenda.details.delete"),
-      initialFocus: "cancel",
-    });
-    if (isConfirmed) await remove(occurrence);
+    if (await confirmDelete(occurrence.event)) await remove(occurrence);
   };
 }
 
@@ -157,7 +148,7 @@ function useInteractionsPart(
   watch(shown.occurrences, (list) => {
     const loaded = source.isLoading.value
       ? undefined
-      : new Set((source.data.value.events ?? []).map((event) => event.id));
+      : new Set(source.data.value.events.map((event) => event.id));
     interactions.details.value = followRefresh(
       interactions.details.value,
       list,
