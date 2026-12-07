@@ -95,17 +95,25 @@ async function letsAReadTokenListAndPropose(): Promise<void> {
 async function letsOnlyAPlatformOwnerTurnThe(): Promise<void> {
   const w = await world();
   expect(
-    (await clientOf(w.archiver).post(SETTINGS_URL, { enabled: false })).status,
+    (await clientOf(w.archiver).post(SETTINGS_URL, { platform_enabled: false }))
+      .status,
   ).to.equal(HTTP_FORBIDDEN);
   const off = await clientOf(w.owner).post(SETTINGS_URL, {
-    enabled: false,
+    platform_enabled: false,
   });
   expect(off.status, JSON.stringify(off.data)).to.equal(HTTP_OK);
   expect(await listedTools(w.ownerToken.token)).to.not.include.members(
     ACTION_TOOLS,
   );
-  const on = await clientOf(w.owner).post(SETTINGS_URL, { enabled: true });
-  expect(on.data).to.deep.equal({ enabled: true });
+  const on = await clientOf(w.owner).post(SETTINGS_URL, {
+    platform_enabled: true,
+  });
+  expect(on.data).to.deep.equal({
+    enabled: true,
+    approval_required: false,
+    platform_enabled: true,
+    platform_owner: true,
+  });
 }
 
 async function listsTheV1ActionsOfTwoModules(): Promise<void> {
@@ -199,7 +207,7 @@ describe("[integration] /dms/mcp dashboard actions: access and catalogue", funct
     );
 
     it(
-      "lets only a platform owner turn the switch, on the Agent actions settings page (fails if a member can turn it)",
+      "lets only a platform owner turn the switch, on the Agent actions settings page (fails if a member can turn the platform's switch)",
       letsOnlyAPlatformOwnerTurnThe,
     );
   });

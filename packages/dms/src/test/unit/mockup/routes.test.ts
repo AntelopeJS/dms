@@ -26,7 +26,7 @@ const SPEC = JSON.stringify({
     {
       id: "home",
       title: "Home",
-      fixtures: { orders: ORDERS, revenue: { value: 9 } },
+      fixtures: { orders: ORDERS, revenue: { value: 9 }, none: [] },
       tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     },
   ],
@@ -107,6 +107,17 @@ describe("[unit] mockup routes: listing and fixtures", () => {
     );
 
     expect(answers).to.deep.equal([404, 404, 404, 404]);
+  });
+
+  it("answers a form's record at /first: the first row of a fixture's rows, an empty record while it holds none, and 404 for a fixture that is no rows (fails when /first answers the rows, or a record for a fixture of no rows)", async () => {
+    const fixtures = `${BASE}/desk/pages/home/fixtures`;
+    const first = await owner.get(`${fixtures}/orders/first`);
+    const empty = await owner.get(`${fixtures}/none/first`);
+    const record = await owner.get(`${fixtures}/revenue/first`);
+
+    expect(first.data).to.deep.equal(ORDERS[0]);
+    expect(empty.data).to.deep.equal({});
+    expect(record.status).to.equal(404);
   });
 });
 

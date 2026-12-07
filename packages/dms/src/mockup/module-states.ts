@@ -30,8 +30,19 @@ function isUnderSettings(fullId: string): boolean {
   return fullId === SETTINGS_ROOT || fullId.startsWith(`${SETTINGS_ROOT}.`);
 }
 
-function byFullId(left: RegisteredEntry, right: RegisteredEntry): number {
-  return left.fullId.localeCompare(right.fullId);
+/** Code-unit order, as the menu compares names. */
+function compareText(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+/** The menu's order: `order`, then title, then id. */
+function byMenuOrder(left: RegisteredEntry, right: RegisteredEntry): number {
+  return (
+    (left.order ?? 0) - (right.order ?? 0) ||
+    compareText(left.title, right.title) ||
+    compareText(left.fullId, right.fullId)
+  );
 }
 
 function settingOf(
@@ -69,7 +80,16 @@ function installedModule(
     .filter(
       (page) => owns(page) && !page.hidden && !isUnderSettings(page.fullId),
     )
-    .sort(byFullId);
+    .sort(byMenuOrder);
+  const categories = registry.categories
+    .filter(
+      (category) =>
+        owns(category) &&
+        !category.hidden &&
+        !isUnderSettings(category.fullId) &&
+        category.fullId !== `modules.${entry.id}`,
+    )
+    .sort(byMenuOrder);
   const settingCategories = registry.categories
     .filter(
       (category) =>
@@ -100,6 +120,12 @@ function installedModule(
         }),
       },
     }),
+    categories: categories.map((category) => ({
+      id: category.fullId,
+      title: category.title,
+      ...(category.icon !== undefined && { icon: category.icon }),
+      ...(category.category !== undefined && { category: category.category }),
+    })),
     pages: pages.map((page) => ({
       id: page.fullId,
       title: page.title,
@@ -123,18 +149,21 @@ function installedModule(
 }
 
 /**
- * The modules of a spec as the viewer draws them, in the spec's order. A
- * catalog module the runtime runs takes what it registers from the registries
- * the real menu is built from; one it does not run is a store entry with the
- * command that installs it. An id the catalog lacks and a catalog id listed
- * again are left out: the spec is refused for either.
+ * The modules of a mockup as the viewer draws them: the spec's, in its order,
+ * then each catalog module the runtime runs that the spec does not list, in
+ * the catalog's order. A catalog module the runtime runs takes what it
+ * registers from the registries the real menu is built from; one it does not
+ * run is a store entry with the command that installs it. A custom module is
+ * installed once the registries hold a root with its id, as the build
+ * registers it. An id the catalog lacks and a catalog id listed again are
+ * left out: the spec is refused for either.
  */
 export function moduleStates(
   modules: readonly MockupSpecModule[],
   context: ModuleContext,
 ): MockupModule[] {
   const seen = new Set<string>();
-  return modules.flatMap((entry): MockupModule[] => {
+  const listed = modules.flatMap((entry): MockupModule[] => {
     if (!isCatalogModule(entry)) {
       return [
         {
@@ -145,6 +174,9 @@ export function moduleStates(
           ...(entry.description !== undefined && {
             description: entry.description,
           }),
+          installed: context.registry.modules.some(
+            (module) => module.id === entry.id,
+          ),
         },
       ];
     }
@@ -170,6 +202,12 @@ export function moduleStates(
       },
     ];
   });
+  const unlisted = context.catalog.flatMap((entry): MockupModule[] => {
+    if (modules.includes(entry.id)) return [];
+    const owners = runningModuleIds(entry.package, context.runtime);
+    return owners.size > 0 ? [installedModule(entry, owners, context)] : [];
+  });
+  return [...listed, ...unlisted];
 }
 
 /** Whether a module of `modules` makes the app multi-tenant, so the viewer shows it in SaaS mode. */

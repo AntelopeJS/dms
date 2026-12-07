@@ -14,7 +14,6 @@ import {
   sidebarExtras,
   type MockupSidebarExtras,
 } from "./mockupFrame";
-import { mockupDataTree } from "./mockupRealData";
 import { currentSketchScheme, type SketchScheme } from "./sketch";
 
 /** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
@@ -96,20 +95,20 @@ export function shownCapture(
 const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 3;
+const CAPTURE_VERSION = 4;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
  * it, of the sidebar's sketches and workspace switcher, from `sidebar`, of the
  * route of its fixture batch, which holds the digest of the rows it draws, of
- * whether it reads real data and of the language it is drawn in: its own, else
+ * the language it is drawn in: its own, else
  * `locale`, the viewer's, which the frame follows when the page names none.
  * `scheme` is the one the dashboard is in, which a page that names no theme is
  * drawn in.
  *
  * The sidebar's menu is left out, so a change to another page, or to the
  * pages' order or titles, keeps this page's key. A change to the page, its
- * theme or locale, its fixtures, Real data, the sketches or the tenant gives
+ * theme or locale, its fixtures, the sketches or the tenant gives
  * a new key; so does the viewer's language for a page that names none. A page
  * drawn with no sketch and no tenant keeps the key it had before the sidebar
  * was part of it. The key is short, and made of letters, digits and dashes, so
@@ -117,17 +116,15 @@ const CAPTURE_VERSION = 3;
  */
 export function captureKey(
   page: MockupPageState,
-  realData: boolean,
   locale: string,
   scheme: SketchScheme = currentSketchScheme(),
   sidebar: MockupSidebarExtras = {},
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
-      realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupSchemeRender(scheme, page, mockupDataTree(page, realData), {
+      mockupSchemeRender(scheme, page, page.tree, {
         ...NO_MENU,
         ...sidebarExtras(sidebar),
       }),

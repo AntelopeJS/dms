@@ -21,6 +21,8 @@ interface NavigationOptions {
   viewedPage: Readonly<Ref<MockupPageState | undefined>>;
   modules: Readonly<Ref<readonly MockupModule[]>>;
   settings: Readonly<Ref<MockupSettings | undefined>>;
+  /** The catalog modules the mockup lacks, whose sidebar widgets are not drawn. */
+  absentModules: Readonly<Ref<readonly string[] | undefined>>;
   isStoreOpen: Readonly<Ref<boolean>>;
   /** Whether the sidebar edits its sections. */
   canEdit: Readonly<Ref<boolean>>;
@@ -39,6 +41,7 @@ export function useMockupNavigation(options: NavigationOptions) {
       editable: options.canEdit.value,
       modules: options.modules.value,
       settings: options.settings.value,
+      absentModules: options.absentModules.value,
       isStoreOpen: options.isStoreOpen.value,
       ...options.sidebarOf(options.viewedPage.value?.id),
     }),

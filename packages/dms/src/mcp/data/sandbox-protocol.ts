@@ -10,8 +10,18 @@ export interface SandboxJob {
   deadline: number;
 }
 
-/** What a sandbox thread answers: the script's envelope as JSON text, or why it has none. */
-export type SandboxReply = { envelope: string } | { error: string };
+/**
+ * Where a script failed: `compile` when it failed while the sandbox compiled
+ * it, before any dataset reaches the sandbox, so the code alone decides it, as
+ * for a script that does not compile; `run` for every failure after, which the
+ * datasets can decide.
+ */
+export type SandboxStage = "compile" | "run";
+
+/** What a sandbox thread answers: the script's envelope as JSON text, or why it has none and where it failed. */
+export type SandboxReply =
+  | { envelope: string }
+  | { error: string; stage: SandboxStage };
 
 /** The error a script that returns nothing fails with. */
 export const NO_RESULT =

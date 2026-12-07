@@ -219,6 +219,18 @@ describe("the rows and records a preview frame answers", () => {
     expect(get(`${FIXTURES}/orders/rows/extra`)).toBeUndefined();
   });
 
+  it("answers the first row of a rows fixture, or an empty record while it holds none (fails when the whole list or a 404 is answered)", () => {
+    const answers = answerer({
+      [`${FIXTURES}/orders`]: [{ _id: "r1" }, { _id: "r2" }],
+      [`${FIXTURES}/empty`]: [],
+    });
+
+    expect(get(`${FIXTURES}/orders/first`, answers)).toEqual({
+      data: { _id: "r1" },
+    });
+    expect(get(`${FIXTURES}/empty/first`, answers)).toEqual({ data: {} });
+  });
+
   it("reads a fixture named like a suffix as the fixture, not as the rows of another (fails when /rows is always cut off the path)", () => {
     const answers = answerer({ [`${FIXTURES}/rows`]: [{ _id: "r1" }] });
 

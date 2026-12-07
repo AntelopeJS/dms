@@ -11,6 +11,7 @@ import {
 import {
   Access,
   AccessMode,
+  Joined,
   Listable,
   ModelReference,
   Sortable,
@@ -18,6 +19,7 @@ import {
 import {
   BasicDataModel,
   Field,
+  Model,
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
@@ -26,15 +28,20 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import {
   ArchiveField,
   Column,
+  Select,
   TableView,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
-import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import {
+  CORE_SCHEMA_NAME,
+  TENANT_SCHEMA_NAME,
+} from "@antelopejs/interface-dms/constants";
 import {
   RegisterPage,
   RootPageController,
 } from "@antelopejs/interface-dms/page";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
+import "./receipts";
 
 const TABLE = "data_tools_test_sales";
 
@@ -291,4 +298,263 @@ export class CustomersPage extends RootPageController(
       ],
     },
   });
+}
+
+const VAULT_TABLE = "data_tools_test_vault";
+
+/** A vault entry, whose `code` its model keeps from AI in every table view. */
+@RegisterTable(VAULT_TABLE, TENANT_SCHEMA_NAME)
+export class VaultEntry extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare label: string;
+  @Field("string", { hiddenFromAi: true }) declare code: string;
+}
+
+export class VaultModel extends BasicDataModel(VaultEntry, VAULT_TABLE) {}
+
+/** A tenant's vault entries, listed with a `code` column that sets no `ai` option. */
+@RegisterDataController()
+export class VaultDataAPI extends DataController(
+  VaultEntry,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/vault"),
+) {
+  @ModelReference()
+  @TenantScopedModel(VaultModel)
+  declare model: VaultModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Column({ name: "Label", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare label: string;
+
+  @Listable()
+  @Sortable()
+  @Column({
+    name: "Code",
+    type: new DefaultDataTypes.StringType(),
+    filterable: true,
+  })
+  @Access(AccessMode.ReadWrite)
+  declare code: string;
+}
+
+/** The first table view over the vault entries, whose rows agents may add and edit. */
+@RegisterPage()
+export class VaultPage extends RootPageController("data-tools-test-vault", {
+  displayName: "Vault",
+}) {
+  static content = TableView(VaultDataAPI, {
+    realtime: false,
+    labelKey: "label",
+    rowActions: { add: true, edit: true },
+  });
+}
+
+/** A second data controller over the vault entries, with its own columns and no `ai` option. */
+@RegisterDataController()
+export class StrongboxDataAPI extends DataController(
+  VaultEntry,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/strongbox"),
+) {
+  @ModelReference()
+  @TenantScopedModel(VaultModel)
+  declare model: VaultModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Column({ name: "Entry", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare label: string;
+
+  @Listable()
+  @Sortable()
+  @Column({
+    name: "Secret code",
+    type: new DefaultDataTypes.StringType(),
+    filterable: true,
+  })
+  @Access(AccessMode.ReadWrite)
+  declare code: string;
+}
+
+/** The second table view over the vault entries, whose rows agents may add and edit. */
+@RegisterPage()
+export class StrongboxPage extends RootPageController(
+  "data-tools-test-strongbox",
+  { displayName: "Strongbox" },
+) {
+  static content = TableView(StrongboxDataAPI, {
+    realtime: false,
+    labelKey: "label",
+    rowActions: { add: true, edit: true },
+  });
+}
+
+const DOSSIERS_TABLE = "data_tools_test_dossiers";
+
+@RegisterTable(DOSSIERS_TABLE, TENANT_SCHEMA_NAME)
+export class Dossier extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare title: string;
+  @Field("string") declare vaultId: string;
+}
+
+export class DossierModel extends BasicDataModel(Dossier, DOSSIERS_TABLE) {}
+
+/** A tenant's dossiers, whose `vaultCode` column joins the hidden `code` of a vault entry. */
+@RegisterDataController()
+export class DossiersDataAPI extends DataController(
+  Dossier,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/dossiers"),
+) {
+  @ModelReference()
+  @TenantScopedModel(DossierModel)
+  declare model: DossierModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Column({ name: "Title", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare title: string;
+
+  @Listable()
+  @Access(AccessMode.ReadWrite)
+  declare vaultId: string;
+
+  @Listable()
+  @Column({ name: "Vault code", type: new DefaultDataTypes.StringType() })
+  @Joined({ table: VaultEntry, localKey: "vaultId", remoteField: "code" })
+  declare vaultCode: string;
+}
+
+/** A table view whose column joins a field its model keeps from AI. */
+@RegisterPage()
+export class DossiersPage extends RootPageController(
+  "data-tools-test-dossiers",
+  { displayName: "Dossiers" },
+) {
+  static content = TableView(DossiersDataAPI, { realtime: false });
+}
+
+const REGISTRY_VAULT_TABLE = "data_tools_test_registry_vault";
+
+/** A vault entry of the core schema, whose `code` its model keeps from AI. */
+@RegisterTable(REGISTRY_VAULT_TABLE, CORE_SCHEMA_NAME)
+export class RegistryVaultEntry extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare label: string;
+  @Field("string", { hiddenFromAi: true }) declare code: string;
+}
+
+export class RegistryVaultModel extends BasicDataModel(
+  RegistryVaultEntry,
+  REGISTRY_VAULT_TABLE,
+) {}
+
+const REGISTRY_DOSSIERS_TABLE = "data_tools_test_registry_dossiers";
+
+/** A dossier of the core schema, which points at a registry vault entry. */
+@RegisterTable(REGISTRY_DOSSIERS_TABLE, CORE_SCHEMA_NAME)
+export class RegistryDossier extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare title: string;
+  @Field("string") declare vaultId: string;
+}
+
+export class RegistryDossierModel extends BasicDataModel(
+  RegistryDossier,
+  REGISTRY_DOSSIERS_TABLE,
+) {}
+
+/** The registry dossiers a relation picks from, each selected with its `vaultCode`, which joins the hidden `code` of a registry vault entry. */
+@RegisterDataController()
+export class RegistryDossierChoicesDataAPI extends DataController(
+  RegistryDossier,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/registry-dossiers"),
+) {
+  @ModelReference()
+  @Model(RegistryDossierModel)
+  declare model: RegistryDossierModel;
+
+  @Select()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Select()
+  @Access(AccessMode.ReadOnly)
+  declare title: string;
+
+  @Select()
+  @Joined({
+    table: RegistryVaultEntry,
+    localKey: "vaultId",
+    remoteField: "code",
+  })
+  declare vaultCode: string;
+}
+
+const FILINGS_TABLE = "data_tools_test_filings";
+
+/** A filing of the core schema, which relates to a registry dossier. */
+@RegisterTable(FILINGS_TABLE, CORE_SCHEMA_NAME)
+export class Filing extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare title: string;
+  @Field("string") declare dossierId: string;
+}
+
+export class FilingModel extends BasicDataModel(Filing, FILINGS_TABLE) {}
+
+/** The filings, whose `dossierId` relation resolves each dossier as {@link RegistryDossierChoicesDataAPI} selects it. */
+@RegisterDataController()
+export class FilingsDataAPI extends DataController(
+  Filing,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/filings"),
+) {
+  @ModelReference()
+  @Model(FilingModel)
+  declare model: FilingModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Column({ name: "Title", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare title: string;
+
+  @Listable()
+  @Column({
+    name: "Dossier",
+    type: new DefaultDataTypes.RelationType({
+      dataApiController: RegistryDossierChoicesDataAPI,
+      keyMapping: { label: "vaultCode", value: "_id" },
+    }),
+  })
+  @Access(AccessMode.ReadWrite)
+  declare dossierId: string;
+}
+
+/** A table view whose relation column is labelled by a field that joins one its model keeps from AI. */
+@RegisterPage()
+export class FilingsPage extends RootPageController("data-tools-test-filings", {
+  displayName: "Filings",
+}) {
+  static content = TableView(FilingsDataAPI, { realtime: false });
 }

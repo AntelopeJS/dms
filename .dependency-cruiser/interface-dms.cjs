@@ -29,9 +29,9 @@ const tiers = [
   ["db/", "request-tenant.ts"],
   ["auth/"],
   ["hooks.ts"],
+  ["audit-trail.ts"],
   [
     "tenant-export.ts",
-    "audit-trail.ts",
     "attachments.ts",
     "realtime.ts",
     "uploads.ts",
@@ -51,12 +51,13 @@ const tiers = [
     "invite-extension-payloads.ts",
   ],
   ["json.ts"],
-  ["internal/registration-owner.ts"],
+  ["internal/registration-owner.ts", "internal/table-view-recording.ts"],
 ];
 /** The files under `internal/` that stand behind each public unit. */
 const internals = new Map(
   Object.entries({
     "attachments.ts": ["attachments"],
+    "audit-trail.ts": ["audit-principal", "audit-trail-exclusion"],
     "component.ts": [
       "component-builder",
       "component-permissions",
@@ -65,6 +66,7 @@ const internals = new Map(
       "component-watches",
       "own-entry",
     ],
+    "guards.ts": ["permission-guards"],
     "invite-resolution.ts": [
       "invite-content",
       "invite-membership",

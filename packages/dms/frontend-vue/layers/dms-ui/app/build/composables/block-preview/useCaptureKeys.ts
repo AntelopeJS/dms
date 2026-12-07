@@ -1,6 +1,5 @@
 import { computed } from "vue";
 import { captureKey, otherScheme } from "../../utils/mockupCaptures";
-import { readsRealData } from "../../utils/mockupRealData";
 import { currentSketchScheme, type SketchScheme } from "../../utils/sketch";
 import type { OverviewCaptureOptions } from "./useOverviewCaptures";
 
@@ -19,7 +18,6 @@ export function useCaptureKeys(options: OverviewCaptureOptions) {
         page.id,
         captureKey(
           page,
-          readsRealData(page, options.dataMode.value),
           locale.value,
           inScheme,
           options.sidebars.value.get(page.id),

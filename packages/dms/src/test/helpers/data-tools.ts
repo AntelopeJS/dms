@@ -9,6 +9,11 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { issueMemberToken } from "../../implementations/dms-auth/services";
+import {
+  FilingModel,
+  RegistryDossierModel,
+  RegistryVaultModel,
+} from "../sales-host";
 import { authorizedClient, parseAuthBody, registerUser } from "./auth";
 import { createClient } from "./http";
 
@@ -127,6 +132,58 @@ export async function callTool(
   const { result } = ToolAnswerSchema.parse(response.data);
   const [{ text }] = result.content;
   return { isError: result.isError === true, text, body: JSON.parse(text) };
+}
+
+const BlocksAnswerSchema = z.object({
+  result: z.object({
+    content: z.array(
+      z.object({
+        type: z.literal("text"),
+        text: z.string(),
+        annotations: z.object({ audience: z.array(z.string()) }).optional(),
+      }),
+    ),
+    isError: z.boolean().optional(),
+  }),
+});
+
+/** One text block of a tool's answer, with the audience its annotation names, if any. */
+export interface AnswerBlock {
+  text: string;
+  audience?: string[];
+}
+
+/**
+ * Calls one tool on `/dms/mcp` with `headers` added and reads every block of
+ * its answer, for a tool that answers more than one.
+ */
+export async function callToolBlocks(
+  bearer: string,
+  name: string,
+  args: { [key: string]: JsonValue } = {},
+  headers: Record<string, string> = {},
+  sessionId = "data-tools-test",
+): Promise<{ isError: boolean; blocks: AnswerBlock[] }> {
+  const response = await mcpPost(
+    bearer,
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
+    { "mcp-session-id": sessionId, ...headers },
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  const { result } = BlocksAnswerSchema.parse(response.data);
+  return {
+    isError: result.isError === true,
+    blocks: result.content.map(({ text, annotations }) =>
+      annotations === undefined
+        ? { text }
+        : { text, audience: annotations.audience },
+    ),
+  };
 }
 
 /** The tool names `tools/list` hands the bearer. */
@@ -275,4 +332,66 @@ export async function addLedger(owner: Person): Promise<void> {
 /** A tenant id no earlier run used, so its tenant tables start empty. */
 export function freshTenantId(name: string): string {
   return `data-tools-${name}-${randomUUID().slice(0, 8)}`;
+}
+
+/** The two table views over the vault model, whose `code` the model keeps from AI. */
+export const VAULT_PAGE = "data-tools-test-vault";
+export const STRONGBOX_PAGE = "data-tools-test-strongbox";
+/** The table view whose column joins the vault's `code`. */
+export const DOSSIERS_PAGE = "data-tools-test-dossiers";
+/** The table view whose relation column resolves each dossier with the vault's `code`. */
+export const FILINGS_PAGE = "data-tools-test-filings";
+export const VAULT_ROUTE = "/api/data-tools-test/vault";
+export const STRONGBOX_ROUTE = "/api/data-tools-test/strongbox";
+export const DOSSIERS_ROUTE = "/api/data-tools-test/dossiers";
+export const FILINGS_ROUTE = "/api/data-tools-test/filings";
+
+/** One vault entry: its label, and the `code` its model keeps from AI. */
+export interface VaultRow {
+  label: string;
+  code: string;
+}
+
+const VaultListSchema = z.object({
+  results: z.array(z.object({ _id: z.string(), label: z.string() })),
+});
+
+export async function addVault(
+  owner: Person,
+  rows: readonly VaultRow[],
+): Promise<void> {
+  for (const row of rows) {
+    const added = await clientOf(owner).post(`${VAULT_ROUTE}/new`, row);
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/** Adds one dossier per vault entry, each pointing at its entry. */
+export async function addDossiers(owner: Person): Promise<void> {
+  const client = clientOf(owner);
+  const listed = VaultListSchema.parse(
+    (await client.get(`${VAULT_ROUTE}/list?limit=100`)).data,
+  );
+  for (const entry of listed.results) {
+    const added = await client.post(`${DOSSIERS_ROUTE}/new`, {
+      title: `dossier-${entry.label}`,
+      vaultId: entry._id,
+    });
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/**
+ * Adds each row to the registry vault, a registry dossier pointing at each
+ * entry, and a filing relating to each dossier, all in the core schema.
+ */
+export async function addFilings(rows: readonly VaultRow[]): Promise<void> {
+  for (const [n, row] of rows.entries()) {
+    const [vaultId] = await GetModel(RegistryVaultModel).insert(row);
+    const [dossierId] = await GetModel(RegistryDossierModel).insert({
+      title: `registry-dossier-${n}`,
+      vaultId,
+    });
+    await GetModel(FilingModel).insert({ title: `filing-${n}`, dossierId });
+  }
 }

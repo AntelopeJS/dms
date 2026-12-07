@@ -132,8 +132,10 @@ export async function resolveDeepLinkedRow<T>(
 }
 
 /**
- * What a table does with the row a deep link resolved to: open it, let a side
- * panel (or a drawer wording it) show its own "no longer available" state,
+ * What a table does with the row a deep link resolved to, through its
+ * `deepLink` action or, without one, as a click on the row opens it: open it,
+ * let a side panel (or a drawer wording it) show its own "no longer
+ * available" state,
  * tell the user the link led nowhere (any other container has no such state,
  * and a table with no route to
  * read one row finds nothing either), or tell them the row could not be read
@@ -144,10 +146,11 @@ export type DeepLinkOutcome =
 
 export function deepLinkOutcome(
   found: DeepLinkedRow<unknown>,
-  action: CustomRowAction,
+  action: CustomRowAction | undefined,
 ): DeepLinkOutcome {
   if (found.row) return "open";
   if (found.isFailed) return "notifyFailed";
-  if (found.isMissing && hasMissingRowState(action)) return "missingPanel";
+  if (found.isMissing && action && hasMissingRowState(action))
+    return "missingPanel";
   return "notify";
 }

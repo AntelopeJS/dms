@@ -20,7 +20,9 @@ import {
   MCP_CLIENT_HEADER,
   MCP_SESSION_HEADER,
   McpClientSchema,
-  declaresElicitation,
+  declaresCapability,
+  ELICITATION_CAPABILITY,
+  USER_CONTENT_CAPABILITY,
 } from "./bridge";
 import {
   DatabaseUnavailable,
@@ -289,12 +291,16 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
         ? randomUUID()
         : undefined;
     const memberSessionId = sessionId ?? assigned;
+    const declared = ctx.rawRequest.headers[MCP_CLIENT_CAPABILITIES_HEADER];
+    const canStream = acceptsEventStream(ctx.rawRequest.headers.accept);
     const canElicit =
-      acceptsEventStream(ctx.rawRequest.headers.accept) &&
-      (declaresElicitation(
-        ctx.rawRequest.headers[MCP_CLIENT_CAPABILITIES_HEADER],
-      ) ||
+      canStream &&
+      (declaresCapability(declared, ELICITATION_CAPABILITY) ||
         sessionCapabilities.elicits(member, memberSessionId));
+    const showsUserContent = declaresCapability(
+      declared,
+      USER_CONTENT_CAPABILITY,
+    );
     const result = await streamedAnswer(
       (channel) =>
         answerMcpMessage(
@@ -304,7 +310,7 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
           McpClientSchema.safeParse(client).data,
           channel,
         ),
-      { canElicit, signal: closedSignal(ctx) },
+      { canElicit, canStream, showsUserContent, signal: closedSignal(ctx) },
     );
     if (assigned !== undefined) {
       result.addHeader(ASSIGNED_SESSION_HEADER, assigned);

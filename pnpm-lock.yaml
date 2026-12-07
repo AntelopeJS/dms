@@ -63,23 +63,23 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@antelopejs/interface-api':
-        specifier: ~0.3.5
-        version: 0.3.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.6-next.144.gd69ab66
+        version: 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
         specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        version: 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
-        specifier: ~0.8.2
-        version: 0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.8.4-next.178.g31382f5
+        version: 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
-        specifier: ~0.4.5
-        version: 0.4.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.4.6-next.160.ge6d2fb7
+        version: 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators':
-        specifier: ~0.5.4
-        version: 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.5.5-next.166.gb31e846
+        version: 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-dms':
         specifier: workspace:~
         version: link:../interface-dms
@@ -157,8 +157,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/api':
-        specifier: ~1.7.9
-        version: 1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))
+        specifier: 1.7.13-next.204.g50cf018
+        version: 1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@antelopejs/core':
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
@@ -272,8 +272,8 @@ importers:
         specifier: ~0.1.1
         version: 0.1.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-dms-automation':
-        specifier: ~0.7.0
-        version: 0.7.4(@antelopejs/interface-core@0.5.4)
+        specifier: 0.7.5-next.261.gf56645a
+        version: 0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-redis':
         specifier: ~0.0.9
         version: 0.0.12(@antelopejs/interface-core@0.5.4)
@@ -513,23 +513,23 @@ importers:
   packages/dms/playground:
     dependencies:
       '@antelopejs/interface-api':
-        specifier: ~0.3.5
-        version: 0.3.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.6-next.144.gd69ab66
+        version: 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
         specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        version: 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
-        specifier: ~0.8.2
-        version: 0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.8.4-next.178.g31382f5
+        version: 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
-        specifier: ~0.4.5
-        version: 0.4.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.4.6-next.160.ge6d2fb7
+        version: 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators':
-        specifier: ~0.5.4
-        version: 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.5.5-next.166.gb31e846
+        version: 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-dms':
         specifier: workspace:*
         version: link:../../interface-dms
@@ -575,23 +575,23 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/interface-api':
-        specifier: ~0.3.5
-        version: 0.3.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.6-next.144.gd69ab66
+        version: 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
         specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        version: 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
-        specifier: ~0.8.2
-        version: 0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.8.4-next.178.g31382f5
+        version: 0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
-        specifier: ~0.4.5
-        version: 0.4.5(@antelopejs/interface-core@0.5.4)
+        specifier: 0.4.6-next.160.ge6d2fb7
+        version: 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators':
-        specifier: ~0.5.4
-        version: 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+        specifier: 0.5.5-next.166.gb31e846
+        version: 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-file-storage':
         specifier: ~0.1.10
         version: 0.1.10(@antelopejs/interface-core@0.5.4)
@@ -656,8 +656,8 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@antelopejs/api@1.7.12':
-    resolution: {integrity: sha512-Y57ZVWjfcsAJJk2HGg2/CJUnp4drDYGEaE+tvh2jc7sOSkdFcIfdf0YI/Ufn7olJEkbZWjM+3y1Qc8/sX8VDhA==}
+  '@antelopejs/api@1.7.13-next.204.g50cf018':
+    resolution: {integrity: sha512-r6uY2jYV2IT+70u3g105mjfN6jGN2631EAMtpvq89ONgPKAgYN6n1iouFBCAVETc9EULrR9+pVuKCB/sTedpCA==}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
     peerDependenciesMeta:
@@ -687,42 +687,47 @@ packages:
       '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
 
-  '@antelopejs/interface-api@0.3.5':
-    resolution: {integrity: sha512-t7seagrP7wxr+bWe0+wTmOftVHtmByXhgKj3bSWaCOGGrM0nhg0bxx+dHfLOXC6gpta9NWcM+DqO+T9+KXrhDg==}
+  '@antelopejs/interface-api@0.3.6-next.144.gd69ab66':
+    resolution: {integrity: sha512-g9nscSKiQIFokXBHMxMEyR2/P7mJ/HBn8YU9WDmt0wRz0Ft+bNoAPFsSyDdE3RhlyGyGd19T+MAlyCve1WTdzQ==}
     peerDependencies:
-      '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
+      '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/interface-core@0.5.4':
     resolution: {integrity: sha512-5IzF8eGvXugI5KNHj2q+ux3J5AE09Sagul4Sl1k2FFRlfm7WSRE1uzmjL8CT2cqJvWExqW6SGX17InOddI/t/g==}
 
-  '@antelopejs/interface-data-api@0.8.3':
-    resolution: {integrity: sha512-Q+4zQmXpVPOfBeNT8jd3Icc3KoKcWmVW5liHf8PfggzwWSrJsc8k4vnptCyuc35XGeUKBr/qIuAPg5NFJW++kQ==}
+  '@antelopejs/interface-data-api@0.8.4-next.178.g31382f5':
+    resolution: {integrity: sha512-R/lz6CeDwUEkqfSHOKx0LuKNJ4SSGwZ7TISYrFRvEPLUm5FEctJ6S9yyg9Y3hnAY04JvlyZ4s+OWB6bnK0s9hQ==}
     peerDependencies:
-      '@antelopejs/interface-api': '>=0.3.0 <0.4.0'
-      '@antelopejs/interface-api-util': '>=0.3.0 <0.4.0'
-      '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
-      '@antelopejs/interface-database': '>=0.4.1 <0.5.0'
-      '@antelopejs/interface-database-decorators': '>=0.5.0 <0.6.0'
+      '@antelopejs/interface-api': ~0.3.0
+      '@antelopejs/interface-api-util': ~0.3.0
+      '@antelopejs/interface-core': ~0.5.1
+      '@antelopejs/interface-database': ~0.4.1
+      '@antelopejs/interface-database-decorators': ~0.5.0
 
   '@antelopejs/interface-database-catalog@0.1.2':
     resolution: {integrity: sha512-XQEX7YQfmSH4PxCyD/5kTWkHJVXg8YHgRTs9sskqmHDo+HmoAnA85PkWhTFI/UNatrH6Rf6/JichrjmTEAfoYw==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.0
 
-  '@antelopejs/interface-database-decorators@0.5.4':
-    resolution: {integrity: sha512-N+cQB3fDqGQo8zd1OBiqfrUJRIRch2Y2jYadqeqnZnB94uWxb6y816rOBswDuFp+T9ztbFyNxUQTlWttONxLyg==}
+  '@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846':
+    resolution: {integrity: sha512-FZLhp6YTbqUUnuFX0+05I2KMnEATpQnRIZ9UiVy6DUmrMhpUTvfljtFK3A9iFR521tcwupy0g18y/9D7Xl/ykA==}
     peerDependencies:
-      '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
-      '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
-      '@antelopejs/interface-database': '>=0.4.1 <0.5.0'
+      '@antelopejs/interface-api': ~0.3.3
+      '@antelopejs/interface-core': ~0.5.1
+      '@antelopejs/interface-database': ~0.4.1
 
   '@antelopejs/interface-database@0.4.5':
     resolution: {integrity: sha512-roZ5DpgtHEHPdA4QV3HkdF/bDz604opl5/e3X++YErqKm5/hxLS6Zu538Eis+6Oc526wYACp+Rx/597PGs5j7g==}
     peerDependencies:
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
 
-  '@antelopejs/interface-dms-automation@0.7.4':
-    resolution: {integrity: sha512-+23h+Eu8IJ+WVFmRu/hTwy6YnTKkVEeO22xbXENY03g4gDwJLOkZ2fpuYPUJPxTniwHXT2vSpItV+ktl7wEcJg==}
+  '@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7':
+    resolution: {integrity: sha512-/yrwUEd8UEFOBSzXkd6cgKUzlh+HKALCxrz3fNd9JF6E+Zl2xq0tS/4OZN5/1cBE0eVZj9PeFQmvcbNHsOdbkw==}
+    peerDependencies:
+      '@antelopejs/interface-core': ~0.5.1
+
+  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a':
+    resolution: {integrity: sha512-aS3JffmI94z6xt/vN9oLs17at8dPbwKSd27Al48zW8bb+O4IiRBe1H5Zw4/KgZrP4YD4PLwcwiviLdJNx1vN5g==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
@@ -7464,10 +7469,10 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@antelopejs/api@1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))':
+  '@antelopejs/api@1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))':
     dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
       reflect-metadata: 0.2.2
       ws: 8.23.1
@@ -7511,12 +7516,12 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
     dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
@@ -7524,23 +7529,23 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-data-api@0.8.3(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))':
+  '@antelopejs/interface-data-api@0.8.4-next.178.g31382f5(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))':
     dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-database-decorators': 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))
+      '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-database-decorators': 0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))
 
   '@antelopejs/interface-database-catalog@0.1.2(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-database-decorators@0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.4))':
+  '@antelopejs/interface-database-decorators@0.5.5-next.166.gb31e846(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4))':
     dependencies:
-      '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
-      '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-database': 0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)
       randomstring: 1.3.2
       reflect-metadata: 0.2.2
 
@@ -7548,7 +7553,11 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-dms-automation@0.7.4(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7(@antelopejs/interface-core@0.5.4)':
+    dependencies:
+      '@antelopejs/interface-core': 0.5.4
+
+  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
     optional: true

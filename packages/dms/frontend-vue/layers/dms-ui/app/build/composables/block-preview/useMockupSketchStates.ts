@@ -13,7 +13,7 @@ export interface MockupSketchStatesChoice {
   /** Draws the sketch at `pointer` of the page `page` in its state `state`, or in its own `html` when undefined. */
   pick: (page: string, pointer: string, state: string | undefined) => void;
   /** The tree `page` draws, its live one with Real data on, each sketch in the state picked for it. */
-  treeOf: (page: MockupPageState, realData: boolean) => PreviewNode[];
+  treeOf: (page: MockupPageState) => PreviewNode[];
 }
 
 const NONE: MockupSketchStates = new Map();
@@ -38,11 +38,6 @@ export function useMockupSketchStates(
       picked.value = new Map(picked.value).set(page, states);
       onPick();
     },
-    treeOf: (page, realData) =>
-      withSketchStates(
-        page,
-        realData && page.realTree ? page.realTree : page.tree,
-        of(page.id),
-      ),
+    treeOf: (page) => withSketchStates(page, page.tree, of(page.id)),
   };
 }

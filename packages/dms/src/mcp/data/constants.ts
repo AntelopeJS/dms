@@ -151,6 +151,29 @@ export const DATA_READ_ROWS_TOOL_NAME = "data_read_rows";
 export const DATA_LOAD_TOOL_NAME = "data_load";
 export const DATA_COMPUTE_TOOL_NAME = "data_compute";
 
+/**
+ * Who a strict workspace's plain answer reached: `user` when the client shows
+ * the user what is meant for them, `none` when it shows them nothing.
+ */
+export type StrictDelivery = "user" | "none";
+
+/** What a strict workspace's data tool tells the model, by who its plain answer reached. */
+export type StrictNotes = Readonly<Record<StrictDelivery, string>>;
+
+/** What a strict workspace's `data_compute` tells the model: never what the script returned, nor whether it failed. */
+export const STRICT_COMPUTE_NOTES: StrictNotes = {
+  user: "This workspace is in strict mode. What the script returned, or the error it failed with, went to the user, who sees it in their chat, and not to you: you hold nothing of it, not even whether it failed. Say what you computed and that the user sees the result; never guess or restate it. If the user says the script failed, fix it from what they tell you.",
+  none: "This workspace is in strict mode, and this client shows no result to the user: nobody saw what the script returned or the error it failed with, and you hold nothing of it. Tell the user that the workspace's strict mode keeps values from AI, so this result cannot be shown here.",
+};
+
+const STRICT_LOAD_FIELDS = `Its rows hold \`_id\` and the fields of the columns ${DATA_DESCRIBE_PAGE_TOOL_NAME} lists that are not redacted.`;
+
+/** What a strict workspace's `data_load` tells the model: never how many rows it loaded nor the types of their values. */
+export const STRICT_LOAD_NOTES: StrictNotes = {
+  user: `This workspace is in strict mode. The dataset is loaded; how many rows it holds, whether it holds every matching row and the JSON types of its values went to the user, not to you. ${STRICT_LOAD_FIELDS}`,
+  none: `This workspace is in strict mode. The dataset is loaded; how many rows it holds, whether it holds every matching row and the JSON types of its values are kept from you, and this client shows them to nobody. ${STRICT_LOAD_FIELDS}`,
+};
+
 export const DATASETS_EVICTED_MESSAGE =
   "These datasets were dropped to free memory and must be loaded again:";
 export const DATASETS_REVOKED_MESSAGE =

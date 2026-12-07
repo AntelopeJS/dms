@@ -28,12 +28,14 @@ const { processI18n } = useTranslation();
 const isDisabled = computed(() => context.isFieldDisabled(props.field));
 
 const READS_AS_CONTROL = new Set(["array", "key_value"]);
+const TITLED_CONTROLS = new Set(["dms-boolean-card"]);
 const hasRows = (value: (typeof state)["value"][string]): boolean =>
   !!value && isObject(value) && Object.keys(value).length > 0;
 const showsDisplay = computed(
   () =>
     isDisabled.value &&
     !!props.field.type &&
+    !TITLED_CONTROLS.has(props.field.component.componentName ?? "") &&
     !(
       READS_AS_CONTROL.has(props.field.type) &&
       hasRows(ownValue(state.value, props.field.id))

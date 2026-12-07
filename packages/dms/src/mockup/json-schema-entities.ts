@@ -16,7 +16,7 @@ export const ENTITIES_SCHEMA: JsonObject = {
   type: "object",
   propertyNames: { pattern: KEY_PATTERN.source },
   description:
-    'The app\'s data model: its tables, by name. The viewer draws them as a diagram of their relations and a browser of their rows. A page fixture { "entity": "<name>", "rows": [...] } holds the rows of one, checked against its fields. Declare an entity before a fixture points at it.',
+    'The app\'s data model: its tables, by name. The viewer draws them as a diagram of their relations and a browser of their rows. An entity holds rows of its own in "rows", and a page fixture { "entity": "<name>", "rows": [...] } adds the rows of one; both are checked against its fields. An entity with neither lists no rows in the browser. Declare an entity before a fixture points at it.',
   additionalProperties: {
     type: "object",
     required: ["fields"],
@@ -26,6 +26,12 @@ export const ENTITIES_SCHEMA: JsonObject = {
         type: "boolean",
         description:
           'true when each tenant has its own rows of this entity, as with a tenant-scoped DMS model. The entity then has a "tenantId" string field right after "id", declared or implied, and SaaS mode shows a tenant only the rows whose "tenantId" is its id.',
+      },
+      rows: {
+        type: "array",
+        items: { type: "object" },
+        description:
+          "The entity's own rows, as objects keyed by field name. They are checked like a fixture's rows, listed by the DB explorer before the rows of the fixtures that point at the entity, and read by no block: a block reads only its page fixtures.",
       },
       fields: {
         type: "object",

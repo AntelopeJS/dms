@@ -51,13 +51,7 @@ describe("the top bar", () => {
         segment.getAttribute("aria-label"),
       ),
     ).toEqual(["dms.mockup.view_pages", "dms.mockup.view_database"]);
-    for (const control of [
-      "preview-toggle",
-      "export-pdf",
-      "build",
-      "panel-toggle",
-      "more",
-    ]) {
+    for (const control of ["preview-toggle", "export-pdf", "build", "more"]) {
       expect(
         right?.querySelector(`[data-dms-mockup-${control}]`),
         control,
@@ -71,19 +65,15 @@ describe("the top bar", () => {
     }
   });
 
-  it("lists History, Real data, the two widths and the shortcuts in the menu on a page, Real data off and disabled for a page that reads no live route (fails when an item is missing, or Real data acts for a mockup with none)", async () => {
+  it("lists History, the two widths and the shortcuts in the menu on a page, and no Real data item (fails when an item is missing, or the Real data item comes back)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
       MENU_ITEM.history,
-      MENU_ITEM.realData,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
       MENU_ITEM.shortcuts,
     ]);
-    const realData = defined(menuItem(viewer.host, MENU_ITEM.realData));
-    expect(realData.hasAttribute("disabled")).toBe(true);
-    expect(realData.getAttribute("aria-checked")).toBe("false");
   });
 
   it("marks the width of the frame on its menu item, and moves the frame to the other width on a pick (fails when the width is not marked, or a pick leaves the frame as it was)", async () => {
@@ -117,19 +107,10 @@ describe("the top bar", () => {
 });
 
 describe("the top bar over the Overview", () => {
-  it("has no Preview and no width, and its panel toggles are off, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
+  it("has no Preview and no width, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
     ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
-    expect(items()).toEqual([
-      MENU_ITEM.history,
-      MENU_ITEM.realData,
-      MENU_ITEM.shortcuts,
-    ]);
-    for (const side of ["left", "right"]) {
-      const toggle = find(`[data-dms-mockup-panel-toggle="${side}"]`);
-      expect(toggle?.hasAttribute("disabled")).toBe(true);
-      expect(toggle?.getAttribute("aria-pressed")).toBe("false");
-    }
+    expect(items()).toEqual([MENU_ITEM.history, MENU_ITEM.shortcuts]);
   });
 });

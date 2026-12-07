@@ -41,12 +41,13 @@ const ROW_PAGE_MODES: Record<
 
 const rowPageSchema = z.object({ urlSlug: z.string() }).passthrough();
 
-/** The part of a table's `formContainer` that names its row pages. */
-const pageContainerSchema = z
+/** The part of a table's `formContainer` that names its form pages. */
+export const pageContainerSchema = z
   .object({
     type: z.literal("page"),
     pages: z
       .object({
+        new: rowPageSchema.optional(),
         details: rowPageSchema.optional(),
         edit: rowPageSchema.optional(),
       })

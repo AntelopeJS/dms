@@ -1,3 +1,4 @@
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import cron, { type ScheduledTask } from "node-cron";
@@ -31,8 +32,10 @@ export async function runPurgeAuditEvents(now = new Date()): Promise<void> {
 
 export function schedulePurgeAuditEvents(): ScheduledTask {
   return cron.schedule(PURGE_AUDIT_EVENTS_SCHEDULE, () => {
-    void runPurgeAuditEvents().catch((error: unknown) => {
-      Logging.Error(`Cron '${PURGE_AUDIT_EVENTS_CRON_NAME}' failed:`, error);
-    });
+    void runAsCron(PURGE_AUDIT_EVENTS_CRON_NAME, runPurgeAuditEvents).catch(
+      (error: unknown) => {
+        Logging.Error(`Cron '${PURGE_AUDIT_EVENTS_CRON_NAME}' failed:`, error);
+      },
+    );
   });
 }

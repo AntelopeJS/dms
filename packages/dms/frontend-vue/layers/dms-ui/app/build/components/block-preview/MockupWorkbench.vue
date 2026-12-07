@@ -11,7 +11,7 @@ import { useMockupPageFrame } from "../../composables/block-preview/useMockupPag
 import { useMockupPanelReveal } from "../../composables/block-preview/useMockupPanelReveal";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
-import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
+import { useMockupPreviewSrc } from "../../composables/block-preview/useMockupPreviewSrc";
 import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
@@ -29,7 +29,7 @@ import {
   SIDE_PANEL_ROOM_CLASS,
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
-import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
+import type { MockupWidth } from "../../utils/mockup";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -54,8 +54,7 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * to another spot at any time, and "Resolve with AI" hands the open ones to
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
- * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, the default; any other reads its
+ * but handed to the AI. A page, a converted one included, reads its
  * fixtures alone. Only the open comments show on the spec. The
  * History panel lists the versions of the spec, with how many comments were
  * pinned on each; one picked is drawn read-only in place of the open
@@ -76,14 +75,14 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
- * `mockup_export_pdf` does. A page linked to a built page shows Sync from
- * build in the top bar, which converts that page from the built page again
- * (`useMockupSyncFromBuild`).
+ * `mockup_export_pdf` does. A page that differs from its built page shows
+ * Sync from build under Open in the Overview, and a badge over the canvas
+ * while it is open; either converts that page from the built page again,
+ * once confirmed (`useMockupSyncFromBuild`).
  */
 const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
-  initialData?: MockupDataMode;
   /** The tenant SaaS mode starts on, as the page's query names it. */
   initialTenant?: string;
 }>();
@@ -123,6 +122,7 @@ const {
   categories,
   modules,
   settings,
+  absentModules,
   issues,
   warnings,
   requestedPage,
@@ -139,19 +139,9 @@ const {
   isVirtual,
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
-const database = useMockupDatabase({
-  name: props.name,
-  shown,
-  current: state,
-  openPage,
-  authFetch: $authFetch,
-});
-const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
-  currentPage,
+const database = useMockupDatabase({ shown, openPage });
+const { previewSrc } = useMockupPreviewSrc(
   computed(() => (isStoreOpen.value ? undefined : framePage.value)),
-  pages,
-  isOverview,
-  props.initialData,
 );
 const { tenant, pickTenant } = useMockupTenancy(
   modules,
@@ -163,11 +153,11 @@ const { sidebars, sidebarOf } = useMockupSidebars(shown, tenant, pages);
 const syncBuild = useMockupSyncFromBuild({
   name: props.name,
   viewer: session.viewer,
-  pageRef: computed(() =>
-    isOverview.value || database.isOpen.value || isReadOnly.value
-      ? undefined
-      : viewedPage.value?.livePage?.ref,
+  pages,
+  openPage: computed(() =>
+    isOverview.value ? undefined : viewedPage.value?.id,
   ),
+  isReadOnly,
 });
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
@@ -211,7 +201,6 @@ const overview = useMockupOverview({
   isOpen: isOverview,
   pages,
   categories,
-  dataMode: choice,
   sidebars,
   modules,
   isReadOnly,
@@ -250,16 +239,18 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-/** The editing panels show on the spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
-const canEdit = computed(
-  () =>
-    !!spec.value &&
-    !isReadOnly.value &&
-    !isOverview.value &&
-    !database.isOpen.value &&
-    !isPreviewing.value &&
-    !isVirtual.value,
-);
+const { canEdit, showsLeft, showsInspector, gridClass, handles, setPanel } =
+  useMockupGridLayout({
+    panels,
+    spec,
+    isReadOnly,
+    isOverview,
+    isDatabase: database.isOpen,
+    isPreviewing,
+    isVirtual,
+    isHistoryOpen: history.isOpen,
+    focusCanvas: () => focusCanvas(),
+  });
 const navigation = useMockupNavigation({
   title,
   categories,
@@ -268,6 +259,7 @@ const navigation = useMockupNavigation({
   viewedPage,
   modules,
   settings,
+  absentModules,
   isStoreOpen,
   canEdit,
   sidebarOf,
@@ -300,7 +292,6 @@ const activation = useMockupViewerActivation({
   framePage,
   isStoreOpen,
   tenant,
-  realData,
   sidebars,
   width,
   document: previewSrc,
@@ -335,7 +326,6 @@ const {
   requested: requestedPage,
   record,
   query,
-  realData,
   tenant,
   navigation,
   isStoreOpen,
@@ -360,11 +350,6 @@ const { problems, focusProblem } = useMockupPanelReveal({
   focusWarning,
   closeDatabase: database.close,
 });
-const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
-  panels,
-  canEdit,
-  isHistoryOpen: history.isOpen,
-});
 </script>
 
 <template>
@@ -372,28 +357,21 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
     <MockupTopBar
       ref="headerRef"
       v-model:width="width"
-      v-model:real-data="realData"
       v-model:previewing="isPreviewing"
-      :has-real-data="hasRealData"
       :title="title"
       :is-overview="isOverview"
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
       :problems="problems"
       :is-connected="isConnected"
-      :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
       :export-progress="pdf.progress.value"
-      :can-sync="syncBuild.canSync.value"
-      :is-syncing="syncBuild.isSyncing.value"
       @history="history.toggle"
       @database="database.toggle"
       @build="build"
       @export="pdf.run"
-      @sync="syncBuild.sync"
-      @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
       @problem="focusProblem"
@@ -411,6 +389,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :has-catalog-failed="catalog.hasFailed.value"
           :rows="editing.rows.value"
           :selection="editing.selection.value"
+          :layers="editing.layers"
           :pages="spec.pages"
           :categories="specCategories(spec)"
           :current-page="viewedPage?.id"
@@ -421,6 +400,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
+          @close="setPanel('left', false)"
         />
         <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
@@ -492,10 +472,12 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :modules="modules"
             :settings="settings"
             :navigation-title="title"
-            :data-mode="choice"
             :tool="viewerTool"
             :has-minimap="!database.isOpen.value"
+            :out-of-sync="syncBuild.outOfSync.value"
+            :syncing="syncBuild.syncing.value"
             @open="openPage"
+            @sync="syncBuild.sync"
           />
           <MockupToolbar
             v-if="pages.length && !database.isOpen.value"
@@ -525,8 +507,12 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :mode="mode"
             :is-unclaimed="handoff.isUnclaimed.value"
             :is-resolving="runs.isRunning('resolve-comments')"
+            :handles="handles"
+            :out-of-sync="syncBuild.open.value"
             @close="closePage"
+            @sync="syncBuild.syncOpen"
             @resolve="resolveComments"
+            @panel="setPanel($event, true)"
           />
         </div>
         <MockupHistoryPanel
@@ -560,6 +546,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             (pointer, state) =>
               currentPage && sketchStates.pick(currentPage.id, pointer, state)
           "
+          @close="setPanel('right', false)"
         />
       </div>
     </div>

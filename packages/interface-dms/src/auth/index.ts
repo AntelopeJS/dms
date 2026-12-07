@@ -15,6 +15,7 @@ import { fireAndForget } from "../utils/fire-and-forget";
 import type { ParsedUserAgent } from "./internal/user-agent";
 import type { IssuedMemberToken, MemberTokenGrant } from "./member-tokens";
 import { CreateJwtAuthDecorator } from "./internal/jwt-auth-decorator";
+import { setBearerVerifier } from "./internal/request-audit-source";
 import {
   bindVerifiedRequestPrincipal,
   unauthorized,
@@ -24,6 +25,8 @@ import { isBoolean, isString } from "../utils/internal/type-check";
 
 export * from "./request-authenticators";
 export * from "./member-tokens";
+
+setBearerVerifier((token) => internal.IfAuthUserAuthenticator(token));
 
 /**
  * Sending account e-mails and reading a user agent are DMS behaviour, not

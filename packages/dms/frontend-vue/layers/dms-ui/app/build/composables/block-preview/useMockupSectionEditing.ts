@@ -62,6 +62,8 @@ export interface MockupSectionEditing {
   commitName: () => void;
   cancelName: () => void;
   setIcon: (category: string, icon: string) => void;
+  /** Adds a new page last to the section of `category`, the default section when none. */
+  addPage: (category?: string) => void;
   /** The ⋯ menu of a category: Rename, Icon, Delete. */
   menu: (category: EditedCategory) => DropdownMenuItem[];
   /**
@@ -80,6 +82,15 @@ export interface MockupSectionEditing {
   dropHere: (event: DragEvent) => void;
   endDrag: () => void;
   isDraggingSection: ComputedRef<boolean>;
+}
+
+/** The edit adding the page `title` last to the section of `category`, the default one when none. */
+function addPageEdit(title: string, category?: string): MockupSectionEdit {
+  return {
+    kind: "addPage",
+    title,
+    ...(category !== undefined && { category }),
+  };
 }
 
 /** Whether the pointer is in the lower half of the element the event is on. */
@@ -167,7 +178,8 @@ export const MOCKUP_SECTION_EDITING: InjectionKey<MockupSectionEditing> =
 /**
  * Edits the sidebar's sections, wherever a sidebar lists them: a new section
  * named inline, a title renamed inline, a category's ⋯ menu (Rename, Icon,
- * Delete), and pages and sections dragged into place. Each change is one
+ * Delete), a new page added to a section, and pages and sections dragged
+ * into place. Each change is one
  * {@link MockupSectionEdit} handed to `edit`; the page holding the spec
  * writes it, and asks before deleting a section that holds pages.
  */
@@ -270,6 +282,10 @@ export function useMockupSectionEditing(
         }
       },
     },
+    addPage: (category) =>
+      options.edit(
+        addPageEdit(options.t("dms.mockup.new_page_title"), category),
+      ),
     menu: (category) =>
       sectionMenu(options.t, {
         rename: () => startRename(category),

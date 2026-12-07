@@ -30,7 +30,6 @@ export * from "./compile-modules";
 export * from "./extensions";
 export * from "./parse-spec";
 export * from "./create";
-export * from "./database-schema";
 export * from "./files";
 export * from "./fixtures";
 export * from "./from-page";

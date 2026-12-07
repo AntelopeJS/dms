@@ -82,6 +82,38 @@ export function pointingFixtures(spec: MockupSpec): PointingFixture[] {
   );
 }
 
+/** A list of rows of one entity, and where it is in the spec: its own `rows` or a fixture's. */
+export interface RowSource {
+  entity: string;
+  rows: JsonObject[];
+  /** The pointer path of the `rows` array. */
+  path: ReadonlyArray<string | number>;
+  /** The page holding the fixture; unset for an entity's own rows. */
+  pageId?: string;
+}
+
+/**
+ * The row lists of `spec`: each entity's own `rows` first, in spec order, then
+ * the rows of the fixtures pointing at an entity.
+ */
+export function rowSources(spec: MockupSpec): RowSource[] {
+  const own = Object.entries(spec.entities ?? {}).flatMap(
+    ([entity, { rows }]): RowSource[] =>
+      rows === undefined
+        ? []
+        : [{ entity, rows, path: ["entities", entity, "rows"] }],
+  );
+  const fixtures = pointingFixtures(spec).map(
+    ({ index, pageId, key, entity, rows }): RowSource => ({
+      entity,
+      rows,
+      path: ["pages", index, "fixtures", key, "rows"],
+      pageId,
+    }),
+  );
+  return [...own, ...fixtures];
+}
+
 /** The id of `row`, as text; undefined when it has none a row can be told apart by. */
 function idOf(row: JsonObject): string | undefined {
   const id = z.union([z.string(), z.number()]).safeParse(row[ID_FIELD]);
@@ -130,29 +162,33 @@ function dedupedById(rows: readonly JsonObject[]): JsonObject[] {
 
 /**
  * The entities of `spec` as the viewer draws them, in spec order: their
- * fields, the rows of the fixtures that point at them and the pages holding
- * those. Undefined when the spec has no entity.
+ * fields, their own rows then the rows of the fixtures that point at them, and
+ * the pages holding those fixtures. Undefined when the spec has no entity.
  */
 export function compileEntities(
   spec: MockupSpec,
 ): MockupEntityState[] | undefined {
   const entities = Object.entries(spec.entities ?? {});
   if (entities.length === 0) return undefined;
-  const fixtures = pointingFixtures(spec);
+  const sources = rowSources(spec);
   return entities.map(([name, entity]) => {
-    const pointing = fixtures.filter((fixture) => fixture.entity === name);
+    const held = sources.filter((source) => source.entity === name);
     const state: MockupEntityState = {
       name,
       fields: fieldsOf(entity),
-      rows: dedupedById(pointing.flatMap((fixture) => fixture.rows)),
-      pages: [...new Set(pointing.map((fixture) => fixture.pageId))],
+      rows: dedupedById(held.flatMap((source) => source.rows)),
+      pages: [
+        ...new Set(
+          held.flatMap(({ pageId }) => (pageId === undefined ? [] : [pageId])),
+        ),
+      ],
     };
     if (entity.tenantScoped === true) state.tenantScoped = true;
     return state;
   });
 }
 
-/** The ids of the rows of each entity that has some, over every fixture pointing at it. */
+/** The ids of the rows of each entity that has some, over its own rows and every fixture pointing at it. */
 type KnownIds = ReadonlyMap<string, ReadonlySet<string>>;
 
 const MAX_SHOWN = 60;
@@ -227,13 +263,13 @@ function complaintAbout(value: Json, schema: z.ZodType): string | undefined {
   return read.success ? undefined : read.error.issues.at(0)?.message;
 }
 
-/** The ids of the rows of every entity of `entities` the `fixtures` point at, for the entities that have rows. */
+/** The ids of the rows of every entity of `entities` that `sources` hold, for the entities that have rows. */
 function knownIds(
   entities: ReadonlyMap<string, MockupSpecEntity>,
-  fixtures: readonly PointingFixture[],
+  sources: readonly RowSource[],
 ): KnownIds {
   const ids = new Map<string, Set<string>>();
-  for (const { entity, rows } of fixtures) {
+  for (const { entity, rows } of sources) {
     if (!entities.has(entity) || rows.length === 0) continue;
     const held = ids.get(entity) ?? new Set<string>();
     for (const row of rows) {
@@ -256,7 +292,7 @@ function unknownEntity(
 }
 
 function rowIssues(
-  fixture: PointingFixture,
+  source: RowSource,
   fields: readonly MockupEntityField[],
   known: KnownIds,
 ): MockupIssue[] {
@@ -266,23 +302,15 @@ function rowIssues(
       { type: field.type, schema: VALUE_SCHEMAS[field.type](field, known) },
     ]),
   );
-  return fixture.rows.flatMap((row, at) =>
+  return source.rows.flatMap((row, at) =>
     Object.entries(row).flatMap(([name, value]): MockupIssue[] => {
-      const path = jsonPointer([
-        "pages",
-        fixture.index,
-        "fixtures",
-        fixture.key,
-        "rows",
-        at,
-        name,
-      ]);
+      const path = jsonPointer([...source.path, at, name]);
       const check = checks.get(name);
       if (!check) {
         return [
           {
             path,
-            message: `the entity "${fixture.entity}" has no field "${name}": its fields are ${fields.map((declared) => declared.name).join(", ")}`,
+            message: `the entity "${source.entity}" has no field "${name}": its fields are ${fields.map((declared) => declared.name).join(", ")}`,
             ...userText(
               `Unknown field "${name}"`,
               "Declare it on the entity, or remove it",
@@ -309,17 +337,17 @@ function rowIssues(
 }
 
 /**
- * What is wrong in the entities of `spec` and the fixtures pointing at them,
- * each at its pointer: a `ref` to no entity, a fixture of no entity, a row
- * field its entity does not declare, and a row value its field's type
- * refuses. A `ref` also refuses an id no row of its target has, once the
+ * What is wrong in the entities of `spec`, their own rows and the fixtures
+ * pointing at them, each at its pointer: a `ref` to no entity, a fixture of no
+ * entity, a row field its entity does not declare, and a row value its
+ * field's type refuses. A `ref` also refuses an id no row of its target has, once the
  * target has rows. The spec still draws, as for the options of a read-only
  * connection.
  */
 export function entityIssues(spec: MockupSpec): MockupIssue[] {
   const entities = new Map(Object.entries(spec.entities ?? {}));
-  const fixtures = pointingFixtures(spec);
-  const known = knownIds(entities, fixtures);
+  const sources = rowSources(spec);
+  const known = knownIds(entities, sources);
   const refIssues = [...entities].flatMap(([name, entity]) =>
     Object.entries(entity.fields).flatMap(([field, declared]): MockupIssue[] =>
       declared.type === "ref" && !entities.has(declared.to)
@@ -336,27 +364,19 @@ export function entityIssues(spec: MockupSpec): MockupIssue[] {
         : [],
     ),
   );
-  const fixtureIssues = fixtures.flatMap((fixture): MockupIssue[] => {
-    const entity = entities.get(fixture.entity);
-    if (!entity) {
-      return [
-        {
-          path: jsonPointer([
-            "pages",
-            fixture.index,
-            "fixtures",
-            fixture.key,
-            ENTITY_KEY,
-          ]),
-          message: unknownEntity(fixture.entity, entities),
-          ...userText(
-            `Unknown entity "${fixture.entity}"`,
-            "Declare the entity, or point to another",
-          ),
-        },
-      ];
-    }
-    return rowIssues(fixture, fieldsOf(entity), known);
+  const rowsIssues = sources.flatMap((source): MockupIssue[] => {
+    const entity = entities.get(source.entity);
+    if (entity) return rowIssues(source, fieldsOf(entity), known);
+    return [
+      {
+        path: jsonPointer([...source.path.slice(0, -1), ENTITY_KEY]),
+        message: unknownEntity(source.entity, entities),
+        ...userText(
+          `Unknown entity "${source.entity}"`,
+          "Declare the entity, or point to another",
+        ),
+      },
+    ];
   });
-  return [...refIssues, ...fixtureIssues];
+  return [...refIssues, ...rowsIssues];
 }

@@ -140,7 +140,14 @@ export interface ColumnOptions {
    * workspace: the DMS's MCP data tools mark the column `redacted`, leave its
    * values out of every row they answer or load, and refuse a filter or a
    * sort on it and a search of its table. The table itself shows it as usual.
-   * Set it on every table view that lists the field.
+   * It hides this one column. To hide a field in every table view over its
+   * model, declare it `@Field(type, { hiddenFromAi: true })` in
+   * `@antelopejs/interface-database-decorators`: a column that reads such a
+   * field, directly, through `@Joined` or through `@Foreign`, including a
+   * relation whose related row carries a `@Joined` field of the target's
+   * data controller that reads one, serializes `ai: false` with no option
+   * set. A computed field is opaque, so a column over one sets `ai: false`
+   * itself, as does a column of `TableView.fromSource`, which has no model.
    */
   ai?: boolean;
 }

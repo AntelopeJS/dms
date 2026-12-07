@@ -448,7 +448,9 @@ export interface TableViewOptions<
   bypassTenantAccessGate?: boolean;
   /**
    * What the table view's writes record in the audit trail. Without it, each
-   * write records the names of the fields it changed and no values.
+   * write records the names of the fields it changed and no values. With
+   * `outsideWrites`, the writes made to its table outside a table view record
+   * them too.
    */
   audit?: TableViewAuditOptions;
 }

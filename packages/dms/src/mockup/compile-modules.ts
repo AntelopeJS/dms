@@ -42,9 +42,13 @@ function withoutCoveredTargets(
   });
 }
 
-/** The loader of a compile whose state a viewer draws: the dashboard's real settings are read along with the rest. */
+/** The loader of a compile whose state a viewer draws: the dashboard's real settings and the pages of the installed modules are read along with the rest. */
 export const loadForViewer: ModuleLoader = (modules, targets) =>
-  loadModuleContext(modules, { targets, withSettings: true });
+  loadModuleContext(modules, {
+    targets,
+    withSettings: true,
+    withModulePages: true,
+  });
 
 /**
  * {@link compileSpec} with the spec's `modules` read against what the project
@@ -52,8 +56,8 @@ export const loadForViewer: ModuleLoader = (modules, targets) =>
  * each catalog module the project does not run. The pages the spec extends are
  * read from the registries as the real dashboard serves them. `load` reads the
  * catalog, the runtime and the registries once, where the spec is read; by
- * default it leaves the real settings unread, which only a viewer's state
- * carries ({@link loadForViewer}).
+ * default it leaves the real settings and the pages of the installed modules
+ * unread, which only a viewer's state carries ({@link loadForViewer}).
  */
 export async function compileSpecWithModules(
   name: MockupName,
@@ -64,8 +68,16 @@ export async function compileSpecWithModules(
 ): Promise<CompiledSpec> {
   const listed = spec.modules ?? [];
   const context = await load(listed, extensionTargets(spec.pages));
-  const compiled = compileSpec(name, spec, now, context.live);
   const { modules, issues, warnings } = compileModules(listed, context);
+  const installed = modules.flatMap((module) =>
+    module.kind === "catalog" && module.installed ? [module.id] : [],
+  );
+  const compiled = compileSpec(name, spec, now, context.live, installed);
+  const modulePages = [...(context.modulePages?.values() ?? [])];
+  const mockupModules = new Set(modules.map((module) => module.id));
+  const absentModules = context.catalog
+    .map((entry) => entry.id)
+    .filter((id) => !mockupModules.has(id));
   const missing = new Set(
     modules.flatMap((module) =>
       module.kind === "catalog" && !module.installed ? [module.id] : [],
@@ -75,6 +87,8 @@ export async function compileSpecWithModules(
     ...compiled,
     ...(modules.length > 0 && { modules }),
     ...(context.settings && { settings: context.settings }),
+    ...(modulePages.length > 0 && { modulePages }),
+    ...(absentModules.length > 0 && { absentModules }),
     issues: [...compiled.issues, ...issues],
     warnings: [
       ...withoutCoveredTargets(compiled.warnings, spec, missing),

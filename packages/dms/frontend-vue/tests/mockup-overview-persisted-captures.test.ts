@@ -8,7 +8,6 @@ import {
 import { defined } from "./helpers/defined";
 import {
   flush,
-  mockupPage,
   VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
@@ -60,7 +59,7 @@ function held(
   overrides: Partial<StoredPageCapture> = {},
 ): StoredPageCapture {
   return {
-    key: captureKey(page, false, VIEWER_LOCALE),
+    key: captureKey(page, VIEWER_LOCALE),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -175,7 +174,7 @@ describe("the Overview of a mockup whose captures the server holds", () => {
       {
         stored: {
           p1: held(defined(unnamed[0]), {
-            key: captureKey(defined(unnamed[0]), false, "fr-FR"),
+            key: captureKey(defined(unnamed[0]), "fr-FR"),
           }),
           p2: held(defined(unnamed[1])),
           p3: held(defined(unnamed[2])),
@@ -208,34 +207,11 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
           page: "p3",
           body: {
             scheme: "light",
-            key: captureKey(defined(PAGES[2]), false, VIEWER_LOCALE),
+            key: captureKey(defined(PAGES[2]), VIEWER_LOCALE),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,
           },
         },
-      ]),
-    );
-  });
-
-  it("sends an image of a page that reads real data to nobody, since the server keeps what it is sent on disk (fails when a drawing of live rows is uploaded)", async () => {
-    const real = mockupPage({
-      id: "live",
-      title: "Live",
-      tree: [{ type: "KpiCard", options: { title: "Sample" } }],
-      realTree: [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }],
-      livePage: { ref: "/orders" },
-    });
-    const made = mockupPage({ id: "made", title: "Made" });
-    await openBoard({}, [real, made]);
-
-    await drawFrom("live", LAYOUT);
-    await answerCapture("live", webp("live"));
-    await drawFrom("made", LAYOUT);
-    await answerCapture("made", webp("made"));
-
-    await vi.waitFor(() =>
-      expect(runtime.pageCaptures.uploads.map(({ page }) => page)).toEqual([
-        "made",
       ]),
     );
   });

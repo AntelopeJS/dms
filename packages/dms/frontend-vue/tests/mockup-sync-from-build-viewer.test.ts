@@ -17,10 +17,18 @@ interface FromPageAnswer {
 }
 
 const FROM_PAGE = "/api/mockup/from-page";
+const BADGE = "[data-dms-mockup-out-of-sync]";
 const SYNC = "[data-dms-mockup-sync-build]";
+const OVERVIEW_SYNC = (id: string) =>
+  `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-overview-sync]`;
 const sentViewerSchema = z.object({ viewer: z.string().uuid() });
-const pages = () => [
-  mockupPage({ id: "home", title: "Home", livePage: { ref: "home" } }),
+const pages = (version = "v1") => [
+  mockupPage({ id: "home", title: "Home", livePage: { ref: "home", version } }),
+  mockupPage({
+    id: "stock",
+    title: "Stock",
+    livePage: { ref: "stock", version: "v1" },
+  }),
   mockupPage({ id: "notes", title: "Notes" }),
 ];
 
@@ -32,8 +40,13 @@ let posts: {
   answer: (value: FromPageAnswer | Error) => void;
 }[];
 
-async function mount(query: Record<string, string>): Promise<MountedViewer> {
-  ({ viewer, runtime } = await mountOverviewViewer(2, [], query, pages()));
+async function mount(
+  query: Record<string, string>,
+  outOfSync: string[] = ["home"],
+): Promise<MountedViewer> {
+  ({ viewer, runtime } = await mountOverviewViewer(3, [], query, pages()));
+  runtime.outOfSync.push(...outOfSync);
+  await showTabAgain();
   posts = [];
   runtime.intercept((url, init) => {
     if (url !== FROM_PAGE) return undefined;
@@ -45,21 +58,35 @@ async function mount(query: Record<string, string>): Promise<MountedViewer> {
       });
     });
   });
+  await flush();
   return viewer;
 }
 
-const button = () => viewer?.host.querySelector<HTMLButtonElement>(SYNC);
+/** Hides the tab and shows it again, as the developer does coming back from the built page in another tab. */
+async function showTabAgain(): Promise<void> {
+  for (const state of ["hidden", "visible"]) {
+    Object.defineProperty(document, "visibilityState", {
+      value: state,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+  }
+}
+
+const find = (selector: string) =>
+  viewer?.host.querySelector<HTMLElement>(selector) ?? null;
+const badge = () => find(BADGE);
+const button = () => find(SYNC);
 
 async function clickWhenShown(selector: string): Promise<void> {
-  await vi.waitFor(() =>
-    expect(viewer?.host.querySelector(selector)).not.toBeNull(),
-  );
-  viewer?.host.querySelector<HTMLElement>(selector)?.click();
+  await vi.waitFor(() => expect(find(selector)).not.toBeNull());
+  find(selector)?.click();
   await flush();
 }
 
-async function click(): Promise<void> {
-  button()?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+async function click(selector = SYNC): Promise<void> {
+  find(selector)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   await flush();
 }
 
@@ -69,18 +96,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Sync from build in the viewer's top bar", () => {
-  it("shows on a page linked to a built page, and on no unlinked page, the Overview or the DB explorer (fails when it shows for every page, for the Overview, or never)", async () => {
+describe("the out-of-sync badge over the canvas", () => {
+  it("shows over an open page the backend lists out of sync, and on no other linked page, on the Overview or in the top bar (fails when it shows for every linked page, on the Overview, or Sync from build stays in the top bar)", async () => {
     await mount({ name: "demo", page: "home" });
-    expect(button()?.textContent?.trim()).toBe("dms.mockup.resync");
+    expect(badge()?.textContent).toContain("dms.mockup.out_of_sync_badge");
+    expect(button()?.textContent?.trim()).toBe("dms.mockup.resync_action");
+    expect(find("[data-dms-mockup-topbar] " + SYNC)).toBeNull();
 
     viewer?.unmount();
-    await mount({ name: "demo", page: "notes" });
-    expect(button()).toBeNull();
+    await mount({ name: "demo", page: "stock" });
+    expect(badge()).toBeNull();
+
+    viewer?.unmount();
+    await mount({ name: "demo", page: "home" }, []);
+    expect(badge()).toBeNull();
 
     viewer?.unmount();
     await mount({ name: "demo" });
-    expect(button()).toBeNull();
+    expect(badge()).toBeNull();
+  });
+
+  it("reads again which pages are out of sync once a page's link moves (fails when the badge stays after a sync recorded the built page's new version)", async () => {
+    await mount({ name: "demo", page: "home" });
+    expect(badge()).not.toBeNull();
+
+    runtime.outOfSync.length = 0;
+    await viewer?.publish("state", mockupState({ pages: pages("v2") }));
+
+    await vi.waitFor(() => expect(badge()).toBeNull());
   });
 
   it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would convert into the current spec instead of the version on screen)", async () => {
@@ -108,27 +151,37 @@ describe("Sync from build in the viewer's top bar", () => {
           })
         : undefined;
     });
-    expect(button()).not.toBeNull();
+    expect(badge()).not.toBeNull();
 
     await clickWhenShown("[data-dms-mockup-history]");
     await clickWhenShown('[data-dms-mockup-version-preview="1"]');
 
     await vi.waitFor(() =>
-      expect(
-        viewer?.host.querySelector("[data-dms-mockup-version-banner]"),
-      ).not.toBeNull(),
+      expect(find("[data-dms-mockup-version-banner]")).not.toBeNull(),
     );
-    expect(button()).toBeNull();
+    expect(badge()).toBeNull();
   });
 
-  it("posts the page's reference, the mockup and the first answer's digest with replace, and a second click while it runs posts nothing more (fails on posting the path, replacing without the digest or without the session's viewer, or running twice at once)", async () => {
+  it("asks to confirm and posts nothing when the developer cancels (fails on overwriting the mockup page without a confirmation)", async () => {
+    await mount({ name: "demo", page: "home" });
+    runtime.confirms.answer = false;
+
+    await click();
+
+    expect(runtime.confirms.asked).toHaveLength(1);
+    expect(runtime.confirms.asked[0]?.title).toContain(
+      "dms.mockup.resync_confirm_title",
+    );
+    expect(posts).toEqual([]);
+  });
+
+  it("once confirmed, posts the page's reference, the mockup and the first answer's digest with replace, and a second click while it runs posts nothing more (fails on posting the path, replacing without the digest or without the session's viewer, or running twice at once)", async () => {
     await mount({ name: "demo", page: "home" });
 
     await click();
-    expect(posts.map((post) => post.body)).toEqual([
-      { pageRef: "home", mockup: "demo" },
-    ]);
-    posts[0]?.answer({ url: "/mockup?name=demo", stale: false, digest: "d1" });
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ pageRef: "home", mockup: "demo" });
+    posts[0]?.answer({ url: "/mockup?name=demo", stale: true, digest: "d1" });
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     const { viewer: sentViewer } = sentViewerSchema.parse(posts[1]?.body);
     expect(posts[1]?.body).toEqual({
@@ -155,6 +208,7 @@ describe("Sync from build in the viewer's top bar", () => {
     await mount({ name: "demo", page: "home" });
 
     await click();
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
     posts[0]?.answer({ url: "/mockup?name=demo", stale: true, digest: "d1" });
     await vi.waitFor(() => expect(posts).toHaveLength(2));
     posts[1]?.answer(Object.assign(new Error("held"), { status: 409 }));
@@ -168,6 +222,37 @@ describe("Sync from build in the viewer's top bar", () => {
       expect(button()?.hasAttribute("disabled")).toBe(false),
     );
     await click();
-    expect(posts).toHaveLength(3);
+    await vi.waitFor(() => expect(posts).toHaveLength(3));
+  });
+});
+
+describe("Sync from build in the Overview", () => {
+  it("shows under Open on a picked page the backend lists out of sync, and on no other picked page (fails when it shows on every linked page, or never)", async () => {
+    await mount({ name: "demo" });
+
+    await click('[data-dms-mockup-overview-frame="stock"]');
+    expect(
+      find(
+        '[data-dms-mockup-overview-frame="stock"] [data-dms-mockup-overview-open]',
+      ),
+    ).not.toBeNull();
+    expect(find(OVERVIEW_SYNC("stock"))).toBeNull();
+
+    await click('[data-dms-mockup-overview-frame="home"]');
+    expect(find(OVERVIEW_SYNC("home"))?.textContent?.trim()).toBe(
+      "dms.mockup.resync",
+    );
+  });
+
+  it("converts the picked page once confirmed, and opens nothing (fails on syncing another page, skipping the confirmation, or navigating to the page)", async () => {
+    await mount({ name: "demo" });
+    await click('[data-dms-mockup-overview-frame="home"]');
+
+    await click(OVERVIEW_SYNC("home"));
+
+    expect(runtime.confirms.asked).toHaveLength(1);
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ pageRef: "home", mockup: "demo" });
+    expect(runtime.pushes).toEqual([]);
   });
 });

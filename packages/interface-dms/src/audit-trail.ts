@@ -1,11 +1,23 @@
-import { InterfaceFunction } from "@antelopejs/interface-core";
+import { runWithRequestPrincipal } from "@antelopejs/interface-api";
+import { GetMetadata, InterfaceFunction } from "@antelopejs/interface-core";
+import { MakeClassDecorator } from "@antelopejs/interface-core/decorators";
+import type { Table } from "@antelopejs/interface-database-decorators";
+import { DEFAULT_TENANT_ID } from "./constants";
+import { AuditTrailExclusionMeta } from "./internal/audit-trail-exclusion";
+import {
+  automationAuditPrincipal,
+  currentAuditPrincipal,
+  fixedAuditPrincipal,
+} from "./internal/audit-principal";
 import type { JsonValue } from "./json";
 
 /**
- * What a write did to one record. `action` is a dashboard action an agent
- * proposed through `/dms/mcp`: its event names the action in `actionId`. A
- * custom row action that ran records the route's own changes; one that did not
- * run, of any kind, records its `outcome` and changes nothing.
+ * What a write did to one record. `action` is not a write: it is a dashboard
+ * action an agent proposed through `/dms/mcp`, or a business event a module
+ * recorded with {@link recordBusinessEvent} (an invoice sent), and its event
+ * names the action or the event in `actionId`. A custom row action that ran
+ * records the route's own changes; one that did not run, of any kind, records
+ * its `outcome` and changes nothing.
  */
 export type AuditAction =
   | "create"
@@ -16,11 +28,17 @@ export type AuditAction =
   | "action";
 
 /**
- * How an agent's `action` ended without running: the member declined or
- * cancelled it, it expired before the member answered, or the DMS refused it
- * after the member confirmed.
+ * What happened to an agent's `action` before it ran, or without it running:
+ * the member declined or cancelled it, it expired before the member answered,
+ * the DMS refused it after the member confirmed, or the member approved it in
+ * the dashboard (`approved`: the run that follows records its own writes).
  */
-export type AuditOutcome = "declined" | "cancelled" | "expired" | "refused";
+export type AuditOutcome =
+  | "declined"
+  | "cancelled"
+  | "expired"
+  | "refused"
+  | "approved";
 
 /**
  * Who made a write: a member through the dashboard (`user`), a member's agent
@@ -51,6 +69,8 @@ export interface AuditOrigin {
   client?: string;
   /** The member token an `mcp` write was made with. */
   tokenId?: string;
+  /** The automation run, for an `automation` write. */
+  runId?: string;
 }
 
 /** The page whose table view made a write, as it was named then. */
@@ -59,12 +79,15 @@ export interface AuditPage {
   title: string;
   /** The page's path in the dashboard, such as `/contacts`; left out for a page whose path takes parameters. */
   path?: string;
+  /** The key the table view is mounted under in the page: the URL addresses its open record as `?<tableId>.record=`. */
+  tableId?: string;
 }
 
 /**
  * How the audit log writes a field's recorded value: `localized`, texts by
  * language (`{ en: "Draft", fr: "Brouillon" }`, a `@Localized()` field);
- * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded.
+ * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded
+ * (a secret, hashed or encrypted field, or one hidden from AI).
  */
 export type AuditValueKind = "localized" | "date" | "secret";
 
@@ -74,9 +97,11 @@ export type AuditRecordLabel = string | Record<string, string>;
 /**
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
- * option, never for a secret, hashed or encrypted field; `changedFields`
- * always names every field the write changed. A `delete` changes no field:
- * its `before` holds the opted-in values the record had.
+ * option, never for a secret, hashed, encrypted or hidden-from-AI field;
+ * `changedFields` always names every field the write changed. A `delete`
+ * changes no field: its `before` holds the opted-in values the record had.
+ * The writes made outside a table view hold values only when the table view of
+ * their table sets `audit.outsideWrites`.
  */
 export interface AuditEvent {
   tenantId: string;
@@ -87,7 +112,10 @@ export interface AuditEvent {
   action: AuditAction;
   /** The action an `action` event names, as `list_actions` names it. */
   actionId?: string;
-  /** Set when the `action` did not run; left out, the write was made. */
+  /**
+   * Set when the `action` did not run, or when the member approved it in the
+   * dashboard before it ran; left out, the write was made.
+   */
   outcome?: AuditOutcome;
   changedFields: string[];
   before?: Record<string, JsonValue>;
@@ -165,38 +193,76 @@ export const AUDIT_EVENT_COUNT_LIMIT = 10_000;
  * How a table view records its writes in the audit trail. Every write records
  * the names of the fields it changed; `fields` adds their values before and
  * after the write: the fields listed, every field with `"all"`, or none with
- * `"none"`, the default. A secret, hashed or encrypted field never has its
+ * `"none"`, the default. A secret, hashed or encrypted field, a field its
+ * model declares `hiddenFromAi` and a column with `ai: false` never have their
  * value recorded, even when listed.
  */
 export interface TableViewAuditOptions {
   fields?: string[] | "all" | "none";
+  /**
+   * Whether the writes made to the table outside a table view (a custom route,
+   * a module's service, a cron, an automation step) also record the values of
+   * `fields`, before and after the write. Each such write that names its rows
+   * reads them once more, and an update or a replace twice. Off by default:
+   * those writes name their fields only.
+   */
+  outsideWrites?: boolean;
 }
+
+/**
+ * Leaves a table's writes out of the audit trail: the DMS no longer records
+ * the writes a member's request, a {@link runAsCron} run or an automation step
+ * makes to it. Mark a table a module keeps for itself, such as a queue, a
+ * cache or a counter, whose writes no member needs to review. A table class
+ * derived from a marked one is left out too. The events a table view or a
+ * {@link RecordAuditEvent} call records for the table are still recorded.
+ *
+ * @example
+ * ```ts
+ * @ExcludeFromAuditTrail()
+ * @RegisterTable("sync_queue", TENANT_SCHEMA_NAME)
+ * export class SyncQueueEntry extends Table {
+ *   @Field("string") declare recordId: string;
+ * }
+ * ```
+ */
+export const ExcludeFromAuditTrail = MakeClassDecorator<[], typeof Table>(
+  (target) => {
+    GetMetadata(target, AuditTrailExclusionMeta).excluded = true;
+  },
+);
 
 /**
  * Records one write of one record in its tenant's audit trail.
  *
- * The routes of a table view (`new`, `edit`, `delete`, `archive`,
- * `restore`) record their writes themselves. Call it for every other write a
- * module makes that a member should find in the audit log: a custom route or
- * row action that writes a record, a cron, an automation, or a business event
- * on a record that is not a field write, such as an invoice sent. Call it once
- * the write succeeded, with the member as the actor when one asked for it,
- * and leave out the values of any field that holds a secret: the DMS cannot
- * tell which of your fields do.
+ * The DMS records the writes of a table view's routes itself, with their
+ * values when the table view opts them in, and records every other write a
+ * member's request, a cron run with {@link runAsCron} or an automation step
+ * run with {@link runAsAutomation} makes, naming the changed fields and no
+ * value unless the table view of the table sets `audit.outsideWrites`, except
+ * to a table marked with {@link ExcludeFromAuditTrail}. Call this for what the
+ * DMS cannot see: the values of a write, or an event that is not a write (for
+ * the latter, {@link recordBusinessEvent} fills in the actor, origin and
+ * tenant). Read the actor and origin to use from
+ * {@link currentAuditSource}. Call it once the write succeeded, and leave out
+ * the values of any field that holds a secret: the DMS cannot tell which of
+ * your fields do. A write you record here is also recorded by the DMS, so
+ * record only what you add to it.
  *
  * @example
  * ```ts
- * await RecordAuditEvent({
- *   tenantId,
- *   table: "invoices",
- *   recordId: invoice._id,
- *   action: "update",
- *   changedFields: ["status"],
- *   before: { status: "draft" },
- *   after: { status: "sent" },
- *   actor: { kind: "user", id: user._id, name: user.name },
- *   origin: { surface: "dashboard" },
- * });
+ * const source = await currentAuditSource();
+ * if (source) {
+ *   await RecordAuditEvent({
+ *     ...source,
+ *     table: "invoices",
+ *     recordId: invoice._id,
+ *     action: "update",
+ *     changedFields: ["status"],
+ *     before: { status: "draft" },
+ *     after: { status: "sent" },
+ *   });
+ * }
  * ```
  *
  * @throws Error when the event cannot be stored
@@ -217,3 +283,165 @@ export const RecordAuditEvents =
 /** Lists a tenant's audit events, newest first, narrowed by `query`. */
 export const ListAuditEvents =
   InterfaceFunction<(query: AuditEventQuery) => Promise<AuditEventPage>>();
+
+/**
+ * Who the writes of a call chain are attributed to: the workspace they belong
+ * to by default, the member, agent, cron or automation that made them, and
+ * where the call came from.
+ */
+export interface AuditSource {
+  /** The workspace of the request, or the default workspace for a cron or an automation step. */
+  tenantId: string;
+  actor: AuditActor;
+  origin: AuditOrigin;
+}
+
+/**
+ * An event of a record that is not a write, as {@link recordBusinessEvent}
+ * records it.
+ */
+export interface BusinessAuditEvent {
+  /** The table the record lives in. */
+  table: string;
+  /** The record's row id in that table. */
+  recordId: string;
+  /** What happened, as the audit log names it: `invoice-sent`. */
+  name: string;
+  recordLabel?: AuditRecordLabel;
+  /** The workspace of the record; the source's when left out. */
+  tenantId?: string;
+}
+
+/**
+ * The audit source of the dms-automation step whose call chain runs now, or
+ * undefined outside a step and when the project does not install
+ * dms-automation. {@link currentAuditSource} falls back to it when no
+ * principal is bound.
+ *
+ * @internal
+ */
+export const CurrentAutomationStepSource =
+  InterfaceFunction<() => Promise<AuditSource | undefined>>();
+
+/**
+ * The audit source of the call chain running now: the member or agent of the
+ * request the chain serves, or the cron or automation step it runs for. A
+ * bound principal wins; without one, a dms-automation step answers its
+ * procedure and run. Undefined outside such a chain, such as in a timer started at boot.
+ *
+ * A request is bound to a member once a DMS guard or auth decorator in the
+ * route's parameters verified it (`AuthUser`, `AuthTenantMember`, ...); the
+ * source follows the chain through every `await` below that point. A
+ * credential the route checks in its body (`authenticateTenantRequest`,
+ * `authenticateRequestUser`) binds the request after the route started: the
+ * writes that follow have no source unless the rest of the route runs under
+ * `runWithRequestPrincipal(ctx.principal, ...)` from
+ * `@antelopejs/interface-api`.
+ *
+ * @example
+ * ```ts
+ * const source = await currentAuditSource();
+ * if (source) {
+ *   await RecordAuditEvent({
+ *     ...source,
+ *     table: "invoices",
+ *     recordId: invoice._id,
+ *     action: "update",
+ *     changedFields: ["status"],
+ *     before: { status: "draft" },
+ *     after: { status: "sent" },
+ *   });
+ * }
+ * ```
+ */
+export async function currentAuditSource(): Promise<AuditSource | undefined> {
+  const principal = currentAuditPrincipal();
+  if (principal) return principal.auditSource();
+  return CurrentAutomationStepSource();
+}
+
+/**
+ * Runs `work` as the cron `name`. Every write it makes is recorded with
+ * `{ kind: "system", id: name, name }` as the actor and `{ surface: "cron" }`
+ * as the origin, under the workspace the write names, or the default one when
+ * it names none.
+ *
+ * @example
+ * ```ts
+ * cron.schedule("0 3 * * *", () => {
+ *   void runAsCron("close-expired-invoices", closeExpiredInvoices);
+ * });
+ * ```
+ */
+export function runAsCron<T>(name: string, work: () => T): T {
+  return runWithRequestPrincipal(
+    fixedAuditPrincipal({
+      tenantId: DEFAULT_TENANT_ID,
+      actor: { kind: "system", id: name, name },
+      origin: { surface: "cron" },
+    }),
+    work,
+  );
+}
+
+/**
+ * Runs `work` as a step of the automation procedure `step.procedureId`. Every
+ * write it makes is recorded with `{ kind: "system", id: procedureId, name:
+ * procedureId }` as the actor and `{ surface: "automation", runId }` as the
+ * origin, under the workspace the write names, or the default one when it
+ * names none. A write inside a dms-automation step is recorded so without it.
+ *
+ * @example
+ * ```ts
+ * await runAsAutomation({ procedureId: "onboard", runId }, () =>
+ *   createWelcomeTask(memberId),
+ * );
+ * ```
+ */
+export function runAsAutomation<T>(
+  step: { procedureId: string; runId: string },
+  work: () => T,
+): T {
+  return runWithRequestPrincipal(automationAuditPrincipal(step), work);
+}
+
+/**
+ * Records an event of a record that is not a write, such as an invoice sent
+ * or a contract signed, as an `action` event named by `name`, with the actor,
+ * origin and workspace of {@link currentAuditSource}.
+ *
+ * @example
+ * ```ts
+ * await sendInvoice(invoice);
+ * await recordBusinessEvent({
+ *   table: "invoices",
+ *   recordId: invoice._id,
+ *   name: "invoice-sent",
+ * });
+ * ```
+ *
+ * @throws Error when no member, cron or automation step is running this call
+ * chain, or when the event cannot be stored
+ */
+export async function recordBusinessEvent(
+  event: BusinessAuditEvent,
+): Promise<void> {
+  const source = await currentAuditSource();
+  if (!source) {
+    throw new Error(
+      `Cannot record the business event "${event.name}": no member, cron or automation step runs this call. Call it below an authenticated route, in runAsCron or in runAsAutomation.`,
+    );
+  }
+  const recorded: AuditEvent = {
+    tenantId: event.tenantId ?? source.tenantId,
+    table: event.table,
+    recordId: event.recordId,
+    action: "action",
+    actionId: event.name,
+    changedFields: [],
+    actor: source.actor,
+    origin: source.origin,
+  };
+  if (event.recordLabel !== undefined) recorded.recordLabel = event.recordLabel;
+  await RecordAuditEvent(recorded);
+}

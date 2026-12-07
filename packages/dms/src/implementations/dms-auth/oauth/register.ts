@@ -10,7 +10,8 @@ import { isAllowedRedirectUri } from "./redirect-uri";
 
 const HTTP_CREATED = 201;
 const HTTP_BAD_REQUEST = 400;
-const MAX_REDIRECT_URIS = 10;
+/** The most redirect URIs a client may register. */
+export const MAX_REDIRECT_URIS = 10;
 const MAX_CLIENT_NAME_LENGTH = 100;
 /** The name a client that sent none is shown under. */
 export const UNNAMED_CLIENT = "Unnamed agent";

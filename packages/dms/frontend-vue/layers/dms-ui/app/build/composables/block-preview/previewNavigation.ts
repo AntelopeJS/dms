@@ -55,11 +55,19 @@ export const previewHeader = shallowRef<PreviewHeader>();
  */
 export const previewPageLayout = shallowRef<PreviewPageLayout>();
 
-/** Takes the sidebar, header and layout `message` asks for, in place of the last render's. */
+/**
+ * Whether the preview's layout pads the page off the edges of its frame, as
+ * `?state=` or the last `render` that named it said; padded when neither did.
+ * Only ever written in the browser.
+ */
+export const previewPadding = shallowRef<boolean>();
+
+/** Takes the sidebar, header and layout `message` asks for, in place of the last render's, and its padding when it names one. */
 export function takeRenderChrome(message: PreviewRenderMessage): void {
   previewNavigation.value = message.navigation;
   previewHeader.value = message.header;
   previewPageLayout.value = message.pageLayout;
+  previewPadding.value = message.padding ?? previewPadding.value;
 }
 
 /** Marks the page header, whose click picks the page while inspecting. */

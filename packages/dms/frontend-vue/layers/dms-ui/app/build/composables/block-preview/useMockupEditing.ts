@@ -38,6 +38,7 @@ import {
   type MockupSpecNode,
 } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
+import { useLayerDragging, type LayerDragging } from "./useLayerDragging";
 import { useMockupLayout, type MockupSelectedBox } from "./useMockupLayout";
 import type { MockupAdoption, MockupSpecEditor } from "./useMockupSpec";
 
@@ -91,6 +92,8 @@ export interface MockupEditing {
   placing: Ref<MockupPlacing | undefined>;
   /** Where a drag, or the armed block, would land now. */
   drop: Ref<MockupDropTarget | undefined>;
+  /** The Layers tab's drag of a node onto a row. */
+  layers: LayerDragging;
   text: Ref<MockupInlineText | undefined>;
   /** Where the selected block, or its selected item, is drawn; undefined until the preview draws the edited spec. */
   selected: ComputedRef<MockupSelectedBox | undefined>;
@@ -439,6 +442,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
   const { rects, markMoved } = layout;
   const dragging = useDragging(core, rects);
   const { drag, drop, dragOver, dropAt } = dragging;
+  const layers = useLayerDragging(core);
   const { text, openText, commitText } = useInlineText(core);
   const position = computed(() => positionOf(spec.value, selection.value));
   watchSelection(core, selectedNode, text);
@@ -508,6 +512,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     rects,
     drag,
     drop,
+    layers,
     text,
     selected: layout.selected,
     edit,

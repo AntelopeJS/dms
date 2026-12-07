@@ -12,6 +12,7 @@ export function useTableViewRecordLink<T extends Data>(
     | "rowRealtime"
     | "rows"
     | "rowActions"
+    | "displayActions"
     | "sortRecovery"
     | "tabs"
   >,
@@ -27,24 +28,27 @@ export function useTableViewRecordLink<T extends Data>(
   const deepLinkAction = (tableProps.value.rowActions?.custom ?? []).find(
     isDeepLinkAction,
   );
-  const recordLink = deepLinkAction
-    ? useTableRecordLink<T>({
-        route,
-        urlScope,
-        action: deepLinkAction,
-        resolve: async (id) => {
-          await until(isListLoading).toBe(false);
-          return resolveDeepLinkedRow(id, {
-            listed: shownResults.value ?? undefined,
-            idOf: getRowId,
-            getRow: tableRows.getRow,
-          });
-        },
-        open: (row) => handleCustomRowAction(deepLinkAction, row),
-        showMissing: (id) => handleMissingRow(deepLinkAction, id),
-        notify: (outcome) => toast.add(recordLinkToasts[outcome]()),
-      })
-    : undefined;
+  const recordLink = useTableRecordLink<T>({
+    route,
+    urlScope,
+    action: deepLinkAction,
+    resolve: async (id) => {
+      await until(isListLoading).toBe(false);
+      return resolveDeepLinkedRow(id, {
+        listed: shownResults.value ?? undefined,
+        idOf: getRowId,
+        getRow: tableRows.getRow,
+      });
+    },
+    open: (row) => {
+      if (deepLinkAction) handleCustomRowAction(deepLinkAction, row);
+      else scope.displayActions.displayRowActions.open(row);
+    },
+    showMissing: (id) => {
+      if (deepLinkAction) handleMissingRow(deepLinkAction, id);
+    },
+    notify: (outcome) => toast.add(recordLinkToasts[outcome]()),
+  });
 
   const recordLinkToasts = {
     notify: () => ({

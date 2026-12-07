@@ -3,7 +3,7 @@ import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { SystemStateModel } from "../../db";
+import { saveWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
 import { issueMemberToken } from "../../implementations/dms-auth/services";
 import { claimsOf, MCP_ROUTE, mcpPost, type Person } from "./data-tools";
 import { getBaseUrl } from "./http";
@@ -51,6 +51,14 @@ export async function setAgentActions(enabled: boolean): Promise<void> {
   }
   state.agent_actions_enabled = enabled;
   await model.updateConfig(state);
+}
+
+/** Turns one workspace's agent actions switch on or off, in the database. */
+export async function setWorkspaceAgentActions(
+  tenantId: string,
+  enabled: boolean,
+): Promise<void> {
+  await saveWorkspaceAgentActionSettings(tenantId, { enabled });
 }
 
 /** Sends `initialize` in a session, declaring elicitation or not, and answers the session id the server assigned, if any. */
@@ -101,20 +109,13 @@ function eventsOf(text: string) {
   return { events, rest };
 }
 
-/**
- * Calls `execute_action` accepting an event stream, with `headers` added,
- * hands each server
- * request the stream carries to `onRequest`, and answers every message the
- * stream carried, the result last.
- */
-export async function streamedExecute(
+function postExecute(
   bearer: string,
   sessionId: string,
   proposalId: string,
-  onRequest: (request: StreamedMessage) => Promise<void>,
-  headers: Record<string, string> = {},
-): Promise<{ contentType: string; messages: StreamedMessage[] }> {
-  const response = await fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
+  headers: Record<string, string>,
+): Promise<Response> {
+  return fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${bearer}`,
@@ -131,13 +132,12 @@ export async function streamedExecute(
       params: { name: "execute_action", arguments: { proposalId } },
     }),
   });
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("text/event-stream")) {
-    return {
-      contentType,
-      messages: [EventSchema.parse(await response.json())],
-    };
-  }
+}
+
+async function readStream(
+  response: Response,
+  onRequest: (request: StreamedMessage) => Promise<void>,
+): Promise<StreamedMessage[]> {
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
   const messages: StreamedMessage[] = [];
@@ -153,7 +153,57 @@ export async function streamedExecute(
       if (event.method !== undefined) await onRequest(event);
     }
   }
-  return { contentType, messages };
+  return messages;
+}
+
+/**
+ * Calls `execute_action` accepting an event stream, with `headers` added,
+ * hands each server request the stream carries to `onRequest`, and answers
+ * every message the stream carried, the result last.
+ */
+export async function streamedExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  onRequest: (request: StreamedMessage) => Promise<void>,
+  headers: Record<string, string> = {},
+): Promise<{ contentType: string; messages: StreamedMessage[] }> {
+  const response = await postExecute(bearer, sessionId, proposalId, headers);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("text/event-stream")) {
+    return {
+      contentType,
+      messages: [EventSchema.parse(await response.json())],
+    };
+  }
+  return { contentType, messages: await readStream(response, onRequest) };
+}
+
+/**
+ * Calls `execute_action` from a client that accepts an event stream but
+ * declares no elicitation, runs `onStreamOpen` once the response has opened
+ * its stream, which is when the call has started to wait, and answers every
+ * message the stream carried, the result last.
+ */
+export async function waitedExecute(
+  bearer: string,
+  sessionId: string,
+  proposalId: string,
+  onStreamOpen: () => Promise<void>,
+): Promise<{ contentType: string; messages: StreamedMessage[] }> {
+  const response = await postExecute(bearer, sessionId, proposalId, {});
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("text/event-stream")) {
+    return {
+      contentType,
+      messages: [EventSchema.parse(await response.json())],
+    };
+  }
+  await onStreamOpen();
+  return {
+    contentType,
+    messages: await readStream(response, () => Promise.resolve()),
+  };
 }
 
 /** Posts a client's JSON-RPC answer to a server request, as a member. */

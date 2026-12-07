@@ -1,5 +1,9 @@
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { ACTIONS } from "./actions";
+import {
+  type AutomationInterface,
+  getAutomationInterface,
+} from "./automation-interface";
 import { AutomationRegistrationLifecycle } from "./registration-lifecycle";
 import {
   connectAutomationEventSources,
@@ -9,46 +13,8 @@ import { TRIGGERS } from "./triggers";
 
 export * from "./events";
 
-const AUTOMATION_INTERFACE_PACKAGE = "@antelopejs/interface-dms-automation";
-
-type AutomationInterface =
-  typeof import("@antelopejs/interface-dms-automation");
-
-interface ModuleLoadError extends Error {
-  code?: string;
-}
-
 let registeredActions: ActionType[] = [];
-let automationInterfacePromise: Promise<AutomationInterface | undefined>;
 const automationLifecycle = new AutomationRegistrationLifecycle();
-
-function isMissingAutomationInterface(error: ModuleLoadError): boolean {
-  const firstLine = error.message.split("\n", 1)[0] ?? "";
-  return (
-    ["MODULE_NOT_FOUND", "ERR_MODULE_NOT_FOUND"].includes(error.code ?? "") &&
-    (firstLine === `Cannot find module '${AUTOMATION_INTERFACE_PACKAGE}'` ||
-      firstLine.startsWith(
-        `Cannot find package '${AUTOMATION_INTERFACE_PACKAGE}' imported from `,
-      ))
-  );
-}
-
-async function loadAutomationInterface(): Promise<
-  AutomationInterface | undefined
-> {
-  try {
-    return await import("@antelopejs/interface-dms-automation");
-  } catch (error) {
-    if (error instanceof Error && isMissingAutomationInterface(error))
-      return undefined;
-    throw error;
-  }
-}
-
-function getAutomationInterface(): Promise<AutomationInterface | undefined> {
-  automationInterfacePromise ??= loadAutomationInterface();
-  return automationInterfacePromise;
-}
 
 /**
  * Declares the DMS automation node types when the optional automation
@@ -120,9 +86,7 @@ function cleanupAutomationNodes(
 export * from "./action-support";
 export * from "./actions";
 export * from "./i18n";
-export * from "./loop-guard";
 export * from "./member-events";
-export * from "./origin";
 export * from "./registration-lifecycle";
 export * from "./send-notification";
 export * from "./sources";

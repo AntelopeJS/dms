@@ -8,21 +8,20 @@ import { z } from "zod";
 import {
   type AuditAction,
   type AuditEvent,
-  type AuditOrigin,
   type AuditPage,
   type AuditRecordLabel,
   RecordAuditEvents,
+  type TableViewAuditOptions,
 } from "../../../audit-trail";
-import { internal as authInternal } from "../../../auth";
 import {
-  AGENT_TOKEN_CLAIM,
-  type AgentTokenClaim,
-  AgentTokenClaimSchema,
-} from "../../../auth/internal/agent-claim";
-import { getClientIp } from "../../../client-ip";
+  agentClaimOf,
+  agentOriginOf,
+  originOf,
+} from "../../../auth/internal/request-audit-source";
+import { runRecordedByTableView } from "../../../internal/table-view-recording";
 import { getRequestTenantId } from "../../../request-tenant";
 import { fetchRowForGuard } from "../data-functions";
-import type { TableViewMeta } from "../meta";
+import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
 import {
   type AuditedFieldKinds,
@@ -35,16 +34,18 @@ import {
   valuesOf,
 } from "./audit-rows";
 import { getAuthorizedRequestUser } from "./auth";
-import { getTableViewMetaFor } from "./meta";
-import { writingTableViewPage } from "./writer";
+import { storedRowIdKey } from "./meta";
+import { writingTableViewId, writingTableViewPage } from "./writer";
 
-const USER_AGENT_MAX_LENGTH = 512;
 const SNAPSHOT_READS_AT_ONCE = 16;
 const PATH_PARAMETER = ":";
 
-const BEARER = /^Bearer\s+(?<token>\S+)$/i;
-const AGENT_CLAIMS = z.object({ [AGENT_TOKEN_CLAIM]: AgentTokenClaimSchema });
-const ROW_ID = z.union([z.string(), z.number()]).transform(String);
+/**
+ * A row's primary key, a text or a number, read as a text.
+ *
+ * @internal
+ */
+export const ROW_ID = z.union([z.string(), z.number()]).transform(String);
 const RECORD_LABEL: z.ZodType<AuditRecordLabel> = z.union([
   z.string(),
   z.number().transform(String),
@@ -63,22 +64,37 @@ type AuditedController = globalThis.Parameters<typeof fetchRowForGuard>[0] & {
   constructor: ConstructorParameters<typeof TableViewMeta>[0];
 };
 
-/** What a table view's write route needs to record one write. */
-interface AuditedTable {
-  table: string;
-  idField: string;
-  archiveField?: string;
+/**
+ * What the audit trail reads of a table view's `audit` option to record a
+ * table's values.
+ *
+ * @internal
+ */
+export interface AuditedValues {
   /** The field naming a row, when the table view records its values. */
   labelField?: string;
-  page?: AuditPage;
   fieldKinds: AuditedFieldKinds;
   /** Whether the table view opted any field's values in. */
   recordsValues: boolean;
   valueFields: (field: string) => boolean;
 }
 
+/** What a table view's write route needs to record one write. */
+interface AuditedTable extends AuditedValues {
+  table: string;
+  /** The stored column of the table view's row id key, which a request names rows by. */
+  idField: string;
+  archiveField?: string;
+  page?: AuditPage;
+}
+
 /** A guarded write as the audit trail records it, before the route runs. */
 export interface AuditedWrite {
+  /**
+   * Runs the route, so the write observer leaves the writes it makes to the
+   * table to the event this table view records.
+   */
+  run<T>(route: () => T): T;
   /**
    * Records the write once the route answered, `createdKey` the primary key
    * a `new` answered (read with {@link CREATED_ROW}); never throws.
@@ -86,20 +102,43 @@ export interface AuditedWrite {
   written(createdKey: string | undefined): void;
 }
 
-const NOT_AUDITED: AuditedWrite = { written: () => undefined };
+/** A write this table view could not prepare to record: the write observer records it. */
+const NOT_AUDITED: AuditedWrite = {
+  run: (route) => route(),
+  written: () => undefined,
+};
 
 function auditPageOf(meta: TableViewMeta): AuditPage | undefined {
   const info = writingTableViewPage(meta);
   if (!info) return undefined;
   const page: AuditPage = { title: info.displayName };
   if (!info.fullSlug.includes(PATH_PARAMETER)) page.path = info.fullSlug;
+  const tableId = writingTableViewId(meta);
+  if (tableId) page.tableId = tableId;
   return page;
 }
 
-function auditedTableOf(controller: AuditedController): AuditedTable {
-  const dataMeta = GetMetadata(controller.constructor, DataAPIMeta);
-  const meta = getTableViewMetaFor(controller);
-  const fieldKinds = auditedFieldKindsOf(dataMeta.tableClass, meta);
+/**
+ * The values a controller class's table view records, and the table they
+ * belong to, read from the class alone.
+ *
+ * @internal
+ */
+export function auditedValuesOf(
+  controller: AuditedController["constructor"],
+): AuditedValues & {
+  table: string;
+  archiveField?: string;
+  meta: TableViewMeta;
+  fields: NonNullable<TableViewAuditOptions["fields"]>;
+} {
+  const dataMeta = GetMetadata(controller, DataAPIMeta);
+  const meta = GetMetadata(controller, TableViewMeta);
+  const fieldKinds = auditedFieldKindsOf(
+    dataMeta.tableClass,
+    meta,
+    (key) => dataMeta.fields[key]?.dbName || key,
+  );
   const fields = meta.options.audit?.fields ?? "none";
   const listed = new Set(Array.isArray(fields) ? fields : []);
   const valueFields = (field: string) =>
@@ -107,29 +146,47 @@ function auditedTableOf(controller: AuditedController): AuditedTable {
   const { labelKey } = meta.options;
   return {
     table: dataMeta.tableName || dataMeta.target.name,
-    idField: meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD,
     archiveField: meta.archiveField,
     labelField: labelKey && valueFields(labelKey) ? labelKey : undefined,
-    page: auditPageOf(meta),
     fieldKinds,
     recordsValues: fields === "all" || listed.size > 0,
     valueFields,
+    meta,
+    fields,
+  };
+}
+
+function auditedTableOf(controller: AuditedController): AuditedTable {
+  const {
+    meta,
+    fields: _fields,
+    ...values
+  } = auditedValuesOf(controller.constructor);
+  return {
+    ...values,
+    idField: storedRowIdKey(controller),
+    page: auditPageOf(meta),
   };
 }
 
 function recordLabelOf(
   row: AuditedRow | undefined,
-  audited: AuditedTable,
+  audited: Pick<AuditedValues, "labelField">,
 ): AuditRecordLabel | undefined {
   if (!row || audited.labelField === undefined) return undefined;
   const label = RECORD_LABEL.safeParse(row.get(audited.labelField)).data;
   return label === "" ? undefined : label;
 }
 
-/** The event's `valueKinds` and `recordLabel`, for the fields it holds values of. */
-function annotated(
+/**
+ * The event's `valueKinds` and `recordLabel`, for the fields it holds values
+ * of.
+ *
+ * @internal
+ */
+export function annotated(
   event: AuditEvent,
-  audited: AuditedTable,
+  audited: AuditedValues,
   row: AuditedRow | undefined,
 ): AuditEvent {
   const described = { ...event };
@@ -147,37 +204,6 @@ function annotated(
   const recordLabel = recordLabelOf(row, audited);
   if (recordLabel !== undefined) described.recordLabel = recordLabel;
   return described;
-}
-
-/**
- * The agent claim of the request's access token, once the DMS verified the
- * token's signature: a request without one, or with a token that fails it,
- * is the member's own.
- */
-async function agentClaimOf(
-  ctx: RequestContext,
-): Promise<AgentTokenClaim | undefined> {
-  const header = ctx.rawRequest.headers.authorization;
-  const token = header ? BEARER.exec(header)?.groups?.token : undefined;
-  if (!token) return undefined;
-  const verified = await authInternal.IfAuthUserAuthenticator(token);
-  return AGENT_CLAIMS.safeParse(verified).data?.[AGENT_TOKEN_CLAIM];
-}
-
-function agentOriginOf(agent: AgentTokenClaim): AuditOrigin {
-  const origin: AuditOrigin = { surface: "mcp" };
-  if (agent.client) origin.client = agent.client;
-  if (agent.tokenId) origin.tokenId = agent.tokenId;
-  return origin;
-}
-
-async function originOf(ctx: RequestContext): Promise<AuditOrigin> {
-  const origin: AuditOrigin = { surface: "dashboard" };
-  const ip = await getClientIp(ctx);
-  if (ip) origin.ip = ip;
-  const userAgent = ctx.rawRequest.headers["user-agent"];
-  if (userAgent) origin.userAgent = userAgent.slice(0, USER_AGENT_MAX_LENGTH);
-  return origin;
 }
 
 /** The event common to every record a request writes, without the record. */
@@ -219,8 +245,9 @@ async function readRow(
   controller: AuditedController,
   audited: AuditedTable,
   id: string,
+  column: string,
 ): Promise<AuditedRow | undefined> {
-  const row = await fetchRowForGuard(controller, id, DEFAULT_ROW_ID_FIELD);
+  const row = await fetchRowForGuard(controller, id, column);
   return row ? auditedRowOf(row, audited.fieldKinds) : undefined;
 }
 
@@ -256,7 +283,7 @@ async function rowBefore(
   id: string,
 ): Promise<AuditedRow | undefined> {
   try {
-    return await readRow(controller, audited, id);
+    return await readRow(controller, audited, id, audited.idField);
   } catch (error) {
     logFailure(
       "read the row before a write",
@@ -314,6 +341,7 @@ export async function beginAuditedRowWrite(
       ? await rowBefore(controller, audited, id)
       : undefined;
   return {
+    run: (route) => runRecordedByTableView(audited.table, route),
     written(createdKey) {
       recordInBackground(action, async () => {
         const base = await eventBaseOf({ ctx, audited, action, at });
@@ -322,7 +350,12 @@ export async function beginAuditedRowWrite(
             ? createdKey
             : rowIdOf(before, DEFAULT_ROW_ID_FIELD);
         if (!base || key === undefined) return [];
-        const after = await readRow(controller, audited, key);
+        const after = await readRow(
+          controller,
+          audited,
+          key,
+          DEFAULT_ROW_ID_FIELD,
+        );
         if (!after) return [];
         const event = rowWriteEvent(base, audited, { before, after, key });
         return event ? [event] : [];
@@ -378,8 +411,13 @@ function archiveValues(
   return { before: { [field]: !archived }, after: { [field]: archived } };
 }
 
-function deletedValues(
-  audited: AuditedTable,
+/**
+ * The values a deleted row had for every value field that is not null.
+ *
+ * @internal
+ */
+export function deletedValues(
+  audited: Pick<AuditedValues, "valueFields">,
   snapshot: AuditedRow | undefined,
 ): Pick<AuditEvent, "before"> {
   if (!snapshot) return {};
@@ -462,7 +500,10 @@ export function withAuditedRows<
         action,
         writtenRowIds(params),
       );
-      const result = await baseRoute.func.call(this, ctx, params);
+      const route = () => baseRoute.func.call(this, ctx, params);
+      const result = await (write
+        ? runRecordedByTableView(write.audited.table, route)
+        : route());
       if (write) {
         recordInBackground(action, async () => {
           const base = await eventBaseOf(write);

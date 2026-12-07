@@ -14796,6 +14796,10 @@
                 }
               ],
               "optional": true
+            },
+            "outsideWrites": {
+              "type": "boolean",
+              "optional": true
             }
           },
           "optional": true,

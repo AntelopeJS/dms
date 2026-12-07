@@ -1,5 +1,9 @@
-import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isBoolean, isString } from "../../../../dms-core/app/utils/type-check";
 import { isOptionalString, isRecord } from "./recordGuards";
+import {
+  isMockupSettingsSection,
+  type MockupSettingsSection,
+} from "./mockupSettingsSections";
 
 /** The root a module registers with `RegisterModule`, as the runtime holds it. */
 export interface MockupModuleRoot {
@@ -8,6 +12,17 @@ export interface MockupModuleRoot {
   title: string;
   icon?: string;
   description?: string;
+}
+
+/** A category an installed module registers outside `/settings`, a heading of its root's menu. */
+export interface MockupModuleCategory {
+  /** The category's full id, such as `saas.billing`. */
+  id: string;
+  /** As registered, an i18n key (`$…`) included. */
+  title: string;
+  icon?: string;
+  /** The full id of the category it is filed under. */
+  category?: string;
 }
 
 /** A page an installed module owns outside `/settings`. */
@@ -47,6 +62,8 @@ export interface MockupCustomModule {
   title: string;
   icon: string;
   description?: string;
+  /** Whether the project runs it: the build created it and its root is registered. */
+  installed: boolean;
 }
 
 /** A catalog module the project does not run: what the store offers, and the command that installs it. */
@@ -80,6 +97,8 @@ export interface MockupInstalledModule {
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
   root?: MockupModuleRoot;
+  /** The categories it registers outside `/settings`, in menu order. */
+  categories: MockupModuleCategory[];
   pages: MockupModulePage[];
   extensions: MockupModuleExtension[];
   settings: MockupModuleSetting[];
@@ -94,14 +113,15 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections. `module`: `/modules/<module>`,
- * owner only. `settings`: `/settings/<id>`, listed under the dashboard's
+ * owner only. `settings`: `/settings/<id>`, or `/settings/user/<id>` and
+ * `/settings/workspace/<id>` for a `section`, listed under the dashboard's
  * Settings. `extension`: the existing page `target`, with the blocks the
  * spec's extending pages inject into it, listed where `menu` says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 function isStringList(value: unknown): value is string[] {
@@ -115,6 +135,16 @@ function isModuleRoot(value: unknown): value is MockupModuleRoot {
     isString(value.title) &&
     isOptionalString(value.icon) &&
     isOptionalString(value.description)
+  );
+}
+
+function isModuleCategory(value: unknown): value is MockupModuleCategory {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isOptionalString(value.icon) &&
+    isOptionalString(value.category)
   );
 }
 
@@ -157,6 +187,8 @@ function isInstalledModule(value: unknown): value is MockupInstalledModule {
     isOptionalString(value.description) &&
     (value.tenancy === undefined || value.tenancy === true) &&
     (value.root === undefined || isModuleRoot(value.root)) &&
+    Array.isArray(value.categories) &&
+    value.categories.every(isModuleCategory) &&
     Array.isArray(value.pages) &&
     value.pages.every(isModulePage) &&
     Array.isArray(value.extensions) &&
@@ -188,7 +220,8 @@ function isCustomModule(value: unknown): value is MockupCustomModule {
     isString(value.id) &&
     isString(value.title) &&
     isString(value.icon) &&
-    isOptionalString(value.description)
+    isOptionalString(value.description) &&
+    isBoolean(value.installed)
   );
 }
 
@@ -221,7 +254,12 @@ function isExtensionMenu(value: unknown): value is MockupExtensionMenu {
 /** Whether `value` is a page's place. */
 export function isPagePlace(value: unknown): value is MockupPagePlace {
   if (!isRecord(value)) return false;
-  if (value.kind === "app" || value.kind === "settings") return true;
+  if (value.kind === "app") return true;
+  if (value.kind === "settings") {
+    return (
+      value.section === undefined || isMockupSettingsSection(value.section)
+    );
+  }
   if (value.kind === "module") return isString(value.module);
   return (
     value.kind === "extension" &&

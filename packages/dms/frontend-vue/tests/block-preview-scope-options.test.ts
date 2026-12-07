@@ -88,7 +88,7 @@ async function render(
   fixtures: Record<string, JsonValue>,
 ): Promise<void> {
   const message = withRenderData(mockupPageRender(page, tree, navigation), {
-    scope: mockupRenderScope("home", undefined, false, tree),
+    scope: mockupRenderScope("home", undefined, tree),
     fixtures,
   });
   window.dispatchEvent(

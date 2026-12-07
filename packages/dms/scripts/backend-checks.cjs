@@ -1,10 +1,15 @@
 const assert = require("node:assert/strict");
 const { readdirSync, readFileSync } = require("node:fs");
+const { createRequire } = require("node:module");
 const nodePath = require("node:path");
 const join = nodePath.join.bind(nodePath);
 const { satisfies, valid, validRange } = require("semver");
 const { ACTIONS, TRIGGERS } = require("./backend-automation.cjs");
-const { readJsonRecord, textAt } = require("./helpers/json-record.mjs");
+const {
+  isRecord,
+  readJsonRecord,
+  textAt,
+} = require("./helpers/json-record.mjs");
 
 const root = nodePath.resolve(__dirname, "..");
 
@@ -51,6 +56,23 @@ const texts = [
   ]),
 ];
 
+/** @returns {string[]} */
+function validationKeys() {
+  /** @type {unknown} */
+  const built = createRequire(__filename)("../dist/validation/field-refusal");
+  const keys = isRecord(built) ? built.VALIDATION_KEYS : undefined;
+  if (!isRecord(keys))
+    throw new TypeError("dist/validation/field-refusal has no VALIDATION_KEYS");
+  return Object.values(keys).map((key) => {
+    assert.match(
+      String(key),
+      /^\$dms\./,
+      "a validation key must be a $dms key",
+    );
+    return String(key).slice(1);
+  });
+}
+
 for (const { where, text } of texts) {
   assert.match(
     text,
@@ -63,6 +85,7 @@ for (const file of locales) {
   const messages = readJsonRecord(join(localeRoot, file));
   for (const key of [
     ...texts.map(({ text }) => text.slice(1)),
+    ...validationKeys(),
     "error.tenant_owner_required",
     "error.tenant_member_required",
   ]) {

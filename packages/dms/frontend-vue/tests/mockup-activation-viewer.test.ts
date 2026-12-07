@@ -5,7 +5,7 @@ import {
   captureKey,
   clearMockupCaptures,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
-import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupRealData";
+import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupPreview";
 import { defined } from "./helpers/defined";
 import {
   flush,
@@ -58,7 +58,7 @@ function held(
   key?: string,
 ): StoredPageCapture {
   return {
-    key: key ?? captureKey(defined(page), false, VIEWER_LOCALE),
+    key: key ?? captureKey(defined(page), VIEWER_LOCALE),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -126,7 +126,7 @@ describe("the page view's frame while the Overview shows", () => {
       mockupState({ revision: 2, pages: overviewPages(3) }),
     );
 
-    expect(frame()?.getAttribute("src")).toBe(mockupPreviewPath(false, "page"));
+    expect(frame()?.getAttribute("src")).toBe(mockupPreviewPath("page"));
     expect(rendered(viewer.posted)).toEqual([]);
   });
 

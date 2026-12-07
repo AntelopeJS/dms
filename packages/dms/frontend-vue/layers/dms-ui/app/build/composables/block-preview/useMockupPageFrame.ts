@@ -52,7 +52,6 @@ interface PageFrameOptions {
   record: Readonly<Ref<string | undefined>>;
   /** The query of the page, as its URL gives it. */
   query: Readonly<Ref<Record<string, string> | undefined>>;
-  realData: Readonly<Ref<boolean>>;
   /** The tenant the page is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
@@ -159,7 +158,6 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     [
       options.shown,
       () => options.currentPage.value?.id,
-      options.realData,
       options.tenant,
       options.navigation,
       options.isStoreOpen,

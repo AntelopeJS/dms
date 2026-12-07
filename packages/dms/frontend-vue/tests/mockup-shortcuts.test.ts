@@ -480,7 +480,9 @@ describe("tooltips with the keys", () => {
     return Array.isArray(parsed) ? parsed.map(String) : [];
   };
 
-  it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", () => {
+  it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", async () => {
+    await press("[");
+    await press("]");
     const shown = tips();
     expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
     expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);

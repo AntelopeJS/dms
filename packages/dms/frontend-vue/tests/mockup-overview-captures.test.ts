@@ -485,21 +485,6 @@ describe("storing the image of the first page", () => {
     expect(sentPages()).toEqual(["p1", "p3", "p1"]);
   });
 
-  it("never sends a first page drawn with real rows, which `mockups/` would keep in git and hand the AI (fails when a page converted from a live page is sent as it was drawn)", async () => {
-    const pages = overviewPages(3).map((page) =>
-      page.id === "p1"
-        ? { ...page, realTree: page.tree, livePage: { ref: "/orders" } }
-        : page,
-    );
-    await openBoard(3, pages);
-
-    await captureEveryPage(3);
-    await flush();
-
-    expect(imageOf("p1")).not.toBeNull();
-    expect(sentPages()).toEqual([]);
-  });
-
   it("ignores a failed upload: no toast, and the board keeps its image (fails when a failure is shown to the developer or drops the capture)", async () => {
     await openBoard(3);
     runtime.authFetch.mockRejectedValueOnce(new Error("offline"));

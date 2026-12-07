@@ -172,6 +172,34 @@ describe("[unit] mockup tenants in the spec", () => {
   });
 });
 
+describe("[unit] mockup tenants in an entity's own rows", () => {
+  it("reports an own row of a tenant-scoped entity whose tenantId names no tenant, at the entity's rows, and none for a plain entity's (fails when own rows skip the tenant check, or a plain entity's are flagged)", () => {
+    const spec = specOf({
+      entities: {
+        orders: {
+          tenantScoped: true,
+          fields: { total: { type: "number" } },
+          rows: [
+            { id: "o1", tenantId: "acme", total: 1 },
+            { id: "o2", tenantId: "ghost", total: 2 },
+          ],
+        },
+        plans: {
+          fields: { label: { type: "string" }, tenantId: { type: "string" } },
+          rows: [{ id: "p1", tenantId: "ghost" }],
+        },
+      },
+    });
+
+    expect(agentText(compiled(spec).issues)).to.deep.equal([
+      {
+        path: "/entities/orders/rows/1/tenantId",
+        message: 'no tenant has the id "ghost": the tenants are acme, nordic',
+      },
+    ]);
+  });
+});
+
 describe("[unit] mockup tenant-scoped entities", () => {
   it("implies a tenantId string field right after id on a tenant-scoped entity, and keeps a declared one where it is (fails when the implied field is missing, doubled, or a row's tenantId is an undeclared field)", () => {
     const implied = compiled(specOf());

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 /**
- * A table with a `deepLink` action opens the row `?record=` names on arrival
- * and on each visit that keeps the page mounted, including a link to a row
- * closed meanwhile: the table removes the key in place, so the route still
- * holds the same value and only the visit tells the link was followed again.
+ * A table opens the row `?record=` names on arrival and on each visit that
+ * keeps the page mounted, including a link to a row closed meanwhile: the
+ * table removes the key in place, so the route still holds the same value and
+ * only the visit tells the link was followed again. A table with a `deepLink`
+ * action opens it in that action's container; any other opens it as a click
+ * on the row does.
  *
  * @packageDocumentation
  */
@@ -40,8 +42,9 @@ const mounted: Array<{ unmount: () => void }> = [];
 
 const flush = () => new Promise<void>((done) => setTimeout(done));
 
-/** A visit of the page: Inertia pushes its URL, then announces it. */
+/** A visit of the page, in a task of its own: Inertia pushes its URL, then announces it. */
 async function visit(route: { query: Record<string, string> }, url: string) {
+  await flush();
   window.history.pushState({}, "", url);
   route.query = Object.fromEntries(new URL(url, "http://x").searchParams);
   await nextTick();
@@ -51,7 +54,8 @@ async function visit(route: { query: Record<string, string> }, url: string) {
   await flush();
 }
 
-function mountTable(url: string) {
+function mountTable(url: string, { withDeepLink = true } = {}) {
+  const action = withDeepLink ? DRAWER : undefined;
   window.history.replaceState({}, "", url);
   const route = reactive({
     query: Object.fromEntries(new URL(url, "http://x").searchParams),
@@ -65,7 +69,7 @@ function mountTable(url: string) {
         link = useTableRecordLink<Row>({
           route,
           urlScope: SCOPE,
-          action: DRAWER,
+          action,
           resolve: async (id): Promise<DeepLinkedRow<Row>> => {
             const row = ROWS.find((candidate) => candidate.id === id);
             return row ? { row, isMissing: false } : { isMissing: true };
@@ -73,6 +77,7 @@ function mountTable(url: string) {
 
           open: (row) => {
             opened.push(row.id);
+            if (!action) return;
             writeRecordId(SCOPE, row.id);
             link?.shown(row.id);
           },
@@ -150,6 +155,39 @@ describe("a record link on a mounted table", () => {
     mounted.splice(0).forEach((app) => app.unmount());
     await visit(route, "/sends?record=r2");
     expect(opened).toEqual([]);
+  });
+});
+
+describe("a record link on a table without a deepLink action", () => {
+  it("opens the row a link names as a click does, then removes the key (fails if only deep-linked tables follow the audit log's record link)", async () => {
+    const { route, opened } = mountTable("/sends?tab=all&record=r1", {
+      withDeepLink: false,
+    });
+    await flush();
+    expect(opened).toEqual(["r1"]);
+    expect(window.location.search).toBe("?tab=all");
+
+    await visit(route, "/sends?tab=all&record=r1");
+    expect(opened).toEqual(["r1", "r1"]);
+  });
+
+  it("opens another row a visit to the same page names, once", async () => {
+    const { route, opened } = mountTable("/sends?record=r1", {
+      withDeepLink: false,
+    });
+    await flush();
+    await visit(route, "/sends?record=r2");
+    expect(opened).toEqual(["r1", "r2"]);
+  });
+
+  it("tells the user a link names no row", async () => {
+    const { opened, notify } = mountTable("/sends?record=gone", {
+      withDeepLink: false,
+    });
+    await flush();
+    expect(opened).toEqual([]);
+    expect(notify).toHaveBeenCalledWith("notify");
+    expect(window.location.search).toBe("");
   });
 });
 

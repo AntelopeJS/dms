@@ -350,7 +350,7 @@ async function spendsTheProposalAndWritesNothingOn(): Promise<void> {
   expect(await isArchived(w, row)).to.equal(false);
   expect(
     refusalCode(await execute(w.ownerToken.token, preview.proposalId)),
-  ).to.equal("used");
+  ).to.equal("declined");
 }
 
 async function refusesAClientThatCannotBeAsked(): Promise<void> {

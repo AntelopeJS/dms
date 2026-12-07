@@ -11,15 +11,17 @@ import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
 /**
  * The module store a mockup draws when its sidebar's Modules button is
  * picked, as the dashboard's Modules page lists its modules: one card for
- * each module the mockup lists, with its icon, its title, its package or
+ * each module of the mockup, with its icon, its title, its package or
  * "Custom module", its description, the pages it adds, extends or registers
  * (the ones its root holds marked owner only), the settings pages it adds and
- * the sidebar widgets the dashboard has registered for it. A card of a module
- * that has a page the mockup draws opens the first one. A catalog module the
- * project does not run says so and shows the command that adds it. When the
- * store can add it, an Install button installs it as the Modules page does,
- * and the frame reloads once the frontend serves it; otherwise the card says
- * what is left to do by hand.
+ * the sidebar widgets the dashboard has registered for it. The pill says
+ * whether the project has the module (Installed) or the mockup adds it (To
+ * install). A card of a module that has a page the viewer draws opens the
+ * first one, a registered page read-only included. A catalog module the
+ * project does not run shows the command that adds it. When the store can add
+ * it, an Install button installs it as the Modules page does, and the frame
+ * reloads once the frontend serves it; otherwise the card says what is left to
+ * do by hand. A custom module has no command, so its card offers no install.
  */
 const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 
@@ -32,12 +34,12 @@ const MODULES_ROOT = "/modules";
 const navigationAttribute = { [PREVIEW_NAVIGATION_ATTRIBUTE]: "" };
 
 function open(module: PreviewStoreModule): void {
-  const first = module.pages.find((page) => page.registered !== true);
+  const first = module.pages[0];
   if (first) requestPreviewPage(first.id);
 }
 
 function canOpen(module: PreviewStoreModule): boolean {
-  return module.pages.some((page) => page.registered !== true);
+  return module.pages.length > 0;
 }
 
 /** The name a widget goes by on its module's card: its id without the module's prefix. */
@@ -88,11 +90,9 @@ function widgetsOf(module: PreviewStoreModule): string[] {
             size="sm"
             uppercase
             :label="
-              !module.installed
-                ? t('dms.mockup.store_not_installed')
-                : module.package
-                  ? t('dms.mockup.store_catalog')
-                  : t('dms.mockup.store_custom')
+              module.installed
+                ? t('dms.mockup.store_installed')
+                : t('dms.mockup.store_to_install')
             "
           />
         </div>
@@ -113,7 +113,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
           {{ processI18n(module.description) }}
         </p>
         <div
-          v-if="!module.installed"
+          v-if="module.command !== undefined"
           class="relative z-20 space-y-2"
           data-dms-mockup-store-install
         >

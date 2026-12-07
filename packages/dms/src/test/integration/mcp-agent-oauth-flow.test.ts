@@ -58,6 +58,7 @@ const ServerMetadataSchema = z.object({
   scopes_supported: z.array(z.string()),
   grant_types_supported: z.array(z.string()),
   authorization_response_iss_parameter_supported: z.literal(true),
+  client_id_metadata_document_supported: z.literal(true),
 });
 const ConnectionsSchema = z.object({
   results: z.array(
@@ -120,6 +121,7 @@ async function consentAndExchange(
     redirectHost: "127.0.0.1:43123",
     requestedScope: "read",
   });
+  expect(shown.data).to.not.have.property("clientIdHost");
   const approved = await approveAs(reader, requestId, {
     tenantId: reader.tenantId,
     scope: "read",
@@ -187,7 +189,7 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     reader = await newMember(tenantId, readerOf(SALES_PAGE));
   });
 
-  it("walks discovery, registration, consent, the token, a data call, a refresh and a revoke to a 401 (fails if any step of the MCP authorization flow is missing, or the resource metadata makes a plain sign-in ask for write)", async () => {
+  it("walks discovery, registration, consent, the token, a data call, a refresh and a revoke to a 401 (fails if any step of the MCP authorization flow is missing, the resource metadata makes a plain sign-in ask for write, or the consent request of a registered client carries a clientIdHost)", async () => {
     const discovered = await discover();
     const first = await consentAndExchange(reader, discovered);
     await expectDataCall(first.tokens.access_token);

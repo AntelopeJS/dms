@@ -2,7 +2,6 @@ import { computed, watch, type Ref, type ShallowRef } from "vue";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
-  type MockupDataMode,
   type MockupPageState,
   type MockupState,
 } from "../../utils/mockup";
@@ -16,7 +15,6 @@ import {
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
-import { readsRealData } from "../../utils/mockupRealData";
 import { useCaptureFailures } from "./useCaptureFailures";
 import { useCaptureKeys } from "./useCaptureKeys";
 import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
@@ -30,8 +28,6 @@ export interface OverviewCaptureOptions {
   isOpen: Readonly<Ref<boolean>>;
   /** The pages, whose keys the captures are current for. */
   pages: Readonly<Ref<readonly MockupPageState[]>>;
-  /** The developer's Real data choice, if any: each page is captured by it. */
-  dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
@@ -90,14 +86,7 @@ export function useOverviewCaptures(
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
     const drawing = options.state.value?.firstPageDrawing;
-    if (
-      !first ||
-      !drawing ||
-      options.isReadOnly.value ||
-      readsRealData(first, options.dataMode.value)
-    ) {
-      return undefined;
-    }
+    if (!first || !drawing || options.isReadOnly.value) return undefined;
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && findCapture(captures.value, page, key)
@@ -161,11 +150,7 @@ export function useOverviewCaptures(
         ...drawn,
       });
       const captured = options.pages.value.find((entry) => entry.id === page);
-      if (
-        captured &&
-        !options.isReadOnly.value &&
-        !readsRealData(captured, options.dataMode.value)
-      ) {
+      if (captured && !options.isReadOnly.value) {
         persisted.send(page, taken, key, image, drawn);
       }
     },

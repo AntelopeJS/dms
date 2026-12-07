@@ -1,7 +1,7 @@
 import { type Catalog, descriptorOf } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import type { FixtureScope } from "./fixtures";
-import { rewriteObject } from "./fixtures";
+import { FORM_TYPES, readingFirstRow, rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
@@ -106,7 +106,17 @@ const blockKind: NodeKind = {
     const descriptor = descriptorOf(node, scope.catalog);
     if (!descriptor) return undefined;
     return (pointer, layoutPath) => {
-      const compiled = withOptions(node, pointer, scope);
+      const rewritten = withOptions(node, pointer, scope);
+      const compiled = FORM_TYPES.has(descriptor.type)
+        ? {
+            ...rewritten,
+            options: readingFirstRow(
+              node.options?.fetchUrl,
+              rewritten.options,
+              scope,
+            ),
+          }
+        : rewritten;
       validateBlockOptions(
         descriptor,
         node,
@@ -185,12 +195,9 @@ const NODE_KINDS: readonly NodeKind[] = [
   unknownKind,
 ];
 
-/**
- * A compiled node as its tree draws it: on the fixtures alone, its options
- * reach no live route; with Real data, as compiled.
- */
+/** A compiled node as its tree draws it: on the fixtures alone, its options reach no live route. */
 function drawnOn(node: MockupNode, scope: PageScope): MockupNode {
-  if (scope.routes || !node.options) return node;
+  if (!node.options) return node;
   return { ...node, options: confineToFixtures(node.options, scope) };
 }
 

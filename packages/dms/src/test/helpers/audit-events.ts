@@ -2,21 +2,50 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
+import { MongoClient } from "mongodb";
 import { AuditEventModel } from "../../db/models";
 
 const WAIT_MS = 5000;
 const POLL_MS = 25;
 const HISTORY_LIMIT = 50;
+const AUDIT_COLLECTION_SUFFIX = "audit_events";
 
-/** The default tenant's events of one record, oldest first. */
+type CollectionValidator = Record<string, { $exists: boolean }>;
+
+/** A tenant's events of one record, oldest first; the default tenant's unless `tenantId` says otherwise. */
 export async function auditEventsOf(
   table: string,
   recordId: string,
+  tenantId = DEFAULT_TENANT_ID,
 ): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, DEFAULT_TENANT_ID).page({
-    tenantId: DEFAULT_TENANT_ID,
+  const { events } = await GetModel(AuditEventModel, tenantId).page({
+    tenantId,
     table,
     recordId,
+    limit: HISTORY_LIMIT,
+  });
+  return events.reverse();
+}
+
+/** Every event of a tenant's trail, oldest first. */
+export async function auditEventsOfTenant(
+  tenantId: string,
+): Promise<StoredAuditEvent[]> {
+  const { events } = await GetModel(AuditEventModel, tenantId).page({
+    tenantId,
+    limit: HISTORY_LIMIT,
+  });
+  return events.reverse();
+}
+
+/** A tenant's events of one table, oldest first. */
+export async function auditEventsOfTable(
+  table: string,
+  tenantId = DEFAULT_TENANT_ID,
+): Promise<StoredAuditEvent[]> {
+  const { events } = await GetModel(AuditEventModel, tenantId).page({
+    tenantId,
+    table,
     limit: HISTORY_LIMIT,
   });
   return events.reverse();
@@ -27,13 +56,63 @@ export async function waitForAuditEvents(
   table: string,
   recordId: string,
   count: number,
+  tenantId = DEFAULT_TENANT_ID,
 ): Promise<StoredAuditEvent[]> {
   const deadline = Date.now() + WAIT_MS;
-  let events = await auditEventsOf(table, recordId);
+  let events = await auditEventsOf(table, recordId, tenantId);
   while (events.length < count && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    events = await auditEventsOf(table, recordId);
+    events = await auditEventsOf(table, recordId, tenantId);
   }
   expect(events, `events of ${recordId}`).to.have.length(count);
   return events;
+}
+
+/** Waits until a table has `count` events in a tenant, and answers them. */
+export async function waitForTableAuditEvents(
+  table: string,
+  count: number,
+  tenantId = DEFAULT_TENANT_ID,
+): Promise<StoredAuditEvent[]> {
+  const deadline = Date.now() + WAIT_MS;
+  let events = await auditEventsOfTable(table, tenantId);
+  while (events.length < count && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    events = await auditEventsOfTable(table, tenantId);
+  }
+  expect(events, `events of ${table}`).to.have.length(count);
+  return events;
+}
+
+/** Makes every insert into the audit trail's collections fail, until the returned function runs. */
+export async function refuseAuditWrites(): Promise<() => Promise<void>> {
+  const url = process.env.TEST_MONGO_URL;
+  if (!url) throw new Error("TEST_MONGO_URL is not set");
+  const client = await MongoClient.connect(url);
+  const targets: { db: string; collection: string }[] = [];
+  const { databases } = await client.db().admin().listDatabases();
+  for (const { name } of databases) {
+    const collections = await client.db(name).listCollections().toArray();
+    for (const collection of collections) {
+      if (collection.name.endsWith(AUDIT_COLLECTION_SUFFIX)) {
+        targets.push({ db: name, collection: collection.name });
+      }
+    }
+  }
+  expect(targets, "audit trail collections").to.have.length.above(0);
+  const setValidator = (validator: CollectionValidator) =>
+    Promise.all(
+      targets.map(({ db, collection }) =>
+        client.db(db).command({
+          collMod: collection,
+          validator,
+          validationAction: "error",
+        }),
+      ),
+    );
+  await setValidator({ refusedByTheAuditTest: { $exists: true } });
+  return async () => {
+    await setValidator({});
+    await client.close();
+  };
 }

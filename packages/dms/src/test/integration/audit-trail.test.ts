@@ -6,7 +6,6 @@ import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/perm
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { MongoClient } from "mongodb";
 import { z } from "zod";
 import {
   AUDITED_CONTACTS_LOCATION,
@@ -21,7 +20,11 @@ import {
 import { claimsOf } from "../helpers/data-tools";
 import { forge } from "../helpers/forged-tokens";
 import { authorizedClient, registerUser } from "../helpers/auth";
-import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
+import {
+  auditEventsOf,
+  refuseAuditWrites,
+  waitForAuditEvents,
+} from "../helpers/audit-events";
 import { resetDatabase } from "../helpers/db";
 
 const HTTP_OK = 200;
@@ -31,7 +34,6 @@ const AUDIT_PERMISSION = "settings.workspace.audit";
 const EVENTS_URL = pageRoutePath("/settings/workspace/audit", "/events");
 const SETTLE_MS = 200;
 const DAY_LENGTH = "YYYY-MM-DD".length;
-const AUDIT_COLLECTION_SUFFIX = "audit_events";
 
 const Created = z.object({ _id: z.string() });
 const AuditLogPage = z.object({
@@ -51,41 +53,6 @@ const eventsOf = (recordId: string) =>
   auditEventsOf(AUDITED_CONTACTS_TABLE, recordId);
 const waitForEvents = (recordId: string, count: number) =>
   waitForAuditEvents(AUDITED_CONTACTS_TABLE, recordId, count);
-
-type CollectionValidator = Record<string, { $exists: boolean }>;
-
-/** Makes every insert into the audit trail's collections fail, until the returned function runs. */
-async function refuseAuditWrites(): Promise<() => Promise<void>> {
-  const url = process.env.TEST_MONGO_URL;
-  if (!url) throw new Error("TEST_MONGO_URL is not set");
-  const client = await MongoClient.connect(url);
-  const targets: { db: string; collection: string }[] = [];
-  const { databases } = await client.db().admin().listDatabases();
-  for (const { name } of databases) {
-    const collections = await client.db(name).listCollections().toArray();
-    for (const collection of collections) {
-      if (collection.name.endsWith(AUDIT_COLLECTION_SUFFIX)) {
-        targets.push({ db: name, collection: collection.name });
-      }
-    }
-  }
-  expect(targets, "audit trail collections").to.have.length.above(0);
-  const setValidator = (validator: CollectionValidator) =>
-    Promise.all(
-      targets.map(({ db, collection }) =>
-        client.db(db).command({
-          collMod: collection,
-          validator,
-          validationAction: "error",
-        }),
-      ),
-    );
-  await setValidator({ refusedByTheAuditTest: { $exists: true } });
-  return async () => {
-    await setValidator({});
-    await client.close();
-  };
-}
 
 async function createContact(
   client: AxiosInstance,

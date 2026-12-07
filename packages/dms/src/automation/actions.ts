@@ -1,3 +1,4 @@
+import { runAsAutomation } from "@antelopejs/interface-dms/audit-trail";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { Send } from "@antelopejs/interface-email";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
@@ -14,7 +15,6 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
-import { runAsAutomation } from "./origin";
 import { sendNotificationAction } from "./send-notification";
 import { TENANT_ACTIONS } from "./tenants";
 import { USER_ACTIONS } from "./users";

@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+import type { NavigationMenuItem } from "@nuxt/ui";
 import { createApp, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupSidebarMenu from "../layers/dms-layout/app/entries/components/layout/MockupSidebarMenu";
-import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
+import {
+  mockupMenu,
+  withoutLivePages,
+} from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   flush,
@@ -33,7 +37,7 @@ describe("the mockup's menu", () => {
     const select = vi.fn<(id: string) => void>();
     const { groups } = mockupMenu(shopNavigation(false), {
       defaultSection: "Pages",
-      settingsSection: "Settings",
+      emptySection: "No page yet",
       select,
     });
 
@@ -58,7 +62,7 @@ describe("the mockup's menu", () => {
   it("while editing, lists every category and heads the default section only when it holds a page (fails when an empty root category shows)", () => {
     const options = {
       defaultSection: "Pages",
-      settingsSection: "Settings",
+      emptySection: "No page yet",
       select: () => {},
     };
     const filled = mockupMenu(shopNavigation(true), options);
@@ -80,6 +84,62 @@ describe("the mockup's menu", () => {
     expect(empty.groups.map((group) => group[0]?.label)).toEqual([
       "Sales",
       "Customers",
+    ]);
+  });
+
+  it("while editing, lists a placeholder row under an empty section, and none under a section with pages (fails when an empty section shows nothing under its header)", () => {
+    const { groups } = mockupMenu(shopNavigation(true), {
+      defaultSection: "Pages",
+      emptySection: "No page yet",
+      select: () => {},
+    });
+
+    expect(
+      groups.map((group) => group.map((item) => [item.type, item.label])),
+    ).toEqual([
+      [
+        ["label", "Pages"],
+        [undefined, "Home"],
+      ],
+      [
+        ["label", "Sales"],
+        [undefined, "Orders"],
+      ],
+      [
+        ["label", "Customers"],
+        ["label", "No page yet"],
+      ],
+    ]);
+  });
+});
+
+describe("the app's menu around a mockup", () => {
+  const page = (
+    label: string,
+    to?: string,
+    children?: NavigationMenuItem[],
+  ) => ({
+    label,
+    ...(to !== undefined && { to }),
+    ...(children && { children }),
+  });
+
+  it("leaves out the pages the mockup copies, a category emptied of its pages and a group left with its label alone, and keeps the rest (fails when a copied page shows twice or another page goes)", () => {
+    const menu: NavigationMenuItem[][] = [
+      [{ label: "Pages", type: "label" }, page("Home", "/home")],
+      [
+        { label: "Library", type: "label" },
+        page("Layout", undefined, [page("Grid", "/grid?view=dense")]),
+        page("Reports", "/reports", [page("Monthly", "/reports/monthly")]),
+      ],
+      [page("Help", "/help")],
+    ];
+
+    expect(
+      withoutLivePages(menu, ["/home", "/grid", "/reports/monthly"]),
+    ).toEqual([
+      [{ label: "Library", type: "label" }, page("Reports", "/reports")],
+      [page("Help", "/help")],
     ]);
   });
 });
@@ -149,6 +209,7 @@ describe("the sidebar's menu around a mockup", () => {
     expect(host.querySelector("input")).toBeNull();
     expect(find("[data-dms-preview-section-menu]")).toBeNull();
     expect(find("[data-dms-preview-section-new]")).toBeNull();
+    expect(find("[data-dms-preview-section-add-page]")).toBeNull();
     expect(host.querySelector('[draggable="true"]')).toBeNull();
   });
 
@@ -247,5 +308,36 @@ describe("the sidebar's menu around a mockup", () => {
         edit: { kind: "movePageTo", page: "orders", category: null, index: 0 },
       },
     ]);
+  });
+});
+
+describe("adding a page from the sidebar around a mockup", () => {
+  it("while editing, adds a page to the section whose + is clicked, the default one included, and draws the empty section's placeholder (fails when the page lands in another section)", async () => {
+    await mountMenu(true);
+
+    find('[data-dms-preview-section-add-page="sales"]')?.click();
+    find('[data-dms-preview-section-add-page=""]')?.click();
+
+    expect(posted("section-edit")).toEqual([
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "section-edit",
+        edit: {
+          kind: "addPage",
+          title: "dms.mockup.new_page_title",
+          category: "sales",
+        },
+      },
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "section-edit",
+        edit: { kind: "addPage", title: "dms.mockup.new_page_title" },
+      },
+    ]);
+    expect(
+      [...host.querySelectorAll("[data-dms-preview-section-empty]")].map(
+        (row) => row.textContent?.trim(),
+      ),
+    ).toEqual(["dms.mockup.section_empty"]);
   });
 });

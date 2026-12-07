@@ -3,6 +3,10 @@ import type {
   TriggerType,
 } from "@antelopejs/interface-dms-automation";
 import {
+  currentProcedureOrigin,
+  getAutomationInterface,
+} from "./automation-interface";
+import {
   type AutomationEventName,
   type AutomationEventPayload,
   listenersFor,
@@ -77,15 +81,6 @@ function tenantFilter(
   return !tenantId || payload.tenantId === tenantId;
 }
 
-function automationWriteFilter(
-  config: EventTriggerConfig,
-  payload: AutomationEventPayload<AutomationEventName>,
-): boolean {
-  const caused =
-    "originProcedureId" in payload && payload.originProcedureId !== undefined;
-  return !caused || config.includeAutomationWrites === true;
-}
-
 const tenantConfigProperty = () => ({
   tenantId: {
     type: "string",
@@ -139,12 +134,27 @@ function createEventTrigger<E extends AutomationEventName>(
       properties: titledProperties(outputProperties),
     },
     async activate(config, emit) {
+      await getAutomationInterface();
       const settings = config ?? {};
       const listener = (payload: AutomationEventPayload<E>) => {
-        if (spec.automationWrites && !automationWriteFilter(settings, payload))
+        const origin = currentProcedureOrigin();
+        if (
+          spec.automationWrites &&
+          origin &&
+          settings.includeAutomationWrites !== true
+        )
           return;
         if (spec.filter && !spec.filter(settings, payload)) return;
-        emit(payload);
+        if (spec.automationWrites && origin)
+          emit(
+            {
+              ...payload,
+              originProcedureId: origin.procedureId,
+              originRunId: origin.runId,
+            },
+            origin,
+          );
+        else emit(payload, origin);
       };
       listenersFor(spec.event).add(listener);
       return listener;
@@ -188,12 +198,13 @@ function createRecordTrigger(spec: {
       }),
     },
     async activate(config, emit) {
+      await getAutomationInterface();
       const settings = config ?? {};
       const location = trimmed(settings.location);
       const listener = (payload: AutomationEventPayload<RecordEventName>) => {
         if (location && payload.location !== location) return;
         if (!tenantFilter(settings, payload)) return;
-        emit(payload);
+        emit(payload, currentProcedureOrigin());
       };
       listenersFor(spec.event).add(listener);
       return listener;

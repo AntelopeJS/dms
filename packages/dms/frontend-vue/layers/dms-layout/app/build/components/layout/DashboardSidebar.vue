@@ -14,6 +14,7 @@ import { useKeyboardPlatform } from "#dms-ui/app/composables/global/keyboardPlat
 import { useMediaQuery } from "@vueuse/core";
 import DmsSidebarUserMenu from "./SidebarUserMenu.vue";
 import MockupSidebarMenu from "./MockupSidebarMenu.vue";
+import { withoutLivePages } from "./mockupMenu";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
@@ -33,8 +34,9 @@ import { provide } from "vue";
 /**
  * The dashboard's sidebar: the brand, the sidebar widgets, the search, the
  * menu and the account. Given a mockup's `navigation`, the app's own menu is
- * drawn first and acts on nothing, then the mockup's menu: its sections and
- * the pages that extend a Settings page. The sections whose category is
+ * drawn first and acts on nothing, less the pages the mockup copies, then
+ * the mockup's menu: its sections and the pages that extend a Settings page.
+ * The sections whose category is
  * placed in the footer are pinned at the bottom, above Back and Modules, as
  * the dashboard pins its footer categories. The Modules button is live: it
  * counts the modules the mockup installs and opens their store. While a page
@@ -44,7 +46,9 @@ import { provide } from "vue";
  * widgets are the ones the dashboard has registered, as the real menu draws
  * them; in SaaS mode a workspace switcher over the spec's tenants is drawn
  * above them in place of the widgets of the modules that provide tenancy, and
- * the mockup's own sketches follow them. Everything else is drawn as in the
+ * the mockup's own sketches follow them. A widget of a catalog module the
+ * mockup lacks (`absentModules`: neither run by the project nor listed by the
+ * spec) is not drawn. Everything else is drawn as in the
  * dashboard and acts on nothing. With `lockedCollapsed` it is the real sidebar
  * fixed to its icon rail: no fold control, the size and the mobile menu
  * ignored, and the dashboard's persisted collapsed state read and written by
@@ -133,6 +137,9 @@ const favoritePages = useFavoritePages();
 
 const isMockup = computed(() => props.navigation !== undefined);
 
+/** Whether the app's own menu has not arrived yet, which a capture of a page waits on (`aria-busy`). */
+const isMenuLoading = computed(() => !siteLayout.siteLayoutTree.value);
+
 provide(
   MOCKUP_SECTION_EDITING,
   useMockupSectionEditing({
@@ -190,7 +197,10 @@ const visibleSidebarWidgets = computed(() =>
   sidebarWidgets.value.filter(
     (widget) =>
       isSidebarWidgetVisible(widget, sidebarModule.value?.id) &&
-      !tenancyModuleIds.value.some((id) => widgetBelongsTo(widget, id)),
+      !tenancyModuleIds.value.some((id) => widgetBelongsTo(widget, id)) &&
+      !(props.navigation?.absentModules ?? []).some((id) =>
+        widgetBelongsTo(widget, id),
+      ),
   ),
 );
 const widgetsAtPosition = (position: SidebarWidgetPosition) =>
@@ -273,11 +283,13 @@ function withRouteState(menuItems: NavigationMenuItem[][]) {
 
 const items = computed((): NavigationMenuItem[][] => {
   if (isMockup.value && isInModule.value) return [];
-  return withRouteState(
+  const menu = withRouteState(
     isInModule.value
       ? convertSiteLayoutTreeToTreeItemsForModule(moduleRootNode.value)
       : convertSiteLayoutTreeToTreeItems(siteLayout.siteLayoutTree.value),
   );
+  const livePages = props.navigation?.livePages;
+  return livePages ? withoutLivePages(menu, livePages) : menu;
 });
 
 const pinnedItems = computed((): NavigationMenuItem[][] =>
@@ -377,6 +389,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
   <UDashboardSidebar
     v-model:collapsed="sidebarCollapsed"
     data-dms-persistent-sidebar
+    :aria-busy="isMenuLoading ? 'true' : undefined"
     v-bind="mockupAttrs"
     :open="false"
     :default-size="SIDEBAR_DEFAULT_WIDTH_PX"

@@ -3,7 +3,6 @@ import {
   isJsonObject,
   type JsonObject,
   type JsonWritable,
-  type JsonWritableObject,
 } from "./json";
 import type { MockupEntityField, MockupEntityState } from "./mockupEntities";
 import { isOptionalString, isRecord } from "./recordGuards";
@@ -115,26 +114,6 @@ export function entitiesRows(
 ): Record<string, JsonObject[]> {
   return Object.fromEntries(
     entities.map((entity) => [entity.name, entity.rows]),
-  );
-}
-
-/** The entities as `spec.json` writes them once serialized: keyed by name, each field keyed by its name, with `tenantScoped`, `to` and `values` only where they are set. */
-export function entitiesSpec(
-  entities: readonly MockupEntityState[],
-): JsonWritableObject {
-  return Object.fromEntries(
-    entities.map((entity) => [
-      entity.name,
-      {
-        tenantScoped: entity.tenantScoped,
-        fields: Object.fromEntries(
-          entity.fields.map((field) => [
-            field.name,
-            { type: field.type, to: field.to, values: field.values },
-          ]),
-        ),
-      },
-    ]),
   );
 }
 

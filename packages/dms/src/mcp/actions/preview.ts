@@ -132,6 +132,13 @@ export function previewText(preview: ActionPreview): string {
     const more = preview.rows.count - preview.rows.named.length;
     lines.push(`Rows: ${names}${more > 0 ? ` and ${more} more` : ""}.`);
   }
+  lines.push(...previewDetails(preview), ...dialogLines(preview.dialog));
+  return lines.join("\n");
+}
+
+/** What the action writes, one line each: an edit's changes by row, an add's values and the dialog fields the agent filled in. */
+export function previewDetails(preview: ActionPreview): string[] {
+  const lines: string[] = [];
   for (const row of preview.diff ?? []) {
     for (const change of row.changes) {
       const language =
@@ -147,6 +154,5 @@ export function previewText(preview: ActionPreview): string {
   for (const field of preview.fields ?? []) {
     lines.push(`${field.label ?? field.id}: ${shown(field.value)}`);
   }
-  lines.push(...dialogLines(preview.dialog));
-  return lines.join("\n");
+  return lines;
 }

@@ -101,3 +101,15 @@ export function writingTableViewPage(
   if (!held || !info) return undefined;
   return pageMetadataByFullId.get(info.fullId) === held.page ? info : undefined;
 }
+
+/**
+ * The key the writing TableView of `meta` is mounted under in its page: the
+ * last segment of its permission id, which is its `?<tableId>.record=` prefix.
+ *
+ * @internal
+ */
+export function writingTableViewId(meta: TableViewMeta): string | undefined {
+  const owner = claims.get(meta)?.owner;
+  if (!owner) return undefined;
+  return owner.slice(owner.lastIndexOf(".") + 1) || undefined;
+}

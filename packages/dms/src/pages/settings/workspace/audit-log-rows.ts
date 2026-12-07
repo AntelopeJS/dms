@@ -91,7 +91,8 @@ export function labelIn(
 function recordUrlOf(event: StoredAuditEvent): string {
   const path = event.page?.path;
   if (path === undefined || event.action === "delete") return "";
-  const query = new URLSearchParams({ record: event.recordId });
+  const key = event.page?.tableId ? `${event.page.tableId}.record` : "record";
+  const query = new URLSearchParams({ [key]: event.recordId });
   return `/${path.replace(/^\/+/, "")}?${query.toString()}`;
 }
 

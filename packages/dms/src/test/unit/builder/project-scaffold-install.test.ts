@@ -48,10 +48,7 @@ function withoutRegistryTypescript(text: string): string {
 
 function writeScaffold(): Scaffold {
   const scaffold = scaffoldLocalModule("m", "modules/m");
-  for (const [file, text] of [
-    ...scaffold.files,
-    [scaffold.entryFile, scaffold.entryText] as const,
-  ]) {
+  for (const [file, text] of [...scaffold.files, ...scaffold.sources]) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(
       file,

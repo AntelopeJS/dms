@@ -6,6 +6,7 @@ import {
   BuilderReads,
   type BuiltPageSync,
   builtPageSync,
+  outOfSyncPages,
   type PageReader,
 } from "./built-sync";
 import { currentCaptureUpdatedAt } from "./capture";
@@ -160,4 +161,22 @@ export async function listMockups(
         right.updatedAt.localeCompare(left.updatedAt) ||
         left.name.localeCompare(right.name),
     );
+}
+
+/**
+ * The ids of the pages of `name` whose live page changed since they were
+ * converted or built, or undefined when its spec does not exist. Without
+ * `livePages`, none.
+ */
+export async function outOfSyncOf(
+  listing: MockupListing,
+  name: MockupName,
+): Promise<string[] | undefined> {
+  const text = await listing.readSpec(name);
+  if (text === undefined) return undefined;
+  if (!listing.livePages) return [];
+  return outOfSyncPages(
+    readSummaryFields(text).pages,
+    new BuilderReads(listing.livePages),
+  );
 }

@@ -9,7 +9,7 @@ import {
   resolvePreviewTree,
   withoutLiveNodes,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupRealData";
+import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupPreview";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   KpiCard: { componentName: "dms-kpi-card" },
@@ -268,16 +268,12 @@ describe("a live block from outside the viewer", () => {
 });
 
 describe("the frame of a mockup that draws a registered page", () => {
-  it("is the same document whichever page it draws and whatever real blocks that page has, fixtures-only unless Real data, marked as the viewer's page or Overview frame (fails when the document carries a page's routes, which would reload the frame when the page changes)", () => {
-    expect(mockupPreviewPath(false, "page")).toBe(
+  it("is the same document whichever page it draws and whatever real blocks that page has, fixtures-only, marked as the viewer's page or Overview frame (fails when the document carries a page's routes, which would reload the frame when the page changes)", () => {
+    expect(mockupPreviewPath("page")).toBe(
       "/dms-preview?fixtures=only&frame=page",
     );
-    expect(mockupPreviewPath(true, "page")).toBe("/dms-preview?frame=page");
-    expect(mockupPreviewPath(false, "overview")).toBe(
+    expect(mockupPreviewPath("overview")).toBe(
       "/dms-preview?fixtures=only&frame=overview",
-    );
-    expect(mockupPreviewPath(true, "overview")).toBe(
-      "/dms-preview?frame=overview",
     );
   });
 });

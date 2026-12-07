@@ -19,11 +19,20 @@ import {
   SANDBOX_WORKER_MARK,
   type SandboxJob,
   type SandboxReply,
+  type SandboxStage,
   TIME_LIMIT_ERROR,
 } from "./sandbox-protocol";
 
 const DATA_GLOBAL = "__dmsData";
 const CODE_GLOBAL = "__dmsCode";
+const SCRIPT_GLOBAL = "__dmsScript";
+
+const COMPILE = `(() => {
+  "use strict";
+  const AsyncFunction = (async () => {}).constructor;
+  globalThis.${SCRIPT_GLOBAL} = new AsyncFunction(globalThis.${CODE_GLOBAL});
+  delete globalThis.${CODE_GLOBAL};
+})()`;
 
 const SETUP = `(() => {
   "use strict";
@@ -41,10 +50,8 @@ const SETUP = `(() => {
 const RUN = `(() => {
   "use strict";
   const stringify = JSON.stringify;
-  const code = globalThis.${CODE_GLOBAL};
-  delete globalThis.${CODE_GLOBAL};
-  const AsyncFunction = (async () => {}).constructor;
-  const script = new AsyncFunction(code);
+  const script = globalThis.${SCRIPT_GLOBAL};
+  delete globalThis.${SCRIPT_GLOBAL};
   return script().then((value) =>
     value === undefined
       ? stringify({ ok: false, error: ${JSON.stringify(NO_RESULT)} })
@@ -69,6 +76,7 @@ function stringProp(vm: QuickJSContext, handle: QuickJSHandle, key: string) {
   }
 }
 
+/** What a failure says: the DMS's own text for a limit, else the error's name and message. */
 function describeError(
   vm: QuickJSContext,
   handle: QuickJSHandle,
@@ -84,13 +92,15 @@ function describeError(
   return name === undefined ? text : `${name}: ${text}`;
 }
 
+/** The failure a handle holds, at `stage`. */
 function fail(
   vm: QuickJSContext,
   handle: QuickJSHandle,
   deadline: number,
+  stage: SandboxStage,
 ): SandboxReply {
   try {
-    return { error: describeError(vm, handle, deadline) };
+    return { error: describeError(vm, handle, deadline), stage };
   } finally {
     handle.dispose();
   }
@@ -100,9 +110,11 @@ function readEnvelope(vm: QuickJSContext, handle: QuickJSHandle): SandboxReply {
   const length = vm.getProp(handle, "length");
   const tooLong = vm.getNumber(length) > COMPUTE_RESULT_CHARS * 2;
   length.dispose();
-  if (tooLong) return { error: RESULT_SIZE_ERROR };
+  if (tooLong) return { error: RESULT_SIZE_ERROR, stage: "run" };
   const text = readString(vm, handle);
-  return text === undefined ? { error: NO_RESULT } : { envelope: text };
+  return text === undefined
+    ? { error: NO_RESULT, stage: "run" }
+    : { envelope: text };
 }
 
 function settle(
@@ -112,10 +124,12 @@ function settle(
   deadline: number,
 ): SandboxReply {
   const jobs = runtime.executePendingJobs();
-  if (jobs.error !== undefined) return fail(vm, jobs.error, deadline);
+  if (jobs.error !== undefined) return fail(vm, jobs.error, deadline, "run");
   const state = vm.getPromiseState(promise);
-  if (state.type === "pending") return { error: PENDING_ERROR };
-  if (state.type === "rejected") return fail(vm, state.error, deadline);
+  if (state.type === "pending") return { error: PENDING_ERROR, stage: "run" };
+  if (state.type === "rejected") {
+    return fail(vm, state.error, deadline, "run");
+  }
   try {
     return readEnvelope(vm, state.value);
   } finally {
@@ -141,13 +155,20 @@ function evaluate(
   vm: QuickJSContext,
   job: SandboxJob,
 ): SandboxReply {
+  setGlobal(vm, CODE_GLOBAL, job.code);
+  const compiled = vm.evalCode(COMPILE);
+  if (compiled.error !== undefined) {
+    return fail(vm, compiled.error, job.deadline, "compile");
+  }
+  compiled.value.dispose();
   setGlobal(vm, DATA_GLOBAL, dataText(job.datasets));
   const setup = vm.evalCode(SETUP);
-  if (setup.error !== undefined) return fail(vm, setup.error, job.deadline);
+  if (setup.error !== undefined) {
+    return fail(vm, setup.error, job.deadline, "run");
+  }
   setup.value.dispose();
-  setGlobal(vm, CODE_GLOBAL, job.code);
   const run = vm.evalCode(RUN);
-  if (run.error !== undefined) return fail(vm, run.error, job.deadline);
+  if (run.error !== undefined) return fail(vm, run.error, job.deadline, "run");
   try {
     return settle(runtime, vm, run.value, job.deadline);
   } finally {
@@ -164,12 +185,15 @@ function runJob(quickJs: QuickJSWASMModule, job: SandboxJob): SandboxReply {
   try {
     return evaluate(runtime, vm, job);
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    return { error: `The sandbox failed: ${reason}` };
+    return sandboxFailed(err instanceof Error ? err.message : String(err));
   } finally {
     vm.dispose();
     runtime.dispose();
   }
+}
+
+function sandboxFailed(reason: string): SandboxReply {
+  return { error: `The sandbox failed: ${reason}`, stage: "run" };
 }
 
 const port = parentPort;
@@ -179,9 +203,9 @@ if (port !== null && workerData === SANDBOX_WORKER_MARK) {
     void quickJs.then(
       (module) => port.postMessage(runJob(module, job)),
       (err: unknown) =>
-        port.postMessage({
-          error: `The sandbox failed: ${err instanceof Error ? err.message : String(err)}`,
-        }),
+        port.postMessage(
+          sandboxFailed(err instanceof Error ? err.message : String(err)),
+        ),
     );
   });
 }

@@ -2,7 +2,9 @@ import { ImplementInterface } from "@antelopejs/interface-core";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { Events } from "@antelopejs/interface-core/modules";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import { WriteObservers } from "@antelopejs/interface-database";
 import { RegisterSchema } from "@antelopejs/interface-database-decorators";
+import { runAsCron } from "@antelopejs/interface-dms/audit-trail";
 import {
   CORE_SCHEMA_NAME,
   TENANT_SCHEMA_NAME,
@@ -16,7 +18,8 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
-import { AI_EXCLUSIONS_OWNER_GRANT } from "./mcp/exclusions";
+import "./mcp/approvals";
+import { WORKSPACE_OWNER_SETTINGS_GRANT } from "./mcp/workspace-settings";
 import "./routes";
 import {
   Hook,
@@ -33,6 +36,7 @@ import {
   registerAutomationNodes,
   unregisterAutomationNodes,
 } from "./automation";
+import { getAutomationInterface } from "./automation/automation-interface";
 import { startBuilder } from "./builder";
 import {
   applyConfig,
@@ -53,6 +57,11 @@ import {
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
+  readRowsBeforeOptedInWrites,
+  recordObservedWrite,
+  settleObservedWrites,
+} from "./implementations/dms/audit-observer";
+import {
   registerInviteExtensionCleanup,
   registerAuditTrailErasure,
   registerAuditTrailExport,
@@ -65,6 +74,7 @@ import {
   initFrontendBootstrapSecret,
   registerDevReloadRoute,
 } from "./store/frontend";
+import { assertPermissionGuardsResolve } from "./implementations/dms/guards";
 import { publishDevBootstrapCredential } from "./implementations/dms/services";
 import {
   cancelMissingCategoryCheck,
@@ -102,6 +112,7 @@ export * from "./config";
 
 let cronTasks: ScheduledTask[] = [];
 let staleExportsSweep: Promise<void> = Promise.resolve();
+let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 
@@ -129,7 +140,7 @@ export async function construct(config: Config): Promise<void> {
   registerWorkspaceNotifications();
 
   await implementInterfaces();
-  RegisterPermissionsResolver(AI_EXCLUSIONS_OWNER_GRANT);
+  RegisterPermissionsResolver(WORKSPACE_OWNER_SETTINGS_GRANT);
   await startBuilder(dev, env);
   await registerDmsFrontend(dev);
 
@@ -323,6 +334,7 @@ function onModulesStarted(): void {
 }
 
 export async function start(): Promise<void> {
+  assertPermissionGuardsResolve();
   await allowClientOrigin();
   await configureRealtime(globalRealtimeConfig);
   await RegisterSchema(CORE_SCHEMA_NAME);
@@ -332,14 +344,22 @@ export async function start(): Promise<void> {
   await registerExistingTenantInstances();
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
-  staleExportsSweep = runSweepStaleExports().catch((error: unknown) => {
+  await getAutomationInterface();
+  stopReadingRowsBeforeWrites = readRowsBeforeOptedInWrites();
+  WriteObservers.register(recordObservedWrite);
+  staleExportsSweep = runAsCron(
+    SWEEP_STALE_EXPORTS_CRON_NAME,
+    runSweepStaleExports,
+  ).catch((error: unknown) => {
     Logging.Error(`Cron '${SWEEP_STALE_EXPORTS_CRON_NAME}' failed:`, error);
   });
   cronTasks = registerDmsCrons();
 
-  void runCleanupUserInvites().catch((error: unknown) => {
-    Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
-  });
+  void runAsCron(CLEANUP_USER_INVITES_CRON_NAME, runCleanupUserInvites).catch(
+    (error: unknown) => {
+      Logging.Error(`Cron '${CLEANUP_USER_INVITES_CRON_NAME}' failed:`, error);
+    },
+  );
   await registerAutomationNodes(MEMBER_ACTIONS);
   await startModuleUpdateWatcher();
   startPendingExtensionReport();
@@ -347,6 +367,9 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  WriteObservers.unregister(recordObservedWrite);
+  stopReadingRowsBeforeWrites();
+  await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();
   await defaultTenantProvisioning;

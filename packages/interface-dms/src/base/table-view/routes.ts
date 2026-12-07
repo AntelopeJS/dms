@@ -31,6 +31,7 @@ import {
 import {
   archiveRows,
   countWithSearch,
+  deleteRows,
   downloadExport,
   getExportStatus,
   listWithSearch,
@@ -118,6 +119,15 @@ function buildBatchCountContext(
 type BulkOperationResult =
   | ReturnType<typeof archiveRows>
   | ReturnType<typeof restoreRows>;
+
+/** `DefaultRoutes.Delete` at the table view's row id key. */
+const deleteRoute: typeof DefaultRoutes.Delete = {
+  func: function (ctx: RequestContext, params: Parameters.DeleteParameters) {
+    return deleteRows(this, ctx, params.id);
+  },
+  args: DefaultRoutes.Delete.args,
+  method: DefaultRoutes.Delete.method,
+};
 
 const createBulkOperationRoute = (
   operationFunc: (...args: RowBulkOperationParams) => BulkOperationResult,
@@ -359,7 +369,8 @@ export namespace TableViewRoutes {
     ),
   );
   /**
-   * `PUT <location>/edit`: a partial update. Only the fields the body carries
+   * `PUT <location>/edit?id=<id>`: a partial update of the row whose
+   * `rowIdKey` (`_id` by default) is `id`. Only the fields the body carries
    * change: a field left out keeps its stored value, `null` (or an empty
    * value) clears it. A mandatory field may be left out but not cleared.
    */
@@ -368,19 +379,21 @@ export namespace TableViewRoutes {
    * `Edit` around another write: the permission check, guard, row rules, file
    * promotion and realtime broadcast still wrap it, so it runs only once the
    * edit is allowed. `baseRoute` takes the arguments of `DefaultRoutes.Edit`,
-   * and typically calls it to write the row.
+   * with the column the table view's `rowIdKey` is stored in as `index`
+   * (unset for `_id`), and typically calls it to write the row.
    */
   export const EditWith = createEditRoute;
+  /**
+   * `DELETE <location>/delete?id=<id>`: deletes the rows whose `rowIdKey`
+   * (`_id` by default) is one of the `id`s.
+   */
   export const Delete = withRealtimeMutation(
     { eventType: "deleted", extractIds: extractMultiParamId },
     withActionCheck(
       "delete",
       createGuardedConfirmRoute(
         createValidatedRoute(
-          withAuditedRows(
-            withFilePromotion(DefaultRoutes.Delete, "delete"),
-            "delete",
-          ),
+          withAuditedRows(withFilePromotion(deleteRoute, "delete"), "delete"),
           "delete",
         ),
         "delete",

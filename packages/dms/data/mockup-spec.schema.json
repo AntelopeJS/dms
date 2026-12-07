@@ -92,7 +92,7 @@
       "propertyNames": {
         "pattern": "^[A-Za-z0-9_-]{1,64}$"
       },
-      "description": "The app's data model: its tables, by name. The viewer draws them as a diagram of their relations and a browser of their rows. A page fixture { \"entity\": \"<name>\", \"rows\": [...] } holds the rows of one, checked against its fields. Declare an entity before a fixture points at it.",
+      "description": "The app's data model: its tables, by name. The viewer draws them as a diagram of their relations and a browser of their rows. An entity holds rows of its own in \"rows\", and a page fixture { \"entity\": \"<name>\", \"rows\": [...] } adds the rows of one; both are checked against its fields. An entity with neither lists no rows in the browser. Declare an entity before a fixture points at it.",
       "additionalProperties": {
         "type": "object",
         "required": [
@@ -103,6 +103,13 @@
           "tenantScoped": {
             "type": "boolean",
             "description": "true when each tenant has its own rows of this entity, as with a tenant-scoped DMS model. The entity then has a \"tenantId\" string field right after \"id\", declared or implied, and SaaS mode shows a tenant only the rows whose \"tenantId\" is its id."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The entity's own rows, as objects keyed by field name. They are checked like a fixture's rows, listed by the DB explorer before the rows of the fixtures that point at the entity, and read by no block: a block reads only its page fixtures."
           },
           "fields": {
             "type": "object",
@@ -583,8 +590,12 @@
           "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section. A page with a module sits at its module's root: it sets no category."
         },
         "settings": {
-          "const": true,
-          "description": "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`."
+          "enum": [
+            true,
+            "account",
+            "workspace"
+          ],
+          "description": "Adds the page to the dashboard's Settings. true files it directly under the settings root, settingsCategory: its full id is settings.<id> and its path /settings/<id>. \"account\" files it in the Account section, accountSettingsCategory: settings.user.<id>, /settings/user/<id>. \"workspace\" files it in the Workspace section, workspaceSettingsCategory: settings.workspace.<id>, /settings/workspace/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`."
         },
         "module": {
           "type": "string",
@@ -968,7 +979,7 @@
             "pattern": "^\\/(?![/\\\\])(?:[^\\s\\p{Cc}{]|\\{(?!\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})|\\{\\{ *[^\\s\\p{Cc}{}]+ *\\}\\})*$",
             "maxLength": 2048
           },
-          "description": "The live route a fixture key stands for: with Real data on, an option \"fixture:<key>\" reads it instead of the fixture."
+          "description": "The live route a fixture key stands for: a page converted from a live page reads it, through an option \"fixture:<key>\", in place of the fixture."
         },
         "fixtures": {
           "type": "object",

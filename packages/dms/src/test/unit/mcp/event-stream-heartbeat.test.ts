@@ -26,6 +26,8 @@ describe("[unit] mcp event stream — heartbeat", () => {
       },
       {
         canElicit: true,
+        canStream: true,
+        showsUserContent: false,
         signal: new AbortController().signal,
         heartbeatMs: HEARTBEAT_MS,
       },
@@ -43,11 +45,41 @@ describe("[unit] mcp event stream — heartbeat", () => {
   it("answers plain JSON, with no heartbeat, when the tool sends the client nothing (fails if every answer becomes a stream)", async () => {
     const result = await streamedAnswer(() => Promise.resolve(ANSWER), {
       canElicit: true,
+      canStream: true,
+      showsUserContent: false,
       signal: new AbortController().signal,
       heartbeatMs: HEARTBEAT_MS,
     });
 
     expect(result.isStream()).to.equal(false);
     expect(JSON.parse(result.getBody())).to.deep.equal(ANSWER);
+  });
+
+  it("opens the stream with no message when a tool opens it to wait, keeps it alive with comments and ends it with the result (fails if open() leaves the answer plain JSON, sends the client a message or drops the heartbeat)", async () => {
+    const result = await streamedAnswer(
+      async (channel) => {
+        channel.open();
+        channel.open();
+        await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
+        return ANSWER;
+      },
+      {
+        canElicit: false,
+        canStream: true,
+        showsUserContent: false,
+        signal: new AbortController().signal,
+        heartbeatMs: HEARTBEAT_MS,
+      },
+    );
+    const text = await streamed(result.getWriteStream());
+
+    expect(result.isStream()).to.equal(true);
+    const events = text.split("\n\n").filter((block) => block !== "");
+    const messages = events.filter((block) => block.startsWith("event: "));
+    expect(messages).to.have.length(1);
+    expect(messages[0]).to.include(JSON.stringify(ANSWER));
+    expect(
+      events.filter((block) => block === ": keep-alive"),
+    ).to.have.length.greaterThan(1);
   });
 });

@@ -1,5 +1,6 @@
-import type { RegisteredSettings } from "../types";
+import type { RegisteredPage, RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
+import type { MockupSettingsSection } from "./settings-sections";
 import type {
   MockupCategory,
   MockupFieldType,
@@ -54,19 +55,14 @@ export interface MockupPageState {
   /** Fixture references rewritten, controller blocks compiled. */
   tree: MockupNode[];
   /**
-   * `tree` with each fixture named in the page's `liveRoutes` read from its
-   * live route instead: what the viewer draws with Real data on. Present
-   * only when the page has `liveRoutes`; its layout paths are `tree`'s.
-   */
-  realTree?: MockupNode[];
-  /**
    * The route of the page's fixture batch, `?v=` the digest of its content
    * and of which fixtures a tenant sees only its own rows of, set by the
    * store: it changes with the fixtures the page reads, for every tenant.
    * Absent when the page reads none.
    */
   fixtures?: string;
-  livePage?: Pick<MockupLivePage, "ref">;
+  /** The live page it was converted from or built into, and the version of it the spec records. */
+  livePage?: MockupLivePage;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
 }
@@ -129,6 +125,17 @@ export interface MockupModulePage {
   blocks: string[];
 }
 
+/** A category an installed module registers outside `/settings`, a heading of its root's menu. */
+export interface MockupModuleCategory {
+  /** The category's full id, such as `saas.billing`. */
+  id: string;
+  /** As registered, an i18n key (`$…`) included. */
+  title: string;
+  icon?: string;
+  /** The full id of the category it is filed under. */
+  category?: string;
+}
+
 /** A `RegisterPageExtension` an installed module registers: the extension's name and the full id of the page it extends. */
 export interface MockupModuleExtension {
   name: string;
@@ -154,6 +161,8 @@ export interface MockupCustomModule {
   /** The module's own icon, else a default one. */
   icon: string;
   description?: string;
+  /** Whether the project runs it: a `RegisterModule` root with its id is registered, as the build creates it. */
+  installed: boolean;
 }
 
 /** A catalog module the project does not run: what the module store offers, and the command that installs it. */
@@ -191,6 +200,9 @@ export interface MockupInstalledModule {
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
   root?: MockupModuleRoot;
+  /** The categories it registers outside `/settings`, in menu order; the pages are filed under them. */
+  categories: MockupModuleCategory[];
+  /** The pages it owns outside `/settings`, in menu order. */
   pages: MockupModulePage[];
   extensions: MockupModuleExtension[];
   settings: MockupModuleSetting[];
@@ -212,15 +224,16 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections, by `category`. `module`:
- * `/modules/<module>/...`, owner only. `settings`: `/settings/<id>`, under
- * the dashboard's Settings. `extension`: the existing page `target`, with
- * the blocks the spec's extending pages inject into it, listed where `menu`
- * says.
+ * `/modules/<module>/...`, owner only. `settings`: `/settings/<id>`, or
+ * `/settings/user/<id>` and `/settings/workspace/<id>` for a `section`, under
+ * the dashboard's Settings; no `section` is a page filed directly under the
+ * settings root. `extension`: the existing page `target`, with the blocks the
+ * spec's extending pages inject into it, listed where `menu` says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: MockupSettingsSection }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */
@@ -278,7 +291,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
   sidebar?: MockupSidebarState;
-  /** The modules the spec installs, in its order: the module store lists them; absent when the spec lists none. */
+  /** The mockup's modules: the catalog modules the project runs, then the spec's own, in its order, those the project does not run marked to install. The module store lists them; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
@@ -288,6 +301,10 @@ export interface MockupState {
   connection?: string;
   /** The dashboard's real settings, read from the registries: its menu and its pages, which the viewer draws as they are, the spec's settings pages among them. Absent while the settings root is not registered. */
   settings?: MockupSettings;
+  /** The pages the installed modules own outside the settings, read from the registries with every extension assembled in, which the viewer draws read-only as they are. Absent when no installed module owns one. */
+  modulePages?: RegisteredPage[];
+  /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when the mockup has them all, or the catalog was not read. */
+  absentModules?: string[];
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
@@ -306,6 +323,8 @@ export type MockupStateParts = Pick<
   | "tenants"
   | "connection"
   | "settings"
+  | "modulePages"
+  | "absentModules"
 >;
 
 /** The parts `source` sets, without a key for one it leaves undefined. */
@@ -319,5 +338,9 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.tenants !== undefined) parts.tenants = source.tenants;
   if (source.connection !== undefined) parts.connection = source.connection;
   if (source.settings !== undefined) parts.settings = source.settings;
+  if (source.modulePages !== undefined) parts.modulePages = source.modulePages;
+  if (source.absentModules !== undefined) {
+    parts.absentModules = source.absentModules;
+  }
   return parts;
 }

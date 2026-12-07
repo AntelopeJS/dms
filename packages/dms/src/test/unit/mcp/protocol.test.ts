@@ -120,6 +120,24 @@ const failingTool = defineTool({
   },
 });
 
+const splitTool = defineTool({
+  name: "split",
+  title: "Split",
+  description: "Answers one block for the model and one for the user.",
+  effect: "read",
+  input: z.object({}),
+  run: async () => ({
+    content: [
+      { type: "text", text: "for the model" },
+      {
+        type: "text",
+        text: "for the user",
+        annotations: { audience: ["user"] },
+      },
+    ],
+  }),
+});
+
 const TOOLS = [echoTool, builderTool, projectTool, failingTool];
 
 function request(id: number, method: string, params?: JsonValue): JsonValue {
@@ -236,6 +254,28 @@ function gatesToolsByAccess(): void {
     );
     expect(ran.result).to.deep.equal({
       content: [{ type: "text", text: "hi" }],
+    });
+  });
+
+  it("keeps the audience annotation of a content block and adds none to a block without one (fails if the answer is rebuilt from type and text only, which hands the user's block to the model as its own)", async () => {
+    const reply = await answerMcpMessage(
+      { access: "full", tools: [splitTool] },
+      request(2, "tools/call", { name: "split", arguments: {} }),
+      undefined,
+    );
+    expect(reply).to.deep.equal({
+      jsonrpc: "2.0",
+      id: 2,
+      result: {
+        content: [
+          { type: "text", text: "for the model" },
+          {
+            type: "text",
+            text: "for the user",
+            annotations: { audience: ["user"] },
+          },
+        ],
+      },
     });
   });
 

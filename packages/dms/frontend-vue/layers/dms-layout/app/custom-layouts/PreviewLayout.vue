@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
 import EmptyLayoutBrand from "../build/components/layout/EmptyLayoutBrand.vue";
+import LayoutContainer from "../build/components/layout/LayoutContainer.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
@@ -12,6 +13,7 @@ import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
   previewNavigation,
+  previewPadding,
   previewPageLayout,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { previewFrameOf } from "#dms-ui/app/entries/utils/blockPreview";
@@ -46,8 +48,20 @@ providePageFillHeight(computed(() => frame.value.fillHeight));
 const FLEX_COLUMN_CLASS = "flex flex-col";
 /** `EmptyLayout`'s stage, which fills the frame as it fills the window. */
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
-/** `FormPageLayout`'s readable column, the width of `UContainer`. */
-const READABLE_COLUMN_CLASS = "mx-auto w-full max-w-(--ui-container)";
+/** The dashboard panel's body (`dashboardPanel.slots.body` in `app.config.ts`) under the drawn top bar: a scroller that keeps its scrollbar's gutter. */
+const DASHBOARD_STAGE_CLASS = "overflow-y-auto [scrollbar-gutter:stable]";
+/**
+ * A dashboard page's padding, beside the container's side gutters: the
+ * dashboard panel's top padding (`dashboardPanel.slots.body` in
+ * `app.config.ts`) and `DashboardFrame`'s region bottom padding.
+ */
+const DASHBOARD_PADDING_CLASS = "pt-5 pb-12 lg:pt-7 lg:pb-16";
+/** `EmptyLayout`'s main: its side gutters and bottom padding, which override the container's, with no width cap. */
+const EMPTY_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10 lg:px-5";
+/** `EmptyLayout`'s main top padding when the brand is left out. */
+const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
+/** No padding: the container's side gutters taken off. */
+const UNPADDED_CLASS = "px-0 sm:px-0 lg:px-0";
 
 const settingsNav = computed(() => previewSettingsNav(previewNavigation.value));
 
@@ -58,7 +72,10 @@ const mainClass = computed(() =>
 );
 const stageClass = computed(() => {
   if (!frame.value.dashboard) return EMPTY_STAGE_CLASS;
-  return frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined;
+  return [
+    previewNavigation.value && DASHBOARD_STAGE_CLASS,
+    frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
+  ];
 });
 /** What holds the page's column and a custom layout's aside, side by side. */
 const BODY_ROW_CLASS = "flex min-h-0 items-start gap-4";
@@ -71,8 +88,16 @@ const bodyClass = computed(() => {
   }
   return frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column;
 });
+/** The page's padding, the only padding between the frame's edges and its blocks. */
+const paddingClass = computed(() => {
+  if (!(previewPadding.value ?? true)) return UNPADDED_CLASS;
+  if (frame.value.dashboard) return DASHBOARD_PADDING_CLASS;
+  return frame.value.brand
+    ? EMPTY_PADDING_CLASS
+    : [EMPTY_PADDING_CLASS, EMPTY_TOP_PADDING_CLASS];
+});
 const columnClass = computed(() => [
-  !frame.value.fullWidth && READABLE_COLUMN_CLASS,
+  paddingClass.value,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
   customAside.value && "min-w-0 flex-1",
 ]);
@@ -121,7 +146,11 @@ const columnClass = computed(() => [
           >
             <BlockPreviewSketch :sketch="customAside" />
           </aside>
-          <div :class="columnClass">
+          <LayoutContainer
+            :full-width="frame.fullWidth"
+            :class="columnClass"
+            data-dms-preview-column
+          >
             <SettingsShell
               :nav="frame.settings ? 'live' : 'none'"
               :fill-height="frame.fillHeight"
@@ -130,7 +159,7 @@ const columnClass = computed(() => [
             >
               <slot />
             </SettingsShell>
-          </div>
+          </LayoutContainer>
           <aside
             v-if="customAside?.side === 'end'"
             class="shrink-0"

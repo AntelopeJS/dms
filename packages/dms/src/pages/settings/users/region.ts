@@ -1,12 +1,15 @@
 import { Get, JSONBody, Post } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
-import { regionalPreferencesSchema } from "../../../validation";
-import { userCategory } from "./category";
+import {
+  accountSettingsCategory,
+  PageController,
+  RegisterPage,
+} from "@antelopejs/interface-dms/page";
+import { regionalPreferencesSchema, validateFields } from "../../../validation";
 import {
   applyRegionalPreferences,
   fromRegionFormValues,
@@ -26,7 +29,7 @@ const HTTP_NOT_FOUND = 404;
 @RegisterPage()
 export class RegionSettingsController extends PageController("region", {
   displayName: "$menu.region",
-  category: userCategory,
+  category: accountSettingsCategory,
   icon: "i-ph-globe-hemisphere-west",
   order: 2,
   description: "$page.settings.description.region",
@@ -55,8 +58,9 @@ export class RegionSettingsController extends PageController("region", {
     @JSONBody() body: unknown,
     @Model(UserModel) userModel: UserModel,
   ): Promise<RegionFormValues> {
-    const input = assertValidation(fromRegionFormValues(body), (value) =>
-      regionalPreferencesSchema.parse(value),
+    const input = validateFields(
+      fromRegionFormValues(body),
+      regionalPreferencesSchema,
     );
 
     const stored = await userModel.get(this.user._id);

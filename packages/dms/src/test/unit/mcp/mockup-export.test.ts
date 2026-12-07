@@ -63,9 +63,9 @@ function spec(raw: JsonObject = SPEC) {
   return read.spec;
 }
 
-/** The spec's modules as the viewer draws them, with dms-saas running. */
-function modulesOf(planned: MockupSpec) {
-  return moduleStates(planned.modules ?? [], saasContext());
+/** The mockup's modules as the viewer draws them, with dms-saas running unless `context` says otherwise. */
+function modulesOf(planned: MockupSpec, context = saasContext()) {
+  return moduleStates(planned.modules ?? [], context);
 }
 
 function note(
@@ -88,9 +88,16 @@ function plan(
   options: ExportOptions,
   notes: AnnotationInSpec[] = [],
   raw?: JsonObject,
+  context = saasContext(),
 ): ExportPlan {
   const parsed = spec(raw);
-  const planned = planExport(parsed, notes, options, NOW, modulesOf(parsed));
+  const planned = planExport(
+    parsed,
+    notes,
+    options,
+    NOW,
+    modulesOf(parsed, context),
+  );
   if (!planned.ok) throw new Error(JSON.stringify(planned.refusal));
   return planned.plan;
 }
@@ -263,7 +270,7 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
     );
   });
 
-  it("draws as the first tenant of the fixtures when no tenant is asked and a module provides tenancy, and single-tenant without one (fails when SaaS screens print labelled as fixtures)", () => {
+  it("draws as the first tenant of the fixtures when no tenant is asked and a module provides tenancy, and single-tenant when no module the project runs or the spec lists does (fails when SaaS screens print labelled as fixtures)", () => {
     const printed = plan(ALL);
     expect(printed.tenant).to.deep.equal({
       id: "acme",
@@ -272,17 +279,19 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
     expect(planScreens(printed)[0]?.mode).to.include(
       "SaaS mode: Acme Logistics",
     );
-    const single = plan(ALL, [], {
-      ...SPEC,
-      modules: [{ id: "fleet", title: "Fleet" }],
-    });
+    const single = plan(
+      ALL,
+      [],
+      { ...SPEC, modules: [{ id: "fleet", title: "Fleet" }] },
+      moduleContext(),
+    );
     expect(single.tenant).to.equal(undefined);
     expect(planScreens(single)[0]?.mode).to.not.include(
       "SaaS mode: Acme Logistics",
     );
   });
 
-  it("refuses a tenant the spec lacks, and SaaS mode when no installed module provides tenancy (fails when the export draws single-tenant instead)", () => {
+  it("refuses a tenant the spec lacks, and SaaS mode when no module the project runs or the spec lists provides tenancy (fails when the export draws single-tenant instead)", () => {
     expect(refusal({ ...ALL, saasTenant: "globex" })).to.deep.equal({
       kind: "unknown_tenant",
       id: "globex",
@@ -295,7 +304,7 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
         [],
         { ...ALL, saasTenant: "acme" },
         NOW,
-        modulesOf(parsed),
+        modulesOf(parsed, moduleContext()),
       );
       expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
         kind: "no_saas",
@@ -351,6 +360,20 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
     expect(seats?.blocks).to.deep.equal(["KpiCard ×2", "Sketch"]);
   });
 
+  it("prints a page that extends a page of a module the project runs under that module, though the spec does not list it (fails when only the spec's modules place the pages)", () => {
+    const printed = plan(ALL, [], { ...extended, modules: [] });
+
+    expect(
+      printed.groups.map((group) => [
+        group.title,
+        group.screens.map((screen) => screen.pageId),
+      ]),
+    ).to.deep.equal([
+      ["App", ["orders", "seats"]],
+      ["SaaS", ["invoices"]],
+    ]);
+  });
+
   it("pins a note of any extending page on the one screen (fails when a note on a page merged into the lead is lost)", () => {
     const printed = plan(
       { ...ALL, annotations: true },
@@ -380,7 +403,7 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
 });
 
 describe("[unit] mockup_export_pdf plan of settings pages", () => {
-  it("prints a settings page of the spec under Settings, after the app's own pages, as the viewer's Settings group lists it (fails when a settings page prints as an app page under its category or the default section)", () => {
+  it("prints a settings page of the spec under Settings, after the app's own pages, whether it names a section or not (fails when a settings page prints as an app page under its category or the default section, or a page that names a section is not a settings page)", () => {
     const printed = plan(ALL, [], {
       version: 1,
       pages: [
@@ -391,6 +414,12 @@ describe("[unit] mockup_export_pdf plan of settings pages", () => {
           settings: true,
           tree: [{ type: "KpiCard" }],
         },
+        {
+          id: "billing",
+          title: "Billing",
+          settings: "workspace",
+          tree: [{ type: "KpiCard" }],
+        },
       ],
     });
 
@@ -398,10 +427,14 @@ describe("[unit] mockup_export_pdf plan of settings pages", () => {
     expect(screens.map((screen) => screen.pageId)).to.deep.equal([
       "orders",
       "notifications",
+      "billing",
     ]);
     expect(
       screens.find((screen) => screen.pageId === "notifications")?.path,
     ).to.deep.equal(["Settings", "Notifications"]);
+    expect(
+      screens.find((screen) => screen.pageId === "billing")?.path,
+    ).to.deep.equal(["Settings", "Billing"]);
     expect(
       screens.find((screen) => screen.pageId === "orders")?.path,
     ).to.not.include("Settings");

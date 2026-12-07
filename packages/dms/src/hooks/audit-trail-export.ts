@@ -27,6 +27,7 @@ function eventJson(event: StoredAuditEvent): JsonValue {
       requestId: origin.requestId ?? null,
       client: origin.client ?? null,
       tokenId: origin.tokenId ?? null,
+      runId: origin.runId ?? null,
     },
     page: event.page
       ? { title: event.page.title, path: event.page.path ?? null }

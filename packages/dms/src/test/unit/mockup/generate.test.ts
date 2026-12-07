@@ -386,7 +386,6 @@ describe("[unit] mockup $generate fixtures: where a fixture is read", () => {
     );
 
     expect(state?.issues).to.deep.equal([]);
-    expect(state?.pages[0].realTree).to.have.length(1);
   });
 
   it("answers the fixture route of a missing key with a 404", async () => {

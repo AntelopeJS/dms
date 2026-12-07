@@ -4,6 +4,7 @@ export * from "./constants";
 export * from "./datasets";
 export * from "./exclusions";
 export * from "./layouts";
+export * from "./loaded-columns";
 export * from "./rate-limit";
 export * from "./refusal";
 export * from "./rows-request";

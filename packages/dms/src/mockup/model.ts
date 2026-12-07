@@ -30,6 +30,7 @@ import {
 } from "./layout-model";
 import { layoutIssues } from "./layouts";
 import { checkCustomPages, checkParents, type Issue } from "./page-rules";
+import { SETTINGS_SECTIONS } from "./settings-sections";
 import { pageIdSchema, SLUG_PATTERN } from "./slug";
 import {
   SKETCH_MAX_CAPTION,
@@ -228,7 +229,7 @@ const pageSchema = z
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
-    settings: z.literal(true).optional(),
+    settings: z.union([z.literal(true), z.enum(SETTINGS_SECTIONS)]).optional(),
     layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),
@@ -381,13 +382,15 @@ export type MockupSpecEntityField = z.infer<typeof entityFieldSchema>;
 
 /**
  * A table of the app's data model, as written: its fields by name, and
- * whether each tenant has its own rows. The `id` field is the key of every
- * row; a spec that does not declare it gets a string one.
+ * whether each tenant has its own rows, and the rows it holds itself. The
+ * `id` field is the key of every row; a spec that does not declare it gets a
+ * string one.
  */
 const entitySchema = z
   .object({
     tenantScoped: z.boolean().optional(),
     fields: z.record(entityNameSchema, entityFieldSchema),
+    rows: z.array(jsonObjectSchema).optional(),
   })
   .strict();
 

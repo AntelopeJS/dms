@@ -7,11 +7,11 @@ import {
   DATABASE_SEGMENT,
   DATA_VIEW,
   DIAGRAM_VIEW,
+  doubleClick,
   drawnEdges,
   drawnTables,
   ENTITIES,
   find,
-  handlesOf,
   listedTables,
   mount,
   openData,
@@ -27,23 +27,27 @@ import {
   typeInto,
   unmount,
   viewer,
-  answerDatabase,
   cellsOf,
-  AWKWARD,
 } from "./helpers/mockup-database";
-import { mockupState } from "./helpers/mockup-runtime";
 import {
-  layOutTables,
-  relationEdges,
-} from "../layers/dms-ui/app/entries/utils/mockupDiagram";
+  allInDrawers,
+  clickInDrawers,
+  findInDrawers,
+} from "./helpers/mockup-drawers";
+import { flush, mockupState } from "./helpers/mockup-runtime";
 
 /** The viewer's own toolbar: the diagram of the explorer draws the shared one too, which stays while the explorer shows. */
 const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
 
+const DRAWER = "[data-dms-mockup-database-drawer]";
+const COLUMN = "[data-dms-mockup-database-drawer-column]";
+const ROW = "[data-dms-mockup-database-drawer-row]";
+const ROWS_TAB = "[data-dms-mockup-database-drawer-tabs] [data-value=rows]";
+
 afterEach(unmount);
 
 describe("the Pages / Database switch of the top bar", () => {
-  it("enables the Database segment while the state has entities or a connection, and disables it otherwise (fails when it is enabled for a mockup with no data model, or disabled for a connection with no entities)", async () => {
+  it("enables the Database segment while the state has entities, and disables it otherwise (fails when it is enabled for a mockup with no entities, including one with only a connection)", async () => {
     await mount({});
     expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
 
@@ -57,10 +61,10 @@ describe("the Pages / Database switch of the top bar", () => {
       "state",
       mockupState({ pages: PAGES, connection: "crm" }),
     );
-    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(false);
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
   });
 
-  it("opens the explorer over the canvas on Database and closes it on Pages, and the explorer's own ✕ closes it too (fails when Pages does not close it, or the segment stays on Database after the ✕)", async () => {
+  it("opens the explorer over the canvas on Database and closes it on Pages, and it has no ✕ of its own (fails when Pages does not close it, or the explorer draws a close button)", async () => {
     await mount({ entities: ENTITIES });
     expect(find("[data-dms-mockup-database]")).toBeNull();
     expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
@@ -74,9 +78,9 @@ describe("the Pages / Database switch of the top bar", () => {
     expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
 
     await click(DATABASE_SEGMENT);
-    await click("[data-dms-mockup-database-close]");
-    expect(find("[data-dms-mockup-database]")).toBeNull();
-    expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
+    expect(find("[data-dms-mockup-database-close]")).toBeNull();
+    expect(find("[data-dms-mockup-database-json-toggle]")).toBeNull();
+    expect(find("[data-dms-mockup-database-source]")).toBeNull();
   });
 
   it("hides the viewer toolbar while the explorer shows, and brings it back with the pages (fails when the viewer toolbar floats over the explorer)", async () => {
@@ -130,24 +134,6 @@ describe("the DB explorer's diagram", () => {
     ).not.toContain("Tenant-scoped");
   });
 
-  it("draws every handle its edges name, a key's target handles, the source handles of a column with a target, key or not, and a node's, so no edge hangs loose (fails when a node lacks a handle an edge ties to, which VueFlow answers by not drawing the edge)", async () => {
-    await mount({ connection: "crm" });
-    answerDatabase(async () => ({ tables: AWKWARD }));
-    await click(DATABASE_SEGMENT);
-
-    const edges = relationEdges(AWKWARD, layOutTables(AWKWARD));
-    expect(edges.map((edge) => edge.id)).toEqual([
-      "post_tags.tag",
-      "nodes.parent",
-      "node_details.node",
-    ]);
-    for (const edge of edges) {
-      expect(handlesOf(edge.source)).toContain(edge.sourceHandle);
-      expect(handlesOf(edge.target)).toContain(edge.targetHandle);
-    }
-    expect(drawnEdges()).toHaveLength(3);
-  });
-
   it("opens the table a click lands on, and closes it on a click of the canvas (fails when a click opens another table, or the canvas keeps the table open)", async () => {
     await openExplorer({ entities: ENTITIES });
     const open = () => find("[data-open]")?.dataset.dmsMockupDatabaseNode;
@@ -170,6 +156,148 @@ describe("the DB explorer's diagram", () => {
       "dms.mockup.database_legend_key",
       "dms.mockup.database_legend_relation",
     ]);
+  });
+});
+
+describe("the DB explorer's table drawer", () => {
+  it("opens a drawer of the table a double-click lands on, with its columns, types and fixture rows, and a single click opens none (fails when the drawer shows another table, opens on a single click, or lists no row)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    expect(findInDrawers(DRAWER)).toBeNull();
+
+    await click('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).toBeNull();
+
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers('[role="dialog"] h2')?.textContent?.trim()).toBe(
+      "orders",
+    );
+    expect(
+      findInDrawers("[data-dms-mockup-database-drawer-facts]")?.textContent,
+    ).toMatch(/dms\.mockup\.database_rows 3.*dms\.mockup\.database_columns 5/s);
+    expect(
+      allInDrawers(COLUMN).map((column) => [
+        column.dataset.dmsMockupDatabaseDrawerColumn,
+        cellsOf(column).at(-1),
+      ]),
+    ).toEqual([
+      ["id", "number"],
+      ["customerId", "customers"],
+      ["total", "price"],
+      ["status", '"pending" | "in_transit" | "delivered"'],
+      ["placedAt", "date"],
+    ]);
+
+    await clickInDrawers(ROWS_TAB);
+    expect(allInDrawers(ROW).map(cellsOf)).toEqual([
+      ["1042", "c1", "1240", "delivered", "2026-11-02"],
+      ["1047", "c2", "860", "in_transit", "2026-11-05"],
+      ["2003", "c1", "410", "pending", "2026-11-09"],
+    ]);
+  });
+
+  it("opens the drawer of the table it lands on, not the one open before (fails when the drawer keeps the first table)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    await doubleClick('.vue-flow__node[data-id="customers"]');
+
+    expect(
+      allInDrawers(COLUMN).map(
+        (column) => column.dataset.dmsMockupDatabaseDrawerColumn,
+      ),
+    ).toEqual(["id", "name", "email"]);
+    expect(allInDrawers(DRAWER)).toHaveLength(1);
+  });
+
+  it("says a table with no row has none in its Rows tab (fails when the tab draws an empty grid)", async () => {
+    await openExplorer({ entities: [{ ...ORDERS, rows: [] }] });
+
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    await clickInDrawers(ROWS_TAB);
+
+    expect(
+      findInDrawers("[data-dms-mockup-database-drawer-empty]")?.textContent,
+    ).toContain("dms.mockup.database_no_rows");
+    expect(allInDrawers(ROW)).toHaveLength(0);
+  });
+
+  it("draws a null cell as a dashed chip and a number to the right (fails when a null prints as a bare value)", async () => {
+    const [first] = ORDERS.rows;
+    await openExplorer({
+      entities: [{ ...ORDERS, rows: [{ ...first, status: null }] }],
+    });
+
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    await clickInDrawers(ROWS_TAB);
+
+    const cells = allInDrawers(`${ROW} td`);
+    expect(cells[3]?.querySelector(".border-dashed")?.textContent?.trim()).toBe(
+      "null",
+    );
+    expect(cells[0]?.classList.contains("text-right")).toBe(true);
+  });
+
+  it("closes the drawer on Escape and leaves the explorer open, which the next Escape closes (fails when Escape closes the explorer with the drawer, or the drawer stays)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+
+    await press("Escape");
+
+    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+
+    await press("Escape");
+
+    expect(find("[data-dms-mockup-database]")).toBeNull();
+  });
+
+  it("closes the drawer with its ✕ and leaves the explorer open (fails when the ✕ does nothing or closes the explorer)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
+
+    findInDrawers('[aria-label="dms.a11y.close"]')?.click();
+    await flush();
+
+    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    expect(drawnTables()).toEqual(["customers", "orders"]);
+  });
+
+  it("follows the spec while open, and closes once its table is gone (fails when the drawer keeps the rows it opened with, or outlives its table)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    await clickInDrawers(ROWS_TAB);
+
+    const [first] = ORDERS.rows;
+    await viewer().publish(
+      "state",
+      mockupState({
+        pages: PAGES,
+        entities: [CUSTOMERS, { ...ORDERS, rows: [first] }],
+      }),
+    );
+    expect(allInDrawers(ROW)).toHaveLength(1);
+
+    await viewer().publish(
+      "state",
+      mockupState({ pages: PAGES, entities: [CUSTOMERS] }),
+    );
+    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+  });
+
+  it("closes the drawer with the diagram, whether the data view or the Pages view replaces it (fails when the drawer outlives the diagram)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
+    await click(DATA_VIEW);
+    expect(findInDrawers(DRAWER)).toBeNull();
+
+    await click(DIAGRAM_VIEW);
+    await doubleClick('.vue-flow__node[data-id="orders"]');
+    expect(findInDrawers(DRAWER)).not.toBeNull();
+    await click(PAGES_SEGMENT);
+    expect(findInDrawers(DRAWER)).toBeNull();
   });
 });
 
@@ -299,43 +427,6 @@ describe("the DB explorer's data, paged and searched", () => {
       "dms.mockup.database_no_rows",
     );
     expect(all("[data-dms-mockup-database-column]")).toHaveLength(5);
-  });
-});
-
-describe("the DB explorer's JSON", () => {
-  it("prints the spec's entities as spec.json writes them, pretty-printed and read-only, with no explorer (fails when the JSON is the state's flat list, not indented, or an editable field)", async () => {
-    await openExplorer({ entities: [CUSTOMERS] });
-
-    await click("[data-dms-mockup-database-json-toggle]");
-    expect(
-      find("[data-dms-mockup-database-json-toggle]")?.getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
-
-    const json = find("[data-dms-mockup-database-json]");
-    expect(json?.tagName).toBe("PRE");
-    expect(json?.textContent).toBe(
-      JSON.stringify(
-        {
-          customers: {
-            fields: {
-              id: { type: "string" },
-              name: { type: "string" },
-              email: { type: "email" },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-    );
-    expect(find("[data-dms-mockup-database-diagram]")).toBeNull();
-    expect(
-      viewer().host.querySelector(
-        "[data-dms-mockup-database] textarea, [data-dms-mockup-database] input",
-      ),
-    ).toBeNull();
   });
 });
 

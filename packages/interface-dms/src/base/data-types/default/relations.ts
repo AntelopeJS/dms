@@ -2,7 +2,7 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import type { DecoratorTarget } from "@antelopejs/interface-core/decorators";
-import { DataAPIMeta, Foreign } from "@antelopejs/interface-data-api/metadata";
+import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import { z } from "zod";
 import { FormComponents } from "../../form-schema";
 import type {
@@ -10,8 +10,8 @@ import type {
   TableViewTabFilter,
 } from "../../table-view/options";
 import { DataType, RegisterDataType } from "../core";
-import { absolutizeJoinedSchemas } from "../internal/compare-types";
 import { buildOutsideCycle } from "../internal/relation-add-form";
+import { decorateRelation } from "../internal/relation-foreign";
 import { relationAddOptions, selectUrl } from "../internal/relation-endpoints";
 import { DefaultDataCompareTypes } from "../compare-types";
 
@@ -185,17 +185,13 @@ export class RelationType<T extends ControllerClass> extends DataType {
     if (this.options.filterOnly) {
       return;
     }
-    const meta = GetMetadata(this.options.dataApiController, DataAPIMeta);
-    absolutizeJoinedSchemas(meta);
-    const { tableName, pluck } = meta;
-    Foreign(
-      tableName,
-      this.options.index,
-      this.options.multiple,
-      Array.from(pluck.select?.keys() || []),
-      meta.schemaName,
-      meta,
-    )(target, key, descriptor ?? {});
+    decorateRelation(
+      this.options.dataApiController,
+      this.options,
+      target,
+      key,
+      descriptor ?? {},
+    );
   }
 }
 
@@ -277,16 +273,12 @@ export class CascaderRelationType<T extends ControllerClass> extends DataType {
     if (this.options.filterOnly) {
       return;
     }
-    const meta = GetMetadata(this.options.dataApiController, DataAPIMeta);
-    absolutizeJoinedSchemas(meta);
-    const { tableName, pluck } = meta;
-    Foreign(
-      tableName,
-      this.options.index,
-      this.options.multiple,
-      Array.from(pluck.select?.keys() || []),
-      meta.schemaName,
-      meta,
-    )(target, key, descriptor ?? {});
+    decorateRelation(
+      this.options.dataApiController,
+      this.options,
+      target,
+      key,
+      descriptor ?? {},
+    );
   }
 }

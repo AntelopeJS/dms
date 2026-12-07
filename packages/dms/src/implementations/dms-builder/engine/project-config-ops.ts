@@ -95,26 +95,29 @@ function insideScaffold(draft: ConfigDraft, file: string): boolean {
 }
 
 /**
- * Stages the scaffolds' entry files and typechecks them; none, when there are none. Only the new
+ * Stages the scaffolds' sources and typechecks them; none, when there are none. Only the new
  * modules' own files are checked: an error elsewhere in the project is not this batch's to refuse.
+ * The new modules lie outside the project's `rootDir`, so the check sets none, as
+ * `createModulesProject` does once they are configured; a refused check drops that project.
  */
 function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
   if (draft.scaffolds.length === 0) {
     return { ok: true };
   }
   const project = getWritableProject();
+  project.compilerOptions.set({ rootDir: undefined });
   const transaction = new Transaction(project);
   for (const scaffold of draft.scaffolds) {
-    transaction.track(
-      project.createSourceFile(scaffold.entryFile, scaffold.entryText),
-      true,
-    );
+    for (const [file, text] of scaffold.sources) {
+      transaction.track(project.createSourceFile(file, text), true);
+    }
   }
   const errors = transaction
     .typecheckErrors()
     .filter((error) => insideScaffold(draft, error.file));
   if (errors.length > 0) {
     transaction.rollback();
+    resetWritableProject();
     return {
       ok: false,
       result: {
@@ -127,7 +130,7 @@ function checkScaffolds(draft: ConfigDraft): ScaffoldCheck {
 }
 
 /**
- * Writes each file, then the scaffolds' entry files; when any of it fails, puts back the files
+ * Writes each file, then the scaffolds' sources; when any of it fails, puts back the files
  * written before and removes the scaffolded folders, so a retry finds the project as it was.
  */
 function writeAllOrNone(
@@ -163,7 +166,7 @@ function writeAllOrNone(
   }
 }
 
-/** Writes the configuration and the other files, then the scaffolds' entry files once they typecheck. */
+/** Writes the configuration and the other files, then the scaffolds' sources once they typecheck. */
 function commitDraft(
   draft: ConfigDraft,
   writes: PlannedWrite[],
@@ -184,12 +187,14 @@ function commitDraft(
   };
 }
 
-function scaffoldEntryChanges(draft: ConfigDraft): FileChange[] {
-  return draft.scaffolds.map((scaffold) => ({
-    path: scaffold.entryFile,
-    kind: "create",
-    diff: diffText("", scaffold.entryText),
-  }));
+function scaffoldSourceChanges(draft: ConfigDraft): FileChange[] {
+  return draft.scaffolds.flatMap((scaffold) =>
+    [...scaffold.sources].map(([file, text]) => ({
+      path: file,
+      kind: "create" as const,
+      diff: diffText("", text),
+    })),
+  );
 }
 
 /**
@@ -226,7 +231,7 @@ export function configureProject(
   if (opts.dryRun) {
     const changes = [
       ...writes.map((write) => write.change),
-      ...scaffoldEntryChanges(draft),
+      ...scaffoldSourceChanges(draft),
     ];
     return {
       ok: true,

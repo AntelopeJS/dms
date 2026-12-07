@@ -425,6 +425,8 @@
       "with_values": "{message} : {values}",
       "code_incomplete": "Saisissez tous les chiffres du code.",
       "password_rules": "Le mot de passe ne respecte pas toutes les règles.",
+      "invalid_file_name": "Un nom de fichier ne peut contenir ni barre oblique ni caractère de contrôle.",
+      "unsafe_path": "Utilisez un chemin relatif sans « .. », barre oblique inverse ni caractère de contrôle.",
       "invalid_duration": "Saisissez une durée comme 1h30m ou 01:30.",
       "range_incomplete": "Choisissez aussi la fin de la période.",
       "invalid_json": "Ce JSON n’est pas valide.",
@@ -787,7 +789,8 @@
       "permissions": {
         "missing_permission": "Interdit : permission {permissionId} manquante",
         "missing_any_permission": "Interdit : il manque l'une des permissions {permissionIds}",
-        "action_declares_no_permission": "Interdit : l'action \"{actionId}\" ne déclare aucune permission"
+        "action_declares_no_permission": "Interdit : l'action \"{actionId}\" ne déclare aucune permission",
+        "guard_resolves_to_no_permission": "Interdit : cette route exige une permission qui n'existe pas"
       },
       "table": {
         "row_not_found": "Ligne introuvable",
@@ -820,6 +823,9 @@
       "profile": {
         "invalid": "Le profil est invalide.",
         "invalid_field": "Le champ {field} est invalide."
+      },
+      "notifications": {
+        "preference_required": "Choisissez au moins une préférence à modifier."
       },
       "body": {
         "too_deep": "Le corps JSON est imbriqué sur plus de {maxDepth} niveaux.",

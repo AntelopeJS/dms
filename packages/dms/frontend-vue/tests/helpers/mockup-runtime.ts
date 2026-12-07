@@ -37,6 +37,7 @@ import type {
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -188,6 +189,10 @@ export interface MockupRuntime {
   locale: Ref<string>;
   /** Has the fake backend answer the requests `answer` gives an answer to, before it answers any other. */
   intercept: (answer: RequestInterceptor) => void;
+  /** The confirmation dialogs the viewer opened, oldest first, and the answer each one gets. */
+  confirms: { asked: ConfirmOptions[]; answer: boolean };
+  /** The pages the fake backend answers out of sync with their built page; the viewer reads them again when the tab shows. */
+  outOfSync: string[];
 }
 
 /** The answer to a request the fake backend does not answer by itself, or undefined to leave it to the backend. */
@@ -210,6 +215,7 @@ function uploadOf(init: FakeRequest): CaptureUpload {
 const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
+const OUT_OF_SYNC_SUFFIX = "/out-of-sync";
 const CAPTURE_URL = "/api/mockup/demo/capture";
 const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
 
@@ -247,6 +253,29 @@ function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
   };
 }
 
+/** The answer of `GET /api/mockup`: each of `options.mockups` as a draft. */
+function mockupList(options: RuntimeOptions) {
+  const results = (options.mockups ?? []).map((mockup) => ({
+    ...mockup,
+    openComments: 0,
+    updatedAt: "2026-11-13T10:00:00.000Z",
+    status: "draft",
+  }));
+  return { results, total: results.length };
+}
+
+/** Stubs the confirmation dialog: each one opened is recorded and given the answer set. */
+function stubConfirm(): MockupRuntime["confirms"] {
+  const confirms: MockupRuntime["confirms"] = { asked: [], answer: true };
+  vi.stubGlobal("useConfirm", () => ({
+    confirm: async (dialog: ConfirmOptions) => {
+      confirms.asked.push(dialog);
+      return confirms.answer;
+    },
+  }));
+  return confirms;
+}
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
@@ -264,6 +293,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     options.captures,
   );
   const interceptors: RequestInterceptor[] = [];
+  const outOfSync: string[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
     for (const intercept of interceptors) {
       const answered = intercept(url, init);
@@ -274,16 +304,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
     }
-    if (url === "/api/mockup") {
-      const results = (options.mockups ?? []).map((mockup) => ({
-        ...mockup,
-        openComments: 0,
-        updatedAt: "2026-11-13T10:00:00.000Z",
-        status: "draft",
-      }));
-      return { results, total: results.length };
-    }
+    if (url === "/api/mockup") return mockupList(options);
     if (url === CATALOG_URL) return { blocks: options.blocks ?? [] };
+    if (url.endsWith(OUT_OF_SYNC_SUFFIX)) return { pages: [...outOfSync] };
     if (url === SPEC_URL) return answerSpec(file, init);
     if (url.startsWith(LOCKS_URL)) {
       return lockTable.answer(url, init, {
@@ -345,6 +368,11 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   }
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
+  vi.stubGlobal("useDrawer", () => ({
+    open: () => {
+      throw new Error("No drawer is mounted: call mountDrawers()");
+    },
+  }));
   return {
     authFetch,
     notes,
@@ -360,6 +388,8 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     pushes,
     locale,
     intercept: (answer) => interceptors.push(answer),
+    confirms: stubConfirm(),
+    outOfSync,
   };
 }
 

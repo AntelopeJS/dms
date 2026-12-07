@@ -1,19 +1,20 @@
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { memberReader } from "../data/as-member";
 import { DataRefusal } from "../data/refusal";
 import { JsonObjectSchema } from "../json";
 import type { McpMember } from "../member";
+import { approvalsPageUrl } from "../actions/approval";
 import { mayAct } from "../actions/availability";
 import { listedAction } from "../actions/listed";
 import {
+  APPROVAL_PENDING_CODE,
   EXECUTE_ACTION_TOOL_NAME,
   LIST_ACTIONS_TOOL_NAME,
   MAX_PROPOSAL_ROWS,
   PROPOSE_ACTION_TOOL_NAME,
 } from "../actions/constants";
 import { execute } from "../actions/execute";
-import { pageActions, propose } from "../actions/propose";
+import { pageActions, type Proposed, propose } from "../actions/propose";
 import { ActionRefusal, refusalResult } from "../actions/refusal";
 import { CONFIRMATION_REQUIRED_CODE } from "../confirmation-gate";
 import {
@@ -70,13 +71,19 @@ const listActionsTool = defineTool({
     }),
 });
 
-function proposalAnswer(preview: { [key: string]: JsonValue }): McpToolResult {
+const ELICITATION_NOTE = `Nothing ran yet. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the DMS then shows this preview to the person you act for in an MCP elicitation form, and runs the action only if they accept it there. A client without MCP elicitation cannot run actions.`;
+
+function approvalNote(): string {
+  return `Nothing ran yet. This workspace requires the person you act for to approve it in the dashboard, signed in: give them this link, ${approvalsPageUrl()}, where they approve or deny it. Then call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: it waits for their decision, and runs the action only if they approved it. A client that cannot wait is answered ${APPROVAL_PENDING_CODE}: call ${EXECUTE_ACTION_TOOL_NAME} again once they decided. Your own tool approval never confirms an action.`;
+}
+
+function proposalAnswer({ preview, onDashboard }: Proposed): McpToolResult {
   return {
     content: [
       { type: "text", text: JSON.stringify(preview) },
       {
         type: "text",
-        text: `Nothing ran yet. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the DMS then shows this preview to the person you act for in an MCP elicitation form, and runs the action only if they accept it there. A client without MCP elicitation cannot run actions.`,
+        text: onDashboard ? approvalNote() : ELICITATION_NOTE,
       },
       {
         type: "text",
@@ -126,7 +133,7 @@ const executeActionTool = defineTool({
   name: EXECUTE_ACTION_TOOL_NAME,
   title: "Execute a dashboard action",
   description:
-    "Runs one proposal from propose_action, once, as the member, after the member confirms it in an MCP elicitation form the DMS sends: a client that did not declare the elicitation capability is refused and nothing runs. When the preview's dialog asks for a text to type, the member types it in that form. Answers each row's result, and an undoRef when the action can be undone.",
+    "Runs one proposal from propose_action, once, as the member, after the member confirms it in an MCP elicitation form the DMS sends: a client that did not declare the elicitation capability is refused and nothing runs. When the preview's dialog asks for a text to type, the member types it in that form. A workspace that requires approval in the dashboard sends no form: the call waits for the member's decision on their Agent approvals page, or answers approval_pending when the client cannot wait, and is called again once they decided. Answers each row's result, and an undoRef when the action can be undone.",
   effect: "data",
   available: mayAct,
   input: z.object({

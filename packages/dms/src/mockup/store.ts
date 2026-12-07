@@ -31,16 +31,12 @@ import {
 import type {
   Json,
   JsonObject,
-  MockupCategory,
-  MockupEntityState,
-  MockupModule,
   MockupIssue,
   MockupWarning,
   MockupName,
   MockupPageState,
-  MockupSettings,
   MockupState,
-  MockupTenant,
+  MockupStateParts,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
 import {
@@ -57,7 +53,12 @@ import {
   type MockupStateDigest,
   type MockupStatePatch,
 } from "./state-patch";
-import { listMockups, type MockupSummary } from "./store-list";
+import {
+  listMockups,
+  type MockupListing,
+  type MockupSummary,
+  outOfSyncOf,
+} from "./store-list";
 import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -79,7 +80,7 @@ type EventReader = (name: MockupName) => Promise<MockupEvent>;
 export type { MockupSummary };
 
 /** The last read of a spec: what was good, and what is wrong now. */
-interface Entry {
+interface Entry extends MockupStateParts {
   revision: number;
   /** The digest of the spec's text this entry was read from: the same text is the same entry, on the same day. */
   textHash: string;
@@ -95,14 +96,6 @@ interface Entry {
    */
   registryVersion?: number;
   firstPageDrawing?: string;
-  title?: string;
-  categories?: MockupCategory[];
-  sidebar?: MockupState["sidebar"];
-  modules?: MockupModule[];
-  entities?: MockupEntityState[];
-  tenants?: MockupTenant[];
-  connection?: string;
-  settings?: MockupSettings;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
@@ -150,14 +143,7 @@ function lastGood(
     textHash,
     day,
     firstPageDrawing: previous?.firstPageDrawing,
-    title: previous?.title,
-    categories: previous?.categories,
-    sidebar: previous?.sidebar,
-    modules: previous?.modules,
-    entities: previous?.entities,
-    tenants: previous?.tenants,
-    connection: previous?.connection,
-    settings: previous?.settings,
+    ...stateParts(previous ?? {}),
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
@@ -196,6 +182,7 @@ export class MockupStore {
         describe: describeWithinBudget,
         targets,
         withSettings: true,
+        withModulePages: true,
       }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
@@ -208,11 +195,20 @@ export class MockupStore {
    * and by name among those changed at the same time.
    */
   list(): Promise<MockupSummary[]> {
-    return listMockups({
+    return listMockups(this.listing());
+  }
+
+  /** The pages of `name` that differ from their live page: see {@link outOfSyncOf}. */
+  outOfSync(name: MockupName): Promise<string[] | undefined> {
+    return outOfSyncOf(this.listing(), name);
+  }
+
+  private listing(): MockupListing {
+    return {
       mockupsDir: this.mockupsDir,
       livePages: this.livePages,
       readSpec: (name) => this.readSpec(name),
-    });
+    };
   }
 
   /** The mockup now, or undefined when its spec does not exist. */

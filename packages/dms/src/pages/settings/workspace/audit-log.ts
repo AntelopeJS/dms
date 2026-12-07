@@ -156,6 +156,7 @@ export class AuditLogSettingsController extends PageController("audit", {
           cancelled: "neutral",
           expired: "secondary",
           refused: "error",
+          approved: "success",
         }),
         isVisible: false,
         order: 5,
