@@ -141,9 +141,9 @@ await test("docs-skills: generate then check agree and the text outside the mark
       assert.equal(outsideRegions(after), outsideRegions(before));
       assert.match(
         after,
-        /^\| `antelopejs:dms-pages` \| Does dms-pages work\./m,
+        /^\| `antelopejs:dms-pages` \| Does `dms-pages` work\./m,
       );
-      assert.match(after, /^\| `dms-auth` \| Does dms-auth work\./m);
+      assert.match(after, /^\| `dms-auth` \| Does `dms-auth` work\./m);
       const check = run(["--check"]);
       assert.equal(check.status, 0, check.stderr);
     },
@@ -209,6 +209,31 @@ await test("docs-skills: a pipe and angle brackets in a description keep a row a
         /Writes a \\\| b into mockups\/&lt;name&gt;\/spec\.json/,
       );
       assert.match(row, /A \\\| b names &lt;name&gt; or `<code>`/);
+    },
+  );
+});
+
+await test("docs-skills: a lowercase dms or antelopejs word becomes a code span, so the docs check accepts the row", () => {
+  withSkillsTree(
+    (files) => {
+      files.set(
+        "skills/dms-auth/SKILL.md",
+        skillFile(
+          "dms-auth",
+          "Wires the AntelopeJS DMS. Use when working in @antelopejs/dms or any dms-* module (see dms-project), not `dms` alone.",
+        ),
+      );
+    },
+    ({ page, run, read }) => {
+      assert.equal(run().status, 0);
+      const row = read(page)
+        .split("\n")
+        .find((line) => line.startsWith("| `dms-auth` |"));
+      assert.ok(row);
+      assert.match(
+        row,
+        /\| Wires the AntelopeJS DMS\. \| Working in `@antelopejs\/dms` or any `dms-\*` module \(see `dms-project`\), not `dms` alone\. \|/,
+      );
     },
   );
 });

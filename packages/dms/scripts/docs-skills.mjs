@@ -7,6 +7,9 @@ const CHECK_FLAG = "--check";
 const FRONTMATTER_FENCE = "---";
 const USE_WHEN = "Use when";
 const UNREAD_SCALAR_START = /^["'|>]/;
+const CODE_SPAN = /(`[^`]*`)/;
+const IDENTIFIER =
+  /(?<![^\s("])([^\s("]*(?<![a-z])(?:dms|antelopejs)(?![a-z])[^\s"]*?)(?=[),.;:"]*(?:\s|$))/g;
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const pagePath = join(
@@ -117,18 +120,28 @@ function readSkill(file) {
 }
 
 /**
- * Escapes what would break a table cell: `|` everywhere, and `<` and `>` outside
- * backtick code spans.
+ * Formats a description for a table cell. Outside backtick code spans, a word
+ * holding a lowercase `dms` or `antelopejs` names a package, a skill or a path,
+ * so it becomes a code span, and `<` and `>` become entities. `|` is escaped
+ * everywhere.
  * @param {string} text
  * @returns {string}
  */
 function escapeCell(text) {
   return text
-    .split(/(`[^`]*`)/)
+    .split(CODE_SPAN)
     .map((part, index) =>
       index % 2 === 1
         ? part
-        : part.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
+        : part
+            .replace(IDENTIFIER, "`$1`")
+            .split(CODE_SPAN)
+            .map((piece, at) =>
+              at % 2 === 1
+                ? piece
+                : piece.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
+            )
+            .join(""),
     )
     .join("")
     .replaceAll("|", "\\|");
