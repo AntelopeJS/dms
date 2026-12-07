@@ -65,7 +65,7 @@ describe("the shortcuts plugin", () => {
     app.mount(host);
     expect(
       [...host.querySelectorAll("h2")].map((group) => group.textContent),
-    ).toEqual(["GLOBAL", "TAB", "TABLEVIEW", "LIVETOGGLE", "FINDER"]);
+    ).toEqual(["GLOBAL", "TAB", "TABLEVIEW", "LIVETOGGLE", "AGENDA", "FINDER"]);
     const finder = defined([...host.querySelectorAll("section")].at(-1));
     expect(finder.querySelectorAll("article")).toHaveLength(1);
     expect(finder.querySelector("article")?.textContent).toContain(
