@@ -156,6 +156,9 @@ importers:
         specifier: ^4.5.0
         version: 4.6.7
     devDependencies:
+      '@antelopejs/agent-skills':
+        specifier: ~0.11.2
+        version: 0.11.2
       '@antelopejs/api':
         specifier: 1.7.13-next.204.g50cf018
         version: 1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))
@@ -655,6 +658,10 @@ packages:
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
+
+  '@antelopejs/agent-skills@0.11.2':
+    resolution: {integrity: sha512-Ug0rlW2vgN6PSYkQp7Al4Zm/TMwc4FmexWx4RKOh1+/vPLgMZWh4XU/SC9JmDONHaqm0CGHdYdCwz/qSVqkMAg==}
+    engines: {node: '>=20.19'}
 
   '@antelopejs/api@1.7.13-next.204.g50cf018':
     resolution: {integrity: sha512-r6uY2jYV2IT+70u3g105mjfN6jGN2631EAMtpvq89ONgPKAgYN6n1iouFBCAVETc9EULrR9+pVuKCB/sTedpCA==}
@@ -7468,6 +7475,8 @@ snapshots:
       thirty-two: 0.0.2
 
   '@alloc/quick-lru@5.2.0': {}
+
+  '@antelopejs/agent-skills@0.11.2': {}
 
   '@antelopejs/api@1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))':
     dependencies:

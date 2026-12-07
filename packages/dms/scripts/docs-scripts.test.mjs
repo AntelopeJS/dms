@@ -4,6 +4,8 @@ import {
   captureExamples,
   checkPages,
   generateCatalog,
+  skillFile,
+  withSkillsTree,
 } from "./helpers/docs-scripts-tree.mjs";
 
 /**
@@ -112,6 +114,128 @@ await test("docs-catalog: a playground and a table on different pages document n
   });
   assert.notEqual(check.status, 0);
   assert.match(check.stderr, /Banner: no page/);
+});
+
+/**
+ * What a page holds outside its skill-catalog regions.
+ * @param {string} page
+ * @returns {string}
+ */
+function outsideRegions(page) {
+  return page.replace(
+    /(<!-- skill-catalog:(\w+):start -->)[\s\S]*?(<!-- skill-catalog:\2:end -->)/g,
+    "$1$3",
+  );
+}
+
+await test("docs-skills: generate then check agree and the text outside the markers is untouched", () => {
+  withSkillsTree(
+    () => {},
+    ({ page, run, read }) => {
+      const before = read(page);
+      const generate = run();
+      assert.equal(generate.status, 0, generate.stderr);
+      assert.equal(generate.stdout, "");
+      const after = read(page);
+      assert.notEqual(after, before);
+      assert.equal(outsideRegions(after), outsideRegions(before));
+      assert.match(
+        after,
+        /^\| `antelopejs:dms-pages` \| Does `dms-pages` work\./m,
+      );
+      assert.match(after, /^\| `dms-auth` \| Does `dms-auth` work\./m);
+      const check = run(["--check"]);
+      assert.equal(check.status, 0, check.stderr);
+    },
+  );
+});
+
+await test("docs-skills: check fails and says the page is stale after a row is edited", () => {
+  withSkillsTree(
+    () => {},
+    ({ page, run, read, write }) => {
+      assert.equal(run().status, 0);
+      const generated = read(page);
+      const edited = generated.replace("| `dms-auth` |", "| `dms-auth-old` |");
+      assert.notEqual(edited, generated);
+      write(page, edited);
+      const check = run(["--check"]);
+      assert.equal(check.status, 1);
+      assert.match(
+        check.stderr,
+        /2\.skill-catalog\.md is stale: run `pnpm --dir packages\/dms docs:skills` and commit it/,
+      );
+      assert.equal(read(page), edited);
+    },
+  );
+});
+
+await test("docs-skills: a description without Use when fails and names its file", () => {
+  withSkillsTree(
+    (files) => {
+      files.set(
+        "skills/dms-auth/SKILL.md",
+        skillFile("dms-auth", "Wires authentication."),
+      );
+    },
+    ({ run }) => {
+      const generate = run();
+      assert.notEqual(generate.status, 0);
+      assert.match(generate.stderr, /dms-auth[\\/]SKILL\.md/);
+    },
+  );
+});
+
+await test("docs-skills: a pipe and angle brackets in a description keep a row at four cells", () => {
+  withSkillsTree(
+    (files) => {
+      files.set(
+        "workflow-skills/dms-pages/SKILL.md",
+        skillFile(
+          "dms-pages",
+          "Writes a | b into mockups/<name>/spec.json. Use when a | b names <name> or `<code>`.",
+        ),
+      );
+    },
+    ({ page, run, read }) => {
+      assert.equal(run().status, 0);
+      const row = read(page)
+        .split("\n")
+        .find((line) => line.startsWith("| `antelopejs:dms-pages` |"));
+      assert.ok(row);
+      assert.equal(row.split(/(?<!\\)\|/).length, 6);
+      assert.match(
+        row,
+        /Writes a \\\| b into mockups\/&lt;name&gt;\/spec\.json/,
+      );
+      assert.match(row, /A \\\| b names &lt;name&gt; or `<code>`/);
+    },
+  );
+});
+
+await test("docs-skills: a lowercase dms or antelopejs word becomes a code span, so the docs check accepts the row", () => {
+  withSkillsTree(
+    (files) => {
+      files.set(
+        "skills/dms-auth/SKILL.md",
+        skillFile(
+          "dms-auth",
+          "Wires the AntelopeJS DMS. Use when working in @antelopejs/dms or any dms-* module (see dms-project), not `dms` alone.",
+        ),
+      );
+    },
+    ({ page, run, read }) => {
+      assert.equal(run().status, 0);
+      const row = read(page)
+        .split("\n")
+        .find((line) => line.startsWith("| `dms-auth` |"));
+      assert.ok(row);
+      assert.match(
+        row,
+        /\| Wires the AntelopeJS DMS\. \| Working in `@antelopejs\/dms` or any `dms-\*` module \(see `dms-project`\), not `dms` alone\. \|/,
+      );
+    },
+  );
 });
 
 const block = '{ "type": "Heading", "options": {}, "children": [] }';
