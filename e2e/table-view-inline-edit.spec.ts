@@ -7,7 +7,7 @@ test("a user edits a price in the grid with the keyboard, and the new price surv
 }) => {
   await adminPage.goto(INLINE_EDIT_PAGE);
   const price = adminPage.getByRole("button", {
-    name: "Edit Price of Oak standing desk",
+    name: "Edit Price of Acoustic wall panel",
   });
   await expect(price).toBeVisible();
   const typed = (await price.innerText()).includes("777") ? "778" : "777";
