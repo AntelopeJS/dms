@@ -6,6 +6,7 @@ import MockupSidebarMenu from "../layers/dms-layout/app/entries/components/layou
 import {
   mockupMenu,
   withoutLivePages,
+  withoutPagesHeader,
 } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
@@ -339,5 +340,31 @@ describe("adding a page from the sidebar around a mockup", () => {
         (row) => row.textContent?.trim(),
       ),
     ).toEqual(["dms.mockup.section_empty"]);
+  });
+});
+
+describe("the app's own menu beside a mockup", () => {
+  const home: NavigationMenuItem = { id: "home", label: "Home", to: "/" };
+  const orders: NavigationMenuItem = {
+    id: "list",
+    fullId: "orders.list",
+    label: "Orders",
+    to: "/orders",
+  };
+  const pages: NavigationMenuItem[] = [
+    { id: "pages", label: "Pages", type: "label" },
+    home,
+    orders,
+  ];
+
+  it("drops an entry named by its full id, the page an extension stands for (fails when an extended page keeps its real entry)", () => {
+    expect(withoutLivePages([pages], ["orders.list"])).toEqual([
+      [pages[0], home],
+    ]);
+    expect(withoutLivePages([pages], ["orders.list", "/"])).toEqual([]);
+  });
+
+  it("drops the Pages header the mockup's default section draws, keeping what stays under it (fails when Pages shows twice)", () => {
+    expect(withoutPagesHeader([pages])).toEqual([[home, orders]]);
   });
 });
