@@ -129,7 +129,7 @@ function expectWithin(mock: Offsets, real: Offsets): void {
 
 test.use({ dmsOptions: { backend: "dev" } });
 
-test("a mockup page sits in its frame where the real page sits in the dashboard, in the default, settings and empty layouts", async ({
+test("a mockup page sits in its frame where the real page sits in the dashboard, in the default, settings and empty layouts (fails when the frame pads a mockup page otherwise than the real dashboard)", async ({
   adminPage,
   dms,
 }) => {

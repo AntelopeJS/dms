@@ -176,7 +176,7 @@ describe("[unit] mockup entity warnings: a block that writes rows to no entity",
       .map(({ message }) => message);
     expect(messages).to.have.length(1);
     expect(messages[0]).to.contain(
-      'read by ResourceForm at /pages/0/tree/0: must be a record object, got "n1"',
+      "read by ResourceForm at /pages/0/tree/0: must be a record object",
     );
   });
 

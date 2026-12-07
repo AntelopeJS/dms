@@ -434,7 +434,6 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
   const padding = previewPadding;
-  padding.value = options.initialState?.padding;
   const renderScope = createRenderScope();
   const hold = createPageHold(options, renderScope.scope);
   const drawn = createDrawnReport(options, hold.release);
@@ -519,6 +518,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   watch(inspecting, () => reportLayout(true));
 
   onMounted(() => {
+    padding.value = options.initialState?.padding;
     if (options.fixturesOnly) {
       applyFixturesOnlyPolicy(document, window.location);
     }

@@ -365,15 +365,12 @@ describe("the padding around a page", () => {
     }
   });
 
-  it("keeps the dashboard panel's scrollbar gutter on a dashboard page's stage, so its right edge sits where the real page's does (fails when the stage reserves no gutter)", async () => {
-    const panelBody = appConfig.ui.dashboardPanel.slots.body.split(" ");
-    const gutter = ["overflow-y-auto", "[scrollbar-gutter:stable]"];
-    await mountLayout({ type: "default" });
+  it("reserves no scrollbar gutter around an embed drawn without the dashboard's top bar, such as a docs page's (fails when a docs embed keeps the panel's gutter)", async () => {
+    await mountLayout();
     const stage = previewHost().querySelector("[data-dms-preview-stage]");
-    expect([...(stage?.classList ?? [])]).toEqual(
-      expect.arrayContaining(gutter),
+    expect([...(stage?.classList ?? [])]).not.toContain(
+      "[scrollbar-gutter:stable]",
     );
-    expect(panelBody).toEqual(expect.arrayContaining(gutter));
   });
 
   it("leaves SettingsLayout's space under a settings page's header, and DashboardPageBody's under another (fails when settings get the default's)", async () => {
