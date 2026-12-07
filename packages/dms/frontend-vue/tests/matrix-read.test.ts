@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cellAt,
+  COLUMNS,
   fakeRoute,
+  matrixColumn,
   matrixRuntime,
   matrixTeardown,
   mountMatrix,
@@ -67,6 +69,29 @@ describe("the values a Matrix draws", () => {
         column: "Price",
         row: "Oak standing desk",
         value: "€649.00",
+      }),
+    );
+  });
+
+  it("names a select cell by its option's label, which its pill draws (fails when a pill's label reads as no text and the stored value is named)", async () => {
+    await setUp();
+    route.rows = [{ ...ROWS[0], state: "on" }];
+    const host = await mount({
+      columns: [
+        ...COLUMNS,
+        matrixColumn("state", "select", "dms-input-select", {
+          header: "State",
+          options: {
+            items: [{ value: "on", label: "On sale", textColor: "success" }],
+          },
+        }),
+      ],
+    });
+    expect(cellAt(host, "r1", "state").getAttribute("aria-label")).toBe(
+      words("dms.matrix.cell_value", {
+        column: "State",
+        row: "Oak standing desk",
+        value: "On sale",
       }),
     );
   });

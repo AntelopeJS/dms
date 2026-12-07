@@ -120,13 +120,19 @@ export const overwritesMatrixChange = (
   current: JsonValue,
 ): MatrixChange => ({ ...change, previous: current });
 
-/** The text of what Vue draws as a child, for what reads text: a review line, a screen reader. */
+/**
+ * The text of what Vue draws as a child, for what reads text: a review line,
+ * a screen reader. A component drawn with a text `label` (a DMS status pill,
+ * a badge) reads as that label.
+ */
 export function textOfChild(child: VNodeChild): string {
   if (isNull(child) || child === undefined || isBoolean(child)) return "";
   if (isString(child) || isNumber(child)) return String(child);
   if (Array.isArray(child)) return child.map(textOfChild).join("");
   if (!isVNode(child)) return "";
-  const { children } = child;
+  const { children, props } = child;
   if (isString(children)) return children;
-  return Array.isArray(children) ? textOfChild(children) : "";
+  if (Array.isArray(children)) return textOfChild(children);
+  const label: unknown = props?.label;
+  return isString(label) ? label : "";
 }
