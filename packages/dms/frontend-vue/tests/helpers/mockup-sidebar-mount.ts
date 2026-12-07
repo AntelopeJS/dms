@@ -49,6 +49,7 @@ const DemoWidget = defineComponent({
 
 export function stubSidebarRuntime(
   widgets: SidebarWidget[] = [{ id: "demo", component: "DemoWidget" }],
+  menuTree: typeof SITE_LAYOUT_TREE | null = SITE_LAYOUT_TREE,
 ) {
   const readApiData = vi.fn(() => ({
     data: ref(null),
@@ -72,7 +73,7 @@ export function stubSidebarRuntime(
       ref(options.default()),
     useSiteLayout: () => ({
       siteLayout: ref({}),
-      siteLayoutTree: ref(SITE_LAYOUT_TREE),
+      siteLayoutTree: ref(menuTree),
       findMatchingRoute: () => null,
       findMatchingRouteOrCategory: () => null,
     }),
