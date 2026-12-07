@@ -40,6 +40,8 @@ import {
 } from "../helpers/data-tools";
 
 const HTTP_BAD_REQUEST = 400;
+const BUSY_SETTLE_MS = 300;
+const BUSY_REFUSAL_MAX_MS = 2000;
 const STRICT_ROUTE = `${AI_EXCLUSIONS_ROUTE}/strict`;
 const USER_CONTENT = { "mcp-client-capabilities": "user-content" };
 const ROW_TOOL = "data_read_rows";
@@ -363,6 +365,25 @@ async function keepsACompileErrorForTheModelAndARuntimeOneForTheUser(): Promise<
   expect(LABELS.some((label) => forUser?.text.includes(label))).to.equal(true);
 }
 
+async function refusesABusySandboxAtOnceAndAnswersTheModelAsAnyRun(): Promise<void> {
+  const w = await world();
+  await turnStrict(true);
+  await loadSales(w.ownerToken.token);
+  const call = (code: string) =>
+    callToolBlocks(w.ownerToken.token, "data_compute", { code }, USER_CONTENT);
+  const ran = await call("return 1;");
+  const loops = [call("while (true) {}"), call("while (true) {}")];
+  await new Promise((resolve) => setTimeout(resolve, BUSY_SETTLE_MS));
+  const started = Date.now();
+  const refused = await call("return 1;");
+  const waited = Date.now() - started;
+  await Promise.all(loops);
+  expect(waited).to.be.lessThan(BUSY_REFUSAL_MAX_MS);
+  expect(modelPart(refused)).to.equal(modelPart(ran));
+  expect(userTexts(refused).join()).to.match(/compute_busy/);
+  expect(userTexts(ran).join()).to.not.match(/compute_busy/);
+}
+
 describe("[integration] /dms/mcp strict mode", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -428,6 +449,11 @@ describe("[integration] /dms/mcp strict mode", function () {
   it(
     "answers the model of a strict workspace one data_load answer whatever number of rows it loaded, and the user the row count (fails if the model's block holds rowCount, total, isPartial or the types of the loaded values)",
     answersTheModelOneLoadWhateverItHolds,
+  );
+
+  it(
+    "refuses a script at once while every sandbox thread is busy and answers the model as it answers a run, the refusal for the user alone (fails if the call queues for a thread, whose wait measures how long other scripts ran, or the model's block shows the refusal)",
+    refusesABusySandboxAtOnceAndAnswersTheModelAsAnyRun,
   );
 
   it(
