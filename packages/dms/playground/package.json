@@ -40,7 +40,7 @@
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "~0.8.2",
-    "@antelopejs/interface-database": "0.4.6-next.159.g6a5311e",
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
     "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
     "@antelopejs/interface-dms": "workspace:*",
     "zod": "^4.5.0"
