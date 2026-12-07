@@ -20,7 +20,9 @@ const items = () =>
     ...viewer.host.querySelectorAll(
       "[data-menu-item]:not([data-dms-mockup-title-edit])",
     ),
-  ].map((item) => item.getAttribute("data-menu-item"));
+  ]
+    .map((item) => item.getAttribute("data-menu-item"))
+    .filter((label) => label !== "dms.mockup.agent_copy_prompt");
 const checked = (label: Parameters<typeof menuItem>[1]) =>
   menuItem(viewer.host, label)?.getAttribute("aria-checked");
 
@@ -51,7 +53,14 @@ describe("the top bar", () => {
         segment.getAttribute("aria-label"),
       ),
     ).toEqual(["dms.mockup.view_pages", "dms.mockup.view_database"]);
-    for (const control of ["preview-toggle", "export-pdf", "build", "more"]) {
+    for (const control of [
+      "preview-toggle",
+      "export-pdf",
+      "own-agent-toggle",
+      "build",
+      "build-menu",
+      "more",
+    ]) {
       expect(
         right?.querySelector(`[data-dms-mockup-${control}]`),
         control,

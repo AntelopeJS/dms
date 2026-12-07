@@ -15,7 +15,6 @@ import {
   navigateTo,
   presentError,
   refresh,
-  text,
 } from "./helpers/mockup-cards-runtime";
 
 it("gives each card a labelled menu that opens its viewer, renames, copies and deletes it (fails on a menu lacking an action, a button not labelled with its card, or another mockup's viewer opening)", async () => {
@@ -130,36 +129,22 @@ it("keeps the rename form open and reports the failure when the API refuses (fai
   expect(root.querySelector("[data-modal]")).not.toBeNull();
 });
 
-it("hands the assistant a starter request from the form's assistant button, and shows nothing when it claims it (fails on a first card that is not the New mockup one, a dispatch before the button is used or from another source, or the copy modal despite a claim)", async () => {
+it("opens the one form from the first card without dispatching any request to the assistant (fails on a first card that is not the New mockup one, or a dms:assistant-prompt event sent before the form is submitted)", async () => {
   const root = await mountCards([built]);
   const details: unknown[] = [];
-  const claim = (event: Event) => {
+  const listen = (event: Event) => {
     if (event instanceof CustomEvent) details.push(event.detail);
-    event.preventDefault();
   };
-  window.addEventListener("dms:assistant-prompt", claim);
+  window.addEventListener("dms:assistant-prompt", listen);
 
   const first = root.querySelector("[data-dms-mockup-cards] > li");
   expect(first?.querySelector("[data-dms-mockup-new]")).not.toBeNull();
   await click(first?.querySelector("[data-dms-mockup-new]") ?? root);
+  window.removeEventListener("dms:assistant-prompt", listen);
+
   expect(details).toEqual([]);
   expect(root.querySelector("[data-dms-mockup-new-modal]")).not.toBeNull();
-  await click(root.querySelector("[data-dms-mockup-new-assistant]") ?? root);
-  window.removeEventListener("dms:assistant-prompt", claim);
-
-  expect(details).toEqual([
-    { source: "new-mockup", prompt: "Draft a mockup of " },
-  ]);
-  expect(root.querySelector("[data-modal]")).toBeNull();
-});
-
-it("shows the starter to copy when no assistant claims the request from the form (fails on dropping the request instead of showing it to copy in the AI tool the developer uses)", async () => {
-  const root = await mountCards([built]);
-
-  await click(root.querySelector("[data-dms-mockup-new]") ?? root);
-  await click(root.querySelector("[data-dms-mockup-new-assistant]") ?? root);
-
-  expect(text(root, "[data-dms-mockup-prompt]")).toBe("Draft a mockup of …");
+  expect(root.querySelector("[data-dms-mockup-prompt]")).toBeNull();
 });
 
 it("offers New mockup under the empty state too (fails on an empty project left with the explanation alone, so the one next step is not on screen)", async () => {

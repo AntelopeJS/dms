@@ -1,0 +1,338 @@
+// @vitest-environment jsdom
+import { nextTick } from "vue";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  authFetch,
+  availableAssistant,
+  built,
+  click,
+  mountCards,
+  navigateTo,
+  startConversation,
+} from "./helpers/mockup-cards-runtime";
+import {
+  fakeBuilder,
+  PASSWORD,
+  URL_TYPED,
+  type BuilderScript,
+  type FakeBuilder,
+} from "./helpers/fake-builder";
+
+const SECTION = "[data-dms-mockup-new-database]";
+const SOURCE = "[data-dms-mockup-new-database-source]";
+const URL_INPUT = "[data-dms-mockup-new-database-url]";
+const CONNECT = "[data-dms-mockup-new-database-connect-button]";
+const CREATE = "[data-dms-mockup-new-create]";
+const FORM = "[data-dms-mockup-new-modal]";
+
+let builder: FakeBuilder;
+
+/** Routes the builder's paths to the fake and the mockups API to a created mockup. */
+function route(script: BuilderScript = {}) {
+  builder = fakeBuilder(script);
+  authFetch.mockImplementation(async (url, options) => {
+    if (url.startsWith("/api/builder")) return builder.answer(url, options);
+    return { name: "shop-2", references: [] };
+  });
+}
+
+/** Lets the flow's polls run: each wait of a second is a step of the fake clock. */
+async function settle(): Promise<void> {
+  for (let step = 0; step < 6; step += 1) {
+    await vi.advanceTimersByTimeAsync(1000);
+  }
+  await nextTick();
+}
+
+const builderCalls = () =>
+  authFetch.mock.calls.filter(([url]) => url.startsWith("/api/builder"));
+
+async function openForm(): Promise<HTMLElement> {
+  const root = await mountCards(
+    [built],
+    {},
+    { assistant: availableAssistant() },
+  );
+  await click(root.querySelector("[data-dms-mockup-new]") ?? root);
+  await settle();
+  return root;
+}
+
+function pickSource(root: HTMLElement, label: string): Promise<void> {
+  const select = root.querySelector(SOURCE);
+  if (!(select instanceof HTMLSelectElement)) throw new Error("no select");
+  const index = [...select.options].findIndex(
+    (option) => option.textContent?.trim() === label,
+  );
+  if (index < 0) throw new Error(`no option ${label}`);
+  select.selectedIndex = index;
+  select.dispatchEvent(new Event("change"));
+  return nextTick();
+}
+
+async function type(root: HTMLElement, selector: string, value: string) {
+  const field = root.querySelector(selector);
+  if (!(field instanceof HTMLInputElement)) throw new Error("no input");
+  field.value = value;
+  field.dispatchEvent(new Event("input"));
+  await nextTick();
+}
+
+const optionLabels = (root: HTMLElement) =>
+  [...(root.querySelector(SOURCE)?.querySelectorAll("option") ?? [])].map(
+    (option) => option.textContent?.trim(),
+  );
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it("sends no request to the builder while the form is closed (fails on a connections list read as the page loads)", async () => {
+  route();
+  const root = await mountCards(
+    [built],
+    {},
+    { assistant: availableAssistant() },
+  );
+  await settle();
+
+  expect(root.querySelector(SECTION)).toBeNull();
+  expect(builderCalls()).toEqual([]);
+});
+
+it("offers the project's connections that answer, and a new one, with no database as the default (fails on a connection that failed offered as one to draw over, or a default that is not None)", async () => {
+  route({
+    connections: [
+      { id: "erp", engine: "postgres", database: "erp" },
+      { id: "broken", error: "timeout" },
+    ],
+  });
+  const root = await openForm();
+
+  const select = root.querySelector(SOURCE);
+  expect(select).toBeInstanceOf(HTMLSelectElement);
+  expect(optionLabels(root)).toEqual([
+    "No database",
+    "erp · postgres · erp",
+    "Connect a new database…",
+  ]);
+  expect(select instanceof HTMLSelectElement && select.selectedIndex).toBe(0);
+  expect(builderCalls().map(([url]) => url)).toEqual([
+    "/api/builder/database/connections",
+  ]);
+});
+
+it("hides the section when the builder does not answer, and still creates (fails on a section drawn over routes that are off, or a form blocked by it)", async () => {
+  route({ connectionsFail: true });
+  const root = await openForm();
+
+  expect(root.querySelector(SECTION)).toBeNull();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+  root
+    .querySelector(FORM)
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await vi.advanceTimersByTimeAsync(0);
+  await nextTick();
+
+  expect(startConversation).toHaveBeenCalledOnce();
+  expect(navigateTo).toHaveBeenCalledOnce();
+});
+
+it("sends no request to the builder in production, and shows no section (fails on a database offered, or read, in a build that is not for development)", async () => {
+  vi.stubEnv("DEV", false);
+  route();
+  const root = await openForm();
+
+  expect(root.querySelector(SECTION)).toBeNull();
+  expect(builderCalls()).toEqual([]);
+});
+
+it("draws the mockup over a connection of the project with the access chosen, and the request names both (fails on a connection left out of the create call, an access that is not the one picked, or a prompt that does not name them)", async () => {
+  route({ connections: [{ id: "erp", engine: "postgres", database: "erp" }] });
+  const root = await openForm();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+
+  await pickSource(root, "erp · postgres · erp");
+  await click(
+    root.querySelector(
+      '[data-dms-mockup-new-database-access] [data-radio="read-write"]',
+    ) ?? root,
+  );
+  root
+    .querySelector(FORM)
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await vi.advanceTimersByTimeAsync(0);
+  await nextTick();
+
+  const create = authFetch.mock.calls.find(([url]) => url === "/api/mockup");
+  expect(create?.[1]?.body).toEqual({
+    title: "Shop",
+    connection: { id: "erp", access: "read-write" },
+  });
+  expect(startConversation.mock.calls[0]?.[0]).toContain(
+    "connection erp, access read-write",
+  );
+});
+
+it("connects a new database from the form, then draws the mockup over it with the screens ticked (fails on a connection and screens lost on the way to the request, a URL that stays in the form, or a screen that is not the one ticked)", async () => {
+  route();
+  const root = await openForm();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+
+  await pickSource(root, "Connect a new database…");
+  const input = root.querySelector(URL_INPUT);
+  expect(input?.getAttribute("type")).toBe("password");
+  expect(input?.getAttribute("autocomplete")).toBe("off");
+  await type(root, URL_INPUT, URL_TYPED);
+  await click(root.querySelector(CONNECT) ?? root);
+  await settle();
+
+  expect(root.querySelector(URL_INPUT)).toBeNull();
+  expect(root.innerHTML).not.toContain(PASSWORD);
+  expect(
+    root.querySelector("[data-dms-mockup-new-database-screens]"),
+  ).not.toBeNull();
+  const ticked = (relation: string) => {
+    const box = root.querySelector(
+      `[data-dms-mockup-new-database-screen="${relation}"]`,
+    );
+    return box instanceof HTMLInputElement ? box : undefined;
+  };
+  expect(ticked("orders")?.checked).toBe(true);
+  expect(ticked("customers")?.checked).toBe(true);
+  expect(ticked("audit_log")?.checked).toBe(false);
+  expect(ticked("order_items")).toBeUndefined();
+
+  const customers = ticked("customers");
+  const auditLog = ticked("audit_log");
+  if (!customers || !auditLog) throw new Error("no screen");
+  customers.checked = false;
+  customers.dispatchEvent(new Event("change"));
+  auditLog.checked = true;
+  auditLog.dispatchEvent(new Event("change"));
+  await nextTick();
+  root
+    .querySelector(FORM)
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await vi.advanceTimersByTimeAsync(0);
+  await nextTick();
+
+  const create = authFetch.mock.calls.find(([url]) => url === "/api/mockup");
+  expect(create?.[1]?.body).toEqual({
+    title: "Shop",
+    connection: { id: "shop", access: "read" },
+  });
+  const prompt = startConversation.mock.calls[0]?.[0] ?? "";
+  expect(prompt).toContain("connection shop, access read.");
+  expect(prompt).toContain("orders, audit_log");
+  expect(prompt).not.toContain("customers");
+  expect(prompt).not.toContain(PASSWORD);
+});
+
+it("waits for the new database before it creates, and says why (fails on a mockup created with no database after one was chosen)", async () => {
+  route();
+  const root = await openForm();
+  await type(root, "[data-dms-mockup-new-title]", "Shop");
+
+  expect(root.querySelector(CREATE)?.hasAttribute("disabled")).toBe(false);
+  await pickSource(root, "Connect a new database…");
+
+  expect(root.querySelector(CREATE)?.hasAttribute("disabled")).toBe(true);
+  expect(
+    root.querySelector("[data-dms-mockup-new-database-pending]"),
+  ).not.toBeNull();
+  root
+    .querySelector(FORM)
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await nextTick();
+  expect(authFetch.mock.calls.some(([url]) => url === "/api/mockup")).toBe(
+    false,
+  );
+
+  await pickSource(root, "No database");
+  expect(root.querySelector(CREATE)?.hasAttribute("disabled")).toBe(false);
+});
+
+it("offers read-write only to an account the live check says can write (fails on a read-write button for a read-only account, or none for one that can write)", async () => {
+  for (const canWrite of [false, true]) {
+    route({ access: { canWrite } });
+    const root = await openForm();
+    await pickSource(root, "Connect a new database…");
+    await type(root, URL_INPUT, URL_TYPED);
+    await click(root.querySelector(CONNECT) ?? root);
+    await settle();
+
+    const chooser = root.querySelectorAll(
+      "[data-dms-mockup-new-database-choose]",
+    );
+    expect(
+      [...chooser].map((button) =>
+        button.getAttribute("data-dms-mockup-new-database-choose"),
+      ),
+    ).toEqual(canWrite ? ["read", "read-write"] : []);
+  }
+});
+
+it("keeps the URL in the form and shows why when the database cannot be reached, with the install command (fails on a URL cleared by a check that failed, or a failure with no message)", async () => {
+  route({
+    access: {
+      reachable: false,
+      canRead: false,
+      reason: "ECONNREFUSED",
+      install: { package: "pg", command: "pnpm add pg" },
+    },
+  });
+  const root = await openForm();
+  await pickSource(root, "Connect a new database…");
+  await type(root, URL_INPUT, URL_TYPED);
+
+  await click(root.querySelector(CONNECT) ?? root);
+  await settle();
+
+  const url = root.querySelector(URL_INPUT);
+  expect(url instanceof HTMLInputElement && url.value).toBe(URL_TYPED);
+  expect(
+    root.querySelector("[data-dms-mockup-new-database-failure]")?.textContent,
+  ).toContain("ECONNREFUSED");
+  expect(
+    root
+      .querySelector("[data-dms-mockup-new-database-install]")
+      ?.textContent?.trim(),
+  ).toBe("pnpm add pg");
+  expect(builder.to("POST", "/database/project")).toEqual([]);
+});
+
+it("clears the URL when the connection is started over (fails on a password that comes back in the form after Start over)", async () => {
+  route();
+  const root = await openForm();
+  await pickSource(root, "Connect a new database…");
+  await type(root, URL_INPUT, URL_TYPED);
+  await click(root.querySelector(CONNECT) ?? root);
+  await settle();
+
+  await click(
+    root.querySelector("[data-dms-mockup-new-database-reset]") ?? root,
+  );
+
+  const url = root.querySelector(URL_INPUT);
+  expect(url instanceof HTMLInputElement && url.value).toBe("");
+});
+
+it("tells a URL that cannot be read before any request (fails on a request made for a URL of another engine)", async () => {
+  route();
+  const root = await openForm();
+  await pickSource(root, "Connect a new database…");
+  const before = builderCalls().length;
+
+  await type(root, URL_INPUT, "mysql://app:pw@db/shop");
+  await click(root.querySelector(CONNECT) ?? root);
+  await settle();
+
+  expect(builderCalls()).toHaveLength(before);
+  expect(root.querySelector(URL_INPUT)).not.toBeNull();
+  expect(root.textContent).toContain("This is not a PostgreSQL URL.");
+});
