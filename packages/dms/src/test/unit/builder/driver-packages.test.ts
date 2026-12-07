@@ -45,8 +45,15 @@ const LAST_WITHOUT_PROBE: Record<Builder.DatabaseEngine, string> = {
   rethinkdb: "1.10.1",
 };
 
-/** The first postgres release past the 0.4 line, which a closed range refuses. */
-const NEXT_POSTGRES_LINE = "0.5.0";
+/** The first mongodb release past the 1.8 line, which a closed range refuses. */
+const NEXT_MONGODB_LINE = "1.9.0";
+
+/** The preview of `@antelopejs/interface-database` the DMS pins, and the mongodb release built for it. */
+const PREVIEW = "0.4.6-next.160.ge6d2fb7";
+const MONGODB_PREVIEW = "1.8.16-next.266.gc88c5e7";
+
+/** The newest stable mongodb release, whose own interface-database resolves 0.4.5. */
+const LAST_STABLE_MONGODB = "1.8.15";
 
 describe("the driver range a project can install (fails on an open driver range, which resolves a release built for another line of an interface)", () => {
   it("offers a 0.4.1 or later project each driver from its release in batches, closed before its next minor", () => {
@@ -92,10 +99,18 @@ describe("the driver range a project can install (fails on an open driver range,
     expect(driverPackages(undefined)).to.deep.equal({});
   });
 
-  it("offers a project on a preview of interface-database the drivers of the version it previews", () => {
-    const preview = driverPackages("0.4.6-next.159.g6a5311e");
-    expect(preview, "no driver for a prerelease").to.not.deep.equal({});
-    expect(preview).to.deep.equal(driverPackages("0.4.6"));
+  it("offers a project on a preview of interface-database only the driver release built for that preview, since core refuses a stable driver's copy beside it", () => {
+    expect(driverPackages(PREVIEW)).to.deep.equal({
+      mongodb: { package: "@antelopejs/mongodb", version: MONGODB_PREVIEW },
+    });
+    expect(
+      semver.satisfies(LAST_STABLE_MONGODB, MONGODB_PREVIEW),
+      "a stable release resolves interface-database 0.4.5",
+    ).to.equal(false);
+  });
+
+  it("offers a project on a preview no driver built for it none at all", () => {
+    expect(driverPackages("0.4.6-next.159.g6a5311e")).to.deep.equal({});
   });
 });
 
@@ -111,25 +126,26 @@ describe("connecting a driver to the project (fails on a project state that read
 
   after(destroyFixture);
 
-  it("answers and writes the range of the drivers built for the 0.4 line the fixture's MongoDB module resolves, closed before the next line", async () => {
+  it("answers and writes the range of the mongodb driver built for the interface-database the fixture resolves, closed before its next line", async () => {
     const project = await GetDatabaseProject();
     const resolved = project.ok ? project.data.interfaceDatabase : undefined;
     expect(
       semver.satisfies(resolved ?? "", "0.4.x", { includePrerelease: true }),
       resolved,
     ).to.equal(true);
-    const postgres = project.ok ? project.data.drivers.postgres : undefined;
-    expect(postgres).to.deep.equal(driverPackages(resolved).postgres);
+    const mongodb = project.ok ? project.data.drivers.mongodb : undefined;
+    expect(mongodb, resolved).to.not.equal(undefined);
+    expect(mongodb).to.deep.equal(driverPackages(resolved).mongodb);
     expectOk(
       await ConfigureProject([
         {
           op: "AddModule",
-          id: "postgres-erp",
+          id: "mongodb-erp",
           entry: {
             source: {
               type: "package",
-              package: postgres?.package ?? "",
-              version: postgres?.version ?? "",
+              package: mongodb?.package ?? "",
+              version: mongodb?.version ?? "",
             },
             config: { mode: "external" },
           },
@@ -139,14 +155,10 @@ describe("connecting a driver to the project (fails on a project state that read
     );
     const config = projectFile(root, "antelope.config.ts");
     const written = /version: "([^"]+)"/.exec(
-      config.slice(config.indexOf("postgres-erp")),
+      config.slice(config.indexOf("mongodb-erp")),
     )?.[1];
-    expect(written).to.equal(postgres?.version);
-    const first = semver.gte(resolved ?? "0.0.0", "0.4.1")
-      ? FIRST_IN_BATCHES.postgres
-      : FIRST_WITH_PROBE.postgres;
-    expect(semver.satisfies(first, written ?? ""), written).to.equal(true);
-    expect(semver.satisfies(NEXT_POSTGRES_LINE, written ?? "")).to.equal(false);
+    expect(written).to.equal(mongodb?.version);
+    expect(semver.satisfies(NEXT_MONGODB_LINE, written ?? "")).to.equal(false);
   });
 
   it("answers the same project state to an MCP client, so the driver range it writes can start", async () => {
