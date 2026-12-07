@@ -12,7 +12,7 @@ import type {
   BlockConflictMode,
   BlockSaveMode,
 } from "../../layers/dms-ui/app/types/block-save.generated";
-import type { MatrixColumn } from "../../layers/dms-ui/app/build/composables/matrix/matrixContext";
+import type { MatrixColumn } from "../../layers/dms-ui/app/entries/composables/matrix/matrixContext";
 import type { TableViewTab } from "../../layers/dms-ui/app/composables/table-view/types/config";
 import { parse } from "../../layers/dms-core/app/utils/stringTypeParser";
 import { resetUnsavedChanges } from "../../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
