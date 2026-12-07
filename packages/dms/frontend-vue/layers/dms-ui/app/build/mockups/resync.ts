@@ -1,6 +1,7 @@
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 
 const FROM_PAGE_ENDPOINT = "/api/mockup/from-page";
+const SYNC_EXTENSION_ENDPOINT = "/api/mockup/sync-extension";
 
 /** What `POST /api/mockup/from-page` reads: the page, its mockup, and whether to replace the mockup's page. */
 type FromPageRequest = SyncTarget & {
@@ -12,7 +13,10 @@ type FromPageRequest = SyncTarget & {
 
 type Fetch = (
   url: string,
-  options: { method: "POST"; body: FromPageRequest },
+  options: {
+    method: "POST";
+    body: FromPageRequest | { mockup: string; page: string };
+  },
 ) => Promise<Parameters<typeof isObject>[0]>;
 
 interface FromPageAnswer {
@@ -38,6 +42,22 @@ function parseAnswer(
 
 /** The built page to read again: by its route path, or by the reference its mockup page links to. */
 export type SyncTarget = { path: string } | { pageRef: string };
+
+/**
+ * Brings the page `page` of `mockup`, which extends a built page, in sync
+ * with that page as built now. Only the version the extension records
+ * changes: its blocks are drawn over the built page each time.
+ */
+export async function syncExtension(
+  fetch: Fetch,
+  mockup: string,
+  page: string,
+): Promise<void> {
+  await fetch(SYNC_EXTENSION_ENDPOINT, {
+    method: "POST",
+    body: { mockup, page },
+  });
+}
 
 /**
  * Converts the built page `target` names again over its linked page of

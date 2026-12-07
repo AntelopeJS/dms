@@ -5,6 +5,8 @@ import {
   Post,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { BuilderReads } from "./built-sync";
+import { syncExtension } from "./extension-sync";
 import { MOCKUP_API } from "./fixtures";
 import {
   BUILDER_PAGES,
@@ -12,7 +14,7 @@ import {
   editPageAsMockup,
   type LivePages,
 } from "./live-page";
-import { mockupNameSchema } from "./model";
+import { mockupNameSchema, pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { viewerIdSchema } from "./presence";
 import type { PresenceBoard } from "./presence-board";
@@ -49,6 +51,10 @@ const fromPageBodySchema = z
   .refine((body) => body.replace !== true || body.digest !== undefined, {
     message: "a replace sends the digest of the spec it replaces",
   });
+
+const syncExtensionBodySchema = z
+  .object({ mockup: mockupNameSchema, page: pageIdSchema })
+  .strict();
 
 /**
  * `POST /api/mockup/from-page`: converts a live page into a mockup, or opens
@@ -100,6 +106,34 @@ export function registerFromPageRoute(
       if (!answer.ok)
         throw new HTTPResult(FAILURE_STATUS[answer.error], answer);
       return answer;
+    }
+
+    /**
+     * `POST /api/mockup/sync-extension`: brings the page `page` of `mockup`,
+     * which extends a page of the app, in sync with that page as built now
+     * (see {@link syncExtension}).
+     */
+    @Post("sync-extension")
+    async syncExtensionPage(
+      @JSONBody() body: unknown,
+    ): Promise<{ version: string }> {
+      await this.owner();
+      const parsed = syncExtensionBodySchema.safeParse(body);
+      if (!parsed.success) {
+        throw new HTTPResult(HTTP_BAD_REQUEST, {
+          message: parsed.error.message,
+        });
+      }
+      const answer = await syncExtension(
+        mockupsDir,
+        parsed.data.mockup,
+        parsed.data.page,
+        new BuilderReads(pages),
+      );
+      if (!answer.ok) {
+        throw new HTTPResult(FAILURE_STATUS[answer.error], answer);
+      }
+      return { version: answer.version };
     }
   }
   return MockupFromPageController;

@@ -17,6 +17,7 @@ interface FromPageAnswer {
 }
 
 const FROM_PAGE = "/api/mockup/from-page";
+const SYNC_EXTENSION = "/api/mockup/sync-extension";
 const BADGE = "[data-dms-mockup-out-of-sync]";
 const SYNC = "[data-dms-mockup-sync-build]";
 const OVERVIEW_SYNC = (id: string) =>
@@ -43,13 +44,14 @@ let posts: {
 async function mount(
   query: Record<string, string>,
   outOfSync: string[] = ["home"],
+  shown = pages(),
 ): Promise<MountedViewer> {
-  ({ viewer, runtime } = await mountOverviewViewer(3, [], query, pages()));
+  ({ viewer, runtime } = await mountOverviewViewer(3, [], query, shown));
   runtime.outOfSync.push(...outOfSync);
   await showTabAgain();
   posts = [];
   runtime.intercept((url, init) => {
-    if (url !== FROM_PAGE) return undefined;
+    if (url !== FROM_PAGE && url !== SYNC_EXTENSION) return undefined;
     return new Promise<object>((resolve, reject) => {
       posts.push({
         body: init?.body,
@@ -254,5 +256,46 @@ describe("Sync from build in the Overview", () => {
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toEqual({ pageRef: "home", mockup: "demo" });
     expect(runtime.pushes).toEqual([]);
+  });
+});
+
+describe("Sync from build on an extension of a built page", () => {
+  const extension = () => [
+    mockupPage({
+      id: "orders-plus",
+      title: "Orders plus",
+      place: { kind: "extension", target: "shop.orders", menu: "app" },
+      sourceVersion: "v1",
+    }),
+    mockupPage({ id: "notes", title: "Notes" }),
+    mockupPage({ id: "stock", title: "Stock" }),
+  ];
+
+  it("shows over an extension the backend lists out of sync and, once confirmed, syncs it by its page id without converting it (fails when an extension never shows the badge, or a sync posts the from-page route that converts the page over its extension)", async () => {
+    await mount(
+      { name: "demo", page: "orders-plus" },
+      ["orders-plus"],
+      extension(),
+    );
+    expect(badge()).not.toBeNull();
+
+    await click();
+
+    expect(runtime.confirms.asked[0]?.description).toContain(
+      "dms.mockup.resync_extension_description",
+    );
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ mockup: "demo", page: "orders-plus" });
+    posts[0]?.answer({});
+    await vi.waitFor(() =>
+      expect(button()?.hasAttribute("disabled")).toBe(false),
+    );
+    expect(posts).toHaveLength(1);
+  });
+
+  it("shows no badge on an extension the backend does not list (fails when every extension shows it)", async () => {
+    await mount({ name: "demo", page: "orders-plus" }, [], extension());
+
+    expect(badge()).toBeNull();
   });
 });

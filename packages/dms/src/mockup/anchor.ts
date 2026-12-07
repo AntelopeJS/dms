@@ -1,7 +1,12 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { JsonObject, MockupIssue, MockupNode, MockupSpec } from "./model";
-import { jsonPointer, pageIdSchema } from "./model";
+import {
+  isHeldOutsideSpec,
+  jsonPointer,
+  pageIdSchema,
+  pageRefSchema,
+} from "./model";
 import { userText } from "./warning-text";
 
 /**
@@ -21,8 +26,13 @@ export const blockAnchorSchema = z
   .strict();
 export type BlockAnchor = z.infer<typeof blockAnchorSchema>;
 
-/** A note on a page as a whole: the page whose id is `page`. A missing page names none. */
-export const pageAnchorSchema = z.object({ page: pageIdSchema }).strict();
+/**
+ * A note on a page as a whole: the page whose id is `page`. A spec page that
+ * is missing names none. A page the mockup draws without holding (a settings
+ * page, a module page, a generated form page) is named by its ref, and
+ * stays where it is whatever the spec holds.
+ */
+export const pageAnchorSchema = z.object({ page: pageRefSchema }).strict();
 export type PageAnchor = z.infer<typeof pageAnchorSchema>;
 
 /** What a note is on: one block, or one page as a whole. */
@@ -223,7 +233,8 @@ export function locateAnchor(
   anchor: NoteAnchor,
 ): NoteSite | undefined {
   if ("block" in anchor) return locateBlock(tree, anchor);
-  return tree.pages.some((page) => page?.id === anchor.page)
+  return tree.pages.some((page) => page?.id === anchor.page) ||
+    isHeldOutsideSpec(anchor.page)
     ? { page: anchor.page }
     : undefined;
 }

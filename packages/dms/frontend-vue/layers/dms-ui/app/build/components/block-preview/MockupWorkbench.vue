@@ -445,7 +445,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
                   :scale="scale"
                 />
                 <MockupPinLayer
-                  v-if="currentPage && !isVirtual && !isOverview"
+                  v-if="currentPage && !isStoreOpen && !isOverview"
                   :pins="pins"
                   :page="currentPage.id"
                   :scale="scale"

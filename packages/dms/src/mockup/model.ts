@@ -223,6 +223,7 @@ const pageSchema = z
     before: z.string().regex(DOTTED_ID_PATTERN).optional(),
     after: z.string().regex(DOTTED_ID_PATTERN).optional(),
     order: z.number().finite().optional(),
+    sourceVersion: z.string().min(1).optional(),
     menu: z.boolean().optional(),
     parent: pageIdSchema.optional(),
     route: z.string().regex(ROUTE_PARAM_PATTERN).optional(),
@@ -278,6 +279,7 @@ export type MockupSpecPagePlacement = Pick<
   | "before"
   | "after"
   | "order"
+  | "sourceVersion"
 >;
 
 /**
