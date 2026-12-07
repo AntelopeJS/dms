@@ -3,9 +3,11 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import type { PageInfo } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
+import type { DoctorFinding } from "../../../doctor/findings";
 import { isToolAllowed } from "../../../mcp/access";
 import {
   compareDrawn,
+  doctorFindingsOf,
   listFailures,
   pickMember,
   openers,
@@ -14,6 +16,7 @@ import {
   pairBlocks,
   readDataBlocks,
   readLayout,
+  redactVerifyReport,
   type RenderedBlock,
   resolvePage,
   withoutEditor,
@@ -56,6 +59,7 @@ function emptyReport(): Omit<PageReport, "ok" | "failures"> {
     errors: { console: [], failedRequests: [] },
     interactions: [],
     permissions: [],
+    doctor: [],
   };
 }
 
@@ -362,6 +366,60 @@ function checksRolesAndListsFailures(): void {
   });
 }
 
+function failsAPageOnItsDoctorFindings(): void {
+  const finding: DoctorFinding = {
+    check: "block-url-unguarded",
+    subject: "GET /api/orders/summary",
+    source: {
+      symbol: "OrderController.summary",
+      file: "src/orders.ts",
+      line: 12,
+    },
+    message:
+      "A block of a page calls GET /api/orders/summary, which carries no auth guard: anyone can call it.",
+    fix: "Guard the route the block calls with an auth guard such as AuthUserWithPermission.",
+    pages: ["sales.orders"],
+  };
+
+  it("fails a page on each doctor finding that concerns it with a doctor: line, and a page without one on none (fails when the doctor's findings are left out of the failures, or a page is failed on a finding that concerns another)", () => {
+    const concerned = { ...emptyReport(), doctor: [finding] };
+
+    expect(listFailures(concerned)).to.deep.equal([
+      "doctor: src/orders.ts:12: block-url-unguarded GET /api/orders/summary: Guard the route the block calls with an auth guard such as AuthUserWithPermission.",
+    ]);
+    expect(listFailures(emptyReport())).to.deep.equal([]);
+  });
+
+  it("hands a page only the findings that list its full id (fails when every finding of the run is put on every page, or a finding is matched on a page's route)", () => {
+    const other: DoctorFinding = { ...finding, pages: ["sales.invoices"] };
+    const unreached: DoctorFinding = { ...finding, pages: [] };
+
+    expect(
+      doctorFindingsOf([finding, other, unreached], "sales.orders"),
+    ).to.deep.equal([finding]);
+  });
+
+  it("keeps the doctor line when the report is redacted for the AI, which re-derives each page's failures (fails when redaction drops the doctor lines it cannot read back from the report)", () => {
+    const page: PageReport = {
+      ...emptyReport(),
+      ok: false,
+      failures: listFailures({ ...emptyReport(), doctor: [finding] }),
+      doctor: [finding],
+    };
+
+    const [redacted] = redactVerifyReport({
+      ok: false,
+      dashboardUrl: "http://localhost:3001",
+      failures: [],
+      account: { kind: "owner", email: "owner@example.test" },
+      notes: [],
+      pages: [page],
+    }).pages;
+
+    expect(redacted.failures).to.deep.equal(page.failures);
+  });
+}
+
 function pairsAnExtensionsRealBlocks(): void {
   it("pairs the real blocks the viewer draws for an extension's target with the page's own, and reports a mockup block the page lacks as missing (fails when a real block is filtered out as a placeholder, or the mockup's block is reported matched)", () => {
     const drawn = [
@@ -406,5 +464,6 @@ describe("[unit] mcp page_verify", () => {
   readsPageBlocks();
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
+  failsAPageOnItsDoctorFindings();
   pairsAnExtensionsRealBlocks();
 });

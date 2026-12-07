@@ -101,6 +101,7 @@ export function verifyReports(
     }),
     interactions: fc.array(interaction, { maxLength: 4 }),
     permissions: fc.constant([]),
+    doctor: fc.constant([]),
   });
   return fc.record({
     ok: fc.boolean(),

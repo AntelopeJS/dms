@@ -123,6 +123,7 @@ function verifyReport(): PageVerifyReport {
           },
         ],
         permissions: [],
+        doctor: [],
       },
       {
         page: "/accounts",
@@ -133,6 +134,7 @@ function verifyReport(): PageVerifyReport {
         errors: { console: [], failedRequests: [] },
         interactions: [],
         permissions: [],
+        doctor: [],
       },
     ],
   };

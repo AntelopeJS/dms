@@ -1,3 +1,5 @@
+import type { DoctorFinding } from "../../doctor/findings";
+
 /** A browser window size the page is rendered at. */
 export interface Viewport {
   name: string;
@@ -149,6 +151,8 @@ export interface PageReport {
   };
   interactions: Interaction[];
   permissions: RoleAccess[];
+  /** What the DMS doctor found that concerns the page, such as a route its blocks call that no guard protects. */
+  doctor: DoctorFinding[];
 }
 
 /** The answer of `page_verify`. */

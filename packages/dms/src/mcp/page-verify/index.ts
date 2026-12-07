@@ -13,6 +13,8 @@ import {
   type VerifyAccount,
   type Workspace,
 } from "./accounts";
+import { runDoctor } from "../../doctor";
+import type { DoctorFinding } from "../../doctor/findings";
 import { launchBrowser } from "./browser";
 import { listFailures } from "./failures";
 import { guardWrites, type WriteGuard } from "./controls";
@@ -124,6 +126,16 @@ interface PageRun {
   workspace: Workspace;
   account: VerifyAccount;
   guard: WriteGuard;
+  /** What the doctor found, once for the whole run. */
+  doctor: readonly DoctorFinding[];
+}
+
+/** The doctor's findings that concern a page: those whose `pages` hold its full id. */
+export function doctorFindingsOf(
+  findings: readonly DoctorFinding[],
+  fullId: string,
+): DoctorFinding[] {
+  return findings.filter((finding) => finding.pages.includes(fullId));
 }
 
 /** What the browser saw of a page signed in as a role's member, and why. */
@@ -240,6 +252,7 @@ function emptyReport(
     errors: { console: [], failedRequests: [] },
     interactions: [],
     permissions: [],
+    doctor: [],
   };
 }
 
@@ -309,6 +322,7 @@ async function verifyPage(
       },
       interactions,
       permissions: await checkPermissions(run, target),
+      doctor: doctorFindingsOf(run.doctor, target.info.fullId),
     };
     const failures = listFailures(report);
     return { ...report, ok: failures.length === 0, failures };
@@ -378,9 +392,10 @@ export async function verifyPages(
     ? await mockupModuleFailures(request.mockup.name)
     : [];
   const guard: WriteGuard = { submit: request.submit, writes: [] };
+  const { findings: doctor } = await runDoctor();
   const browser = await launchBrowser();
   const sessions = new Sessions(browser, request.origin);
-  const run: PageRun = { sessions, workspace, account, guard };
+  const run: PageRun = { sessions, workspace, account, guard, doctor };
   try {
     const pages: PageReport[] = [];
     for (const name of request.pages) {

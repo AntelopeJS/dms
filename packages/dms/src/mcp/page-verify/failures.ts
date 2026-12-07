@@ -1,3 +1,4 @@
+import { formatFinding } from "../../doctor/findings";
 import type { DataBlock, PageReport, ViewportRender } from "./report";
 
 function renderFailures(render: ViewportRender): string[] {
@@ -80,5 +81,8 @@ export function listFailures(
         (access) =>
           `permissions: role ${access.role} should be ${access.expected} but the page ${access.observed}`,
       ),
+    ...report.doctor.map(
+      (finding) => `doctor: ${formatFinding(finding)}: ${finding.fix}`,
+    ),
   ]);
 }
