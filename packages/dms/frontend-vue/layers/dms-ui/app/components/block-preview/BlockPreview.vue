@@ -60,7 +60,7 @@ const props = withDefaults(
     blockTypes?: PreviewBlockTypes;
     /** Driven by `?state=` and `postMessage`, as `/dms-preview` is. */
     embed?: boolean;
-    /** Pads the blocks off the edges; `?state=` may override it. */
+    /** Pads the blocks off the edges, outside an embed; an embed's padding is `?state=`'s or a render's, padded when neither names one. */
     padding?: boolean;
     pageId?: string;
     componentId?: string;
@@ -124,20 +124,14 @@ const headerComponent = computed(() =>
     : undefined,
 );
 
-/** The padding of the dashboard's page region, and of `EmptyLayout`'s page under its logo or at the top of the window. */
-const DASHBOARD_PADDING_CLASS = "p-4 sm:p-6";
-const EMPTY_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10";
-const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
+/** The padding of a preview drawn in a page; an embedded one's layout pads it instead (`PreviewLayout`). */
+const PADDING_CLASS = "p-4 sm:p-6";
 /** The flex column a page filling its frame is laid out in, down to its last block. */
 const FILL_COLUMN_CLASS = "flex min-h-0 flex-1 flex-col";
 
-const paddingClass = computed(() => {
-  if (!isPadded.value) return undefined;
-  if (frame.value.dashboard) return DASHBOARD_PADDING_CLASS;
-  return frame.value.brand
-    ? EMPTY_PADDING_CLASS
-    : [EMPTY_PADDING_CLASS, EMPTY_TOP_PADDING_CLASS];
-});
+const paddingClass = computed(() =>
+  !embed && props.padding ? PADDING_CLASS : undefined,
+);
 const fillClass = computed(() =>
   frame.value.fillHeight ? FILL_COLUMN_CLASS : undefined,
 );
@@ -155,9 +149,6 @@ const tree = computed(() => (embed ? embed.tree.value : props.tree));
 const scope = computed(() => embed?.scope.value ?? "");
 const routeParams = computed(() => embed?.params.value);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
-const isPadded = computed(
-  () => embed?.padding.value ?? (props.embed || props.padding),
-);
 
 watch(
   () => embed?.query.value,

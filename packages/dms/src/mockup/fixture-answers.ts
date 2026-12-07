@@ -11,6 +11,7 @@ import type {
 } from "@antelopejs/interface-dms/base/query-response";
 import { z } from "zod";
 import {
+  FORM_TYPES,
   type FixtureScope,
   fixtureKeyOf,
   fixtureSource,
@@ -306,8 +307,6 @@ const ANSWERS_BY_TYPE = new Map<
   ["Form", () => recordAnswer],
   ["ResourceForm", () => recordAnswer],
 ]);
-
-const FORM_TYPES: ReadonlySet<string> = new Set(["Form", "ResourceForm"]);
 
 /**
  * What a form reads of `value`: a rows list, which is what an entity fixture

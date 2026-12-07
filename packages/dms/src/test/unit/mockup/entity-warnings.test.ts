@@ -164,14 +164,20 @@ describe("[unit] mockup entity warnings: a block that writes rows to no entity",
     }
   });
 
-  it("still rejects a row that is no record over an entity fixture read by a form (fails when the form's row is not checked)", () => {
+  it("still rejects a first row that is no record, read by a form from a rows fixture (fails when the form's row is not checked)", () => {
     const spec = specOf(
       ORDERS_ONLY,
-      page("orders", { orders: ORDERS_FIXTURE }, [
-        form({ mode: "edit", fetchUrl: "fixture:notes" }),
+      page("orders", { orders: ORDERS_FIXTURE, notes: ["n1"] }, [
+        form({ fetchUrl: "fixture:notes" }),
       ]),
     );
-    expect(unbound(spec)).to.have.length(1);
+    const messages = warningsOf(spec)
+      .filter(({ path }) => path === "/pages/0/fixtures/notes")
+      .map(({ message }) => message);
+    expect(messages).to.have.length(1);
+    expect(messages[0]).to.contain(
+      "read by ResourceForm at /pages/0/tree/0: must be a record object",
+    );
   });
 
   it("adds, rather than replaces, the fetchUrl a form lacks (fails when the fix always says replace)", () => {

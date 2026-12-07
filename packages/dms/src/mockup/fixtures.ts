@@ -130,21 +130,39 @@ export function recordUrl(
   return `${fixtureUrl(name, pageId, key)}${RECORD_SUFFIX}?id={{params.${param}}}`;
 }
 
+/** The block types that read their `fetchUrl` as one record. */
+export const FORM_TYPES: ReadonlySet<string> = new Set([
+  "Form",
+  "ResourceForm",
+]);
+
 /**
  * The route a form reads its record from when it names the fixture `key`: the
  * first row of the fixture's rows, as the spec check reads it, for a fixture
  * that is a rows list the page reads whole. Undefined for any other fixture,
  * which the form reads as it is.
  */
-export function firstRowUrl(
-  scope: FixtureScope,
-  key: string,
-): string | undefined {
+function firstRowUrl(scope: FixtureScope, key: string): string | undefined {
   const source = fixtureSource(scope, key);
   if (!source || rowsReadOneByOne(scope, source)) return undefined;
   return parseRows(source.value) === undefined
     ? undefined
     : `${dataUrl(scope, key, "fixture")}${FIRST_SUFFIX}`;
+}
+
+/**
+ * The compiled `options` of a form whose spec wrote `fetchUrl`, reading the
+ * first row of the fixture it names when that fixture is a rows list the page
+ * reads whole (see {@link FORM_TYPES}).
+ */
+export function readingFirstRow(
+  fetchUrl: Json | undefined,
+  options: JsonObject,
+  scope: FixtureScope,
+): JsonObject {
+  const key = fixtureKeyOf(fetchUrl);
+  const url = key === undefined ? undefined : firstRowUrl(scope, key);
+  return url === undefined ? options : { ...options, fetchUrl: url };
 }
 
 /** The fixture `key` a page reads, and the page holding it: its own, else its nearest ancestor holding it. */

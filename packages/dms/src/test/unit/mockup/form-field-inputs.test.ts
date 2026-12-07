@@ -132,11 +132,14 @@ describe("a mockup form field written with a type and no component", () => {
 });
 
 describe("a mockup form reading a fixture", () => {
-  const fetchUrlOf = (fixtures: Json): Json | undefined =>
+  const fetchUrlOf = (
+    fixtures: Json,
+    type = "ResourceForm",
+  ): Json | undefined =>
     compile(
       [
         {
-          type: "ResourceForm",
+          type,
           options: {
             fetchUrl: "fixture:book",
             fields: [{ id: "title", type: "string" }],
@@ -146,13 +149,15 @@ describe("a mockup form reading a fixture", () => {
       fixtures,
     ).pages[0].tree[0].options?.fetchUrl;
 
-  it("reads the first row of a rows fixture, and a record fixture as it is (fails when the form is given the whole rows array)", () => {
-    expect(fetchUrlOf({ book: [{ title: "Dune" }] })).to.equal(
-      "/api/mockup/demo/pages/home/fixtures/book/first",
-    );
-    expect(fetchUrlOf({ book: { title: "Dune" } })).to.equal(
-      "/api/mockup/demo/pages/home/fixtures/book",
-    );
+  it("reads the first row of a rows fixture, and a record fixture as it is, in a ResourceForm as in a Form (fails when either form is given the whole rows array)", () => {
+    for (const type of ["ResourceForm", "Form"]) {
+      expect(fetchUrlOf({ book: [{ title: "Dune" }] }, type)).to.equal(
+        "/api/mockup/demo/pages/home/fixtures/book/first",
+      );
+      expect(fetchUrlOf({ book: { title: "Dune" } }, type)).to.equal(
+        "/api/mockup/demo/pages/home/fixtures/book",
+      );
+    }
   });
 });
 

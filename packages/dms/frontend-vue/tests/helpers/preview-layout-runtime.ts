@@ -21,6 +21,7 @@ import PreviewPageHeader from "../../layers/dms-layout/app/entries/components/la
 import {
   previewHeader,
   previewNavigation,
+  previewPadding,
   previewPageLayout,
 } from "../../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import {
@@ -225,6 +226,7 @@ export function tearDownPreview(): void {
   previewHeader.value = undefined;
   previewNavigation.value = undefined;
   previewPageLayout.value = undefined;
+  previewPadding.value = undefined;
   sidebarState.clear();
   Object.defineProperty(window, "parent", {
     value: window,

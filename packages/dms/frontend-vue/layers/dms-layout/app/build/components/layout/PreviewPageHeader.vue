@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { ButtonProps } from "@nuxt/ui";
-import { PREVIEW_HEADER_ATTRIBUTE } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import {
+  PREVIEW_HEADER_ATTRIBUTE,
+  previewPageLayout,
+} from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { useActionConfirm } from "#dms-ui/app/entries/composables/confirm/useActionConfirm";
 import type {
   PreviewHeader,
   PreviewHeaderAction,
 } from "#dms-ui/app/entries/utils/blockPreview";
+import { previewFrameOf } from "#dms-ui/app/entries/utils/blockPreview";
 import PageHeader from "./PageHeader.vue";
 import { headerButtonProps } from "./headerButton";
 
@@ -20,6 +24,10 @@ import { headerButtonProps } from "./headerButton";
 const props = defineProps<{ header: PreviewHeader }>();
 
 const DEFAULT_ICON = "i-ph-file";
+/** The space under the header: `SettingsLayout`'s `header-class`, else `DashboardPageBody`'s default. */
+const headerClass = computed(() =>
+  previewFrameOf(previewPageLayout.value).settings ? "pb-5" : "pb-6",
+);
 const ACTIONS_CLASS =
   "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
 
@@ -46,7 +54,7 @@ const actions = computed(() =>
 <template>
   <PageHeader
     v-bind="marker"
-    class="pb-6"
+    :class="headerClass"
     :icon="header.icon || DEFAULT_ICON"
     :title="header.title"
     :description="header.description"
