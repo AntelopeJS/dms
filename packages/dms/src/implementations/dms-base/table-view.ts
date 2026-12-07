@@ -442,6 +442,10 @@ async function readRuleRow(
   }
 }
 
+/**
+ * Splits `ids` by `rule`: an id is eligible when every row stored under it at
+ * `idField` passes the rule, and rejected when any of them fails it.
+ */
 export async function validateRowsAgainstRule(
   controller: DataControllerInstance,
   ids: string[],
@@ -458,8 +462,8 @@ export async function validateRowsAgainstRule(
 
   const rows = await model.table.getAll(ids, idField).run();
 
-  const eligibleIds: string[] = [];
-  const rejectedIds: string[] = [];
+  const allowed = new Set<string>();
+  const refused = new Set<string>();
 
   for (const row of rows) {
     const rowData = await readRuleRow(
@@ -469,13 +473,11 @@ export async function validateRowsAgainstRule(
       row,
     );
     const rowId = rowIdText(ownValue(rowData, idField));
-
-    if (evaluateRowActionRule(rule, rowData)) {
-      eligibleIds.push(rowId);
-    } else {
-      rejectedIds.push(rowId);
-    }
+    (evaluateRowActionRule(rule, rowData) ? allowed : refused).add(rowId);
   }
+
+  const eligibleIds = [...allowed].filter((id) => !refused.has(id));
+  const rejectedIds = [...refused];
 
   if (strictMode && rejectedIds.length > 0) {
     throw new HTTPResult(HTTP_BAD_REQUEST, {

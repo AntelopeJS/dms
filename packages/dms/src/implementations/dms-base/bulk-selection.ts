@@ -16,11 +16,10 @@ import {
 import {
   BULK_ALL_MATCHING_KEY,
   type BulkRowSource,
-  DEFAULT_ROW_ID_FIELD,
   IsTableViewMeta,
   MAX_BULK_MATCHING_ROWS,
 } from "@antelopejs/interface-dms/base/table-view";
-import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
+import { storedRowIdKey } from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { buildFilteredQuery, resolveListScope } from "./search-route";
 import {
@@ -125,8 +124,7 @@ export async function resolveBulkRowIds(
   const { query: rows } = buildFilteredQuery(
     await resolveListScope(thisObj, ctx, { filters }, user, permissions),
   );
-  const idField =
-    getTableViewMetaFor(thisObj).options.rowIdKey ?? DEFAULT_ROW_ID_FIELD;
+  const idField = storedRowIdKey(thisObj);
   const matching = await rows
     .slice(0, MAX_BULK_MATCHING_ROWS + 1)
     .pluck(idField)
