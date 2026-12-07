@@ -141,6 +141,35 @@ describe("[unit] interfaces/dms-base — columns over a field its model hides fr
     ).to.deep.equal(["keepsCode", "whole"]);
   });
 
+  it("names a foreign key whose related row carries a @Joined field hidden on its joined table, though the target table hides nothing (fails if the target's joined fields are ignored)", () => {
+    const foreign = (remoteField: string): FieldData => ({
+      foreign: [
+        "hidden-fields-visible",
+        Visible,
+        "_id",
+        undefined,
+        ["label", "vaultField"],
+        undefined,
+        [
+          {
+            name: "vaultField",
+            table: "hidden-fields-vault",
+            tableClass: VaultEntry,
+            localKey: "vaultId",
+            remoteField,
+            remoteIndex: "_id",
+          },
+        ],
+      ],
+    });
+    expect(
+      keysOf(Visible, {
+        joinsCode: foreign("code"),
+        joinsLabel: foreign("label"),
+      }),
+    ).to.deep.equal(["joinsCode"]);
+  });
+
   it("names no foreign key to a table that hides nothing (fails if every foreign key hides)", () => {
     expect(
       keysOf(VaultEntry, {

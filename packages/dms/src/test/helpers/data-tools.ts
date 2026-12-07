@@ -9,6 +9,11 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { issueMemberToken } from "../../implementations/dms-auth/services";
+import {
+  FilingModel,
+  RegistryDossierModel,
+  RegistryVaultModel,
+} from "../sales-host";
 import { authorizedClient, parseAuthBody, registerUser } from "./auth";
 import { createClient } from "./http";
 
@@ -334,9 +339,12 @@ export const VAULT_PAGE = "data-tools-test-vault";
 export const STRONGBOX_PAGE = "data-tools-test-strongbox";
 /** The table view whose column joins the vault's `code`. */
 export const DOSSIERS_PAGE = "data-tools-test-dossiers";
+/** The table view whose relation column resolves each dossier with the vault's `code`. */
+export const FILINGS_PAGE = "data-tools-test-filings";
 export const VAULT_ROUTE = "/api/data-tools-test/vault";
 export const STRONGBOX_ROUTE = "/api/data-tools-test/strongbox";
 export const DOSSIERS_ROUTE = "/api/data-tools-test/dossiers";
+export const FILINGS_ROUTE = "/api/data-tools-test/filings";
 
 /** One vault entry: its label, and the `code` its model keeps from AI. */
 export interface VaultRow {
@@ -370,5 +378,20 @@ export async function addDossiers(owner: Person): Promise<void> {
       vaultId: entry._id,
     });
     expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/**
+ * Adds each row to the registry vault, a registry dossier pointing at each
+ * entry, and a filing relating to each dossier, all in the core schema.
+ */
+export async function addFilings(rows: readonly VaultRow[]): Promise<void> {
+  for (const [n, row] of rows.entries()) {
+    const [vaultId] = await GetModel(RegistryVaultModel).insert(row);
+    const [dossierId] = await GetModel(RegistryDossierModel).insert({
+      title: `registry-dossier-${n}`,
+      vaultId,
+    });
+    await GetModel(FilingModel).insert({ title: `filing-${n}`, dossierId });
   }
 }

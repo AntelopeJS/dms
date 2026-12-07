@@ -19,6 +19,7 @@ import {
 import {
   BasicDataModel,
   Field,
+  Model,
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
@@ -27,10 +28,14 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import {
   ArchiveField,
   Column,
+  Select,
   TableView,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
-import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import {
+  CORE_SCHEMA_NAME,
+  TENANT_SCHEMA_NAME,
+} from "@antelopejs/interface-dms/constants";
 import {
   RegisterPage,
   RootPageController,
@@ -441,4 +446,114 @@ export class DossiersPage extends RootPageController(
   { displayName: "Dossiers" },
 ) {
   static content = TableView(DossiersDataAPI, { realtime: false });
+}
+
+const REGISTRY_VAULT_TABLE = "data_tools_test_registry_vault";
+
+/** A vault entry of the core schema, whose `code` its model keeps from AI. */
+@RegisterTable(REGISTRY_VAULT_TABLE, CORE_SCHEMA_NAME)
+export class RegistryVaultEntry extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare label: string;
+  @Field("string", { hiddenFromAi: true }) declare code: string;
+}
+
+export class RegistryVaultModel extends BasicDataModel(
+  RegistryVaultEntry,
+  REGISTRY_VAULT_TABLE,
+) {}
+
+const REGISTRY_DOSSIERS_TABLE = "data_tools_test_registry_dossiers";
+
+/** A dossier of the core schema, which points at a registry vault entry. */
+@RegisterTable(REGISTRY_DOSSIERS_TABLE, CORE_SCHEMA_NAME)
+export class RegistryDossier extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare title: string;
+  @Field("string") declare vaultId: string;
+}
+
+export class RegistryDossierModel extends BasicDataModel(
+  RegistryDossier,
+  REGISTRY_DOSSIERS_TABLE,
+) {}
+
+/** The registry dossiers a relation picks from, each selected with its `vaultCode`, which joins the hidden `code` of a registry vault entry. */
+@RegisterDataController()
+export class RegistryDossierChoicesDataAPI extends DataController(
+  RegistryDossier,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/registry-dossiers"),
+) {
+  @ModelReference()
+  @Model(RegistryDossierModel)
+  declare model: RegistryDossierModel;
+
+  @Select()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Select()
+  @Access(AccessMode.ReadOnly)
+  declare title: string;
+
+  @Select()
+  @Joined({
+    table: RegistryVaultEntry,
+    localKey: "vaultId",
+    remoteField: "code",
+  })
+  declare vaultCode: string;
+}
+
+const FILINGS_TABLE = "data_tools_test_filings";
+
+/** A filing of the core schema, which relates to a registry dossier. */
+@RegisterTable(FILINGS_TABLE, CORE_SCHEMA_NAME)
+export class Filing extends Table {
+  @Field("string") declare _id: string;
+  @Field("string") declare title: string;
+  @Field("string") declare dossierId: string;
+}
+
+export class FilingModel extends BasicDataModel(Filing, FILINGS_TABLE) {}
+
+/** The filings, whose `dossierId` relation resolves each dossier as {@link RegistryDossierChoicesDataAPI} selects it. */
+@RegisterDataController()
+export class FilingsDataAPI extends DataController(
+  Filing,
+  TableViewRoutes.All,
+  Controller("/api/data-tools-test/filings"),
+) {
+  @ModelReference()
+  @Model(FilingModel)
+  declare model: FilingModel;
+
+  @Listable()
+  @Access(AccessMode.ReadOnly)
+  declare _id: string;
+
+  @Listable()
+  @Column({ name: "Title", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadWrite)
+  declare title: string;
+
+  @Listable()
+  @Column({
+    name: "Dossier",
+    type: new DefaultDataTypes.RelationType({
+      dataApiController: RegistryDossierChoicesDataAPI,
+      keyMapping: { label: "vaultCode", value: "_id" },
+    }),
+  })
+  @Access(AccessMode.ReadWrite)
+  declare dossierId: string;
+}
+
+/** A table view whose relation column is labelled by a field that joins one its model keeps from AI. */
+@RegisterPage()
+export class FilingsPage extends RootPageController("data-tools-test-filings", {
+  displayName: "Filings",
+}) {
+  static content = TableView(FilingsDataAPI, { realtime: false });
 }
