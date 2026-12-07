@@ -193,59 +193,53 @@ describe("[unit] the data_compute sandbox's account of a failure", function () {
     ["SyntaxError", "return JSON.parse(orders[0].status)"],
     ["URIError", "return decodeURIComponent('%')"],
   ] as const) {
-    it(`names ${name} as what the script threw while it ran, whatever its message quotes (fails if a runtime error counts like a compile error and carries no name)`, async () => {
+    it(`reports a ${name} the script threw while it ran as a run failure (fails if a runtime error counts as a compile error, which strict mode answers the model)`, async () => {
       const outcome = await outcomeOf(code);
-      expect(outcome.thrown).to.equal(name);
+      expect(outcome.stage).to.equal("run");
       expect(outcome.error).to.match(new RegExp(`^${name}: `));
     });
   }
 
-  it("names a rejection the script awaited (fails if only a synchronous throw is named)", async () => {
+  it("reports a rejection the script awaited as a run failure (fails if only a synchronous throw counts as one)", async () => {
     const outcome = await outcomeOf(
       "await Promise.reject(new RangeError(orders[0].status))",
     );
-    expect(outcome.thrown).to.equal("RangeError");
-    expect(outcome.error).to.equal("RangeError: paid");
-  });
-
-  it("reports an error the script gave its own name, and a thrown value that is no error, as Error (fails if a name the script chose is passed on, as it can hold a row value)", async () => {
-    const named = await outcomeOf(
-      "throw { name: orders[0].status, message: orders[1].status }",
-    );
-    expect(named.thrown).to.equal("Error");
-    const plain = await outcomeOf("throw orders[0].status");
-    expect(plain.thrown).to.equal("Error");
-    const subclass = await outcomeOf(
-      "class Quoted extends Error { constructor(m) { super(m); this.name = 'Quoted'; } } throw new Quoted(orders[0].status)",
-    );
-    expect(subclass.thrown).to.equal("Error");
-  });
-
-  it("names as Error a failure the script forged in the sandbox's own answer (fails if a failure answer the script wrote through Object.prototype.toJSON passes as the DMS's own text)", async () => {
-    const outcome = await outcomeOf(
-      "Object.prototype.toJSON = function () { return { ok: false, error: orders[0].status }; }; return 1;",
-    );
     expect(outcome).to.deep.equal({
       ok: false,
-      error: "paid",
-      thrown: "Error",
+      error: "RangeError: paid",
+      stage: "run",
     });
   });
 
-  it("names no error of a script that does not compile (fails if the compile path is read as the run, so a syntax error counts as a script's throw)", async () => {
+  it("reports a failure the script forged in the sandbox's own answer as a run failure (fails if a failure answer the script wrote through Object.prototype.toJSON passes as a compile error)", async () => {
+    const outcome = await outcomeOf(
+      "Object.prototype.toJSON = function () { return { ok: false, error: orders[0].status }; }; return 1;",
+    );
+    expect(outcome).to.deep.equal({ ok: false, error: "paid", stage: "run" });
+  });
+
+  it("reports a script that does not compile as a compile failure (fails if the compile path is read as the run)", async () => {
     for (const code of ["return (", "const = 1", "return 1 +"]) {
       const outcome = await outcomeOf(code);
       expect(outcome.error, code).to.match(/SyntaxError/);
-      expect(outcome, code).to.not.have.property("thrown");
+      expect(outcome.stage, code).to.equal("compile");
     }
   });
 
-  it("names the error of a script that throws before its first await, which an async function turns into a rejection (fails if that throw reaches the compile path, whose errors are not named)", async () => {
+  it("compiles the script before it reads a dataset, so a script that does not compile fails the same whatever the datasets (fails if the datasets are set up first, where one can fail first and hide the compile error)", async () => {
+    for (const datasets of [ORDERS, new Map([["constructor", "[]"]])]) {
+      expect(await outcomeOf("return (", datasets)).to.deep.equal(
+        await outcomeOf("return ("),
+      );
+    }
+  });
+
+  it("reports a throw before the script's first await, which an async function turns into a rejection, as a run failure (fails if that throw reaches the compile path)", async () => {
     const outcome = await outcomeOf("throw new TypeError('early')");
     expect(outcome).to.deep.equal({
       ok: false,
       error: "TypeError: early",
-      thrown: "TypeError",
+      stage: "run",
     });
   });
 
@@ -271,10 +265,10 @@ describe("[unit] the data_compute sandbox's account of a failure", function () {
       /constructor/,
     ],
   ] as const) {
-    it(`names no error of ${limit}, whose text is the DMS's own (fails if every failure is named as a script's throw)`, async () => {
+    it(`reports ${limit} as a run failure in the DMS's own words (fails if a failure the datasets can decide counts as a compile error)`, async () => {
       const outcome = await outcomeOf(code, datasets);
       expect(outcome.error).to.match(text);
-      expect(outcome).to.not.have.property("thrown");
+      expect(outcome.stage).to.equal("run");
     });
   }
 });

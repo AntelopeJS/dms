@@ -26,6 +26,8 @@ import {
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
   DATASETS_REVOKED_MESSAGE,
+  STRICT_COMPUTE_NOTES,
+  STRICT_LOAD_NOTES,
 } from "../data/constants";
 import {
   createDatasetRegistry,
@@ -38,13 +40,13 @@ import {
 import type { DataPage, DataTable } from "../data/layouts";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { DataRefusal } from "../data/refusal";
-import { type JsonType, jsonTypeOf } from "../data/result-structure";
+import { type JsonType, jsonTypeOf } from "../data/json-type";
 import { runDataScript, type SandboxOutcome } from "../data/sandbox";
 import {
   type DatasetNotices,
-  strictComputeResult,
   strictDeliveryOf,
-} from "../data/strict-compute";
+  strictResult,
+} from "../data/strict-answer";
 import {
   defineTool,
   type McpTool,
@@ -111,6 +113,12 @@ interface RowsSelection {
   sortField?: string;
   sortDirection?: "asc" | "desc";
   archived?: z.infer<typeof ARCHIVED>;
+}
+
+/** What data_load is asked: the rows to load, the dataset's name and the most rows it may hold. */
+interface LoadRequest extends RowsSelection {
+  name: string;
+  limit?: number;
 }
 
 const NO_MEMBER_ANSWER: DataFailure = {
@@ -353,6 +361,46 @@ function plainComputeAnswer(
   );
 }
 
+/**
+ * Loads the rows `request` picks into the session's datasets, and answers
+ * what a workspace that is not strict is told of them: the dataset's counts
+ * and columns, or that the session's datasets are full.
+ */
+async function loadRows(
+  reader: MemberReader,
+  datasets: SessionDatasets,
+  request: LoadRequest,
+): Promise<LoadAnswer | DataFailure> {
+  const room = datasets.room(request.name);
+  if (room.rows === 0 || room.bytes === 0) {
+    return failure(
+      "dataset_cap",
+      `This session's datasets already hold ${DATASET_SESSION_ROW_CAP} rows or ${megabytes(DATASET_SESSION_BYTE_CAP)} MB: load again under the name of a dataset you no longer need.`,
+    );
+  }
+  const table = await findTable(reader, request.page, request.table);
+  const wanted = Math.min(request.limit ?? room.rows, room.rows);
+  const read = await readRows(reader, table, rowsQuery(request), {
+    start: 0,
+    wanted,
+  });
+  const source: DatasetSource = {
+    page: request.page,
+    table: request.table,
+    query: rowsQuery(request),
+    fields: [...aiReadableFields(table)],
+  };
+  const rowCount = datasets.put(request.name, read.rows, source);
+  const kept = read.rows.slice(0, rowCount);
+  return {
+    name: request.name,
+    rowCount,
+    total: read.total,
+    isPartial: rowCount < read.total,
+    columns: columnsOf(table, kept),
+  };
+}
+
 const listPagesTool = defineTool({
   name: DATA_LIST_PAGES_TOOL_NAME,
   title: "List data pages",
@@ -421,7 +469,7 @@ const readRowsTool = defineTool({
 const loadTool = defineTool({
   name: DATA_LOAD_TOOL_NAME,
   title: "Load a dataset",
-  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows stay in the DMS and are never shown: the answer gives the row count, the matching \`total\`, and each column's field, its DMS \`type\` and the JSON \`valueTypes\` its values hold, which is what a ${DATA_COMPUTE_TOOL_NAME} script needs. A \`localized\` column, as ${DATA_DESCRIBE_PAGE_TOOL_NAME} also marks it, holds a translated text: each row, in ${DATA_READ_ROWS_TOOL_NAME} too, gives it as its texts by language code, such as \`{"en":"Shoes","fr":"Chaussures"}\`, and the table neither sorts nor filters on it, so sort, filter and group on it in ${DATA_COMPUTE_TOOL_NAME}, reading the user's language, else another language the row has. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
+  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows stay in the DMS and are never shown: the answer gives the row count, the matching \`total\`, and each column's field, its DMS \`type\` and the JSON \`valueTypes\` its values hold, which is what a ${DATA_COMPUTE_TOOL_NAME} script needs. A \`localized\` column, as ${DATA_DESCRIBE_PAGE_TOOL_NAME} also marks it, holds a translated text: each row, in ${DATA_READ_ROWS_TOOL_NAME} too, gives it as its texts by language code, such as \`{"en":"Shoes","fr":"Chaussures"}\`, and the table neither sorts nor filters on it, so sort, filter and group on it in ${DATA_COMPUTE_TOOL_NAME}, reading the user's language, else another language the row has. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load. In a workspace in strict mode the answer gives none of the counts, \`isPartial\` or \`columns\`: they go to the user, in their chat when their client shows it, and the rows hold \`_id\` and the fields of the columns ${DATA_DESCRIBE_PAGE_TOOL_NAME} lists that are not redacted.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -429,44 +477,27 @@ const loadTool = defineTool({
     ...ROWS_SELECTION,
     limit: z.number().int().min(1).max(DATASET_SESSION_ROW_CAP).optional(),
   }),
-  run: (args, sessionId, _client, member) =>
-    asMember(member, async (reader, caller) => {
-      const datasets = datasetsOf(caller, sessionId);
-      const room = datasets.room(args.name);
-      if (room.rows === 0 || room.bytes === 0) {
-        return failure(
-          "dataset_cap",
-          `This session's datasets already hold ${DATASET_SESSION_ROW_CAP} rows or ${megabytes(DATASET_SESSION_BYTE_CAP)} MB: load again under the name of a dataset you no longer need.`,
-        );
+  run: (args, sessionId, _client, member, channel) =>
+    asMemberResult(member, async (reader, caller) => {
+      const plain = await loadRows(reader, datasetsOf(caller, sessionId), args);
+      if (
+        "ok" in plain ||
+        !(await readWorkspaceAiDataSettings(caller.tenantId)).strict
+      ) {
+        return answerOf(plain);
       }
-      const table = await findTable(reader, args.page, args.table);
-      const wanted = Math.min(args.limit ?? room.rows, room.rows);
-      const read = await readRows(reader, table, rowsQuery(args), {
-        start: 0,
-        wanted,
-      });
-      const source: DatasetSource = {
-        page: args.page,
-        table: args.table,
-        query: rowsQuery(args),
-        fields: [...aiReadableFields(table)],
-      };
-      const rowCount = datasets.put(args.name, read.rows, source);
-      const kept = read.rows.slice(0, rowCount);
-      return {
-        name: args.name,
-        rowCount,
-        total: read.total,
-        isPartial: rowCount < read.total,
-        columns: columnsOf(table, kept),
-      };
+      return strictResult(
+        STRICT_LOAD_NOTES,
+        strictDeliveryOf(channel),
+        JSON.stringify(plain),
+      );
     }),
 });
 
 const computeTool = defineTool({
   name: DATA_COMPUTE_TOOL_NAME,
   title: "Compute over datasets",
-  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer holds the result's \`structure\` (its type, and an array's item types) and where its value went, never the value: the user sees it in their chat when their client shows it, and the message of an error the script threw is kept from you the same way.`,
+  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer is the same whatever the script returns or throws: the result, or the error it failed with, goes to the user in their chat when their client shows it, never to you, and only a script that does not compile answers its error.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -484,14 +515,17 @@ const computeTool = defineTool({
       const outcome = await runDataScript(datasets.all(), code);
       const notices = noticesOf(datasets.evicted(), revoked);
       const plain = plainComputeAnswer(outcome, notices);
-      if (!(await readWorkspaceAiDataSettings(caller.tenantId)).strict) {
+      if (
+        (!outcome.ok && outcome.stage === "compile") ||
+        !(await readWorkspaceAiDataSettings(caller.tenantId)).strict
+      ) {
         return answerOf(plain);
       }
-      return strictComputeResult(
-        outcome,
-        notices,
+      return strictResult(
+        STRICT_COMPUTE_NOTES,
         strictDeliveryOf(channel),
         JSON.stringify(plain),
+        notices,
       );
     }),
 });

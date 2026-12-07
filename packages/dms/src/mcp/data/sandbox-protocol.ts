@@ -10,33 +10,17 @@ export interface SandboxJob {
   deadline: number;
 }
 
-/** The error names a script's own failure is reported under: any other name a script throws counts as `Error`, as the name itself could hold a value. */
-export const SCRIPT_ERROR_NAMES = [
-  "Error",
-  "TypeError",
-  "RangeError",
-  "ReferenceError",
-  "SyntaxError",
-  "EvalError",
-  "URIError",
-  "AggregateError",
-  "InternalError",
-] as const;
-
-/** One of {@link SCRIPT_ERROR_NAMES}. */
-export type ScriptErrorName = (typeof SCRIPT_ERROR_NAMES)[number];
-
 /**
- * What a sandbox thread answers: the script's envelope as JSON text, or why it
- * has none. An error carries `thrown`, the name of what the script threw, only
- * when the script raised it while it ran: its message may then quote a value
- * of a dataset. A script that does not compile, a setup failure and the
- * sandbox's own time and memory limits carry no `thrown`, and their text holds
- * no value.
+ * Where a script failed: `compile` when its code does not compile, which the
+ * sandbox checks before any dataset reaches it, so the code alone decides it;
+ * `run` for every failure after, which the datasets can decide.
  */
+export type SandboxStage = "compile" | "run";
+
+/** What a sandbox thread answers: the script's envelope as JSON text, or why it has none and where it failed. */
 export type SandboxReply =
   | { envelope: string }
-  | { error: string; thrown?: ScriptErrorName };
+  | { error: string; stage: SandboxStage };
 
 /** The error a script that returns nothing fails with. */
 export const NO_RESULT =

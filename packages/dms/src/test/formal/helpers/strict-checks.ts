@@ -27,6 +27,18 @@ const GROUPING =
 const THROWING = "throw new Error(sales[0].label);";
 const FORGING =
   "Object.prototype.toJSON = function () { return { ok: false, error: sales[0].label }; }; return 1;";
+const NOTHING = "return;";
+const TOO_LONG = "return 'x'.repeat(30000);";
+/** The tools whose served answer the model reads is one per channel in strict mode, whatever the rows. */
+const ONE_ANSWER_TOOLS = ["data_load", "data_compute"];
+
+/** What a model reads of an answer: its error flag and the blocks not meant for the user alone. */
+function modelPart(answer: CallAnswer): string {
+  return JSON.stringify({
+    isError: "blocks" in answer && answer.isError,
+    text: modelText(answer),
+  });
+}
 
 function expectModelReadsNoValue(name: string, answer: CallAnswer): void {
   const text = modelText(answer);
@@ -85,11 +97,12 @@ export interface StrictAnswersCheck {
   runs: number;
 }
 
+/** Runs `code` through each channel, checks what the model and the user read, and answers what the model read on each. */
 async function expectComputeKeepsValuesFromModel(
   strict: MemberSales,
   code: string,
   quotes: boolean,
-): Promise<void> {
+): Promise<string[]> {
   const session = sessionOf(strict.member);
   const shown = await callThrough(
     session,
@@ -108,6 +121,7 @@ async function expectComputeKeepsValuesFromModel(
       `the user's block holds no value: ${forUser?.text}`,
     ).to.equal(true);
   }
+  const read = [modelPart(shown)];
   for (const channel of [channelOf(false), undefined]) {
     const unseen = await callThrough(
       session,
@@ -121,7 +135,9 @@ async function expectComputeKeepsValuesFromModel(
       0,
     );
     expect("blocks" in unseen && unseen.blocks).to.have.length(1);
+    read.push(modelPart(unseen));
   }
+  return read;
 }
 
 /**
@@ -129,7 +145,9 @@ async function expectComputeKeepsValuesFromModel(
  * protocol: no block a model reads holds a value of the rows, for the plain
  * calls, scripts that return values or throw one, and generated arguments of
  * every tool the workspace is offered. The user's block of a script that
- * returns a value holds it.
+ * returns a value holds it. What the model reads of a data_load or a
+ * data_compute it is served without an error is one answer per tool and
+ * channel, whatever the rows and whatever the script returned or threw.
  */
 export async function expectStrictAnswersKeepValuesFromModel(
   check: StrictAnswersCheck,
@@ -137,6 +155,14 @@ export async function expectStrictAnswersKeepValuesFromModel(
   const { strict, quoting, quiet, generator, seed, runs } = check;
   const session = sessionOf(strict.member);
   const where = { page: strict.page, table: strict.table };
+  const served = new Map<string, string>();
+  const oneRow = await callThrough(
+    session,
+    "data_load",
+    { name: "sales", ...where, limit: 1 },
+    channelOf(true),
+  );
+  expectServed("data_load", oneRow);
   for (const [name, args] of [
     ["data_list_pages", {}],
     ["data_describe_page", { page: strict.page }],
@@ -145,15 +171,32 @@ export async function expectStrictAnswersKeepValuesFromModel(
     const answer = await callThrough(session, name, args, channelOf(true));
     expectServed(name, answer);
     expectModelReadsNoValue(name, answer);
+    served.set(name, modelPart(answer));
   }
+  expect(
+    modelPart(oneRow),
+    "data_load answered the model another answer for one row than for every row",
+  ).to.equal(served.get("data_load"));
   const everyScript = [
     ...quoting.map((code) => [code, true] as const),
     ...[GROUPING, THROWING, FORGING].map((code) => [code, true] as const),
-    ...quiet.map((code) => [code, false] as const),
+    ...[...quiet, NOTHING, TOO_LONG].map((code) => [code, false] as const),
   ];
+  const readByScript: string[][] = [];
   for (const [code, quotes] of everyScript) {
-    await expectComputeKeepsValuesFromModel(strict, code, quotes);
+    readByScript.push(
+      await expectComputeKeepsValuesFromModel(strict, code, quotes),
+    );
   }
+  for (const [channel, first] of (readByScript[0] ?? []).entries()) {
+    for (const [index, read] of readByScript.entries()) {
+      expect(
+        read[channel],
+        `${everyScript[index]?.[0]} answered the model another answer on channel ${channel}`,
+      ).to.equal(first);
+    }
+  }
+  served.set("data_compute", readByScript[0]?.[0] ?? "");
   for (const name of await listedBy(session)) {
     const tool = MEMBER_TOOLS.find((candidate) => candidate.name === name);
     expect(tool, `${name} is listed and not in the registry`).to.not.equal(
@@ -164,10 +207,23 @@ export async function expectStrictAnswersKeepValuesFromModel(
       fc.asyncProperty(
         argumentsOf(tool.inputSchema, generator),
         async (args) => {
-          expectModelReadsNoValue(
+          const answer = await callThrough(
+            session,
             name,
-            await callThrough(session, name, args, channelOf(true)),
+            args,
+            channelOf(true),
           );
+          expectModelReadsNoValue(name, answer);
+          if (
+            ONE_ANSWER_TOOLS.includes(name) &&
+            "blocks" in answer &&
+            !answer.isError
+          ) {
+            expect(
+              modelPart(answer),
+              `${name} answered the model another answer for ${JSON.stringify(args)}`,
+            ).to.equal(served.get(name));
+          }
         },
       ),
       { seed, numRuns: runs },
