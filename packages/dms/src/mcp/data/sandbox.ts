@@ -16,24 +16,22 @@ import {
 import { DataRefusal } from "./refusal";
 import { createSlots } from "./slots";
 import {
-  NO_RESULT,
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,
   type SandboxJob,
   type SandboxReply,
-  type ScriptErrorName,
+  type SandboxStage,
   TIME_LIMIT_ERROR,
 } from "./sandbox-protocol";
 
 /**
- * What a script run gives back: its JSON result, or why it has none. A failure
- * carries `thrown`, the name of what the script threw, when its message may
- * quote a dataset value, a failure the script forged in the sandbox's answer
- * included; every other failure's text is the DMS's own.
+ * What a script run gives back: its JSON result, or why it has none and the
+ * {@link SandboxStage} it failed at. Only a `compile` failure is decided by
+ * the script's code alone.
  */
 export type SandboxOutcome =
   | { ok: true; value: JsonValue }
-  | { ok: false; error: string; thrown?: ScriptErrorName };
+  | { ok: false; error: string; stage: SandboxStage };
 
 const WORKER_FILE = join(__dirname, "sandbox-worker.js");
 const HTTP_SERVICE_UNAVAILABLE = 503;
@@ -44,8 +42,12 @@ const EnvelopeSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(false), error: z.string() }),
 ]);
 
+function runFailure(error: string): SandboxOutcome {
+  return { ok: false, error, stage: "run" };
+}
+
 function sandboxFailure(reason: string): SandboxOutcome {
-  return { ok: false, error: `The sandbox failed: ${reason}` };
+  return runFailure(`The sandbox failed: ${reason}`);
 }
 
 type Envelope = z.infer<typeof EnvelopeSchema>;
@@ -59,22 +61,14 @@ function envelopeOf(text: string): Envelope | undefined {
 }
 
 function outcomeOf(reply: SandboxReply): SandboxOutcome {
-  if ("error" in reply) {
-    return reply.thrown === undefined
-      ? { ok: false, error: reply.error }
-      : { ok: false, error: reply.error, thrown: reply.thrown };
-  }
+  if ("error" in reply) return { ok: false, ...reply };
   const envelope = envelopeOf(reply.envelope);
   if (envelope === undefined) {
     return sandboxFailure("its answer is not readable.");
   }
-  if (!envelope.ok) {
-    return envelope.error === NO_RESULT
-      ? envelope
-      : { ...envelope, thrown: "Error" };
-  }
+  if (!envelope.ok) return runFailure(envelope.error);
   return JSON.stringify(envelope.value).length > COMPUTE_RESULT_CHARS
-    ? { ok: false, error: RESULT_SIZE_ERROR }
+    ? runFailure(RESULT_SIZE_ERROR)
     : envelope;
 }
 
@@ -145,9 +139,9 @@ function runOn(worker: Worker, job: SandboxJob): Promise<SandboxOutcome> {
     const onMessage = (reply: SandboxReply) => finish(outcomeOf(reply), true);
     const onError = (error: Error) =>
       finish(sandboxFailure(error.message), false);
-    const onExit = () => finish({ ok: false, error: STOPPED_ERROR }, false);
+    const onExit = () => finish(runFailure(STOPPED_ERROR), false);
     const timer = setTimeout(
-      () => finish({ ok: false, error: TIME_LIMIT_ERROR }, false),
+      () => finish(runFailure(TIME_LIMIT_ERROR), false),
       job.deadline - Date.now() + COMPUTE_TERMINATE_GRACE_MS,
     );
     worker.on("message", onMessage);
