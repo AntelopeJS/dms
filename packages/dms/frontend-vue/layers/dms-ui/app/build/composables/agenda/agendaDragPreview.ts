@@ -33,15 +33,27 @@ export interface AgendaDragDeps {
   t: (key: string, params?: NamedValue) => string;
 }
 
+/**
+ * The step a drag snaps its times to in a view: a timeline by hour snaps to
+ * its `slotMinutes`, by slot to the minute (the target is already a slot
+ * start or end); every other view to the agenda's snap.
+ */
+export function viewSnapMinutes(view: ResolvedAgendaView): number {
+  if (view.type !== "timeline") return AGENDA_SNAP_MINUTES;
+  if (view.scale === "hour") return view.slotMinutes;
+  return view.scale === "slot" ? 1 : AGENDA_SNAP_MINUTES;
+}
+
 /** The configuration a placement reads, from the resolved options. */
 export function dragConfig(
   options: ResolvedAgendaOptions,
   hiddenDays: number[],
+  snapMinutes = AGENDA_SNAP_MINUTES,
 ): AgendaDragConfig {
   return {
     timeZone: options.timeZone,
     hiddenDays,
-    snapMinutes: AGENDA_SNAP_MINUTES,
+    snapMinutes,
     defaultDurationMinutes: AGENDA_DEFAULT_DURATION_MINUTES,
     minDurationMinutes: AGENDA_SNAP_MINUTES,
   };
@@ -49,13 +61,20 @@ export function dragConfig(
 
 /** The drag configuration of the view drawn. */
 export const viewDragConfig = (deps: AgendaDragDeps): AgendaDragConfig =>
-  dragConfig(deps.options.value, deps.view.value.hiddenDays);
+  dragConfig(
+    deps.options.value,
+    deps.view.value.hiddenDays,
+    viewSnapMinutes(deps.view.value),
+  );
 
-/** What a key's move reads of the view. */
+/** What a key's move reads of the view: a key moves a timeline by hour by its step, every other view by the agenda's snap. */
 export function viewNudgeContext(deps: AgendaDragDeps): AgendaNudgeContext {
   const config = viewDragConfig(deps);
+  const { view } = deps;
+  const isByHour =
+    view.value.type === "timeline" && view.value.scale === "hour";
   return {
-    snapMinutes: config.snapMinutes,
+    snapMinutes: isByHour ? config.snapMinutes : AGENDA_SNAP_MINUTES,
     hiddenDays: config.hiddenDays,
     timeZone: config.timeZone,
   };
