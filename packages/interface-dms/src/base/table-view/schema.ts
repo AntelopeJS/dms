@@ -30,6 +30,7 @@ import {
   type TableViewTab,
 } from "./options";
 import { groupedSchema } from "./internal/grouped-schema";
+import { inlineEditSchema } from "./internal/inline-edit-schema";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { rowActionsSchema } from "./internal/row-actions-schema";
 
@@ -295,23 +296,7 @@ export const TableViewSchema = z.object({
       .describe("Whether a row opens with one click, two, or not at all."),
     { label: "Row click", group: "features", widget: "segmented" },
   ),
-  inlineEdit: ui(
-    z
-      .union([
-        z.boolean(),
-        z.object({
-          inputs: ui(z.enum(["hover", "always"]).optional(), {
-            label: "Inputs",
-            widget: "segmented",
-          }),
-        }),
-      ])
-      .optional()
-      .describe(
-        "Edit a row's simple values in the grid, each saved at once. `{ inputs }` sets whether the inputs show at rest.",
-      ),
-    { label: "Edit in the grid", group: "features", widget: "switch" },
-  ),
+  inlineEdit: inlineEditSchema,
   expandable: ui(
     expandableSchema
       .optional()
