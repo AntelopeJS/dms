@@ -34,7 +34,9 @@ skill (shipped with `@antelopejs/core`).
   `to`, `view` and `tz`) and a save route that receives `{ changes }` (`saveUrl`). Never draw a
   calendar in a custom component. The save route loops over `changes`, answers refusals and
   conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
-  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`).
+  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`). Plan
+  events on people, rooms or vehicles with the `resources` and `timeline` views: a `resources` list
+  (option or route), `resourceIds` on each event, and `slots` for a timeline by named part of the day.
 - **Blocks fetch their own data** through URLs (`fetchUrl`, `submitUrl`), usually routes declared
   with `@Get` / `@Post` on the same page class, served under `/dms/pages<slug>` (name them with
   `pageRoutePath(slug, route)`); a plain `Controller` the frontend calls sits under
