@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import ShowcaseDemo from "../showcase/ShowcaseDemo.vue";
 import ShowcaseSection from "../showcase/ShowcaseSection.vue";
+import FoundationsRadioRows from "./FoundationsRadioRows.vue";
 
 type Plan = "starter" | "pro" | "enterprise";
 const PLANS: { value: Plan; label: string; price: string }[] = [
@@ -36,22 +37,6 @@ const INBOX_ITEMS = [
   { label: "Archived", value: "archived", count: 112, disabled: true },
 ];
 const size = ref<string | number>("sm");
-const layout = ref<string | number>("comfortable");
-const LAYOUTS = [
-  {
-    value: "comfortable",
-    label: "Comfortable",
-    hint: "Roomy rows with a preview.",
-    icon: "i-ph-rows",
-  },
-  {
-    value: "compact",
-    label: "Compact",
-    hint: "Denser rows for long lists.",
-    icon: "i-ph-list-dashes",
-  },
-];
-const layoutActions = ref<string[]>([]);
 const recordOpened = ref(false);
 
 const digest = ref(true);
@@ -292,54 +277,7 @@ const LOCALES = [
       </ShowcaseDemo>
     </ShowcaseSection>
 
-    <ShowcaseSection
-      id="radio-row"
-      title="DmsRadioRow"
-      description="A row picked as a radio: a click on its text or frame picks it, while a button or link in its media or leading slot takes its own click."
-    >
-      <ShowcaseDemo label="#media · #leading with buttons" wide>
-        <div class="grid gap-3">
-          <div
-            role="radiogroup"
-            aria-label="Row layout"
-            class="grid grid-cols-2 gap-3"
-          >
-            <DmsRadioRow
-              v-for="item in LAYOUTS"
-              :key="item.value"
-              v-model="layout"
-              name="row-layout"
-              :value="item.value"
-            >
-              <template #media>
-                <UButton
-                  :label="`Preview ${item.label}`"
-                  color="neutral"
-                  variant="outline"
-                  size="xs"
-                  @click="layoutActions.push(`Preview ${item.label}`)"
-                />
-              </template>
-              <template #leading>
-                <UButton
-                  :icon="item.icon"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  :aria-label="`About ${item.label}`"
-                  @click="layoutActions.push(`About ${item.label}`)"
-                />
-              </template>
-              <template #label>{{ item.label }}</template>
-              <template #description>{{ item.hint }}</template>
-            </DmsRadioRow>
-          </div>
-          <p class="text-muted text-xs" aria-live="polite">
-            Clicked: {{ layoutActions.join(", ") || "none" }}
-          </p>
-        </div>
-      </ShowcaseDemo>
-    </ShowcaseSection>
+    <FoundationsRadioRows />
 
     <ShowcaseSection
       id="settings-rows"
@@ -546,9 +484,7 @@ const LOCALES = [
             <USwitch :model-value="true" aria-label="Weekly digest" />
           </DmsFieldRow>
           <template #footer>
-            <span class="text-muted text-xs"
-              >Changes save instantly.</span
-            >
+            <span class="text-muted text-xs">Changes save instantly.</span>
           </template>
         </DmsSectionPanel>
       </ShowcaseDemo>
