@@ -22,6 +22,8 @@ import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
 import { authorizedClient, registerUser } from "../helpers/auth";
 
 const HTTP_OK = 200;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_LAST_CLIENT_ERROR = 499;
 const SETTLE_MS = 200;
 
 const EVERY_LANGUAGE = { "x-content-language": "*" };
@@ -232,18 +234,22 @@ describe("[integration] an agent's edit of a @Localized field", () => {
     });
   });
 
-  it("records only what an agent's edit stored when it sends a title by language without a content language", async () => {
+  it("refuses an agent's edit that sends a title by language without a content language, and records nothing", async () => {
     const id = await agentNote();
 
     const response = await agent.put(
       `${AUDITED_NOTES_LOCATION}/edit?id=${id}`,
       { title: { en: "Never stored" }, status: "done" },
     );
-    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    expect(response.status, JSON.stringify(response.data)).to.be.within(
+      HTTP_BAD_REQUEST,
+      HTTP_LAST_CLIENT_ERROR,
+    );
+    expect(JSON.stringify(response.data)).to.contain("x-content-language");
 
-    const [, edit] = await notesOf(id, 2);
     expect(await storedTitle(id)).to.deep.equal({ en: "Draft" });
-    expect(edit.changedFields).to.deep.equal(["status"]);
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect(await auditEventsOf(AUDITED_NOTES_TABLE, id)).to.have.length(1);
   });
 });
 
