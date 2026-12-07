@@ -83,7 +83,8 @@ export interface AuditPage {
 /**
  * How the audit log writes a field's recorded value: `localized`, texts by
  * language (`{ en: "Draft", fr: "Brouillon" }`, a `@Localized()` field);
- * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded.
+ * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded
+ * (a secret, hashed or encrypted field, or one hidden from AI).
  */
 export type AuditValueKind = "localized" | "date" | "secret";
 
@@ -93,9 +94,11 @@ export type AuditRecordLabel = string | Record<string, string>;
 /**
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
- * option, never for a secret, hashed or encrypted field; `changedFields`
- * always names every field the write changed. A `delete` changes no field:
- * its `before` holds the opted-in values the record had.
+ * option, never for a secret, hashed, encrypted or hidden-from-AI field;
+ * `changedFields` always names every field the write changed. A `delete`
+ * changes no field: its `before` holds the opted-in values the record had.
+ * The writes made outside a table view hold values only when the table view of
+ * their table sets `audit.outsideWrites`.
  */
 export interface AuditEvent {
   tenantId: string;
@@ -187,11 +190,19 @@ export const AUDIT_EVENT_COUNT_LIMIT = 10_000;
  * How a table view records its writes in the audit trail. Every write records
  * the names of the fields it changed; `fields` adds their values before and
  * after the write: the fields listed, every field with `"all"`, or none with
- * `"none"`, the default. A secret, hashed or encrypted field never has its
+ * `"none"`, the default. A secret, hashed or encrypted field, a field its
+ * model declares `hiddenFromAi` and a column with `ai: false` never have their
  * value recorded, even when listed.
  */
 export interface TableViewAuditOptions {
   fields?: string[] | "all" | "none";
+  /**
+   * Whether the writes made to the table outside a table view (a custom route,
+   * a module's service, a cron, an automation step) also record the values of
+   * `fields`, before and after the write. Each such write then reads the rows
+   * it names once more. Off by default: those writes name their fields only.
+   */
+  outsideWrites?: boolean;
 }
 
 /**
@@ -201,9 +212,10 @@ export interface TableViewAuditOptions {
  * values when the table view opts them in, and records every other write a
  * member's request, a cron run with {@link runAsCron} or an automation step
  * run with {@link runAsAutomation} makes, naming the changed fields and no
- * value. Call this for what the DMS cannot see: the values of a write, or an
- * event that is not a write (for the latter, {@link recordBusinessEvent} fills
- * in the actor, origin and tenant). Read the actor and origin to use from
+ * value unless the table view of the table sets `audit.outsideWrites`. Call
+ * this for what the DMS cannot see: the values of a write, or an event that is
+ * not a write (for the latter, {@link recordBusinessEvent} fills in the actor,
+ * origin and tenant). Read the actor and origin to use from
  * {@link currentAuditSource}. Call it once the write succeeded, and leave out
  * the values of any field that holds a secret: the DMS cannot tell which of
  * your fields do. A write you record here is also recorded by the DMS, so

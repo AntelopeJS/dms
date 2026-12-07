@@ -12,6 +12,7 @@ import {
   UNTITLED_TABLE_VIEW_NAME,
 } from "./internal/options";
 import { assertArchiveFieldFilter } from "./internal/archive-filter";
+import { recordOutsideWritesAudit } from "./internal/audit-outside-writes";
 import type { TableViewOptions, TableViewOptionsSerialized } from "./options";
 import { resourceForm, stampAttachmentFields } from "./internal/resource-form";
 import { TableViewRoutes } from "./routes";
@@ -146,7 +147,7 @@ export function TableView<T extends ControllerClass>(
     formsArePages: isPageMode,
   });
 
-  recordTableView(meta, builder, access, options);
+  recordTableView(controller, meta, builder, access, options);
 
   const served = serializeTableView(prepared);
   builder
@@ -224,12 +225,15 @@ function buildTableViewForms<T extends ControllerClass>(
  * write; a read-only one's options stand in only while none writes.
  */
 function recordTableView<T extends ControllerClass>(
+  controller: T,
   meta: TableViewMeta,
   builder: ComponentBuilder<TableViewOptionsSerialized>,
   access: TableViewAccess,
   options: TableViewOptions<InstanceType<T>>,
 ): void {
   meta.addComponentBuilder(builder, access);
+  if (options.audit?.outsideWrites === true)
+    recordOutsideWritesAudit(controller);
   if (access === "write") {
     meta.setControllerRowActionRules(options.rowActions ?? {});
   } else if (meta.writingComponentBuilders.length > 0) {
