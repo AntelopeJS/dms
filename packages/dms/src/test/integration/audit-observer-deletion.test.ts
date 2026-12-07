@@ -37,6 +37,8 @@ import { addMember } from "../helpers/member-action-fixtures";
 
 const HTTP_OK = 200;
 const SETTLE_MS = 300;
+/** The default workspace holds two invitation joins and the leaving member's membership delete. */
+const DEFAULT_MEMBER_EVENTS = 3;
 const WORKSPACE = "audit-erased-member-workspace";
 const REFUSED_WORKSPACE = "audit-refused-deletion-workspace";
 const DELETER: AuditSource = {
@@ -72,7 +74,10 @@ describe("[integration] a member who deletes their account leaves the audit trai
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
     await waitForTableAuditEvents(OBSERVED_NOTES_TABLE, 1);
     await waitForTableAuditEvents(tenantMembersTableName, 1, WORKSPACE);
-    await waitForTableAuditEvents(tenantMembersTableName, 1);
+    await waitForTableAuditEvents(
+      tenantMembersTableName,
+      DEFAULT_MEMBER_EVENTS,
+    );
     await settle();
   });
 
@@ -114,7 +119,9 @@ describe("[integration] a member who deletes their account leaves the audit trai
   it("records the membership deletes and a module handler's write as the erased member", async () => {
     const written = [
       ...(await auditEventsOfTable(tenantMembersTableName, WORKSPACE)),
-      ...(await auditEventsOfTable(tenantMembersTableName)),
+      ...(await auditEventsOfTable(tenantMembersTableName)).filter(
+        ({ action }) => action === "delete",
+      ),
       ...(await auditEventsOfTable(OBSERVED_NOTES_TABLE)),
     ];
     expect(written).to.have.length(3);
