@@ -8,5 +8,6 @@ import { z } from "zod";
 export const TableViewAuditSchema = z
   .object({
     fields: z.union([z.array(z.string()), z.enum(["all", "none"])]).optional(),
+    outsideWrites: z.boolean().optional(),
   })
   .optional();

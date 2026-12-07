@@ -57,6 +57,7 @@ import {
 } from "./crons";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
+  readRowsBeforeOptedInWrites,
   recordObservedWrite,
   settleObservedWrites,
 } from "./implementations/dms/audit-observer";
@@ -111,6 +112,7 @@ export * from "./config";
 
 let cronTasks: ScheduledTask[] = [];
 let staleExportsSweep: Promise<void> = Promise.resolve();
+let stopReadingRowsBeforeWrites: () => void = () => undefined;
 let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 
@@ -343,6 +345,7 @@ export async function start(): Promise<void> {
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
   await getAutomationInterface();
+  stopReadingRowsBeforeWrites = readRowsBeforeOptedInWrites();
   WriteObservers.register(recordObservedWrite);
   staleExportsSweep = runAsCron(
     SWEEP_STALE_EXPORTS_CRON_NAME,
@@ -365,6 +368,7 @@ export async function start(): Promise<void> {
 
 export async function stop(): Promise<void> {
   WriteObservers.unregister(recordObservedWrite);
+  stopReadingRowsBeforeWrites();
   await settleObservedWrites();
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();

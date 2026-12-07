@@ -41,7 +41,8 @@ skill (shipped with `@antelopejs/core`).
   refusal's `text`: an `HTTPResult` 4xx body `{ field?, text }` shows that sentence as it is, under the field or in the toast. Write it in the signed-in user's `users.language` (never English only); a fixed wording stays a `$` key.
 - **Writes are audited.** Every write a request, cron or automation step makes lands in the
   workspace's audit trail (Settings › Workspace › Audit log), a `TableView`'s with its opted-in
-  values. Wrap a cron in `runAsCron`, record an event that is not a write with
+  values, and another write's with them only when its table's `TableView` sets
+  `audit.outsideWrites`. Wrap a cron in `runAsCron`, record an event that is not a write with
   `recordBusinessEvent` (`/audit-trail`), see **dms-module** and `docs/03.auth-and-tenancy/07.audit-trail.md`.
 - **It's interfaces all the way down.** Everything you consume is imported from an
   `@antelopejs/interface-dms/...` subpath; a distributable module exposes its own API from a companion
