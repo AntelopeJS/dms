@@ -19,7 +19,7 @@ const CHANGE_KINDS = new Set<string>(AGENDA_CHANGE_KINDS);
 const SCOPES = new Set<string>(["occurrence", "series"]);
 const CHANGE_ID = z.string();
 const OCCURRENCE_SEPARATOR = "@";
-const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A save request checked for its shape. */
 export interface AgendaSaveInput {

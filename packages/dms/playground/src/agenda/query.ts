@@ -2,12 +2,11 @@ import type { AgendaEvent } from "@antelopejs/interface-dms/base/full-agenda-typ
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 import { z } from "zod";
 import { own } from "./own";
-import { badRequest } from "./save";
+import { badRequest, DAY_PATTERN } from "./save";
 import { addDays, dayOf, eventDays } from "./time";
 
 const FACET_PREFIX = "facet_";
 const LIST_SEPARATOR = ",";
-const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SCALAR_VALUE = z.union([z.string(), z.number(), z.boolean()]);
 
 /**

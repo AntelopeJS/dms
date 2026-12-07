@@ -132,11 +132,11 @@ function movedSeries(
   const start = patch.start ?? occurrence.start;
   const seriesStart = zonedInstant(firstDay, timeOf(start, zone), zone);
   if (patch.end === null) return { start: seriesStart };
-  const length = patch.end
-    ? minutesBetween(start, patch.end)
-    : occurrence.end
-      ? minutesBetween(occurrence.start, occurrence.end)
-      : undefined;
+  const sentLength = patch.end ? minutesBetween(start, patch.end) : undefined;
+  const ownLength = occurrence.end
+    ? minutesBetween(occurrence.start, occurrence.end)
+    : undefined;
+  const length = sentLength ?? ownLength;
   return {
     start: seriesStart,
     end:
