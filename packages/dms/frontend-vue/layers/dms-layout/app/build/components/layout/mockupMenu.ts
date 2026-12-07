@@ -18,6 +18,7 @@ export const MOCKUP_PAGE_SLOT = "mockup-page";
 const MOCKUP_EMPTY_SLOT = "mockup-empty";
 
 const SECTION_ID_PREFIX = "mockup-section:";
+const MODULE_SECTION_ID_PREFIX = "mockup-module-section:";
 const EMPTY_ID_PREFIX = "mockup-empty:";
 const PAGE_ID_PREFIX = "mockup-page:";
 
@@ -62,6 +63,8 @@ interface MockupMenuOptions {
   defaultSection: string;
   /** The placeholder row of a section with no page. */
   emptySection: string;
+  /** Resolves the i18n key a module category's title may be. */
+  translate?: (title: string) => string;
   /** Picks the page `id`. */
   select: (id: string) => void;
 }
@@ -125,8 +128,9 @@ function readOnlyPageItem(
 /**
  * The sidebar's menu of a mockup, drawn after the app's own menu. While a
  * page of a module is current, the sidebar is inside that module, as the
- * dashboard draws it: one group of the module's pages, read-only, the active
- * one marked, with the footer sections still pinned below, as the dashboard
+ * dashboard draws it: the module's pages, read-only, the active one marked,
+ * under a header per category the module registers, as its root's menu groups
+ * them (one headerless group when it registers none), with the footer sections still pinned below, as the dashboard
  * keeps its footer entries there. Otherwise: the spec's own sections alone.
  * The dashboard's sidebar has no Settings entry, so neither do the pages of
  * Settings and the pages that extend one: the settings navigation and the
@@ -189,12 +193,32 @@ export function mockupMenu(
     (isFooter ? footer : groups).push(group);
   });
   if (navigation.module) {
+    const rows = (items: readonly PreviewNavigationItem[]) =>
+      items.map((item) =>
+        readOnlyPageItem(item, item.id === navigation.active, options.select),
+      );
+    const { sections } = navigation.module;
     return {
-      groups: [
-        navigation.module.items.map((item) =>
-          readOnlyPageItem(item, item.id === navigation.active, options.select),
-        ),
-      ],
+      groups: sections
+        ? sections.map(({ category, items }, at) => [
+            ...(category
+              ? [
+                  {
+                    ...headerItem(
+                      `${MODULE_SECTION_ID_PREFIX}${at}`,
+                      {
+                        ...category,
+                        title: (options.translate ?? String)(category.title),
+                      },
+                      options.defaultSection,
+                    ),
+                    slot: undefined,
+                  },
+                ]
+              : []),
+            ...rows(items),
+          ])
+        : [rows(navigation.module.items)],
       footer,
       entries,
     };

@@ -926,6 +926,7 @@
         "panel_title": "An agent asks for access",
         "panel_description": "An agent asks to use the DMS as you. It sees only what you can see in the workspace you pick.",
         "unverified": "Unverified",
+        "client_host": "Its details come from {host}.",
         "wants_access": "This name is what the agent says about itself: the DMS cannot check it. Approve only if you just started this connection.",
         "redirect_host": "You will be sent back to {host}.",
         "workspace": "Workspace",

@@ -57,7 +57,7 @@ const tiers = [
 const internals = new Map(
   Object.entries({
     "attachments.ts": ["attachments"],
-    "audit-trail.ts": ["audit-principal"],
+    "audit-trail.ts": ["audit-principal", "audit-trail-exclusion"],
     "component.ts": [
       "component-builder",
       "component-permissions",

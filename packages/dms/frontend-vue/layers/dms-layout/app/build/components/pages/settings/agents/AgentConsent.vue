@@ -14,6 +14,7 @@ interface ConsentWorkspace {
 /** The authorization request as the backend describes it. */
 interface ConsentRequest {
   clientName: string;
+  clientIdHost?: string;
   redirectHost: string;
   requestedScope: AgentScope;
   workspaces: ConsentWorkspace[];
@@ -45,6 +46,7 @@ function isConsentRequest(value: unknown): value is ConsentRequest {
     isObject(value) &&
     value !== null &&
     isString(value.clientName) &&
+    (value.clientIdHost === undefined || isString(value.clientIdHost)) &&
     isString(value.redirectHost) &&
     isScope(value.requestedScope) &&
     Array.isArray(value.workspaces) &&
@@ -191,6 +193,17 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
               icon="i-ph-seal-question"
               :label="t('page.settings.agent_consent.unverified')"
             />
+          </p>
+          <p
+            v-if="request.clientIdHost"
+            class="text-muted text-sm"
+            data-testid="agent-consent-client-host"
+          >
+            {{
+              t("page.settings.agent_consent.client_host", {
+                host: request.clientIdHost,
+              })
+            }}
           </p>
           <p class="text-muted text-sm">
             {{ t("page.settings.agent_consent.wants_access") }}

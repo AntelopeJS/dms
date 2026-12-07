@@ -184,7 +184,7 @@ export function modulePageStates(
   const byId = new Map((served ?? []).map((page) => [page.id, page]));
   return (modules ?? []).flatMap((module) => {
     if (module.kind !== "catalog" || !module.installed) return [];
-    return module.pages.flatMap(({ id }): MockupPageState[] => {
+    return module.pages.flatMap(({ id, category }): MockupPageState[] => {
       const page = byId.get(id);
       if (!page) return [];
       return [
@@ -194,6 +194,7 @@ export function modulePageStates(
           place: { kind: "module", module: module.id },
           generated: true,
           links: [],
+          ...(category !== undefined && { category }),
           ...(page.icon !== undefined && { icon: page.icon }),
           ...(page.description !== undefined && {
             description: page.description,

@@ -1,6 +1,9 @@
 import { runWithRequestPrincipal } from "@antelopejs/interface-api";
-import { InterfaceFunction } from "@antelopejs/interface-core";
+import { GetMetadata, InterfaceFunction } from "@antelopejs/interface-core";
+import { MakeClassDecorator } from "@antelopejs/interface-core/decorators";
+import type { Table } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "./constants";
+import { AuditTrailExclusionMeta } from "./internal/audit-trail-exclusion";
 import {
   automationAuditPrincipal,
   currentAuditPrincipal,
@@ -207,16 +210,40 @@ export interface TableViewAuditOptions {
 }
 
 /**
+ * Leaves a table's writes out of the audit trail: the DMS no longer records
+ * the writes a member's request, a {@link runAsCron} run or an automation step
+ * makes to it. Mark a table a module keeps for itself, such as a queue, a
+ * cache or a counter, whose writes no member needs to review. A table class
+ * derived from a marked one is left out too. The events a table view or a
+ * {@link RecordAuditEvent} call records for the table are still recorded.
+ *
+ * @example
+ * ```ts
+ * @ExcludeFromAuditTrail()
+ * @RegisterTable("sync_queue", TENANT_SCHEMA_NAME)
+ * export class SyncQueueEntry extends Table {
+ *   @Field("string") declare recordId: string;
+ * }
+ * ```
+ */
+export const ExcludeFromAuditTrail = MakeClassDecorator<[], typeof Table>(
+  (target) => {
+    GetMetadata(target, AuditTrailExclusionMeta).excluded = true;
+  },
+);
+
+/**
  * Records one write of one record in its tenant's audit trail.
  *
  * The DMS records the writes of a table view's routes itself, with their
  * values when the table view opts them in, and records every other write a
  * member's request, a cron run with {@link runAsCron} or an automation step
  * run with {@link runAsAutomation} makes, naming the changed fields and no
- * value unless the table view of the table sets `audit.outsideWrites`. Call
- * this for what the DMS cannot see: the values of a write, or an event that is
- * not a write (for the latter, {@link recordBusinessEvent} fills in the actor,
- * origin and tenant). Read the actor and origin to use from
+ * value unless the table view of the table sets `audit.outsideWrites`, except
+ * to a table marked with {@link ExcludeFromAuditTrail}. Call this for what the
+ * DMS cannot see: the values of a write, or an event that is not a write (for
+ * the latter, {@link recordBusinessEvent} fills in the actor, origin and
+ * tenant). Read the actor and origin to use from
  * {@link currentAuditSource}. Call it once the write succeeded, and leave out
  * the values of any field that holds a secret: the DMS cannot tell which of
  * your fields do. A write you record here is also recorded by the DMS, so
