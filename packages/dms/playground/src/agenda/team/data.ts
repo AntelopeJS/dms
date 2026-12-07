@@ -26,7 +26,15 @@ const OWNERS: CalendarOwners = {
   management: { initials: "TD", color: "oklch(0.70 0.14 55)" },
 };
 
-type SeedMeeting = [string, string, number, string, string, string];
+/** A meeting: the day is an offset in days from this week's Monday. */
+type SeedMeeting = [
+  calendarId: string,
+  title: string,
+  dayOffset: number,
+  start: string,
+  end: string,
+  location: string,
+];
 
 const MEETINGS: SeedMeeting[] = [
   ["design", "Workshop prep", -4, "14:00", "15:00", "Studio"],
@@ -58,10 +66,10 @@ const STANDUP_ID = "team-standup";
 
 function seedMeeting(
   monday: string,
-  [calendarId, title, offset, start, end, location]: SeedMeeting,
+  [calendarId, title, dayOffset, start, end, location]: SeedMeeting,
   index: number,
 ): AgendaEvent {
-  const day = addDays(monday, offset);
+  const day = addDays(monday, dayOffset);
   return {
     id: `team-${index + 1}`,
     title,

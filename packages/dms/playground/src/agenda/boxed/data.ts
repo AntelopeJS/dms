@@ -32,7 +32,16 @@ export const BOXED_LOCATIONS: AgendaFieldOption[] = [
   { value: "Video call", label: "Video call", icon: "i-ph-video-camera" },
 ];
 
-type SeedMeeting = [string, string, string, number, string, string, string];
+/** A meeting: the day is an offset in days from this week's Monday. */
+type SeedMeeting = [
+  calendarId: string,
+  title: string,
+  client: string,
+  dayOffset: number,
+  start: string,
+  end: string,
+  location: string,
+];
 
 const MEETINGS: SeedMeeting[] = [
   ["internal", "Monday sales sync", "", 0, "09:00", "09:45", "Liège"],
@@ -151,10 +160,10 @@ const DONE: SeedMeeting[] = [
 
 function seedMeeting(
   monday: string,
-  [calendarId, title, client, offset, start, end, location]: SeedMeeting,
+  [calendarId, title, client, dayOffset, start, end, location]: SeedMeeting,
   id: string,
 ): AgendaEvent {
-  const day = addDays(monday, offset);
+  const day = addDays(monday, dayOffset);
   return {
     id,
     title,

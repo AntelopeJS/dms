@@ -25,7 +25,16 @@ export const ROOM_OPTIONS: AgendaFieldOption[] = ROOMS.map(({ name }) => ({
   label: name,
 }));
 
-type BookingSeed = [string, string, string, number, string, string, string];
+/** A room booking: the day is an offset in days from this week's Monday. */
+type BookingSeed = [
+  room: string,
+  calendarId: string,
+  title: string,
+  dayOffset: number,
+  start: string,
+  end: string,
+  owner: string,
+];
 
 const BOOKINGS: BookingSeed[] = [
   ["North room", "product", "Sprint planning", 0, "10:00", "11:30", "Yanis B."],
@@ -68,10 +77,10 @@ const BOOKINGS: BookingSeed[] = [
 
 function booking(
   monday: string,
-  [room, calendarId, title, offset, start, end, owner]: BookingSeed,
+  [room, calendarId, title, dayOffset, start, end, owner]: BookingSeed,
   index: number,
 ): AgendaEvent {
-  const day = addDays(monday, offset);
+  const day = addDays(monday, dayOffset);
   return {
     id: `room-${index + 1}`,
     title,
@@ -89,7 +98,8 @@ export function seedBookings(): AgendaEvent[] {
   return BOOKINGS.map((seed, index) => booking(monday, seed, index));
 }
 
-type OnCallSeed = [string, number, number];
+/** An on-call turn: who, from the first to the last day, as offsets in days from this week's Monday. */
+type OnCallSeed = [who: string, fromDay: number, toDay: number];
 
 const ON_CALL: OnCallSeed[] = [
   ["Yanis B.", 0, 1],
