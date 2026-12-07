@@ -135,8 +135,7 @@ export interface TableViewOptions<
    */
   maxHeight?: string;
   /**
-   * What runs the row's click action: a double-click by default, a single
-   * click with `"single"`. See {@link TableViewRowClick}.
+   * What runs the row's click action. See {@link TableViewRowClick}.
    * @example "single"
    */
   rowClick?: TableViewRowClick;

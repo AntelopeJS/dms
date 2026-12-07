@@ -13672,10 +13672,11 @@
           "type": "string",
           "enum": [
             "single",
-            "double"
+            "double",
+            "none"
           ],
           "optional": true,
-          "description": "Whether a row opens with one click or two.",
+          "description": "Whether a row opens with one click, two, or not at all.",
           "ui": {
             "label": "Row click",
             "group": "features",

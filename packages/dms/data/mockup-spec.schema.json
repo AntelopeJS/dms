@@ -11069,10 +11069,11 @@
                 },
                 "rowClick": {
                   "type": "string",
-                  "description": "Whether a row opens with one click or two.",
+                  "description": "Whether a row opens with one click, two, or not at all.",
                   "enum": [
                     "single",
-                    "double"
+                    "double",
+                    "none"
                   ]
                 },
                 "expandable": {
