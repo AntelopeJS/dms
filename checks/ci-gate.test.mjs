@@ -13,6 +13,7 @@ const needsOf = (succeeded) =>
 
 const QUEUE_JOBS = [
   "backend",
+  "current-drivers",
   "frontend-test",
   "frontend-verify",
   "e2e",
@@ -117,6 +118,7 @@ await test("a full pull request expects no formal job, a full dispatch expects b
 await test("an unknown tier is held to the full table (catches a new tier that silently skips)", () => {
   assert.deepEqual(expectedJobs("surprise", "push"), [
     "backend",
+    "current-drivers",
     "frontend-test",
     "frontend-verify",
     "e2e",
