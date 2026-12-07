@@ -88,7 +88,12 @@ export async function runAction(
   const action = findAction(id);
   const ctx = stepContext(options.procedureId, options.dryRun);
   const output = await internal.RunAsProcedureOrigin(
-    { procedureId: ctx.procedureId, runId: ctx.runId, chain: [] },
+    {
+      procedureId: ctx.procedureId,
+      procedureName: ctx.procedureId,
+      runId: ctx.runId,
+      chain: [],
+    },
     async () =>
       options.dryRun && action.dryRun
         ? action.dryRun(input, ctx)

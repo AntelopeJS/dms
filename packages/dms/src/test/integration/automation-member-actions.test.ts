@@ -218,7 +218,12 @@ function registerAutomationWriteCases(seeded: Seeded): void {
       await including.disarm();
     }
     expect(including.origins).to.deep.equal([
-      { procedureId: "sync-roles", runId: "sync-roles-run", chain: [] },
+      {
+        procedureId: "sync-roles",
+        procedureName: "sync-roles",
+        runId: "sync-roles-run",
+        chain: [],
+      },
     ]);
   });
 }
