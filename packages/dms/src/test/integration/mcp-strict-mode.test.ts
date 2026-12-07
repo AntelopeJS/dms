@@ -46,6 +46,12 @@ const ROW_TOOL = "data_read_rows";
 const LABELS = SALES_A.map((sale) => sale.label);
 const GROUPING =
   "return Object.fromEntries(sales.map((row) => [row.label, row.amount]));";
+/** Scripts that give their result a shape counted from the amount of the sale at `row`. */
+const ENCODINGS: readonly ((row: number) => string)[] = [
+  (row) => `return new Array(sales[${row}].amount);`,
+  (row) =>
+    `return Object.fromEntries(Array.from({ length: sales[${row}].amount }, (_, key) => [key, 0]));`,
+];
 
 const StrictAnswer = z.strictObject({ strict: z.boolean() });
 const TablesAnswer = z.object({
@@ -53,9 +59,9 @@ const TablesAnswer = z.object({
 });
 const ForModel = z.object({
   delivery: z.enum(["user", "none"]),
-  structure: z.object({
+  structure: z.strictObject({
     type: z.string(),
-    keyCount: z.number().optional(),
+    itemTypes: z.array(z.string()).optional(),
   }),
   note: z.string(),
 });
@@ -199,10 +205,7 @@ async function sendsTheValueToNoneWithoutTheCapability(): Promise<void> {
   expectNoLabel(text);
   const parsed = ForModel.parse(JSON.parse(text));
   expect(parsed.delivery).to.equal("none");
-  expect(parsed.structure).to.deep.equal({
-    type: "object",
-    keyCount: 2,
-  });
+  expect(parsed.structure).to.deep.equal({ type: "object" });
   expect(parsed.note).to.match(/shows no result to the user/);
   expect(answer.blocks.some((block) => block.audience !== undefined)).to.equal(
     false,
@@ -230,6 +233,31 @@ async function sendsTheValueToTheUserWithTheCapability(): Promise<void> {
   expect(JSON.parse(forUser?.text ?? "")).to.deep.equal({
     result: { "A-north": 120, "A-south": 80 },
   });
+}
+
+async function answersTheModelNoAmountAScriptCountedTheResultFrom(): Promise<void> {
+  const w = await world();
+  await turnStrict(true);
+  await loadSales(w.ownerToken.token);
+  const blocksOf = async (
+    code: string,
+  ): Promise<{ forModel?: string; forUser?: string }> => {
+    const answer = await callToolBlocks(
+      w.ownerToken.token,
+      "data_compute",
+      { code },
+      USER_CONTENT,
+    );
+    expect(answer.isError, code).to.equal(false);
+    const [forModel, forUser] = answer.blocks;
+    return { forModel: forModel?.text, forUser: forUser?.text };
+  };
+  for (const encode of ENCODINGS) {
+    const first = await blocksOf(encode(0));
+    const second = await blocksOf(encode(1));
+    expect(first.forUser, encode(0)).to.not.equal(second.forUser);
+    expect(first.forModel, encode(0)).to.equal(second.forModel);
+  }
 }
 
 async function keepsACompileErrorForTheModelAndARuntimeOneForTheUser(): Promise<void> {
@@ -323,6 +351,11 @@ describe("[integration] /dms/mcp strict mode", function () {
   it(
     "answers the model of a strict workspace its structure and the user's block the value when the client declares user-content (fails if the user block is missing, not annotated for the user, or the model's block holds the value)",
     sendsTheValueToTheUserWithTheCapability,
+  );
+
+  it(
+    "answers the model of a strict workspace the same block for two amounts a script counted an array's items or an object's keys from (fails if the structure holds a length or a key count, which reads the amount back)",
+    answersTheModelNoAmountAScriptCountedTheResultFrom,
   );
 
   it(
