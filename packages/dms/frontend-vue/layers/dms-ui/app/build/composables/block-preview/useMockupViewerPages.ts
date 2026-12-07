@@ -19,14 +19,24 @@ interface ViewerPagesOptions {
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
 }
 
-/** The pages the installed modules own, without one whose id `drawn` already has. */
+/** The ids of the pages the spec's pages extend: an extension stands for its target, so the target is not drawn beside it. */
+function extendedIds(pages: readonly MockupPageState[]): Set<string> {
+  return new Set(
+    pages.flatMap(({ place }) =>
+      place.kind === "extension" ? [place.target] : [],
+    ),
+  );
+}
+
+/** The pages the installed modules own, without one whose id `drawn` already has or one a page of `drawn` extends. */
 function newModulePages(
   state: MockupState | undefined,
   drawn: readonly MockupPageState[],
 ): MockupPageState[] {
   const taken = new Set(drawn.map((page) => page.id));
+  const extended = extendedIds(drawn);
   return modulePageStates(state?.modules, state?.modulePages).filter(
-    (page) => !taken.has(page.id),
+    (page) => !taken.has(page.id) && !extended.has(page.id),
   );
 }
 
@@ -53,9 +63,13 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     () => options.history.previewing.value?.state ?? options.state.value,
   );
   const pages = computed(() => {
+    const specPages = shown.value?.pages ?? [];
+    const extended = extendedIds(specPages);
     const drawn = [
-      ...(shown.value?.pages ?? []),
-      ...settingsPageStates(shown.value?.settings),
+      ...specPages,
+      ...settingsPageStates(shown.value?.settings).filter(
+        (page) => !extended.has(page.id),
+      ),
     ];
     return withDisplayTitles(
       [...drawn, ...newModulePages(shown.value, drawn)],

@@ -231,13 +231,26 @@ function routeOf(item: NavigationMenuItem): string | undefined {
   return isString(item.to) ? stripQueryAndHash(item.to) : undefined;
 }
 
+/** Whether `copied` holds the entry's route or its full id, which a page that extends it is named by. */
+function isCopied(
+  item: NavigationMenuItem,
+  route: string | undefined,
+  copied: ReadonlySet<string>,
+): boolean {
+  const fullId = isString(item.fullId) ? item.fullId : undefined;
+  return (
+    (route !== undefined && copied.has(route)) ||
+    (fullId !== undefined && copied.has(fullId))
+  );
+}
+
 function withoutRoutes(
   items: readonly NavigationMenuItem[],
   routes: ReadonlySet<string>,
 ): NavigationMenuItem[] {
   return items.flatMap((item) => {
     const route = routeOf(item);
-    if (route !== undefined && routes.has(route)) return [];
+    if (isCopied(item, route, routes)) return [];
     if (!item.children?.length) return [item];
     const children = withoutRoutes(item.children, routes);
     if (children.length === 0 && route === undefined) return [];
@@ -245,9 +258,28 @@ function withoutRoutes(
   });
 }
 
+/** The id of the section the real menu's Pages header and Home sit under. */
+const PAGES_SECTION_ID = "pages";
+
 /**
- * The app's own menu `groups` without the entries of the pages at `routes`,
- * the ones a mockup's spec copies, so the sidebar lists each page once. An
+ * The app's own menu `groups` without the header of its Pages section, which
+ * the mockup's default section draws in its place, so one Pages header shows.
+ */
+export function withoutPagesHeader(
+  groups: readonly NavigationMenuItem[][],
+): NavigationMenuItem[][] {
+  return groups
+    .map((group) =>
+      group.filter(
+        (item) => !(item.type === "label" && item.id === PAGES_SECTION_ID),
+      ),
+    )
+    .filter((group) => group.length > 0);
+}
+
+/**
+ * The app's own menu `groups` without the entries of the pages at `routes`
+ * (or named by these full ids), the ones a mockup's spec copies or extends, so the sidebar lists each page once. An
  * entry that is no page goes once its children are gone, and a group once
  * its label is all that is left.
  */
