@@ -577,6 +577,10 @@
         "delete": {
           "description": "Supprimer l’événement qui a le focus",
           "condition": "Un événement a le focus et peut être supprimé"
+        },
+        "meta_s": {
+          "description": "Enregistrer les modifications qu’un agenda garde",
+          "condition": "L’agenda enregistre à la demande de l’utilisateur (saveMode staged)"
         }
       },
       "matrix": {
@@ -1915,6 +1919,7 @@
         "timed_days": "du {from} {start} au {to} {end}",
         "all_day": "{day}, toute la journée",
         "days": "du {from} au {to}, toute la journée",
+        "state_staged": "pas encore enregistré",
         "state_saving": "enregistrement en cours",
         "state_conflict": "modifié entre-temps par quelqu’un d’autre"
       }

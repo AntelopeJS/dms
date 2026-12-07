@@ -1,0 +1,306 @@
+// @vitest-environment jsdom
+import { createApp, defineComponent, h } from "vue";
+import { describe, expect, it } from "vitest";
+import { CALENDARS, CRITIQUE, SPRINT } from "./fixtures/agendaData";
+import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
+import {
+  all,
+  buttonLabelled,
+  chipsOf,
+  clickAt,
+  dragThrough,
+  mountAgenda,
+  one,
+  onePress,
+  pressToast,
+  settle,
+  stubGridGeometry,
+  toastOffering,
+  typeInto,
+  useAgendaHarness,
+  weekPoint,
+  submitForm,
+  type MountedAgenda,
+} from "./fixtures/agendaHarness";
+import { hasUnsavedChanges } from "../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
+
+useAgendaHarness();
+
+const route = (...events: Array<typeof SPRINT>) =>
+  new AgendaRoute({ events, calendars: CALENDARS });
+
+const STAGED = {
+  views: ["week" as const],
+  saveMode: "staged" as const,
+  details: { container: "popover" as const },
+};
+
+const SPRINT_ORIGINAL = {
+  start: "2026-10-26T09:00:00+01:00",
+  end: "2026-10-26T10:00:00+01:00",
+  allDay: false,
+};
+const SPRINT_MOVED = {
+  start: "2026-10-27T11:00:00+01:00",
+  end: "2026-10-27T12:00:00+01:00",
+  allDay: false,
+};
+const CRITIQUE_MOVED = {
+  start: "2026-10-29T16:00:00+01:00",
+  end: "2026-10-29T17:00:00+01:00",
+  allDay: false,
+};
+
+async function dragSprint(el: HTMLElement): Promise<void> {
+  stubGridGeometry(el);
+  await dragThrough(
+    one(el, "[data-agenda-occurrence=e1]"),
+    weekPoint(0, 9 * 60 + 10),
+    weekPoint(1, 11 * 60 + 10),
+  );
+}
+
+async function renameSprint(el: HTMLElement): Promise<void> {
+  await clickAt(one(el, "[data-agenda-occurrence=e1]"), { x: 0, y: 0 });
+  await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
+  await typeInto(one(el, "[data-form-field=title] input"), "Sprint kick-off");
+  await submitForm(el);
+}
+
+async function dragCritique(el: HTMLElement): Promise<void> {
+  stubGridGeometry(el);
+  await dragThrough(
+    one(el, "[data-agenda-occurrence=e2]"),
+    weekPoint(1, 14 * 60 + 10),
+    weekPoint(3, 16 * 60 + 10),
+  );
+}
+
+const countText = (count: number) =>
+  `dms.block_save.edits_count {"count":${count}}`;
+const saveLabel = (count: number) =>
+  `dms.block_save.save_label {"count":${count}}`;
+
+const saveBarShown = (el: HTMLElement) => {
+  const bar = el.querySelector("[class*='--dms-save-bar-h']");
+  return bar !== null && !bar.hasAttribute("inert");
+};
+
+async function saveWith(mounted: MountedAgenda, count: number): Promise<void> {
+  buttonLabelled(mounted.el, saveLabel(count)).click();
+  await mounted.settle();
+}
+
+/** The review dialog's body drawn on its own, as the dialog draws it. */
+function reviewText(mounted: MountedAgenda): string {
+  const dialog = mounted.overlay.confirms[0];
+  const body = dialog?.body;
+  if (!body) throw new Error("The review opened no dialog with a body.");
+  const listing = document.createElement("div");
+  const app = createApp(defineComponent({ render: () => h("div", [body()]) }));
+  app.mount(listing);
+  const text = listing.textContent;
+  app.unmount();
+  return text;
+}
+
+describe("a staged agenda", () => {
+  it("posts nothing for a drag, draws the event as not saved yet and counts one edit; fails on a block that posts at once, or draws a kept edit as saved", async () => {
+    const seen = route(SPRINT);
+    const { el } = await mountAgenda(seen, STAGED);
+    expect(saveBarShown(el)).toBe(false);
+    await dragSprint(el);
+    expect(seen.posts).toHaveLength(0);
+    const chip = one(el, "[data-agenda-occurrence=e1]");
+    expect(chip.dataset.state).toBe("staged");
+    expect(chip.getAttribute("aria-label")).toContain(
+      "dms.agenda.a11y.state_staged",
+    );
+    expect(chip.textContent).toContain("11:00");
+    expect(saveBarShown(el)).toBe(true);
+    expect(el.textContent).toContain(countText(1));
+  });
+
+  it("posts the two events that were moved in one request on Save; fails on a Save that posts one request per change or leaves a change out", async () => {
+    const seen = route(SPRINT, CRITIQUE);
+    const mounted = await mountAgenda(seen, STAGED);
+    await dragSprint(mounted.el);
+    await dragCritique(mounted.el);
+    expect(seen.posts).toHaveLength(0);
+    expect(mounted.el.textContent).toContain(countText(2));
+    await saveWith(mounted, 2);
+    expect(seen.posts).toHaveLength(1);
+    expect(seen.lastPost.changes).toMatchObject([
+      { kind: "move", id: "e1", patch: SPRINT_MOVED },
+      { kind: "move", id: "e2", patch: CRITIQUE_MOVED },
+    ]);
+    expect(seen.lastPost).toMatchObject({ from: "2026-10-26", view: "week" });
+    expect(saveBarShown(mounted.el)).toBe(false);
+  });
+
+  it("lists the change with when it was and when it will be before it posts anything, and posts it once the dialog is confirmed; fails on a review that lists titles alone, or posts before the confirmation", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, { ...STAGED, review: true });
+    await dragSprint(mounted.el);
+    await saveWith(mounted, 1);
+    expect(mounted.overlay.confirms).toHaveLength(1);
+    expect(seen.posts).toHaveLength(0);
+    const text = reviewText(mounted);
+    expect(text).toContain("Sprint planning");
+    expect(text).toContain(
+      'dms.agenda.a11y.timed {"day":"Monday, 26 October 2026","start":"09:00","end":"10:00"}',
+    );
+    expect(text).toContain(
+      'dms.agenda.a11y.timed {"day":"Tuesday, 27 October 2026","start":"11:00","end":"12:00"}',
+    );
+    await mounted.overlay.confirms[0]?.onConfirm?.({});
+    await mounted.settle();
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      id: "e1",
+      patch: SPRINT_MOVED,
+    });
+  });
+
+  it("names the new title of a renamed event and gives its unchanged time once; fails on a line that keeps the old title or shows the same time struck through", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, { ...STAGED, review: true });
+    await renameSprint(mounted.el);
+    await saveWith(mounted, 1);
+    const text = reviewText(mounted);
+    expect(text).toContain("Sprint kick-off");
+    expect(text).not.toContain("Sprint planning");
+    expect(text.split("dms.agenda.a11y.timed")).toHaveLength(2);
+  });
+
+  it("puts the event back and posts nothing on Discard all; fails on a Discard that leaves the edit drawn or posts it", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    await dragSprint(mounted.el);
+    buttonLabelled(mounted.el, "dms.block_save.discard_all").click();
+    await mounted.settle();
+    const chip = one(mounted.el, "[data-agenda-occurrence=e1]");
+    expect(chip.dataset.state).toBeUndefined();
+    expect(chip.textContent).toContain("09:00");
+    expect(saveBarShown(mounted.el)).toBe(false);
+    expect(seen.posts).toHaveLength(0);
+  });
+
+  it("offers Undo after the save and posts the inverse move when it is pressed; fails on an Undo that posts the move again or posts nothing", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    await dragSprint(mounted.el);
+    await saveWith(mounted, 1);
+    const saved = toastOffering("dms.block_save.undo");
+    expect(saved.title).toBe('dms.block_save.saved_toast {"count":1}');
+    await pressToast(saved, "dms.block_save.undo");
+    expect(seen.posts).toHaveLength(2);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "move",
+      id: "e1",
+      patch: SPRINT_ORIGINAL,
+      previous: SPRINT_MOVED,
+    });
+  });
+
+  it("saves on Ctrl+S; fails on a block that binds no such key or saves while nothing is kept", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    const press = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "s",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    press();
+    await mounted.settle();
+    expect(seen.posts).toHaveLength(0);
+    await dragSprint(mounted.el);
+    press();
+    await mounted.settle();
+    expect(onlyChange(seen.lastPost)).toMatchObject({ id: "e1" });
+  });
+});
+
+describe("what a staged agenda relies on of the save core", () => {
+  it("closes the details form for a kept change and posts nothing; fails on a form that waits for a write that never comes", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    await renameSprint(mounted.el);
+    expect(mounted.el.querySelector("[data-agenda-event-form]")).toBeNull();
+    expect(seen.posts).toHaveLength(0);
+    expect(chipsOf(mounted.el, "Sprint kick-off")).toHaveLength(1);
+    expect(mounted.el.textContent).toContain(countText(1));
+  });
+
+  it("keeps a delete until Save, the event gone from the grid meanwhile; fails on a delete that posts at once or leaves the event drawn", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    one(mounted.el, "[data-agenda-occurrence=e1]").focus();
+    onePress("Delete");
+    await mounted.settle();
+    expect(seen.posts).toHaveLength(0);
+    expect(chipsOf(mounted.el, "Sprint planning")).toHaveLength(0);
+    await saveWith(mounted, 1);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "delete",
+      id: "e1",
+    });
+  });
+
+  it("holds the page while an edit is kept and lets it go once saved; fails on a block that registers no leave guard, or keeps it after the save", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    expect(hasUnsavedChanges()).toBe(false);
+    await dragSprint(mounted.el);
+    expect(hasUnsavedChanges()).toBe(true);
+    await saveWith(mounted, 1);
+    await settle();
+    expect(hasUnsavedChanges()).toBe(false);
+  });
+
+  it("drops a move that puts the event back where it was; fails on an edit that stays counted after the drag is undone by hand", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, STAGED);
+    await dragSprint(mounted.el);
+    stubGridGeometry(mounted.el);
+    await dragThrough(
+      one(mounted.el, "[data-agenda-occurrence=e1]"),
+      weekPoint(1, 11 * 60 + 10),
+      weekPoint(0, 9 * 60 + 10),
+    );
+    expect(saveBarShown(mounted.el)).toBe(false);
+    expect(
+      one(mounted.el, "[data-agenda-occurrence=e1]").dataset.state,
+    ).toBeUndefined();
+  });
+});
+
+describe("an agenda that saves at once", () => {
+  it("posts the drag at once, with no save bar; fails on a default that keeps the change", async () => {
+    const seen = route(SPRINT);
+    const { el } = await mountAgenda(seen, { views: ["week"] });
+    await dragSprint(el);
+    expect(seen.posts).toHaveLength(1);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      id: "e1",
+      patch: SPRINT_MOVED,
+    });
+    expect(saveBarShown(el)).toBe(false);
+    expect(
+      one(el, "[data-agenda-occurrence=e1]").dataset.state,
+    ).toBeUndefined();
+  });
+
+  it("keeps nothing when the agenda has no save route, even with saveMode staged; fails on a bar over an agenda that cannot save", async () => {
+    const seen = route(SPRINT);
+    const { el } = await mountAgenda(seen, {
+      ...STAGED,
+      saveUrl: undefined,
+    });
+    expect(saveBarShown(el)).toBe(false);
+    expect(all(el, "[data-agenda-occurrence]")).toHaveLength(1);
+  });
+});

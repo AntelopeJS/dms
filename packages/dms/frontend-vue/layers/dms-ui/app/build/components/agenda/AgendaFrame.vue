@@ -4,6 +4,7 @@ import { DMS_CARD } from "../../atoms/card";
 import { atomMarker } from "../../atoms/marker";
 import { atomTheme } from "../../atoms/themeOverride";
 import DmsBlockInlineStatus from "../blocks/BlockInlineStatus.vue";
+import BlockSaveBar from "../block-save/BlockSaveBar.vue";
 import AgendaDetailsHost from "./AgendaDetailsHost.vue";
 import AgendaLegend from "./AgendaLegend.vue";
 import AgendaSidebar from "./AgendaSidebar.vue";
@@ -23,7 +24,8 @@ export interface AgendaFrameOptions
 
 /**
  * The FullAgenda block as it is laid out: its toolbar, sidebar, view,
- * details and states, over the agenda context its block provides.
+ * details and states, and the save bar of a `staged` agenda, over the agenda
+ * context its block provides.
  */
 const { options: props } = defineProps<{ options: AgendaFrameOptions }>();
 
@@ -213,6 +215,12 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
 
       <AgendaDetailsHost :container="layout.details" />
     </div>
+
+    <BlockSaveBar
+      v-if="ctx.stagedSave.value"
+      class="mx-3"
+      :save="ctx.stagedSave.value"
+    />
 
     <p class="sr-only" aria-live="polite" data-agenda-live>
       {{ ctx.liveMessage.value }}

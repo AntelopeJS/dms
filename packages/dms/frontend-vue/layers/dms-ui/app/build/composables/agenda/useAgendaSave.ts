@@ -16,9 +16,11 @@ import { useRecurringScope } from "./useAgendaDetails";
 import type {
   AgendaDetailsState,
   AgendaEdit,
+  AgendaFormat,
   AgendaOccurrence,
   AgendaRange,
   AgendaRefusal,
+  AgendaStagedSave,
   FullAgendaOptions,
   ResolvedAgendaOptions,
   ResolvedAgendaView,
@@ -36,6 +38,7 @@ import { mergePatch } from "./agendaPatch";
 import { agendaNewId, completeChange } from "./agendaApply";
 import { isFormOf } from "./agendaFormChanges";
 import { occurrenceKey } from "./agendaRecurrence";
+import { agendaSaveLine } from "./agendaSaveLines";
 import { needsRefresh } from "./agendaData";
 import type { AgendaDataSource } from "./useAgendaData";
 
@@ -46,6 +49,8 @@ export interface AgendaSaveSetup {
   source: AgendaDataSource;
   range: ComputedRef<AgendaRange>;
   view: ComputedRef<ResolvedAgendaView>;
+  /** The agenda's formats: the review words the day and the time of an edit with them. */
+  format: AgendaFormat;
   /** The details open, whose form shows the refusal of its own change under a field. */
   details: Ref<AgendaDetailsState | null>;
 }
@@ -214,7 +219,8 @@ function useAgendaCore(
     keyOf: agendaEditKey,
     merge: (earlier, later) =>
       mergeEdits(earlier, later, options.value.timeZone),
-    mode: () => "immediate",
+    mode: () => raw.saveMode ?? "immediate",
+    review: () => raw.review === true,
     send: useSaveRequest(setup),
     describeError: (error) =>
       errorPresenter.resolveError(error, {
@@ -236,9 +242,12 @@ function useAgendaCore(
         field: first.field,
       };
     },
-    describe: ({ change }) => ({
-      title: change.base?.title ?? change.patch?.title ?? "",
-    }),
+    describe: (edit) =>
+      agendaSaveLine(edit, {
+        format: setup.format,
+        t: (key, params) => t(key, params ?? {}),
+        timeZone: options.value.timeZone,
+      }),
     inverse: undoChanges,
     undoSeconds: () => raw.undoSeconds,
   });
@@ -247,9 +256,10 @@ function useAgendaCore(
 /**
  * The editing of an agenda around its save core: `apply` places a change
  * (asking which part of a recurring event it applies to, as `recurringEdit`
- * says), the core writes it at once and tells how it went (toasts, Undo,
- * Overwrite, a question of the route), and the edits not written are drawn
- * over the events.
+ * says), the core writes it at once, or keeps it until the user saves when
+ * `saveMode` is `staged`, and tells how it went (toasts, Undo, Overwrite, a
+ * question of the route, the review before a save), and the edits not written
+ * are drawn over the events.
  */
 export function useAgendaSave(setup: AgendaSaveSetup) {
   const { raw, options, source } = setup;
@@ -285,9 +295,17 @@ export function useAgendaSave(setup: AgendaSaveSetup) {
     return core.record(edit);
   }
 
+  const isStaged = computed(
+    () => options.value.editable && raw.saveMode === "staged",
+  );
+  const stagedSave = computed<AgendaStagedSave | null>(() =>
+    isStaged.value ? core : null,
+  );
+
   return {
     apply,
     lastRefusal,
+    stagedSave,
     /** The events read with the changes not written laid over them, and how each shows. */
     overlay: computed(() =>
       overlayEdits(

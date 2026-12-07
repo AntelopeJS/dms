@@ -29,12 +29,14 @@ const STYLE_CLASSES = {
 } as const;
 
 const STATE_CLASSES: Record<AgendaOccurrenceState, string> = {
+  staged: "ring-2 ring-inset ring-(--ui-primary)",
   saving: "opacity-75",
   conflict: "outline-2 outline-offset-1 outline-(--ui-warning)",
 };
 
 /** The icon beside the title for a save state. */
 export const STATE_ICONS: Record<AgendaOccurrenceState, string> = {
+  staged: "i-ph-circle-dashed",
   saving: "i-ph-circle-notch",
   conflict: "i-ph-arrows-clockwise",
 };

@@ -30,9 +30,12 @@ import type { AgendaRoute } from "./agendaRoute";
 import { DMS_CONTAINER_KEY } from "../../layers/dms-ui/app/entries/composables/containers/context";
 import { provideBlockFillsHeight } from "../../layers/dms-ui/app/composables/layout/useBlockFillsHeight";
 import type { FullAgendaPropsSerialized } from "../../layers/dms-ui/app/types/full-agenda.generated";
+import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 
 const { default: FullAgendaBlock } =
   await import("../../layers/dms-ui/app/components/blocks/FullAgendaBlock.vue");
+const { default: SaveBar } =
+  await import("../../layers/dms-ui/app/components/save-bar/SaveBar.vue");
 const { formatDuration, readTimeSpan } =
   await import("../../layers/dms-core/app/utils/formatter");
 const { defineShortcuts } =
@@ -45,7 +48,7 @@ export const COMPONENT_ID = "team";
 
 /** What the overlay recorded, and what it answers. */
 export interface Overlay {
-  confirms: Array<{ title?: string; confirmLabel?: string }>;
+  confirms: ConfirmOptions[];
   modals: number;
   drawers: number;
   /** What the next question answers. */
@@ -152,7 +155,7 @@ function recordingOverlay() {
   return {
     create: (
       component: { __name?: string },
-      setup: { props: { title?: string; confirmLabel?: string } },
+      setup: { props: ConfirmOptions },
     ) => ({
       open: async () => {
         const name = component.__name ?? "";
@@ -225,6 +228,7 @@ export async function mountAgenda(
   const app = createApp(root);
   await provideBlockRuntime(app);
   for (const name of SLOT_STUBS) app.component(name, slotStub(name));
+  app.component("DmsSaveBar", SaveBar);
   app.component("UButton", UButton);
   app.component("UInput", UInput);
   app.component("UFormField", UFormField);

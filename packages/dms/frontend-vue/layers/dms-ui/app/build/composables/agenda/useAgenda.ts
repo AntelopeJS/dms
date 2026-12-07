@@ -36,6 +36,7 @@ import { useAgendaInteractions } from "./useAgendaInteractions";
 import { useAgendaOccurrences } from "./useAgendaOccurrences";
 import { useAgendaResources } from "./useAgendaResources";
 import { useAgendaShortcuts } from "./agendaShortcuts";
+import { detach } from "../detach";
 
 const AGENDA_CONTEXT: InjectionKey<AgendaContext> = Symbol.for("dms-agenda");
 
@@ -101,6 +102,7 @@ function buildContext(parts: AgendaParts): AgendaContext {
     facetValues: state.facetValues,
     drag: parts.drag,
     apply: save.apply,
+    stagedSave: save.stagedSave,
     lastRefusal: save.lastRefusal,
     editable: computed(() => isAgendaEditable(frame.raw)),
     ...interactions,
@@ -226,6 +228,7 @@ export function useAgenda(
     source,
     range: navigation.range,
     view: navigation.view,
+    format: frame.format,
     details,
   });
   const shown = useAgendaOccurrences({
@@ -282,6 +285,10 @@ export function useAgenda(
     setView: navigation.setView,
     createNew: interactions.createNew,
     remove: (occurrence) => void confirmRemove(occurrence),
+    save: () => {
+      const staged = save.stagedSave.value;
+      if (staged) detach(staged.requestSave());
+    },
   });
 
   const context = buildContext({

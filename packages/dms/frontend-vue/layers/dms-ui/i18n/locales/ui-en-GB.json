@@ -577,6 +577,10 @@
         "delete": {
           "description": "Delete the event that has the focus",
           "condition": "An event has the focus and can be deleted"
+        },
+        "meta_s": {
+          "description": "Save the changes an agenda keeps",
+          "condition": "The agenda saves when the user asks (saveMode staged)"
         }
       },
       "matrix": {
@@ -1915,6 +1919,7 @@
         "timed_days": "{from} {start} to {to} {end}",
         "all_day": "{day}, all day",
         "days": "{from} to {to}, all day",
+        "state_staged": "not saved yet",
         "state_saving": "saving",
         "state_conflict": "changed meanwhile by someone else"
       }

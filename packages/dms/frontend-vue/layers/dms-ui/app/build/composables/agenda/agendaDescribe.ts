@@ -12,10 +12,16 @@ export interface AgendaDescribeTools {
   calendarLabel: (occurrence: AgendaOccurrence) => string;
 }
 
+/** The fields of an occurrence that say when it is. */
+export type AgendaWhen = Pick<
+  AgendaOccurrence,
+  "allDay" | "start" | "end" | "startDay" | "endDay"
+>;
+
 /** "Monday 26 October 09:00 to 09:15", "Monday 26 October, all day", "26 to 30 October, all day". */
 export function describeWhen(
-  occurrence: AgendaOccurrence,
-  tools: AgendaDescribeTools,
+  occurrence: AgendaWhen,
+  tools: Pick<AgendaDescribeTools, "format" | "t">,
 ): string {
   const { format, t } = tools;
   const day = format.day(occurrence.startDay, "long");
