@@ -9,11 +9,14 @@ import {
 } from "../helpers/action-world";
 import {
   addDossiers,
+  addFilings,
   addVault,
   callTool,
   clientOf,
   DOSSIERS_PAGE,
   DOSSIERS_ROUTE,
+  FILINGS_PAGE,
+  FILINGS_ROUTE,
   freshTenantId,
   memberTokenOf,
   newMember,
@@ -151,6 +154,38 @@ describe("[integration] data tools on /dms/mcp never answer a field its model de
     expect(rows.isError, rows.text).to.equal(false);
     expect(RowsAnswer.parse(rows.body).rows).to.have.length(2);
     expectNoCode(rows.text);
+  });
+});
+
+describe("[integration] data tools on /dms/mcp never answer a field its model declares hiddenFromAi through the @Joined fields a relation resolves", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+  let owner: Person;
+
+  before(async () => {
+    await resetDatabase();
+    owner = await newMember(freshTenantId("model-flag-relation"), "owner");
+    await addFilings(VAULT);
+  });
+
+  it("marks the relation column redacted, though its rows resolve the related dossier's vault code, and answers no code from rows, loads or computations (fails if the relation's joined fields are ignored)", async () => {
+    const route = await clientOf(owner).get(`${FILINGS_ROUTE}/list`);
+    expect(JSON.stringify(route.data)).to.include(CODES[0]);
+    const table = await tableOf(owner, FILINGS_PAGE);
+    expect(redactedFields(table)).to.deep.equal(["dossierId"]);
+    const rows = await read(table);
+    expect(rows.isError, rows.text).to.equal(false);
+    expect(RowsAnswer.parse(rows.body).rows).to.have.length(2);
+    const loaded = await callTool(table.token, "data_load", {
+      name: "filings",
+      page: table.page,
+      table: table.table,
+    });
+    expect(loaded.isError, loaded.text).to.equal(false);
+    const computed = await callTool(table.token, "data_compute", {
+      code: "return { rows: datasets.filings, dossiers: filings.map((row) => row.dossierId) };",
+    });
+    expect(computed.isError, computed.text).to.equal(false);
+    for (const answer of [rows, loaded, computed]) expectNoCode(answer.text);
   });
 });
 
