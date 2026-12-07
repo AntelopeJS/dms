@@ -1,0 +1,241 @@
+import type { Data } from "../../components/table/Table.types";
+import { onMounted, ref, watch, type ComputedRef, type Ref } from "vue";
+import type { BlockText } from "#dms-core/app/types/composed-text";
+import type {
+  AgendaEventActionSerialized,
+  AgendaToolbarActionSerialized,
+} from "../../../types/full-agenda.generated";
+import type { AgendaChange } from "../../../types/full-agenda-save.generated";
+import type { ActionTarget } from "../../../composables/table-view/types/action-target";
+import { useActionTargets } from "../actions/useActionTargets";
+import type {
+  AgendaContext,
+  AgendaDetailsState,
+  AgendaFormat,
+  AgendaOccurrence,
+  AgendaPlacement,
+  AgendaRange,
+  FullAgendaOptions,
+  ResolvedAgendaOptions,
+} from "./agendaModel";
+import type { AgendaDropTarget } from "./agendaDragModel";
+import { agendaActionRow, isOccurrenceEditable } from "./agendaForm";
+import {
+  agendaEventUrlKey,
+  readAgendaUrlEvent,
+  writeAgendaUrlEntries,
+} from "./agendaUrlState";
+import { exportAgendaIcs } from "./agendaIcs";
+import { describeOccurrence } from "./agendaDescribe";
+import { newEventPlacement, placementOfTarget } from "./agendaPlacement";
+
+export interface AgendaInteractionSetup {
+  raw: FullAgendaOptions;
+  componentId: string;
+  pageId: string;
+  options: ComputedRef<ResolvedAgendaOptions>;
+  range: ComputedRef<AgendaRange>;
+  /** The id of the view drawn (`{{row.view}}` of a toolbar action). */
+  viewId: () => string;
+  today: ComputedRef<string>;
+  now: Ref<number>;
+  format: AgendaFormat;
+  occurrences: ComputedRef<AgendaOccurrence[]>;
+  /** The calendar a new event starts in: the first shown. */
+  newEventCalendar: () => string | undefined;
+  /** The data was read once and no read runs: a deep-linked event missing is gone. */
+  isSettled: () => boolean;
+  apply: AgendaContext["apply"];
+  refresh: () => Promise<void>;
+  text: (value: BlockText | undefined) => string;
+}
+
+type RunTarget = (
+  target: ActionTarget,
+  label: string,
+  row: Data,
+  icon?: string,
+) => void;
+
+/** The targets the agenda runs (event and toolbar actions), `{{row.X}}` filled. */
+function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
+  const errorPresenter = useApiErrorPresenter();
+  const { handleCustomRowAction } = useActionTargets({
+    api: useAuthFetch().$authFetch,
+    componentId: setup.componentId,
+    pageId: setup.pageId,
+    refreshCallback: () => void setup.refresh(),
+    handleApiError: (error, title) =>
+      errorPresenter.presentError(error, {
+        fallbackKey: title ?? "error.500.description",
+      }),
+    rowIdKey: "id",
+  });
+  return (target, label, row, icon) =>
+    handleCustomRowAction({ label, icon, target }, row);
+}
+
+/**
+ * Creating: a click (or a double click) on an empty spot, the toolbar's
+ * "+ New"; each opens the form of a new event.
+ */
+function useAgendaCreate(
+  setup: AgendaInteractionSetup,
+  details: Ref<AgendaDetailsState | null>,
+) {
+  const { raw, options } = setup;
+
+  function createAt(placement: AgendaPlacement): void {
+    if (!options.value.canCreate) return;
+    details.value = {
+      occurrence: null,
+      placement,
+      calendarId: setup.newEventCalendar(),
+      mode: "edit",
+      container: raw.details?.container ?? "drawer",
+    };
+  }
+
+  function clickEmpty(target: AgendaDropTarget, double: boolean): void {
+    if (!options.value.canCreate) return;
+    const trigger = options.value.createTrigger;
+    if (trigger === "drag" || (trigger === "doubleClick") !== double) return;
+    createAt(placementOfTarget(target, options.value));
+  }
+
+  function createNew(): void {
+    createAt(
+      newEventPlacement(
+        setup.range.value,
+        setup.today.value,
+        setup.now.value,
+        options.value,
+      ),
+    );
+  }
+
+  return { createAt, clickEmpty, createNew };
+}
+
+/**
+ * What the agenda does on a click: open an event (its details), create one
+ * (see `useAgendaCreate`), remove one, run the event and toolbar actions,
+ * export the range; the open event kept in the URL (`<componentId>.event`)
+ * and opened again on load.
+ */
+export function useAgendaInteractions(setup: AgendaInteractionSetup) {
+  const { raw, options } = setup;
+  const { t } = useI18n();
+  const details = ref<AgendaDetailsState | null>(null);
+  const timeZone = () => options.value.timeZone;
+  const runTarget = useTargetRunner(setup);
+  const create = useAgendaCreate(setup, details);
+
+  const writeOpenEvent = (key?: string) =>
+    writeAgendaUrlEntries({ [agendaEventUrlKey(setup.componentId)]: key });
+
+  function open(occurrence: AgendaOccurrence): void {
+    if (occurrence.details === false) return;
+    const direct =
+      raw.details?.editDirectly === true &&
+      isOccurrenceEditable(occurrence, options.value.editable);
+    details.value = {
+      occurrence,
+      mode: direct ? "edit" : "view",
+      container: occurrence.details,
+    };
+    writeOpenEvent(occurrence.key);
+  }
+
+  function closeDetails(): void {
+    if (!details.value) return;
+    details.value = null;
+    writeOpenEvent(undefined);
+  }
+
+  async function remove(occurrence: AgendaOccurrence): Promise<void> {
+    if (!occurrence.canDelete) return;
+    const change: AgendaChange = {
+      kind: "delete",
+      id: occurrence.recurring?.seriesId ?? occurrence.event.id,
+      ...(occurrence.recurring && {
+        occurrence: occurrence.recurring.occurrence,
+      }),
+    };
+    if (details.value?.occurrence?.key === occurrence.key) closeDetails();
+    await setup.apply(change, occurrence);
+  }
+
+  const runEventAction = (
+    action: AgendaEventActionSerialized,
+    occurrence: AgendaOccurrence,
+  ) => {
+    const row = agendaActionRow(occurrence, timeZone());
+    runTarget(action.target, setup.text(action.label), row, action.icon);
+  };
+  const runToolbarAction = (action: AgendaToolbarActionSerialized) => {
+    const { from, to } = setup.range.value;
+    const row = { from, to, view: setup.viewId() };
+    runTarget(action.target, setup.text(action.label), row, action.icon);
+  };
+  const calendarLabel = (occurrence: AgendaOccurrence) =>
+    occurrence.calendar ? setup.text(occurrence.calendar.label) : "";
+
+  reopenLinkedEvent(setup, open, writeOpenEvent);
+
+  return {
+    details,
+    ...create,
+    open,
+    closeDetails,
+    remove,
+    runEventAction,
+    runToolbarAction,
+    exportIcs: () =>
+      exportAgendaIcs(setup.occurrences.value, {
+        name: setup.text(raw.title),
+        range: setup.range.value,
+        calendarLabel,
+      }),
+    describe: (occurrence: AgendaOccurrence) =>
+      describeOccurrence(occurrence, {
+        format: setup.format,
+        t: (key, params) => t(key, params ?? {}),
+        calendarLabel,
+      }),
+  };
+}
+
+/**
+ * The event the URL names opens once the occurrences are there; one the
+ * first settled read does not show (gone, filtered out) leaves the URL.
+ */
+function reopenLinkedEvent(
+  setup: AgendaInteractionSetup,
+  open: (occurrence: AgendaOccurrence) => void,
+  write: (key?: string) => void,
+): void {
+  let linked = readAgendaUrlEvent(useDmsRoute().query, setup.componentId);
+  onMounted(() => {
+    if (!linked) return;
+    watch(
+      [() => setup.occurrences.value, () => setup.isSettled()],
+      ([occurrences, isSettled]) => {
+        if (!linked) return;
+        const key = linked;
+        const found = occurrences.find(
+          (entry) => entry.key === key || entry.event.id === key,
+        );
+        if (found) {
+          linked = undefined;
+          open(found);
+          return;
+        }
+        if (!isSettled) return;
+        linked = undefined;
+        write(undefined);
+      },
+      { immediate: true },
+    );
+  });
+}

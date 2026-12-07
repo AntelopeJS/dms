@@ -449,7 +449,8 @@
       "tableview": "📄 TableView",
       "tab": "🗂️ Tab",
       "global": "🌐 Global",
-      "livetoggle": "📡 Live toggle"
+      "livetoggle": "📡 Live toggle",
+      "agenda": "📅 Agenda"
     },
     "chart": {
       "no_data": "No data",

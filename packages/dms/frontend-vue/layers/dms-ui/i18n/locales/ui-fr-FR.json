@@ -547,6 +547,37 @@
         "l": {
           "description": "Basculer la page entre Direct et Pause"
         }
+      },
+      "agenda": {
+        "t": {
+          "description": "Aller à aujourd’hui"
+        },
+        "previous": {
+          "description": "Période précédente"
+        },
+        "next": {
+          "description": "Période suivante"
+        },
+        "m": {
+          "description": "Vue mois"
+        },
+        "w": {
+          "description": "Vue semaine"
+        },
+        "d": {
+          "description": "Vue jour"
+        },
+        "l": {
+          "description": "Vue liste"
+        },
+        "n": {
+          "description": "Nouvel événement",
+          "condition": "L’agenda peut créer des événements"
+        },
+        "delete": {
+          "description": "Supprimer l’événement qui a le focus",
+          "condition": "Un événement a le focus et peut être supprimé"
+        }
       }
     },
     "notifications": {
@@ -1740,6 +1771,127 @@
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"
+    },
+    "agenda": {
+      "views": {
+        "day": "Jour",
+        "week": "Semaine",
+        "days": "Jours",
+        "month": "Mois",
+        "list": "Liste"
+      },
+      "toolbar": {
+        "view": "Vue",
+        "today": "Aujourd’hui",
+        "previous": "Période précédente",
+        "next": "Période suivante",
+        "pick_date": "{period}, aller à une date",
+        "search": "Rechercher un événement",
+        "new": "Nouvel événement",
+        "refresh": "Actualiser",
+        "export_ics": "Exporter en .ics",
+        "sidebar": "Afficher ou masquer le panneau latéral",
+        "loading": "Chargement des événements",
+        "empty": "Aucun événement sur cette période",
+        "stale_error": "L’agenda n’a pas pu être actualisé : ce qu’il affiche n’est peut-être plus à jour.",
+        "window_failed_week": "Cette semaine n’a pas pu être lue.",
+        "window_failed_day": "Ce jour n’a pas pu être lu.",
+        "window_failed": "Cette période n’a pas pu être lue.",
+        "retry": "Réessayer"
+      },
+      "sidebar": {
+        "label": "Panneau latéral de l’agenda",
+        "close": "Fermer le panneau",
+        "fold": "Replier le panneau",
+        "mini_calendar": "Calendrier",
+        "calendars": "Calendriers",
+        "calendar_count": "{name}, {count} événement | {name}, {count} événements",
+        "upcoming": "À venir",
+        "upcoming_empty": "Rien de prévu"
+      },
+      "details": {
+        "new_event": "Nouvel événement",
+        "close": "Fermer",
+        "when": "Quand",
+        "edit": "Modifier",
+        "save": "Enregistrer",
+        "create": "Créer",
+        "cancel": "Annuler",
+        "apply": "Appliquer",
+        "delete": "Supprimer",
+        "delete_title": "Supprimer cet événement ?",
+        "delete_description": "« {title} » sera retiré de l’agenda.",
+        "recurring": "Récurrent",
+        "recurring_title": "Événement récurrent",
+        "recurring_update": "Modifier cette occurrence seulement, ou toutes les occurrences de la série ?",
+        "recurring_delete": "Supprimer cette occurrence seulement, ou toute la série ?",
+        "scope_occurrence": "Cette occurrence",
+        "scope_occurrence_hint": "Les autres occurrences restent inchangées.",
+        "scope_series": "Toute la série",
+        "scope_series_hint": "Toutes les occurrences de l’événement changent.",
+        "status_tentative": "Provisoire",
+        "status_cancelled": "Annulé",
+        "yes": "Oui",
+        "no": "Non"
+      },
+      "form": {
+        "title": "Titre",
+        "calendarId": "Calendrier",
+        "allDay": "Toute la journée",
+        "start": "Début",
+        "end": "Fin",
+        "location": "Lieu",
+        "description": "Description",
+        "start_time": "Heure de début",
+        "end_time": "Heure de fin",
+        "required": "Obligatoire",
+        "invalid_date": "Date non valide",
+        "time_required": "Heure requise",
+        "end_before_start": "La fin doit venir après le début",
+        "time": "Heure"
+      },
+      "grid": {
+        "all_day": "Journée",
+        "week_short": "S{week}",
+        "event": "Événement",
+        "new_event": "Nouvel événement",
+        "day_range": "du {start} au {end}",
+        "tentative": "provisoire",
+        "cancelled": "annulé",
+        "now": "Maintenant"
+      },
+      "month": {
+        "more": "+{count} de plus",
+        "more_label": "{day} : {count} de plus | {day} : {count} de plus",
+        "day_label": "{day}, événements : {count}",
+        "open_week": "Ouvrir la semaine {week}",
+        "week_number": "Numéro de semaine"
+      },
+      "list": {
+        "label": "Événements par jour",
+        "today": "Aujourd’hui",
+        "all_day": "Toute la journée",
+        "from": "À partir de {time}",
+        "until": "Jusqu’à {time}",
+        "empty": "Aucun événement sur cette période"
+      },
+      "drag": {
+        "started": "Déplacement de {title}. Échap annule.",
+        "moved": "{title} déplacé : {when}",
+        "resized": "{title} redimensionné : {when}",
+        "picked": "Plage choisie : {when}",
+        "cancelled": "Déplacement annulé"
+      },
+      "a11y": {
+        "event": "{title}, {when}",
+        "event_calendar": "{title}, {when}, calendrier {calendar}",
+        "timed": "{day} de {start} à {end}",
+        "timed_days": "du {from} {start} au {to} {end}",
+        "all_day": "{day}, toute la journée",
+        "days": "du {from} au {to}, toute la journée",
+        "state_saving": "enregistrement en cours",
+        "state_conflict": "modifié entre-temps par quelqu’un d’autre"
+      }
     }
   }
 }

@@ -1,3 +1,4 @@
+import { AGENDA_SHORTCUTS_METADATA } from "../build/composables/agenda/agendaShortcuts";
 import { GLOBAL_SHORTCUTS_METADATA } from "../build/composables/global/shortcuts";
 import { LIVE_TOGGLE_SHORTCUTS_METADATA } from "../build/composables/live/shortcuts";
 import { TAB_SHORTCUTS_METADATA } from "../composables/tab/shortcuts";
@@ -20,5 +21,9 @@ export default [
   {
     component: "LiveToggle",
     shortcuts: LIVE_TOGGLE_SHORTCUTS_METADATA,
+  },
+  {
+    component: "Agenda",
+    shortcuts: AGENDA_SHORTCUTS_METADATA,
   },
 ] satisfies ComponentShortcuts[];
