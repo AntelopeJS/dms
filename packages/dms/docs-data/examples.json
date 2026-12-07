@@ -10292,5 +10292,207 @@
         "field": "position"
       }
     }
+  },
+  "matrix-stock": {
+    "type": "Matrix",
+    "factory": "Matrix",
+    "options": {
+      "location": "/docs-fixtures/matrix-stock",
+      "columns": [
+        {
+          "id": "store",
+          "header": "Store",
+          "type": {
+            "id": "string",
+            "compareModes": [
+              "is",
+              "is_not",
+              "contains",
+              "not_contains",
+              "is_empty",
+              "is_not_empty"
+            ],
+            "defaultCompareMode": "contains",
+            "filterComponents": {
+              "default": {
+                "componentName": "dms-input-text",
+                "options": {},
+                "children": []
+              },
+              "is_empty": "noInput",
+              "is_not_empty": "noInput"
+            },
+            "inputComponent": {
+              "componentName": "dms-input-text",
+              "options": {},
+              "children": []
+            }
+          },
+          "accessorKey": "store",
+          "listable": true,
+          "enableSorting": false,
+          "enableColumnFilter": false,
+          "readonlyBehavior": "default",
+          "editable": false
+        },
+        {
+          "id": "s38",
+          "header": "38",
+          "type": {
+            "id": "number",
+            "compareModes": [
+              "is",
+              "is_not",
+              "greater_than",
+              "greater_than_or_equal_to",
+              "less_than",
+              "less_than_or_equal_to",
+              "is_empty",
+              "is_not_empty"
+            ],
+            "defaultCompareMode": "is",
+            "filterComponents": {
+              "default": {
+                "componentName": "dms-input-number",
+                "options": {
+                  "min": 0,
+                  "step": 1
+                },
+                "children": []
+              },
+              "is_empty": "noInput",
+              "is_not_empty": "noInput"
+            },
+            "inputComponent": {
+              "componentName": "dms-input-number",
+              "options": {
+                "min": 0,
+                "step": 1
+              },
+              "children": []
+            }
+          },
+          "accessorKey": "s38",
+          "listable": true,
+          "enableSorting": false,
+          "enableColumnFilter": false,
+          "readonlyBehavior": "default",
+          "editable": true
+        },
+        {
+          "id": "s39",
+          "header": "39",
+          "type": {
+            "id": "number",
+            "compareModes": [
+              "is",
+              "is_not",
+              "greater_than",
+              "greater_than_or_equal_to",
+              "less_than",
+              "less_than_or_equal_to",
+              "is_empty",
+              "is_not_empty"
+            ],
+            "defaultCompareMode": "is",
+            "filterComponents": {
+              "default": {
+                "componentName": "dms-input-number",
+                "options": {
+                  "min": 0,
+                  "step": 1
+                },
+                "children": []
+              },
+              "is_empty": "noInput",
+              "is_not_empty": "noInput"
+            },
+            "inputComponent": {
+              "componentName": "dms-input-number",
+              "options": {
+                "min": 0,
+                "step": 1
+              },
+              "children": []
+            }
+          },
+          "accessorKey": "s39",
+          "listable": true,
+          "enableSorting": false,
+          "enableColumnFilter": false,
+          "readonlyBehavior": "default",
+          "editable": true
+        },
+        {
+          "id": "s40",
+          "header": "40",
+          "type": {
+            "id": "number",
+            "compareModes": [
+              "is",
+              "is_not",
+              "greater_than",
+              "greater_than_or_equal_to",
+              "less_than",
+              "less_than_or_equal_to",
+              "is_empty",
+              "is_not_empty"
+            ],
+            "defaultCompareMode": "is",
+            "filterComponents": {
+              "default": {
+                "componentName": "dms-input-number",
+                "options": {
+                  "min": 0,
+                  "step": 1
+                },
+                "children": []
+              },
+              "is_empty": "noInput",
+              "is_not_empty": "noInput"
+            },
+            "inputComponent": {
+              "componentName": "dms-input-number",
+              "options": {
+                "min": 0,
+                "step": 1
+              },
+              "children": []
+            }
+          },
+          "accessorKey": "s40",
+          "listable": true,
+          "enableSorting": false,
+          "enableColumnFilter": false,
+          "readonlyBehavior": "default",
+          "editable": true
+        }
+      ],
+      "source": {
+        "fetchUrl": "/docs-fixtures/matrix-stock",
+        "capabilities": {}
+      },
+      "rowActions": {
+        "delete": false,
+        "archive": false,
+        "restore": false,
+        "duplicate": false,
+        "details": false,
+        "edit": false,
+        "copyLink": false,
+        "add": false
+      },
+      "labelKey": "store",
+      "searchable": true,
+      "displays": [
+        {
+          "id": "table"
+        }
+      ],
+      "enableTableExport": false,
+      "realtime": false,
+      "formComponents": {},
+      "saveUrl": "/docs-fixtures/matrix-stock/save"
+    }
   }
 }
