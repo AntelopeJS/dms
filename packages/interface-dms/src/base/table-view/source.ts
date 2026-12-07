@@ -2,6 +2,7 @@ import { ComponentBuilder } from "../../component";
 import { ReadonlyBehaviorType } from "../types";
 import { serializeType } from "../data-types";
 import { LIST_ACTION } from "./internal/auth";
+import { declareCustomActions } from "./internal/declared-actions";
 import { serializeColumnDisplay } from "./internal/column-display";
 import {
   serializeCustomButtons,
@@ -324,9 +325,10 @@ export function tableViewFromSource(
     title: "$dms.table.action_list",
     icon: "i-ph-list",
   });
-  for (const { id, permission, permissionId } of declaredCustomButtons ?? []) {
-    if (id) builder.button(id, { permission, permissionId });
-  }
+  declareCustomActions(builder, {
+    rowActions: declaredCustomRowActions,
+    buttons: declaredCustomButtons,
+  });
   const config = {
     location: options.fetchUrl,
     columns: serializeSourceColumns(options.columns, capabilities),

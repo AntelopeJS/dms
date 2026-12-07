@@ -28,6 +28,7 @@ import {
 } from "./internal/factory-helpers";
 import { TableViewFunctions } from "./factory-helpers";
 import { declaresCounters, warnIfTabsLackCountBatch } from "./internal/tabs";
+import { declareCustomActions } from "./internal/declared-actions";
 import { declareTabNavBadges } from "./internal/nav-badges";
 import { warnIfSummaryLacksRoute } from "./internal/footer";
 import { tableViewAccess } from "./internal/writer";
@@ -137,10 +138,10 @@ export function TableView<T extends ControllerClass>(
     TABLE_VIEW_COMPONENT_NAME,
   );
   builder.transformOptions(StampUploadFieldTokens);
-  for (const { id, permission, permissionId } of prepared.declarations
-    .declaredCustomButtons ?? []) {
-    if (id) builder.button(id, { permission, permissionId });
-  }
+  declareCustomActions(builder, {
+    rowActions: prepared.declarations.declaredCustomRowActions,
+    buttons: prepared.declarations.declaredCustomButtons,
+  });
   declareTabNavBadges(builder, options.tabs, controller);
 
   registerTableViewActions(builder, {

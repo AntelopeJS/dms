@@ -4,6 +4,11 @@ import { MakeParameterAndPropertyAndClassDecorator } from "@antelopejs/interface
 import { DEFAULT_TENANT_ID } from "../../constants";
 import { prototypeOf } from "../../utils/internal/decorated-class";
 import { isClass, isString } from "../../utils/internal/type-check";
+import {
+  type AuthGuardKind,
+  type GuardStamp,
+  stampGuard,
+} from "../../internal/route-stamps";
 import { bindVerifiedRequestPrincipal } from "./request-authenticators";
 
 const CLASS_PROVIDER_DESCRIPTION = "authentication-class-provider";
@@ -33,7 +38,8 @@ function isVerifiedUser(value: unknown): value is { _id: string } {
  * Applies to a parameter, a property or a class, like `CreateAuthDecorator`;
  * a validator passed to the decorator replaces the configured one, and then
  * binds nothing. `applied` learns where each decorator lands, as `Class` or
- * `Class.member`.
+ * `Class.member`. Each provider it installs is stamped with `guard` (and
+ * `target`), which the DMS doctor reads.
  *
  * @internal
  */
@@ -43,6 +49,8 @@ export function CreateJwtAuthDecorator<
 >(callbacks: {
   authenticator: Authenticator<T>;
   validator: Validator<T, R>;
+  guard: AuthGuardKind;
+  target?: GuardStamp["target"];
   applied?: (site: string) => void;
 }) {
   return MakeParameterAndPropertyAndClassDecorator(
@@ -59,6 +67,10 @@ export function CreateJwtAuthDecorator<
         }
         return result;
       };
+      stampGuard(provider, {
+        guard: callbacks.guard,
+        ...(callbacks.target !== undefined && { target: callbacks.target }),
+      });
       if (key === undefined) {
         if (!isClass(target)) {
           throw new TypeError("A class decorator applies to a class.");

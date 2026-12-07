@@ -13,6 +13,7 @@ import { TenantMemberModel } from "./db";
 import { AssertTenantAccess } from "./tenant-access";
 import { authenticateRequestPrincipal } from "./auth/internal/request-principal";
 import { permissionGuards } from "./internal/permission-guards";
+import { stampGuard } from "./internal/route-stamps";
 import {
   internal as authInternal,
   type RequestAuthenticator,
@@ -62,6 +63,8 @@ export const AuthUserWithPermission = (
   options?: TenantGuardOptions,
 ) => {
   const decorator = CreateJwtAuthDecorator({
+    guard: "AuthUserWithPermission",
+    target,
     authenticator: authInternal.AuthUserAuthenticator,
     validator: (data) =>
       internal.AuthUserWithPermissionValidator(target, data, options),
@@ -124,9 +127,11 @@ export async function authenticateTenantRequest(
  */
 export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {
-    SetParameterProvider(target, key, index, async (ctx: RequestContext) => {
+    const provider = async (ctx: RequestContext) => {
       return authenticateTenantRequest(ctx, { ...options, requireOwner: true });
-    });
+    };
+    stampGuard(provider, { guard: "AuthTenantOwner" });
+    SetParameterProvider(target, key, index, provider);
   },
 );
 
@@ -139,8 +144,10 @@ export const AuthTenantOwner = MakeParameterAndPropertyDecorator(
  */
 export const AuthTenantMember = MakeParameterAndPropertyDecorator(
   (target, key, index, options?: TenantRequestGuardOptions) => {
-    SetParameterProvider(target, key, index, async (ctx: RequestContext) => {
+    const provider = async (ctx: RequestContext) => {
       return authenticateTenantRequest(ctx, options);
-    });
+    };
+    stampGuard(provider, { guard: "AuthTenantMember" });
+    SetParameterProvider(target, key, index, provider);
   },
 );

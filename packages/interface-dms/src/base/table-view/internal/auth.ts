@@ -1,4 +1,10 @@
-import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
+import {
+  ControllerMeta,
+  HTTPResult,
+  type RequestContext,
+} from "@antelopejs/interface-api";
+import { GetMetadata } from "@antelopejs/interface-core";
+import type { ParameterDecorator } from "@antelopejs/interface-core/decorators";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type {
   DataControllerCallback,
@@ -15,6 +21,7 @@ import {
 import { getRequestTenantId } from "../../../request-tenant";
 import { AssertTenantAccess } from "../../../tenant-access";
 import { AuthUser } from "../../../auth";
+import { stampGuardAction } from "../../../internal/route-stamps";
 import type { User } from "../../../auth/db";
 import { isControllerClass } from "../../../utils/internal/controller-class";
 import { getTableViewMetaFor } from "./meta";
@@ -166,6 +173,25 @@ function selectRequirements(
 }
 
 /**
+ * `AuthUser()` for a route that checks `actionId` itself: the guard it
+ * installs says which table action the route checks, which the DMS doctor
+ * reads.
+ *
+ * @internal
+ */
+export function authUserChecking(actionId: string): ParameterDecorator {
+  const authenticate = AuthUser();
+  return (target, key, index) => {
+    authenticate(target, key, index);
+    const { provider } = GetMetadata(
+      target.constructor,
+      ControllerMeta,
+    ).getComputedParameter(key, index);
+    if (provider) stampGuardAction(provider, actionId);
+  };
+}
+
+/**
  * `baseRoute` behind the permission check of `actionId`: the route takes the
  * user after the arguments of `baseRoute`, and runs `baseRoute` only once the
  * user holds the permission.
@@ -178,7 +204,7 @@ export function withActionCheck<O, R, P, B>(
 ): DataControllerCallback<O, R, [RequestContext, P, B, User]> {
   return {
     method: baseRoute.method,
-    args: [...baseRoute.args, AuthUser()],
+    args: [...baseRoute.args, authUserChecking(actionId)],
     func: async function (
       this: DataControllerInstance,
       ctx: RequestContext,
@@ -205,7 +231,7 @@ export function withParamsActionCheck<O, R, P>(
 ): DataControllerCallback<O, R, [RequestContext, P, User]> {
   return {
     method: baseRoute.method,
-    args: [...baseRoute.args, AuthUser()],
+    args: [...baseRoute.args, authUserChecking(actionId)],
     func: async function (
       this: DataControllerInstance,
       ctx: RequestContext,

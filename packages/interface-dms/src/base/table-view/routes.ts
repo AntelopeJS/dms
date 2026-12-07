@@ -24,6 +24,7 @@ import {
   LIST_ACTION,
   SELECT_ACTION,
   VIEW_ACTION,
+  authUserChecking,
   withActionCheck,
   withActionCheckOptions,
   withParamsActionCheck,
@@ -168,7 +169,7 @@ function createListRoute(
       );
       return listWithSearch(this, ctx, listParams, user, permissions);
     },
-    args: [Context(), Parameters.List(), AuthUser()],
+    args: [Context(), Parameters.List(), authUserChecking(actionId)],
     method: "get" as const,
   };
 }
@@ -191,7 +192,7 @@ function createCountRoute(actionId: string): DataControllerCallback {
       );
       return countWithSearch(this, ctx, listParams, user, permissions);
     },
-    args: [Context(), Parameters.List(), AuthUser()],
+    args: [Context(), Parameters.List(), authUserChecking(actionId)],
     method: "get" as const,
   };
 }
@@ -249,7 +250,7 @@ function createSummaryRoute(actionId: string): DataControllerCallback {
       Context(),
       Parameters.List(),
       MultiParameter("ids", "query"),
-      AuthUser(),
+      authUserChecking(actionId),
     ],
     method: "get" as const,
   };
@@ -291,7 +292,11 @@ function createBatchCountRoute(actionId: string): DataControllerCallback {
       );
       return Object.fromEntries(entries);
     },
-    args: [Context(), MultiParameter("query", "query"), AuthUser()],
+    args: [
+      Context(),
+      MultiParameter("query", "query"),
+      authUserChecking(actionId),
+    ],
     method: "get" as const,
   };
 }
@@ -467,7 +472,7 @@ export namespace TableViewRoutes {
           Parameter("delivery", "query"),
           MultiParameter("ids", "query"),
           AuthUser(),
-          AuthUser(),
+          authUserChecking("export"),
         ],
         method: "get",
       },

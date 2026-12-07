@@ -171,6 +171,7 @@ export namespace internal {
  * Authentication decorator that returns raw user data, ignoring email validation.
  */
 export const AuthRawUser = CreateJwtAuthDecorator({
+  guard: "AuthRawUser",
   authenticator: internal.AuthUserAuthenticator,
   validator: internal.AuthRawUserValidator,
 });
@@ -180,6 +181,7 @@ export const AuthRawUser = CreateJwtAuthDecorator({
  * if required by the configuration.
  */
 export const AuthUser = CreateJwtAuthDecorator({
+  guard: "AuthUser",
   authenticator: internal.AuthUserAuthenticator,
   validator: internal.AuthUserValidator,
 });
@@ -189,6 +191,7 @@ export const AuthUser = CreateJwtAuthDecorator({
  * Use this for routes that work both when authenticated and unauthenticated
  */
 export const IfAuthUser = CreateJwtAuthDecorator({
+  guard: "IfAuthUser",
   authenticator: internal.IfAuthUserAuthenticator,
   validator: internal.IfAuthUserValidator,
 });
@@ -205,6 +208,7 @@ export const IfAuthUser = CreateJwtAuthDecorator({
  */
 export const AuthOwnerOnly = () => {
   const decorator = CreateJwtAuthDecorator({
+    guard: "AuthOwnerOnly",
     authenticator: internal.AuthUserAuthenticator,
     validator: (data) => internal.AuthOwnerOnlyValidator(data),
   });
