@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick, ref } from "vue";
-import { previewPageLayout } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
+import appConfig from "../layers/dms-layout/app/app.config";
+import {
+  previewPadding,
+  previewPageLayout,
+} from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
@@ -306,5 +310,64 @@ describe("the preview's layout around a page", () => {
     previewPageLayout.value = { type: "default" };
     await nextTick();
     expect(previewHost().querySelector("[data-page]")).toBe(page);
+  });
+});
+
+describe("the padding around a page", () => {
+  const SPACING = /^(?:\w+:)?p[xytrbl]?-/;
+  const spacingOf = (element: Element | null) =>
+    [...(element?.classList ?? [])].filter((name) => SPACING.test(name));
+  const column = () => previewHost().querySelector("[data-dms-preview-column]");
+
+  it("leaves the blocks unpadded in every layout, so the layout pads them once (fails when the preview pads inside the layout's padding)", async () => {
+    const layouts: (PreviewPageLayout | undefined)[] = [
+      undefined,
+      { type: "settings" },
+      { type: "empty" },
+      { type: "empty", options: { hideBrand: true } },
+    ];
+    for (const pageLayout of layouts) {
+      await mountPreview(pageLayout);
+      expect(
+        spacingOf(previewHost().querySelector("[data-dms-block-preview]")),
+      ).toEqual([]);
+      unmountPreview();
+    }
+  });
+
+  it("gives a page of the default layout and of settings the dashboard panel's top padding (fails when only settings get it, or it drifts from the panel's)", async () => {
+    const panelBody = appConfig.ui.dashboardPanel.slots.body.split(" ");
+    for (const type of ["default", "settings"] as const) {
+      await mountLayout({ type });
+      const top = spacingOf(column()).filter((name) => /(?:^|:)pt-/.test(name));
+      expect(top).toEqual(["pt-5", "lg:pt-7"]);
+      expect(panelBody).toEqual(expect.arrayContaining(top));
+      unmountPreview();
+    }
+  });
+
+  it("gives a page of the empty layout EmptyLayout's own padding, under the logo and without it (fails when the preview's padding differs from the layout's)", async () => {
+    const { default: EmptyLayout } =
+      await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
+    vi.stubGlobal("useColorModePreference", () => ref("light"));
+    for (const hideBrand of [false, true]) {
+      mountInPreview(() => h(EmptyLayout, { hideBrand }));
+      const real = spacingOf(previewHost().querySelector("main"));
+      unmountPreview();
+      previewHost().replaceChildren();
+
+      await mountLayout({ type: "empty", options: { hideBrand } });
+      expect(spacingOf(column())).toEqual(expect.arrayContaining(real));
+      expect(
+        spacingOf(column()).filter((name) => !real.includes(name)),
+      ).toEqual(["lg:px-5"]);
+      unmountPreview();
+    }
+  });
+
+  it("takes the container's gutters off and pads nothing when the page says no padding (fails when padding: false leaves the frame's padding)", async () => {
+    previewPadding.value = false;
+    await mountLayout({ type: "default" });
+    expect(spacingOf(column())).toEqual(["px-0", "sm:px-0", "lg:px-0"]);
   });
 });
