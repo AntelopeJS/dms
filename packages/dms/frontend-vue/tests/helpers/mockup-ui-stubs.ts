@@ -51,7 +51,7 @@ export const UInput: FunctionalComponent<
       }
     },
   });
-UInput.props = ["modelValue"];
+UInput.props = ["modelValue", "size"];
 UInput.emits = ["update:modelValue"];
 
 const USwitch: FunctionalComponent<
@@ -281,6 +281,10 @@ UKbd.props = ["value"];
 export const UIcon: FunctionalComponent = (_props, { attrs }) =>
   h("span", attrs);
 
+/** Stands in for a Nuxt UI component the viewer's panels draw around their content: its default slot in a `div`. */
+const UContainer: FunctionalComponent = (_props, { slots, attrs }) =>
+  h("div", attrs, slots.default?.());
+
 /** The Nuxt UI components the viewer draws, by the name it registers them under. */
 export const MOCKUP_UI_STUBS = {
   UButton,
@@ -298,4 +302,11 @@ export const MOCKUP_UI_STUBS = {
   UKbd,
   UDropdownMenu,
   UPopover,
+  UFormField: UContainer,
+  UFieldGroup: UContainer,
+  UCollapsible: UContainer,
+  UTabs: UContainer,
+  UTable: UContainer,
+  UColorPicker: UContainer,
+  USlider: UContainer,
 } satisfies Record<string, Component>;

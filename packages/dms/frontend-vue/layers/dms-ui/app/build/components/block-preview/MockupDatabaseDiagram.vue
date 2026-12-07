@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
-import { computed, onBeforeUnmount, provide, watch } from "vue";
+import { computed, markRaw, onBeforeUnmount, provide, watch } from "vue";
 import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   layOutTables,
@@ -37,7 +37,9 @@ const { t } = useI18n();
 const { open: openDrawer } = useDrawer();
 
 const NODE_TYPES = { [TABLE_NODE_TYPE]: MockupDatabaseTableNode };
-const EDGE_TYPES = { [RELATION_EDGE_TYPE]: MockupDatabaseRelationEdge };
+const EDGE_TYPES = {
+  [RELATION_EDGE_TYPE]: markRaw(MockupDatabaseRelationEdge),
+};
 
 provide(OPEN_TABLE, table);
 
