@@ -6,7 +6,14 @@ import { UButton, UIcon, UInput } from "./mockup-ui-stubs";
 import { ULink } from "./mockup-ui-stand-ins";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
+import type { ComponentOptionsData } from "../../layers/dms-core/app/types/component";
 import type { MatrixSaveRequest } from "../../layers/dms-ui/app/types/matrix.generated";
+import type {
+  BlockConflictMode,
+  BlockSaveMode,
+} from "../../layers/dms-ui/app/types/block-save.generated";
+import type { MatrixColumn } from "../../layers/dms-ui/app/build/composables/matrix/matrixContext";
+import type { TableViewTab } from "../../layers/dms-ui/app/composables/table-view/types/config";
 import { parse } from "../../layers/dms-core/app/utils/stringTypeParser";
 import { resetUnsavedChanges } from "../../layers/dms-ui/app/entries/composables/unsaved-changes/registry";
 import { defined } from "./defined";
@@ -26,9 +33,9 @@ export function matrixColumn(
     header?: string;
     editable?: boolean;
     isVisible?: boolean;
-    options?: JsonValue;
+    options?: ComponentOptionsData;
   } = {},
-) {
+): MatrixColumn {
   return {
     id,
     accessorKey: id,
@@ -87,7 +94,15 @@ export const ROWS: FakeRow[] = [
   },
 ];
 
-export type MatrixProps = Record<string, JsonValue | undefined>;
+/** What a test changes of the served options. */
+export interface MatrixProps {
+  saveUrl?: string;
+  saveMode?: BlockSaveMode;
+  review?: boolean;
+  conflicts?: BlockConflictMode;
+  columns?: MatrixColumn[];
+  tabs?: TableViewTab[];
+}
 
 /** What the save route answers, as the fetch hands it to the grid. */
 export type SaveAnswer = ApiAnswer;
