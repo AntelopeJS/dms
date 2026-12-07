@@ -5,7 +5,6 @@ import LayoutContainer from "../build/components/layout/LayoutContainer.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
-import MockupTenantBanner from "#dms-ui/app/entries/components/block-preview/MockupTenantBanner";
 import SettingsShell from "../build/components/pages/settings/shell/SettingsShell.vue";
 import { previewSettingsNav } from "../build/composables/settings/useSettingsNavigation";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
@@ -122,10 +121,6 @@ const columnClass = computed(() => [
       <PreviewTopBar
         v-if="previewNavigation && frame.dashboard"
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
-      />
-      <MockupTenantBanner
-        v-if="previewNavigation?.workspace"
-        :workspace="previewNavigation.workspace"
       />
       <div :class="stageClass" data-dms-preview-stage>
         <EmptyLayoutBrand
