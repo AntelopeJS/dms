@@ -3,6 +3,7 @@ import {
   computed,
   onBeforeUnmount,
   ref,
+  useId,
   watch,
   type ComponentPublicInstance,
 } from "vue";
@@ -171,6 +172,7 @@ watch(
 onBeforeUnmount(() => matrix.save.unseen(rowId.value, columnId.value));
 
 const draft = ref<FormFieldValue | undefined>();
+const noteId = useId();
 
 function commitValue(next: JsonValue): void {
   if (jsonEquals(next, value.value)) return;
@@ -298,7 +300,7 @@ const bindElement = (
     :aria-label="valueLabel"
     :aria-disabled="isEditable ? undefined : true"
     :aria-busy="status === 'saving' || undefined"
-    :aria-describedby="note ? `${rowId}-${columnId}-note` : undefined"
+    :aria-describedby="note ? noteId : undefined"
     :title="failure ?? note"
     :class="[
       'focus-visible:ring-primary flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-2',
@@ -327,7 +329,7 @@ const bindElement = (
       :name="icon"
       :class="['size-4 shrink-0', status === 'saving' && 'animate-spin']"
     />
-    <span v-if="note" :id="`${rowId}-${columnId}-note`" class="sr-only">
+    <span v-if="note" :id="noteId" class="sr-only">
       {{ note }}
     </span>
   </div>
