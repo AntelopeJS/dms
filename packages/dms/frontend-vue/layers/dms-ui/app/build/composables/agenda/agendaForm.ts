@@ -1,9 +1,4 @@
-import {
-  isBoolean,
-  isNumber,
-  isObject,
-  isString,
-} from "#dms-core/app/utils/type-check";
+import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
 
 import type { JsonValue } from "#dms-core/app/types/json";
 import type { BlockText } from "#dms-core/app/types/composed-text";
@@ -20,13 +15,13 @@ import {
 import type { AgendaEventPatch } from "../../../types/full-agenda-save.generated";
 import type { AgendaOccurrence, AgendaPlacement } from "./agendaModel";
 import {
-  addDays,
-  isDayKey,
-  zonedDayKey,
-  zonedEpoch,
-  zonedIso,
-  zonedMinutes,
-} from "./agendaTime";
+  momentEpoch,
+  momentOf,
+  momentOfStored,
+  readMoment,
+  type AgendaMoment,
+} from "./agendaFormMoments";
+import { addDays, isDayKey, zonedDayKey, zonedIso } from "./agendaTime";
 
 /** A value of the form: what a field holds, `undefined` before it is set. */
 export type AgendaFormValue = JsonValue | undefined;
@@ -45,57 +40,6 @@ export const formValue = (
 /** A field's value as text: a number or a flag written out, anything else empty. */
 export const formText = (value: AgendaFormValue): string =>
   isString(value) || isNumber(value) || isBoolean(value) ? String(value) : "";
-
-/** A day and a time of day of the agenda's zone, as the date picker and the time input hold them. `minutes: null`: the time is empty. */
-export type AgendaMoment = { day: string; minutes: number | null };
-
-/** The moment an instant falls on in a zone. */
-const momentOf = (epoch: number, timeZone: string): AgendaMoment => ({
-  day: zonedDayKey(epoch, timeZone),
-  minutes: zonedMinutes(epoch, timeZone),
-});
-
-/** The moment a form value holds; `undefined` for a value that is none. */
-export function readMoment(value: AgendaFormValue): AgendaMoment | undefined {
-  if (value === null || !isObject(value) || Array.isArray(value))
-    return undefined;
-  const { day, minutes } = value;
-  if (!isString(day)) return undefined;
-  return { day, minutes: isNumber(minutes) ? minutes : null };
-}
-
-/** The instant of a moment in a zone; `null` while its day or its time is empty. */
-export function momentEpoch(
-  moment: AgendaMoment | undefined,
-  timeZone: string,
-): number | null {
-  if (!moment || !isDayKey(moment.day) || moment.minutes === null) return null;
-  return zonedEpoch(moment.day, moment.minutes, timeZone);
-}
-
-const HAS_OFFSET = /(?:Z|[+-]\d{2}:?\d{2})$/i;
-const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/;
-const MINUTES_PER_HOUR = 60;
-
-function momentOfStored(
-  value: AgendaFormValue,
-  timeZone: string,
-): AgendaMoment | undefined {
-  if (!isString(value) || !value) return undefined;
-  if (HAS_OFFSET.test(value)) {
-    const epoch = Date.parse(value);
-    return Number.isNaN(epoch) ? undefined : momentOf(epoch, timeZone);
-  }
-  const clock = WALL_CLOCK.exec(value);
-  if (clock) {
-    const [, day = "", hours = "0", minutes = "0"] = clock;
-    return {
-      day,
-      minutes: Number(hours) * MINUTES_PER_HOUR + Number(minutes),
-    };
-  }
-  return isDayKey(value) ? { day: value, minutes: null } : undefined;
-}
 
 /** What the form refuses, by field id: `$`-prefixed i18n keys. */
 export type AgendaFormErrors = Record<string, string>;
@@ -151,6 +95,7 @@ const BUILT_IN_DEFAULTS: Record<AgendaBuiltInField, BuiltInDefault> = {
 
 const BUILT_IN_SET: ReadonlySet<string> = new Set(AGENDA_BUILT_IN_FIELDS);
 const LABEL_KEY_PREFIX = "$dms.agenda.form.";
+const MINUTES_PER_HOUR = 60;
 const ALL_DAY_START_MINUTES = 9 * MINUTES_PER_HOUR;
 const ALL_DAY_END_MINUTES = 10 * MINUTES_PER_HOUR;
 
@@ -503,3 +448,4 @@ export function buildPatch(
 }
 
 export * from "./agendaFormChanges";
+export * from "./agendaFormMoments";
