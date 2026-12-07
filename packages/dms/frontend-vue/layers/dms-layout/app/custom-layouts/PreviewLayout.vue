@@ -48,6 +48,8 @@ providePageFillHeight(computed(() => frame.value.fillHeight));
 const FLEX_COLUMN_CLASS = "flex flex-col";
 /** `EmptyLayout`'s stage, which fills the frame as it fills the window. */
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
+/** The dashboard panel's body (`dashboardPanel.slots.body` in `app.config.ts`): a scroller that keeps its scrollbar's gutter. */
+const DASHBOARD_STAGE_CLASS = "overflow-y-auto [scrollbar-gutter:stable]";
 /**
  * A dashboard page's padding, beside the container's side gutters: the
  * dashboard panel's top padding (`dashboardPanel.slots.body` in
@@ -70,7 +72,10 @@ const mainClass = computed(() =>
 );
 const stageClass = computed(() => {
   if (!frame.value.dashboard) return EMPTY_STAGE_CLASS;
-  return frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined;
+  return [
+    DASHBOARD_STAGE_CLASS,
+    frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
+  ];
 });
 /** What holds the page's column and a custom layout's aside, side by side. */
 const BODY_ROW_CLASS = "flex min-h-0 items-start gap-4";

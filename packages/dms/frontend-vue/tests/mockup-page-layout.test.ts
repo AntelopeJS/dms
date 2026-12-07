@@ -365,6 +365,27 @@ describe("the padding around a page", () => {
     }
   });
 
+  it("keeps the dashboard panel's scrollbar gutter on a dashboard page's stage, so its right edge sits where the real page's does (fails when the stage reserves no gutter)", async () => {
+    const panelBody = appConfig.ui.dashboardPanel.slots.body.split(" ");
+    const gutter = ["overflow-y-auto", "[scrollbar-gutter:stable]"];
+    await mountLayout({ type: "default" });
+    const stage = previewHost().querySelector("[data-dms-preview-stage]");
+    expect([...(stage?.classList ?? [])]).toEqual(
+      expect.arrayContaining(gutter),
+    );
+    expect(panelBody).toEqual(expect.arrayContaining(gutter));
+  });
+
+  it("leaves SettingsLayout's space under a settings page's header, and DashboardPageBody's under another (fails when settings get the default's)", async () => {
+    const spaceUnder = () =>
+      spacingOf(previewHost().querySelector("[data-dms-preview-header]"));
+    await mountPreview({ type: "settings" });
+    expect(spaceUnder()).toEqual(["pb-5"]);
+    unmountPreview();
+    await mountPreview({ type: "default" });
+    expect(spaceUnder()).toEqual(["pb-6"]);
+  });
+
   it("takes the container's gutters off and pads nothing when the page says no padding (fails when padding: false leaves the frame's padding)", async () => {
     previewPadding.value = false;
     await mountLayout({ type: "default" });
