@@ -11,9 +11,10 @@ export interface SandboxJob {
 }
 
 /**
- * Where a script failed: `compile` when its code does not compile, which the
- * sandbox checks before any dataset reaches it, so the code alone decides it;
- * `run` for every failure after, which the datasets can decide.
+ * Where a script failed: `compile` when it failed while the sandbox compiled
+ * it, before any dataset reaches the sandbox, so the code alone decides it, as
+ * for a script that does not compile; `run` for every failure after, which the
+ * datasets can decide.
  */
 export type SandboxStage = "compile" | "run";
 

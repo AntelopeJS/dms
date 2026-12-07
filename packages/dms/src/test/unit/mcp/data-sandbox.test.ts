@@ -234,6 +234,14 @@ describe("[unit] the data_compute sandbox's account of a failure", function () {
     }
   });
 
+  it("runs what the script's code runs while it is compiled before any dataset is set up, and reports its failure as a compile failure (fails if the datasets are set up before the script is compiled, so that code reads them)", async () => {
+    expect(
+      await outcomeOf(
+        "}); throw new Error(typeof orders); (async function () {",
+      ),
+    ).to.deep.equal({ ok: false, error: "Error: undefined", stage: "compile" });
+  });
+
   it("reports a throw before the script's first await, which an async function turns into a rejection, as a run failure (fails if that throw reaches the compile path)", async () => {
     const outcome = await outcomeOf("throw new TypeError('early')");
     expect(outcome).to.deep.equal({

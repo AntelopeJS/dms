@@ -715,7 +715,7 @@
           "section_title": "Mode strict",
           "section_description": "S'applique uniquement à cet espace de travail. Désactivé par défaut.",
           "title": "Ne montrer aucune valeur des données de cet espace de travail à l'IA",
-          "description": "Les agents IA reçoivent la structure des données (pages, colonnes, types, nombre de lignes) et aucune valeur. Un résultat calculé arrive uniquement dans votre conversation. Les agents ne peuvent ni lire des lignes ni lancer des actions du tableau de bord."
+          "description": "Les agents IA reçoivent la structure des données (pages, colonnes, types), sans aucune valeur ni nombre de lignes. Un résultat calculé, une erreur et un nombre de lignes arrivent uniquement dans votre conversation. Les agents ne peuvent ni lire des lignes ni lancer des actions du tableau de bord."
         },
         "caption": "Champs masqués à l'IA",
         "column": {

@@ -40,7 +40,7 @@ import {
 import type { DataPage, DataTable } from "../data/layouts";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { DataRefusal } from "../data/refusal";
-import { type JsonType, jsonTypeOf } from "../data/json-type";
+import { columnsOf, type LoadedColumn } from "../data/loaded-columns";
 import { runDataScript, type SandboxOutcome } from "../data/sandbox";
 import {
   type DatasetNotices,
@@ -151,18 +151,6 @@ interface RowsAnswer {
   isPartial: boolean;
 }
 
-/**
- * A loaded dataset's column: its field, the DMS type its table declares for
- * it, whether it holds texts by language, and the JSON types its loaded
- * values hold.
- */
-interface LoadedColumn {
-  field: string;
-  type?: string;
-  localized?: true;
-  valueTypes: JsonType[];
-}
-
 /** What data_load answers: the dataset's shape, and none of its values. */
 interface LoadAnswer {
   name: string;
@@ -270,34 +258,6 @@ function describedTable({
     canViewArchived: archive?.canView,
     followsPeriod: source?.periodScope === undefined ? undefined : true,
   };
-}
-
-/**
- * The columns of a loaded dataset: the table's listed columns, then any other
- * field its rows hold, each with the JSON types of its values. Never a value.
- */
-function columnsOf(table: DataTable, rows: readonly DataRow[]): LoadedColumn[] {
-  const valueTypes = new Map<string, Set<JsonType>>(
-    table.columns
-      .filter((column) => column.redacted !== true)
-      .map((column) => [column.field, new Set()]),
-  );
-  for (const row of rows) {
-    for (const [field, value] of Object.entries(row)) {
-      const types = valueTypes.get(field) ?? new Set();
-      types.add(jsonTypeOf(value));
-      valueTypes.set(field, types);
-    }
-  }
-  const declared = new Map(
-    table.columns.map((column) => [column.field, column]),
-  );
-  return [...valueTypes].map(([field, types]) => ({
-    field,
-    type: declared.get(field)?.type,
-    localized: declared.get(field)?.localized,
-    valueTypes: [...types].sort(),
-  }));
 }
 
 /** The datasets of the caller's MCP session, kept apart from every other member's. */
@@ -479,13 +439,9 @@ const loadTool = defineTool({
   }),
   run: (args, sessionId, _client, member, channel) =>
     asMemberResult(member, async (reader, caller) => {
+      const { strict } = await readWorkspaceAiDataSettings(caller.tenantId);
       const plain = await loadRows(reader, datasetsOf(caller, sessionId), args);
-      if (
-        "ok" in plain ||
-        !(await readWorkspaceAiDataSettings(caller.tenantId)).strict
-      ) {
-        return answerOf(plain);
-      }
+      if ("ok" in plain || !strict) return answerOf(plain);
       return strictResult(
         STRICT_LOAD_NOTES,
         strictDeliveryOf(channel),
@@ -497,7 +453,7 @@ const loadTool = defineTool({
 const computeTool = defineTool({
   name: DATA_COMPUTE_TOOL_NAME,
   title: "Compute over datasets",
-  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer is the same whatever the script returns or throws: the result, or the error it failed with, goes to the user in their chat when their client shows it, never to you, and only a script that does not compile answers its error.`,
+  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it. In a workspace in strict mode the answer is the same whatever the script returns or throws: the result, or the error it failed with, goes to the user in their chat when their client shows it, never to you, and only a script that fails before it reads a dataset, as one that does not compile, answers its error.`,
   effect: "data",
   readOnly: true,
   input: z.object({
