@@ -76,11 +76,8 @@ function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
     handleCustomRowAction({ label, icon, target }, row);
 }
 
-function useAgendaCreate(
-  setup: AgendaInteractionSetup,
-  details: Ref<AgendaDetailsState | null>,
-) {
-  const { raw, options } = setup;
+function useAgendaCreate(setup: AgendaInteractionSetup) {
+  const { raw, options, details } = setup;
 
   function createAt(placement: AgendaPlacement): void {
     if (!options.value.canCreate) return;
@@ -125,7 +122,7 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
   const { t } = useI18n();
   const timeZone = () => options.value.timeZone;
   const runTarget = useTargetRunner(setup);
-  const create = useAgendaCreate(setup, details);
+  const create = useAgendaCreate(setup);
 
   const writeOpenEvent = (key?: string) =>
     writeAgendaUrlEntries({ [agendaEventUrlKey(setup.componentId)]: key });
@@ -211,7 +208,7 @@ function reopenLinkedEvent(
   onMounted(() => {
     if (!linked) return;
     watch(
-      [() => setup.occurrences.value, () => setup.isSettled()],
+      [setup.occurrences, () => setup.isSettled()],
       ([occurrences, isSettled]) => {
         if (!linked) return;
         const key = linked;

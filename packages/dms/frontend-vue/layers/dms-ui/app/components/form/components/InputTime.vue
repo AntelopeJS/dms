@@ -72,8 +72,9 @@ function withoutPeriod(text: string, period: string | undefined) {
 
 function readClock(text: string): number | undefined {
   const { am, pm } = dayPeriods.value;
-  const morning = withoutPeriod(text.trim(), am);
-  const afternoon = withoutPeriod(text.trim(), pm);
+  const typed = text.trim();
+  const morning = withoutPeriod(typed, am);
+  const afternoon = withoutPeriod(typed, pm);
   const twelve = morning ?? afternoon;
   if (twelve === undefined) return readTimeSpan(text);
   const span = readTimeSpan(twelve.trim());

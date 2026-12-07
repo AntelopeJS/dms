@@ -45,16 +45,14 @@ const hasError = computed(
 const hasStaleError = computed(
   () => !ctx.loading.value && Boolean(ctx.error.value) && !hasError.value,
 );
+const WINDOW_FAILED_KEYS: Record<number, string> = {
+  1: "window_failed_day",
+  7: "window_failed_week",
+};
 const bandText = computed(() => {
   if (!ctx.windowFailed.value) return t("dms.agenda.toolbar.stale_error");
   const days = daysBetween(ctx.range.value.from, ctx.range.value.to) + 1;
-  const key =
-    days === 1
-      ? "window_failed_day"
-      : days === 7
-        ? "window_failed_week"
-        : "window_failed";
-  return t(`dms.agenda.toolbar.${key}`);
+  return t(`dms.agenda.toolbar.${WINDOW_FAILED_KEYS[days] ?? "window_failed"}`);
 });
 const UNREAD_RANGE_STYLE = {
   backgroundImage:
@@ -73,7 +71,7 @@ const isEmpty = computed(
     !ctx.windowFailed.value &&
     ctx.occurrences.value.length === 0,
 );
-const layout = computed(() => shell.layout.value);
+const { layout } = shell;
 const sidebarRight = computed(() => shell.sidebar.value?.position === "right");
 const sidebarMode = computed(() =>
   layout.value.sidebar === "overlay" ? "overlay" : "column",
@@ -84,7 +82,6 @@ const showSidebar = computed(
 const legendAbove = computed(
   () => shell.legend.value !== null && !shell.legend.value.inSidebar,
 );
-const isDragging = computed(() => ctx.drag.active.value);
 const showSidebarButton = computed(
   () =>
     !shell.toolbar.value &&
@@ -154,7 +151,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
         :sections="shell.sections.value"
         :legend="shell.legend.value"
         :mode="sidebarMode"
-        :dragging="isDragging"
+        :dragging="ctx.drag.active.value"
         @close="shell.overlayOpen.value = false"
         @fold="ctx.sidebarOpen.value = false"
       />

@@ -43,7 +43,6 @@ const refusal = computed(() => {
   return error ? processText(error) : "";
 });
 const isAllDay = computed(() => Boolean(values.value.allDay));
-const submit = () => props.details.save(values.value);
 </script>
 
 <template>
@@ -51,7 +50,7 @@ const submit = () => props.details.save(values.value);
     class="flex flex-col gap-4"
     novalidate
     data-agenda-event-form
-    @submit.prevent="submit"
+    @submit.prevent="props.details.save(values)"
   >
     <UFormField
       v-for="field in props.details.fields.value"
