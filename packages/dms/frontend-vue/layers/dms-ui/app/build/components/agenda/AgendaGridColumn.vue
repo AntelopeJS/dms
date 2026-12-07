@@ -25,7 +25,13 @@ const ctx = useAgendaContext();
 const GAP_PX = 2;
 const RIGHT_ROOM_PX = 6;
 
-const label = computed(() => ctx.format.day(props.layout.day.key, "long"));
+const resource = computed(() =>
+  ctx.resources.value.find((entry) => entry.id === props.layout.resourceId),
+);
+const label = computed(() => {
+  const day = ctx.format.day(props.layout.day.key, "long");
+  return resource.value ? `${ctx.text(resource.value.label)}, ${day}` : day;
+});
 
 const STACK_STEP_PX = 14;
 
@@ -55,6 +61,7 @@ function itemStyle(item: AgendaGridItem) {
     role="gridcell"
     :aria-label="label"
     :data-agenda-day="props.layout.day.key"
+    :data-agenda-resource="props.layout.resourceId"
   >
     <div
       v-for="item in props.layout.items"
@@ -64,6 +71,7 @@ function itemStyle(item: AgendaGridItem) {
     >
       <AgendaEventChip
         :occurrence="item.occurrence"
+        :resource-id="props.layout.resourceId"
         layout="block"
         :height="item.height"
         :stacked="(item.level ?? 0) > 0"

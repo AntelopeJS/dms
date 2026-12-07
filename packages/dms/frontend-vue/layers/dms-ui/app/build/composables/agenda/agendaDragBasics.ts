@@ -28,6 +28,8 @@ export interface AgendaOccurrenceDrag {
   kind: "move" | "resizeStart" | "resizeEnd";
   occurrence: AgendaOccurrence;
   origin: AgendaDropTarget | null;
+  /** The resource of the column or row the chip was grabbed in. */
+  resourceId?: string;
 }
 
 /** A range dragged over empty days or times, where a new event goes. */

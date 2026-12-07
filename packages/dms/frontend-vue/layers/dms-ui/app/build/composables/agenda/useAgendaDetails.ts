@@ -243,6 +243,7 @@ function useDetailsDraft(ctx: AgendaContext, setup: AgendaDraftSetup) {
     if (!open?.placement) return {};
     return valuesFromPlacement(open.placement, fields.value, timeZone.value, {
       calendarId,
+      resourceIds: open.resourceIds,
     });
   }
 
@@ -269,11 +270,17 @@ function useDetailsSave(ctx: AgendaContext, setup: AgendaDetailsSaveSetup) {
     return target.recurring ? scopeOf(kind) : undefined;
   }
 
+  function withOpenResources(patch: AgendaEventPatch): AgendaEventPatch {
+    const resourceIds = ctx.details.value?.resourceIds;
+    if (!resourceIds || patch.resourceIds !== undefined) return patch;
+    return { ...patch, resourceIds };
+  }
+
   async function changeOf(
     patch: AgendaEventPatch,
     target: AgendaOccurrence | null,
   ): Promise<AgendaChange | null | undefined> {
-    if (!target) return createChange(patch);
+    if (!target) return createChange(withOpenResources(patch));
     const scope = await scopeFor(target, "update");
     if (scope === null) return null;
     return updateChange(target, patch, timeZone.value, scope) ?? undefined;

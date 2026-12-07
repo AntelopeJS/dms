@@ -18,8 +18,17 @@ import AgendaGridPreview from "./AgendaGridPreview.vue";
 const ctx = useAgendaContext();
 const { t } = useI18n();
 const grid = useAgendaTimeGrid(ctx);
-const { metrics, days, template, minWidth, columnLayouts, hours, linesStyle } =
-  grid;
+const {
+  metrics,
+  columns,
+  resourceCells,
+  template,
+  minWidth,
+  columnLayouts,
+  hours,
+  slotLines,
+  linesStyle,
+} = grid;
 
 const MINUTES_PER_HOUR = 60;
 
@@ -112,12 +121,13 @@ watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
       <div class="min-w-full" :style="{ minWidth: `${minWidth}px` }">
         <div ref="headerEl" class="sticky top-0 z-30 bg-(--ui-bg)">
           <AgendaGridHeader
-            :days="days"
+            :columns="columns"
+            :resource-cells="resourceCells"
             :template="template"
             :week-label="weekLabel"
           />
           <AgendaAllDayRow
-            :days="days"
+            :columns="columns"
             :template="template"
             :scroller="scrollerEl"
           />
@@ -162,16 +172,24 @@ watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
               insetInlineStart: `${GRID_GUTTER_WIDTH}px`,
             }"
             aria-hidden="true"
-          />
+          >
+            <span
+              v-for="line in slotLines"
+              :key="line.key"
+              class="absolute inset-x-0 border-t border-dashed border-(--ui-border-accented)"
+              :style="{ top: `${line.top}px` }"
+              :data-agenda-slot-line="line.key"
+            />
+          </div>
           <AgendaGridColumn
             v-for="(layout, index) in columnLayouts"
-            :key="layout.day.key"
+            :key="layout.key"
             :layout="layout"
             :metrics="metrics"
             :style="{ gridColumn: index + 2, gridRow: 1 }"
           />
           <AgendaGridPreview
-            :days="days"
+            :columns="columns"
             :metrics="metrics"
             :template="template"
           />

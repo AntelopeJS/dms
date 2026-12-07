@@ -29,6 +29,7 @@ import {
 } from "./agendaDragDom";
 import {
   buildPreview,
+  isDropAllowed,
   samePreview,
   viewDragConfig,
   viewNudgeContext,
@@ -115,6 +116,7 @@ class AgendaDragEngine {
     const hit = hitSurface(this.surfaces, current.x, current.y);
     if (!hit) return null;
     current.surface = hit.surface;
+    if (!isDropAllowed(this.deps, current.source, hit.target)) return null;
     return buildPreview(this.deps, current.source, hit.target);
   }
 
@@ -364,19 +366,24 @@ export function useAgendaDrag(deps: AgendaDragDeps): AgendaDragController {
     preview: engine.preview,
     active: computed(() => engine.isActive.value),
     registerSurface: (surface) => engine.registerSurface(surface),
-    startOccurrence(event, occurrence, kind) {
+    startOccurrence(event, occurrence, kind, resourceId) {
       if (!(kind === "move" ? occurrence.canMove : occurrence.canResize))
         return;
       event.stopPropagation();
       engine.begin(
         event,
-        { kind, occurrence },
+        { kind, occurrence, ...(resourceId !== undefined && { resourceId }) },
         occurrence.event.title,
         undefined,
       );
     },
     startEmpty(event, target) {
       if (!options().canCreate || options().createTrigger !== "drag") return;
+      if (
+        target.resourceId !== undefined &&
+        !deps.isResourceEditable(target.resourceId)
+      )
+        return;
       engine.begin(event, { kind: "create" }, "", target);
     },
     cancel: engine.cancel,

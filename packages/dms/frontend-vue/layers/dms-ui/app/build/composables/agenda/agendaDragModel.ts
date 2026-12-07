@@ -20,6 +20,8 @@ export interface AgendaDropTarget {
    * `day` + `minutes` cannot; snapped like `minutes` on a click.
    */
   instant?: number;
+  /** The resource whose column or row is under the pointer, in a `resources` or `timeline` view. */
+  resourceId?: string;
 }
 
 /** What a view reports a point is over. Each view registers one surface per scrolling area. */
@@ -58,6 +60,11 @@ export interface AgendaDragPreview {
   start: number;
   end: number;
   allDay: boolean;
+  /**
+   * The resource whose column or row the placement is drawn in: where a move
+   * drops, the resource a resize or a created range started in.
+   */
+  resourceId?: string;
 }
 
 /** The pointer drags of the agenda (move, resize, create). */
@@ -66,11 +73,16 @@ export interface AgendaDragController {
   /** A drag is past its threshold (a click is not a drag). */
   active: ComputedRef<boolean>;
   registerSurface: (surface: AgendaDropSurface) => () => void;
-  /** pointerdown on an event's body (`move`) or edge (`resizeStart` / `resizeEnd`). */
+  /**
+   * pointerdown on an event's body (`move`) or edge (`resizeStart` /
+   * `resizeEnd`). `resourceId` is the resource of the column or row the chip
+   * was grabbed in, in a `resources` or `timeline` view.
+   */
   startOccurrence: (
     event: PointerEvent,
     occurrence: AgendaOccurrence,
     kind: "move" | "resizeStart" | "resizeEnd",
+    resourceId?: string,
   ) => void;
   /** pointerdown on an empty spot: creates (`create.trigger: "drag"`). */
   startEmpty: (event: PointerEvent, target: AgendaDropTarget) => void;

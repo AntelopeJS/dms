@@ -146,6 +146,8 @@ export interface AgendaDetailsState {
    * form saves.
    */
   calendarId?: string;
+  /** A new event's resources, the one it was created on. */
+  resourceIds?: string[];
   mode: "view" | "edit";
   container: AgendaDetailsContainer;
 }
@@ -274,8 +276,8 @@ export interface AgendaContext {
   ) => Promise<boolean>;
   /** A click on an empty spot (create with `click` or `doubleClick`). */
   clickEmpty: (target: AgendaDropTarget, double: boolean) => void;
-  /** Opens the form of a new event on a placement. */
-  createAt: (placement: AgendaPlacement) => void;
+  /** Opens the form of a new event on a placement, planned on `resourceId` when it is given. */
+  createAt: (placement: AgendaPlacement, resourceId?: string) => void;
   remove: (occurrence: AgendaOccurrence) => Promise<void>;
 
   /** Details. */

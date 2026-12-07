@@ -27,6 +27,8 @@ export interface AgendaDragDeps {
   range: Readonly<Ref<AgendaRange>>;
   apply: AgendaContext["apply"];
   createAt: AgendaContext["createAt"];
+  /** Whether events can be dropped, or created, on the resource (`editable: false` refuses). */
+  isResourceEditable: (resourceId: string) => boolean;
   format: AgendaFormat;
   t: (key: string, params?: NamedValue) => string;
 }
@@ -59,16 +61,45 @@ export function viewNudgeContext(deps: AgendaDragDeps): AgendaNudgeContext {
   };
 }
 
+/**
+ * The resource a drag is drawn in: a move goes where it drops, a resize stays
+ * in the resource of the chip it began on, a created range in the resource it
+ * began in.
+ */
+function previewResource(
+  source: AgendaDragSource,
+  target: AgendaDropTarget,
+): string | undefined {
+  if (source.kind === "move") return target.resourceId;
+  if (source.kind === "create")
+    return source.origin?.resourceId ?? target.resourceId;
+  return source.resourceId;
+}
+
+/** Whether a drag may land over `target`: a move or a created range is refused on a resource that is not editable. */
+export function isDropAllowed(
+  deps: AgendaDragDeps,
+  source: AgendaDragSource,
+  target: AgendaDropTarget,
+): boolean {
+  const resourceId = previewResource(source, target);
+  if (resourceId === undefined) return true;
+  if (source.kind !== "move" && source.kind !== "create") return true;
+  return deps.isResourceEditable(resourceId);
+}
+
 /** The preview of a drag over a target: where it lands. */
 export function buildPreview(
   deps: AgendaDragDeps,
   source: AgendaDragSource,
   target: AgendaDropTarget,
 ): AgendaDragPreview {
+  const resourceId = previewResource(source, target);
   return {
     kind: source.kind,
     ...(source.kind !== "create" && { occurrenceKey: source.occurrence.key }),
     ...placeDrag(source, target, viewDragConfig(deps)),
+    ...(resourceId !== undefined && { resourceId }),
   };
 }
 
@@ -78,5 +109,7 @@ export function samePreview(
   b: AgendaDragPreview | null,
 ): boolean {
   if (!a || !b) return a === b;
-  return samePlacement(a, b) && a.kind === b.kind;
+  return (
+    samePlacement(a, b) && a.kind === b.kind && a.resourceId === b.resourceId
+  );
 }

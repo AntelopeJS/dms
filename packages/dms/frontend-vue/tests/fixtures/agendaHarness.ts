@@ -330,13 +330,22 @@ export function stubGridGeometry(
 const GUTTER = 56;
 const GRID = { width: 1056, hourHeight: 48 };
 
-/** The point of a week grid at `minutes` into the `day`th column (0 is Monday). */
-export function weekPoint(day: number, minutes: number): Point {
-  const column = (GRID.width - GUTTER) / 7;
+/** The point of a grid of `columns` columns at `minutes` into its `index`th column (0 is the first). */
+export function gridPoint(
+  columns: number,
+  index: number,
+  minutes: number,
+): Point {
+  const column = (GRID.width - GUTTER) / columns;
   return {
-    x: GUTTER + column * (day + 0.5),
+    x: GUTTER + column * (index + 0.5),
     y: (minutes / 60) * GRID.hourHeight,
   };
+}
+
+/** The point of a week grid at `minutes` into the `day`th column (0 is Monday). */
+export function weekPoint(day: number, minutes: number): Point {
+  return gridPoint(7, day, minutes);
 }
 
 /** A click on `target` at a point. */

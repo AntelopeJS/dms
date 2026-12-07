@@ -124,9 +124,22 @@ function useInteractionsPart(
   parts: Pick<
     AgendaParts,
     "props" | "frame" | "state" | "source" | "save" | "shown" | "text"
-  > & { details: Ref<AgendaDetailsState | null> },
+  > & {
+    details: Ref<AgendaDetailsState | null>;
+    isResourceEditable: (resourceId: string) => boolean;
+  },
 ) {
-  const { props, frame, state, source, save, shown, text, details } = parts;
+  const {
+    props,
+    frame,
+    state,
+    source,
+    save,
+    shown,
+    text,
+    details,
+    isResourceEditable,
+  } = parts;
   const { raw, navigation, options } = frame;
   const interactions = useAgendaInteractions({
     raw,
@@ -143,6 +156,7 @@ function useInteractionsPart(
       source.calendars.value.find(
         (calendar) => !state.hiddenCalendars.value.has(calendar.id),
       )?.id,
+    isResourceEditable,
     isSettled: () => source.hasData.value && !source.isLoading.value,
     apply: save.apply,
     refresh: source.refresh,
@@ -231,6 +245,9 @@ export function useAgenda(
     view: navigation.view,
     occurrences: shown.occurrences,
   });
+  const isResourceEditable = (id: string) =>
+    source.resources.value.find((resource) => resource.id === id)?.editable !==
+    false;
   const interactions = useInteractionsPart({
     props,
     frame,
@@ -240,6 +257,7 @@ export function useAgenda(
     shown,
     text,
     details,
+    isResourceEditable,
   });
   const drag = useAgendaDrag({
     options,
@@ -247,6 +265,7 @@ export function useAgenda(
     range: navigation.range,
     apply: save.apply,
     createAt: interactions.createAt,
+    isResourceEditable,
     format: frame.format,
     t: (key, params) => t(key, params ?? {}),
   });

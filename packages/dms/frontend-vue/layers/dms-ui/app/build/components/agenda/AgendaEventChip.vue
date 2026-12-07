@@ -39,6 +39,8 @@ interface AgendaEventChipProps {
   stacked?: boolean;
   /** In the tab order. A grid with a roving focus leaves all but one chip out. */
   tabbable?: boolean;
+  /** The resource of the column or row this chip is drawn in: an event on several resources has a chip in each. */
+  resourceId?: string;
 }
 
 defineOptions({ inheritAttrs: false });
@@ -50,6 +52,7 @@ const props = withDefaults(defineProps<AgendaEventChipProps>(), {
   height: undefined,
   stacked: false,
   tabbable: true,
+  resourceId: undefined,
 });
 
 const ctx = useAgendaContext();
@@ -163,9 +166,12 @@ const rootClasses = computed(() => [
 
 const chip = ref<{ $el: HTMLElement } | null>(null);
 const chipEl = computed(() => chip.value?.$el ?? null);
-const isFocusedKey = computed(
-  () => ctx.focusedKey.value === props.occurrence.key,
+const focusKey = computed(() =>
+  props.resourceId === undefined
+    ? props.occurrence.key
+    : `${props.occurrence.key}@${props.resourceId}`,
 );
+const isFocusedKey = computed(() => ctx.focusedKey.value === focusKey.value);
 
 watch(isFocusedKey, async (isFocused) => {
   if (!isFocused) return;
@@ -190,7 +196,7 @@ function takeFocusBack(): void {
     Boolean(active.closest("[data-agenda-occurrence]"));
   if (!isLost) return;
   el.focus();
-  ctx.focusedKey.value = props.occurrence.key;
+  ctx.focusedKey.value = focusKey.value;
 }
 onMounted(takeFocusBack);
 watch(() => ctx.drag.refocusKey.value, takeFocusBack, { flush: "post" });
@@ -202,7 +208,7 @@ function onFocusOut(): void {
 function onPointerDown(pointer: PointerEvent): void {
   pointer.stopPropagation();
   if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
-  ctx.drag.startOccurrence(pointer, props.occurrence, "move");
+  ctx.drag.startOccurrence(pointer, props.occurrence, "move", props.resourceId);
 }
 
 function onResizeDown(
@@ -211,7 +217,7 @@ function onResizeDown(
 ): void {
   pointer.stopPropagation();
   if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
-  ctx.drag.startOccurrence(pointer, props.occurrence, kind);
+  ctx.drag.startOccurrence(pointer, props.occurrence, kind, props.resourceId);
 }
 
 function onClick(click: MouseEvent): void {
@@ -246,7 +252,7 @@ function onKeydown(key: KeyboardEvent): void {
       @pointerdown="onPointerDown"
       @click="onClick"
       @keydown="onKeydown"
-      @focus="ctx.focusedKey.value = props.occurrence.key"
+      @focus="ctx.focusedKey.value = focusKey"
       @focusout="onFocusOut"
     >
       <template v-if="props.layout === 'dot'">

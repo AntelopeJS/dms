@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import type { AgendaDay } from "../../composables/agenda/agendaModel";
 import type { AgendaDropTarget } from "../../composables/agenda/agendaDragModel";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
-import { layoutAllDayRow } from "../../composables/agenda/agendaTimeGridLayout";
+import {
+  layoutAllDayColumns,
+  resourceRuns,
+} from "../../composables/agenda/agendaTimeGridLayout";
 import {
   GRID_GUTTER_WIDTH,
   gridColumnAt,
+  type AgendaGridColumnModel,
 } from "../../composables/agenda/agendaTimeGridParts";
 import AgendaEventChip from "./AgendaEventChip.vue";
 import AgendaDayBarsPreview from "./AgendaDayBarsPreview.vue";
 
 /**
  * The all-day row above a time grid: all-day events and timed ones of a day
- * or more as bars in lanes over the day columns. A drop here makes an event
- * all-day; a click or a drag on an empty day creates one.
+ * or more as bars in lanes over the day columns, over the columns of each
+ * resource in a `resources` view. A drop here makes an event all-day; a click
+ * or a drag on an empty day creates one.
  */
 interface AgendaAllDayRowProps {
-  days: AgendaDay[];
+  columns: AgendaGridColumnModel[];
   template: string;
   /** The scrolling area holding the grid (its sticky gutter hides the first columns). */
   scroller: HTMLElement | null;
@@ -32,11 +36,18 @@ const VISIBLE_LANES = 4;
 const LANE_PX = 24;
 
 const layout = computed(() =>
-  layoutAllDayRow(ctx.occurrences.value, props.days, ctx.view.value.hiddenDays),
+  layoutAllDayColumns(
+    props.columns,
+    (resourceId) =>
+      resourceId === undefined
+        ? ctx.occurrences.value
+        : (ctx.resourceOccurrences.value.get(resourceId) ?? []),
+    ctx.view.value.hiddenDays,
+  ),
 );
 const lanes = computed(() => Math.max(1, layout.value.lanes));
 
-const previewDays = computed(() => props.days.map((day) => day.key));
+const previewRuns = computed(() => resourceRuns(props.columns));
 
 const rowEl = ref<HTMLElement | null>(null);
 
@@ -49,10 +60,17 @@ function targetAt(x: number): AgendaDropTarget | null {
   )
     return null;
   const rect = row.getBoundingClientRect();
-  const day =
-    props.days[gridColumnAt(props.days.length, x - rect.left, rect.width)];
-  if (!day) return null;
-  return { day: day.key, allDay: true, asAllDay: true };
+  const column =
+    props.columns[
+      gridColumnAt(props.columns.length, x - rect.left, rect.width)
+    ];
+  if (!column) return null;
+  return {
+    day: column.day.key,
+    allDay: true,
+    asAllDay: true,
+    ...(column.resourceId !== undefined && { resourceId: column.resourceId }),
+  };
 }
 
 let unregister: (() => void) | undefined;
@@ -105,12 +123,12 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
       {{ t("dms.agenda.grid.all_day") }}
     </div>
     <div
-      v-for="(day, index) in props.days"
-      :key="day.key"
+      v-for="(column, index) in props.columns"
+      :key="column.key"
       class="border-e border-(--ui-border)"
       :style="{ gridColumn: index + 2, gridRow: `1 / span ${lanes}` }"
       role="gridcell"
-      :aria-label="`${t('dms.agenda.grid.all_day')}, ${ctx.format.day(day.key, 'long')}`"
+      :aria-label="`${t('dms.agenda.grid.all_day')}, ${ctx.format.day(column.day.key, 'long')}`"
     />
     <div
       v-for="bar in layout.bars"
@@ -123,14 +141,18 @@ function onClick(click: MouseEvent, isDouble: boolean): void {
     >
       <AgendaEventChip
         :occurrence="bar.occurrence"
+        :resource-id="bar.resourceId"
         layout="bar"
         :continues-before="bar.continuesBefore"
         :continues-after="bar.continuesAfter"
       />
     </div>
     <AgendaDayBarsPreview
-      :days="previewDays"
-      :first-grid-column="2"
+      v-for="run in previewRuns"
+      :key="run.start"
+      :days="run.days"
+      :resource-id="run.resourceId"
+      :first-grid-column="2 + run.start"
       :grid-row="1"
     />
   </div>

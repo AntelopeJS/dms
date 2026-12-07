@@ -16,6 +16,8 @@ interface AgendaDayBarsPreviewProps {
   days: string[];
   /** The parent grid's column of the first day (after a gutter). */
   firstGridColumn: number;
+  /** The days are the columns of this resource: only a preview drawn in it shows. */
+  resourceId?: string;
   gridRow: number;
   /** Timed placements too (a month cell), not only all-day ones (the all-day row). */
   includeTimed?: boolean;
@@ -23,6 +25,7 @@ interface AgendaDayBarsPreviewProps {
 
 const props = withDefaults(defineProps<AgendaDayBarsPreviewProps>(), {
   includeTimed: false,
+  resourceId: undefined,
 });
 
 const ctx = useAgendaContext();
@@ -35,6 +38,8 @@ interface PreviewRun {
 const runs = computed<PreviewRun[]>(() => {
   const preview = ctx.drag.preview.value;
   if (!preview) return [];
+  if (props.resourceId !== undefined && preview.resourceId !== props.resourceId)
+    return [];
   const isDayLong = preview.allDay || preview.end - preview.start >= DAY_MS;
   if (!isDayLong && !props.includeTimed) return [];
   const timeZone = ctx.options.value.timeZone;
