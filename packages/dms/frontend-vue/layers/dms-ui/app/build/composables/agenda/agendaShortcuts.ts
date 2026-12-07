@@ -17,6 +17,7 @@ const AGENDA_VIEW_KEYS = {
   w: "week",
   d: "day",
   l: "list",
+  y: "year",
 } as const satisfies Record<string, AgendaViewType>;
 
 const AGENDA_COMPONENT = "$dms.components.agenda";

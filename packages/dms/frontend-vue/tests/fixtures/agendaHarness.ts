@@ -291,18 +291,24 @@ interface Point {
   y: number;
 }
 
+/** A pointer event of the mouse's primary button, at a point (`buttons` 0 for a release). */
+export const pointerAt = (type: string, point: Point, buttons = 1) =>
+  new TestPointerEvent(type, {
+    clientX: point.x,
+    clientY: point.y,
+    buttons,
+  });
+
 /** Presses on `target` at `from`, moves past the drag threshold to `to`, releases there. */
 export async function dragThrough(
   target: Element,
   from: Point,
   to: Point,
 ): Promise<void> {
-  const event = (type: string, point: Point, buttons = 1) =>
-    new TestPointerEvent(type, { clientX: point.x, clientY: point.y, buttons });
-  target.dispatchEvent(event("pointerdown", from));
-  window.dispatchEvent(event("pointermove", { x: from.x, y: from.y + 8 }));
-  window.dispatchEvent(event("pointermove", to));
-  window.dispatchEvent(event("pointerup", to, 0));
+  target.dispatchEvent(pointerAt("pointerdown", from));
+  window.dispatchEvent(pointerAt("pointermove", { x: from.x, y: from.y + 8 }));
+  window.dispatchEvent(pointerAt("pointermove", to));
+  window.dispatchEvent(pointerAt("pointerup", to, 0));
   await settle();
 }
 

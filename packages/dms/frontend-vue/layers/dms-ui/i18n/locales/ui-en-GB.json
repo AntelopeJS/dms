@@ -570,6 +570,9 @@
         "l": {
           "description": "List view"
         },
+        "y": {
+          "description": "Year view"
+        },
         "n": {
           "description": "New event",
           "condition": "The agenda can create events"
@@ -1799,7 +1802,8 @@
         "month": "Month",
         "list": "List",
         "resources": "Resources",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "year": "Year"
       },
       "toolbar": {
         "view": "View",
@@ -1896,6 +1900,10 @@
         "day_label": "{day}, events: {count}",
         "open_week": "Open week {week}",
         "week_number": "Week number"
+      },
+      "year": {
+        "month": "Month",
+        "day_events": "{day}, {events}"
       },
       "list": {
         "label": "Events by day",

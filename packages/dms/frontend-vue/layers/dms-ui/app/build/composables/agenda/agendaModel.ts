@@ -167,6 +167,8 @@ export interface AgendaFormat {
   ) => string;
   /** "September 2026". */
   month: (year: number, month: number) => string;
+  /** "September" (`month` 0–11). */
+  monthName: (month: number) => string;
   /** The toolbar's period ("28 Sep – 4 Oct 2026"). */
   title: ComputedRef<string>;
   /** "1 h 30". */

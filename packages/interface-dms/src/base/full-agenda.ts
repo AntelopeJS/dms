@@ -66,7 +66,7 @@ export interface FullAgendaProps
 }
 
 /**
- * A calendar of events by month, week, day or list, or per resource in
+ * A calendar of events by month, week, day, list or year, or per resource in
  * columns or on a timeline, moved and resized by dragging, with a sidebar
  * (mini calendar, legend, resources, upcoming events) and the
  * details of an event in a drawer, a modal or a popover. Each change is saved
@@ -412,7 +412,7 @@ RegisterBlockType({
     name: "Full agenda",
     icon: DEFAULT_ICON,
     description:
-      "A calendar by month, week, day, list, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
+      "A calendar by month, week, day, list, year, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
     group: "data",
   },
 });

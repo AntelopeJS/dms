@@ -570,6 +570,9 @@
         "l": {
           "description": "Vue liste"
         },
+        "y": {
+          "description": "Vue année"
+        },
         "n": {
           "description": "Nouvel événement",
           "condition": "L’agenda peut créer des événements"
@@ -1799,7 +1802,8 @@
         "month": "Mois",
         "list": "Liste",
         "resources": "Ressources",
-        "timeline": "Chronologie"
+        "timeline": "Chronologie",
+        "year": "Année"
       },
       "toolbar": {
         "view": "Vue",
@@ -1896,6 +1900,10 @@
         "day_label": "{day}, événements : {count}",
         "open_week": "Ouvrir la semaine {week}",
         "week_number": "Numéro de semaine"
+      },
+      "year": {
+        "month": "Mois",
+        "day_events": "{day}, {events}"
       },
       "list": {
         "label": "Événements par jour",

@@ -95,6 +95,24 @@ export function chipClasses(
   return classes;
 }
 
+/**
+ * The classes of a day of the year planner an occurrence covers: the
+ * occurrence's colour, a tint and a dashed edge for a tentative one, muting
+ * for a cancelled one, and its save state.
+ */
+export function yearCellClasses(occurrence: AgendaOccurrence): string[] {
+  const { event } = occurrence;
+  const classes = [
+    event.status === "tentative"
+      ? STYLE_CLASSES.dashed
+      : "bg-(--agenda-bar) text-inverted hover:bg-(--agenda-bar)",
+  ];
+  if (event.status === "cancelled") classes.push("opacity-60");
+  if (event.muted) classes.push("opacity-55 saturate-50");
+  if (occurrence.state) classes.push(STATE_CLASSES[occurrence.state]);
+  return classes;
+}
+
 /** Text of an HTML description, for a tooltip or a one-line preview. */
 export function plainText(html: string | undefined): string {
   if (!html) return "";

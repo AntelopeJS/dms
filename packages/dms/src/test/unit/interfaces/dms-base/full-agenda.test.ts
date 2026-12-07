@@ -40,6 +40,7 @@ const FULL_OPTIONS: FullAgendaProps = {
   views: [
     "week",
     "month",
+    "year",
     { id: "three", type: "days", duration: 3, label: "3 days" },
     {
       id: "work",
@@ -409,8 +410,8 @@ describe("[unit] interfaces/dms-base — FullAgenda validation", () => {
   });
 
   it("refuses a view and a section of a later part", () => {
-    expect(valid({ views: ["year"] })).to.equal(false);
-    expect(valid({ views: [{ type: "year" }] })).to.equal(false);
+    expect(valid({ views: ["quarter"] })).to.equal(false);
+    expect(valid({ views: [{ type: "gantt" }] })).to.equal(false);
     expect(valid({ views: ["week", "month", "day", "list"] })).to.equal(true);
     expect(valid({ sidebar: { sections: ["unscheduled"] } })).to.equal(false);
     expect(valid({ sidebar: { sections: ["notices"] } })).to.equal(false);
