@@ -1,14 +1,4 @@
 import { ComponentBuilder } from "../../component";
-import { ReadonlyBehaviorType } from "../types";
-import { serializeType } from "../data-types";
-import { LIST_ACTION } from "./internal/auth";
-import { serializeColumnDisplay } from "./internal/column-display";
-import {
-  serializeCustomButtons,
-  serializeExpandable,
-  serializeRowActions,
-  serializeTableViewDisplays,
-} from "./internal/factory-helpers";
 import type { ColumnOptions } from "./meta";
 import {
   TABLE_VIEW_COMPONENT_NAME,
@@ -20,20 +10,7 @@ import type {
   TableViewOptionsSerialized,
   TableViewRowActionOptions,
 } from "./options";
-import {
-  resolveCustomButtons,
-  resolveCustomRowActions,
-} from "./internal/request-filter";
-import { resolveTableViewTabs, serializeTableViewTabs } from "./internal/tabs";
-import { registerTableViewCustomTopics } from "./internal/realtime";
-import { serializeEmptyStates } from "./internal/footer";
-import {
-  assertTabTargets,
-  validateDefaultDisplay,
-  validateDisplayIds,
-  validatePageSize,
-  warnIfQuickFiltersLackValues,
-} from "./internal/validation";
+import { configureSourceTable } from "./internal/source-table";
 
 /** A column of a source table: a `@Column`'s options, keyed by row field. */
 export interface TableViewSourceColumn extends Pick<
@@ -172,129 +149,6 @@ export interface TableViewSourceSerialized {
   periodScope?: string;
 }
 
-const NO_BUILT_IN_ACTIONS = {
-  add: false,
-  edit: false,
-  delete: false,
-  duplicate: false,
-  details: false,
-  copyLink: false,
-  archive: false,
-  restore: false,
-} as const;
-
-const byOrder = (
-  [, a]: [string, TableViewSourceColumn],
-  [, b]: [string, TableViewSourceColumn],
-) => (a.order ?? 0) - (b.order ?? 0);
-
-/**
- * Whether the table offers a search or a sort: the route handles it, or it
- * answers every row and the browser does.
- */
-function browserCan(
-  capabilities: TableViewSourceCapabilities,
-  capability: "search" | "sort",
-): boolean {
-  return !!capabilities[capability] || !capabilities.paginate;
-}
-
-/** The columns as the column metadata of a table view carries them. */
-function serializeSourceColumns(
-  columns: Record<string, TableViewSourceColumn>,
-  capabilities: TableViewSourceCapabilities,
-) {
-  return Object.entries(columns)
-    .sort(byOrder)
-    .map(([key, column]) => ({
-      id: key,
-      header: column.name ?? key,
-      isVisible: column.isVisible,
-      type: serializeType(column.type),
-      accessorKey: key,
-      listable: true,
-      enableSorting: !!column.sortable && browserCan(capabilities, "sort"),
-      enableColumnFilter: !!column.filterable && !!capabilities.filter,
-      cellWrap: column.cellWrap,
-      size: column.size,
-      display: serializeColumnDisplay(column.display),
-      readonlyBehavior: ReadonlyBehaviorType.default,
-      ...(column.ai === false && { ai: false }),
-    }));
-}
-
-/** Where `fetchRowUrl` takes the row's id. */
-const ROW_ID_TOKEN = "{{row.id}}";
-const ROW_ID_PATTERN = /\{\{\s*row\.id\s*\}\}/;
-
-/** How registration errors name a source table. */
-const sourceName = (options: TableViewSourceOptions): string =>
-  `TableView.fromSource(${options.fetchUrl})`;
-
-/**
- * Tabs, quick filters and `queryParamFilters` send column filters
- * (`filter_<field>`), which only a route reading them can apply.
- */
-function assertSourceFilters(
-  where: string,
-  options: TableViewSourceOptions,
-): void {
-  const filtering =
-    (options.tabs?.some((tab) => tab.filter) ?? false) ||
-    (options.quickFilters?.length ?? 0) > 0;
-  if (filtering && !options.capabilities?.filter) {
-    throw new Error(
-      `${where} filters with tabs or quick filters, which needs capabilities.filter: the route applies the filters`,
-    );
-  }
-  const hasQueryParamFilters =
-    Object.keys(options.queryParamFilters ?? {}).length > 0;
-  if (hasQueryParamFilters && !options.capabilities?.filter) {
-    throw new Error(
-      `${where} sets queryParamFilters, which needs capabilities.filter: the route applies the filters`,
-    );
-  }
-}
-
-/**
- * The checks `TableView()` runs that apply to a source — the page size,
- * the display ids, a tab filtering or linking — and its own: tabs, quick
- * filters and `queryParamFilters` send column filters, which only a route
- * reading them can apply,
- * and every key an option names (card fields included) must be a column. A
- * quick filter on a column with no values to pick is warned about.
- */
-function assertSourceOptions(options: TableViewSourceOptions): void {
-  const where = sourceName(options);
-  validatePageSize(where, options.pageSize);
-  validateDisplayIds(where, options.displays);
-  validateDefaultDisplay(where, options);
-  assertTabTargets(where, options.tabs);
-  if (options.fetchRowUrl && !ROW_ID_PATTERN.test(options.fetchRowUrl)) {
-    throw new Error(
-      `${where} sets fetchRowUrl without ${ROW_ID_TOKEN}: the route needs the row's id`,
-    );
-  }
-  assertSourceFilters(where, options);
-  const keys = [
-    ...(options.tabs ?? []).flatMap((tab) =>
-      tab.filter ? [tab.filter.accessorKey] : [],
-    ),
-    ...(options.quickFilters ?? []).map((filter) => filter.field),
-    ...(options.labelKey ? [options.labelKey] : []),
-    ...(options.card?.fields ?? []),
-  ];
-  for (const key of keys) {
-    const column = Object.hasOwn(options.columns, key)
-      ? options.columns[key]
-      : undefined;
-    if (!column) {
-      throw new Error(`${where} references unknown column "${key}"`);
-    }
-  }
-  warnIfQuickFiltersLackValues(where, options.columns, options.quickFilters);
-}
-
 /**
  * A read-only table view over the rows a module's own route lists, with no
  * data controller behind it: an API's logs, a database's query result, a
@@ -308,112 +162,16 @@ function assertSourceOptions(options: TableViewSourceOptions): void {
 export function tableViewFromSource(
   options: TableViewSourceOptions,
 ): ComponentBuilder<TableViewOptionsSerialized> {
-  assertSourceOptions(options);
-  const capabilities = options.capabilities ?? {};
-  const rowActions = serializeRowActions({
-    ...options.rowActions,
-    ...NO_BUILT_IN_ACTIONS,
-  });
-  const declaredCustomButtons = options.customButtons;
-  const declaredCustomRowActions = options.rowActions?.custom;
-  const declaredTabs = options.tabs;
-  const builder = new ComponentBuilder<TableViewOptionsSerialized>(
-    TABLE_VIEW_COMPONENT_NAME,
-  );
-  builder.action(LIST_ACTION, {
-    title: "$dms.table.action_list",
-    icon: "i-ph-list",
-  });
-  for (const { id, permission, permissionId } of declaredCustomButtons ?? []) {
-    if (id) builder.button(id, { permission, permissionId });
-  }
-  const config = {
-    location: options.fetchUrl,
-    columns: serializeSourceColumns(options.columns, capabilities),
-  };
-  if (options.expandable?.lazyLoad) {
-    throw new Error(
-      `TableView expandable on ${sourceName(options)} sets lazyLoad: a source has no get route to load a row from`,
-    );
-  }
-  const source: TableViewSourceSerialized = {
-    fetchUrl: options.fetchUrl,
-    capabilities,
-  };
-  if (options.fetchRowUrl) source.fetchRowUrl = options.fetchRowUrl;
-  if (options.periodScope) source.periodScope = options.periodScope;
-  const expandable = serializeExpandable(
-    sourceName(options),
-    { columns: options.columns },
-    options.expandable,
-  );
-  return builder
-    .options({
-      ...config,
-      source,
-      rowActions,
-      rowIdKey: options.rowIdKey,
-      labelKey: options.labelKey,
-      caption: options.caption,
-      layout: options.layout,
-      density: options.density,
-      maxHeight: options.maxHeight,
-      rowClick: options.rowClick,
-      pageSize: options.pageSize,
-      pagination: options.pagination,
-      footer: options.footer,
-      expandable,
-      emptyStates: serializeEmptyStates(options.emptyStates),
-      searchable: browserCan(capabilities, "search"),
-      searchPlaceholder: options.searchPlaceholder,
-      searchShortcut: options.searchShortcut,
-      quickFilters: options.quickFilters,
-      queryParamFilters: options.queryParamFilters,
-      tabs: serializeTableViewTabs(options.tabs),
-      displays: serializeTableViewDisplays(options),
-      defaultDisplay: options.defaultDisplay,
-      mobileDisplay: options.mobileDisplay,
-      defaultSort: options.defaultSort,
-      pinnedRows: options.pinnedRows,
-      customButtons: serializeCustomButtons(declaredCustomButtons),
-      enableTableExport: false,
-      realtime: false,
-      realtimeTopic: options.realtimeTopic,
-      liveHold: options.liveHold,
-      formComponents: {},
-    })
-    .meta({
-      name: options.caption || UNTITLED_TABLE_VIEW_NAME,
-      icon: "i-ph-table",
-    })
-    .onCreated((parentPage) => {
-      const parentInfo = parentPage.pageInfo;
-      if (!parentInfo) return;
-      registerTableViewCustomTopics(parentInfo.fullId, options.realtimeTopic);
-    })
-    .onFilter(async (permissions, served, permissionId, context) => ({
-      ...served,
-      rowActions: {
-        ...served.rowActions,
-        custom: await resolveCustomRowActions(
-          permissions,
-          declaredCustomRowActions,
-          served.rowActions?.custom,
-          permissionId,
-        ),
+  return configureSourceTable(
+    new ComponentBuilder<TableViewOptionsSerialized>(TABLE_VIEW_COMPONENT_NAME),
+    options,
+    {
+      where: `TableView.fromSource(${options.fetchUrl})`,
+      meta: {
+        name: options.caption || UNTITLED_TABLE_VIEW_NAME,
+        icon: "i-ph-table",
       },
-      customButtons: await resolveCustomButtons(
-        permissions,
-        declaredCustomButtons,
-        served.customButtons,
-        permissionId,
-        context,
-      ),
-      tabs: await resolveTableViewTabs(
-        permissions,
-        declaredTabs,
-        served.tabs,
-        permissionId,
-      ),
-    }));
+      served: (source) => source,
+    },
+  );
 }
