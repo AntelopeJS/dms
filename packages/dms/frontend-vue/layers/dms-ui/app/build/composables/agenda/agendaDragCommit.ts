@@ -18,6 +18,7 @@ import {
   occurrencePlacement,
   samePlacement,
 } from "./agendaDragBasics";
+import { detach } from "../detach";
 import { zonedDayKey } from "./agendaTime";
 import { placementChange } from "./agendaDragChange";
 
@@ -38,8 +39,6 @@ interface Refocus {
 }
 
 const NO_REFOCUS: Refocus = { now: () => {}, settled: () => {} };
-
-const ignore = () => undefined;
 
 export class AgendaDropCommitter {
   constructor(
@@ -102,9 +101,11 @@ export class AgendaDropCommitter {
   ): void {
     const written = this.deps.apply(change, occurrence);
     if (refocusKey) this.refocus.now(refocusKey);
-    void written.catch(ignore).finally(() => {
-      if (refocusKey) this.refocus.settled(refocusKey);
-    });
+    detach(
+      written.finally(() => {
+        if (refocusKey) this.refocus.settled(refocusKey);
+      }),
+    );
   }
 
   private dropOccurrence(
