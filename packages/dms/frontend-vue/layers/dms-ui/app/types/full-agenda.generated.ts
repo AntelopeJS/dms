@@ -37,7 +37,10 @@ export interface AgendaEventData {
  * per day, and `days` spans `duration` days, 3 by default. `month` draws six
  * weeks of day cells with the events as chips, and a day that holds more than
  * three events shows "+N more". `list` lists the events of `duration` days, 30
- * by default, under their day.
+ * by default, under their day. `resources` draws a time grid with a column per
+ * resource, and per resource and day when it spans `duration` days, 1 by
+ * default. `timeline` draws a row per resource with time running left to
+ * right, over `duration` days, 7 by default, in columns of its `scale`.
  */
 export const AGENDA_VIEW_TYPES = [
   "day",
@@ -45,10 +48,21 @@ export const AGENDA_VIEW_TYPES = [
   "days",
   "month",
   "list",
+  "resources",
+  "timeline",
 ] as const;
 
 /** What a view draws. See {@link AGENDA_VIEW_TYPES}. */
 export type AgendaViewType = (typeof AGENDA_VIEW_TYPES)[number];
+
+/**
+ * What a column of a `timeline` stands for: an hour, a named slot of the
+ * block's `slots`, or a day.
+ */
+export const AGENDA_TIMELINE_SCALES = ["hour", "slot", "day"] as const;
+
+/** What a column of a `timeline` stands for. See {@link AGENDA_TIMELINE_SCALES}. */
+export type AgendaTimelineScale = (typeof AGENDA_TIMELINE_SCALES)[number];
 
 /**
  * The tones of the dashboard, or a CSS colour: a hex, `rgb()`, `hsl()`,
@@ -85,8 +99,9 @@ export interface AgendaView {
   label?: BlockText;
   /**
    * How many days the view spans, and how many days the previous and next
-   * buttons move. Only `days` and `list` read it. It defaults to 3 for `days`
-   * and to 30 for `list`.
+   * buttons move. Only `days`, `list`, `resources` and `timeline` read it. It
+   * defaults to 3 for `days`, to 30 for `list`, to 1 for `resources` and to 7
+   * for `timeline`.
    */
   duration?: number;
   /** Days of the week left out of this view (0 Sunday … 6 Saturday). Defaults to the `hiddenDays` of the block. */
@@ -97,6 +112,61 @@ export interface AgendaView {
   dayEnd?: string;
   /** Grid lines every N minutes in this view. Defaults to the `slotMinutes` of the block. */
   slotMinutes?: number;
+  /**
+   * What a column of a `timeline` stands for. Defaults to `slot` when the
+   * block has `slots`, else to `hour` over one day and to `day` over several.
+   * `slot` without `slots` draws hours. Other views ignore it.
+   */
+  scale?: AgendaTimelineScale;
+  /**
+   * `resources` and `timeline`: at most this many resources shown at once.
+   * The `resources` section of the sidebar picks which, the first ones by
+   * default. Defaults to every resource. Other views ignore it.
+   */
+  resourcesAtOnce?: number;
+}
+
+/**
+ * A named part of the day ("S1" from 08:00 to 10:00, a "Morning" shift). A
+ * `timeline` by `slot` draws a column per slot of each day shown and leaves
+ * the time between slots out, so an event that outlasts the day's last slot
+ * runs on into the next day's first slots. A drop on it snaps to a slot's
+ * start. Time grids draw a line at each slot's start.
+ */
+export interface AgendaSlot {
+  id: string;
+  label: BlockText;
+  /** A time of day, `HH:MM`. */
+  start: string;
+  /** A time of day, `HH:MM`, after `start`. */
+  end: string;
+}
+
+/** A group of resources, a folding header of a `resources` or `timeline` view ("Liège store"). */
+export interface AgendaResourceGroup {
+  id: string;
+  label: BlockText;
+  /** A dimmed line beside the label. Defaults to none. */
+  description?: BlockText;
+  /** The group starts folded. Defaults to `false`. */
+  collapsed?: boolean;
+}
+
+/**
+ * Who or what events are planned on: a person, a room, a vehicle. A column of
+ * a `resources` view, a row of a `timeline`. Resources come from the
+ * `resources` option, from the response of `fetchUrl`, or from both. The
+ * response wins for an id that both declare.
+ */
+export interface AgendaResource {
+  id: string;
+  label: BlockText;
+  /** A dimmed line under the label ("Manager · 38 h"). Defaults to none. */
+  description?: BlockText;
+  /** The id of its {@link AgendaResourceGroup}. Defaults to none. */
+  group?: string;
+  /** `false` makes its events read-only and refuses a drop on it, whatever the block allows. Defaults to `true`. */
+  editable?: boolean;
 }
 
 /**
@@ -178,6 +248,11 @@ export interface AgendaEvent {
   allDay?: boolean;
   /** Defaults to none. An event without a calendar is drawn in `primary`. */
   calendarId?: string;
+  /**
+   * The resources it is planned on. `resources` and `timeline` views draw it
+   * on each of them, and leave out an event on none. Defaults to none.
+   */
+  resourceIds?: string[];
   recurrence?: AgendaRecurrence;
   /**
    * The version of the event that the route drew. The block sends it back with
@@ -221,6 +296,8 @@ export interface AgendaEvent {
 export interface AgendaData {
   events: AgendaEvent[];
   calendars?: AgendaCalendar[];
+  resources?: AgendaResource[];
+  resourceGroups?: AgendaResourceGroup[];
 }
 
 /** What creates an event: a click or a double click on an empty slot, or dragging over a range. */
@@ -265,6 +342,7 @@ export type AgendaFieldKind = (typeof AGENDA_FIELD_KINDS)[number];
 export const AGENDA_BUILT_IN_FIELDS = [
   "title",
   "calendarId",
+  "resourceIds",
   "allDay",
   "start",
   "end",
@@ -333,10 +411,15 @@ export interface AgendaToolbar {
   exportIcs?: boolean;
 }
 
-/** The sections of the sidebar. */
+/**
+ * The sections of the sidebar. `resources` lists the resources by group. A
+ * click on one hides or shows its column or row, and in a view with
+ * `resourcesAtOnce` it picks the resources shown.
+ */
 export const AGENDA_SIDEBAR_SECTIONS = [
   "miniCalendar",
   "calendars",
+  "resources",
   "upcoming",
   "tip",
 ] as const;
@@ -414,6 +497,12 @@ export interface FullAgendaPropsSerialized {
   conflicts?: BlockConflictMode;
 
   calendars?: AgendaCalendar[];
+  /** The resources of the `resources` and `timeline` views, in the order drawn. */
+  resources?: AgendaResource[];
+  /** The groups that `AgendaResource.group` names, in the order drawn. */
+  resourceGroups?: AgendaResourceGroup[];
+  /** The named parts of the day of a `timeline` by `slot`. See {@link AgendaSlot}. */
+  slots?: AgendaSlot[];
 
   /** Defaults to `["month", "week", "day", "list"]`. A string is a view of that type. */
   views?: (AgendaViewType | AgendaView)[];

@@ -168,11 +168,14 @@ const OPTIONS = [
   "overlap",
   "realtimeTopic",
   "recurringEdit",
+  "resourceGroups",
+  "resources",
   "saveUrl",
   "scrollTime",
   "search",
   "sidebar",
   "slotMinutes",
+  "slots",
   "timeZone",
   "title",
   "toolbar",
@@ -216,8 +219,6 @@ const WITHOUT_KNOB = [
 ];
 
 const LATER_PARTS = [
-  "resources",
-  "slots",
   "resourceAreaWidth",
   "columnMinWidth",
   "unscheduled",
@@ -407,8 +408,7 @@ describe("[unit] interfaces/dms-base — FullAgenda validation", () => {
 
   it("refuses a view and a section of a later part", () => {
     expect(valid({ views: ["year"] })).to.equal(false);
-    expect(valid({ views: [{ type: "timeline" }] })).to.equal(false);
-    expect(valid({ views: [{ type: "resources" }] })).to.equal(false);
+    expect(valid({ views: [{ type: "year" }] })).to.equal(false);
     expect(valid({ views: ["week", "month", "day", "list"] })).to.equal(true);
     expect(valid({ sidebar: { sections: ["unscheduled"] } })).to.equal(false);
     expect(valid({ sidebar: { sections: ["notices"] } })).to.equal(false);

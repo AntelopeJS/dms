@@ -8,6 +8,7 @@ import {
 import {
   AGENDA_FIELD_KINDS,
   AGENDA_SIDEBAR_SECTIONS,
+  AGENDA_TIMELINE_SCALES,
   AGENDA_VIEW_TYPES,
   type AgendaCalendar,
   type AgendaColor,
@@ -19,7 +20,10 @@ import {
   type AgendaField,
   type AgendaFieldOption,
   type AgendaLegend,
+  type AgendaResource,
+  type AgendaResourceGroup,
   type AgendaSidebar,
+  type AgendaSlot,
   type AgendaToolbar,
   type AgendaToolbarActionSerialized,
   type AgendaView,
@@ -130,7 +134,64 @@ export const AgendaViewSchema = z.object({
     widget: "number",
     min: 5,
   }),
+  scale: ui(z.enum(AGENDA_TIMELINE_SCALES).optional(), {
+    label: "Timeline column",
+    widget: "segmented",
+  }),
+  resourcesAtOnce: ui(z.number().int().min(1).optional(), {
+    label: "Resources at once",
+    widget: "number",
+    min: 1,
+  }),
 }) satisfies BlockOptionsFor<AgendaView>;
+
+/** @internal */
+export const AgendaSlotSchema = z
+  .object({
+    id: ui(z.string().min(1), { label: "Key" }),
+    label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
+    start: ui(timeOfDay, { label: "Starts at", widget: "text" }),
+    end: ui(timeOfDay, { label: "Ends at", widget: "text" }),
+  })
+  .refine((slot) => slot.start < slot.end, {
+    message: "A slot ends after it starts",
+    path: ["end"],
+  }) satisfies BlockOptionsFor<AgendaSlot>;
+
+/** @internal */
+export const AgendaResourceGroupSchema = z.object({
+  id: ui(
+    z.string().min(1).describe("The key that resources name the group by."),
+    { label: "Key" },
+  ),
+  label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
+  description: ui(blockTextSchema().optional(), {
+    label: "Description",
+    widget: "text",
+  }),
+  collapsed: ui(z.boolean().optional(), {
+    label: "Starts folded",
+    widget: "switch",
+  }),
+}) satisfies BlockOptionsFor<AgendaResourceGroup>;
+
+/** @internal */
+export const AgendaResourceSchema = z.object({
+  id: ui(
+    z.string().min(1).describe("The key that events name the resource by."),
+    { label: "Key" },
+  ),
+  label: ui(blockTextSchema(), { label: "Label", widget: "text" }),
+  description: ui(blockTextSchema().optional(), {
+    label: "Description",
+    widget: "text",
+  }),
+  group: ui(z.string().min(1).optional(), { label: "Group" }),
+  editable: ui(z.boolean().optional(), {
+    label: "Editable",
+    widget: "switch",
+  }),
+}) satisfies BlockOptionsFor<AgendaResource>;
 
 /** @internal */
 export const AgendaCreateSchema = z.object({

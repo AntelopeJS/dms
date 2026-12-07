@@ -36,6 +36,8 @@ export interface AgendaEventPatch {
   end?: string | null;
   allDay?: boolean;
   calendarId?: string | null;
+  /** The resources it is planned on. `[]` plans it on none. */
+  resourceIds?: string[];
   location?: string | null;
   description?: string | null;
   data?: AgendaEventData;

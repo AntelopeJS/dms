@@ -8452,6 +8452,267 @@
                     ]
                   }
                 },
+                "resources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "The key that events name the resource by."
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "editable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ]
+                  },
+                  "description": "The columns of a resources view and the rows of a timeline, in the order drawn."
+                },
+                "resourceGroups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "The key that resources name the group by."
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
+                      "collapsed": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ]
+                  }
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {}
+                                    }
+                                  ]
+                                }
+                              },
+                              "plural": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key"
+                            ]
+                          }
+                        ]
+                      },
+                      "start": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "start",
+                      "end"
+                    ]
+                  },
+                  "description": "The named parts of the day of a timeline by slot."
+                },
                 "views": {
                   "type": "array",
                   "items": {
@@ -8463,7 +8724,9 @@
                           "week",
                           "days",
                           "month",
-                          "list"
+                          "list",
+                          "resources",
+                          "timeline"
                         ]
                       },
                       {
@@ -8479,7 +8742,9 @@
                               "week",
                               "days",
                               "month",
-                              "list"
+                              "list",
+                              "resources",
+                              "timeline"
                             ]
                           },
                           "label": {
@@ -8523,6 +8788,17 @@
                             "type": "string"
                           },
                           "slotMinutes": {
+                            "type": "number"
+                          },
+                          "scale": {
+                            "type": "string",
+                            "enum": [
+                              "hour",
+                              "slot",
+                              "day"
+                            ]
+                          },
+                          "resourcesAtOnce": {
                             "type": "number"
                           }
                         },
@@ -9118,6 +9394,7 @@
                             "enum": [
                               "miniCalendar",
                               "calendars",
+                              "resources",
                               "upcoming",
                               "tip"
                             ]
