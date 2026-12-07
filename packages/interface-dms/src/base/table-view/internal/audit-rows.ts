@@ -15,6 +15,7 @@ import { DateType } from "../../data-types/default/numbers";
 import { SecretType } from "../../data-types/field-types";
 import type { fetchRowForGuard } from "../data-functions";
 import type { TableViewMeta } from "../meta";
+import { hiddenFieldsOf } from "./hidden-fields";
 
 const INTERNAL_FIELD_PREFIX = "_";
 const INTERNAL_RECORD = "_internal";
@@ -46,13 +47,22 @@ const MODIFIER_DATA = z.object({
  */
 export type AuditedRow = Map<string, JsonValue>;
 
-/** A row as the database answers it, `_internal` included. */
-type StoredRow = NonNullable<Awaited<ReturnType<typeof fetchRowForGuard>>>;
+/**
+ * A row as the database answers it, `_internal` included.
+ *
+ * @internal
+ */
+export type StoredRow = NonNullable<
+  Awaited<ReturnType<typeof fetchRowForGuard>>
+>;
 
 /** Which fields of one table the audit trail reads with care. */
 export interface AuditedFieldKinds {
   tableClass?: Constructible;
-  /** Fields whose value is never recorded: hashed, encrypted or `SecretType`. */
+  /**
+   * Fields whose value is never recorded: hashed, encrypted or `SecretType`,
+   * declared `hiddenFromAi` on the model, or shown by a column with `ai: false`.
+   */
   secrets: Set<string>;
   encrypted: string[];
   /** Fields stored as texts by language: `@Localized()`. */
@@ -81,10 +91,13 @@ export function auditedFieldKindsOf(
   const secrets = new Set([
     ...encrypted,
     ...modifiedFields(tableClass, HashModifier),
+    ...hiddenFieldsOf(tableClass),
   ]);
   const dates = new Set<string>();
   for (const [field, column] of Object.entries(meta.columns)) {
-    if (column.type instanceof SecretType) secrets.add(field);
+    if (column.type instanceof SecretType || column.ai === false) {
+      secrets.add(field);
+    }
     if (column.type instanceof DateType) dates.add(field);
   }
   const localized = new Set(modifiedFields(tableClass, LocalizationModifier));

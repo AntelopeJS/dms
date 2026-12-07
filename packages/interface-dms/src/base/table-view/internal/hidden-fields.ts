@@ -13,8 +13,12 @@ import {
  * The fields a model declares `hiddenFromAi`. None when it has no model, or
  * when the deployment's copy of the decorators predates the option, which the
  * peer range still accepts and which stores no `hiddenFromAi`.
+ *
+ * @internal
  */
-function hiddenOn(tableClass: Constructible | undefined): ReadonlySet<string> {
+export function hiddenFieldsOf(
+  tableClass: Constructible | undefined,
+): ReadonlySet<string> {
   if (!tableClass) return new Set();
   const metadata: Partial<Pick<DatumStaticMetadata, "hiddenFromAi">> =
     getMetadata(tableClass, DatumStaticMetadata);
@@ -36,7 +40,8 @@ function joinsHiddenField(
   joined: Pick<ForeignJoinedRef, "tableClass" | "remoteField"> | undefined,
 ): boolean {
   return (
-    joined !== undefined && hiddenOn(joined.tableClass).has(joined.remoteField)
+    joined !== undefined &&
+    hiddenFieldsOf(joined.tableClass).has(joined.remoteField)
   );
 }
 
@@ -44,7 +49,7 @@ function readsHiddenForeignRow(meta: FieldData): boolean {
   if (meta.foreign === undefined) return false;
   const [, tableClass, , , pluck, , targetJoined] = meta.foreign;
   if (targetJoined?.some((joined) => joinsHiddenField(joined))) return true;
-  const hidden = hiddenOn(tableClass);
+  const hidden = hiddenFieldsOf(tableClass);
   if (hidden.size === 0) return false;
   return pluck === undefined || pluck.some((field) => hidden.has(field));
 }
@@ -69,7 +74,7 @@ export function keysReadingHiddenFields(datameta: {
   readonly fields: DataAPIMeta["fields"];
   readonly tableClass: Constructible | undefined;
 }): ReadonlySet<string> {
-  const own = hiddenOn(datameta.tableClass);
+  const own = hiddenFieldsOf(datameta.tableClass);
   const keys = new Set<string>();
   for (const [key, meta] of Object.entries(datameta.fields)) {
     if (meta.computed !== undefined) continue;
