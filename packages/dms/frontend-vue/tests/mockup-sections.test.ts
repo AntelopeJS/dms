@@ -226,7 +226,7 @@ describe("a drop in a sidebar", () => {
 const APP = { kind: "app" } as const;
 
 describe("the preview's sidebar and the Overview", () => {
-  it("lists the pages under their sections, home by its spec index, editable when asked (fails when a page loses its section)", () => {
+  it("lists the pages under their sections, each with its own icon and none for a page without one, editable when asked (fails when a page loses its section or the first page takes an icon of its own)", () => {
     const navigation = mockupNavigation({
       title: "Shop",
       categories: [SALES],
@@ -250,7 +250,7 @@ describe("the preview's sidebar and the Overview", () => {
       sections: [
         {
           items: [
-            { id: "home", label: "Home", icon: "i-ph-house-light" },
+            { id: "home", label: "Home", icon: undefined },
             { id: "notes", label: "Notes", icon: undefined },
           ],
         },
@@ -348,34 +348,6 @@ describe("adding a page to a section", () => {
       title: "Notes",
       tree: [],
     });
-  });
-});
-
-describe("the app pages a mockup copies", () => {
-  it("names the routes of the app pages the spec's pages were converted from, so the sidebar leaves them out of the app's menu (fails when a copied page shows twice)", () => {
-    const navigation = mockupNavigation({
-      title: "Shop",
-      categories: [],
-      pages: [
-        {
-          id: "home",
-          title: "Home",
-          place: APP,
-          livePage: { ref: "/home", version: "v1" },
-        },
-        { id: "notes", title: "Notes", place: APP },
-      ],
-      active: "home",
-    });
-    const drawn = mockupNavigation({
-      title: "Shop",
-      categories: [],
-      pages: [{ id: "notes", title: "Notes", place: APP }],
-      active: "notes",
-    });
-
-    expect(navigation.livePages).toEqual(["/home"]);
-    expect(drawn).not.toHaveProperty("livePages");
   });
 });
 

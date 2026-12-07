@@ -1,7 +1,7 @@
 import { useDocumentVisibility } from "@vueuse/core";
 import { computed, ref, watch, type Ref } from "vue";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
-import { syncFromBuild } from "../../mockups/resync";
+import { syncExtension, syncFromBuild } from "../../mockups/resync";
 import type { MockupPageState } from "../../utils/mockup";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -17,8 +17,9 @@ function parseOutOfSync(value: Parameters<typeof isObject>[0]): Set<string> {
 
 /**
  * The viewer's Sync from build: which pages of the mockup differ from the
- * built page they link to, and the action that converts one of them again
- * from its built page once the developer confirmed it. The viewer's state
+ * built page they link to or extend, and the action that converts one of them
+ * again from its built page once the developer confirmed it. An extension is
+ * not converted: its blocks stay and sit on the built page as it is now. The viewer's state
  * stream then shows the refreshed page, so nothing navigates.
  *
  * The pages out of sync are read on mount, whenever a page's link moves (a
@@ -48,9 +49,10 @@ export function useMockupSyncFromBuild(options: {
 
   const links = computed(() =>
     options.pages.value
-      .flatMap(({ id, livePage }) =>
-        livePage ? [`${id} ${livePage.ref} ${livePage.version}`] : [],
-      )
+      .flatMap(({ id, livePage, sourceVersion }) => {
+        if (livePage) return [`${id} ${livePage.ref} ${livePage.version}`];
+        return sourceVersion === undefined ? [] : [`${id} ${sourceVersion}`];
+      })
       .join("\n"),
   );
 
@@ -70,10 +72,21 @@ export function useMockupSyncFromBuild(options: {
   async function sync(id: string): Promise<void> {
     const page = options.pages.value.find((entry) => entry.id === id);
     const pageRef = page?.livePage?.ref;
-    if (!page || pageRef === undefined || syncing.value !== undefined) return;
+    const isExtension = page?.sourceVersion !== undefined;
+    if (
+      !page ||
+      (pageRef === undefined && !isExtension) ||
+      syncing.value !== undefined
+    ) {
+      return;
+    }
     const isConfirmed = await confirm({
       title: t("dms.mockup.resync_confirm_title", { title: page.title }),
-      description: t("dms.mockup.resync_confirm_description"),
+      description: t(
+        isExtension
+          ? "dms.mockup.resync_extension_description"
+          : "dms.mockup.resync_confirm_description",
+      ),
       icon: "i-ph-arrows-clockwise",
       color: "warning",
       confirmIcon: "i-ph-arrows-clockwise",
@@ -84,12 +97,16 @@ export function useMockupSyncFromBuild(options: {
     if (!isConfirmed || syncing.value !== undefined) return;
     syncing.value = id;
     try {
-      await syncFromBuild(
-        $authFetch,
-        options.name,
-        { pageRef },
-        options.viewer,
-      );
+      if (pageRef === undefined) {
+        await syncExtension($authFetch, options.name, id);
+      } else {
+        await syncFromBuild(
+          $authFetch,
+          options.name,
+          { pageRef },
+          options.viewer,
+        );
+      }
     } catch (error) {
       presentError(error, { fallbackKey: "dms.mockup.resync_failed" });
     } finally {

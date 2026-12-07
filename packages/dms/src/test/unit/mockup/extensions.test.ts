@@ -4,6 +4,7 @@ import {
   extensionMenu,
   extensionOrder,
   menuModule,
+  targetModule,
   planExtensions,
 } from "../../../mockup";
 import { liveBlock } from "../../helpers/mockup-modules";
@@ -209,6 +210,17 @@ describe("[unit] mockup page extension menu", () => {
       "fleet",
     );
     expect(extensionMenu("mailing.templates", modules)).to.equal("app");
+  });
+
+  it("lists a registered module page in its module, listed or not (fails when the module is read from the first segment, which is `modules`)", () => {
+    expect(
+      extensionMenu("modules.saas.overview.dashboard", modules),
+    ).to.deep.equal({ module: "saas" });
+    expect(extensionMenu("modules.mailing.templates", modules)).to.deep.equal({
+      module: "mailing",
+    });
+    expect(targetModule("modules.saas.overview.dashboard")).to.equal("saas");
+    expect(targetModule("fleet.vehicles.list")).to.equal("fleet");
   });
 
   it("lists any other page in the app's menu (fails when a page that merely contains a module's id leaves it)", () => {

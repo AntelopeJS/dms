@@ -52,11 +52,11 @@ describe("a generated form page", () => {
     expect(render?.navigation?.active).toBe("p1");
   });
 
-  it("offers nothing to edit or pin: no editing panel, no pins (fails when the page is edited as the first spec page)", async () => {
+  it("offers nothing to edit but can be commented as a whole: no editing panel, a pin layer (fails when the page is edited as the first spec page, or its pin layer is hidden)", async () => {
     await mount({ name: "demo", page: "p1.tree-0.edit", record: "o2" });
 
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
-    expect(find("[data-dms-mockup-pins]")).toBeNull();
+    expect(find("[data-dms-mockup-pins]")).not.toBeNull();
     await viewer.say({ type: "ready" });
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
   });

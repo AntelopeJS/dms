@@ -21,6 +21,46 @@ const linkedPageSchema = z.object({
 
 type LinkedPage = z.infer<typeof linkedPageSchema>;
 
+const extensionSchema = z.object({
+  id: z.string(),
+  extends: z.string(),
+  sourceVersion: z.string().optional(),
+  livePage: z.unknown().optional(),
+});
+
+/** A spec page that extends a page of the app, and the version of that page it was last in sync with. */
+export interface Extension {
+  /** The page's place in the spec. */
+  index: number;
+  id: string;
+  /** The full id of the page it extends. */
+  target: string;
+  /** Undefined until the extension is first read against the built page. */
+  sourceVersion: string | undefined;
+}
+
+/** The extension `page` is, or undefined for a page that extends none or is linked to a live page of its own. */
+function extensionOf(page: unknown, index: number): Extension | undefined {
+  const read = extensionSchema.safeParse(page);
+  if (!read.success || read.data.livePage !== undefined) return undefined;
+  return {
+    index,
+    id: read.data.id,
+    target: read.data.extends,
+    sourceVersion: read.data.sourceVersion,
+  };
+}
+
+/** The spec pages that extend a page of the app, in spec order. */
+export function extensionsOf(specPages: readonly unknown[]): Extension[] {
+  return specPages.flatMap((page, index) => extensionOf(page, index) ?? []);
+}
+
+/** The full id of a built page, which a page that extends it names: its category's, then its own. */
+export function fullIdOf(page: PageSummary): string {
+  return page.category ? `${page.category}.${page.id}` : page.id;
+}
+
 /** The spec pages linked to a live page, in spec order. */
 function linkedPagesOf(specPages: readonly unknown[]): LinkedPage[] {
   return specPages.flatMap((page) => {
@@ -46,6 +86,17 @@ export class BuilderReads {
       return [];
     });
     return this.pageList;
+  }
+
+  /** The ref of the built page whose full id is `fullId`, or undefined when the project has none. */
+  async refOf(fullId: string): Promise<string | undefined> {
+    return (await this.pages()).find((page) => fullIdOf(page) === fullId)?.ref;
+  }
+
+  /** The current version of the built page `fullId`, or undefined when the builder has or cannot read none. */
+  async versionOfId(fullId: string): Promise<string | undefined> {
+    const ref = await this.refOf(fullId);
+    return ref === undefined ? undefined : this.version(ref);
   }
 
   /** The current version of page `ref`, or undefined when the builder cannot read it. */
@@ -85,22 +136,36 @@ export async function builtPageSync(
 }
 
 /**
- * The ids of the spec pages whose linked live page no longer has the version
- * the spec page records, in spec order. A page the builder cannot read is
- * never listed.
+ * The ids of the spec pages whose built page no longer has the version the
+ * spec page records, in spec order: the live page a page is linked to, or the
+ * page an extension extends. A page the builder cannot read, and an extension
+ * that records no version yet, are never listed.
  */
 export async function outOfSyncPages(
   specPages: readonly unknown[],
   reads: BuilderReads,
 ): Promise<string[]> {
-  const linkedPages = linkedPagesOf(specPages);
-  const changed = await Promise.all(
-    linkedPages.map(async ({ livePage }) => {
-      const current = await reads.version(livePage.ref);
-      return current !== undefined && current !== livePage.version;
+  const listed = await Promise.all(
+    specPages.map(async (page, index): Promise<string[]> => {
+      const linked = linkedPageSchema.safeParse(page);
+      const extension = extensionOf(page, index);
+      const [id, recorded, current] = linked.success
+        ? [
+            linked.data.id,
+            linked.data.livePage.version,
+            await reads.version(linked.data.livePage.ref),
+          ]
+        : extension?.sourceVersion === undefined
+          ? []
+          : [
+              extension.id,
+              extension.sourceVersion,
+              await reads.versionOfId(extension.target),
+            ];
+      return id !== undefined && current !== undefined && current !== recorded
+        ? [id]
+        : [];
     }),
   );
-  return linkedPages.flatMap((page, index) =>
-    changed[index] ? [page.id] : [],
-  );
+  return listed.flat();
 }

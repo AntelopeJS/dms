@@ -35,6 +35,7 @@ let host: HTMLElement;
 let unmount = (): void => undefined;
 const previews: number[] = [];
 const restores: number[] = [];
+const deletions: number[] = [];
 
 function mount(
   versions: readonly MockupVersionListEntry[],
@@ -47,6 +48,7 @@ function mount(
     hasFailed: false,
     onPreview: (seq: number) => previews.push(seq),
     onRestore: (seq: number) => restores.push(seq),
+    onDelete: (seq: number) => deletions.push(seq),
   });
   app.component("UButton", UButton);
   app.component("UIcon", UIcon);
@@ -70,6 +72,7 @@ beforeEach(() => {
   document.body.append(host);
   previews.length = 0;
   restores.length = 0;
+  deletions.length = 0;
 });
 
 afterEach(() => {
@@ -165,15 +168,19 @@ describe("mockup history panel: the page counts", () => {
 describe("mockup history panel: the actions", () => {
   const actionsOf = (seq: number) =>
     findAll(`[data-dms-mockup-version="${seq}"] button`).map((button) =>
-      "dmsMockupVersionPreview" in button.dataset ? "preview" : "restore",
+      "dmsMockupVersionPreview" in button.dataset
+        ? "preview"
+        : "dmsMockupVersionDelete" in button.dataset
+          ? "delete"
+          : "restore",
     );
 
-  it("offers Preview and Restore on every version but the newest (fails when the current version can be restored over itself)", () => {
+  it("offers Preview, Restore and Delete on every version but the newest (fails when the current version can be restored over itself or deleted)", () => {
     mount(VERSIONS);
 
     expect(actionsOf(3)).toEqual([]);
-    expect(actionsOf(2)).toEqual(["preview", "restore"]);
-    expect(actionsOf(1)).toEqual(["preview", "restore"]);
+    expect(actionsOf(2)).toEqual(["preview", "restore", "delete"]);
+    expect(actionsOf(1)).toEqual(["preview", "restore", "delete"]);
   });
 
   it("emits the number of the version whose button was pressed (fails when a button acts on another row)", () => {
@@ -181,8 +188,9 @@ describe("mockup history panel: the actions", () => {
 
     findAll('[data-dms-mockup-version-preview="1"]')[0]?.click();
     findAll('[data-dms-mockup-version-restore="2"]')[0]?.click();
+    findAll('[data-dms-mockup-version-delete="1"]')[0]?.click();
 
-    expect([previews, restores]).toEqual([[1], [2]]);
+    expect([previews, restores, deletions]).toEqual([[1], [2], [1]]);
   });
 
   it("marks the previewed version in the list (fails when nothing shows which version the canvas draws)", () => {
@@ -193,5 +201,56 @@ describe("mockup history panel: the actions", () => {
         (row) => row.dataset.dmsMockupVersion,
       ),
     ).toEqual(["2"]);
+  });
+});
+
+describe("mockup history panel: the branches", () => {
+  const BRANCHED = [
+    entry(6, iso(2026, 11, 4, 9, 0), { parent: 1 }),
+    entry(5, iso(2026, 11, 4, 8, 0), { parent: 4 }),
+    entry(4, iso(2026, 11, 4, 7, 0), { parent: 3 }),
+    entry(3, iso(2026, 11, 4, 6, 0), { parent: 2 }),
+    entry(2, iso(2026, 11, 4, 5, 0), { parent: 1 }),
+    entry(1, iso(2026, 11, 4, 4, 0)),
+  ];
+
+  it("puts a version made from an older one in a lane of its own, and says where it comes from (fails when a restore stays on the trunk or only the restore says so)", () => {
+    mount(BRANCHED);
+
+    expect(
+      findAll("[data-dms-mockup-version-lane]").map((dot) => [
+        dot.closest<HTMLElement>("[data-dms-mockup-version]")?.dataset
+          .dmsMockupVersion,
+        dot.dataset.dmsMockupVersionLane,
+      ]),
+    ).toEqual([
+      ["6", "1"],
+      ["5", "0"],
+      ["4", "0"],
+      ["3", "0"],
+      ["2", "0"],
+      ["1", "0"],
+    ]);
+    expect(
+      findAll("[data-dms-mockup-version-from]").map((from) => [
+        from.closest<HTMLElement>("[data-dms-mockup-version]")?.dataset
+          .dmsMockupVersion,
+        from.dataset.dmsMockupVersionFrom,
+      ]),
+    ).toEqual([["6", "1"]]);
+  });
+
+  it("draws no branch and no from for a history without one", () => {
+    mount(VERSIONS);
+
+    expect(findAll("[data-dms-mockup-version-from]")).toEqual([]);
+    expect(findAll("[data-dms-mockup-version-line=fork]")).toEqual([]);
+    expect(
+      new Set(
+        findAll("[data-dms-mockup-version-lane]").map(
+          (dot) => dot.dataset.dmsMockupVersionLane,
+        ),
+      ),
+    ).toEqual(new Set(["0"]));
   });
 });

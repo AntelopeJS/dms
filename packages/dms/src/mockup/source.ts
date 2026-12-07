@@ -148,7 +148,7 @@ export async function readSpecSource(
  */
 export type SpecWriteMeta = Pick<
   RecordOptions,
-  "by" | "summary" | "sealed" | "group"
+  "by" | "summary" | "sealed" | "group" | "parent"
 >;
 
 /**

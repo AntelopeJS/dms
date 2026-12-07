@@ -264,6 +264,22 @@ describe("mockup compiler warnings: a page with no description", () => {
 
     expect(warnings).to.deep.equal([]);
   });
+
+  it("does not warn at a page copied from a built page, which has that page's description (fails when the AI must describe every built page a mockup copies)", () => {
+    const { warnings } = compile({
+      version: 1,
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          livePage: { ref: "/home", version: "0123456789abcdef" },
+          tree: [],
+        },
+      ],
+    });
+
+    expect(warnings).to.deep.equal([]);
+  });
 });
 
 describe("mockup compiler warnings: the write tools answer done once none is left", () => {

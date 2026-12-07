@@ -6,6 +6,9 @@ import {
 } from "./mockupModuleNavigation";
 import { groupSections } from "./mockupSections";
 
+/** The icon of a module the spec's pages name but its `modules` do not list. */
+const UNLISTED_MODULE_ICON = "i-ph-squares-four";
+
 /**
  * What labels a section's row of the Overview: a category of the app's menu,
  * none for the default section; a module, whose pages sit at `/modules/<id>`,
@@ -51,10 +54,22 @@ export function overviewSections(
     title: { category: section.category },
     pages: section.pages,
   }));
-  const ofModules = modules.map((module): OverviewPageSection => ({
-    title: { module },
-    pages: roots.filter((page) => moduleOfPage(page) === module.id),
-  }));
+  const listed = new Set(modules.map((module) => module.id));
+  const unlisted = [
+    ...new Set(roots.map(moduleOfPage).filter((id) => id !== undefined)),
+  ]
+    .filter((id) => !listed.has(id))
+    .map((id): Pick<MockupModule, "id" | "title" | "icon"> => ({
+      id,
+      title: id,
+      icon: UNLISTED_MODULE_ICON,
+    }));
+  const ofModules = [...modules, ...unlisted].map(
+    (module): OverviewPageSection => ({
+      title: { module },
+      pages: roots.filter((page) => moduleOfPage(page) === module.id),
+    }),
+  );
   const settings: OverviewPageSection = {
     title: { isSettings: true },
     pages: roots.filter(isSettingsPage),

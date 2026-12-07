@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
-import type { NavigationMenuItem } from "@nuxt/ui";
 import { createApp, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupSidebarMenu from "../layers/dms-layout/app/entries/components/layout/MockupSidebarMenu";
-import {
-  mockupMenu,
-  withoutLivePages,
-} from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
+import { mockupMenu } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import { PREVIEW_CHANNEL } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   flush,
@@ -109,37 +105,6 @@ describe("the mockup's menu", () => {
         ["label", "Customers"],
         ["label", "No page yet"],
       ],
-    ]);
-  });
-});
-
-describe("the app's menu around a mockup", () => {
-  const page = (
-    label: string,
-    to?: string,
-    children?: NavigationMenuItem[],
-  ) => ({
-    label,
-    ...(to !== undefined && { to }),
-    ...(children && { children }),
-  });
-
-  it("leaves out the pages the mockup copies, a category emptied of its pages and a group left with its label alone, and keeps the rest (fails when a copied page shows twice or another page goes)", () => {
-    const menu: NavigationMenuItem[][] = [
-      [{ label: "Pages", type: "label" }, page("Home", "/home")],
-      [
-        { label: "Library", type: "label" },
-        page("Layout", undefined, [page("Grid", "/grid?view=dense")]),
-        page("Reports", "/reports", [page("Monthly", "/reports/monthly")]),
-      ],
-      [page("Help", "/help")],
-    ];
-
-    expect(
-      withoutLivePages(menu, ["/home", "/grid", "/reports/monthly"]),
-    ).toEqual([
-      [{ label: "Library", type: "label" }, page("Reports", "/reports")],
-      [page("Help", "/help")],
     ]);
   });
 });

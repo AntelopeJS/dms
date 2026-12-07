@@ -111,6 +111,46 @@ describe("[unit] mockup annotation pins: a note on a page", () => {
       [],
     );
   });
+
+  it("pins a note on a page the mockup draws without holding, by its ref, and leaves the spec as it was (fails when the note needs the page in the spec or creates a copy of it)", async () => {
+    await put(sketch("<p>a</p>"));
+    const before = await readFile(
+      join(defaultMockupsDir(), NAME, "spec.json"),
+      "utf8",
+    );
+
+    const note = await pinOnPage("settings.workspace.members");
+    const settings = await pinOnPage("~settings");
+    const listed = await listAnnotations(MOCKUP, defaultMockupsDir());
+
+    expect(note.anchor).to.deep.equal({ page: "settings.workspace.members" });
+    expect(note).to.include({ page: "settings.workspace.members" });
+    expect(settings.anchor).to.deep.equal({ page: "~settings" });
+    expect((listed ?? []).map((entry) => entry.page)).to.deep.equal([
+      "settings.workspace.members",
+      "~settings",
+    ]);
+    expect(
+      await readFile(join(defaultMockupsDir(), NAME, "spec.json"), "utf8"),
+    ).to.equal(before);
+  });
+
+  it("refuses a note on a block of a page the mockup does not hold (fails when a block path anchors on a spec that has no such page)", async () => {
+    await put(sketch("<p>a</p>"));
+
+    const created = await createAnnotation(
+      MOCKUP,
+      {
+        page: "saas.billing",
+        path: "/pages/0/tree/0",
+        text: "nowhere",
+        offset: LOWER_LEFT,
+      },
+      defaultMockupsDir(),
+    );
+
+    expect(created).to.deep.equal({ kind: "no_node" });
+  });
 });
 
 describe("[unit] mockup annotation pins: moving a pin", () => {
