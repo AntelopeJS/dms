@@ -177,10 +177,7 @@ const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
 );
 const iconById = computed(
-  () =>
-    new Map(
-      props.pages.map((page, index) => [page.id, mockupPageIcon(page, index)]),
-    ),
+  () => new Map(props.pages.map((page) => [page.id, mockupPageIcon(page)])),
 );
 const blocksById = computed(
   () =>

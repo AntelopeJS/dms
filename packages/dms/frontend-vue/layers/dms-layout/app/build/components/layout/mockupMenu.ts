@@ -1,6 +1,4 @@
 import type { NavigationMenuItem } from "@nuxt/ui";
-import { stripQueryAndHash } from "#dms-core/app/utils/routePath";
-import { isString } from "#dms-core/app/utils/type-check";
 import type {
   PreviewNavigation,
   PreviewNavigationCategory,
@@ -126,7 +124,7 @@ function readOnlyPageItem(
 }
 
 /**
- * The sidebar's menu of a mockup, drawn after the app's own menu. While a
+ * The sidebar's menu of a mockup, the only menu it draws. While a
  * page of a module is current, the sidebar is inside that module, as the
  * dashboard draws it: the module's pages, read-only, the active one marked,
  * under a header per category the module registers, as its root's menu groups
@@ -224,71 +222,4 @@ export function mockupMenu(
     };
   }
   return { groups, footer, entries };
-}
-
-/** The path a menu entry links to, none for a section without a page. */
-function routeOf(item: NavigationMenuItem): string | undefined {
-  return isString(item.to) ? stripQueryAndHash(item.to) : undefined;
-}
-
-/** Whether `copied` holds the entry's route or its full id, which a page that extends it is named by. */
-function isCopied(
-  item: NavigationMenuItem,
-  route: string | undefined,
-  copied: ReadonlySet<string>,
-): boolean {
-  const fullId = isString(item.fullId) ? item.fullId : undefined;
-  return (
-    (route !== undefined && copied.has(route)) ||
-    (fullId !== undefined && copied.has(fullId))
-  );
-}
-
-function withoutRoutes(
-  items: readonly NavigationMenuItem[],
-  routes: ReadonlySet<string>,
-): NavigationMenuItem[] {
-  return items.flatMap((item) => {
-    const route = routeOf(item);
-    if (isCopied(item, route, routes)) return [];
-    if (!item.children?.length) return [item];
-    const children = withoutRoutes(item.children, routes);
-    if (children.length === 0 && route === undefined) return [];
-    return [{ ...item, children: children.length > 0 ? children : undefined }];
-  });
-}
-
-/** The id of the section the real menu's Pages header and Home sit under. */
-const PAGES_SECTION_ID = "pages";
-
-/**
- * The app's own menu `groups` without the header of its Pages section, which
- * the mockup's default section draws in its place, so one Pages header shows.
- */
-export function withoutPagesHeader(
-  groups: readonly NavigationMenuItem[][],
-): NavigationMenuItem[][] {
-  return groups
-    .map((group) =>
-      group.filter(
-        (item) => !(item.type === "label" && item.id === PAGES_SECTION_ID),
-      ),
-    )
-    .filter((group) => group.length > 0);
-}
-
-/**
- * The app's own menu `groups` without the entries of the pages at `routes`
- * (or named by these full ids), the ones a mockup's spec copies or extends, so the sidebar lists each page once. An
- * entry that is no page goes once its children are gone, and a group once
- * its label is all that is left.
- */
-export function withoutLivePages(
-  groups: readonly NavigationMenuItem[][],
-  routes: readonly string[],
-): NavigationMenuItem[][] {
-  const copied = new Set(routes);
-  return groups
-    .map((group) => withoutRoutes(group, copied))
-    .filter((group) => group.some((item) => item.type !== "label"));
 }

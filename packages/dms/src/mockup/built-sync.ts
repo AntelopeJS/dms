@@ -56,8 +56,8 @@ export function extensionsOf(specPages: readonly unknown[]): Extension[] {
   return specPages.flatMap((page, index) => extensionOf(page, index) ?? []);
 }
 
-/** The full id of a built page: its category's, then its own. */
-function fullIdOf(page: PageSummary): string {
+/** The full id of a built page, which a page that extends it names: its category's, then its own. */
+export function fullIdOf(page: PageSummary): string {
   return page.category ? `${page.category}.${page.id}` : page.id;
 }
 

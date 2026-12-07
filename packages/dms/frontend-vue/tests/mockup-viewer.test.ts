@@ -147,7 +147,7 @@ describe("live render", () => {
 });
 
 describe("pages, width and size", () => {
-  it("draws the mockup's pages as the preview's sidebar, home first (fails when the sidebar lists no pages or marks none current)", async () => {
+  it("draws the mockup's pages as the preview's sidebar, in spec order (fails when the sidebar lists no pages or marks none current)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
@@ -157,18 +157,17 @@ describe("pages, width and size", () => {
       sections: [
         {
           items: [
-            { id: "orders", label: "Orders", icon: "i-ph-house-light" },
+            { id: "orders", label: "Orders", icon: undefined },
             { id: "settings", label: "Settings", icon: undefined },
           ],
         },
       ],
-      livePages: ["/"],
       active: "orders",
       editable: true,
     });
   });
 
-  it("draws each page's own icon in the sidebar, the default only for a page without one (fails when every page but home shows a file icon)", async () => {
+  it("draws each page's own icon in the sidebar, the default for a page without one, the first page included (fails when a page loses its own icon or the first page takes another)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -185,7 +184,7 @@ describe("pages, width and size", () => {
     expect(rendered(viewer.posted).at(-1)?.navigation?.sections).toEqual([
       {
         items: [
-          { id: "overview", label: "Overview", icon: "i-ph-house-light" },
+          { id: "overview", label: "Overview", icon: undefined },
           { id: "orders", label: "Orders", icon: "i-ph-receipt" },
           { id: "notes", label: "Notes", icon: undefined },
         ],

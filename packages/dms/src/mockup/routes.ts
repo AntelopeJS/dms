@@ -44,6 +44,7 @@ import { registerPresenceRoutes } from "./presence-routes";
 import { annotationIdSchema } from "./model";
 import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
+import { addBuiltPages } from "./seed-pages";
 import { registerHistoryRoutes } from "./history-routes";
 import type {
   MockupCreated,
@@ -198,6 +199,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return { pages };
     }
 
+    /**
+     * The mockup's changes as server-sent events, from its state now. While
+     * the builder is on, the pages the project has built that the spec lacks
+     * are added to it first (see {@link addBuiltPages}), so a spec written
+     * without them, by hand or by the AI, opens over the whole app.
+     */
     @Get(":name/events")
     async events(
       @Parameter("name") rawName: string,
@@ -221,6 +228,9 @@ export function registerMockupRoutes(engine: MockupEngine) {
       context.rawRequest.once("close", drop);
       out.on("close", drop);
       out.on("error", drop);
+      if (store.readsBuild) {
+        await addBuiltPages(store.mockupsDir, name, engine.pages);
+      }
       const exists = await store.state(name);
       if (!exists) {
         context.rawRequest.off("close", drop);

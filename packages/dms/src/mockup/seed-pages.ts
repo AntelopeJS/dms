@@ -3,11 +3,13 @@ import type {
   CategorySummary,
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
+import { fullIdOf } from "./built-sync";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
 import { freePageId, type LivePages, readResources } from "./live-page";
 import { sectionCategory } from "./live-page-section";
 import {
+  type Json,
   type JsonObject,
   jsonObjectSchema,
   type MockupCategory,
@@ -19,6 +21,7 @@ import {
 import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
 import { compileSpecWithModules } from "./compile-modules";
+import { readSpecSource, withSpecLock } from "./source";
 
 /** Whether the project itself holds the page, not one of its modules. */
 function isOwned(page: PageSummary): boolean {
@@ -26,28 +29,32 @@ function isOwned(page: PageSummary): boolean {
 }
 
 /**
- * `blank` with each page the project owns converted from its built page, in
- * the sidebar's order and sections, each linked with `livePage` and drawn as
- * built. The template's pages are replaced by them; `blank` itself is
- * answered when nothing converts: the builder is off, the project owns no
- * page, no structure reads, or the assembled spec has issues. A page whose
- * structure cannot be read is skipped. `name` stands in issue messages only.
+ * `spec` with each page the project owns that it neither copies (its
+ * `livePage.ref`) nor extends (its `extends`, the page's full id) converted
+ * from its built page, linked with `livePage` and drawn as built, at its real
+ * place: under the category of its sidebar section, among the pages it holds
+ * converted from the app in the sidebar's order, last in that section
+ * otherwise (see {@link placePage}). Everything else in `spec` is kept as
+ * written. `spec` itself is answered when nothing is added: it holds every
+ * built page already, the builder is off, no structure reads, or the
+ * assembled spec has issues. A page whose structure cannot be read is
+ * skipped. `name` stands in issue messages only.
  */
-export async function seedOwnedPages(
-  blank: JsonObject,
+export async function withBuiltPages(
+  spec: JsonObject,
   name: MockupName,
   pages: LivePages,
 ): Promise<JsonObject> {
-  const template = specSchema.safeParse(blank);
-  if (!template.success) return blank;
+  const read = specSchema.safeParse(spec);
+  if (!read.success) return spec;
   try {
-    const seeded = await convertOwnedPages(template.data, name, pages);
-    if (!seeded) return blank;
-    const text = JSON.stringify(seeded);
-    const read = parseSpec(text);
-    const { issues } = read.ok
-      ? await compileSpecWithModules(name, read.spec)
-      : { issues: read.issues };
+    const added = await addMissingPages(read.data, name, pages);
+    if (!added) return spec;
+    const text = JSON.stringify(asWritten(spec, read.data, added));
+    const parsed = parseSpec(text);
+    const { issues } = parsed.ok
+      ? await compileSpecWithModules(name, parsed.spec)
+      : { issues: parsed.issues };
     if (!issues.length) return jsonObjectSchema.parse(JSON.parse(text));
     Logging.Warn(
       `[DMS] mockup "${name}": the project's pages are not drawn, the converted spec has issues`,
@@ -59,7 +66,81 @@ export async function seedOwnedPages(
       error,
     );
   }
-  return blank;
+  return spec;
+}
+
+/**
+ * `blank` with its pages replaced by each page the project owns, converted as
+ * {@link withBuiltPages} converts them; `blank` itself when none converts.
+ */
+export async function seedOwnedPages(
+  blank: JsonObject,
+  name: MockupName,
+  pages: LivePages,
+): Promise<JsonObject> {
+  const seeded = await withBuiltPages({ ...blank, pages: [] }, name, pages);
+  return Array.isArray(seeded.pages) && seeded.pages.length > 0
+    ? seeded
+    : blank;
+}
+
+/**
+ * Adds to the spec of mockup `name` the built pages it lacks, as
+ * {@link withBuiltPages} does, and writes it when that adds any. The spec is
+ * read and written inside {@link withSpecLock}, so no write lands between.
+ */
+export function addBuiltPages(
+  mockupsDir: string,
+  name: MockupName,
+  pages: LivePages,
+): Promise<void> {
+  return withSpecLock(mockupsDir, name, async (write) => {
+    const current = (await readSpecSource(mockupsDir, name))?.spec;
+    if (!current) return;
+    const next = await withBuiltPages(current, name, pages);
+    if (next !== current) {
+      await write(next, {
+        by: "disk",
+        summary: "Added the pages the project has built",
+      });
+    }
+  });
+}
+
+/** The values of `spec` as written, in the order `parsed` lists them, a value `parsed` has not as JSON. */
+function writtenIn<Item extends object>(
+  written: Json | undefined,
+  parsed: readonly Item[],
+  placed: readonly Item[],
+): Json[] {
+  const raw = Array.isArray(written) ? written : [];
+  const byItem = new Map<object, Json | undefined>(
+    parsed.map((item, index) => [item, raw[index]]),
+  );
+  return placed.map(
+    (item) =>
+      byItem.get(item) ??
+      jsonObjectSchema.parse(JSON.parse(JSON.stringify(item))),
+  );
+}
+
+/** `spec` as written, with the pages and categories `placed` adds to `parsed`, its parse, each where `placed` puts it. */
+function asWritten(
+  spec: JsonObject,
+  parsed: MockupSpec,
+  placed: MockupSpec,
+): JsonObject {
+  return {
+    ...spec,
+    ...(placed.categories && {
+      categories: writtenIn(
+        spec.categories,
+        parsed.categories ?? [],
+        placed.categories,
+      ),
+    }),
+    pages: writtenIn(spec.pages, parsed.pages, placed.pages),
+  };
 }
 
 /** The page `ref` drawn as built, with its sidebar section; undefined, and logged, when it cannot be read. */
@@ -93,9 +174,9 @@ async function drawn(
   }
 }
 
-/** `template` over the converted pages, or undefined when none converted. */
-async function convertOwnedPages(
-  template: MockupSpec,
+/** `spec` with the owned built pages it neither copies nor extends placed in it, or undefined when none is added. */
+async function addMissingPages(
+  spec: MockupSpec,
   name: MockupName,
   pages: LivePages,
 ): Promise<MockupSpec | undefined> {
@@ -103,14 +184,28 @@ async function convertOwnedPages(
     pages.listPages(),
     pages.listCategories(),
   ]);
-  const owned = new Set(listed.filter(isOwned).map(({ ref }) => ref));
+  const copied = new Set(
+    spec.pages.flatMap(({ livePage }) => livePage?.ref ?? []),
+  );
+  const extended = new Set(spec.pages.flatMap((page) => page.extends ?? []));
+  const missing = new Set(
+    listed
+      .filter(
+        (page) =>
+          isOwned(page) &&
+          !copied.has(page.ref) &&
+          !extended.has(fullIdOf(page)),
+      )
+      .map(({ ref }) => ref),
+  );
+  if (missing.size === 0) return undefined;
   const order = menuOrder(listed, categories);
-  let seeded: MockupSpec = { ...template, pages: [] };
-  for (const ref of order.filter((candidate) => owned.has(candidate))) {
+  let seeded = spec;
+  for (const ref of order.filter((candidate) => missing.has(candidate))) {
     const converted = await drawn(ref, name, seeded, categories, pages);
     if (converted) {
       seeded = placePage(seeded, converted.page, converted.category, order);
     }
   }
-  return seeded.pages.length ? seeded : undefined;
+  return seeded === spec ? undefined : seeded;
 }

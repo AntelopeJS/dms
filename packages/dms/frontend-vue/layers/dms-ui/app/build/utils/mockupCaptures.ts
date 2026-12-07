@@ -96,7 +96,7 @@ export function shownCapture(
 const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 5;
+const CAPTURE_VERSION = 6;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
