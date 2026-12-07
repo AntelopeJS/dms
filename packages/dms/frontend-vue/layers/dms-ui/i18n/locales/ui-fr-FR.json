@@ -823,6 +823,8 @@
       "gone": "{title} n’existe plus",
       "unaddressed": "Cette modification suit un nouvel élément que le serveur n’a pas encore nommé. Rechargez la page et refaites la modification.",
       "save_label": "Enregistrer {count} modification | Enregistrer {count} modifications",
+      "edits_count": "{count} modification | {count} modifications",
+      "discard_all": "Tout abandonner",
       "review": {
         "title": "Vérifier {count} modification | Vérifier {count} modifications",
         "description": "Ces modifications seront enregistrées telles que listées.",
@@ -1923,8 +1925,6 @@
       "cell_value": "{column} de {row} : {value}",
       "saving": "Enregistrement",
       "staged": "Modifiée, pas encore enregistrée. Valait {value}",
-      "edits_count": "{count} modification | {count} modifications",
-      "discard_all": "Tout abandonner",
       "save_failed": "Les modifications n'ont pas pu être enregistrées"
     }
   }

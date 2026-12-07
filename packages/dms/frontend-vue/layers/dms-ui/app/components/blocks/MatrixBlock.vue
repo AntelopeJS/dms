@@ -4,6 +4,7 @@ import type {
   BlockConflictMode,
   BlockSaveMode,
 } from "../../types/block-save.generated";
+import BlockSaveBar from "../../build/components/block-save/BlockSaveBar.vue";
 import MatrixCell from "../../build/components/matrix/MatrixCell.vue";
 import { detach } from "../../build/composables/detach";
 import { TABLE_CELL_RENDERERS } from "../../build/composables/table-view/tableCellRenderers";
@@ -60,7 +61,6 @@ provide(TABLE_CELL_RENDERERS, () =>
   Object.fromEntries(props.columns.map(({ id }) => [id, MatrixCell])),
 );
 const { core } = matrix.save;
-const { t } = useI18n();
 
 const hasSaveBar = computed(
   () => matrix.canSave.value && matrix.mode() === "staged",
@@ -101,28 +101,6 @@ defineShortcuts({ meta_s: { usingInput: true, handler: saveFromKeyboard } });
         labelKey,
       }"
     />
-    <DmsSaveBar
-      v-if="hasSaveBar"
-      class="mx-3"
-      :dirty="core.count.value > 0"
-      :saving="core.isSaving.value"
-      :changes="[
-        t(
-          'dms.matrix.edits_count',
-          { count: core.count.value },
-          core.count.value,
-        ),
-      ]"
-      :save-label="
-        t(
-          'dms.block_save.save_label',
-          { count: core.sendable.value.length },
-          core.sendable.value.length,
-        )
-      "
-      :discard-label="t('dms.matrix.discard_all')"
-      @save="detach(core.requestSave())"
-      @discard="core.discardAll()"
-    />
+    <BlockSaveBar v-if="hasSaveBar" class="mx-3" :save="core" />
   </div>
 </template>

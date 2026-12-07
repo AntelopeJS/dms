@@ -823,6 +823,8 @@
       "gone": "“{title}” no longer exists",
       "unaddressed": "This change follows a new item the server has not named yet. Reload the page and make the change again.",
       "save_label": "Save {count} change | Save {count} changes",
+      "edits_count": "{count} edit | {count} edits",
+      "discard_all": "Discard all",
       "review": {
         "title": "Review {count} change | Review {count} changes",
         "description": "These changes will be saved as listed.",
@@ -1923,8 +1925,6 @@
       "cell_value": "{column} of {row}: {value}",
       "saving": "Saving",
       "staged": "Changed, not saved yet. Was {value}",
-      "edits_count": "{count} edit | {count} edits",
-      "discard_all": "Discard all",
       "save_failed": "The changes couldn't be saved"
     }
   }
