@@ -13,6 +13,7 @@ import {
   type JsonObject,
   jsonObjectSchema,
   type MockupCategory,
+  type MockupIssue,
   type MockupName,
   type MockupSpecPage,
   type MockupSpec,
@@ -22,6 +23,9 @@ import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
 import { compileSpecWithModules } from "./compile-modules";
 import { readSpecSource, withSpecLock } from "./source";
+
+/** A JSON pointer into a page: its index, then the rest of the pointer. */
+const PAGE_POINTER = /^\/pages\/(\d+)(\/.*)?$/u;
 
 /** Whether the project itself holds the page, not one of its modules. */
 function isOwned(page: PageSummary): boolean {
@@ -37,8 +41,9 @@ function isOwned(page: PageSummary): boolean {
  * otherwise (see {@link placePage}). Everything else in `spec` is kept as
  * written. `spec` itself is answered when nothing is added: it holds every
  * built page already, the builder is off, no structure reads, or the
- * assembled spec has issues. A page whose structure cannot be read is
- * skipped. `name` stands in issue messages only.
+ * assembled spec has an issue `spec` does not have, such as one in an added
+ * page. A page whose structure cannot be read is skipped. `name` stands in
+ * issue messages only.
  */
 export async function withBuiltPages(
   spec: JsonObject,
@@ -51,10 +56,7 @@ export async function withBuiltPages(
     const added = await addMissingPages(read.data, name, pages);
     if (!added) return spec;
     const text = JSON.stringify(asWritten(spec, read.data, added));
-    const parsed = parseSpec(text);
-    const { issues } = parsed.ok
-      ? await compileSpecWithModules(name, parsed.spec)
-      : { issues: parsed.issues };
+    const issues = await newIssues(name, text, spec, read.data, added);
     if (!issues.length) return jsonObjectSchema.parse(JSON.parse(text));
     Logging.Warn(
       `[DMS] mockup "${name}": the project's pages are not drawn, the converted spec has issues`,
@@ -67,6 +69,55 @@ export async function withBuiltPages(
     );
   }
   return spec;
+}
+
+/** The issues of the spec at `text`. */
+async function issuesOf(
+  name: MockupName,
+  text: string,
+): Promise<readonly MockupIssue[]> {
+  const read = parseSpec(text);
+  return read.ok
+    ? (await compileSpecWithModules(name, read.spec)).issues
+    : read.issues;
+}
+
+/** The pointer `path` into `placed` as it points into `parsed`, or undefined for a page `placed` adds. */
+function pathIn(
+  path: string,
+  parsed: MockupSpec,
+  placed: MockupSpec,
+): string | undefined {
+  const match = PAGE_POINTER.exec(path);
+  if (!match) return path;
+  const page = placed.pages[Number(match[1])];
+  const index = page ? parsed.pages.indexOf(page) : -1;
+  return index === -1 ? undefined : `/pages/${index}${match[2] ?? ""}`;
+}
+
+/**
+ * The issues of the spec at `text`, `spec` with the pages `placed` adds to
+ * `parsed`, its parse, that `spec` does not have: each issue of an added
+ * page, and each other one `spec` lacks at the same place.
+ */
+async function newIssues(
+  name: MockupName,
+  text: string,
+  spec: JsonObject,
+  parsed: MockupSpec,
+  placed: MockupSpec,
+): Promise<readonly MockupIssue[]> {
+  const issues = await issuesOf(name, text);
+  if (!issues.length) return issues;
+  const known = new Set(
+    (await issuesOf(name, JSON.stringify(spec))).map(
+      ({ path, message }) => `${path}\n${message}`,
+    ),
+  );
+  return issues.filter(({ path, message }) => {
+    const before = pathIn(path, parsed, placed);
+    return before === undefined || !known.has(`${before}\n${message}`);
+  });
 }
 
 /**
