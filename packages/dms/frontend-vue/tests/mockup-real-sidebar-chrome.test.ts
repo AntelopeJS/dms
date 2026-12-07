@@ -280,3 +280,20 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
     expect(posted("navigate")).toEqual([]);
   });
 });
+
+describe("the dashboard's sidebar while its menu loads", () => {
+  it("marks the sidebar aria-busy while the app's own menu has not arrived, and clears it once it has (fails when the real sidebar leaves aria-busy off, so a capture is taken before the menu is drawn)", async () => {
+    stubSidebarRuntime(undefined, null);
+    await mountSidebar({ navigation: shopNavigation(false) });
+    expect(
+      find("[data-dms-persistent-sidebar]")?.getAttribute("aria-busy"),
+    ).toBe("true");
+
+    app?.unmount();
+    stubSidebarRuntime();
+    await mountSidebar({ navigation: shopNavigation(false) });
+    expect(
+      find("[data-dms-persistent-sidebar]")?.hasAttribute("aria-busy"),
+    ).toBe(false);
+  });
+});

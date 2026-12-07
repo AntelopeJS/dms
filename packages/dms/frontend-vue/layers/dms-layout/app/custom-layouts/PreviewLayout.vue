@@ -49,6 +49,12 @@ const FLEX_COLUMN_CLASS = "flex flex-col";
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
 /** `DashboardFrame`'s region: the container's side gutters and its bottom padding. */
 const REGION_PADDING_CLASS = "pb-12 lg:pb-16";
+/** The dashboard panel's top padding (`dashboardPanel.slots.body` in `app.config.ts`), which the real settings page has. */
+const SETTINGS_TOP_PADDING_CLASS = "pt-5 lg:pt-7";
+/** `EmptyLayout`'s main: its side gutters and bottom padding, which override the container's, with no width cap. */
+const EMPTY_REGION_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10 lg:px-5";
+/** `EmptyLayout`'s main top padding when the brand is left out. */
+const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
 
 const settingsNav = computed(() => previewSettingsNav(previewNavigation.value));
 
@@ -74,6 +80,9 @@ const bodyClass = computed(() => {
 });
 const columnClass = computed(() => [
   frame.value.dashboard && REGION_PADDING_CLASS,
+  frame.value.dashboard && frame.value.settings && SETTINGS_TOP_PADDING_CLASS,
+  !frame.value.dashboard && EMPTY_REGION_PADDING_CLASS,
+  !frame.value.dashboard && !frame.value.brand && EMPTY_TOP_PADDING_CLASS,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
   customAside.value && "min-w-0 flex-1",
 ]);
@@ -123,7 +132,7 @@ const columnClass = computed(() => [
             <BlockPreviewSketch :sketch="customAside" />
           </aside>
           <LayoutContainer
-            :full-width="frame.dashboard && frame.fullWidth"
+            :full-width="frame.fullWidth"
             :class="columnClass"
           >
             <SettingsShell
