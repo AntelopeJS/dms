@@ -70,13 +70,13 @@ function changesOf(event: StoredAuditEvent): AuditLogChange[] {
 /**
  * The text of `label` in `language`: its own text, else the text of the
  * language's base (`en` for `en-GB`), else of a language sharing that base,
- * else the first.
+ * else the first. A label a store reads back as `null` is no label.
  */
 export function labelIn(
-  label: AuditRecordLabel | undefined,
+  label: AuditRecordLabel | null | undefined,
   language: string,
 ): string {
-  if (label === undefined) return "";
+  if (label === undefined || label === null) return "";
   if (isString(label)) return label;
   const base = language.split("-")[0];
   const texts = Object.entries(label);
@@ -90,7 +90,7 @@ export function labelIn(
 
 function recordUrlOf(event: StoredAuditEvent): string {
   const path = event.page?.path;
-  if (path === undefined || event.action === "delete") return "";
+  if (!isString(path) || event.action === "delete") return "";
   const key = event.page?.tableId ? `${event.page.tableId}.record` : "record";
   const query = new URLSearchParams({ [key]: event.recordId });
   return `/${path.replace(/^\/+/, "")}?${query.toString()}`;
