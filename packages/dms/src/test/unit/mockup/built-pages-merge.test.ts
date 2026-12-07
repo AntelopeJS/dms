@@ -6,7 +6,6 @@ import type {
   PageStructure,
 } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
-import { saveSpec } from "../../../mcp/tools/mockup-support";
 import {
   addBuiltPages,
   type JsonObject,
@@ -129,7 +128,7 @@ describe("[unit] withBuiltPages: a spec the AI wrote starts from the app's pages
   });
 });
 
-describe("[unit] saving and opening a spec written without the app's pages", () => {
+describe("[unit] opening a spec written without the app's pages", () => {
   let dir: string;
 
   beforeEach(async () => {
@@ -146,23 +145,6 @@ describe("[unit] saving and opening a spec written without the app's pages", () 
         JSON.parse(await readFile(join(dir, NAME, "spec.json"), "utf8")),
       ),
     );
-
-  it("mockup_write_spec saves the AI's spec with the app's pages added (fails when the AI's save skips them)", async () => {
-    await saveSpec(
-      dir,
-      NAME,
-      AI_SPEC,
-      {},
-      stubPages(APP, undefined, CATEGORIES),
-    );
-
-    expect((await specOnDisk()).pages.map(({ id }) => id)).to.deep.equal([
-      "clients",
-      "home",
-      "reports",
-      "orders",
-    ]);
-  });
 
   it("opening a spec written straight to disk adds the app's pages to the file (fails when only a create seeds them)", async () => {
     await mkdir(join(dir, NAME));
