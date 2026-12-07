@@ -1,8 +1,11 @@
-import {
-  GetProcedureOrigin,
-  type JsonSchema,
-  type TriggerType,
+import type {
+  JsonSchema,
+  TriggerType,
 } from "@antelopejs/interface-dms-automation";
+import {
+  currentProcedureOrigin,
+  getAutomationInterface,
+} from "./automation-interface";
 import {
   type AutomationEventName,
   type AutomationEventPayload,
@@ -131,9 +134,10 @@ function createEventTrigger<E extends AutomationEventName>(
       properties: titledProperties(outputProperties),
     },
     async activate(config, emit) {
+      await getAutomationInterface();
       const settings = config ?? {};
       const listener = (payload: AutomationEventPayload<E>) => {
-        const origin = GetProcedureOrigin();
+        const origin = currentProcedureOrigin();
         if (
           spec.automationWrites &&
           origin &&
@@ -194,12 +198,13 @@ function createRecordTrigger(spec: {
       }),
     },
     async activate(config, emit) {
+      await getAutomationInterface();
       const settings = config ?? {};
       const location = trimmed(settings.location);
       const listener = (payload: AutomationEventPayload<RecordEventName>) => {
         if (location && payload.location !== location) return;
         if (!tenantFilter(settings, payload)) return;
-        emit(payload, GetProcedureOrigin());
+        emit(payload, currentProcedureOrigin());
       };
       listenersFor(spec.event).add(listener);
       return listener;
