@@ -17,6 +17,7 @@
 "ChartRangeArea":{"node":{"id":"chart-range-area","type":"ChartRangeArea","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true}},"fixtures":{}},
 "ChartScatter":{"node":{"id":"chart-scatter","type":"ChartScatter","options":{"showTooltip":true,"showLegend":true,"showGrid":true,"smooth":true}},"fixtures":{}},
 "CodeBlock":{"node":{"id":"code-block","type":"CodeBlock","options":{"language":"text","copy":true}},"fixtures":{}},
+"Composition":{"node":{"id":"composition","type":"Composition","options":{"tree":{"component":"DmsCardPanel","props":{"title":"Composition"}}}},"fixtures":{}},
 "EmptyState":{"node":{"id":"empty-state","type":"EmptyState","options":{"variant":"no-data","size":"md","card":true,"title":"Nothing here yet"}},"fixtures":{}},
 "FieldRow":{"node":{"id":"field-row","type":"FieldRow"},"fixtures":{}},
 "Form":{"node":{"id":"form","type":"Form","options":{"title":"Form","fields":[{"id":"name","label":"Name","type":"string","component":{"componentName":"dms-input-text","options":{},"children":[]}}],"sections":[{"id":"contact","label":"Contact","fields":[{"id":"email","label":"Email","type":"string","component":{"componentName":"dms-input-text","options":{},"children":[]}}]}]}},"fixtures":{}},

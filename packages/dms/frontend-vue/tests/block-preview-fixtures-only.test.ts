@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
+import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
 /** What a block's value could name that is not the site's own API: another host, another path of this one. */
@@ -142,6 +143,24 @@ describe("a preview drawn on fixtures", () => {
       true,
     );
     expect(admits(images, "data:image/png;base64,AA==")).toBe(true);
+  });
+
+  it("loads the faces, fonts and logos of the mockup's design draft that the editor sends it (fails when the policy blocks the draft's files)", () => {
+    const policy = mountEmbed(true) ?? "";
+    const faces = draftFileUrl("/", "demo", "faces.css");
+    expect(admits(sourcesOf(policy, "style-src"), faces)).toBe(true);
+    expect(
+      admits(
+        sourcesOf(policy, "font-src"),
+        draftFileUrl("/", "demo", "fonts/inter.woff2"),
+      ),
+    ).toBe(true);
+    expect(
+      admits(
+        sourcesOf(policy, "img-src"),
+        draftFileUrl("/", "demo", "brand/logo.svg"),
+      ),
+    ).toBe(true);
   });
 
   it("puts no policy on a preview that reads live routes, such as a docs or Real data one", () => {

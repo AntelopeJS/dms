@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import type { UserNotification } from "../../../../../composables/notification/useNotifications";
 import {
   MODULE_TAG_CLASS,
@@ -45,6 +46,8 @@ const actionLabelUi = {
   label:
     "hidden sm:inline sm:opacity-0 sm:transition-opacity sm:duration-150 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
 };
+
+const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
 </script>
 
 <template>
@@ -58,16 +61,18 @@ const actionLabelUi = {
     :unread-label="t('page.settings.notifications.unread')"
     :icon="props.notification.icon"
     :tone="iconWellTone"
-    class="group relative cursor-pointer focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)] max-sm:grid-cols-1 max-sm:gap-y-1.5"
+    class="group relative cursor-pointer focus-within:inset-ring-2 focus-within:inset-ring-(--dms-accent-line) max-sm:grid-cols-1 max-sm:gap-y-1.5"
     @click="emit('open')"
   >
-    <button
+    <UButton
       type="button"
-      class="block text-left outline-none"
+      color="neutral"
+      variant="link"
+      class="block text-start font-[inherit] text-[length:inherit] text-inherit no-underline outline-none hover:text-inherit hover:no-underline focus-visible:text-inherit"
       @click.stop="emit('open')"
     >
       {{ processI18n(props.notification.title ?? "", params) }}
-    </button>
+    </UButton>
     <template #description>
       {{ processI18n(props.notification.description ?? "", params) }}
     </template>
@@ -77,7 +82,8 @@ const actionLabelUi = {
       </time>
       <span
         v-if="props.source"
-        :class="[SOURCE_TAG_CLASS, props.source.isModule && MODULE_TAG_CLASS]"
+        v-bind="sourceTag"
+        :class="[props.source.isModule && MODULE_TAG_CLASS]"
       >
         {{ props.source.label }}
       </span>

@@ -2,19 +2,22 @@
 
 ## Layout
 
-A pnpm workspace with two published packages. The root holds the tool configs, the CI workflows and nothing else.
+A pnpm workspace of published packages. The root holds the tool configs and the CI workflows, plus three folders: `checks/` for the root tests and the CI gate scripts, `e2e/` for the Playwright suite, and `docs/` for the scenes of the docs screenshots.
 
 | Path                          | What it is                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------ |
 | `packages/dms`                | `@antelopejs/dms`, the runtime module: sources, playground, skills, docs       |
 | `packages/dms/frontend-vue`   | The Vue layer. ESLint and Prettier own it, not oxlint and oxfmt               |
 | `packages/interface-dms`      | `@antelopejs/interface-dms`, the public contracts every module imports         |
+| `packages/interface-dms-builder` | `@antelopejs/interface-dms-builder`, the contract a module calls to edit a DMS project's pages, blocks, resources and queries |
+| `packages/dms-design`         | `@antelopejs/dms-design`, the design system format and its compiler, which imports no other package of the workspace |
+| `packages/dms-eslint-plugin`  | `@antelopejs/dms-eslint-plugin`, the design-system lint, which imports no other package of the workspace and has no runtime dependency |
 
 Run a package script from its own directory: `pnpm --dir packages/dms <script>`.
 
 ## Tests
 
-`pnpm run checks` builds `packages/dms` and runs its backend invariant checks (`pnpm --dir packages/dms check:backend`), then the interface tests. The backend and Vue suites run in their own CI jobs, so run the one your change touches:
+The test step of `pnpm run checks` runs the backend invariant checks (`pnpm --dir packages/dms check:backend`, which builds `packages/dms` first) and the tests of `interface-dms`, `dms-design`, `dms-eslint-plugin` and the playground. The backend and Vue suites run in their own CI jobs, so run the one your change touches:
 
 - `pnpm --dir packages/dms test:unit` and `test:integration`. They boot the module against an in-memory MongoDB. See `packages/dms/TESTING.md`.
 - `pnpm --dir packages/dms/frontend-vue test` and `typecheck`.
@@ -62,6 +65,12 @@ Each package extends the root `tsconfig.json`. It pairs `module: commonjs` with 
 Consumers must compile with `moduleResolution` set to `bundler`, `node16` or `nodenext`, because the packages publish their subpaths through `exports` only.
 
 The docs tsconfig in `packages/interface-dms/docs` maps `@antelopejs/interface-dms/*` onto `src`, so the docs check needs no build.
+
+## Design values
+
+A change to a colour, a font, a radius, a spacing or a shadow goes through `design/` or the `design_*` tools, with or without a mockup. Never make it through classes, `app.config.ts` or a stylesheet.
+
+`@antelopejs/dms-eslint-plugin` lints the Vue layer and the playground: classes, `style` and `:style`, `<style>` blocks, `.css` files and script strings. When it reports a case, write the step, token, variable or atom its message names. A value with no token gets one in `packages/dms-design/dms-default/`, and a control with no atom gets a DMS atom that marks its raw element with a static `data-dms-atom` registered in the plugin's `ATOM_CONTROLS`. Never write a lint directive for a case, and never add an `eslint-suppressions.json`: `pnpm run lint` runs `dms-no-suppressions` first, which fails on one anywhere in the repository, and the commit hook runs `dms-design-lint --staged`, which fails on a case on any line you add or edit. After a change to the DMS default's variables, run `pnpm --dir packages/dms/frontend-vue run design-variables`, or the layer's lint reports the drift.
 
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { computed, ref, resolveComponent } from "vue";
-import DmsActivityItem from "../activity/ActivityItem.vue";
 import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";
-import DmsEmptyState from "../empty-state/EmptyState.vue";
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 import DmsRowSkeleton from "../../build/components/skeleton/RowSkeleton.vue";
 import { useBlockItems } from "../../build/composables/blocks/useBlockItems";
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";
@@ -222,7 +219,7 @@ const scrollArea = computed(() =>
   props.fillHeight
     ? {
         class:
-          "h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] contain-size focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--dms-accent-line) [@container_style(--dms-grid-tracks:1)]:h-auto [@container_style(--dms-grid-tracks:1)]:max-h-[24rem] [@container_style(--dms-grid-tracks:1)]:contain-none",
+          "h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] contain-size focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--dms-accent-line) [@container_style(--dms-grid-tracks:1)]:h-auto [@container_style(--dms-grid-tracks:1)]:max-h-96 [@container_style(--dms-grid-tracks:1)]:contain-none",
         role: "region",
         tabindex: 0,
         "aria-label": props.title
@@ -280,22 +277,22 @@ const wrapperProps = computed(() =>
         <div v-for="(day, dayIndex) in skeletonDays" :key="dayIndex">
           <div
             v-if="props.groupByDay"
-            class="flex items-center gap-2.5 px-[18px] pt-3.5 pb-1.5 after:h-px after:flex-1 after:bg-(--ui-border-muted)"
+            class="flex items-center gap-2.5 px-4.5 pt-3.5 pb-1.5 after:h-px after:flex-1 after:bg-(--ui-border-muted)"
           >
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
-              class="my-[1.5px] h-2.5 w-24"
+              class="my-0.5 h-2.5 w-24"
             />
           </div>
           <div class="divide-y divide-(--ui-border-muted)">
             <DmsRowSkeleton
               v-for="row in day"
               :key="row"
-              class="px-[18px] py-2.5"
-              well="size-[30px] rounded-lg"
+              class="px-4.5 py-2.5"
+              well="size-7.5 rounded-lg"
               :lines="[
-                `my-[3px] h-3 ${SKELETON_TITLE_WIDTHS[row % SKELETON_TITLE_WIDTHS.length]}`,
-                'my-[3px] h-2.5 w-1/3',
+                `my-0.75 h-3 ${SKELETON_TITLE_WIDTHS[row % SKELETON_TITLE_WIDTHS.length]}`,
+                'my-0.75 h-2.5 w-1/3',
               ]"
               lines-class="grid gap-px"
             />
@@ -348,7 +345,7 @@ const wrapperProps = computed(() =>
           <!-- v2 .feed__day: "Today · Sep 29" and a hairline to the edge. -->
           <div
             v-if="props.groupByDay && day.name"
-            class="flex items-center gap-2.5 px-[18px] pt-3.5 pb-1.5 after:h-px after:flex-1 after:bg-(--ui-border-muted)"
+            class="flex items-center gap-2.5 px-4.5 pt-3.5 pb-1.5 after:h-px after:flex-1 after:bg-(--ui-border-muted)"
             :class="dayHeadClass"
           >
             <DmsEyebrowLabel as="h3">
@@ -375,7 +372,7 @@ const wrapperProps = computed(() =>
         </section>
         <div
           v-if="foldedCount > 0"
-          class="dms-activity-feed__fold border-t border-(--ui-border-muted) px-[18px] pt-2 pb-1"
+          class="dms-activity-feed__fold border-t border-(--ui-border-muted) px-4.5 pt-2 pb-1"
           :class="foldClass"
         >
           <UButton

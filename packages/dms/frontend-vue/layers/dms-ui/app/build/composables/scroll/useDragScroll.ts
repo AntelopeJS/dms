@@ -54,10 +54,10 @@ function edgeMask(strip: HTMLElement): string {
   const start = offset > 1;
   const end = offset < overflowOf(strip) - 1;
   if (!start && !end) return "";
-  const side = (hidden: boolean) => (hidden ? "transparent" : "#000");
+  const side = (hidden: boolean) => (hidden ? "transparent" : "var(--ui-bg)");
   const direction = isRtl(strip) ? "left" : "right";
   const fadeEnd = strip.clientWidth - FADE_EDGE;
-  return `linear-gradient(to ${direction}, ${side(start)}, #000 ${FADE_EDGE}px, #000 ${fadeEnd}px, ${side(end)})`;
+  return `linear-gradient(to ${direction}, ${side(start)}, var(--ui-bg) ${FADE_EDGE}px, var(--ui-bg) ${fadeEnd}px, ${side(end)})`;
 }
 
 function useEdgeFades(target: Strip): void {

@@ -33,7 +33,7 @@ function read(type: string, fields: Record<string, JsonValue>) {
 
 describe("the select message", () => {
   it("names the item next to the block, and only the option and the place of it", () => {
-    const message = previewSelectMessage("block-0", {
+    const message = previewSelectMessage("block-0", undefined, {
       option: "items",
       index: 2,
     });

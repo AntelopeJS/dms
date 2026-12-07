@@ -19,8 +19,9 @@ UAlert.props = ["title"];
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
   ["update:modelValue"]
-> = (props, { emit }) =>
+> = (props, { emit, attrs }) =>
   h("textarea", {
+    ...attrs,
     value: props.modelValue,
     onInput: (event: Event) => {
       if (event.target instanceof HTMLTextAreaElement) {
@@ -50,7 +51,7 @@ export const UInput: FunctionalComponent<
       }
     },
   });
-UInput.props = ["modelValue"];
+UInput.props = ["modelValue", "size"];
 UInput.emits = ["update:modelValue"];
 
 const USwitch: FunctionalComponent<
@@ -90,17 +91,45 @@ const USelect: FunctionalComponent<
 USelect.props = ["modelValue", "items"];
 USelect.emits = ["update:modelValue"];
 
-const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
-  props,
-  { slots },
-) =>
+/** Stands in for Nuxt UI's modal: its `content` props land on the dialog, as Nuxt UI binds them to the dialog's content element. */
+const UModal: FunctionalComponent<{
+  open?: boolean;
+  title?: string;
+  content?: Record<string, string>;
+}> = (props, { slots }) =>
   props.open
-    ? h("div", { role: "dialog", "aria-label": props.title }, [
-        slots.body?.(),
-        slots.footer?.(),
-      ])
+    ? h(
+        "div",
+        { ...props.content, role: "dialog", "aria-label": props.title },
+        [slots.body?.(), slots.footer?.()],
+      )
     : null;
-UModal.props = ["open", "title"];
+UModal.props = ["open", "title", "content"];
+
+/** Stands in for Nuxt UI's slideover, whose root draws no element: only `content` and the `ui.content` classes reach the panel teleported to the body. */
+const USlideover: FunctionalComponent<
+  {
+    open?: boolean;
+    title?: string;
+    content?: Record<string, string>;
+    ui?: { content?: string };
+  },
+  ["update:open"]
+> = (props, { slots }) =>
+  props.open
+    ? h(
+        "div",
+        {
+          ...props.content,
+          class: props.ui?.content,
+          role: "dialog",
+          "aria-label": props.title,
+        },
+        [slots.body?.()],
+      )
+    : null;
+USlideover.props = ["open", "title", "content", "ui"];
+USlideover.emits = ["update:open"];
 
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
 const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
@@ -207,7 +236,7 @@ export const UDropdownMenu: FunctionalComponent<{
                 }
               },
             },
-            item.label,
+            slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
           ),
     ),
   ]);
@@ -226,9 +255,23 @@ const UChip: FunctionalComponent<{ show?: boolean; color?: string }> = (
   );
 UChip.props = ["show", "color"];
 
-/** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open. */
-const UPopover: FunctionalComponent = (_props, { slots }) =>
-  h("div", [slots.default?.(), slots.content?.()]);
+/** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open, with the `data-*` keys of its `content` props on the content, as Nuxt UI binds them to the content element. */
+const UPopover: FunctionalComponent<{
+  content?: Record<string, string | number>;
+}> = (props, { slots }) =>
+  h("div", [
+    slots.default?.(),
+    h(
+      "div",
+      Object.fromEntries(
+        Object.entries(props.content ?? {}).filter(([key]) =>
+          key.startsWith("data-"),
+        ),
+      ),
+      slots.content?.(),
+    ),
+  ]);
+UPopover.props = ["content"];
 
 /** Stands in for Nuxt UI's key badge. */
 const UKbd: FunctionalComponent<{ value?: string }> = (props) =>
@@ -237,6 +280,10 @@ UKbd.props = ["value"];
 
 export const UIcon: FunctionalComponent = (_props, { attrs }) =>
   h("span", attrs);
+
+/** Stands in for a Nuxt UI component the viewer's panels draw around their content: its default slot in a `div`. */
+const UContainer: FunctionalComponent = (_props, { slots, attrs }) =>
+  h("div", attrs, slots.default?.());
 
 /** The Nuxt UI components the viewer draws, by the name it registers them under. */
 export const MOCKUP_UI_STUBS = {
@@ -248,10 +295,18 @@ export const MOCKUP_UI_STUBS = {
   USwitch,
   USelect,
   UModal,
+  USlideover,
   UIcon,
   UTooltip,
   UChip,
   UKbd,
   UDropdownMenu,
   UPopover,
+  UFormField: UContainer,
+  UFieldGroup: UContainer,
+  UCollapsible: UContainer,
+  UTabs: UContainer,
+  UTable: UContainer,
+  UColorPicker: UContainer,
+  USlider: UContainer,
 } satisfies Record<string, Component>;

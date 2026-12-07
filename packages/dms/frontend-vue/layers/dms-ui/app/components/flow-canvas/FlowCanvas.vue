@@ -15,10 +15,10 @@ import type { Component } from "vue";
 import { computed, ref, useAttrs, useId, useSlots } from "vue";
 import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
 import { DOT_GRID } from "../../build/utils/dotGrid";
+import { cssLength } from "../../build/utils/renderSafety";
 import { CANVAS_ZOOM } from "./canvasCamera";
 import { isControlKey, isFieldKey } from "./canvasKeys";
 import { MINIMAP_SIZE } from "./canvasMinimap";
-import CanvasToolbar from "./CanvasToolbar.vue";
 import { useCanvasInput } from "./useCanvasInput";
 import { useCanvasTool, type CanvasToolName } from "./useCanvasTool";
 import { useVueFlowCamera } from "./useVueFlowCamera";
@@ -129,6 +129,8 @@ interface Props {
   deleteBadge?: boolean;
 }
 
+const CANVAS_HEIGHT = "100%";
+
 /** Undeclared VueFlow props and events pass through `$attrs`. */
 const props = withDefaults(defineProps<Props>(), {
   nodes: () => [],
@@ -145,7 +147,7 @@ const props = withDefaults(defineProps<Props>(), {
   canRedo: undefined,
   fitViewOnInit: true,
   fit: undefined,
-  height: "100%",
+  height: CANVAS_HEIGHT,
   deletableNodes: false,
   deleteKeyCode: undefined,
   deleteBadge: true,
@@ -297,7 +299,7 @@ defineExpose(flow);
     ref="root"
     class="dms-flow-canvas dms-canvas-container"
     tabindex="-1"
-    :style="{ height }"
+    :style="{ height: cssLength(height) ?? CANVAS_HEIGHT }"
     @keydown="onKeydown"
     @pointerdown="focusRoot"
   >
@@ -337,7 +339,7 @@ defineExpose(flow);
       />
 
       <Panel v-if="controls" :position="PanelPosition.BottomCenter">
-        <CanvasToolbar
+        <DmsCanvasToolbar
           :camera="camera"
           :tool="canvasTool.tool.value"
           :is-hand="canvasTool.isHand.value"
@@ -350,7 +352,7 @@ defineExpose(flow);
           <template v-if="slots.toolbar" #default>
             <slot name="toolbar" />
           </template>
-        </CanvasToolbar>
+        </DmsCanvasToolbar>
       </Panel>
 
       <MiniMap
@@ -377,10 +379,11 @@ defineExpose(flow);
       v-if="deletableNodes && deleteBadge"
       class="dms-flow-canvas__delete-layer"
     >
-      <button
+      <UButton
         v-for="affordance in deleteAffordances"
         :key="affordance.id"
-        type="button"
+        color="neutral"
+        variant="ghost"
         class="dms-flow-canvas__delete-button"
         :style="{ left: `${affordance.x}px`, top: `${affordance.y}px` }"
         :title="$t('dms.flow_canvas.delete_node')"
@@ -404,7 +407,7 @@ defineExpose(flow);
           <line x1="10" y1="11" x2="10" y2="17" />
           <line x1="14" y1="11" x2="14" y2="17" />
         </svg>
-      </button>
+      </UButton>
     </div>
   </div>
 </template>
@@ -438,16 +441,16 @@ defineExpose(flow);
    halo (which only targets the built-in node types), keeping node and edge
    selection states visually consistent. */
 .dms-flow-canvas .vue-flow__node.selected {
-  box-shadow: 0 0 0 1.5px var(--ui-color-primary-500);
+  outline: 1.5px solid var(--ui-color-primary-500);
 }
 
 /* Handles: primary accent, ringed with the card surface for contrast. */
 .dms-flow-canvas .vue-flow__handle {
-  width: 9px;
-  height: 9px;
+  width: calc(var(--spacing) * 2.25);
+  height: calc(var(--spacing) * 2.25);
   background: var(--ui-color-primary-500);
   border: 2px solid var(--dms-surface-card);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
 }
 
 .dms-flow-canvas .vue-flow__handle:hover {
@@ -479,7 +482,7 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
@@ -499,11 +502,11 @@ defineExpose(flow);
 /* The toolbar spans the canvas and wraps inside it; the corner panels and the
    minimap lift above it where they would reach under it (canvasChrome.css). */
 .dms-flow-canvas .vue-flow__panel.bottom.center {
-  right: 16px;
-  left: 16px;
+  right: calc(var(--spacing) * 4);
+  left: calc(var(--spacing) * 4);
   display: flex;
   justify-content: center;
-  margin: 0 0 16px;
+  margin: 0 0 calc(var(--spacing) * 4);
   transform: none;
   pointer-events: none;
 }
@@ -514,7 +517,7 @@ defineExpose(flow);
 
 /* Panels (toolbar/inspector slots) inherit the app typography. */
 .dms-flow-canvas .vue-flow__panel {
-  margin: 16px;
+  margin: calc(var(--spacing) * 4);
 }
 
 .dms-flow-canvas .vue-flow__panel.center {
@@ -535,14 +538,14 @@ defineExpose(flow);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: calc(var(--spacing) * 5.5);
+  height: calc(var(--spacing) * 5.5);
   padding: 0;
   transform: translate(-50%, -50%);
   border: 1px solid var(--ui-border);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
   background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
+  color: var(--ui-text-muted);
   box-shadow: var(--shadow-md);
   cursor: pointer;
   pointer-events: auto;
@@ -553,9 +556,9 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas__delete-button:hover {
-  border-color: var(--color-error, #ef4444);
+  border-color: var(--ui-error);
   background: var(--ui-bg-elevated);
-  color: var(--color-error, #ef4444);
+  color: var(--ui-error);
 }
 
 .dms-flow-canvas__delete-button:focus-visible {

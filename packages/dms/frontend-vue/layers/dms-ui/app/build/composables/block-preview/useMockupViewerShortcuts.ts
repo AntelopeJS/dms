@@ -7,6 +7,9 @@ import {
   type MockupShortcutId,
   type MockupView,
 } from "../../utils/mockupShortcuts";
+import type { DesignScheme } from "../../utils/designSystem";
+import type { MockupMode } from "../../utils/mockupModes";
+import type { DesignSystem } from "./useDesignSystem";
 import type { MockupEditing } from "./useMockupEditing";
 import type { MockupOverview } from "./useMockupOverview";
 import type { MockupPanels } from "./useMockupPanels";
@@ -32,6 +35,10 @@ interface ViewerShortcutsOptions {
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
+  mode: Readonly<Ref<MockupMode>>;
+  /** The design system the Design system mode edits, which has its own history. */
+  design: Pick<DesignSystem, "undo" | "redo">;
+  canvasScheme: Ref<DesignScheme>;
   /** Closes the DB explorer, back to the canvas. */
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
@@ -57,12 +64,13 @@ function always(act: () => void): () => boolean {
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
- * reports. Escape steps back from the innermost
- * thing going on: an armed block, the comment tool, a pin, a selected item
- * (its block stays selected), the selection, and in Preview, the comment tool
- * or a pin before Preview itself. The actions on a block, moving, duplicating,
- * removing and stepping to a neighbour, wait while one of its items is
- * selected: what the canvas outlines is the item.
+ * reports. Outside the Pages mode, undo and redo take back the design
+ * system's writes, and no key reaches the hidden page. Escape steps back from
+ * the innermost thing going on: an armed block, the comment tool, a pin, a
+ * selected item (its block stays selected), the selection, and in Preview, the
+ * comment tool or a pin before Preview itself. The actions on a block, moving,
+ * duplicating, removing and stepping to a neighbour, wait while one of its
+ * items is selected: what the canvas outlines is the item.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -73,13 +81,17 @@ export function useMockupViewerShortcuts(
 ): ViewerShortcuts {
   const { editor, editing, pins, panels, history, overview } = options;
 
+  const isPages = computed(() => options.mode.value === "pages");
+
   function undo(): void {
+    if (!isPages.value) return void options.design.undo();
     if (!editor.canUndo.value) return;
     editor.undo();
     editing.markMoved();
   }
 
   function redo(): void {
+    if (!isPages.value) return void options.design.redo();
     if (!editor.canRedo.value) return;
     editor.redo();
     editing.markMoved();
@@ -137,10 +149,16 @@ export function useMockupViewerShortcuts(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),
     close_preview: always(() => (options.isPreviewing.value = false)),
+    canvas_scheme: always(
+      () =>
+        (options.canvasScheme.value =
+          options.canvasScheme.value === "dark" ? "light" : "dark"),
+    ),
     close_database: always(options.closeDatabase),
   };
 
   const view = computed((): MockupView => {
+    if (!isPages.value) return "design";
     if (options.isDatabase.value) return "database";
     if (options.isOverview.value) {
       return options.isReadOnly.value ? "overview_version" : "overview";

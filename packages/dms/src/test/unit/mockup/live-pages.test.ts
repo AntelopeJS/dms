@@ -281,12 +281,9 @@ describe("[unit] a registered page read for the spec that extends it", () => {
       );
       if (!read.ok) throw new Error(JSON.stringify(read.issues));
       const { compileSpec } = await import("../../../mockup");
-      const state = compileSpec(
-        mockupNameSchema.parse("demo"),
-        read.spec,
-        undefined,
-        new Map([[id, target]]),
-      ).pages[0];
+      const state = compileSpec(mockupNameSchema.parse("demo"), read.spec, {
+        live: new Map([[id, target]]),
+      }).pages[0];
       return (state?.tree ?? []).map((node, index) => ({
         path: `block-${index}`,
         componentName: node.live ? node.componentName : "Kpi",

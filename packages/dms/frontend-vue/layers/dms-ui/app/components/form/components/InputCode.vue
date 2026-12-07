@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       at the editor's size: nothing moves when it takes over. -->
     <pre
       v-if="!isReady"
-      class="text-highlighted min-h-(--dms-code-min-height) overflow-auto px-3 py-2 font-mono text-[12.5px] whitespace-pre-wrap"
+      class="text-highlighted min-h-(--dms-code-min-height) overflow-auto px-3 py-2 font-mono text-xs whitespace-pre-wrap"
       :class="fill && 'flex-1 contain-size'"
       >{{ model }}</pre>
     <!-- Important: CodeMirror's unlayered `.cm-content { min-height: 100% }`
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
       "
     />
     <div
-      class="border-default text-dimmed flex items-center gap-3 border-t bg-(--dms-bg-muted) px-3 py-1 font-mono text-[11px]"
+      class="border-default text-dimmed text-2xs flex items-center gap-3 border-t bg-(--dms-bg-muted) px-3 py-1 font-mono"
     >
       <span
         v-if="isReady && (props.completions?.length || props.completionsUrl)"

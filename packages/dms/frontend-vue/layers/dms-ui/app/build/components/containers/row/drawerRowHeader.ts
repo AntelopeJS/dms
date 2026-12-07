@@ -2,7 +2,7 @@ import { markRaw } from "vue";
 import type { DrawerRowHeader } from "../../../../composables/containers/types";
 
 const DRAWER_ROW_HEADING_CLASS =
-  "text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]";
+  "text-lg leading-tight font-semibold tracking-tight";
 
 const DRAWER_ROW_HEADER_PART = "dms-row-drawer";
 

@@ -5,9 +5,6 @@ import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { type Slot, computed } from "vue";
 import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
-import DmsStatusPill from "../status-pill/StatusPill.vue";
-import DmsAutoLink from "../link/AutoLink.vue";
-import DmsCopyButton from "../copy/CopyButton.vue";
 import { DMS_TONE_TEXT } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -128,7 +125,7 @@ function rowClass(index: number, isFullWidth = false): (string | undefined)[] {
   return [
     "border-muted flex gap-y-0.5",
     isFullWidth ? FULL_WIDTH_CLASS : INLINE_CLASS,
-    props.dense ? "min-h-8 py-1" : "min-h-[38px] py-1.5",
+    props.dense ? "min-h-8 py-1" : "min-h-9.5 py-1.5",
     "border-t",
     firstLineClass(index),
   ];
@@ -170,8 +167,8 @@ const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
 };
 
 const TYPE_CLASSES: Partial<Record<KeyValueType, string>> = {
-  link: "text-primary font-[550]",
-  mono: "font-mono text-[12.5px] tabular-nums",
+  link: "text-primary font-semibold",
+  mono: "font-mono text-xs tabular-nums",
   money: "tabular-nums",
 };
 
@@ -213,7 +210,7 @@ function keyOf(item: KeyValueItem, index: number): string {
   <div class="@container">
     <dl
       class="grid grid-cols-1"
-      :class="[columnClass, props.dense ? 'text-[12.5px]' : 'text-[13px]']"
+      :class="[columnClass, props.dense ? 'text-xs' : 'text-md']"
       :aria-busy="props.loading || undefined"
     >
       <template v-if="showPlaceholders">
@@ -222,7 +219,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           :key="index"
           :class="rowClass(index - 1)"
         >
-          <dt class="min-w-[120px] flex-none">
+          <dt class="min-w-30 flex-none">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-20" />
           </dt>
           <dd class="ms-auto">
@@ -237,7 +234,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           :class="rowClass(index, item.fullWidth)"
           v-bind="props.itemAttrs?.(index)"
         >
-          <dt class="text-muted min-w-[120px] flex-none">{{ item.label }}</dt>
+          <dt class="text-muted min-w-30 flex-none">{{ item.label }}</dt>
           <dd
             class="min-w-0"
             :class="
@@ -257,7 +254,7 @@ function keyOf(item: KeyValueItem, index: number): string {
             />
             <template v-else>
               <component
-                :is="item.to ? DmsAutoLink : 'span'"
+                :is="item.to ? 'DmsAutoLink' : 'span'"
                 :to="pageLink(item.to)"
                 class="min-w-0"
                 :class="item.to && item.type !== 'status' && 'hover:underline'"

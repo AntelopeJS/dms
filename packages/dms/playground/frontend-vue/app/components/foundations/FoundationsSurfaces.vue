@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from "vue";
 import ShowcaseDemo from "../showcase/ShowcaseDemo.vue";
 import ShowcaseSection from "../showcase/ShowcaseSection.vue";
+import FoundationsRadioRows from "./FoundationsRadioRows.vue";
 
 type Plan = "starter" | "pro" | "enterprise";
 const PLANS: { value: Plan; label: string; price: string }[] = [
@@ -83,7 +84,7 @@ const LOCALES = [
     >
       <ShowcaseDemo label="default (padded)">
         <DmsCardPanel>
-          <p class="text-muted text-[13px]">
+          <p class="text-muted text-md">
             A plain card: the body is padded, no head or footer.
           </p>
         </DmsCardPanel>
@@ -105,15 +106,15 @@ const LOCALES = [
               size="xs"
             />
           </template>
-          <p class="text-muted text-[13px]">The body under the 48px head.</p>
+          <p class="text-muted text-md">The body under the 48px head.</p>
           <template #footer>
-            <span class="text-muted text-[12.5px]">Synced 2 min ago</span>
+            <span class="text-muted text-xs">Synced 2 min ago</span>
           </template>
         </DmsCardPanel>
       </ShowcaseDemo>
       <ShowcaseDemo label="variant='elevated' · :padded='false'">
         <DmsCardPanel variant="elevated" :padded="false">
-          <div class="text-muted p-3 text-[13px]">
+          <div class="text-muted p-3 text-md">
             Elevated: stronger shadow for full-page surfaces (auth box, error
             panel). Unpadded body.
           </div>
@@ -275,6 +276,8 @@ const LOCALES = [
         </div>
       </ShowcaseDemo>
     </ShowcaseSection>
+
+    <FoundationsRadioRows />
 
     <ShowcaseSection
       id="settings-rows"
@@ -481,9 +484,7 @@ const LOCALES = [
             <USwitch :model-value="true" aria-label="Weekly digest" />
           </DmsFieldRow>
           <template #footer>
-            <span class="text-muted text-[12.5px]"
-              >Changes save instantly.</span
-            >
+            <span class="text-muted text-xs">Changes save instantly.</span>
           </template>
         </DmsSectionPanel>
       </ShowcaseDemo>
@@ -505,7 +506,7 @@ const LOCALES = [
           description="card=false: the title and the content, no frame."
           :card="false"
         >
-          <p class="text-muted text-[13px]">Content without a card.</p>
+          <p class="text-muted text-md">Content without a card.</p>
         </DmsSectionPanel>
       </ShowcaseDemo>
     </ShowcaseSection>

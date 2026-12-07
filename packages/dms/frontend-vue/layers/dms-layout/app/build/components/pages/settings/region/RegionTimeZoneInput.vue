@@ -42,7 +42,7 @@ const options = computed(() => [
   <USelectMenu
     :id="props.id"
     v-model="model"
-    class="w-[300px] max-w-full"
+    class="w-75 max-w-full"
     icon="i-ph-globe-hemisphere-west"
     :items="options"
     value-key="value"
@@ -54,7 +54,7 @@ const options = computed(() => [
     :aria-label="t('dms.a11y.show_options')"
   >
     <template #item-trailing="{ item }">
-      <span class="text-dimmed font-mono text-[11px]">{{ item.offset }}</span>
+      <span class="text-dimmed text-2xs font-mono">{{ item.offset }}</span>
     </template>
   </USelectMenu>
 </template>

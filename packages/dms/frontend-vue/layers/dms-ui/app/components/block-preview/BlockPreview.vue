@@ -101,6 +101,7 @@ const isOverviewFrame = frameKind === MOCKUP_OVERVIEW_FRAME_VALUE;
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
+      brand: useDmsAppConfig().branding,
       initialState,
       setLocale: switchLocale,
       fixturesOnly: isFixturesOnly,
@@ -175,12 +176,12 @@ function unregisteredIssue(
     : undefined;
 }
 
-function componentFor(node: PreviewResolvedNode): Component | string {
+function componentFor(node: PreviewResolvedNode): Component | undefined {
   if (node.issue || unregisteredIssue(node)) {
     return markRaw(BlockPreviewIssue);
   }
   if (node.sketch) return markRaw(BlockPreviewSketch);
-  return resolveDmsComponent(node.componentName) ?? "div";
+  return resolveDmsComponent(node.componentName);
 }
 
 function optionsFor(node: PreviewResolvedNode) {

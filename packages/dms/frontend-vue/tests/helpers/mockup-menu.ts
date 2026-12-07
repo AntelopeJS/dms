@@ -3,6 +3,7 @@
  * dropdown stub draws as buttons labelled by their translation key.
  */
 export const MENU_ITEM = {
+  designEdits: "dms.mockup.design_edits_direct",
   mobile: "dms.mockup.width_mobile",
   desktop: "dms.mockup.width_desktop",
   history: "dms.mockup.history",

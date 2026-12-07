@@ -3,6 +3,7 @@ import * as actions from "./layers/dms-auth/app/entries/server/actions";
 import * as oauth from "./layers/dms-auth/app/entries/server/oauth";
 import * as session from "./layers/dms-auth/app/entries/server/session";
 import { renderHtml } from "./layers/dms-layout/app/entries/server/html-render";
+import { previewFrameAncestors } from "./server/preview-framing";
 
 const STORAGE_UPLOAD_MAX_BYTES = 500 * 1024 * 1024;
 
@@ -89,5 +90,15 @@ export default defineDmsServer((server) => {
   server.registerRoute("POST", "/api/html/render", renderHtml, {
     sameOrigin: false,
     overridesBackend: true,
+  });
+
+  server.registerRouteRules({
+    "/dms-preview/**": {
+      headers: {
+        "content-security-policy": previewFrameAncestors(
+          process.env.DMS_PREVIEW_FRAME_ANCESTORS,
+        ),
+      },
+    },
   });
 });

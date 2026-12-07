@@ -6,9 +6,9 @@ import { BUILDER_PROJECT_TOOLS } from "./builder-project";
 import { BUILDER_QUERY_TOOLS } from "./builder-queries";
 import { BUILDER_RESOURCE_TOOLS } from "./builder-resources";
 import { builderTableViewTool } from "./builder-table-view";
-import { BUILDER_THEME_TOOLS } from "./builder-theme";
 import { DATA_TOOLS } from "./data";
 import { DATABASE_TOOLS } from "./database";
+import { DESIGN_TOOLS } from "./design";
 import { MOCKUP_TOOLS } from "./mockup";
 import { PAGE_VERIFY_TOOLS } from "./page-verify";
 import { PAGE_TOOLS } from "./pages";
@@ -17,6 +17,7 @@ import { typecheckTool } from "./typecheck";
 
 export { ACTION_TOOLS } from "./actions";
 export { judgedWriter } from "./mockup-apply-to-page";
+export { saveSpec } from "./mockup-support";
 export { createMockupFromPageTool } from "./mockup-from-page";
 export {
   createInstallModulesTool,
@@ -33,7 +34,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   ...BUILDER_RESOURCE_TOOLS,
   ...BUILDER_QUERY_TOOLS,
   ...BUILDER_PROJECT_TOOLS,
-  ...BUILDER_THEME_TOOLS,
+  ...DESIGN_TOOLS,
   ...PAGE_TOOLS,
   ...PAGE_VERIFY_TOOLS,
   typecheckTool,

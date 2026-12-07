@@ -18,6 +18,7 @@ function pick(type: string): void {
 
 <template>
   <UModal
+    :content="{ 'data-dms-chrome': '' }"
     :open="pointer !== undefined"
     :title="t('dms.mockup.replace_title')"
     @update:open="(open: boolean) => !open && (pointer = undefined)"

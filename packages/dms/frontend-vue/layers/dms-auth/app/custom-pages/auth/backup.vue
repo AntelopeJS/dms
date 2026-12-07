@@ -88,7 +88,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       :schema="schema"
       :state="state"
       novalidate
-      class="mt-[22px] grid gap-4"
+      class="mt-5.5 grid gap-4"
       @submit="onSubmit"
       @error="focusFirstFormError($event.errors)"
     >
@@ -107,7 +107,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           placeholder="ABCD1234"
           size="lg"
           class="w-full"
-          :ui="{ base: 'font-mono tracking-[0.08em] uppercase' }"
+          :ui="{ base: 'font-mono tracking-widest uppercase' }"
         />
       </UFormField>
 
@@ -122,7 +122,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       />
     </UForm>
 
-    <p class="text-muted mt-5 text-center text-[13px]">
+    <p class="text-muted text-md mt-5 text-center">
       <DmsLink :to="twoFactorTarget" :class="AUTH_LINK_CLASS">
         {{ $t("page.2fa.back_to_2fa") }}
       </DmsLink>

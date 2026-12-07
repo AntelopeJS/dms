@@ -21,7 +21,7 @@ const RIGHT_ICONS = [
   "i-ph-lightning-light",
   "i-ph-bell-light",
 ];
-const ICON_UI = { leadingIcon: "size-[18px]" };
+const ICON_UI = { leadingIcon: "size-4.5" };
 
 const { t } = useI18n();
 const appConfig = useDmsAppConfig();
@@ -40,7 +40,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
       <template #leading>
         <UButton
           v-bind="navigationAttribute"
-          class="lg:hidden"
+          class="size-8 p-0 lg:hidden"
           :class="TOOLBAR_BUTTON_CLASS"
           color="neutral"
           variant="ghost"
@@ -53,7 +53,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
         />
         <UButton
           v-bind="navigationAttribute"
-          class="hidden lg:flex"
+          class="hidden size-8 p-0 lg:flex"
           :class="TOOLBAR_BUTTON_CLASS"
           color="neutral"
           variant="ghost"
@@ -72,7 +72,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
         />
         <span
           aria-hidden="true"
-          class="mx-1.5 hidden h-[18px] w-px bg-(--ui-border) lg:block"
+          class="mx-1.5 hidden h-4.5 w-px bg-(--ui-border) lg:block"
         />
       </template>
 
@@ -91,6 +91,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
             :icon="STAR_ICON"
             variant="ghost"
             size="sm"
+            class="size-7 p-0"
             color="neutral"
             :class="TOOLBAR_BUTTON_CLASS"
             tabindex="-1"
@@ -110,6 +111,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
             :icon="icon"
             variant="ghost"
             color="neutral"
+            class="size-8 p-0"
             :class="TOOLBAR_BUTTON_CLASS"
             tabindex="-1"
             :ui="ICON_UI"

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import FilePreview from "../../table-view/FilePreview.vue";
-
 interface DisplayFileProps {
   modelValue?: string | string[];
   multiple?: boolean;
@@ -25,7 +23,7 @@ const isEmpty = computed(() => items.value.length === 0);
     {{ t("dms.form.empty_value") }}
   </span>
   <div v-else class="flex flex-col gap-1.5 py-1.5">
-    <FilePreview
+    <DmsFilePreview
       v-for="resourceKey in items"
       :key="resourceKey"
       :resource-key="resourceKey"

@@ -96,7 +96,8 @@ describe("renaming the mockup in place", () => {
       runtime.authFetch.mock.calls.every(
         ([url]) =>
           String(url).startsWith("/api/mockup/demo/") ||
-          String(url) === "/api/mockup/schema/blocks",
+          String(url) === "/api/mockup/schema/blocks" ||
+          String(url) === "/api/mockup-design?mockup=demo",
       ),
     ).toBe(true);
   });

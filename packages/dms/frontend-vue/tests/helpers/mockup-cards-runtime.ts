@@ -139,13 +139,18 @@ const UModal = defineComponent({
 });
 
 const UButton = defineComponent({
-  props: { disabled: Boolean },
+  props: { disabled: Boolean, color: String },
   setup:
     (props, { slots, attrs }) =>
     () =>
       h(
         "button",
-        { type: "button", ...attrs, disabled: props.disabled },
+        {
+          type: "button",
+          ...attrs,
+          "data-color": props.color,
+          disabled: props.disabled,
+        },
         slots.default?.(),
       ),
 });

@@ -124,15 +124,16 @@ function clientOf(event: PointerEvent | MouseEvent) {
       class="outline-primary/60 pointer-events-none absolute inset-0 rounded-md outline-2 outline-dashed"
       data-dms-mockup-pin-target="page"
     />
-    <button
+    <UButton
       v-for="pin in drawn"
       :key="pin.note.id"
-      type="button"
-      class="pointer-events-auto absolute flex size-7 touch-none items-center justify-center rounded-full rounded-bl-none border-2 text-xs font-semibold shadow-md select-none"
+      color="neutral"
+      variant="ghost"
+      class="pointer-events-auto absolute size-7 touch-none justify-center rounded-full rounded-bl-none border-2 p-0 text-xs shadow-md select-none"
       :class="[
         pin.note.status === 'open'
-          ? 'bg-primary text-inverted border-default'
-          : 'bg-elevated text-muted border-default opacity-70',
+          ? 'bg-primary text-inverted border-default hover:bg-primary'
+          : 'bg-elevated text-muted border-default hover:bg-elevated opacity-70',
         pins.isReadOnly.value
           ? 'cursor-pointer'
           : 'cursor-grab active:cursor-grabbing',
@@ -153,7 +154,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
         class="size-3.5"
       />
       <template v-else>{{ pin.number }}</template>
-    </button>
+    </UButton>
     <MockupPinCard
       v-if="openPin"
       :key="openPin.note.id"

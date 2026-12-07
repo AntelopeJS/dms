@@ -209,11 +209,11 @@ describe("on a live page", () => {
     await mountToolbar({ toolbar: { size: "md" } });
     const pill = () =>
       host.querySelector<HTMLButtonElement>('button[data-value="direct"]');
-    expect(pill()?.className).toContain("text-[13px]");
+    expect(pill()?.className).toContain("text-md");
     app?.unmount();
 
     await mountToolbar({ toolbar: { size: "md" }, toggle: { size: "xs" } });
-    expect(pill()?.className).toContain("text-[11px]");
+    expect(pill()?.className).toContain("text-2xs");
   });
 });
 

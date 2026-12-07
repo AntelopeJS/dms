@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { cp, rename, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, rename, rm, stat, writeFile } from "node:fs/promises";
 import { removeHistory, renameHistory } from "./history";
 import { join } from "node:path";
 import {
@@ -11,7 +11,12 @@ import {
   SPEC_FILE,
 } from "./files";
 import { type MockupName, parseMockupName } from "./model";
-import { parseSpecObject, readSpecText, withSpecLock } from "./source";
+import {
+  parseSpecObject,
+  readSpecFile,
+  specTooLarge,
+  withSpecLock,
+} from "./source";
 
 const JSON_INDENT = 2;
 const COPY_SUFFIX = "-copy";
@@ -21,7 +26,10 @@ const TEMPORARY_SUFFIX = ".tmp";
 const EXISTING_DIRECTORY_CODES: readonly string[] = ["EEXIST", "ENOTEMPTY"];
 
 /** Why a rename, a duplicate or a delete changed nothing. */
-export type ManageRefusal = { kind: "no_mockup" } | { kind: "exists" };
+export type ManageRefusal =
+  | { kind: "no_mockup" }
+  | { kind: "exists" }
+  | { kind: "unwritable"; reason: string };
 
 /** What a rename, a duplicate or a delete answers. */
 export type ManageResult<Done = object> =
@@ -43,6 +51,20 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** Whether the folder of `name` holds a `spec.json` entry of any kind, read or not. */
+async function hasSpecEntry(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<boolean> {
+  try {
+    await lstat(join(mockupDirectory(mockupsDir, name), SPEC_FILE));
+    return true;
+  } catch (error) {
+    if (parseFsError(error).code === MISSING_FILE) return false;
+    throw error;
+  }
+}
+
 /**
  * Renames mockup `name`: its title when `change.title` is given, then its
  * folder when `change.name` is given. The new name is a valid
@@ -54,8 +76,12 @@ export function renameMockup(
   change: { name?: MockupName; title?: string },
 ): Promise<ManageResult<MockupNamed>> {
   return withSpecLock(mockupsDir, name, async (_write, _stamp, set) => {
-    const text = await readSpecText(mockupsDir, name);
-    if (text === undefined) return { kind: "no_mockup" };
+    const read = await readSpecFile(mockupsDir, name);
+    if (read.kind === "missing") return { kind: "no_mockup" };
+    if (read.kind === "refused" && change.title !== undefined) {
+      return { kind: "unwritable", reason: read.reason };
+    }
+    const text = read.kind === "text" ? read.text : undefined;
     const target = change.name ?? name;
     if (
       target !== name &&
@@ -63,7 +89,11 @@ export function renameMockup(
     ) {
       return { kind: "exists" };
     }
-    if (change.title !== undefined && parseSpecObject(text)) {
+    if (
+      change.title !== undefined &&
+      text !== undefined &&
+      parseSpecObject(text)
+    ) {
       await set(text, [{ path: "", key: "title", value: change.title }]);
     }
     if (target !== name) {
@@ -77,15 +107,16 @@ export function renameMockup(
   });
 }
 
-/** Deletes the folder of mockup `name`: its spec, its comments, whatever else it holds. */
+/**
+ * Deletes the folder of mockup `name`: its spec, its comments, whatever else
+ * it holds. The spec is never read, so one that does not read is deleted too.
+ */
 export function deleteMockup(
   mockupsDir: string,
   name: MockupName,
 ): Promise<ManageResult> {
   return withSpecLock(mockupsDir, name, async () => {
-    if ((await readSpecText(mockupsDir, name)) === undefined) {
-      return { kind: "no_mockup" };
-    }
+    if (!(await hasSpecEntry(mockupsDir, name))) return { kind: "no_mockup" };
     await rm(mockupDirectory(mockupsDir, name), {
       recursive: true,
       force: true,
@@ -135,8 +166,13 @@ export async function duplicateMockup(
   name: MockupName,
   target?: MockupName,
 ): Promise<ManageResult<MockupNamed> | { kind: "no_free_name" }> {
-  const text = await readSpecText(mockupsDir, name);
-  if (text === undefined) return { kind: "no_mockup" };
+  const read = await readSpecFile(mockupsDir, name);
+  if (read.kind === "missing") return { kind: "no_mockup" };
+  if (read.kind === "refused")
+    return { kind: "unwritable", reason: read.reason };
+  const copied = copiedSpecText(read.text);
+  const tooLarge = specTooLarge(copied);
+  if (tooLarge) return { kind: "unwritable", reason: tooLarge };
   const copy = target ?? (await freeCopyName(mockupsDir, name));
   if (!copy) return { kind: "no_free_name" };
   const destination = mockupDirectory(mockupsDir, copy);
@@ -153,7 +189,7 @@ export async function duplicateMockup(
           (file) => source === join(mockupDirectory(mockupsDir, name), file),
         ),
     });
-    await writeFile(join(staging, SPEC_FILE), copiedSpecText(text), "utf8");
+    await writeFile(join(staging, SPEC_FILE), copied, "utf8");
     await rename(staging, destination);
   } catch (error) {
     await rm(staging, { recursive: true, force: true });

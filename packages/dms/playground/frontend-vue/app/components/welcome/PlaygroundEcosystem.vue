@@ -48,9 +48,18 @@ interface AccentColors {
 }
 
 const ACCENTS: Record<EcosystemAccent, AccentColors> = {
-  blue: { dark: "#4d8dff", light: "#0042ad" },
-  cyan: { dark: "#4dd9e6", light: "#167f8a" },
-  violet: { dark: "#a78bfa", light: "#6d28d9" },
+  blue: {
+    dark: "color-mix(in srgb, var(--color-data-3) 88%, var(--color-on-media-overlay))",
+    light: "color-mix(in srgb, var(--color-data-3) 70%, var(--color-media-overlay))",
+  },
+  cyan: {
+    dark: "color-mix(in srgb, var(--color-data-1) 70%, var(--color-on-media-overlay))",
+    light: "color-mix(in srgb, var(--color-data-1) 80%, var(--color-media-overlay))",
+  },
+  violet: {
+    dark: "var(--color-data-7)",
+    light: "color-mix(in srgb, var(--color-data-7) 75%, var(--color-media-overlay))",
+  },
 };
 
 /**
@@ -82,23 +91,24 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
     />
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <a
+      <ULink
         v-for="product in props.products"
         :key="product.title"
-        :href="product.to"
+        :to="product.to"
+        raw
         v-bind="LINK_ATTRIBUTES"
-        class="eco-accent eco-card dms-card dms-card--interactive group relative flex flex-col gap-3 overflow-hidden p-[18px] text-start"
+        class="eco-accent eco-card dms-card dms-card--interactive group relative flex flex-col gap-3 overflow-hidden p-4.5 text-start"
         :style="accentStyle(product.accent)"
       >
         <div class="flex items-center gap-3">
           <span class="eco-well grid size-9 shrink-0 place-items-center">
             <UIcon
               :name="product.icon"
-              class="size-[19px]"
+              class="size-4.75"
               aria-hidden="true"
             />
           </span>
-          <h3 class="text-highlighted min-w-0 text-sm font-[650]">
+          <h3 class="text-highlighted min-w-0 text-sm font-semibold">
             {{ product.title }}
           </h3>
           <UIcon
@@ -107,19 +117,19 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
             aria-hidden="true"
           />
         </div>
-        <p class="eco-text text-[13px] leading-snug font-semibold">
+        <p class="eco-text text-md leading-snug font-semibold">
           {{ product.tagline }}
         </p>
-        <p class="text-muted text-[13px] leading-normal">
+        <p class="text-muted text-md leading-normal">
           {{ product.description }}
         </p>
         <div
-          class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-mono text-[11.5px] font-medium"
+          class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-mono text-xs font-medium"
         >
           <span class="eco-text">{{ product.linkLabel }}</span>
           <span v-if="product.note" class="eco-note">{{ product.note }}</span>
         </div>
-      </a>
+      </ULink>
     </div>
 
     <div
@@ -130,15 +140,15 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
       <span class="eco-well grid size-10 shrink-0 place-items-center">
         <UIcon
           :name="props.hosting.icon"
-          class="size-[19px]"
+          class="size-4.75"
           aria-hidden="true"
         />
       </span>
       <div class="min-w-0 flex-1">
-        <p class="text-highlighted text-sm font-[650]">
+        <p class="text-highlighted text-sm font-semibold">
           {{ props.hosting.title }}
         </p>
-        <p class="text-muted mt-0.5 text-[13px] leading-relaxed">
+        <p class="text-muted mt-0.5 text-md leading-relaxed">
           {{ props.hosting.description }}
         </p>
       </div>
@@ -181,11 +191,10 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 }
 
 .eco-well {
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   color: var(--eco-strong);
   background: color-mix(in srgb, var(--eco-dark) 14%, transparent);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--eco-dark) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--eco-dark) 34%, transparent);
 }
 
 .eco-note {
@@ -217,15 +226,23 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 
 .eco-button {
   background: var(--eco-strong);
-  color: #fff;
+  color: var(--color-on-media-overlay);
 }
 .eco-button:hover {
-  background: color-mix(in srgb, var(--eco-strong) 88%, #000);
+  background: color-mix(
+    in srgb,
+    var(--eco-strong) 88%,
+    var(--color-media-overlay)
+  );
 }
 .dark .eco-button {
-  color: #0b1114;
+  color: var(--color-media-overlay);
 }
 .dark .eco-button:hover {
-  background: color-mix(in srgb, var(--eco-strong) 88%, #fff);
+  background: color-mix(
+    in srgb,
+    var(--eco-strong) 88%,
+    var(--color-on-media-overlay)
+  );
 }
 </style>

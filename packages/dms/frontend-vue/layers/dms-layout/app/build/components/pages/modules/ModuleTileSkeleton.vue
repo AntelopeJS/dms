@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
+
 interface ModuleTileSkeletonProps {
   /**
    * A store tile still to install: no status pill, and the 30px npm package
@@ -12,17 +18,24 @@ const props = withDefaults(defineProps<ModuleTileSkeletonProps>(), {
 });
 
 const { t } = useI18n();
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
   <div
-    class="dms-card flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4"
+    :class="
+      cardUi.root({
+        class: 'flex min-h-57 flex-col gap-3 overflow-hidden px-4 pt-4',
+      })
+    "
+    v-bind="atomMarker({ card: 'default' })"
     aria-hidden="true"
   >
     <div class="flex items-start justify-between gap-2.5">
       <USkeleton
         :aria-label="t('dms.a11y.loading')"
-        class="size-9 rounded-[10px]"
+        class="size-9 rounded-lg"
       />
       <USkeleton
         v-if="!props.isStore"
@@ -35,7 +48,7 @@ const { t } = useI18n();
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-4 w-2/5" />
     </div>
     <!-- The description's two lines, each its line height tall. -->
-    <div class="-mt-1.5 text-sm leading-[1.45]">
+    <div class="-mt-1.5 text-sm leading-normal">
       <div class="flex h-[1.45em] items-center">
         <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-full" />
       </div>
@@ -47,11 +60,11 @@ const { t } = useI18n();
     <USkeleton
       v-if="props.isStore"
       :aria-label="t('dms.a11y.loading')"
-      class="h-[30px] rounded-[8px]"
+      class="h-7.5 rounded-md"
     />
 
     <div
-      class="-mx-4 mt-auto flex items-center justify-between gap-2 border-t border-(--ui-border-muted) bg-(--dms-bg-muted) py-[7px] ps-4 pe-3"
+      class="-mx-4 mt-auto flex items-center justify-between gap-2 border-t border-(--ui-border-muted) bg-(--dms-bg-muted) py-1.75 ps-4 pe-3"
     >
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-24" />
       <USkeleton

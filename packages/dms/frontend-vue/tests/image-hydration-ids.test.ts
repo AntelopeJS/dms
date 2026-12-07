@@ -6,6 +6,7 @@ import {
   inject,
   onBeforeUnmount,
   onScopeDispose,
+  provide,
   ref,
   shallowReactive,
   useId,
@@ -13,6 +14,7 @@ import {
   type App,
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { inputIdInjectionKey } from "@nuxt/ui/composables/useFormField";
 import Image from "../layers/dms-ui/app/components/form/components/InputImage.vue";
 import { hydrate, serverRender, stubApiData } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
@@ -29,10 +31,28 @@ const passthrough = defineComponent({
 
 const Root = { render: () => h(Image, { modelValue: STORED_IMAGE }) };
 
+const UFormField = defineComponent({
+  props: { label: String },
+  setup(props, { slots }) {
+    const id = ref(useId());
+    provide(inputIdInjectionKey, id);
+    return () =>
+      h("div", [h("label", { for: id.value }, props.label), slots.default?.()]);
+  },
+});
+
+const UInput = defineComponent({
+  setup() {
+    const id = inject(inputIdInjectionKey, ref(undefined));
+    return () => h("input", { id: id.value });
+  },
+});
+
 function register(app: App): void {
   app.component("UButton", defineComponent({ setup: () => () => h("button") }));
   app.component("UIcon", defineComponent({ setup: () => () => h("span") }));
-  app.component("UInput", defineComponent({ setup: () => () => h("input") }));
+  app.component("UFormField", UFormField);
+  app.component("UInput", UInput);
   app.component("UTooltip", passthrough);
   app.component("UModal", defineComponent({ setup: () => () => null }));
 }

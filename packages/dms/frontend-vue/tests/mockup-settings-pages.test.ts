@@ -122,7 +122,7 @@ describe("where the viewer lists a settings page", () => {
 
     expect(navigation).not.toHaveProperty("settings");
     expect(navigation.sections.flatMap((section) => section.items)).toEqual([
-      { id: "home", label: "Home", icon: "i-ph-house-light" },
+      { id: "home", label: "Home", icon: undefined },
     ]);
   });
 

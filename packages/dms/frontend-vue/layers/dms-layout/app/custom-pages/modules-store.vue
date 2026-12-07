@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import UButton from "@nuxt/ui/components/Button.vue";
-import DmsEmptyState from "#dms-ui/app/components/empty-state/EmptyState.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
 import DmsChipGroup from "#dms-ui/app/entries/components/form/ChipGroup";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
 import ModuleStoreTile from "../build/components/pages/modules/ModuleStoreTile.vue";
@@ -29,13 +27,18 @@ import {
 } from "../build/utils/module-store-catalog";
 
 const SKELETON_PLACEHOLDER_COUNT = 6;
-const TOOLBAR_CLASS = "mb-[18px] flex flex-wrap items-center gap-2.5";
+const TOOLBAR_CLASS = "mb-4.5 flex flex-wrap items-center gap-2.5";
 
 const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
 const isOwner = useIsOwner();
 const siteLayout = useSiteLayout();
 const moduleStore = useModuleStore();
+
+const versionBadge = monoBadge(
+  "chip",
+  "text-dimmed border border-(--ui-border) text-2xs max-sm:hidden",
+);
 
 usePageHeaderActions(() => {
   if (!isOwner.value) return null;
@@ -56,10 +59,7 @@ usePageHeaderActions(() => {
     h(
       "span",
       {
-        class: [
-          MONO_CHIP_CLASS,
-          "text-dimmed border border-(--ui-border) text-[11px] max-sm:hidden",
-        ],
+        ...versionBadge,
         title: source
           ? t(`modules.store.frontend_version.${source}`)
           : undefined,
@@ -202,7 +202,7 @@ const skeletonItems = Array.from(
             size="sm"
             :placeholder="t('modules.store.search_placeholder')"
             shortcut="nav"
-            class="w-[300px] max-md:w-full"
+            class="w-75 max-md:w-full"
           />
           <DmsSegmentedControl
             v-model="storeScope"

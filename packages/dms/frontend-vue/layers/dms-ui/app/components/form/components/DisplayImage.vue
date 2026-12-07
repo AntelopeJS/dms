@@ -46,7 +46,7 @@ watch(items, (value) => value.forEach((image) => resolve(image.key)), {
       </span>
       <span
         v-if="image.principal && multiple"
-        class="bg-warning absolute top-1 left-1 inline-flex items-center rounded-full p-0.5 text-white shadow-sm"
+        class="bg-warning text-on-media-overlay absolute top-1 left-1 inline-flex items-center rounded-full p-0.5 shadow-sm"
       >
         <UIcon name="i-lucide-star" class="size-3" />
       </span>

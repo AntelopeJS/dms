@@ -15,7 +15,7 @@ import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
       :ui="{ trailingIcon: 'ms-0' }"
       to="/auth"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
     />
   </StageCard>

@@ -141,7 +141,7 @@ function opensSection(position: number): boolean {
       </template>
       <p
         v-if="props.hits.length === 0"
-        class="text-muted px-2 py-8 text-center text-[13px]"
+        class="text-muted text-md px-2 py-8 text-center"
       >
         {{
           t("page.settings.roles.editor.search_empty", { query: props.query })
@@ -181,7 +181,7 @@ function opensSection(position: number): boolean {
       </template>
       <p
         v-if="props.areas.length === 0"
-        class="text-muted px-2 py-8 text-center text-[13px]"
+        class="text-muted text-md px-2 py-8 text-center"
       >
         {{ t("page.settings.roles.editor.no_permissions") }}
       </p>

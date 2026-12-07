@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, type VNode } from "vue";
 
-import DmsIconWell, {
-  type IconWellTone,
-} from "#dms-ui/app/components/icon-well/IconWell.vue";
+import type { IconWellTone } from "#dms-ui/app/components/icon-well/IconWell.vue";
 
 interface ProfileSummaryRowProps {
   /** Iconify name of the row's icon well. */
@@ -57,13 +55,13 @@ const { t } = useI18n();
        there. Phones: the text keeps its place beside the icon, the button
        drops to a line of its own. -->
   <div
-    class="border-muted flex flex-wrap items-center gap-3.5 border-t px-[18px] py-3.5 first:border-t-0"
+    class="border-muted flex flex-wrap items-center gap-3.5 border-t px-4.5 py-3.5 first:border-t-0"
   >
     <USkeleton
       v-if="props.loading"
       :aria-label="t('dms.a11y.loading')"
       aria-hidden="true"
-      class="size-8 shrink-0 rounded-[9px]"
+      class="size-8 shrink-0 rounded-md"
     />
     <DmsIconWell v-else :icon="props.icon" :tone="props.tone" size="sm" />
     <!-- Phones: as wide as the row beside the icon (32px + 14px gap), so

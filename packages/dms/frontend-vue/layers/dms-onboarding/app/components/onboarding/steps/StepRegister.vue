@@ -140,7 +140,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       ref="form"
       :schema="schema"
       :state="state"
-      class="mt-[22px] grid gap-4"
+      class="mt-5.5 grid gap-4"
       novalidate
       @submit="onSubmit"
       @error="focusFirstFormError($event.errors)"
@@ -216,14 +216,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       />
     </UForm>
 
-    <button
+    <UButton
       type="button"
-      class="text-muted hover:text-highlighted mx-auto mt-3.5 flex items-center justify-center gap-1.5 text-[13px] transition-colors"
+      color="neutral"
+      variant="link"
+      icon="i-ph-arrow-left"
+      :label="$t('page.onboarding.administrator.back')"
+      class="hover:text-highlighted mx-auto mt-3.5 flex font-normal"
+      :ui="{ leadingIcon: 'size-3.5' }"
       :disabled="isLoading || isRegistered"
       @click="emit('back')"
-    >
-      <UIcon name="i-ph-arrow-left" class="size-3.5" />
-      {{ $t("page.onboarding.administrator.back") }}
-    </button>
+    />
   </StageCard>
 </template>

@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "$type": "color",
+    "bg": {
+      "$value": "{color.clay.0}"
+    },
+    "bg-muted": {
+      "$value": "{color.clay.100}"
+    },
+    "bg-elevated": {
+      "$value": "{color.clay.150}"
+    },
+    "border": {
+      "$value": "{color.clay.200}"
+    },
+    "text": {
+      "$value": "{color.clay.800}",
+      "$description": "Body text: a step lighter than the headings."
+    },
+    "text-muted": {
+      "$value": "{color.clay.600}"
+    },
+    "text-highlighted": {
+      "$value": "{color.clay.950}"
+    }
+  },
+  "dms": {
+    "bg-sidebar": {
+      "$type": "color",
+      "$value": "{color.clay.50}"
+    }
+  }
+}

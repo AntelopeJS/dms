@@ -14,7 +14,9 @@ const ROWS = [{ _id: "s1", name: "Sample row" }];
 const BLOCKS = 3;
 /**
  * The request budget of a cold-cache entry of the viewer: the page, its preview frame, their code and their data, 118
- * on a production build once the viewer's own code is one chunk.
+ * on a production build once the viewer's own code is one chunk. A file the page and its frame both fetch counts once:
+ * the frame fetches a chunk again while the page's fetch of it is still in flight, which happens or not with how many
+ * connections the browser has free.
  */
 const COLD_ENTRY_MAX_REQUESTS = 125;
 /** How many cold entries, each in a new browser context, and warm entries after the last one, the viewer journey times. */
@@ -98,9 +100,10 @@ export const journeys = [
       const warm = warms[0];
       const byKind = (/** @type {ViewerEntry} */ { requests }) =>
         Object.fromEntries(Object.entries(Object.groupBy(requests, ({ kind, inPreview }) => `${inPreview ? "frame" : "page"} ${kind}`)).map(([key, list]) => [key, list?.length ?? 0]));
+      const distinct = new Set(entry.requests.map(({ entry: line }) => line)).size;
       await ctx.verify("the cold entry stays under the request budget", [
         ctx.holds("the preview drew the data blocks", entry.states.length >= BLOCKS, JSON.stringify(entry.states)),
-        ctx.holds(`fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`, entry.requests.length < COLD_ENTRY_MAX_REQUESTS, JSON.stringify({ total: entry.requests.length, byKind: byKind(entry) })),
+        ctx.holds(`fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`, distinct < COLD_ENTRY_MAX_REQUESTS, JSON.stringify({ distinct, total: entry.requests.length, byKind: byKind(entry) })),
         ctx.holds("the requests of the cold entry", true, JSON.stringify(entry.requests.map(({ inPreview, entry: line }) => `${inPreview ? "frame" : "page"} ${line}`))),
         ctx.holds("the warm entry", true, JSON.stringify({ total: warm.requests.length, byKind: byKind(warm), warmDrawnMs: warms.map(({ drawnMs }) => drawnMs), coldDrawnMs: colds.map(({ drawnMs }) => drawnMs) })),
       ]);

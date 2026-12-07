@@ -98,7 +98,7 @@ const avatarSrc = computed(() => {
 const initials = computed(() => labelInitials(label.value));
 
 const SQUARE_FRAME = {
-  root: "rounded-[7px] bg-accented bg-none",
+  root: "rounded-md bg-accented bg-none",
   image: "object-contain",
   fallback: "font-sans font-semibold text-toned",
 };
@@ -110,7 +110,7 @@ const SQUARE_FRAME = {
   <div class="flex min-w-0 items-center gap-2.5">
     <span
       v-if="tileIcon"
-      class="bg-accented text-toned grid size-7 shrink-0 place-items-center rounded-[7px]"
+      class="bg-accented text-toned grid size-7 shrink-0 place-items-center rounded-md"
     >
       <UIcon :name="tileIcon" class="size-3.5" />
     </span>
@@ -125,13 +125,13 @@ const SQUARE_FRAME = {
     />
     <div class="min-w-0">
       <span
-        class="flex min-w-0 items-center gap-1.5 leading-[1.3]"
+        class="flex min-w-0 items-center gap-1.5 leading-tight"
         :class="isEmpty ? 'text-muted' : 'text-highlighted font-semibold'"
       >
         <span class="truncate" :title="name">{{ name }}</span>
         <span
           v-if="isSelf && props.selfLabel"
-          class="text-dimmed shrink-0 font-mono text-[10px] font-semibold tracking-[0.06em] uppercase"
+          class="text-dimmed text-3xs shrink-0 font-mono font-semibold tracking-wider uppercase"
         >
           {{ props.selfLabel }}
         </span>
@@ -149,7 +149,7 @@ const SQUARE_FRAME = {
       </span>
       <span
         v-if="hasSubtitleLine"
-        class="block truncate text-xs leading-[1.2]"
+        class="block truncate text-xs leading-tight"
         :class="props.subtitleClass"
         :title="props.subtitle"
       >

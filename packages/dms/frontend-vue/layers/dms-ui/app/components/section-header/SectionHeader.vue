@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
-import DmsEyebrowLabel from "./EyebrowLabel.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type SectionHeaderSize = "section" | "card";
 
@@ -18,7 +18,7 @@ interface SectionHeaderProps {
    */
   size?: SectionHeaderSize;
   /** Heading element of the title. */
-  as?: string;
+  as?: SafeTag;
   /** Destructive section: the title turns to the error color. */
   danger?: boolean;
 }
@@ -47,7 +47,7 @@ const theme = tv({
     root: "flex flex-wrap gap-3",
     heading: "min-w-0",
     title: "flex min-w-0 flex-wrap items-center gap-2",
-    count: "text-dimmed font-mono text-[10.5px] font-medium",
+    count: "text-dimmed font-mono text-2xs font-medium",
     description: "",
     trailing: "flex items-center gap-2",
   },
@@ -56,8 +56,8 @@ const theme = tv({
       section: {
         root: "items-end",
         title:
-          "text-highlighted text-[15px] leading-[1.3] font-[650] tracking-[-0.01em]",
-        description: "text-muted mt-0.5 max-w-[72ch] text-[13px]",
+          "text-highlighted text-sm leading-tight font-semibold tracking-normal",
+        description: "text-muted mt-0.5 max-w-[72ch] text-md",
         trailing: "sm:ms-auto",
       },
       card: {
@@ -78,7 +78,7 @@ const theme = tv({
 
 const ui = computed(() => theme({ size: props.size, danger: props.danger }));
 const isCard = computed(() => props.size === "card");
-const headingTag = computed(() => props.as ?? (isCard.value ? "p" : "h2"));
+const headingTag = computed(() => safeTag(props.as, isCard.value ? "p" : "h2"));
 const hasCount = computed(
   () => props.count !== undefined && props.count !== null,
 );

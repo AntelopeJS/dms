@@ -104,7 +104,7 @@ const steps = computed(() => {
 
   <p
     v-else-if="props.entry.state === 'error' && props.entry.error"
-    class="rounded-[8px] bg-(--ui-error)/8 px-2.5 py-1.5 text-xs text-(--ui-error)"
+    class="rounded-md bg-(--ui-error)/8 px-2.5 py-1.5 text-xs text-(--ui-error)"
     :title="props.entry.error"
   >
     <span class="line-clamp-3 break-words">{{ props.entry.error }}</span>

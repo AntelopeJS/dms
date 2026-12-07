@@ -62,6 +62,14 @@ const STEPS = [
     command: "pnpm --dir packages/interface-dms test",
   },
   {
+    when: (selected) => selected.has("dms-design"),
+    command: "pnpm --dir packages/dms-design test",
+  },
+  {
+    when: (selected) => selected.has("dms-eslint-plugin"),
+    command: "pnpm --dir packages/dms-eslint-plugin test",
+  },
+  {
     when: (selected) =>
       selected.has("playground") &&
       !selected.has("dms") &&
@@ -75,7 +83,7 @@ const STEPS = [
   {
     when: () => true,
     command:
-      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs",
+      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs checks/readme-banner.test.mjs checks/packed-files.test.mjs",
   },
   {
     when: (selected) => selected.has("agents"),
@@ -83,7 +91,11 @@ const STEPS = [
   },
   {
     when: (selected) => selected.has("e2e"),
-    command: "node --test e2e/rows.test.mjs",
+    command: "pnpm --filter @antelopejs/dms-design build",
+  },
+  {
+    when: (selected) => selected.has("e2e"),
+    command: "node --test e2e/rows.test.mjs e2e/journey-list.test.mjs",
   },
   {
     when: (selected) => selected.has("dms"),

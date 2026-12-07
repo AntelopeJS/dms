@@ -24,6 +24,7 @@ import { specSchema, specValueAt, zodIssues } from "./model";
 import { queued } from "./queue";
 import {
   parseSpecObject,
+  projectDefinitions,
   readSpecSource,
   readSpecText,
   withSpecLock,
@@ -252,7 +253,8 @@ async function applyNow(
   if (structure.version !== livePage.version) {
     return stale(livePage, structure.version);
   }
-  const oracle = openOracle(name, page.id);
+  const definitions = await projectDefinitions(mockupsDir);
+  const oracle = openOracle(name, page.id, definitions);
   const resources = await readResources(
     collectControllers(structure.blocks),
     pages,
@@ -261,6 +263,7 @@ async function applyNow(
   const plan = planApply(page, structure, reconverted.page, {
     pointer: `/pages/${index}`,
     oracle,
+    definitions,
   });
   const result = await pages.setPageBlocks(livePage.ref, plan.draft, {
     expectedVersion: livePage.version,

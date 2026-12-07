@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hexColor } from "../../../build/utils/tone";
+
 interface DisplayColorProps {
   modelValue?: string | null;
 }
@@ -23,7 +25,7 @@ const isEmpty = computed(
       <span
         aria-hidden="true"
         class="border-default size-5 rounded-md border"
-        :style="{ backgroundColor: modelValue ?? undefined }"
+        :style="{ backgroundColor: hexColor(modelValue) }"
       />
       <span class="font-mono">{{ modelValue }}</span>
     </template>

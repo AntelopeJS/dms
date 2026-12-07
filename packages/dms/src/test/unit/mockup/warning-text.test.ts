@@ -58,7 +58,7 @@ function warningsOf(
     ]),
   ],
 ): MockupWarning[] {
-  return compileSpec(DEMO, read(spec), undefined, livePages(...pages)).warnings;
+  return compileSpec(DEMO, read(spec), { live: livePages(...pages) }).warnings;
 }
 
 const kpi = (fixture: Json): [JsonObject, Json] => [

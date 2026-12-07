@@ -11,6 +11,7 @@ import {
 import type { PreviewHeader } from "../../utils/previewHeader";
 import type { PreviewPageLayout } from "../../utils/previewPageLayout";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
+import { postToParent } from "./previewParent";
 
 /** A color mode the user menu offers: a theme, or the system's. */
 export type PreviewColorMode = PreviewTheme | "system";
@@ -81,24 +82,20 @@ export const PREVIEW_FRAME_ATTRIBUTE = "data-dms-preview-frame";
 
 /** Tells the embedding page the page `id` was picked, on the row `record` when a link names one. */
 export function requestPreviewPage(id: string, record?: string): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewNavigateMessage(id, record), "*");
+  postToParent(previewNavigateMessage(id, record));
 }
 
 /** Hands the embedding page a change of the sidebar's sections, which it writes to the spec. */
 export function requestSectionEdit(edit: MockupSectionEdit): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewSectionEditMessage(edit), "*");
+  postToParent(previewSectionEditMessage(edit));
 }
 
 /** Tells the embedding page the sidebar's Modules button, or its Back entry in a module, was picked: it opens the module store. */
 export function requestModuleStore(): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewModulesMessage(), "*");
+  postToParent(previewModulesMessage());
 }
 
 /** Tells the embedding page the workspace switcher picked the tenant `id`. */
 export function requestPreviewTenant(id: string): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewTenantMessage(id), "*");
+  postToParent(previewTenantMessage(id));
 }

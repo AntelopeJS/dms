@@ -6,7 +6,7 @@ import {
   h,
   nextTick,
   type App,
-  type Component,
+  type VNode,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DmsRecordCard from "../layers/dms-ui/app/components/record-card/RecordCard.vue";
@@ -14,11 +14,8 @@ import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
-function mount(
-  component: Component,
-  props: InstanceType<typeof DmsRecordCard>["$props"],
-) {
-  app = createApp(defineComponent({ setup: () => () => h(component, props) }));
+function mount(render: () => VNode) {
+  app = createApp(defineComponent({ setup: () => render }));
   app.component(
     "UButton",
     defineComponent({
@@ -50,16 +47,18 @@ describe("DmsRecordCard", () => {
   it("draws the record and opens it, its buttons acting without opening it", async () => {
     const onOpen = vi.fn();
     const onEdit = vi.fn();
-    const container = mount(DmsRecordCard, {
-      title: "Saved views",
-      subtitle: "@antelopejs/dms",
-      badge: { label: "Tables" },
-      tags: ["Tables"],
-      meta: "42 votes",
-      actions: [{ label: "Edit", onClick: onEdit }],
-      interactive: true,
-      onOpen,
-    });
+    const container = mount(() =>
+      h(DmsRecordCard, {
+        title: "Saved views",
+        subtitle: "@antelopejs/dms",
+        badge: { label: "Tables" },
+        tags: ["Tables"],
+        meta: "42 votes",
+        actions: [{ label: "Edit", onClick: onEdit }],
+        interactive: true,
+        onOpen,
+      }),
+    );
     const text = container.textContent ?? "";
     expect(text).toContain("Saved views");
     expect(text).toContain("@antelopejs/dms");
@@ -73,5 +72,21 @@ describe("DmsRecordCard", () => {
     expect(onOpen).not.toHaveBeenCalled();
     defined(container.querySelector("article")).click();
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a custom card rooted on it that the table view hands its row actions object", () => {
+    const ProjectCard = defineComponent({
+      props: { row: { type: Object, required: true } },
+      setup: (props) => () =>
+        h(DmsRecordCard, { title: String(props.row.slug) }),
+    });
+    const container = mount(() =>
+      h(ProjectCard, {
+        row: { slug: "acme" },
+        actions: { canAdd: true, add: () => undefined },
+      }),
+    );
+    expect(container.textContent).toContain("acme");
+    expect(container.querySelector("button")).toBeNull();
   });
 });

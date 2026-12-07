@@ -103,16 +103,15 @@ function cellClass(column: ExplorerColumn): string {
       class="border-default bg-default flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-2"
       :aria-label="t('dms.mockup.database_tables')"
     >
-      <button
+      <DmsRowButton
         v-for="candidate in tables"
         :key="candidate.name"
-        type="button"
-        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors select-none"
-        :class="
+        :class="[
+          'gap-2 rounded-md px-2 py-1.5 select-none',
           candidate.name === table
-            ? 'bg-primary/10 text-primary'
-            : 'text-toned hover:bg-elevated'
-        "
+            ? 'bg-primary/10 text-primary hover:bg-primary/10'
+            : 'text-toned',
+        ]"
         :aria-current="candidate.name === table || undefined"
         :data-dms-mockup-database-table="candidate.name"
         @click="table = candidate.name"
@@ -125,7 +124,7 @@ function cellClass(column: ExplorerColumn): string {
         <span class="min-w-0 flex-1 truncate font-mono text-xs">
           {{ candidate.name }}
         </span>
-      </button>
+      </DmsRowButton>
     </nav>
     <section v-if="open" class="flex min-w-0 flex-1 flex-col">
       <div
@@ -155,27 +154,19 @@ function cellClass(column: ExplorerColumn): string {
         />
       </div>
       <div class="min-h-0 flex-1 overflow-auto">
-        <table
+        <DmsGridTable
           class="w-max min-w-full table-fixed border-separate border-spacing-0"
         >
-          <colgroup>
-            <col class="w-14" />
-            <col
-              v-for="column in open.columns"
-              :key="column.name"
-              class="w-45"
-            />
-          </colgroup>
-          <thead class="sticky top-0 z-10">
+          <template #thead>
             <tr>
               <th
-                class="border-default bg-elevated sticky left-0 z-20 w-14 border-r border-b"
+                class="border-default bg-elevated sticky top-0 left-0 z-20 w-14 border-r border-b"
                 scope="col"
               />
               <th
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default bg-elevated border-r border-b px-2.5 py-1.5 text-left font-medium whitespace-nowrap"
+                class="border-default bg-elevated sticky top-0 z-10 w-45 border-r border-b px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
                 scope="col"
                 :data-dms-mockup-database-column="column.name"
               >
@@ -197,22 +188,22 @@ function cellClass(column: ExplorerColumn): string {
                 </span>
               </th>
             </tr>
-          </thead>
-          <tbody>
+          </template>
+          <template #tbody>
             <tr
               v-for="{ index, row } in shown.rows"
               :key="index"
               data-dms-mockup-database-row
             >
               <td
-                class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
+                class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono tabular-nums"
               >
                 {{ index }}
               </td>
               <td
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default max-w-80 truncate border-r border-b px-2.5 py-1 font-mono text-[12.5px] whitespace-nowrap tabular-nums"
+                class="border-default max-w-80 truncate border-r border-b px-2.5 py-1 font-mono text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   cellClass(column),
                   isNumber(row[column.name]) ? 'text-right' : '',
@@ -220,15 +211,15 @@ function cellClass(column: ExplorerColumn): string {
               >
                 <span
                   v-if="row[column.name] === null"
-                  class="text-dimmed rounded-sm border border-dashed border-current px-1 text-[10px]"
+                  class="text-dimmed text-3xs rounded-sm border border-dashed border-current px-1"
                 >
                   null
                 </span>
                 <template v-else>{{ cellText(row[column.name]) }}</template>
               </td>
             </tr>
-          </tbody>
-        </table>
+          </template>
+        </DmsGridTable>
         <p
           v-if="shown.total === 0"
           class="text-muted px-3 py-8 text-center text-sm"

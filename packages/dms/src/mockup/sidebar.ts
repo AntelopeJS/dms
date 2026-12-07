@@ -6,7 +6,7 @@ import type {
   MockupSidebarWidgetState,
 } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
-import { checkSketch } from "./sketch";
+import { checkSketch, type SketchDrawn } from "./sketch";
 import { userText } from "./warning-text";
 
 /**
@@ -18,9 +18,11 @@ function compileWidget(
   widget: MockupSidebarWidget,
   pointer: string,
   issues: MockupIssue[],
+  read: SketchDrawn,
 ): MockupSidebarWidgetState {
   const { html, css } = widget;
   const checked = checkSketch(css === undefined ? { html } : { html, css });
+  if (checked.ok) read(checked.sketch, `${pointer}/html`, `${pointer}/css`);
   if (!checked.ok) {
     for (const { field, what } of checked.refusals) {
       issues.push({
@@ -44,14 +46,15 @@ function compileWidget(
   return state;
 }
 
-/** The spec's sidebar widgets as the viewer draws them, with their issues. */
+/** The spec's sidebar widgets as the viewer draws them, with their issues; `read` reads each widget drawn. */
 export function compileSidebar(
   sidebar: MockupSidebar,
   issues: MockupIssue[],
+  read: SketchDrawn,
 ): MockupSidebarState {
   return {
     widgets: sidebar.widgets.map((widget, index) =>
-      compileWidget(widget, `/sidebar/widgets/${index}`, issues),
+      compileWidget(widget, `/sidebar/widgets/${index}`, issues, read),
     ),
   };
 }

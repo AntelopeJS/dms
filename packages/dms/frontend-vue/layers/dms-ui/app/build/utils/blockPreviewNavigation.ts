@@ -240,8 +240,6 @@ export interface PreviewNavigation {
   title?: string;
   /** The default section first, then each category in the menu's order. */
   sections: PreviewNavigationSection[];
-  /** The routes of the app's own pages the spec's pages were converted from: the sidebar leaves their entries out of the app's menu it draws. */
-  livePages?: string[];
   /**
    * The settings navigation beside a page in the settings layout, in place of
    * the host app's own; inert. The entry of the active page is `active`.
@@ -275,7 +273,6 @@ type PreviewNavigationPages = Pick<
   | "active"
   | "editable"
   | "sections"
-  | "livePages"
   | "settingsNav"
   | "widgets"
   | "absentModules"
@@ -304,8 +301,6 @@ function isNavigationPages(value: unknown): value is PreviewNavigationPages {
     (value.editable === undefined || value.editable === true) &&
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
-    (value.livePages === undefined ||
-      (Array.isArray(value.livePages) && value.livePages.every(isString))) &&
     (value.settingsNav === undefined || isSettingsNav(value.settingsNav)) &&
     (value.widgets === undefined ||
       (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget))) &&

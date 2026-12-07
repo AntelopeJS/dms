@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
@@ -29,10 +29,6 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [edit: MockupEdit, coalesceKey?: string] }>();
 
 const { t } = useI18n();
-const titleId = useId();
-const urlId = useId();
-const iconId = useId();
-const descriptionId = useId();
 
 const entry = computed(() => props.spec.pages[props.page]);
 const isExtension = computed(() => props.drawn?.place.kind === "extension");
@@ -106,6 +102,11 @@ function commitUrl(): void {
   url.value = id;
   if (id !== page) emit("edit", { kind: "updatePage", page, id });
 }
+
+const FIELD_UI = {
+  label: "text-muted block text-xs font-medium",
+  container: "mt-1.5 space-y-1.5",
+};
 </script>
 
 <template>
@@ -116,24 +117,16 @@ function commitUrl(): void {
       </h2>
       <p class="text-dimmed text-xs">{{ t("dms.mockup.select_hint") }}</p>
     </header>
-    <div class="space-y-1.5">
-      <label :for="titleId" class="text-muted block text-xs font-medium">
-        {{ t("dms.mockup.page_title") }}
-      </label>
+    <UFormField :label="t('dms.mockup.page_title')" :ui="FIELD_UI">
       <UInput
-        :id="titleId"
         :model-value="entry.title"
         class="w-full"
         data-dms-mockup-page-title
         @update:model-value="setTitle"
       />
-    </div>
-    <div class="space-y-1.5">
-      <label :for="urlId" class="text-muted block text-xs font-medium">
-        {{ t("dms.mockup.page_url") }}
-      </label>
+    </UFormField>
+    <UFormField :label="t('dms.mockup.page_url')" :ui="FIELD_UI">
       <UInput
-        :id="urlId"
         v-model="url"
         class="w-full font-mono"
         icon="i-ph-link"
@@ -144,25 +137,17 @@ function commitUrl(): void {
       <p v-if="isUrlRefused" class="text-error text-xs">
         {{ t("dms.mockup.page_url_invalid") }}
       </p>
-    </div>
-    <div class="space-y-1.5">
-      <label :for="iconId" class="text-muted block text-xs font-medium">
-        {{ t("dms.mockup.page_icon") }}
-      </label>
+    </UFormField>
+    <UFormField :label="t('dms.mockup.page_icon')" :ui="FIELD_UI">
       <MockupIconInput
-        :id="iconId"
         :model-value="icon"
         :disabled="isExtension"
         data-dms-mockup-page-icon
         @update:model-value="setHeaderText('icon', $event)"
       />
-    </div>
-    <div class="space-y-1.5">
-      <label :for="descriptionId" class="text-muted block text-xs font-medium">
-        {{ t("dms.mockup.page_description") }}
-      </label>
+    </UFormField>
+    <UFormField :label="t('dms.mockup.page_description')" :ui="FIELD_UI">
       <UTextarea
-        :id="descriptionId"
         :model-value="description"
         :rows="2"
         autoresize
@@ -170,7 +155,7 @@ function commitUrl(): void {
         data-dms-mockup-page-description
         @update:model-value="setHeaderText('description', $event)"
       />
-    </div>
+    </UFormField>
     <MockupHeaderActions
       :actions="headerActions"
       :page="entry.id"

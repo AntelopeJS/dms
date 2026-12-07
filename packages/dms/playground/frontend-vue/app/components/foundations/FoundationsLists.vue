@@ -349,7 +349,7 @@ const selectedWebhook = computed(() =>
       <ShowcaseDemo
         label="type='text|status|money|date|mono|link' · tone · detail · currency · null"
       >
-        <div class="dms-card px-[18px] py-1.5">
+        <div class="dms-card px-4.5 py-1.5">
           <DmsKeyValueList :items="[...KEY_VALUE_ITEMS]" />
         </div>
       </ShowcaseDemo>
@@ -357,10 +357,10 @@ const selectedWebhook = computed(() =>
         label="dense (32px rows) · loading (values turn to skeletons)"
       >
         <div class="grid gap-4">
-          <div class="dms-card px-[18px] py-1.5">
+          <div class="dms-card px-4.5 py-1.5">
             <DmsKeyValueList :items="[...SHORT_FACTS].slice(0, 4)" dense />
           </div>
-          <div class="dms-card px-[18px] py-1.5">
+          <div class="dms-card px-4.5 py-1.5">
             <DmsKeyValueList
               :items="[...SHORT_FACTS].slice(0, 3)"
               dense
@@ -370,17 +370,17 @@ const selectedWebhook = computed(() =>
         </div>
       </ShowcaseDemo>
       <ShowcaseDemo label=":columns='2'">
-        <div class="dms-card px-[18px] py-1.5">
+        <div class="dms-card px-4.5 py-1.5">
           <DmsKeyValueList :items="[...SHORT_FACTS]" :columns="2" />
         </div>
       </ShowcaseDemo>
       <ShowcaseDemo label="loading without items (skeletonCount=3)">
-        <div class="dms-card px-[18px] py-1.5">
+        <div class="dms-card px-4.5 py-1.5">
           <DmsKeyValueList loading :skeleton-count="3" />
         </div>
       </ShowcaseDemo>
       <ShowcaseDemo label=":columns='3'" wide>
-        <div class="dms-card px-[18px] py-1.5">
+        <div class="dms-card px-4.5 py-1.5">
           <DmsKeyValueList :items="[...SHORT_FACTS]" :columns="3" />
         </div>
       </ShowcaseDemo>

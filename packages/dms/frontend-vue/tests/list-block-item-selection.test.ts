@@ -109,7 +109,7 @@ async function inspectPage(content: () => VNode[]): Promise<HTMLElement> {
     setup() {
       useBlockInspector({
         enabled,
-        onSelect: (path, item) => selections.push({ path, item }),
+        onSelect: (path, _atom, item) => selections.push({ path, item }),
       });
       return () => h("main", content());
     },

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { setBuilderConfig } from "../../../config";
+import { recordProjectPath, setBuilderConfig } from "../../../config";
 import { projectFile } from "./helpers/project-files";
 import {
   invalidateCatalog,
@@ -188,6 +188,7 @@ export function createFixture(options: FixtureOptions = {}): Fixture {
   invalidateCatalog();
   invalidateInference();
   setBuilderConfig({ projectRoot: FIXTURE_ROOT });
+  recordProjectPath(FIXTURE_ROOT);
 
   return {
     root: FIXTURE_ROOT,
@@ -229,6 +230,7 @@ export function destroyFixture(): void {
   fs.rmSync(SNAPSHOT_ROOT, { recursive: true, force: true });
   resetWritableProject();
   setBuilderConfig({});
+  recordProjectPath(undefined);
 }
 
 /**

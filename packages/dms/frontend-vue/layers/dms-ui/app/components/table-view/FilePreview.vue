@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFileMetadata } from "../../build/composables/files/useFileMetadata";
+import { safeLinkTarget } from "../../build/utils/link";
 
 const props = defineProps<{
   resourceKey: string;
@@ -28,7 +29,7 @@ const isImage = computed(
     <UAvatar v-if="isImage" :src="metadata.url" :alt="metadata.filename" />
     <ULink
       v-else
-      :to="metadata.url"
+      :to="safeLinkTarget(metadata.url)"
       target="_blank"
       class="decoration-dimmed/40 hover:decoration-muted text-muted hover:text-default flex items-center gap-1 truncate font-normal underline"
       @click.stop

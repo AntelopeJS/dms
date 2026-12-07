@@ -6,8 +6,12 @@ import {
   ref,
   useId,
   useTemplateRef,
+  watch,
 } from "vue";
+import vocabulary from "virtual:dms-design/public";
+import { PREVIEW_VARIABLES_ATTRIBUTE } from "../../composables/block-preview/previewVariables";
 import type { PreviewSketch } from "../../utils/blockPreview";
+import { designRevision } from "../../utils/designRevision";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
@@ -34,13 +38,15 @@ defineOptions({ inheritAttrs: false });
  * markup it shows, measured on a hidden twin frame; the sketch's `height` is
  * drawn until the first measure. The caption shows in a tooltip to the right
  * of a help icon beside the mark, and describes that icon to screen readers.
+ * The frame is drawn again when the dashboard's theme switches, and in
+ * development when a change to the project's `design/` is applied.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
   routeParams?: Record<string, string>;
 }>();
 
-const OBSERVED_ATTRIBUTES = ["class", "style"];
+const OBSERVED_ATTRIBUTES = ["class", "style", PREVIEW_VARIABLES_ATTRIBUTE];
 
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
@@ -74,6 +80,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("message", onMessage);
   observer?.disconnect();
 });
+watch(designRevision, () => {
+  themeRevision.value += 1;
+});
 
 const label = computed(() => t("dms.block_preview.sketch_label"));
 const srcdoc = computed(() => {
@@ -81,6 +90,7 @@ const srcdoc = computed(() => {
   const tokens = sketchTokensCss(
     currentSketchScheme(),
     computedStyleReader(host.value),
+    vocabulary,
   );
   return buildSketchDocument(props.sketch, tokens, {
     origin: window.location.origin,
@@ -121,20 +131,21 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </div>
     <figcaption
       v-if="isFramed"
-      class="text-muted flex items-center gap-2 font-mono text-[10.5px] font-[650] tracking-[0.08em] uppercase"
+      class="text-muted text-2xs flex items-center gap-2 font-mono font-semibold tracking-widest uppercase"
     >
       <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
       <template v-if="sketch.caption">
         <UTooltip :text="sketch.caption" :content="{ side: 'right' }">
-          <button
-            type="button"
-            class="hover:text-default focus-visible:ring-primary inline-flex rounded-full focus-visible:ring-2 focus-visible:outline-none"
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="link"
+            icon="i-ph-question"
+            class="rounded-full p-0"
             :aria-label="t('dms.block_preview.sketch_caption_help')"
             :aria-describedby="captionId"
             data-dms-preview-sketch-help
-          >
-            <UIcon name="i-ph-question" class="size-3.5" />
-          </button>
+          />
         </UTooltip>
         <span :id="captionId" class="sr-only" data-dms-preview-sketch-caption>
           {{ sketch.caption }}

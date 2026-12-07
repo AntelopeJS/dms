@@ -43,7 +43,7 @@ usePageHeaderActions(
       description="registerHeaderAction adds an icon button next to the notifications. onSelect runs on click, isActive draws it engaged, isVisible shows it only where it applies: here, on the dashboard chrome pages only. With callables it registers from a .client plugin."
     >
       <ShowcaseDemo label="What to try">
-        <ul class="text-muted grid list-disc gap-2 ps-5 text-[13px]">
+        <ul class="text-muted grid list-disc gap-2 ps-5 text-md">
           <li>
             Click the arrows-in button of the dashboard header: the interface
             switches to its compact scale and the button stays engaged.
@@ -74,7 +74,7 @@ usePageHeaderActions(
       description="icon is a static name. iconComponent names a registered component that the button draws in its place, 18px wide, for an icon that follows a state. The name is plain data, so a universal plugin may register it. icon stays required: it is drawn while the name does not resolve."
     >
       <ShowcaseDemo label="What to try">
-        <p class="text-muted text-[13px]">
+        <p class="text-muted text-md">
           Open the side panel of the dashboard header: its sidebar icon fills
           and grows while the panel is open, drawn by SidePanelDemoIcon.
         </p>
@@ -96,7 +96,7 @@ usePageHeaderActions(
         label="usePageHeaderActions(render, { order })"
         :code="PAGE_HEADER_CODE"
       >
-        <p class="text-muted text-[13px]">
+        <p class="text-muted text-md">
           The Page action button of this page's header comes from this block.
           Clicked {{ clicks }} time(s).
         </p>

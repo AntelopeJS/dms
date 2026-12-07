@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import type { NotificationCategory } from "../../../../composables/notification/useNotificationCatalog";
 import {
   matrixGridClass,
@@ -43,6 +44,8 @@ const iconWellTone = computed(() =>
   props.category.tagKey ? "primary" : "muted",
 );
 const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
+
+const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
 </script>
 
 <template>
@@ -84,12 +87,13 @@ const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
         />
         <div class="min-w-0">
           <div
-            class="text-highlighted flex flex-wrap items-center gap-2 text-[13px] font-[650]"
+            class="text-highlighted text-md flex flex-wrap items-center gap-2 font-semibold"
           >
             {{ label }}
             <span
               v-if="props.category.tagKey"
-              :class="[SOURCE_TAG_CLASS, MODULE_TAG_CLASS]"
+              v-bind="sourceTag"
+              :class="[MODULE_TAG_CLASS]"
             >
               {{ t(props.category.tagKey) }}
             </span>
@@ -103,7 +107,7 @@ const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
           <!-- The count column goes on narrow matrices: the count moves under
                the title, where a folded group still sums itself up. -->
           <p
-            class="text-dimmed mt-0.5 hidden font-mono text-[11px] font-medium @max-2xl/matrix:block"
+            class="text-dimmed text-2xs mt-0.5 hidden font-mono font-medium @max-2xl/matrix:block"
           >
             {{ countLabel }}
           </p>
@@ -128,7 +132,7 @@ const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
       —
     </div>
     <div class="flex justify-end" role="cell">
-      <span class="text-dimmed font-mono text-[11px] font-medium">
+      <span class="text-dimmed text-2xs font-mono font-medium">
         {{ countLabel }}
       </span>
     </div>

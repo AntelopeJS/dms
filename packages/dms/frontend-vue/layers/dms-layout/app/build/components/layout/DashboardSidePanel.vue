@@ -90,12 +90,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div data-dms-side-panel-host :class="HOST_CLASS">
-    <button
+    <UButton
       type="button"
+      color="neutral"
+      variant="ghost"
       aria-hidden="true"
       tabindex="-1"
       data-dms-side-panel-backdrop
-      class="bg-elevated/75 fixed inset-0 z-40 lg:hidden"
+      class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 rounded-none p-0 lg:hidden"
       @click="close"
     />
 
@@ -136,7 +138,23 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <component :is="panelComponent" class="min-h-0 flex-1" />
+      <Suspense>
+        <component :is="panelComponent" class="min-h-0 flex-1" />
+        <template #fallback>
+          <div
+            role="status"
+            data-dms-side-panel-loading
+            class="flex min-h-0 flex-1 items-center justify-center"
+          >
+            <UIcon
+              name="i-lucide-loader-2"
+              aria-hidden="true"
+              class="text-dimmed size-5 animate-spin motion-reduce:animate-none"
+            />
+            <span class="sr-only">{{ t("dms.a11y.loading") }}</span>
+          </div>
+        </template>
+      </Suspense>
     </aside>
   </div>
 </template>

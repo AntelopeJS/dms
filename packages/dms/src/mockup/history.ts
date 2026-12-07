@@ -3,8 +3,6 @@ import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { compileSpecWithModules } from "./compile-modules";
-import { parseSpec } from "./parse-spec";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import type { JsonObject, MockupName } from "./model";
 import { jsonObjectSchema } from "./model";
@@ -37,6 +35,21 @@ export const MAX_SUMMARY_LENGTH = 200;
 const NAMES_LISTED = 3;
 const SUMMARY_SEPARATOR = " · ";
 
+const usedDefinitionSchema = z.object({
+  seq: z.number().int().positive(),
+  definition: jsonObjectSchema,
+});
+
+/**
+ * The named compositions a version used, by name: the number of the
+ * definition's version, and a copy of it, so the version reads as it drew
+ * once that definition changed and its old versions were pruned.
+ */
+export type CompositionUses = Record<
+  string,
+  z.infer<typeof usedDefinitionSchema>
+>;
+
 const pageCountsSchema = z.object({
   added: z.number().int().nonnegative(),
   changed: z.number().int().nonnegative(),
@@ -64,6 +77,7 @@ const versionSchema = z.object({
    */
   parent: z.number().int().positive().optional().catch(undefined),
   spec: jsonObjectSchema,
+  uses: z.record(z.string(), usedDefinitionSchema).optional().catch(undefined),
 });
 
 /** One recorded state of a mockup's spec. */
@@ -91,6 +105,8 @@ export interface RecordOptions {
   at?: Date;
   /** The write group of an AI write: it folds with the writes of this group alone. */
   group?: MockupWriteGroup;
+  /** The named compositions the spec uses, as they are now. */
+  uses?: CompositionUses;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
 }
@@ -256,16 +272,30 @@ async function readAt(
   }
 }
 
-/** The versions of `name`, oldest first; a file that does not read is skipped. */
-export async function readVersions(
-  mockupsDir: string,
-  name: MockupName,
+/** The versions kept in `directory`, oldest first; a file that does not read is skipped. */
+export async function readVersionsIn(
+  directory: string,
 ): Promise<MockupVersion[]> {
-  const directory = historyDirectory(mockupsDir, name);
   const versions = await Promise.all(
     (await versionSeqs(directory)).map((seq) => readAt(directory, seq)),
   );
   return versions.flatMap((version) => version ?? []);
+}
+
+/** The versions of `name`, oldest first; a file that does not read is skipped. */
+export function readVersions(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupVersion[]> {
+  return readVersionsIn(historyDirectory(mockupsDir, name));
+}
+
+/** The version `seq` kept in `directory`, or undefined when there is none with that number. */
+export function readVersionIn(
+  directory: string,
+  seq: number,
+): Promise<MockupVersion | undefined> {
+  return readAt(directory, seq);
 }
 
 /** One version of `name`, or undefined when there is none with that number. */
@@ -323,12 +353,11 @@ function resolveParents(
   );
 }
 
-/** The versions of `name` as a list shows them, newest first. */
-export async function listVersions(
-  mockupsDir: string,
-  name: MockupName,
+/** The versions kept in `directory` as a list shows them, newest first. */
+export async function listVersionsIn(
+  directory: string,
 ): Promise<MockupVersionSummary[]> {
-  const versions = await readVersions(mockupsDir, name);
+  const versions = await readVersionsIn(directory);
   const parents = resolveParents(versions);
   return versions
     .map(({ seq, at, by, summary, pages }) => {
@@ -343,6 +372,14 @@ export async function listVersions(
       };
     })
     .reverse();
+}
+
+/** The versions of `name` as a list shows them, newest first. */
+export function listVersions(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupVersionSummary[]> {
+  return listVersionsIn(historyDirectory(mockupsDir, name));
 }
 
 /** How a deletion of one version ended: it is gone, it is the current one, or there is none with that number. */
@@ -398,13 +435,24 @@ function joins(head: MockupVersion, options: RecordOptions, at: Date): boolean {
  * another group or none. A spec equal to the newest version records nothing.
  * Callers hold the spec lock of `name`.
  */
-export async function recordVersion(
+export function recordVersion(
   mockupsDir: string,
   name: MockupName,
   spec: JsonObject,
   options: RecordOptions,
 ): Promise<MockupVersion | undefined> {
-  const directory = historyDirectory(mockupsDir, name);
+  return recordIn(historyDirectory(mockupsDir, name), spec, options);
+}
+
+/**
+ * Records `spec` as the newest version kept in `directory`, as
+ * {@link recordVersion} does. Callers hold the lock of what `directory` keeps.
+ */
+export async function recordIn(
+  directory: string,
+  spec: JsonObject,
+  options: RecordOptions,
+): Promise<MockupVersion | undefined> {
   const seqs = await versionSeqs(directory);
   const head = await readAt(directory, seqs.at(-1));
   if (head && isDeepStrictEqual(head.spec, spec)) return undefined;
@@ -424,6 +472,7 @@ export async function recordVersion(
     ...(options.group !== undefined && { group: options.group }),
     ...(parent !== undefined && { parent }),
     spec,
+    ...(options.uses && { uses: options.uses }),
   };
   await mkdir(directory, { recursive: true });
   await writeAtomically(versionPath(directory, seq), JSON.stringify(version));
@@ -433,27 +482,6 @@ export async function recordVersion(
     doomed.map((old) => rm(versionPath(directory, old), { force: true })),
   );
   return version;
-}
-
-/**
- * Records the text of `spec.json` as a version by `disk` when it is a valid
- * spec that differs from the newest version: a change made outside the
- * viewer and the AI tools. A file that is not valid is left out, as a write
- * of it would be refused.
- */
-export async function recordDiskText(
-  mockupsDir: string,
-  name: MockupName,
-  text: string,
-  at?: Date,
-): Promise<MockupVersion | undefined> {
-  const read = parseSpec(text);
-  if (!read.ok) return undefined;
-  if ((await compileSpecWithModules(name, read.spec)).issues.length) {
-    return undefined;
-  }
-  const spec = jsonObjectSchema.parse(JSON.parse(text));
-  return recordVersion(mockupsDir, name, spec, { by: "disk", at });
 }
 
 /**

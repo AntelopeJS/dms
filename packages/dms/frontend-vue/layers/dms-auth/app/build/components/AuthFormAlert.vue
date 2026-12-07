@@ -19,8 +19,8 @@ const props = defineProps<AuthFormAlertProps>();
     :description="props.error.description"
     :ui="{
       root: 'px-3 py-2.5',
-      title: 'text-[13px] font-semibold',
-      description: 'text-[12.5px]',
+      title: 'text-md font-semibold',
+      description: 'text-xs',
     }"
   />
 </template>

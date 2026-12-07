@@ -7,6 +7,7 @@ import TableEmpty from "../table/TableEmpty.vue";
 import CardGridSkeleton from "./CardGridSkeleton.vue";
 import CardAvatar from "./CardAvatar.vue";
 import CardRowActions from "./CardRowActions.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import type { TableViewColumn } from "../../../composables/table-view/types/column";
 import type {
   TableViewCardReorder,
@@ -95,10 +96,9 @@ const card = computed(() => {
   };
 });
 
-const cardComponent = computed(() => {
-  const name = card.value.component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-});
+const cardComponent = computed(() =>
+  resolveDataComponent(card.value.component, resolveDmsComponent),
+);
 
 const fieldColumns = computed<TableViewColumn[]>(() =>
   cardFieldColumns(props.context.columns, card.value.fields, {
@@ -214,7 +214,7 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
       <article
         v-for="(item, index) in props.context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container cursor-pointer rounded-[10px] border bg-(--ui-bg) p-3.5 text-[12.5px] transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
+        class="group border-default hover:border-primary/35 @container cursor-pointer rounded-lg border bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
         :class="{
           'border-primary ring-primary ring-1':
             props.context.selection.isSelected(rowId(item)),
@@ -229,13 +229,19 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
         @drop="drop(index, $event)"
       >
         <header class="flex items-center gap-2.5">
-          <button
+          <UButton
             v-if="props.context.reorder"
+            color="neutral"
+            variant="ghost"
             v-bind="handleFor(index)"
-            :class="['-ms-1.5', REORDER_HANDLE_CLASS]"
+            :class="[
+              '-ms-1.5',
+              REORDER_HANDLE_CLASS,
+              'p-0 hover:bg-transparent',
+            ]"
           >
             <UIcon name="i-ph-dots-six-vertical" />
-          </button>
+          </UButton>
           <CardAvatar
             :avatar="cardAvatar(item, identity)"
             :storage="identity.storage"
@@ -243,14 +249,14 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
           />
           <div class="min-w-0 flex-1">
             <div
-              class="text-highlighted truncate text-[13px] font-semibold"
+              class="text-highlighted text-md truncate font-semibold"
               :title="titleOf(item)"
             >
               {{ titleOf(item) }}
             </div>
             <div
               v-if="subtitleOf(item)"
-              class="text-dimmed truncate font-mono text-[11px]"
+              class="text-dimmed text-2xs truncate font-mono"
               :title="subtitleOf(item)"
             >
               {{ subtitleOf(item) }}

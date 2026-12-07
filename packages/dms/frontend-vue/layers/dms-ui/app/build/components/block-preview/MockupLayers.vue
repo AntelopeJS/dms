@@ -81,9 +81,8 @@ function onDragLeave(event: DragEvent): void {
     @dragleave="onDragLeave"
   >
     <li v-for="row in rows" :key="row.pointer" class="relative">
-      <button
-        type="button"
-        class="hover:bg-elevated flex w-full items-center gap-1.5 rounded-md py-1 pe-2 text-start text-sm"
+      <DmsRowButton
+        class="gap-1.5 rounded-md py-1 pe-2 text-sm"
         :class="[
           row.pointer === selection
             ? 'bg-elevated text-highlighted'
@@ -110,14 +109,14 @@ function onDragLeave(event: DragEvent): void {
         <span class="truncate">{{ row.label }}</span>
         <span
           v-if="row.heldBy"
-          class="text-dimmed ms-auto flex shrink-0 items-center gap-1 text-[11px]"
+          class="text-dimmed text-2xs ms-auto flex shrink-0 items-center gap-1"
           :title="t('dms.mockup.locked_by', { name: row.heldBy })"
           data-dms-mockup-layer-holder
         >
           <UIcon name="i-ph-lock-simple" class="size-3" />
           {{ row.heldBy }}
         </span>
-      </button>
+      </DmsRowButton>
       <span
         v-if="drop && (zoneOf(row) === 'before' || zoneOf(row) === 'after')"
         class="bg-primary pointer-events-none absolute end-0 h-0.5 rounded-full"

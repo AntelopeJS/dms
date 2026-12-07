@@ -13,7 +13,7 @@ import {
   type MockupStatePatch,
 } from "../layers/dms-ui/app/entries/utils/mockupStatePatch";
 import { fetchClient } from "./fixtures/fetchClient";
-import { FakeEventSource } from "./helpers/mockup-runtime";
+import { FakeMockupFeed, fakeMockupFeeds } from "./helpers/mockup-runtime";
 
 function page(id: string, title = id): MockupPageState {
   return {
@@ -212,10 +212,10 @@ describe("a mockup session following the stream", () => {
   const answers = vi.fn<(url: string) => Promise<Answer>>();
 
   beforeEach(() => {
-    FakeEventSource.instances = [];
+    FakeMockupFeed.instances = [];
     answers.mockReset();
     answers.mockResolvedValue({ annotations: [] });
-    vi.stubGlobal("EventSource", FakeEventSource);
+    vi.stubGlobal("useUserRealtime", () => fakeMockupFeeds);
     app = createApp(
       defineComponent({
         setup() {
@@ -236,7 +236,7 @@ describe("a mockup session following the stream", () => {
     vi.unstubAllGlobals();
   });
 
-  const stream = () => FakeEventSource.instances[0];
+  const stream = () => FakeMockupFeed.instances[0];
 
   it("applies a patch to the state it was sent, the pages the patch leaves alone staying the objects they were (fails when a patch replaces the state wholesale)", async () => {
     stream().emit("state", stateOf([HOME, ORDERS]));
@@ -256,7 +256,7 @@ describe("a mockup session following the stream", () => {
     expect(session.state.value?.pages[1].title).toBe("Orders, retitled");
   });
 
-  it("opens the stream again when a patch fails to apply, and takes the state the new stream sends, with no read of its own (fails when it reads the state through a request that races the stream, or drops the patch)", async () => {
+  it("asks for the events again when a patch fails to apply, and takes the state the feed sends again, with no read of its own (fails when it reads the state through a request that races the feed, or drops the patch)", async () => {
     stream().emit("state", stateOf([HOME]));
     await nextTick();
     answers.mockClear();
@@ -268,10 +268,9 @@ describe("a mockup session following the stream", () => {
     });
     await nextTick();
 
-    expect(FakeEventSource.instances).toHaveLength(2);
-    expect(stream().readyState).toBe(FakeEventSource.CLOSED);
+    expect(stream().reattached).toBe(1);
     expect(answers).not.toHaveBeenCalled();
-    const [, reopened] = FakeEventSource.instances;
+    const reopened = stream();
     reopened.emit("state", stateOf([HOME, REPORT], { revision: 9 }));
     await nextTick();
     expect(session.state.value?.pages.map(({ id }) => id)).toEqual([
@@ -288,7 +287,7 @@ describe("a mockup session following the stream", () => {
     expect(session.state.value?.pages[1].title).toBe("Report, retitled");
   });
 
-  it("opens the stream again for a patch diffed against another revision than the state holds, and applies none of it (fails when a patch is applied to a state it was not diffed against)", async () => {
+  it("asks for the events again for a patch diffed against another revision than the state holds, and applies none of it (fails when a patch is applied to a state it was not diffed against)", async () => {
     stream().emit("state", stateOf([HOME, ORDERS], { revision: 4 }));
     await nextTick();
     const before = session.state.value;
@@ -301,11 +300,11 @@ describe("a mockup session following the stream", () => {
     await nextTick();
 
     expect(session.state.value).toBe(before);
-    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(stream().reattached).toBe(1);
     expect(answers).not.toHaveBeenCalledWith("/api/mockup/desk");
   });
 
-  it("ignores a patch that is not one, and keeps its stream (fails when a malformed patch reopens the stream or changes the state)", async () => {
+  it("ignores a patch that is not one, and keeps its feed (fails when a malformed patch asks for the events again or changes the state)", async () => {
     stream().emit("state", stateOf([HOME]));
     await nextTick();
     const before = session.state.value;
@@ -315,6 +314,6 @@ describe("a mockup session following the stream", () => {
     await nextTick();
 
     expect(session.state.value).toBe(before);
-    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(stream().reattached).toBe(0);
   });
 });

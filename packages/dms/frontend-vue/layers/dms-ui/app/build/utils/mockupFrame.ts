@@ -1,5 +1,9 @@
 import { textDigest } from "../../../../dms-core/app/utils/textDigest";
-import { isPreviewTheme, type PreviewNode } from "./blockPreview";
+import {
+  isPreviewTheme,
+  type PreviewNode,
+  type PreviewTheme,
+} from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
@@ -23,11 +27,7 @@ import {
 import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
 import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
-import { currentSketchScheme, type SketchScheme } from "./sketch";
 
-const HOME_ICON = "i-ph-house-light";
-/** The route of the real menu's Home, which the mockup's first page stands for, so Home is a page that opens. */
-const HOME_ROUTE = "/";
 /** What the preview's sidebar draws for a page without an icon. */
 const PAGE_ICON = "i-ph-file-light";
 
@@ -41,24 +41,9 @@ export function fillingHeight(visible: number, scale: number): number {
   return Math.floor(visible / scale);
 }
 
-/**
- * The icon the preview's sidebar gets for the page at `index`: its own, else
- * a house for the first page; none for another page, which the sidebar draws
- * as a file.
- */
-function sidebarIcon(
-  page: Pick<MockupPageState, "icon">,
-  index: number,
-): string | undefined {
-  return page.icon ?? (index === 0 ? HOME_ICON : undefined);
-}
-
-/** The icon the page at `index` shows, in the preview's sidebar and above its Overview frame. */
-export function mockupPageIcon(
-  page: Pick<MockupPageState, "icon">,
-  index: number,
-): string {
-  return sidebarIcon(page, index) ?? PAGE_ICON;
+/** The icon a page shows above its Overview frame: its own, else a file, as the preview's sidebar draws it. */
+export function mockupPageIcon(page: Pick<MockupPageState, "icon">): string {
+  return page.icon ?? PAGE_ICON;
 }
 
 type NavigationPage = Pick<
@@ -166,25 +151,11 @@ export function mockupNavigation(
   source: MockupNavigationSource,
 ): PreviewNavigation {
   const modules = source.modules ?? [];
-  const indexed = source.pages
-    .map((page, index) => ({ page, index }))
-    .filter(({ page }) => page.menu !== false && isAppPage(page));
   const sections = groupSections(
     source.categories,
-    indexed,
-    ({ page }) => page.category,
+    source.pages.filter((page) => page.menu !== false && isAppPage(page)),
+    (page) => page.category,
   );
-  const [home] = sections;
-  const hasHome = home !== undefined && home.pages.length > 0;
-  const livePages = [
-    ...source.pages.flatMap((page) => {
-      if (page.livePage) return [page.livePage.ref];
-      return page.place.kind === "extension" && page.place.menu === "app"
-        ? [page.place.target]
-        : [];
-    }),
-    ...(hasHome ? [HOME_ROUTE] : []),
-  ];
   const settingsNav = settingsNavigation(source.settings, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore
@@ -194,13 +165,12 @@ export function mockupNavigation(
     title: source.title,
     sections: sections.map((section) => ({
       ...(section.category && { category: section.category }),
-      items: section.pages.map(({ page, index }) => ({
+      items: section.pages.map((page) => ({
         id: page.id,
         label: page.title,
-        icon: sidebarIcon(page, index),
+        icon: page.icon,
       })),
     })),
-    ...(livePages.length > 0 && { livePages }),
     ...(settingsNav.length > 0 && { settingsNav }),
     ...(module && { module }),
     ...(modules.length > 0 && {
@@ -281,7 +251,7 @@ interface RenderRoute {
 }
 
 function renderIn(
-  scheme: SketchScheme,
+  scheme: PreviewTheme,
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
@@ -307,7 +277,7 @@ function renderIn(
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the page's theme, else the dashboard's, and its locale,
+ * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
  * inside `navigation`, under the page header its spec writes, in the page's
  * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
  * page's URL query `query`.
@@ -316,23 +286,13 @@ export function mockupPageRender(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  params?: Record<string, string>,
-  query?: Record<string, string>,
-): PreviewRenderMessage {
-  return renderIn(currentSketchScheme(), page, tree, navigation, {
+  scheme: PreviewTheme,
+  {
     params,
     query,
-  });
-}
-
-/** What the preview draws for a page as {@link mockupPageRender} does, but in `scheme` where the page names no theme, whatever the dashboard shows. */
-export function mockupSchemeRender(
-  scheme: SketchScheme,
-  page: MockupPageState,
-  tree: PreviewNode[],
-  navigation: PreviewNavigation,
+  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
 ): PreviewRenderMessage {
-  return renderIn(scheme, page, tree, navigation, {});
+  return renderIn(scheme, page, tree, navigation, { params, query });
 }
 
 /**
@@ -344,12 +304,11 @@ export function mockupStoreRender(
   page: MockupPageState,
   navigation: PreviewNavigation,
   header: PreviewHeader,
+  scheme: PreviewTheme,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     tree: [],
-    theme: isPreviewTheme(page.options.theme)
-      ? page.options.theme
-      : currentSketchScheme(),
+    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
     locale: page.options.locale,
     padding: true,
     navigation,

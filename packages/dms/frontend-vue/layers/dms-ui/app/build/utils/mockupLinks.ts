@@ -16,10 +16,20 @@ export const RECORD_QUERY = "record";
 /** The viewer's query that opens the module store in place of a page. */
 export const STORE_QUERY = "store";
 
+/** The viewer's query naming the editor's mode. */
+export const MODE_QUERY = "mode";
+
+/** The viewer's query naming what the Components mode has selected. */
+export const COMPONENT_QUERY = "component";
+
+/** The viewer's query naming the node the Components mode's Focus is on. */
+export const FOCUS_QUERY = "focus";
+
 /**
  * The query parameters the viewer and its preview read themselves: the
  * mockup, the page, the open module store, the canvas width, the data shown,
- * the preview's state and its fixtures-only switch.
+ * the preview's state, its fixtures-only switch, and the editor's mode and
+ * Components selection.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "name",
@@ -29,6 +39,9 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "data",
   "state",
   "fixtures",
+  MODE_QUERY,
+  COMPONENT_QUERY,
+  FOCUS_QUERY,
 ]);
 
 /**

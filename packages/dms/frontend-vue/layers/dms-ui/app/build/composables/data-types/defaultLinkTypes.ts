@@ -14,7 +14,7 @@ type CellOptions = Parameters<DataTypeFormatter>[2];
 type CellValue = Parameters<DataTypeFormatter>[0];
 
 const LINK_CLASS =
-  "flex items-center gap-1 truncate text-[13px] font-medium text-primary hover:text-primary/80";
+  "flex items-center gap-1 truncate text-md font-medium text-primary hover:text-primary/80";
 
 const LINK_ICON_CLASS = "size-3 text-primary/70 flex-shrink-0";
 

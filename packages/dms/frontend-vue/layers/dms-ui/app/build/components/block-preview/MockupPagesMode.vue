@@ -1,0 +1,282 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import { componentSettings } from "../../utils/designComponents";
+import { registryVariantOf } from "../../utils/designTuner";
+import { specCategories } from "../../utils/mockupSections";
+import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupCanvasTools from "./MockupCanvasTools.vue";
+import MockupConvertModal from "./MockupConvertModal.vue";
+import MockupEditLayer from "./MockupEditLayer.vue";
+import MockupEditPanel from "./MockupEditPanel.vue";
+import MockupEmptyState from "./MockupEmptyState.vue";
+import MockupHistoryPanel from "./MockupHistoryPanel.vue";
+import MockupDatabase from "./MockupDatabase.vue";
+import MockupInspector from "./MockupInspector.vue";
+import MockupOverview from "./MockupOverview.vue";
+import MockupPinLayer from "./MockupPinLayer.vue";
+import MockupReconnecting from "./MockupReconnecting.vue";
+
+const props = defineProps<{ workbench: MockupWorkbench }>();
+
+const { t } = useI18n();
+const {
+  name,
+  state,
+  isConnected,
+  history,
+  spec,
+  catalog,
+  replacing,
+  converting,
+  isReadOnly,
+  title,
+  pages,
+  categories,
+  modules,
+  settings,
+  issues,
+  warnings,
+  requestedPage,
+  openPage,
+  currentPage,
+  viewedPage,
+  isOverview,
+  isEmpty,
+  pageIndex,
+  isVirtual,
+  isStoreOpen,
+  closePage,
+  database,
+  previewSrc,
+  tenant,
+  sidebars,
+  syncBuild,
+  viewerTool,
+  handoff,
+  runs,
+  handOff,
+  resolveComments,
+  locks,
+  editing,
+  overview,
+  pins,
+  isPreviewing,
+  toolMode,
+  activation,
+  sections,
+  showsLeft,
+  showsInspector,
+  gridClass,
+  handles,
+  setPanel,
+  previewVariables,
+  canvasScheme,
+} = props.workbench;
+const {
+  elements: { preview, canvas, stage },
+  sketchStates,
+  canvasBindings,
+  frameWidth,
+  scale,
+  previewStyle,
+  boxStyle,
+  stageStyle,
+  onCanvasClick,
+  picked,
+} = props.workbench.frame;
+const DS = "dms.mockup.design_system";
+const tuneLabel = computed(() => {
+  const atom = picked.value?.atom.atom;
+  return atom
+    ? t(`${DS}.tuner.tune_atom`, { atom: t(`${DS}.atom_${atom}`) })
+    : undefined;
+});
+
+function tune(): void {
+  const found = picked.value?.atom;
+  if (!found) return;
+  const settings = componentSettings(
+    props.workbench.design.snapshot.value?.document,
+  );
+  props.workbench.components.land(
+    found.atom,
+    registryVariantOf(found.atom, found.variant, settings),
+  );
+}
+</script>
+
+<template>
+  <div class="grid min-h-0 flex-1" :class="gridClass">
+    <MockupEditPanel
+      v-if="showsLeft && spec"
+      :blocks="catalog.blocks.value"
+      :has-catalog-failed="catalog.hasFailed.value"
+      :rows="editing.rows.value"
+      :selection="editing.selection.value"
+      :layers="editing.layers"
+      :pages="spec.pages"
+      :categories="specCategories(spec)"
+      :current-page="viewedPage?.id"
+      @arm="editing.armPlacing"
+      @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
+      @drag-end="editing.drag.value = undefined"
+      @select="editing.selectBlock"
+      @open="(id) => (requestedPage = id)"
+      @edit="editing.edit"
+      @section="sections.write"
+      @close="setPanel('left', false)"
+    />
+    <div class="dms-canvas-container relative min-h-0 min-w-0">
+      <main
+        v-show="!isOverview || isEmpty"
+        ref="canvas"
+        tabindex="-1"
+        class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
+        v-bind="canvasBindings"
+        data-dms-mockup-canvas
+        @click="onCanvasClick"
+      >
+        <MockupEmptyState
+          v-if="isEmpty"
+          :is-writing="!!state"
+          :unreadable="state?.specUnreadable"
+        />
+        <div v-show="!isEmpty" class="mx-auto" :style="boxStyle">
+          <div
+            ref="stage"
+            class="relative"
+            :style="stageStyle"
+            :data-dms-mockup-activation="activation.phase.value"
+          >
+            <img
+              v-if="activation.image.value && currentPage"
+              :src="activation.image.value.url"
+              alt=""
+              draggable="false"
+              class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
+              :style="{ width: `${frameWidth}px` }"
+              :data-dms-mockup-activation-capture="currentPage.id"
+            />
+            <iframe
+              ref="preview"
+              :key="previewSrc"
+              class="bg-default ring-default relative block rounded-md ring-1"
+              :class="activation.frameClass.value"
+              :src="activation.isBooted.value ? previewSrc : undefined"
+              :title="t('dms.mockup.frame_title')"
+              :style="previewStyle"
+            />
+            <MockupEditLayer
+              v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
+              :editing="editing"
+              :is-blocked="!!locks.blocker.value"
+              :scale="scale"
+              :tune="tuneLabel"
+              @tune="tune"
+            />
+            <MockupPinLayer
+              v-if="currentPage && !isStoreOpen && !isOverview"
+              :pins="pins"
+              :page="currentPage.id"
+              :scale="scale"
+            />
+            <div
+              v-if="viewerTool.isHand.value"
+              class="absolute inset-0 z-40"
+              data-dms-mockup-page-pan
+            />
+          </div>
+        </div>
+      </main>
+      <MockupOverview
+        v-if="pages.length"
+        v-show="isOverview && !isEmpty"
+        class="absolute inset-0"
+        :overview="overview"
+        :pins="pins"
+        :name="name"
+        :tenant="tenant"
+        :sidebars="sidebars"
+        :pages="pages"
+        :categories="categories"
+        :modules="modules"
+        :settings="settings"
+        :navigation-title="title"
+        :variables="previewVariables"
+        :scheme="canvasScheme"
+        :tool="viewerTool"
+        :has-minimap="!database.isOpen.value"
+        :out-of-sync="syncBuild.outOfSync.value"
+        :syncing="syncBuild.syncing.value"
+        @open="openPage"
+        @sync="syncBuild.sync"
+      />
+      <MockupDatabase
+        v-if="database.isOpen.value"
+        class="absolute inset-0 z-40"
+        :database="database"
+      />
+      <MockupReconnecting v-if="state && !isConnected" />
+      <MockupCanvasChrome
+        v-if="!database.isOpen.value"
+        :has-open-page="!isOverview && pages.length > 0"
+        :is-locked="isReadOnly"
+        :pins="pins"
+        :mode="toolMode"
+        :is-unclaimed="handoff.isUnclaimed.value"
+        :is-resolving="runs.isRunning('resolve-comments')"
+        :handles="handles"
+        :out-of-sync="syncBuild.open.value"
+        @close="closePage"
+        @sync="syncBuild.syncOpen"
+        @resolve="resolveComments"
+        @panel="setPanel($event, true)"
+      />
+      <MockupCanvasTools :workbench="workbench" />
+    </div>
+    <MockupHistoryPanel
+      v-if="history.isOpen.value"
+      :versions="history.versions.value"
+      :previewing="history.previewing.value?.seq"
+      :is-loading="history.isLoading.value"
+      :has-failed="history.hasFailed.value"
+      @preview="history.preview"
+      @restore="history.confirming.value = $event"
+      @delete="history.confirmingDelete.value = $event"
+      @close="history.close"
+    />
+    <MockupInspector
+      v-else-if="showsInspector && spec"
+      :spec="spec"
+      :page="pageIndex"
+      :selection="editing.selection.value"
+      :item="editing.itemSelection.value"
+      :catalog="catalog.byType.value"
+      :issues="issues"
+      :warnings="warnings"
+      :locked-by="locks.blocker.value?.name"
+      :drawn="viewedPage"
+      :sketch-state="
+        sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
+      "
+      @edit="editing.edit"
+      @ask-ai="handOff"
+      @replace="(pointer) => (replacing = pointer)"
+      @convert="(pointer) => (converting = pointer)"
+      @sketch-state="
+        (pointer, state) =>
+          currentPage && sketchStates.pick(currentPage.id, pointer, state)
+      "
+      @close="setPanel('right', false)"
+    />
+    <MockupConvertModal
+      v-if="spec"
+      v-model:pointer="converting"
+      :spec="spec"
+      @converted="
+        (pointer, node) => editing.edit({ kind: 'replaceNode', pointer, node })
+      "
+    />
+  </div>
+</template>

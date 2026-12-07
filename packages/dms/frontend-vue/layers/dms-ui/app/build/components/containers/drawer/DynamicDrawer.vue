@@ -30,7 +30,6 @@ import {
   useResizableSize,
 } from "../../../composables/containers/useResizableSize";
 import { currentInstanceProvides } from "../../../composables/containers/instanceProvides";
-import DmsIconWell from "../../../../components/icon-well/IconWell.vue";
 import {
   CLOSING_OVERLAY_CLASS,
   CONTAINER_SKELETON_CLASS,
@@ -101,7 +100,7 @@ if (drawerInstance && props.callerProvides) {
   for (const key of NUXT_UI_FORM_KEYS) provide(key, undefined);
 }
 
-const SIDE_DRAWER_CONTENT = "w-[440px]";
+const SIDE_DRAWER_CONTENT = "w-110";
 const SIDE_DRAWER_SIZE_CONTENT: Record<ModalSize, string> = {
   sm: "w-sm",
   md: "w-md",
@@ -345,14 +344,11 @@ const { t } = useI18n();
         <div v-else class="min-w-0 flex-1 self-center">
           <DialogTitle
             as="h2"
-            class="text-highlighted text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]"
+            class="text-highlighted text-lg leading-tight font-semibold tracking-tight"
           >
             {{ title }}
           </DialogTitle>
-          <DialogDescription
-            v-if="description"
-            class="text-muted mt-1 text-[13px]"
-          >
+          <DialogDescription v-if="description" class="text-muted text-md mt-1">
             {{ description }}
           </DialogDescription>
           <VisuallyHidden v-else>

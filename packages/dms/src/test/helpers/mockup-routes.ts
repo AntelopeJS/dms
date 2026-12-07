@@ -10,6 +10,7 @@ import { expect } from "chai";
 import {
   closeMockupStreams,
   createMockupEngine,
+  type DesignOperations,
   type LivePages,
   type MockupEngine,
   MockupStore,
@@ -30,6 +31,7 @@ export interface ServedMockups {
   /** A client signed in as the platform owner, the one caller the routes serve. */
   owner: AxiosInstance;
   ownerToken: string;
+  ownerId: string;
 }
 
 function mockupRouteIds(): number[] {
@@ -42,18 +44,22 @@ function mockupRouteIds(): number[] {
  * Serves `spec` as the mockup `desk` through `/api/mockup` routes registered
  * for the enclosing suite, signs a platform owner up, and removes the routes
  * and the files after the suite. `clock` replaces the time the viewers' locks
- * run out by, and `pages` the live pages a conversion reads.
+ * run out by, `pages` the live pages a conversion reads, and `design` the
+ * builder's design operations.
  */
 export function serveMockupRoutes(
   spec: string,
   clock?: PresenceClock,
   pages?: LivePages,
+  design?: DesignOperations,
 ): () => ServedMockups {
   let served: ServedMockups | undefined;
 
   before(async () => {
     expect(mockupRouteIds()).to.deep.equal([]);
-    const ownerToken = (await registerUser({ owner: true })).accessToken;
+    const { accessToken: ownerToken, userId: ownerId } = await registerUser({
+      owner: true,
+    });
     const dir = await mkdtemp(join(tmpdir(), "dms-mockup-routes-"));
     await mkdir(join(dir, "mockups", "desk"), { recursive: true });
     await writeFile(join(dir, "mockups", "desk", "spec.json"), spec);
@@ -62,9 +68,16 @@ export function serveMockupRoutes(
       store,
       new PresenceBoard(store, clock),
       pages,
+      design,
     );
     registerMockupRoutes(engine);
-    served = { dir, engine, owner: authorizedClient(ownerToken), ownerToken };
+    served = {
+      dir,
+      engine,
+      owner: authorizedClient(ownerToken),
+      ownerToken,
+      ownerId,
+    };
   });
 
   after(async () => {

@@ -1,0 +1,139 @@
+import dms from "../src/index.mjs";
+import {
+  SPACING,
+  fails,
+  hardColour,
+  passes,
+  typescript,
+  use,
+  vue,
+} from "./helpers.mjs";
+
+vue.run(
+  "a style block's text comes from the file",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [],
+    invalid: [
+      {
+        name: "a v-bind() in a style block is read around, not crashed on; a reader that takes the parser's text children throws on the expression child",
+        filename: "Card.vue",
+        code: "<template><div /></template>\n<style>\n.a { color: v-bind(tone); padding: 13px; }\n</style>\n",
+        errors: [
+          {
+            message: use(
+              "calc(var(--spacing) * 3.25) (13 px)",
+              "padding: 13px",
+              SPACING,
+            ),
+            line: 3,
+            column: 36,
+          },
+        ],
+      },
+      {
+        name: "a style block of a CRLF file reports at the raw position; a reader that adds offsets of the parser's LF text to raw ranges drifts one column per line",
+        filename: "Card.vue",
+        code: "<template><div /></template>\r\n<style>\r\n.a {\r\n  color: red;\r\n  padding: 13px;\r\n}\r\n</style>\r\n",
+        errors: [
+          {
+            message: use(
+              "calc(var(--spacing) * 3.25) (13 px)",
+              "padding: 13px",
+              SPACING,
+            ),
+            line: 5,
+            column: 12,
+          },
+        ],
+      },
+    ],
+  },
+);
+
+vue.run("a zero is on every scale", dms.rules["no-off-scale-spacing"], {
+  valid: [
+    passes(
+      "a zero margin, gap and padding declaration passes; a check that offers 0 for 0px reports them",
+      '<p style="margin: 0px; gap: 0rem; padding: 0 0" />',
+    ),
+  ],
+  invalid: [],
+});
+
+vue.run("a zero radius passes", dms.rules["no-off-scale-radius"], {
+  valid: [
+    passes(
+      "a zero radius passes; a check that measures 0px reports it",
+      '<p style="border-radius: 0px" />',
+    ),
+  ],
+  invalid: [],
+});
+
+vue.run(
+  "a zero line height and letter spacing pass",
+  dms.rules["no-off-scale-typography"],
+  {
+    valid: [
+      passes(
+        "a zero line height and letter spacing pass; a check that rounds them to leading-none or finds no em step reports them",
+        '<p style="line-height: 0; letter-spacing: 0" class="leading-[0] tracking-[0] tracking-[0px]" />',
+      ),
+    ],
+    invalid: [],
+  },
+);
+
+vue.run("relative text sizes pass", dms.rules["no-off-scale-text"], {
+  valid: [
+    passes(
+      "smaller, larger and a zero size pass; a check that only knows em and % reports them as off the scale",
+      '<p style="font-size: smaller" /><small style="font-size: larger" /><i style="font-size: 0" />',
+    ),
+  ],
+  invalid: [],
+});
+
+vue.run("a component's colour prop is no CSS", dms.rules["no-hard-colour"], {
+  valid: [
+    passes(
+      "a colour keyword in a component's color prop passes; a check that reads every color attribute as CSS reports it",
+      '<UButton color="white" /><u-badge color="black" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a colour keyword on a native element and a literal colour on a component fail; a check that skips components misses the literal",
+      '<svg><path fill="red" /></svg><UButton color="#fff" />',
+      [hardColour("red"), hardColour("#fff")],
+    ),
+  ],
+});
+
+typescript.run(
+  "a variable in prose is no variable",
+  dms.rules["no-unknown-variable"],
+  {
+    valid: [
+      {
+        name: "a parenthesised flag in a script string passes; a shorthand pattern that matches any (--x) reports it",
+        filename: "cli.ts",
+        code: 'export const hint = "pass (--force) to override";',
+      },
+    ],
+    invalid: [
+      {
+        name: "a class shorthand still fails; a pattern that drops the shorthand misses it",
+        filename: "theme.ts",
+        code: 'export const base = "bg-(--brand)";',
+        errors: [
+          {
+            message:
+              "'--brand' is no variable of the design: use a token such as --ui-primary, or add it to design/.",
+          },
+        ],
+      },
+    ],
+  },
+);

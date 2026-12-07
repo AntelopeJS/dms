@@ -24,7 +24,6 @@ import {
 } from "../../build/composables/form/enclosingForm";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../../composables/form/types/content-language";
 import { DMS_SECTION_SURFACE_KEY } from "../../build/components/section/context";
-import DmsSaveBar from "../save-bar/SaveBar.vue";
 import { DMS_CONTAINER_KEY } from "../../build/composables/containers/context";
 import { useFormDirty } from "../../composables/unsaved-changes/useFormDirty";
 import { useUnsavedChanges } from "../../composables/unsaved-changes/useUnsavedChanges";
@@ -65,9 +64,11 @@ import {
   missingRecordFailure,
   trackFormRecordLoad,
 } from "../../build/composables/form/formRecordLoad";
-import DmsFormRequiredLegend from "./FormRequiredLegend.vue";
 import DmsFormSections from "../../build/components/form/FormSections.vue";
 import { isHiddenOnCreate } from "../../build/composables/form/createFormFields";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 const props = defineProps<FormProps>();
 const form = useTemplateRef<
@@ -428,6 +429,12 @@ const surface: FormSurface = inFormContainer
       ? "section"
       : "card";
 const surfaceClasses = FORM_SURFACE_CLASSES[surface];
+const footClass =
+  surface === "sections"
+    ? atomTheme("card", DMS_CARD)().root({ class: surfaceClasses.foot })
+    : surfaceClasses.foot;
+const footMarker =
+  surface === "sections" ? atomMarker({ card: "default" }) : {};
 
 const wrapperProps =
   FormWrapper === "div" ? {} : { padded: false, class: "overflow-clip" };
@@ -535,12 +542,10 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
       @error="onValidationError"
     >
       <header v-if="props.title" :class="surfaceClasses.head">
-        <h2
-          class="text-highlighted text-[17px]/[1.3] font-[650] tracking-[-0.02em]"
-        >
+        <h2 class="text-highlighted text-lg/tight font-semibold tracking-tight">
           {{ processI18n(props.title) }}
         </h2>
-        <p v-if="props.description" class="text-muted mt-0.5 text-[13px]">
+        <p v-if="props.description" class="text-muted text-md mt-0.5">
           {{ processI18n(props.description) }}
         </p>
       </header>
@@ -633,7 +638,8 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
         "
         :cancellable="canCancel"
         :resettable="hasChangeableFields"
-        :class="usesSaveBar ? 'mx-3' : surfaceClasses.foot"
+        :class="usesSaveBar ? 'mx-3' : footClass"
+        v-bind="usesSaveBar ? {} : footMarker"
         @discard="discardChanges"
         @cancel="cancelForm"
       />

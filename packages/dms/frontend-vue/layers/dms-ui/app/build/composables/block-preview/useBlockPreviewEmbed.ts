@@ -21,15 +21,12 @@ import {
   previewDrawnMessage,
   previewErrorMessage,
   previewLayoutMessage,
-  previewPressMessage,
   previewReadyMessage,
   previewResizeMessage,
   previewSelectMessage,
   previewSelectPageMessage,
   previewTextMessage,
-  previewZoomMessage,
   type PreviewInboundMessage,
-  type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
 import { admitted } from "./previewAdmission";
@@ -43,8 +40,16 @@ import {
   takeRenderChrome,
   type PreviewColorMode,
 } from "./previewNavigation";
+import { postToParent } from "./previewParent";
+import {
+  onPress,
+  pressOutsideMenus,
+  useZoomForwarding,
+} from "./previewPointer";
 import { createRenderScope } from "./previewRenderScope";
 import { createSwapHold } from "./previewSwapHold";
+import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
+import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -85,6 +90,8 @@ export type PreviewLocaleSetter = (
 
 interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
+  /** The dashboard's branding, whose logo a mockup's draft draws over in the preview. */
+  brand?: { logo?: DmsBrandingLogo };
   initialState: PreviewState | undefined;
   setLocale: PreviewLocaleSetter;
   /**
@@ -123,12 +130,6 @@ export type FrameSettle = (
   frame: HTMLElement,
   signal?: AbortSignal,
 ) => Promise<void>;
-
-function postToParent(message: PreviewOutboundMessage): void {
-  if (window.parent === window) return;
-
-  window.parent.postMessage(message, "*");
-}
 
 /**
  * Sets the class the color mode plugin keeps on `<html>`, without writing the
@@ -378,50 +379,14 @@ function layoutReporter(
   };
 }
 
-/** Hands the embedding viewer a Ctrl or ⌘ wheel turn, and keeps the browser from zooming the page itself. */
-function forwardZoom(event: WheelEvent): void {
-  if (!event.ctrlKey && !event.metaKey) return;
-  event.preventDefault();
-  postToParent(
-    previewZoomMessage({
-      deltaX: event.deltaX,
-      deltaY: event.deltaY,
-      deltaMode: event.deltaMode,
-      x: event.pageX,
-      y: event.pageY,
-    }),
-  );
-}
-
-/** Forwards the zoom wheel while the preview is mounted, when `isEnabled`. */
-function useZoomForwarding(isEnabled: boolean): void {
-  const listener = { capture: true, passive: false } as const;
-  onMounted(() => {
-    if (isEnabled) window.addEventListener("wheel", forwardZoom, listener);
-  });
-  onBeforeUnmount(() => {
-    window.removeEventListener("wheel", forwardZoom, listener);
-  });
-}
-
-/** The presses `dismiss` makes, which are the parent's and not the frame's own. */
-const dismissPresses = new WeakSet<Event>();
-
-/** Presses the frame's document outside any menu, which closes the menus and popovers it holds. */
-function pressOutsideMenus(): void {
-  const press = new PointerEvent("pointerdown", { bubbles: true });
-  dismissPresses.add(press);
-  document.documentElement.dispatchEvent(press);
-}
-
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
- * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, or always for the
- * mockup viewer's page frame, it also reports where each block sits; while inspecting,
- * the text a double-click lands on. A theme or a
- * language the preview's user menu picks ({@link previewPreferences}) wins
- * over the parent's, in the preview alone.
+ * the parent window, applies the theme, the locale and the CSS variables a
+ * `variables` message hands it, and reports `ready`, each height change and
+ * errors back to it. While inspecting, or always for the mockup viewer's page
+ * frame, it also reports where each block sits; while inspecting, the text a
+ * double-click lands on. A theme or a language the preview's user menu picks
+ * ({@link previewPreferences}) wins over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
@@ -453,7 +418,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
-    onSelect: (path, item) => postToParent(previewSelectMessage(path, item)),
+    onSelect: (path, atom, item) =>
+      postToParent(previewSelectMessage(path, atom, item)),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,
@@ -494,17 +460,15 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
+    hello: () => postToParent(previewReadyMessage()),
+    variables: (sent) => {
+      if (sent.type === "variables") applyVariables(sent.variables, options);
+    },
   };
 
   function onObserved(): void {
     reportLayout();
   }
-
-  const onPress = (event: PointerEvent) => {
-    if (!dismissPresses.has(event)) {
-      postToParent(previewPressMessage(event.button));
-    }
-  };
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;

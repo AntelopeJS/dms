@@ -81,13 +81,12 @@ function submit(): void {
           :aria-label="t('dms.mockup.new_template_label')"
           class="grid grid-cols-2 gap-3"
         >
-          <button
+          <DmsRowButton
             v-for="choice in TEMPLATES"
             :key="choice.id"
-            type="button"
             role="radio"
             :aria-checked="template === choice.id"
-            class="border-default hover:border-primary focus-visible:outline-primary aria-checked:border-primary aria-checked:bg-elevated flex flex-col gap-1 rounded-[var(--dms-radius-card)] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            class="border-default hover:border-primary aria-checked:border-primary aria-checked:bg-elevated flex-col items-stretch gap-1 rounded-[var(--dms-radius-card)] border p-3 hover:bg-transparent"
             :data-dms-mockup-new-template="choice.id"
             @click="template = choice.id"
           >
@@ -95,7 +94,7 @@ function submit(): void {
               {{ t(choice.label) }}
             </span>
             <span class="text-muted text-xs">{{ t(choice.hint) }}</span>
-          </button>
+          </DmsRowButton>
         </div>
       </form>
     </template>

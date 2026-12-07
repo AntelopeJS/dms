@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { nextTick, reactive, ref } from "vue";
+import {
+  componentKey,
+  selectionOfKey,
+  useComponentsCanvas,
+} from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
+import { useMockupRoutePage } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupRoutePage";
+import {
+  drawnModes,
+  type MockupMode,
+} from "../layers/dms-ui/app/entries/utils/mockupModes";
+
+type Query = Record<string, string>;
+
+function fakeRouter(query: Query) {
+  const route = reactive({ path: "/mockup", query });
+  const navigations: { how: "push" | "replace"; query: Query }[] = [];
+  const navigate = (how: "push" | "replace") => (to: { query: Query }) => {
+    navigations.push({ how, query: to.query });
+    route.query = to.query;
+    return Promise.resolve();
+  };
+  vi.stubGlobal("useDmsRoute", () => route);
+  vi.stubGlobal("useDmsRouter", () => ({
+    push: navigate("push"),
+    replace: navigate("replace"),
+  }));
+  return navigations;
+}
+
+/** A router whose navigations land one by one, when the test lets each land, as the browser's do. */
+function slowRouter(query: Query) {
+  const route = reactive<{ path: string; query: Query }>({
+    path: "/mockup",
+    query,
+  });
+  const landings: (() => void)[] = [];
+  const navigate = (to: { query: Query }) =>
+    new Promise<void>((resolve) => {
+      landings.push(() => {
+        route.query = to.query;
+        resolve();
+      });
+    });
+  vi.stubGlobal("useDmsRoute", () => route);
+  vi.stubGlobal("useDmsRouter", () => ({ push: navigate, replace: navigate }));
+  return { route, landings };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("the editor's mode in the URL", () => {
+  it("reads the mode and the Components selection from the URL, Pages when it names none or an unknown one (fails when a reload drops the mode)", () => {
+    fakeRouter({ name: "shop", mode: "components", component: "buttons" });
+    const kept = useMockupRoutePage();
+    expect(kept.mode.value).toBe("components");
+    expect(kept.component.value).toBe("buttons");
+
+    fakeRouter({ name: "shop", mode: "anything" });
+    expect(useMockupRoutePage().mode.value).toBe("pages");
+  });
+
+  it("writes a mode by replacing the entry, and leaves Pages out of the URL (fails when a mode switch adds a history entry)", () => {
+    const navigations = fakeRouter({ name: "shop", page: "orders" });
+    const { mode } = useMockupRoutePage();
+
+    mode.value = "design";
+    mode.value = "pages";
+
+    expect(navigations).toEqual([
+      {
+        how: "replace",
+        query: { name: "shop", page: "orders", mode: "design" },
+      },
+      { how: "replace", query: { name: "shop", page: "orders" } },
+    ]);
+  });
+
+  it("composes what one tick writes: a mode then a page, a mode then a selection (fails when the second navigation drops the first's key)", () => {
+    const navigations = fakeRouter({ name: "shop", mode: "components" });
+    const route = useMockupRoutePage();
+
+    route.mode.value = "pages";
+    route.open("orders");
+    route.mode.value = "components";
+    route.component.value = "buttons/button:neutral-ghost";
+
+    expect(navigations.at(1)).toEqual({
+      how: "push",
+      query: { name: "shop", page: "orders" },
+    });
+    expect(navigations.at(-1)?.query).toEqual({
+      name: "shop",
+      page: "orders",
+      mode: "components",
+      component: "buttons/button:neutral-ghost",
+    });
+  });
+});
+
+describe("the Components Focus in the URL", () => {
+  it("reads the node in focus and writes it by replacing the entry, the Overview leaving it out (fails when a reload loses Focus)", () => {
+    const navigations = fakeRouter({
+      name: "shop",
+      mode: "components",
+      focus: "composition:loyalty-banner",
+    });
+    const route = useMockupRoutePage();
+    expect(route.focus.value).toBe("composition:loyalty-banner");
+
+    route.focus.value = "table_view";
+    route.focus.value = undefined;
+
+    expect(navigations).toEqual([
+      {
+        how: "replace",
+        query: { name: "shop", mode: "components", focus: "table_view" },
+      },
+      { how: "replace", query: { name: "shop", mode: "components" } },
+    ]);
+  });
+
+  it("keeps what one tick wrote while the router lands the queries one by one (fails when an echo of the first navigation undoes the second)", async () => {
+    const { landings } = slowRouter({
+      name: "shop",
+      mode: "components",
+      focus: "form",
+    });
+    const page = useMockupRoutePage();
+
+    page.component.value = "kpi_row";
+    page.focus.value = "kpi_row";
+    landings.shift()?.();
+    await nextTick();
+
+    expect(page.focus.value).toBe("kpi_row");
+    expect(page.component.value).toBe("kpi_row");
+    landings.shift()?.();
+    await nextTick();
+    expect(page.focus.value).toBe("kpi_row");
+  });
+
+  it("follows a navigation it did not ask for, such as back (fails when the pending queries hide the browser's own)", async () => {
+    const { route } = slowRouter({ name: "shop", mode: "components" });
+    const page = useMockupRoutePage();
+
+    page.focus.value = "kpi_row";
+    route.query = { name: "shop", mode: "components", focus: "form" };
+    await nextTick();
+
+    expect(page.focus.value).toBe("form");
+  });
+
+  it("leaves Focus when Pages lands on an atom's card (fails when Tune opens behind Focus)", () => {
+    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
+      ref(init()),
+    );
+    const mode = ref<MockupMode>("pages");
+    const focus = ref<string | undefined>("table_view");
+    const canvas = useComponentsCanvas({ name: "shop", mode, focus });
+
+    canvas.land("button", "neutral-ghost");
+
+    expect(mode.value).toBe("components");
+    expect(focus.value).toBeUndefined();
+    expect(canvas.selected.value?.card).toBe("buttons");
+  });
+});
+
+describe("the Components selection in the URL", () => {
+  it("names a card, or a card and its variant, and reads back only what the canvas has (fails when an unknown card is selected)", () => {
+    const variant = { atom: "button" as const, variant: "neutral-ghost" };
+    expect(componentKey({ card: "buttons", variant })).toBe(
+      "buttons/button:neutral-ghost",
+    );
+    expect(selectionOfKey("buttons/button:neutral-ghost")).toEqual({
+      card: "buttons",
+      variant,
+      state: "rest",
+    });
+    expect(selectionOfKey("table_view")).toEqual({ card: "table_view" });
+    expect(selectionOfKey("nothing")).toBeUndefined();
+    expect(selectionOfKey("buttons/script:x")).toEqual({ card: "buttons" });
+  });
+
+  it("selects what the URL names when the canvas is made, and writes each selection back (fails when a reload loses the selected variant)", () => {
+    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
+      ref(init()),
+    );
+    const mode = ref<MockupMode>("components");
+    const component = ref<string | undefined>("buttons/button:neutral-ghost");
+    const canvas = useComponentsCanvas({ name: "shop", mode, component });
+
+    expect(canvas.selected.value).toEqual({
+      card: "buttons",
+      variant: { atom: "button", variant: "neutral-ghost" },
+      state: "rest",
+    });
+
+    canvas.select({ card: "table_view" });
+    expect(component.value).toBe("table_view");
+    canvas.select(undefined);
+    expect(component.value).toBeUndefined();
+  });
+});
+
+describe("the modes the workbench draws", () => {
+  it("draws only Pages until it is mounted in the browser, then every mode opened (fails when the server renders the Components canvas, which needs the DOM)", () => {
+    const opened = new Set<MockupMode>(["components"]);
+    expect(drawnModes(opened, false)).toEqual([]);
+    expect(drawnModes(new Set<MockupMode>(["pages", "design"]), false)).toEqual(
+      ["pages"],
+    );
+    expect(drawnModes(opened, true)).toEqual(["components"]);
+  });
+});

@@ -1,5 +1,6 @@
 import type { BlockNode } from "@antelopejs/interface-dms-builder";
 import { sameBlock } from "./apply-options";
+import { builtByOf } from "./built-by";
 import type { MockupNode } from "./model";
 import { SKETCH_TYPE } from "./sketch";
 
@@ -118,7 +119,11 @@ function pick(
       .find((found) => found.length > 0) ?? [];
   return (
     named.find((entry) => sameBlock(node, entry.node)) ??
-    named.find((entry) => isSketch(entry.node) === isSketch(node)) ??
+    named.find(
+      (entry) =>
+        isSketch(entry.node) ===
+        (isSketch(node) || builtByOf(node) !== undefined),
+    ) ??
     named[0]
   );
 }

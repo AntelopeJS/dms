@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageLink } from "../../composables/page/pageUrlValues";
-import { isObject } from "#dms-core/app/utils/type-check";
+import { resolveDataComponent } from "../../utils/dataComponent";
+import { isObject, isString } from "#dms-core/app/utils/type-check";
 import type {
   FormField,
   FormFieldReadonly,
@@ -41,10 +42,21 @@ const showsDisplay = computed(
       hasRows(ownValue(state.value, props.field.id))
     ),
 );
-const component = computed(() => {
-  const name = props.field.component.componentName;
-  return name ? resolveDmsComponent(name) || name : null;
+function isLocaleTexts(value: unknown): value is Record<string, string> {
+  return (
+    isObject(value) &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(isString)
+  );
+}
+const localeTexts = computed(() => {
+  const value = ownValue(state.value, props.field.id);
+  return isLocaleTexts(value) ? value : undefined;
 });
+const component = computed(() =>
+  resolveDataComponent(props.field.component, resolveDmsComponent),
+);
 
 const hint = computed(() =>
   props.field.hint && !isDisabled.value
@@ -95,12 +107,13 @@ const offered = computed(() =>
   <div class="grid min-w-0 grid-cols-1 gap-1.5">
     <DmsLocalizedField
       v-if="field.localized"
-      v-model="state[field.id]"
+      :model-value="localeTexts"
       :field
       :initial-values="initialValues"
       :loading
       :component-id="context.componentId"
       :page-id="context.pageId"
+      @update:model-value="state[field.id] = $event"
     />
 
     <UFormField
@@ -131,7 +144,7 @@ const offered = computed(() =>
         <DmsAutoLink
           v-if="readonly.link"
           :to="pageLink(readonly.link.to)"
-          class="text-primary ms-auto text-[12.5px] font-medium"
+          class="text-primary ms-auto text-xs font-medium"
         >
           {{ processI18n(readonly.link.label) }}
         </DmsAutoLink>

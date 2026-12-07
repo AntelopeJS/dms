@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import { COMPONENTS_CANVAS_KEYS } from "../../utils/componentsCanvasWalk";
+import { FOCUS_KEYS } from "../../utils/componentsFocus";
 import {
   MOCKUP_SHORTCUT_GROUPS,
   shortcutsOf,
@@ -7,7 +9,8 @@ import {
 
 /**
  * The sheet of every shortcut of the viewer, grouped, read from the shortcuts
- * table the key handler and the tooltips read too.
+ * table the key handler and the tooltips read too, then the keys of the
+ * Components canvas and of its Focus, which they take themselves.
  */
 const isOpen = defineModel<boolean>("open", { required: true });
 
@@ -18,11 +21,16 @@ const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
   group,
   ids: shortcutsOf(group),
 }));
+const canvasGroups = [
+  { group: "components_canvas", keys: COMPONENTS_CANVAS_KEYS },
+  { group: "components_focus", keys: FOCUS_KEYS },
+];
 </script>
 
 <template>
   <UModal
     v-model:open="isOpen"
+    :content="{ 'data-dms-chrome': '' }"
     :title="t('dms.mockup.shortcuts_title')"
     :description="t('dms.mockup.shortcuts_description')"
   >
@@ -35,7 +43,7 @@ const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
           :data-dms-mockup-shortcut-group="group"
         >
           <h3
-            class="text-dimmed text-[11px] font-semibold tracking-wider uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
           >
             {{ t(`dms.mockup.shortcut_group_${group}`) }}
           </h3>
@@ -59,6 +67,33 @@ const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
                     <UKbd v-for="key in keys" :key="key" :value="key" />
                   </span>
                 </template>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section
+          v-for="{ group, keys } in canvasGroups"
+          :key="group"
+          class="space-y-1.5"
+          :data-dms-components-keys="group"
+        >
+          <h3
+            class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
+          >
+            {{ t(`dms.mockup.shortcut_group_${group}`) }}
+          </h3>
+          <dl class="divide-default divide-y">
+            <div
+              v-for="item in keys"
+              :key="item.id"
+              class="flex items-center justify-between gap-4 py-1.5 text-sm"
+              :data-dms-components-key="item.id"
+            >
+              <dt class="text-default">
+                {{ t(`dms.mockup.design_system.keys_${item.id}`) }}
+              </dt>
+              <dd class="flex shrink-0 gap-1">
+                <UKbd v-for="key in item.keys" :key="key" :value="key" />
               </dd>
             </div>
           </dl>

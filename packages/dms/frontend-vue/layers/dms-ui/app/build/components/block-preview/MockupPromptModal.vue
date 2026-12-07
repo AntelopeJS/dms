@@ -22,6 +22,7 @@ const isOpen = computed({
 <template>
   <UModal
     v-model:open="isOpen"
+    :content="{ 'data-dms-chrome': '' }"
     :title="t('dms.mockup.prompt_title')"
     :description="t('dms.mockup.prompt_hint')"
   >

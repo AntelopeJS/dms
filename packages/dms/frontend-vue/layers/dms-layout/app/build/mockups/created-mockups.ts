@@ -1,12 +1,18 @@
-import { isObject, isString } from "#dms-core/app/utils/type-check";
+import type {
+  FeedFollower,
+  FeedPayload,
+} from "#dms-core/app/entries/utils/realtimeFeeds";
+import { isString } from "#dms-core/app/utils/type-check";
 
-/** The stream of the mockups that get created, under the backend's base URL. */
-export const CREATED_ENDPOINT = "/api/mockup/events/created";
+/**
+ * The route that sends the mockups that get created on a feed of the tab's
+ * realtime session, under the backend's base URL.
+ */
+export const CREATED_FEED_ENDPOINT = "/api/mockup/events/created/feed";
 
-/** The event that stream sends for each mockup whose spec did not exist before. */
+/** The event that feed sends for each mockup whose spec did not exist before. */
 export const CREATED_EVENT = "created";
 
-const REOPEN_DELAY_MS = 2000;
 const TRAILING_SLASHES = /\/+$/;
 
 /** A mockup that was created: its folder name, and its title when its spec has one. */
@@ -29,16 +35,9 @@ export function viewerPath(name: string): string {
   return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
 }
 
-/** The text of a `created` event as a {@link CreatedMockup}; undefined when it is not one. */
-export function parseCreated(data: string): CreatedMockup | undefined {
-  let value: unknown;
-  try {
-    value = JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-  if (!isObject(value) || value === null) return undefined;
-  const { name, title } = value;
+/** The payload of a `created` event as a {@link CreatedMockup}; undefined when it is not one. */
+export function parseCreated(payload: FeedPayload): CreatedMockup | undefined {
+  const { name, title } = payload;
   if (!isString(name) || name === "") return undefined;
   return isString(title) && title !== "" ? { name, title } : { name };
 }
@@ -78,45 +77,23 @@ export interface CreatedStream {
 }
 
 /**
- * Keeps one stream open to the created mockups for as long as it is not
- * closed, and calls `onCreated` for each valid `created` event. The browser
- * reconnects a dropped connection by itself; this reopens one the backend
- * refused, as a restart does.
+ * Follows the created mockups on a feed of the tab's realtime session for as
+ * long as it is not closed, and calls `onCreated` for each valid `created`
+ * event. The realtime engine attaches the feed again to each session the tab
+ * opens, and asks again after a refusal.
  */
 export function openCreatedStream(
+  realtime: FeedFollower,
   endpoint: string,
   onCreated: (created: CreatedMockup) => void,
 ): CreatedStream {
-  let source: EventSource | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let isClosed = false;
-
-  function open(): void {
-    if (isClosed) return;
-    source?.close();
-    const next = new EventSource(endpoint);
-    source = next;
-    next.addEventListener("error", () => {
-      if (next.readyState !== EventSource.CLOSED || timer || isClosed) return;
-      timer = setTimeout(() => {
-        timer = null;
-        open();
-      }, REOPEN_DELAY_MS);
-    });
-    next.addEventListener(CREATED_EVENT, (event) => {
-      if (!(event instanceof MessageEvent) || !isString(event.data)) return;
-      const created = parseCreated(event.data);
+  const followed = realtime.follow({
+    url: endpoint,
+    onEvent: (type, payload) => {
+      if (type !== CREATED_EVENT) return;
+      const created = parseCreated(payload);
       if (created) onCreated(created);
-    });
-  }
-
-  open();
-  return {
-    close: () => {
-      isClosed = true;
-      if (timer) clearTimeout(timer);
-      timer = null;
-      source?.close();
     },
-  };
+  });
+  return { close: followed.stop };
 }

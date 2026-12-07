@@ -5,9 +5,7 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 
-import DmsTrendBadge from "./internal/TrendBadge.vue";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
@@ -60,7 +58,7 @@ const comparisonColor = computed(() => {
   void themeRevision.value;
   return resolveChartColor(COMPARISON_COLOR_TOKEN);
 });
-const LEGEND_KEY_CLASS = "size-2 shrink-0 rounded-[2.5px]";
+const LEGEND_KEY_CLASS = "size-2 shrink-0 rounded-xs";
 const DEFAULT_PRIMARY_LABEL_KEY = "dms.chart.legend_period";
 const DEFAULT_COMPARISON_LABEL_KEY = "dms.chart.legend_comparison";
 
@@ -199,7 +197,7 @@ const hasMeta = computed(
     :padded="false"
     class="flex min-w-0 flex-col"
   >
-    <div class="flex flex-wrap items-start gap-3 px-4 pt-4 pb-1.5 sm:px-[18px]">
+    <div class="flex flex-wrap items-start gap-3 px-4 pt-4 pb-1.5 sm:px-4.5">
       <div class="grid min-w-0 justify-items-start">
         <DmsEyebrowLabel
           tone="muted"
@@ -208,12 +206,12 @@ const hasMeta = computed(
           :label="processI18n(title)"
         />
         <div
-          class="text-highlighted mt-2 text-[30px] leading-[1.1] font-[650] tracking-[-0.035em] tabular-nums"
+          class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
         >
           <USkeleton
             v-if="isFirstLoad"
             :aria-label="t('dms.a11y.loading')"
-            class="h-[33px] w-36"
+            class="h-8.25 w-36"
           />
           <span
             v-else
@@ -273,7 +271,7 @@ const hasMeta = computed(
         </span>
       </div>
     </div>
-    <div class="px-3.5 pt-2.5 pb-3.5 sm:pr-[18px]">
+    <div class="px-3.5 pt-2.5 pb-3.5 sm:pr-4.5">
       <slot :series="cardSeries" :comparison-series="cardComparisonSeries" />
     </div>
   </DmsCardPanel>

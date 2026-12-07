@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { z } from "zod";
 import type {
   RealtimeEvent,
   RealtimeSnapshotEvent,
@@ -11,6 +12,9 @@ const SESSION_URL = `${BASE_URL}/api/realtime/session`;
 const SESSION_CLOSE_URL = `${BASE_URL}/api/realtime/session/close`;
 const SUBSCRIBE_URL_PREFIX = `${BASE_URL}/api/realtime/subscribe/`;
 const UNSUBSCRIBE_URL = `${BASE_URL}/api/realtime/unsubscribe`;
+const FEED_CLOSE_URL = `${BASE_URL}/api/realtime/feed/close`;
+/** The mockup routes that attach a feed to a session, `/feed` last. */
+const FEED_ROUTE = /^http:\/\/api\/api\/mockup\/.+\/feed$/;
 const SESSION_HEADER = "x-realtime-session";
 const CONNECTION_HEADER = "x-realtime-connection";
 /**
@@ -66,11 +70,33 @@ export interface PageCall {
   pageId: string | null;
 }
 
+/** What a tab posts to attach or close a feed. */
+const feedBodySchema = z.object({
+  feed: z.string(),
+  viewer: z.string().optional(),
+});
+
+/** A feed a tab asked a route to attach to its session. */
+export interface FeedCall {
+  url: string;
+  sessionId: string;
+  feed: string;
+  body: z.infer<typeof feedBodySchema>;
+}
+
 export interface FakeRealtimeServer {
   connections: FakeConnection[];
   sessions: FakeSession[];
   closedSessions: string[];
   pageCalls: PageCall[];
+  /** Every feed attachment the tabs asked for, refused ones included. */
+  feedCalls: FeedCall[];
+  /** The feeds the tabs closed, by id. */
+  closedFeeds: string[];
+  /** Answers each feed attachment with this status instead, while set. */
+  feedStatus?: number;
+  /** Runs once a feed is attached, before its answer leaves: a route sends the state there. */
+  onFeed?: (call: FeedCall) => void;
   /** The most connections open at once. */
   maxOpenConnections: number;
   /** Refuses the stream as a server that is down. */
@@ -191,6 +217,8 @@ export function createRealtimeServer(): FakeRealtimeServer {
     sessions: [],
     closedSessions: [],
     pageCalls: [],
+    feedCalls: [],
+    closedFeeds: [],
     maxOpenConnections: 0,
     isDown: false,
     unknownConnectionAnswers: 0,
@@ -229,6 +257,10 @@ const relayHeaders = (
   return relayed;
 };
 
+/** The feed body of a request. */
+const bodyOf = (init: RequestInit | undefined) =>
+  feedBodySchema.parse(JSON.parse(z.string().parse(init?.body)));
+
 /**
  * Answers the browser's realtime requests from `server`, behind the
  * renderer's backend proxy.
@@ -262,6 +294,23 @@ export function installRealtimeFetch(server: FakeRealtimeServer): void {
         return json({ ok: false });
       }
       server.closedSessions.push(session.id);
+      return json({ ok: true });
+    }
+    if (url === FEED_CLOSE_URL) {
+      server.closedFeeds.push(bodyOf(init).feed);
+      return json({ ok: true });
+    }
+    if (FEED_ROUTE.test(url)) {
+      const body = bodyOf(init);
+      const call = {
+        url,
+        sessionId: defined(headers[SESSION_HEADER]),
+        feed: body.feed,
+        body,
+      };
+      server.feedCalls.push(call);
+      if (server.feedStatus) return json({}, server.feedStatus);
+      server.onFeed?.(call);
       return json({ ok: true });
     }
     if (url.startsWith(SUBSCRIBE_URL_PREFIX) || url === UNSUBSCRIBE_URL) {

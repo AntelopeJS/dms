@@ -6,7 +6,6 @@ import {
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import KanbanBoard from "./KanbanBoard.vue";
 import type { Data } from "../../build/components/table/TableRoot.vue";
 import type {
   TableViewCardConfig,
@@ -78,7 +77,7 @@ defineExpose({ refresh: () => kanbanBoardRef.value?.refresh() });
 </script>
 
 <template>
-  <KanbanBoard
+  <DmsKanbanBoard
     ref="kanbanBoardRef"
     v-model:group-by-field="groupByField"
     :location="context.location"
@@ -96,9 +95,9 @@ defineExpose({ refresh: () => kanbanBoardRef.value?.refresh() });
     :page-id="context.pageId"
     :edit-action="bridge?.editAction"
     :delete-action="bridge?.deleteAction"
-    @card-click="(item) => onCardClick(item)"
-    @card-delete="(item) => onCardDelete(item as T)"
+    @card-click="(item: T) => onCardClick(item)"
+    @card-delete="(item: T) => onCardDelete(item)"
     @moved="bridge?.onCardMoved?.()"
-    @rows-shown="(items) => context.setShownRows?.(items)"
+    @rows-shown="(items: T[]) => context.setShownRows?.(items)"
   />
 </template>

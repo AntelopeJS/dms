@@ -47,7 +47,7 @@ export const DMS_TONE_SOLID: Record<Tone, string> = {
   secondary: "bg-(--ui-color-secondary-400) text-(--ui-color-secondary-950)",
   success: "bg-(--ui-color-success-500) text-(--ui-color-success-950)",
   warning: "bg-(--ui-color-warning-400) text-(--ui-color-warning-950)",
-  error: "bg-(--ui-color-error-500) text-white",
+  error: "bg-(--ui-color-error-500) text-(--ui-on-error)",
   info: "bg-(--ui-color-info-400) text-(--ui-color-info-950)",
 };
 
@@ -81,6 +81,23 @@ export function toneTextClass(tone: string | undefined): string {
   return tone && isDmsTone(tone) && Object.hasOwn(DMS_TONE_TEXT, tone)
     ? DMS_TONE_TEXT[tone]
     : "";
+}
+
+const UI_COLOR_NAME = /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/i;
+
+/**
+ * The CSS variable of the Nuxt UI colour `name` (`var(--ui-primary)`), or
+ * undefined when `name` is no colour name.
+ */
+export function uiColorVar(name: string | undefined): string | undefined {
+  return name && UI_COLOR_NAME.test(name) ? `var(--ui-${name})` : undefined;
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** `value` when it is a colour field's value (`#1f6feb`), else undefined. */
+export function hexColor(value: string | null | undefined): string | undefined {
+  return value && HEX_COLOR.test(value) ? value : undefined;
 }
 
 /**

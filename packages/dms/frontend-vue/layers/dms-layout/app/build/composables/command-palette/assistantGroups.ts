@@ -16,7 +16,7 @@ const ASSISTANT_ITEM_CLASS = [
   "data-highlighted:before:bg-(--dms-assistant-tint)",
   "[&_[data-slot=itemLeadingIcon]]:border-(--dms-assistant-line)",
   "[&_[data-slot=itemLeadingIcon]]:bg-(--dms-assistant-tint)",
-  "[&_[data-slot=itemLeadingIcon]]:text-secondary",
+  "[&_[data-slot=itemLeadingIcon]]:text-(--ui-assistant)",
 ].join(" ");
 
 /**

@@ -97,9 +97,9 @@ describe("the layout a render carries", () => {
       options: { hideFooter: true },
     };
     expect(
-      mockupPageRender({ ...page, layout }, [], NAVIGATION).pageLayout,
+      mockupPageRender({ ...page, layout }, [], NAVIGATION, "light").pageLayout,
     ).toEqual(layout);
-    expect(mockupPageRender(page, [], NAVIGATION)).not.toHaveProperty(
+    expect(mockupPageRender(page, [], NAVIGATION, "light")).not.toHaveProperty(
       "pageLayout",
     );
   });

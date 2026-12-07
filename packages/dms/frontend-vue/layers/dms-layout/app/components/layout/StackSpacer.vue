@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { cssLength, flexGrow } from "#dms-ui/app/entries/utils/renderSafety";
+
 interface SpacerProps {
   minSize?: string;
   maxSize?: string;
@@ -15,13 +17,13 @@ const props = withDefaults(defineProps<SpacerProps>(), {
 <template>
   <div
     :style="{
-      flexGrow: props.grow,
+      flexGrow: flexGrow(props.grow),
       flexShrink: 1,
       flexBasis: 'auto',
-      minWidth: props.minSize,
-      maxWidth: props.maxSize,
-      minHeight: props.minSize,
-      maxHeight: props.maxSize,
+      minWidth: cssLength(props.minSize),
+      maxWidth: cssLength(props.maxSize),
+      minHeight: cssLength(props.minSize),
+      maxHeight: cssLength(props.maxSize),
     }"
     class="dms-spacer"
   />

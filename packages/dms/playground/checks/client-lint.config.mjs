@@ -1,3 +1,4 @@
+import dms from "@antelopejs/dms-eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
 import vue from "eslint-plugin-vue";
 
@@ -98,4 +99,5 @@ export default [
       "vue/no-restricted-syntax": ["error", ...restrictions(DOCUMENT_FORMS)],
     },
   },
+  ...dms.configs.recommended,
 ];

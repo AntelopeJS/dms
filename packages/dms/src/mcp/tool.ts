@@ -53,6 +53,18 @@ export interface McpTool {
    */
   alwaysLoad?: boolean;
   /**
+   * Whether the tool reads or writes a design (a mockup, a page's blocks, the
+   * design system, the layer of a custom component): the protocol
+   * then adds the project's design context to a successful answer, when the
+   * session has not been given that version of it yet.
+   */
+  designContext?: boolean;
+  /**
+   * The argument that names the mockup the tool works on, whose draft of the
+   * design system the design context then reads: `mockup` unless named.
+   */
+  mockupArgument?: string;
+  /**
    * Whether a `data` tool only reads: a `read` member token reaches only
    * these. Left out, the tool counts as one that writes.
    */
@@ -98,6 +110,10 @@ export interface McpToolSpec<Fields extends McpInputFields> {
    * behind its tool search, as `_meta["anthropic/alwaysLoad"]` in `tools/list`.
    */
   alwaysLoad?: boolean;
+  /** See {@link McpTool.designContext}. */
+  designContext?: boolean;
+  /** See {@link McpTool.mockupArgument}. */
+  mockupArgument?: keyof Fields & string;
   /** Whether a `data` tool only reads; see {@link McpTool.readOnly}. */
   readOnly?: boolean;
   /** See {@link McpTool.available}. */
@@ -188,6 +204,8 @@ export function defineTool<Fields extends McpInputFields>(
     description: spec.description,
     effect: spec.effect,
     alwaysLoad: spec.alwaysLoad === true,
+    designContext: spec.designContext === true,
+    mockupArgument: spec.mockupArgument ?? "mockup",
     readOnly: spec.readOnly === true,
     inputSchema: inputSchemaOf(spec.input),
     async call(args, sessionId, client, member, channel) {

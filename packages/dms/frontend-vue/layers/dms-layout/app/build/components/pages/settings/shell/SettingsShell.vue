@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const GRID_CLASS =
-  "mx-auto grid w-full max-w-[1200px] gap-4 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 xl:gap-10";
+  "mx-auto grid w-full max-w-300 gap-4 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 xl:gap-10";
 const CONTENT_CLASS = "@container/settings min-w-0";
 
 const fillClass = computed(() =>

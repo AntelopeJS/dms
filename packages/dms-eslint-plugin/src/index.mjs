@@ -1,0 +1,129 @@
+import { readFileSync } from "node:fs";
+import { cssLanguage } from "./css-language.mjs";
+import { listen } from "./listen.mjs";
+
+export { variablesDeclaredIn } from "./variables.mjs";
+
+/**
+ * @typedef {import("./debt.mjs").DesignRule} DesignRule
+ * @typedef {import("eslint").Rule.RuleModule} RuleModule
+ * @typedef {import("eslint").ESLint.Plugin} Plugin
+ * @typedef {import("eslint").Linter.Config} Config
+ */
+
+const DOCS = "https://dms.antelopejs.com/docs/building/design-system-lint";
+
+/** @type {Readonly<Record<DesignRule, string>>} */
+const RULES = {
+  "no-raw-control":
+    "Disallow a raw HTML control that a design-system atom replaces.",
+  "no-undo-class":
+    "Disallow a class that undoes a size the component's variant never forces.",
+  "no-hard-colour": "Disallow a colour that does not come from the theme.",
+  "no-off-scale-text": "Disallow a text size off the type scale.",
+  "no-off-scale-typography":
+    "Disallow a font weight, line height or letter spacing off the type scale.",
+  "no-off-scale-radius": "Disallow a radius off the radius scale.",
+  "no-raw-shadow": "Disallow a shadow that is not a shadow token.",
+  "no-off-scale-spacing": "Disallow a spacing off the spacing scale.",
+  "no-unknown-variable":
+    "Disallow a CSS variable that the design, the settings and the file do not name.",
+};
+
+const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
+const STYLESHEETS = ["**/*.css"];
+const NOT_SOURCES = [
+  "**/*.{test,spec,stories}.*",
+  "**/*.d.{ts,mts,cts}",
+  "**/{test,tests,__tests__,e2e,fixtures,playground,stories}/**",
+  "server/**",
+  "**/layers/*/server/**",
+];
+
+/**
+ * @param {unknown} manifest
+ * @returns {manifest is { version: string }} Whether `manifest` names a version.
+ */
+function hasVersion(manifest) {
+  return (
+    typeof manifest === "object" &&
+    manifest !== null &&
+    "version" in manifest &&
+    typeof manifest.version === "string"
+  );
+}
+
+/** @type {unknown} */
+const manifest = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+);
+
+/**
+ * @param {DesignRule} rule
+ * @returns {RuleModule} The ESLint rule that reports the debts of `rule`.
+ */
+function ruleModule(rule) {
+  return {
+    meta: {
+      type: "problem",
+      docs: { description: RULES[rule], url: `${DOCS}#${rule}` },
+      schema: [],
+      messages: { debt: "{{message}}" },
+    },
+    create: (context) => listen(context, rule),
+  };
+}
+
+/** @type {Record<DesignRule, RuleModule>} */
+const rules = {
+  "no-raw-control": ruleModule("no-raw-control"),
+  "no-undo-class": ruleModule("no-undo-class"),
+  "no-hard-colour": ruleModule("no-hard-colour"),
+  "no-off-scale-text": ruleModule("no-off-scale-text"),
+  "no-off-scale-typography": ruleModule("no-off-scale-typography"),
+  "no-off-scale-radius": ruleModule("no-off-scale-radius"),
+  "no-raw-shadow": ruleModule("no-raw-shadow"),
+  "no-off-scale-spacing": ruleModule("no-off-scale-spacing"),
+  "no-unknown-variable": ruleModule("no-unknown-variable"),
+};
+
+/** @type {import("eslint").Linter.RulesRecord} */
+const designRules = {};
+for (const rule of Object.keys(rules)) designRules[`dms/${rule}`] = "error";
+
+/** @type {import("eslint").Linter.RulesRecord} */
+const stylesheetRules = { ...designRules };
+delete stylesheetRules["dms/no-raw-control"];
+delete stylesheetRules["dms/no-undo-class"];
+
+/** @type {Plugin & { rules: Record<DesignRule, RuleModule>, languages: { css: typeof cssLanguage }, configs: { recommended: Config[] } }} */
+const plugin = {
+  meta: {
+    name: "@antelopejs/dms-eslint-plugin",
+    version: hasVersion(manifest) ? manifest.version : undefined,
+    namespace: "dms",
+  },
+  rules,
+  languages: { css: cssLanguage },
+  configs: { recommended: [] },
+};
+
+plugin.configs.recommended = [
+  {
+    name: "@antelopejs/dms-eslint-plugin/recommended",
+    files: SOURCES,
+    ignores: NOT_SOURCES,
+    plugins: { dms: plugin },
+    rules: designRules,
+  },
+  {
+    name: "@antelopejs/dms-eslint-plugin/recommended-css",
+    files: STYLESHEETS,
+    ignores: NOT_SOURCES,
+    plugins: { dms: plugin },
+    language: "dms/css",
+    rules: stylesheetRules,
+  },
+];
+
+export default plugin;

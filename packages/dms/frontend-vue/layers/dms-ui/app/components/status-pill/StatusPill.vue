@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { STATUS_PILL } from "../../build/atoms/badge";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import {
   DMS_TONE_OUTLINE,
   DMS_TONE_SOFT,
   DMS_TONE_TEXT,
   isDmsTone,
+  uiColorVar,
 } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -59,56 +62,7 @@ defineSlots<StatusPillSlots>();
 
 const CUSTOM_TINT_PERCENT = 12;
 
-const theme = tv({
-  slots: {
-    root: "inline-flex items-center font-semibold whitespace-nowrap",
-    dot: "relative shrink-0 rounded-full bg-current",
-    halo: "absolute inset-0 rounded-full bg-current opacity-60 motion-safe:animate-ping",
-    icon: "shrink-0",
-    label: "",
-  },
-  variants: {
-    variant: {
-      soft: { root: "max-w-full rounded-full", label: "min-w-0 truncate" },
-      outline: {
-        root: "max-w-full rounded-full border bg-transparent",
-        label: "min-w-0 truncate",
-      },
-
-      text: { root: "whitespace-normal" },
-    },
-    size: {
-      sm: { root: "gap-1.5 text-[10px]", dot: "size-[5px]", icon: "size-3" },
-      md: { root: "gap-1.5 text-[11px]", dot: "size-1.5", icon: "size-3.5" },
-    },
-    mono: {
-      true: { root: "font-mono tracking-[0.02em]" },
-      false: { root: "font-sans" },
-    },
-    uppercase: {
-      true: { root: "tracking-[0.1em] uppercase" },
-    },
-    live: {
-      true: { dot: "shadow-[0_0_8px_currentColor]" },
-    },
-  },
-  compoundVariants: [
-    { variant: ["soft", "outline"], size: "sm", class: { root: "h-5 px-2" } },
-    {
-      variant: ["soft", "outline"],
-      size: "md",
-      class: { root: "h-[22px] px-[9px]" },
-    },
-    { variant: "text", size: "md", class: { root: "text-[11.5px]" } },
-    {
-      variant: "text",
-      mono: true,
-      uppercase: false,
-      class: { root: "font-medium tracking-normal" },
-    },
-    { variant: "soft", mono: false, size: "md", class: { root: "text-xs" } },
-  ],
-});
+const theme = atomTheme("badge", STATUS_PILL);
 
 const isKnownTone = computed(() => isDmsTone(props.tone));
 
@@ -124,8 +78,8 @@ const toneClass = computed(() => {
 });
 
 const customStyle = computed(() => {
-  if (isKnownTone.value) return undefined;
-  const color = `var(--ui-${props.tone})`;
+  const color = uiColorVar(props.tone);
+  if (isKnownTone.value || !color) return undefined;
   return {
     color,
     backgroundColor:
@@ -151,11 +105,15 @@ const ui = computed(() =>
 </script>
 
 <template>
-  <span :class="[ui.root(), toneClass]" :style="customStyle">
+  <span
+    :class="[ui.base(), toneClass]"
+    :style="customStyle"
+    v-bind="atomMarker({ badge: props.variant })"
+  >
     <UIcon
       v-if="props.icon"
       :name="props.icon"
-      :class="ui.icon()"
+      :class="ui.leadingIcon()"
       :aria-hidden="true"
     />
     <span v-else-if="props.dot !== 'none'" :class="ui.dot()" aria-hidden="true">

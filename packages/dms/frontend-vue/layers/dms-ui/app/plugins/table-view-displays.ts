@@ -1,4 +1,5 @@
 import { defineAsyncComponent } from "vue";
+import { publicComponent } from "../build/registry/publicComponent";
 import { storeTableViewDisplay } from "../build/composables/table-view/displayRegistry";
 import { isEligibleKanbanColumn } from "../composables/table-view/kanban";
 import {
@@ -8,8 +9,8 @@ import {
   TABLE_DISPLAY_ID,
 } from "../composables/table-view/types";
 
-const KanbanDisplay = defineAsyncComponent(
-  () => import("../components/table-view/KanbanDisplay.vue"),
+const KanbanDisplay = defineAsyncComponent(() =>
+  Promise.resolve(publicComponent("DmsKanbanDisplay")),
 );
 
 const CardsDisplay = defineAsyncComponent(

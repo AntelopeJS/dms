@@ -159,7 +159,7 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
     title="$page.settings.agent_consent.panel_title"
     description="$page.settings.agent_consent.panel_description"
   >
-    <div v-if="isLoading" class="grid gap-3 px-[18px] py-4">
+    <div v-if="isLoading" class="grid gap-3 px-4.5 py-4">
       <USkeleton class="h-10 w-full" :aria-label="t('dms.a11y.loading')" />
       <USkeleton class="h-24 w-full" :aria-label="t('dms.a11y.loading')" />
     </div>
@@ -176,7 +176,7 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
       :title="t('page.settings.agent_consent.no_workspace')"
       size="sm"
     />
-    <div v-else class="grid gap-5 px-[18px] py-4">
+    <div v-else class="grid gap-5 px-4.5 py-4">
       <div class="flex items-start gap-3">
         <DmsIconWell icon="i-ph-robot" tone="primary" size="xl" />
         <div class="grid gap-1">

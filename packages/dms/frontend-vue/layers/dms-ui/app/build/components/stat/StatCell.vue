@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsIconWell, {
-  type IconWellTone,
-} from "../../../components/icon-well/IconWell.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
-import DmsAutoLink from "../../../components/link/AutoLink.vue";
+import type { IconWellTone } from "../../../components/icon-well/IconWell.vue";
 import { DMS_TONE_TEXT } from "../../utils/tone";
+import { DMS_CARD } from "../../atoms/card";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import type { Tone } from "#dms-core/app/types/tone";
 
 export type StatCellSize = "md" | "sm";
@@ -65,20 +64,19 @@ const props = withDefaults(defineProps<StatCellProps>(), {
 
 defineSlots<StatCellSlots>();
 
-const MD_CELL = "dms-card flex items-center gap-3.5 px-4 py-3.5";
+const MD_CELL = "flex items-center gap-3.5 px-4 py-3.5";
 const MD_STACK = "@max-md:flex-col @max-md:items-start @max-md:gap-2.5";
 const SM_CELL = "flex min-w-0 items-start gap-3 px-4 py-3.5";
 
 const isMd = computed(() => props.size === "md");
+const cardUi = atomTheme("card", DMS_CARD);
 const cellClass = computed(() => {
   if (!isMd.value) {
     return [SM_CELL, props.to && "hover:bg-elevated transition-colors"];
   }
-  return [
-    MD_CELL,
-    props.stack && MD_STACK,
-    props.to && "dms-card--interactive",
-  ];
+  return cardUi({ interactive: !!props.to }).root({
+    class: [MD_CELL, props.stack && MD_STACK],
+  });
 });
 const detailClass = computed(() => DMS_TONE_TEXT[props.detailTone]);
 
@@ -87,15 +85,16 @@ const { t } = useI18n();
 
 <template>
   <component
-    :is="props.to ? DmsAutoLink : 'div'"
+    :is="props.to ? 'DmsAutoLink' : 'div'"
     :to="props.to"
     :class="cellClass"
+    v-bind="isMd ? atomMarker({ card: 'default' }) : {}"
   >
     <template v-if="isMd">
       <USkeleton
         v-if="props.placeholder || (props.loading && props.icon)"
         :aria-label="t('dms.a11y.loading')"
-        class="size-10 shrink-0 rounded-[10px]"
+        class="size-10 shrink-0 rounded-lg"
       />
       <DmsIconWell
         v-else-if="props.icon"
@@ -105,30 +104,30 @@ const { t } = useI18n();
       />
       <!-- A placeholder keeps the loaded lines' boxes (eyebrow 13px, value
            24px, detail 16px), so the card keeps its height when it lands. -->
-      <div v-if="props.placeholder" class="grid flex-1 gap-[3px]">
+      <div v-if="props.placeholder" class="grid flex-1 gap-0.75">
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-[1.5px] h-2.5 w-20"
+          class="my-0.5 h-2.5 w-20"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-px h-[22px] w-10"
+          class="my-px h-5.5 w-10"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
           class="my-0.5 h-3 w-24"
         />
       </div>
-      <div v-else class="grid min-w-0 flex-1 gap-[3px]">
+      <div v-else class="grid min-w-0 flex-1 gap-0.75">
         <DmsEyebrowLabel tone="muted" :label="props.eyebrow" />
         <USkeleton
           v-if="props.loading"
           :aria-label="t('dms.a11y.loading')"
-          class="h-[22px] w-16"
+          class="h-5.5 w-16"
         />
         <p
           v-else
-          class="text-highlighted text-[22px] leading-[1.1] font-[650] tracking-[-0.035em] tabular-nums transition-opacity"
+          class="text-highlighted text-xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>
@@ -148,7 +147,7 @@ const { t } = useI18n();
       <USkeleton
         v-if="props.placeholder || (props.loading && props.icon)"
         :aria-label="t('dms.a11y.loading')"
-        class="size-8 shrink-0 rounded-[9px]"
+        class="size-8 shrink-0 rounded-md"
       />
       <DmsIconWell
         v-else-if="props.icon"
@@ -161,11 +160,11 @@ const { t } = useI18n();
       <div v-if="props.placeholder" class="grid flex-1 gap-0.5">
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-px h-[9px] w-16"
+          class="my-px h-2.25 w-16"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-[2.5px] h-3.5 w-24"
+          class="my-0.75 h-3.5 w-24"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
@@ -181,7 +180,7 @@ const { t } = useI18n();
         />
         <b
           v-else
-          class="text-highlighted text-sm leading-[1.35] font-semibold whitespace-nowrap tabular-nums transition-opacity"
+          class="text-highlighted text-sm leading-snug font-semibold whitespace-nowrap tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>

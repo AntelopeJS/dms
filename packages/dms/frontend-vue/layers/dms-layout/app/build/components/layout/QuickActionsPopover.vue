@@ -10,7 +10,7 @@ const { processI18n } = useTranslation();
 const { categoryGroups } = useQuickActions();
 
 const TITLE_GROUP_CLASS =
-  "font-sans text-[13px] font-semibold text-highlighted normal-case tracking-normal px-2.5 pt-1.5 pb-2";
+  "font-sans text-md font-semibold text-highlighted normal-case tracking-normal px-2.5 pt-1.5 pb-2";
 
 const preview = usePermissionPreview();
 const PREVIEW_LOCK_CLASS = "text-muted dms-hatch-locked";
@@ -67,7 +67,7 @@ const hasItems = computed(() => groupedItems.value.length > 1);
     :ui="{
       content: 'w-72 p-1.5',
       label: `${EYEBROW_CLASS} text-dimmed px-2 pt-2 pb-1`,
-      item: 'h-[30px] gap-2.5 px-2 text-[13px]',
+      item: 'h-7.5 gap-2.5 px-2 text-md',
       itemLeadingIcon: 'size-4 text-muted',
     }"
   >
@@ -79,9 +79,9 @@ const hasItems = computed(() => groupedItems.value.length > 1);
         icon="i-ph-lightning-light"
         variant="ghost"
         color="neutral"
-        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted"
+        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted size-8 p-0"
         :aria-label="$t('quickActions.title')"
-        :ui="{ leadingIcon: 'size-[18px]' }"
+        :ui="{ leadingIcon: 'size-4.5' }"
       />
     </UTooltip>
   </UDropdownMenu>

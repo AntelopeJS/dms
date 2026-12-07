@@ -34,11 +34,11 @@ function onePage(tree: Json[], fixtures: Json = {}): Json {
 
 function compile(
   spec: Json,
-  live?: Parameters<typeof compileSpec>[3],
+  live?: NonNullable<Parameters<typeof compileSpec>[2]>["live"],
 ): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, undefined, live);
+  return compileSpec(DEMO, read.spec, { live });
 }
 
 function pathsOf(issues: readonly Pick<MockupIssue, "path">[]): string[] {
@@ -261,6 +261,22 @@ describe("mockup compiler warnings: a page with no description", () => {
       },
       livePages(registeredPage("settings.billing", [])),
     );
+
+    expect(warnings).to.deep.equal([]);
+  });
+
+  it("does not warn at a page copied from a built page, which has that page's description (fails when the AI must describe every built page a mockup copies)", () => {
+    const { warnings } = compile({
+      version: 1,
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          livePage: { ref: "/home", version: "0123456789abcdef" },
+          tree: [],
+        },
+      ],
+    });
 
     expect(warnings).to.deep.equal([]);
   });

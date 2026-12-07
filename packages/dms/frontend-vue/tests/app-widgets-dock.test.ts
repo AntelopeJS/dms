@@ -67,6 +67,14 @@ async function mountDock(widgets: AppWidget[]): Promise<HTMLElement> {
   document.body.append(host);
   app = createApp(AppWidgetsDock);
   app.component("UIcon", () => h("i"));
+  app.component(
+    "UButton",
+    defineComponent({
+      props: { icon: String },
+      setup: (props) => () =>
+        h("button", { type: "button" }, [h("i", { class: props.icon })]),
+    }),
+  );
   app.component("WidgetBody", WidgetBody);
   app.mount(host);
   await nextTick();

@@ -80,7 +80,7 @@ const failureMessage = computed(() => {
         :class="[
           gridClass,
           EYEBROW_CLASS,
-          'border-default text-dimmed h-[34px] border-b bg-(--dms-bg-muted)',
+          'border-default text-dimmed h-8.5 border-b bg-(--dms-bg-muted)',
         ]"
         role="row"
       >
@@ -108,8 +108,8 @@ const failureMessage = computed(() => {
         <DmsRowSkeleton
           v-for="row in PREFERENCES_SKELETON_ROWS"
           :key="row"
-          class="px-[18px] py-3.5"
-          well="size-[30px] rounded-lg"
+          class="px-4.5 py-3.5"
+          well="size-7.5 rounded-lg"
           :lines="['h-3 w-40', 'h-2.5 w-64']"
           is-centered
         />

@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { type Slot, computed, resolveComponent, useSlots } from "vue";
+import { type Slot, computed, useSlots } from "vue";
 import { tv } from "tailwind-variants";
-import DmsIconWell, {
-  type IconWellSize,
-  type IconWellTone,
-} from "../icon-well/IconWell.vue";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
+import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
+import { safeLinkTarget } from "../../build/utils/link";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
 
 interface ListRowProps {
   /** Root element when the row is not a link (`div`, `li`, `article`…). */
-  as?: string;
+  as?: SafeTag;
   /** Turns the whole row into a link (rendered through `DmsLink`). */
   to?: string;
   /** Leading icon well; the `leading` slot replaces it (avatar, initials). */
@@ -105,9 +107,9 @@ const { t } = useI18n();
 
 const MARKER_HEIGHTS: Record<IconWellSize, string> = {
   "2xs": "h-7",
-  xs: "h-[30px]",
+  xs: "h-7.5",
   sm: "h-8",
-  md: "h-[34px]",
+  md: "h-8.5",
   lg: "h-9",
   xl: "h-10",
   "2xl": "h-11",
@@ -118,34 +120,34 @@ const theme = tv({
     root: "dms-list-row border-muted grid min-w-0 [.dms-list-row+&]:border-t",
     lead: "flex min-w-0 gap-3",
     marker: "grid w-2.5 shrink-0 place-items-start content-center",
-    dot: "size-2 rounded-full bg-(--dms-accent-fill) shadow-[0_0_0_3px_var(--dms-accent-tint)]",
+    dot: "size-2 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
     body: "min-w-0 flex-1",
     title: "flex items-center gap-2",
     titleText: "",
-    description: "text-muted mt-0.5 text-[12.5px]",
+    description: "text-muted mt-0.5 text-xs",
 
     meta: "flex flex-wrap items-center gap-x-2 gap-y-1 [&>span:has(+span)]:after:text-dimmed [&>span:has(+span)]:after:ms-2 [&>span:has(+span)]:after:content-['·']",
-    detail: "text-dimmed mt-0.5 font-mono text-[11px] font-medium",
+    detail: "text-dimmed mt-0.5 font-mono text-2xs font-medium",
     trailing: "flex shrink-0 items-center gap-2",
     trailingText:
-      "text-dimmed text-right font-mono text-[11.5px] font-medium whitespace-nowrap",
+      "text-dimmed text-right font-mono text-xs font-medium whitespace-nowrap",
     trailingDot:
-      "size-[7px] shrink-0 rounded-full bg-(--dms-accent-fill) ring-3 ring-(--dms-accent-tint)",
+      "size-1.75 shrink-0 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
   },
   variants: {
     size: {
       md: {
-        root: "flex flex-wrap items-center gap-x-5 gap-y-2 px-[18px] py-3.5",
+        root: "flex flex-wrap items-center gap-x-5 gap-y-2 px-4.5 py-3.5",
         lead: "flex-[1_1_11rem] items-center",
         trailing: "ms-auto",
         title: "text-highlighted flex-wrap text-sm font-semibold",
-        meta: "text-muted mt-[3px] text-[12.5px] font-normal",
+        meta: "text-muted mt-0.75 text-xs font-normal",
       },
       sm: {
-        root: "grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-[18px] py-2.5",
+        root: "grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4.5 py-2.5",
         lead: "items-start",
-        title: "text-[13px] leading-[1.4]",
-        description: "leading-[1.45]",
+        title: "text-md leading-snug",
+        description: "leading-normal",
         meta: "text-dimmed mt-px text-xs",
       },
     },
@@ -155,7 +157,7 @@ const theme = tv({
       read: {},
     },
     mono: {
-      true: { meta: "text-dimmed font-mono text-[11px] font-medium" },
+      true: { meta: "text-dimmed font-mono text-2xs font-medium" },
     },
     hasDescription: {
       true: { meta: "mt-1.5" },
@@ -173,7 +175,7 @@ const theme = tv({
     },
     current: {
       true: {
-        root: "bg-linear-90 from-(--dms-accent-tint) to-transparent to-60% shadow-[inset_2px_0_0_var(--dms-accent)]",
+        root: "bg-linear-90 from-(--dms-accent-tint) to-transparent to-60% relative before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-(--dms-accent)",
       },
     },
 
@@ -223,8 +225,9 @@ const hasDescription = computed(
 );
 const hasMeta = computed(() => !!slots.meta || !!props.meta?.length);
 
+const listRow = atomTheme("listRow", theme);
 const ui = computed(() =>
-  theme({
+  listRow({
     size: props.size,
     readState: readState.value,
     mono: props.mono,
@@ -238,8 +241,11 @@ const ui = computed(() =>
   }),
 );
 
+const linkTo = computed(() =>
+  props.bare ? undefined : safeLinkTarget(props.to),
+);
 const rootTag = computed(() =>
-  props.to && !props.bare ? resolveComponent("DmsLink") : props.as,
+  linkTo.value ? publicComponent("DmsAutoLink") : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),
@@ -249,8 +255,9 @@ const unreadText = computed(
 <template>
   <component
     :is="rootTag"
-    :to="props.to && !props.bare ? props.to : undefined"
+    :to="linkTo"
     :class="ui.root()"
+    v-bind="atomMarker({ listRow: 'default' })"
   >
     <div :class="props.bare ? 'contents' : ui.lead()">
       <span

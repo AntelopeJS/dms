@@ -3,12 +3,13 @@ import { defined } from "./helpers/defined";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
+import { ULink } from "./helpers/mockup-ui-stand-ins";
 import {
   parseMockupState,
   specPointerFor,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
-  FakeEventSource,
+  FakeMockupFeed,
   flush,
   mockupPage,
   mockupState,
@@ -46,11 +47,11 @@ describe("live render", () => {
     stubMockupRuntime();
   });
 
-  it("opens the mockup's event stream on the backend", async () => {
+  it("follows the mockup's events on a feed of the realtime connection, naming its viewer (fails when it opens a stream of its own)", async () => {
     viewer = await mountViewer();
-    expect(viewer.stream.url).toMatch(
-      /^http:\/\/backend\/api\/mockup\/demo\/events\?viewer=[0-9a-f-]{36}$/,
-    );
+    const { stream } = viewer;
+    expect(stream.url).toBe("http://backend/api/mockup/demo/events/feed");
+    expect(stream.viewer).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("posts the page's tree, theme and locale on each state, leaving the iframe alone", async () => {
@@ -141,12 +142,12 @@ describe("live render", () => {
     const { stream } = viewer;
     viewer.unmount();
     viewer = undefined;
-    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
+    expect(stream.isClosed).toBe(true);
   });
 });
 
 describe("pages, width and size", () => {
-  it("draws the mockup's pages as the preview's sidebar, home first (fails when the sidebar lists no pages or marks none current)", async () => {
+  it("draws the mockup's pages as the preview's sidebar, in spec order (fails when the sidebar lists no pages or marks none current)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
@@ -156,18 +157,17 @@ describe("pages, width and size", () => {
       sections: [
         {
           items: [
-            { id: "orders", label: "Orders", icon: "i-ph-house-light" },
+            { id: "orders", label: "Orders", icon: undefined },
             { id: "settings", label: "Settings", icon: undefined },
           ],
         },
       ],
-      livePages: ["/"],
       active: "orders",
       editable: true,
     });
   });
 
-  it("draws each page's own icon in the sidebar, the default only for a page without one (fails when every page but home shows a file icon)", async () => {
+  it("draws each page's own icon in the sidebar, the default for a page without one, the first page included (fails when a page loses its own icon or the first page takes another)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -184,7 +184,7 @@ describe("pages, width and size", () => {
     expect(rendered(viewer.posted).at(-1)?.navigation?.sections).toEqual([
       {
         items: [
-          { id: "overview", label: "Overview", icon: "i-ph-house-light" },
+          { id: "overview", label: "Overview", icon: undefined },
           { id: "orders", label: "Orders", icon: "i-ph-receipt" },
           { id: "notes", label: "Notes", icon: undefined },
         ],
@@ -279,11 +279,14 @@ describe("issues", () => {
       "/ Unreadable JSON",
     ]);
     expect(
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
+    ).toContain("2");
+    expect(
       viewer.host.querySelectorAll('[data-dms-mockup-problem="error"]'),
     ).toHaveLength(2);
   });
 
-  it("lists each warning apart from the issues, as a warning row of the Problems group beside the error rows (fails when the viewer drops the warnings or lists them as errors)", async () => {
+  it("lists each warning apart from the issues, as a warning row of the Problems group beside the error rows, and Health counts both (fails when the viewer drops the warnings or lists them as errors, or Health leaves them out)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -310,16 +313,25 @@ describe("issues", () => {
       '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
     ]);
     expect(
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
+    ).toContain("2");
+    expect(
       host.querySelectorAll('[data-dms-mockup-problem="error"]'),
     ).toHaveLength(1);
     expect(
       host.querySelectorAll('[data-dms-mockup-problem="warning"]'),
     ).toHaveLength(1);
   });
+});
 
-  it("puts a red dot on the menu button for errors, an amber one for warnings alone, and none for a clean spec, with the Problems group only while there are problems (fails when warnings turn the dot red, errors hide behind warnings, or a clean spec keeps a dot)", async () => {
+describe("the problems of the top bar", () => {
+  it("counts the warnings in Health alone, with no second badge beside it, colours Health by the worst it holds, and puts a red dot on the menu button for errors, an amber one for warnings alone, and none for a clean spec, with the Problems group only while there are problems (fails when a warnings badge still shows next to Health, the top bar ignores the warnings, Health stays green over an issue, warnings turn the dot red, errors hide behind warnings, or a clean spec keeps a dot)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
+    const count = (kind: "health" | "warning-count") =>
+      viewer?.host
+        .querySelector(`[data-dms-mockup-${kind}]`)
+        ?.textContent?.trim();
     const dot = () =>
       viewer?.host
         .querySelector("[data-dms-mockup-problem-dot]")
@@ -332,10 +344,18 @@ describe("issues", () => {
       hint: "Remove the key",
     };
 
+    const color = () =>
+      viewer?.host
+        .querySelector("[data-dms-mockup-health]")
+        ?.getAttribute("color");
+
     await viewer.publish(
       "state",
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
+    expect(count("health")).toContain("2");
+    expect(count("warning-count")).toBeUndefined();
+    expect(color()).toBe("warning");
     expect(dot()).toBe("warning");
     expect(group()?.textContent).toBe("dms.mockup.problems");
     expect(group()?.getAttribute("data-menu-badge")).toBe(
@@ -353,6 +373,9 @@ describe("issues", () => {
     expect(dot()).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
+    expect(count("health")).toContain("0");
+    expect(count("warning-count")).toBeUndefined();
+    expect(color()).toBe("success");
     expect(dot()).toBeUndefined();
     expect(group()).toBeNull();
   });
@@ -386,6 +409,7 @@ describe("without a name", () => {
       await import("../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
     const host = document.createElement("div");
     const app = createApp(MockupViewer);
+    app.component("ULink", ULink);
     app.mount(host);
     await flush();
     const links = [...host.querySelectorAll("a[data-dms-mockup-link]")].map(
@@ -396,7 +420,7 @@ describe("without a name", () => {
       ["Order desk", "/mockup?name=order-desk"],
       ["login", "/mockup?name=login"],
     ]);
-    expect(FakeEventSource.instances).toEqual([]);
+    expect(FakeMockupFeed.instances).toEqual([]);
   });
 });
 
@@ -472,6 +496,25 @@ describe("one viewer", () => {
     expect(viewer.host.querySelector("textarea")).toBeNull();
   });
 
+  it("says why the spec does not read in place of the wait, with no page drawn (fails when a spec too large to read shows the AI writing)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    const reason = "mockups/demo/spec.json is larger than 8388608 bytes";
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [],
+        issues: [{ ...UNREADABLE_JSON, message: reason }],
+        specUnreadable: reason,
+      }),
+    );
+    const empty = viewer.host.querySelector("[data-dms-mockup-empty]");
+    expect(
+      empty?.querySelector("[data-dms-mockup-unreadable]")?.textContent?.trim(),
+    ).toBe(reason);
+    expect(empty?.textContent).not.toContain("dms.mockup.writing");
+  });
+
   it("says the AI is writing the mockup while its spec has no page, then draws the first page it writes (fails when an empty spec shows nothing)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
@@ -496,8 +539,8 @@ describe("switching mockup", () => {
     const { stream } = viewer;
     route.query = { name: "other" };
     await flush();
-    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
-    const urls = FakeEventSource.instances.map((source) => source.url);
-    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events/);
+    expect(stream.isClosed).toBe(true);
+    const urls = FakeMockupFeed.instances.map((source) => source.url);
+    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events\/feed$/);
   });
 });

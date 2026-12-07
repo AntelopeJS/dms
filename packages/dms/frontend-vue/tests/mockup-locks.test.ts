@@ -125,8 +125,8 @@ afterEach(() => {
 });
 
 describe("the lock of the selected block", () => {
-  it("is taken for the block selected, under the id the stream was opened with, and freed when the selection goes (fails when no lock is asked for, or none is let go)", async () => {
-    const id = new URL(viewer.stream.url).searchParams.get("viewer");
+  it("is taken for the block selected, under the id the feed was attached with, and freed when the selection goes (fails when no lock is asked for, or none is let go)", async () => {
+    const id = viewer.stream.viewer;
 
     await pick("block-0");
     expect(taken()).toEqual([

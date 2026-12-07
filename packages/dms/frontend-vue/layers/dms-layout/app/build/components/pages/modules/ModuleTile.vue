@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { tv } from "tailwind-variants";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 import type { Slot } from "vue";
 import { DmsLink } from "#dms/frontend-module";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -49,26 +54,26 @@ defineSlots<ModuleTileSlots>();
 
 const theme = tv({
   slots: {
-    root: "flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4",
+    root: "flex min-h-57 flex-col gap-3 overflow-hidden px-4 pt-4",
     footer:
-      "text-dimmed -mx-4 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-(--ui-border-muted) ps-4 pe-3 font-mono text-[11px] font-medium",
+      "text-dimmed -mx-4 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-(--ui-border-muted) ps-4 pe-3 font-mono text-2xs font-medium",
   },
   variants: {
     isPlaceholder: {
       false: {
-        root: "group dms-card dms-card--interactive text-inherit",
-        footer: "bg-(--dms-bg-muted) py-[9px]",
+        root: "group text-inherit",
+        footer: "bg-(--dms-bg-muted) py-2.25",
       },
 
       true: {
         root: "rounded-(--dms-radius-card) border border-dashed border-(--ui-border-accented)",
-        footer: "py-[7px]",
+        footer: "py-1.75",
       },
     },
     isSolid: {
       true: {
-        root: "dms-card border-solid",
-        footer: "bg-(--dms-bg-muted) py-[7px]",
+        root: "border-solid",
+        footer: "bg-(--dms-bg-muted) py-1.75",
       },
     },
   },
@@ -77,6 +82,12 @@ const theme = tv({
 const ui = computed(() =>
   theme({ isPlaceholder: !props.to, isSolid: !props.to && props.isSolid }),
 );
+const cardUi = atomTheme("card", DMS_CARD);
+const rootClass = computed(() =>
+  props.to || props.isSolid
+    ? cardUi({ interactive: !!props.to }).root({ class: ui.value.root() })
+    : ui.value.root(),
+);
 </script>
 
 <template>
@@ -84,7 +95,8 @@ const ui = computed(() =>
     :is="props.to ? DmsLink : 'article'"
     :to="props.to"
     :aria-label="props.to ? undefined : props.title"
-    :class="ui.root()"
+    :class="rootClass"
+    v-bind="props.to || props.isSolid ? atomMarker({ card: 'default' }) : {}"
   >
     <div class="flex items-start justify-between gap-2.5">
       <DmsIconWell
@@ -101,12 +113,10 @@ const ui = computed(() =>
       />
     </div>
 
-    <div
-      class="text-highlighted truncate text-lg font-[650] tracking-[-0.02em]"
-    >
+    <div class="text-highlighted truncate text-lg font-semibold tracking-tight">
       {{ props.title }}
     </div>
-    <p class="text-muted -mt-1.5 line-clamp-2 text-sm leading-[1.45]">
+    <p class="text-muted -mt-1.5 line-clamp-2 text-sm leading-normal">
       {{ props.description }}
     </p>
 

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
-import DmsIconWell from "#dms-ui/app/components/icon-well/IconWell.vue";
-import DmsEyebrowLabel from "#dms-ui/app/components/section-header/EyebrowLabel.vue";
+import type { SafeTag } from "#dms-ui/app/entries/utils/renderSafety";
 
 /** Card widths of the v2 stage: 420px forms, 560px and 720px wide panels. */
 export type StageCardWidth = "default" | "wide" | "xwide";
@@ -11,7 +9,7 @@ export type StageCardTone =
   "primary" | "success" | "warning" | "error" | "neutral";
 
 interface StageCardProps {
-  as?: string;
+  as?: SafeTag;
   width?: StageCardWidth;
   title?: string;
   description?: string;
@@ -35,9 +33,9 @@ const props = withDefaults(defineProps<StageCardProps>(), {
 });
 
 const WIDTH_CLASSES: Record<StageCardWidth, string> = {
-  default: "max-w-[420px]",
-  wide: "max-w-[560px]",
-  xwide: "max-w-[720px]",
+  default: "max-w-105",
+  wide: "max-w-140",
+  xwide: "max-w-180",
 };
 </script>
 
@@ -48,7 +46,7 @@ const WIDTH_CLASSES: Record<StageCardWidth, string> = {
     :as="props.as"
     variant="elevated"
     :padded="false"
-    class="mx-auto w-full rounded-[16px] px-5 py-6 sm:p-8"
+    class="mx-auto w-full rounded-xl px-5 py-6 sm:p-8"
     :class="WIDTH_CLASSES[props.width]"
   >
     <DmsIconWell v-if="props.icon" :tone="props.tone" size="xl" class="mb-4">
@@ -67,14 +65,14 @@ const WIDTH_CLASSES: Record<StageCardWidth, string> = {
 
     <h1
       v-if="props.title"
-      class="text-highlighted text-xl leading-tight font-[650] tracking-[-0.025em]"
+      class="text-highlighted text-xl leading-tight font-semibold tracking-tight"
     >
       {{ props.title }}
     </h1>
 
     <p
       v-if="props.description || $slots.description"
-      class="text-muted [&_b]:text-toned mt-1.5 text-[13px] [&_b]:font-semibold"
+      class="text-muted [&_b]:text-toned text-md mt-1.5 [&_b]:font-semibold"
     >
       <slot name="description">{{ props.description }}</slot>
     </p>

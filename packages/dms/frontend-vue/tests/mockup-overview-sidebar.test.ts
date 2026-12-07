@@ -144,8 +144,8 @@ describe("the sidebar of an Overview frame", () => {
 });
 
 describe("the key of a page's capture, with its sidebar", () => {
-  const key = (sidebar?: Parameters<typeof captureKey>[3]) =>
-    captureKey(ORDERS, VIEWER_LOCALE, "light", sidebar);
+  const key = (sidebar?: Parameters<typeof captureKey>[4]) =>
+    captureKey(ORDERS, VIEWER_LOCALE, {}, "light", sidebar);
 
   it("changes with the sidebar's sketches and the tenant, and stays as it was with neither (fails when a frame keeps an image drawn without the widgets or for another tenant, or when every old capture goes stale)", () => {
     const plain = key();
