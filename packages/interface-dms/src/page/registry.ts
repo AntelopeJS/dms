@@ -11,6 +11,8 @@ import {
   pageMetadataByFullId,
   permissionMap,
 } from "./internal/registry";
+import { metadataOwner } from "./internal/metadata-owner";
+import { pickerSearchUrls as pickerSearchUrlsOf } from "./internal/picker-targets";
 
 getPermissionIdRef.get = (component: Component) => permissionMap.get(component);
 
@@ -19,6 +21,35 @@ export function GetComponentPermissionIds(component: Component): string[] {
   return [...pageMetadataByFullId.values()].flatMap((page) =>
     page.ComponentPermissionIds(component),
   );
+}
+
+/**
+ * The permission ids of the pages that mount one of `components`, and of the
+ * pages whose components read their options from a picker route in
+ * `pickerUrls`: who can open such a page is who may read the rows its picker
+ * lists.
+ *
+ * @internal
+ */
+export function GetPagePermissionIdsReaching(
+  components: Component[],
+  pickerUrls: string[],
+): string[] {
+  const ids = new Set<string>();
+  for (const page of pageMetadataByFullId.values()) {
+    const { pagePermissionId, layoutRef } = metadataOwner(page);
+    if (!pagePermissionId) continue;
+    const mounts = components.some(
+      (component) => page.ComponentPermissionIds(component).length > 0,
+    );
+    const pickerSearchUrls = layoutRef
+      ? pickerSearchUrlsOf(layoutRef.components)
+      : new Set<string>();
+    if (mounts || pickerUrls.some((url) => pickerSearchUrls.has(url))) {
+      ids.add(pagePermissionId);
+    }
+  }
+  return [...ids];
 }
 
 export function GetPageLayoutBySlug(
