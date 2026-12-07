@@ -52,6 +52,23 @@ describe("saveAll, retry and overwrite", () => {
     expect(core.editOf("c")?.status).toBe("staged");
   });
 
+  it("retry sends several refused edits in one request, and a second click while it runs sends nothing (fails when Retry posts once per edit, or a double click posts twice)", async () => {
+    const { core, answer, pending, sent } = harness("staged");
+    await core.record(cell("a", 5, 1), cell("b", 6, 2));
+    const first = core.saveAll();
+    await answer(new Error("Network down"));
+    await first;
+    const done = core.retry("a", "b");
+    expect(await core.retry("a", "b")).toBe(false);
+    expect(pending.map((one) => one.request)).toEqual([
+      { changes: [cell("a", 5, 1), cell("b", 6, 2)] },
+    ]);
+    await answer({ errors: [{ index: 0, message: "No" }] });
+    expect(await done).toBe(false);
+    expect(sent).toHaveLength(2);
+    expect(core.editOf("a")?.status).toBe("refused");
+  });
+
   it("overwrite sends the conflict as the block says it writes over what the route stores, with overwrite and no force (fails when the change is sent as it is, or force is added)", async () => {
     const { core, answer, pending, saved } = harness("immediate", {
       overwrites: (change, current) => ({ ...change, previous: current }),

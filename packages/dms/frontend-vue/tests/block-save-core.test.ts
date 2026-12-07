@@ -5,6 +5,7 @@ import {
   deferred,
   flush,
   harness,
+  type Reply,
 } from "./helpers/block-save-harness";
 import { defined } from "./helpers/defined";
 
@@ -270,5 +271,19 @@ describe("sending", () => {
     expect(await done).toBe(true);
     expect(core.count.value).toBe(0);
     expect(saved).toEqual([[cell("a", 5, 1)]]);
+  });
+
+  it("reads an empty body as a write of everything (fails when a route answering no body leaves the edits saving)", async () => {
+    for (const body of [null, undefined]) {
+      const answered: Partial<Reply>[] = [];
+      const { core } = harness("immediate", {
+        send: async () => body,
+        onAnswer: (response) => answered.push(response),
+      });
+      expect(await core.record(cell("a", 5, 1))).toBe(true);
+      expect(core.isSaving.value).toBe(false);
+      expect(core.count.value).toBe(0);
+      expect(answered).toEqual([{}]);
+    }
   });
 });

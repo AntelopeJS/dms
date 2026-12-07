@@ -52,21 +52,40 @@ describe("the question of the route", () => {
     await second;
   });
 
-  it("drops the edits when it is declined in immediate mode, and writes the queued change on its own as it is (fails when the declined change stays or the queued change is merged into it)", async () => {
+  it("drops the edits when it is declined in immediate mode, and writes the queued change on its own as afterDeclined reads it against what the route stores (fails when the declined change stays, or the queued change goes with the declined value as its previous)", async () => {
     const { core, answer, pending, declined, drain } = harness("immediate", {
       confirm: async () => false,
+      afterDeclined: (queued, withdrawn) => ({
+        ...queued,
+        previous: withdrawn.previous,
+      }),
     });
     const done = core.record(cell("a", 5, 1));
     await core.record(cell("a", 8, 5));
     await answer({ confirm: question });
     expect(await done).toBe(false);
     expect(declined.count).toBe(1);
-    expect(pending[0]?.request).toEqual({ changes: [cell("a", 8, 5)] });
+    expect(pending[0]?.request).toEqual({ changes: [cell("a", 8, 1)] });
     expect(core.editOf("a")).toMatchObject({
       status: "saving",
-      change: cell("a", 8, 5),
+      change: cell("a", 8, 1),
     });
     await drain();
+  });
+
+  it("drops the queued change with the declined one when the block gives no afterDeclined, or it answers null (fails when a change made on top of a declined one is sent as it is)", async () => {
+    for (const afterDeclined of [undefined, () => null]) {
+      const { core, answer, pending } = harness("immediate", {
+        confirm: async () => false,
+        afterDeclined,
+      });
+      const done = core.record(cell("a", 5, 1));
+      await core.record(cell("a", 8, 5));
+      await answer({ confirm: question });
+      expect(await done).toBe(false);
+      expect(pending).toHaveLength(0);
+      expect(core.count.value).toBe(0);
+    }
   });
 
   it("puts the edits back staged with the queued change merged in when it is declined in staged mode (fails when the edit is dropped or the queued change is lost)", async () => {
@@ -218,6 +237,22 @@ describe("settling an answer by index: what stays", () => {
       forced: true,
     });
     expect(conflicts).toEqual([core.editOf("a")]);
+  });
+
+  it("keeps a conflict whose queued change puts the value back, with that change, and tells onConflict (fails when the conflict is dropped without a word while the route stores another value)", async () => {
+    const { core, answer, conflicts } = harness();
+    const done = core.record(cell("a", 2, 1));
+    await core.record(cell("a", 1, 2));
+    await answer({ conflicts: [{ index: 0, current: 5 }] });
+    await done;
+    expect(core.editOf("a")).toEqual({
+      key: "a",
+      change: cell("a", 1, 2),
+      status: "conflict",
+      current: 5,
+      forced: false,
+    });
+    expect(conflicts).toHaveLength(1);
   });
 });
 

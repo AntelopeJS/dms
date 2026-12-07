@@ -115,7 +115,7 @@ describe("the Saved toast", () => {
 });
 
 describe("the toast of refused changes", () => {
-  it("names the change for one refusal and counts several, with the first message and a Retry that writes each again (fails when the title, the description or the Retry is wrong)", async () => {
+  it("names the change for one refusal and counts several, with the first message and a Retry that writes them again in one request (fails when the title, the description or the Retry is wrong, or Retry posts once per change)", async () => {
     const one = wired.mount();
     const first = one.block.record(cell("a", 5, 1));
     await one.route.answer({ errors: [{ index: 0, message: "Too many" }] });
@@ -143,8 +143,7 @@ describe("the toast of refused changes", () => {
     expect(toast?.description).toBe("No b");
     actionOf(toast, "dms.block_save.retry").onClick();
     expect(many.route.pending.map((one) => one.request)).toEqual([
-      { changes: [cell("b", 5, 1)] },
-      { changes: [cell("c", 6, 2)] },
+      { changes: [cell("b", 5, 1), cell("c", 6, 2)] },
     ]);
   });
 
@@ -227,6 +226,55 @@ describe("the toast of a conflict", () => {
     actionOf(wired.toasts[1], "dms.block_save.discard").onClick();
     expect(block.editOf("b")).toBeUndefined();
     await route.drain();
+  });
+
+  it("leaves a later edit of the key alone when the conflict was settled another way (fails when an old toast's Discard drops the new change)", async () => {
+    const { block, route } = wired.mount({ mode: () => "staged" });
+    await block.record(cell("a", 5, 1));
+    const save = block.saveAll();
+    await route.answer({ conflicts: [{ index: 0, current: 3 }] });
+    await save;
+    const overwrite = block.overwrite("a");
+    await route.answer({});
+    await overwrite;
+    await block.record(cell("a", 9, 5));
+    actionOf(wired.toasts[0], "dms.block_save.discard").onClick();
+    expect(block.editOf("a")).toEqual({
+      key: "a",
+      change: cell("a", 9, 5),
+      status: "staged",
+    });
+  });
+});
+
+describe("what the block is told besides the toasts", () => {
+  it("passes every save, conflict, gone change and Undo on to the block (fails when a toast swallows a callback the block needs for its status)", async () => {
+    const told: string[] = [];
+    const { block, route } = wired.mount({
+      onSaved: (written) => told.push(`saved ${written.length}`),
+      onConflict: (edit) => told.push(`conflict ${edit.key}`),
+      onGone: (edits) => told.push(`gone ${edits.length}`),
+      onUndone: (isUndone) => told.push(`undone ${String(isUndone)}`),
+    });
+    const first = block.record(
+      cell("a", 5, 1),
+      cell("b", 6, 2),
+      cell("c", 7, 3),
+    );
+    await route.answer({
+      conflicts: [{ index: 1, current: 4 }],
+      errors: [{ index: 2, message: "Gone", code: "notFound" }],
+    });
+    await first;
+    const saved = wired.toasts.find((toast) => toast.color === "success");
+    actionOf(saved, "dms.block_save.undo").onClick();
+    await route.answer({});
+    expect(told).toEqual([
+      "gone 1",
+      "conflict b",
+      "saved 1",
+      "undone true",
+    ]);
   });
 });
 

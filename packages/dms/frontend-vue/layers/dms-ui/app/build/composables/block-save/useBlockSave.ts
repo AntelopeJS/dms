@@ -29,18 +29,17 @@ export interface UseBlockSaveOptions<
   C,
   Current,
   R extends BlockSaveResponse<Current>,
-> extends Omit<
-  SaveCoreOptions<C, Current, R>,
-  "confirm" | "onSaved" | "onConflict" | "onGone"
-> {
+> extends Omit<SaveCoreOptions<C, Current, R>, "confirm"> {
   /** How the toasts and the review name an edit. */
   describe: (edit: SaveEdit<C, Current>) => BlockSaveLine;
   /** The changes an Undo of a save writes; none: no Undo. */
-  inverse?: (written: C[], response: R) => C[];
+  inverse?: (written: C[], response: Partial<R>) => C[];
   /** Seconds the Saved toast offers Undo. Default 6. 0: no Undo. */
   undoSeconds?: () => number | undefined;
   /** Lists the changes in a dialog before they are written. */
   review?: () => boolean;
+  /** The Undo of the Saved toast went through, or not (refused, or the request failed). */
+  onUndone?: (isUndone: boolean) => void;
 }
 
 /** The save core of a block with its toasts, its review and its leave guard. */
@@ -99,6 +98,7 @@ function useSavedToast<C, Current, R extends BlockSaveResponse<Current>>(
 
   async function undo(changes: C[]): Promise<void> {
     const isUndone = await setup.core().undo(changes);
+    options.onUndone?.(isUndone);
     toast.add({
       title: label(isUndone ? "undone" : "undo_failed"),
       color: isUndone ? "neutral" : "error",
@@ -106,7 +106,7 @@ function useSavedToast<C, Current, R extends BlockSaveResponse<Current>>(
     });
   }
 
-  return (written: C[], response: R): void => {
+  return (written: C[], response: Partial<R>): void => {
     const message =
       response.message === undefined
         ? undefined
@@ -170,9 +170,8 @@ function useRefusedToast<C, Current, R extends BlockSaveResponse<Current>>(
               icon: "i-ph-arrow-clockwise",
               color: "neutral",
               variant: "outline",
-              onClick: () => {
-                for (const edit of edits) detach(setup.core().retry(edit.key));
-              },
+              onClick: () =>
+                detach(setup.core().retry(...edits.map((edit) => edit.key))),
             },
           ]
         : undefined,
@@ -211,7 +210,11 @@ function useConflictToast<C, Current, R extends BlockSaveResponse<Current>>(
           label: label("discard"),
           color: "neutral",
           variant: "outline",
-          onClick: () => setup.core().discard(edit.key),
+          onClick: () => {
+            const core = setup.core();
+            if (core.editOf(edit.key)?.status === "conflict")
+              core.discard(edit.key);
+          },
         },
       ],
     });
@@ -250,16 +253,28 @@ export function useBlockSave<
   const { t } = useI18n();
   const { confirm } = useConfirm();
   const setup: ToastSetup<C, Current, R> = { options, core: () => core };
+  const savedToast = useSavedToast(setup);
   const refusedToast = useRefusedToast(setup);
+  const conflictToast = useConflictToast(setup);
+  const goneToast = useGoneToast(setup);
   const core = createSaveCore<C, Current, R>({
     ...options,
     confirm: useAskConfirm(),
-    onSaved: useSavedToast(setup),
-    onConflict: useConflictToast(setup),
-    onGone: useGoneToast(setup),
+    onSaved: (written, response) => {
+      savedToast(written, response);
+      options.onSaved?.(written, response);
+    },
     onRefused: (edits) => {
       refusedToast(edits);
       options.onRefused?.(edits);
+    },
+    onConflict: (edit) => {
+      conflictToast(edit);
+      options.onConflict?.(edit);
+    },
+    onGone: (edits) => {
+      goneToast(edits);
+      options.onGone?.(edits);
     },
   });
 

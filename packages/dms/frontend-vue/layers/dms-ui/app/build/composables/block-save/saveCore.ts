@@ -54,13 +54,22 @@ function byIndex<T extends BlockSaveRefusal | BlockSaveConflict>(
 }
 
 /** The changes of an Undo that the answer names neither refused nor in conflict. */
-function writtenOf<C>(changes: C[], response: BlockSaveResponse): C[] {
+function writtenOf<C>(
+  changes: C[],
+  response: Partial<BlockSaveResponse>,
+): C[] {
   const unwritten = new Set([
     ...(response.errors ?? []).map((error) => error.index),
     ...(response.conflicts ?? []).map((conflict) => conflict.index),
   ]);
   return changes.filter((_change, index) => !unwritten.has(index));
 }
+
+const isRetryable = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
+  edit.status === "refused" && edit.retryable;
+
+const isSendable = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
+  edit.status === "staged" || isRetryable(edit);
 
 const savingEdit = <C>(
   key: string,
@@ -224,9 +233,9 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
       ...(flags.force && { force: true }),
       ...(flags.overwrite && { overwrite: true }),
     };
-    let response: R;
+    let response: Partial<R>;
     try {
-      response = await this.options.send(request);
+      response = (await this.options.send(request)) ?? {};
     } catch (error) {
       this.refuseAll(batch, this.options.describeError(error));
       return false;
@@ -252,7 +261,7 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
     return false;
   }
 
-  /** The user declined the question: immediate edits are dropped, staged ones put back. */
+  /** The user declined the question: immediate edits are dropped, each queued change going on its own through `afterDeclined`; staged ones are put back. */
   private decline(batch: Sent<C>[]): void {
     const isImmediate = this.options.mode() === "immediate";
     const queued: C[] = [];
@@ -262,7 +271,11 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
       const change = isImmediate ? null : this.joined(edit);
       if (change === null) this.map.delete(key);
       else this.map.set(key, { key, change, status: "staged" });
-      if (isImmediate && edit.queued !== undefined) queued.push(edit.queued);
+      const next =
+        isImmediate && edit.queued !== undefined
+          ? (this.options.afterDeclined?.(edit.queued, edit.change) ?? null)
+          : null;
+      if (next !== null) queued.push(next);
     }
     this.recordFollowUps(queued, batch);
     this.options.onDeclined?.();
@@ -311,7 +324,11 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
   }
 
   /** Sorts the changes of an answer by their place in the request: gone, refused, conflicting, written. */
-  private settle(batch: Sent<C>[], response: R, flags: WriteFlags): boolean {
+  private settle(
+    batch: Sent<C>[],
+    response: Partial<R>,
+    flags: WriteFlags,
+  ): boolean {
     const refusals = byIndex(response.errors);
     const conflicts = byIndex(response.conflicts);
     const outcome: Outcome<C, Current> = {
@@ -363,7 +380,7 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
     if (refused) outcome.refused.push(refused);
   }
 
-  /** A change made over a value that moved: it waits for Overwrite or Discard. */
+  /** A change made over a value that moved: it waits for Overwrite or Discard, with the user's latest change even when that puts the value back. */
   private settleConflict(
     sent: Sent<C>,
     conflict: BlockSaveConflict<Current>,
@@ -371,14 +388,10 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
     outcome: Outcome<C, Current>,
   ): void {
     const edit = this.savingAt(sent.key);
-    const change = edit === undefined ? null : this.joined(edit);
-    if (change === null) {
-      this.map.delete(sent.key);
-      return;
-    }
+    if (!edit) return;
     const kept: ConflictEdit<C, Current> = {
       key: sent.key,
-      change,
+      change: this.joined(edit) ?? edit.queued ?? edit.change,
       status: "conflict",
       current: conflict.current,
       forced: flags.force === true,
@@ -391,7 +404,7 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
   /** A change written: its edit goes; the change queued behind it is addressed as the answer names its target. */
   private settleWritten(
     sent: Sent<C>,
-    response: R,
+    response: Partial<R>,
     outcome: Outcome<C, Current>,
   ): void {
     const edit = this.savingAt(sent.key);
@@ -432,12 +445,13 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
     return this.sendWhenFree(keys, this.pickEdits(keys, isSendable), {});
   }
 
-  retry(key: string): Promise<boolean> {
-    const pick = this.pickEdits(
-      [key],
-      (edit) => edit.status === "refused" && edit.retryable,
-    );
-    return this.sendWhenFree([key], pick, {});
+  retry(...keys: string[]): Promise<boolean> {
+    const refused = keys.filter((key) => {
+      const edit = this.map.get(key);
+      return edit !== undefined && isRetryable(edit);
+    });
+    if (!refused.length) return Promise.resolve(false);
+    return this.sendWhenFree(refused, this.pickEdits(refused, isRetryable), {});
   }
 
   overwrite(key: string): Promise<boolean> {
@@ -476,10 +490,11 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
 
   /** Posts the Undo of a save, the question of the route asked once. */
   private async postUndo(changes: C[], force: boolean): Promise<boolean> {
-    const response = await this.options.send({
-      changes,
-      ...(force && { force: true }),
-    });
+    const response: Partial<R> =
+      (await this.options.send({
+        changes,
+        ...(force && { force: true }),
+      })) ?? {};
     if (response.confirm) {
       if (force || !(await this.options.confirm(response.confirm)))
         return false;
@@ -513,9 +528,6 @@ class SaveEngine<C, Current, R extends BlockSaveResponse<Current>> {
   }
 }
 
-const isSendable = <C, Current>(edit: SaveEdit<C, Current>): boolean =>
-  edit.status === "staged" || (edit.status === "refused" && edit.retryable);
-
 /**
  * The keyed write queue of a block that saves through a route of its own.
  * `immediate` writes each change at once, `staged` keeps them until
@@ -541,7 +553,7 @@ export function createSaveCore<
     hasUnsaved: engine.hasUnsaved,
     record: (...changes) => engine.record(...changes),
     saveAll: () => engine.saveAll(),
-    retry: (key) => engine.retry(key),
+    retry: (...keys) => engine.retry(...keys),
     overwrite: (key) => engine.overwrite(key),
     discard: (key) => engine.discard(key),
     discardAll: () => engine.discardAll(),
