@@ -12,7 +12,7 @@ import type {
  * what it replaces and what it writes, and a refused or conflicting change's
  * message with Retry, or Overwrite and Discard. The body of a confirm dialog.
  */
-interface BlockSaveReviewListProps<C, Current> {
+export interface BlockSaveReviewListProps<C, Current> {
   save: Pick<SaveCore<C, Current>, "edits" | "retry" | "overwrite" | "discard">;
   describe: (edit: SaveEdit<C, Current>) => BlockSaveLine;
 }
