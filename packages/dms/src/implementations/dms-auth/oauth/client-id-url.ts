@@ -15,6 +15,15 @@ export function isClientIdUrl(clientId: string): boolean {
 }
 
 /**
+ * The host of a metadata-document client's `client_id` URL, with its port when
+ * it is not the scheme's default, or undefined for a `client_id` that is not a
+ * URL. The DMS fetched the document from this host.
+ */
+export function clientIdHostOf(clientId: string): string | undefined {
+  return URL.parse(clientId)?.host;
+}
+
+/**
  * What a `client_id` URL gets wrong (CIMD §3), or undefined when it is an
  * `https` URL of at most 127 characters with a path, no fragment and no
  * credentials, written exactly as `URL` serializes it. The comparison is the specification's simple string

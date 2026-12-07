@@ -95,6 +95,24 @@ describe("[integration] an agent identified by a metadata document connects to /
     ).to.include("data_list_pages");
   });
 
+  it("shows the host of the document's client_id URL with its port next to the unverified name (fails if the consent request of a document client carries no clientIdHost, or the host without its port)", async () => {
+    const server = await documents.serve((request, response) =>
+      respondWith(response, clientDocument(selfUrl(request))),
+    );
+    const clientId = server.url(documentPath());
+    const { challenge } = pkcePair();
+    const requestId = await consentRequestOf(
+      authorizationQuery(clientId, challenge),
+    );
+    const consent = await clientOf(reader()).get(
+      `${CONSENT_ROUTE}/requests/${requestId}`,
+    );
+    expect(consent.data).to.deep.include({
+      clientName: "Document Agent",
+      clientIdHost: `localhost:${server.port}`,
+    });
+  });
+
   it("asks for the document with Accept: application/json and nothing that identifies the member or compresses the body (fails if the fetch sends cookies, an authorization or Accept-Encoding)", async () => {
     const server = await documents.serve((request, response) =>
       respondWith(response, clientDocument(selfUrl(request))),
