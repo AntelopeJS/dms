@@ -1,16 +1,32 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, type App } from "vue";
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  provide,
+  reactive,
+  ref,
+  type App,
+  type Component,
+} from "vue";
+import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
 import CellEditor, {
   type CellEditorProps,
 } from "../layers/dms-ui/app/entries/components/cell-editing/CellEditor";
 import type { CellEditorSpec } from "../layers/dms-ui/app/entries/composables/cell-editing/cellEditor";
+import { useControlError } from "../layers/dms-ui/app/composables/form/useControlError";
 
 const TYPED: CellEditorSpec = { commit: "type" };
 const PICKED: CellEditorSpec = { commit: "pick" };
 const POPPER = "data-reka-popper-content-wrapper";
 
-/** A DMS input stand-in: a text input emitting what is typed. */
+const textOf = (event: Event): string =>
+  event.target instanceof HTMLInputElement ? event.target.value : "";
+
+/** A DMS input stand-in: a text input emitting each keystroke. */
 const TextInput = defineComponent({
   props: { modelValue: { type: [String, Number], default: "" } },
   emits: ["update:modelValue"],
@@ -18,44 +34,111 @@ const TextInput = defineComponent({
     return () =>
       h("input", {
         value: props.modelValue,
-        onInput: (event: Event) =>
-          event.target instanceof HTMLInputElement &&
-          emit("update:modelValue", event.target.value),
+        onInput: (event: Event) => emit("update:modelValue", textOf(event)),
       });
   },
 });
 
-/** A UFormField stand-in: its label and its control. */
+/** Like reka's NumberField: typed text is applied on blur or Enter only. */
+const BufferedInput = defineComponent({
+  props: { modelValue: { type: [String, Number], default: "" } },
+  emits: ["update:modelValue"],
+  setup(props, { emit }) {
+    const text = ref(String(props.modelValue));
+    const apply = () => {
+      if (text.value !== String(props.modelValue))
+        emit("update:modelValue", text.value);
+    };
+    return () =>
+      h("input", {
+        value: text.value,
+        onInput: (event: Event) => {
+          text.value = textOf(event);
+        },
+        onBlur: apply,
+        onKeydown: (event: KeyboardEvent) => {
+          if (event.key === "Enter") apply();
+        },
+      });
+  },
+});
+
+/** Like InputTime: unreadable text reports an error and emits `null`. */
+const DurationInput = defineComponent({
+  props: { modelValue: { type: [String, Number], default: "" } },
+  emits: ["update:modelValue"],
+  setup(_props, { emit }) {
+    const { report } = useControlError();
+    const text = ref("");
+    return () =>
+      h("input", {
+        value: text.value,
+        onInput: (event: Event) => {
+          text.value = textOf(event);
+        },
+        onBlur: () => {
+          const minutes = Number(text.value);
+          report(Number.isNaN(minutes) ? "Unreadable" : undefined);
+          emit("update:modelValue", Number.isNaN(minutes) ? null : minutes);
+        },
+      });
+  },
+});
+
+/** A picker whose current option, picked again, emits an empty value. */
+const ClearingPicker = defineComponent({
+  emits: ["update:modelValue"],
+  setup(_props, { emit }) {
+    return () =>
+      h("button", { onClick: () => emit("update:modelValue", undefined) });
+  },
+});
+
+/** Like InputColor: a swatch button before the text input. */
+const SwatchInput = defineComponent({
+  setup() {
+    return () => h("div", [h("button", "Swatch"), h("input")]);
+  },
+});
+
+/** A UFormField stand-in: its label, its control, and its field's name. */
 const FormField = defineComponent({
-  props: { label: { type: String, default: "" } },
+  props: {
+    label: { type: String, default: "" },
+    name: { type: String, default: "" },
+  },
   setup(props, { slots }) {
+    provide(
+      formFieldInjectionKey,
+      computed(() => ({ name: props.name })),
+    );
     return () => h("div", [h("label", props.label), slots.default?.()]);
   },
 });
 
 let app: App | undefined;
 let container: HTMLElement | undefined;
+let drawnInput: Component = TextInput;
 
 function mountEditor(
-  props: Partial<CellEditorProps> & { editor: CellEditorSpec },
+  initial: Partial<CellEditorProps> & { editor: CellEditorSpec },
 ) {
-  const events = {
-    commit: vi.fn(),
-    cancel: vi.fn(),
-    update: vi.fn(),
-  };
+  const events = { commit: vi.fn(), cancel: vi.fn(), update: vi.fn() };
+  const props = reactive<CellEditorProps>({
+    field: {
+      id: "price",
+      type: "number",
+      component: { componentName: "dms-input-number" },
+    },
+    modelValue: "649",
+    label: "Price of Oak standing desk",
+    ...initial,
+  });
   container = document.createElement("div");
   document.body.append(container);
   app = createApp({
     render: () =>
       h(CellEditor, {
-        field: {
-          id: "price",
-          type: "number",
-          component: { componentName: "dms-input-number" },
-        },
-        modelValue: "649",
-        label: "Price of Oak standing desk",
         ...props,
         onCommit: events.commit,
         onCancel: events.cancel,
@@ -64,9 +147,13 @@ function mountEditor(
   });
   app.component("UFormField", FormField);
   app.mount(container);
-  const input = container.querySelector("input");
-  if (!input) throw new Error("The editor drew no input");
-  return { input, events };
+  const root = container;
+  const input = () => {
+    const element = root.querySelector("input");
+    if (!element) throw new Error("The editor drew no input");
+    return element;
+  };
+  return { input, events, props };
 }
 
 const key = (target: Element, name: string) => {
@@ -79,10 +166,27 @@ const key = (target: Element, name: string) => {
   return event;
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const type = (input: HTMLInputElement, text: string) => {
+  input.value = text;
+  input.dispatchEvent(new Event("input"));
+};
+
+const settle = async () => {
+  await nextTick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
+};
+
+/** A focusable element outside the editor, where the user went next. */
+const elsewhere = () => {
+  const button = document.createElement("button");
+  document.body.append(button);
+  return button;
+};
 
 beforeEach(() => {
-  vi.stubGlobal("resolveDmsComponent", () => TextInput);
+  drawnInput = TextInput;
+  vi.stubGlobal("resolveDmsComponent", () => drawnInput);
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
   }));
@@ -91,14 +195,16 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   container?.remove();
+  document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
-describe("CellEditor", () => {
-  it("cancels on Escape and saves nothing", async () => {
-    const { input, events } = mountEditor({ editor: TYPED });
-    key(input, "Escape");
-    input.blur();
+describe("CellEditor keys", () => {
+  it("cancels on Escape and saves nothing (fails when the blur after Escape saves)", async () => {
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    input().focus();
+    key(input(), "Escape");
+    input().blur();
     await settle();
     expect(events.cancel).toHaveBeenCalledOnce();
     expect(events.commit).not.toHaveBeenCalled();
@@ -106,19 +212,19 @@ describe("CellEditor", () => {
 
   it("saves a typed value on Enter and sends the keyboard to enterMove", () => {
     const stays = mountEditor({ editor: TYPED });
-    key(stays.input, "Enter");
+    key(stays.input(), "Enter");
     expect(stays.events.commit.mock.calls).toEqual([["stay"]]);
     app?.unmount();
     const moves = mountEditor({ editor: TYPED, enterMove: "down" });
-    key(moves.input, "Enter");
+    key(moves.input(), "Enter");
     expect(moves.events.commit.mock.calls).toEqual([["down"]]);
   });
 
   it("saves on ArrowUp and ArrowDown before the input steps its value", () => {
     const { input, events } = mountEditor({ editor: TYPED });
     const seenByInput = vi.fn();
-    input.addEventListener("keydown", seenByInput);
-    const up = key(input, "ArrowUp");
+    input().addEventListener("keydown", seenByInput);
+    const up = key(input(), "ArrowUp");
     expect(up.defaultPrevented).toBe(true);
     expect(seenByInput).not.toHaveBeenCalled();
     expect(events.commit.mock.calls).toEqual([["up"]]);
@@ -126,22 +232,41 @@ describe("CellEditor", () => {
 
   it("leaves the arrows to a picker's list", () => {
     const { input, events } = mountEditor({ editor: PICKED });
-    const down = key(input, "ArrowDown");
+    const down = key(input(), "ArrowDown");
     expect(down.defaultPrevented).toBe(false);
     expect(events.commit).not.toHaveBeenCalled();
   });
+});
 
-  it("saves a pick at once, after the value it picked", () => {
-    const { input, events } = mountEditor({ editor: PICKED });
-    input.value = "189";
-    input.dispatchEvent(new Event("input"));
-    expect(events.update.mock.calls).toEqual([["189"]]);
-    expect(events.commit.mock.calls).toEqual([["stay"]]);
-    expect(events.update.mock.invocationCallOrder[0]).toBeLessThan(
-      events.commit.mock.invocationCallOrder[0] ?? 0,
-    );
+describe("CellEditor after a cancel", () => {
+  it("draws the host's value again and keeps the keyboard (fails when typed text survives Escape and the next blur applies it)", async () => {
+    drawnInput = BufferedInput;
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    input().focus();
+    type(input(), "7");
+    key(input(), "Escape");
+    await settle();
+    expect(input().value).toBe("649");
+    expect(document.activeElement).toBe(input());
+    input().blur();
+    await settle();
+    expect(events.update).not.toHaveBeenCalled();
   });
 
+  it("saves a new edit when the focus leaves (fails when Escape leaves the editor closing)", async () => {
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    input().focus();
+    key(input(), "Escape");
+    await settle();
+    type(input(), "55");
+    input().blur();
+    await settle();
+    expect(events.update.mock.calls).toEqual([["55"]]);
+    expect(events.commit.mock.calls).toEqual([["leave"]]);
+  });
+});
+
+describe("CellEditor focus", () => {
   it("saves once with the move leave when the focus leaves the cell, not when it enters a picker", async () => {
     const { input, events } = mountEditor({ editor: TYPED, open: true });
     const popper = document.createElement("div");
@@ -149,29 +274,97 @@ describe("CellEditor", () => {
     const option = document.createElement("button");
     popper.append(option);
     document.body.append(popper);
-    input.focus();
+    input().focus();
     option.focus();
     await settle();
     expect(events.commit).not.toHaveBeenCalled();
-    input.focus();
-    input.blur();
+    input().focus();
+    input().blur();
     await settle();
     expect(events.commit.mock.calls).toEqual([["leave"]]);
-    popper.remove();
   });
 
   it("does not save twice when Enter blurs the input", async () => {
     const { input, events } = mountEditor({ editor: TYPED, open: true });
-    input.focus();
-    key(input, "Enter");
+    input().focus();
+    key(input(), "Enter");
     await settle();
     expect(events.commit.mock.calls).toEqual([["stay"]]);
   });
 
+  it("keeps the keyboard in the input after Enter while it is drawn (fails when a second refusal strands the editor)", async () => {
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    await settle();
+    key(input(), "Enter");
+    await settle();
+    expect(document.activeElement).toBe(input());
+    key(input(), "Enter");
+    await settle();
+    expect(events.commit.mock.calls).toEqual([["stay"], ["stay"]]);
+  });
+
+  it("takes the keyboard back on a refusal only while the keyboard is in the cell (fails when it pulls the focus from where the user went)", async () => {
+    const { input, props } = mountEditor({ editor: TYPED, open: true });
+    await settle();
+    const next = elsewhere();
+    next.focus();
+    props.invalid = true;
+    await settle();
+    expect(document.activeElement).toBe(next);
+    props.invalid = false;
+    await settle();
+    next.blur();
+    props.invalid = true;
+    await settle();
+    expect(document.activeElement).toBe(input());
+  });
+
   it("focuses its input when mounted open", async () => {
     const { input } = mountEditor({ editor: TYPED, open: true });
-    await nextTick();
     await settle();
-    expect(document.activeElement).toBe(input);
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("focuses the typed control before a button (fails when a colour cell focuses its swatch)", async () => {
+    drawnInput = SwatchInput;
+    const { input } = mountEditor({ editor: TYPED, open: true });
+    await settle();
+    expect(document.activeElement).toBe(input());
+  });
+});
+
+describe("CellEditor values", () => {
+  it("saves a pick at once, after the value it picked", () => {
+    const { input, events } = mountEditor({ editor: PICKED });
+    type(input(), "189");
+    expect(events.update.mock.calls).toEqual([["189"]]);
+    expect(events.commit.mock.calls).toEqual([["stay"]]);
+    expect(events.update.mock.invocationCallOrder[0]).toBeLessThan(
+      events.commit.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("never clears the value by a pick (fails when picking the current day again empties it)", () => {
+    drawnInput = ClearingPicker;
+    const { events } = mountEditor({ editor: PICKED });
+    container?.querySelector("button")?.click();
+    expect(events.update).not.toHaveBeenCalled();
+    expect(events.commit.mock.calls).toEqual([["stay"]]);
+  });
+
+  it("saves no unreadable value: Enter keeps it marked invalid, leaving cancels it (fails when a typo clears the stored value)", async () => {
+    drawnInput = DurationInput;
+    const { input, events } = mountEditor({ editor: TYPED, open: true });
+    input().focus();
+    type(input(), "abc");
+    key(input(), "Enter");
+    await settle();
+    expect(events.commit).not.toHaveBeenCalled();
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(input());
+    input().blur();
+    await settle();
+    expect(events.commit).not.toHaveBeenCalled();
+    expect(events.cancel).toHaveBeenCalledOnce();
   });
 });
