@@ -161,6 +161,7 @@ describe("pages, width and size", () => {
           ],
         },
       ],
+      livePages: ["/"],
       active: "orders",
       editable: true,
     });
