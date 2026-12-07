@@ -1,5 +1,6 @@
 import { shallowReactive } from "vue";
 import type { JsonValue } from "#dms-core/app/types/json";
+import { isNumber, isString } from "#dms-core/app/utils/type-check";
 import type {
   BlockConflictMode,
   BlockSaveMode,
@@ -71,7 +72,7 @@ export function useMatrixSave(source: MatrixSaveSource) {
     const rows = new Map<string, Data>();
     for (const row of response.rows ?? []) {
       const id = row[source.rowIdKey()];
-      if (id !== undefined) rows.set(String(id), row);
+      if (isString(id) || isNumber(id)) rows.set(String(id), row);
     }
     for (const [rowId, row] of rows) answer(rowId, () => row);
     for (const change of written) {
