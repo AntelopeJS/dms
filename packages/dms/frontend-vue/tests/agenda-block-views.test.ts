@@ -108,6 +108,28 @@ describe("each view draws the events of its range in the agenda's zone", () => {
   });
 });
 
+describe("a zone whose offset is not a whole hour", () => {
+  const nineUtc = {
+    ...SPRINT,
+    start: "2026-10-26T09:00:00Z",
+    end: "2026-10-26T10:00:00Z",
+  };
+
+  it.each([
+    ["Asia/Kathmandu", "14:45 – 15:45"],
+    ["Australia/Eucla", "17:45 – 18:45"],
+  ])(
+    "draws the 09:00 UTC event of the day view in %s at %s; fails on an offset rounded to the half hour or the hour",
+    async (timeZone, range) => {
+      const { el } = await mountAgenda(route([nineUtc]), {
+        views: ["day"],
+        timeZone,
+      });
+      expect(titlesIn(el)).toEqual([`Sprint planning${range}`]);
+    },
+  );
+});
+
 describe("a weekly series", () => {
   it("keeps its 09:00 Brussels wall clock across the clock change while the block draws Tokyo; fails on a series that repeats the instant it started at", async () => {
     const { el, settle } = await mountAgenda(
