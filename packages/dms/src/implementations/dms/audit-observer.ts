@@ -28,6 +28,7 @@ import {
   automationAuditPrincipal,
   currentAuditPrincipal,
 } from "@antelopejs/interface-dms/internal/audit-principal";
+import { isExcludedFromAuditTrail } from "@antelopejs/interface-dms/internal/audit-trail-exclusion";
 import { isRecordedByTableView } from "@antelopejs/interface-dms/internal/table-view-recording";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import {
@@ -99,9 +100,15 @@ const ACTIONS: Record<WriteOperation, AuditAction> = {
   delete: "delete",
 };
 
-/** Whether the observer records the writes to `table` of `schema`: not a table the DMS keeps for itself. */
+/**
+ * Whether the observer records the writes to `table` of `schema`: not a table
+ * the DMS keeps for itself, nor one a module marked with `ExcludeFromAuditTrail`.
+ */
 export function isObservedTable(schema: string, table: string): boolean {
-  return !UNOBSERVED_BY_SCHEMA.get(schema)?.has(table);
+  return (
+    !UNOBSERVED_BY_SCHEMA.get(schema)?.has(table) &&
+    !isExcludedFromAuditTrail(schema, table)
+  );
 }
 
 function tenantOf(write: WriteEvent, source: AuditSource): string {
