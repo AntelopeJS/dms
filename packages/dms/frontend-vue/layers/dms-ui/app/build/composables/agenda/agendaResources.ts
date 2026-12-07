@@ -14,8 +14,6 @@ export interface AgendaResourceChoice {
   limit: number | undefined;
 }
 
-const sizeOf = (limit: number): number => Math.max(1, Math.floor(limit));
-
 /**
  * The picked ids of `resources` a view with `resourcesAtOnce` shows: the
  * listed ones of `picked`, the newest `limit` at most, else the first
@@ -28,15 +26,15 @@ export function pickedAmong(
 ): string[] {
   const listed = new Set(resources.map((resource) => resource.id));
   const kept = picked.filter((id) => listed.has(id));
-  if (kept.length) return kept.slice(-sizeOf(limit));
-  return resources.slice(0, sizeOf(limit)).map((resource) => resource.id);
+  if (kept.length) return kept.slice(-limit);
+  return resources.slice(0, limit).map((resource) => resource.id);
 }
 
 /**
  * The pick after a click on `id` in a view with `resourcesAtOnce`: a click on
  * a resource not picked adds it and drops the oldest ones past `limit`, so
  * with 1 it acts as a radio; a click on a picked one unpicks it unless it is
- * the only one; a click on an id that is no resource does nothing.
+ * the only one.
  */
 export function togglePickedResource(
   picked: readonly string[],
@@ -47,8 +45,7 @@ export function togglePickedResource(
   const current = pickedAmong(resources, picked, limit);
   if (current.includes(id))
     return current.length > 1 ? current.filter((held) => held !== id) : current;
-  if (!resources.some((resource) => resource.id === id)) return current;
-  return [...current, id].slice(-sizeOf(limit));
+  return [...current, id].slice(-limit);
 }
 
 /**

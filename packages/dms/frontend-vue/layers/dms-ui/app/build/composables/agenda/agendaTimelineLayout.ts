@@ -34,11 +34,7 @@ function startsInColumn(
   start: number,
 ): boolean {
   const column = columns[Math.floor(positionOf(columns, start) + EPSILON)];
-  return (
-    Boolean(column) &&
-    start >= (column?.start ?? Infinity) &&
-    start < (column?.end ?? 0)
-  );
+  return column !== undefined && start >= column.start && start < column.end;
 }
 
 function endsInColumn(
@@ -46,11 +42,7 @@ function endsInColumn(
   end: number,
 ): boolean {
   const column = columns[Math.ceil(positionOf(columns, end) - EPSILON) - 1];
-  return (
-    Boolean(column) &&
-    end > (column?.start ?? Infinity) &&
-    end <= (column?.end ?? 0)
-  );
+  return column !== undefined && end > column.start && end <= column.end;
 }
 
 /**
