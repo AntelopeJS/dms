@@ -35,11 +35,14 @@ async function mount(path: keyof typeof loaders, props: MountProps) {
   app = createApp({ setup: () => () => h(component, read()) });
   runtime?.scope.stop();
   runtime = browserRuntime(app);
-  for (const name of ["UIcon", "USkeleton", "UButton"]) {
+  for (const name of ["UIcon", "USkeleton"]) {
     app.component(name, (_, { attrs }) =>
       h("i", { ...attrs, "data-stub": name }),
     );
   }
+  app.component("UButton", (_, { attrs, slots }) =>
+    h("button", { ...attrs, "data-stub": "UButton" }, slots.default?.()),
+  );
   app.mount(host);
   await flushPromises();
   await vi.dynamicImportSettled();

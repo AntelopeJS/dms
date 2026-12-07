@@ -41,11 +41,11 @@ const initials = computed(() => labelInitials(props.label));
     :alt="props.label"
     :text="initials"
     size="sm"
-    class="size-7 shrink-0 rounded-[7px]"
+    class="size-7 shrink-0 rounded-md"
   />
   <span
     v-else
-    class="bg-accented text-default grid size-7 shrink-0 place-items-center rounded-[7px] font-mono text-[10.5px] font-bold"
+    class="bg-accented text-default text-2xs grid size-7 shrink-0 place-items-center rounded-md font-mono font-bold"
   >
     {{ initials }}
   </span>

@@ -14,12 +14,12 @@ const props = withDefaults(defineProps<UnsavedStatusProps>(), {
 <template>
   <span
     class="text-muted flex min-w-0 items-center gap-2"
-    :class="props.isBand && 'text-[12.5px]'"
+    :class="props.isBand && 'text-xs'"
     role="status"
   >
     <span
-      class="bg-warning size-[7px] shrink-0 rounded-full"
-      :class="props.isBand && 'ring-warning/15 ring-3'"
+      class="text-warning size-1.75 shrink-0 rounded-full bg-current"
+      :class="props.isBand && 'shadow-halo-sm'"
       aria-hidden="true"
     />
     <span class="truncate">{{ props.text }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFileDialog } from "@vueuse/core";
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
 import {
   type AvatarFieldOptions,
@@ -6,7 +7,6 @@ import {
 } from "../../../../composables/settings/profile/useProfileAvatar";
 import { SECURITY_PAGE_PATH } from "../../../../composables/settings/security/useSecurityOverview";
 import ProfileAvatar from "./ProfileAvatar.vue";
-import DmsFieldError from "#dms-ui/app/components/field-error/FieldError.vue";
 import { useFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
 import { useUnsavedChanges } from "#dms-ui/app/composables/unsaved-changes/useUnsavedChanges";
@@ -80,7 +80,17 @@ watch(
 );
 const isUploading = ref(false);
 const isSaving = ref(false);
-const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
+const avatarDialog = useFileDialog({
+  accept: computed(
+    () =>
+      props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
+        ",",
+      ) || "image/*",
+  ),
+  multiple: false,
+  reset: true,
+});
+avatarDialog.onChange((files) => onFileChange(files?.[0]));
 
 const savedName = computed(() => saved.value.name ?? "");
 const isNameChanged = computed(() => name.value.trim() !== savedName.value);
@@ -109,14 +119,10 @@ function applyProfile(answer: ProfileResponse): void {
 }
 
 function pickFile(): void {
-  fileInput.value?.click();
+  avatarDialog.open();
 }
 
-async function onFileChange(event: Event): Promise<void> {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement)) return;
-  const file = input.files?.[0];
-  input.value = "";
+async function onFileChange(file: File | undefined): Promise<void> {
   if (!file) return;
   isUploading.value = true;
   fieldErrors.clear("avatar");
@@ -228,35 +234,21 @@ async function save(): Promise<void> {
               :message="fieldErrors.errors.avatar"
             />
           </div>
-          <input
-            ref="fileInput"
-            type="file"
-            class="hidden"
-            :accept="
-              props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
-                ',',
-              ) || 'image/*'
-            "
-            @change="onFileChange"
-          />
         </div>
       </DmsFieldRow>
 
       <DmsFieldRow
         layout="form"
+        label="$page.settings.profile.name"
+        :label-for="NAME_INPUT_ID"
         description="$page.settings.profile.name_description"
         required
       >
-        <template #label>
-          <label :for="NAME_INPUT_ID">
-            {{ t("page.settings.profile.name") }}
-          </label>
-        </template>
         <UInput
           :id="NAME_INPUT_ID"
           v-model="name"
           autocomplete="name"
-          class="w-full max-w-[480px]"
+          class="w-full max-w-120"
           :color="fieldErrors.errors.name ? 'error' : undefined"
           :highlight="!!fieldErrors.errors.name"
           v-bind="fieldErrors.aria('name')"
@@ -277,7 +269,7 @@ async function save(): Promise<void> {
       >
         <!-- min-w-0: the address truncates instead of its full width
              pushing the control column past the card. -->
-        <div class="flex max-w-[680px] min-w-0 flex-wrap items-center gap-2.5">
+        <div class="flex max-w-170 min-w-0 flex-wrap items-center gap-2.5">
           <div
             class="text-toned border-default flex h-8 min-w-[min(220px,100%)] flex-auto items-center gap-2 rounded-md border bg-(--dms-bg-muted) px-2.5 text-sm"
             role="textbox"
@@ -295,7 +287,7 @@ async function save(): Promise<void> {
               v-if="!isProfileLoaded"
               :aria-label="t('dms.a11y.loading')"
               aria-hidden="true"
-              class="h-5 w-[74px] shrink-0 rounded-md"
+              class="h-5 w-18.5 shrink-0 rounded-md"
             />
             <UBadge
               v-else-if="saved.isValidated !== undefined"
@@ -315,7 +307,7 @@ async function save(): Promise<void> {
             :to="`${SECURITY_PAGE_PATH}${EMAIL_ANCHOR}`"
             :class="[
               TEXT_LINK_CLASS,
-              'inline-flex items-center gap-1.5 text-[12.5px]',
+              'inline-flex items-center gap-1.5 text-xs',
             ]"
           >
             {{ t("page.settings.profile.email_change_link") }}

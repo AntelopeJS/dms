@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import DmsSegmentedControl from "../segmented/SegmentedControl.vue";
+import { tv } from "tailwind-variants";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { usePageLive } from "../../composables/live/usePageLive";
 import { useUpdatedLabel } from "../../build/composables/live/useUpdatedLabel";
 import { useLiveToggleShortcut } from "../../build/composables/live/useLiveToggleShortcut";
@@ -41,38 +43,58 @@ const props = withDefaults(defineProps<LiveToggleBlockProps>(), {
 const DIRECT = "direct";
 const PAUSE = "pause";
 const DEFAULT_SIZE: PageToolbarSize = "sm";
-const ALIGN_CLASSES: Record<
-  NonNullable<LiveToggleBlockProps["align"]>,
-  string
-> = {
-  left: "justify-start",
-  center: "justify-center",
-  right: "justify-end",
-};
-const PILL_BUTTON_CLASS =
-  "focus-visible:outline-primary flex h-full items-center rounded-[5px] font-medium transition-colors focus-visible:outline-2";
-const PILL_IDLE_CLASS = "text-muted hover:text-default hover:bg-elevated";
-
-/** What each size changes: the texts and the pill's buttons. */
-interface LiveToggleSizeClasses {
-  text: string;
-  pillButton: string;
-}
-
-const SIZE_CLASSES: Record<PageToolbarSize, LiveToggleSizeClasses> = {
-  xs: {
-    text: "text-[11.5px]",
-    pillButton: "gap-1 px-1.5 text-[11px]",
+const theme = tv({
+  slots: {
+    root: "dms-live-toggle flex flex-wrap items-center gap-x-2.5 gap-y-1",
+    status: "dms-live-toggle__status text-muted min-w-0 tabular-nums",
+    updated: "text-muted inline-flex items-center gap-1.5 tabular-nums",
+    polling: "dms-live-toggle__polling size-3.5 shrink-0",
+    pill: "border-default bg-default inline-flex shrink-0 items-stretch gap-0.5 rounded-md border p-0.5",
+    pillButton:
+      "focus-visible:outline-primary flex h-full items-center rounded-sm font-medium transition-colors focus-visible:outline-2",
+    dot: "dms-live-toggle__dot size-2 rounded-full",
+    pauseIcon: "size-3",
   },
-  sm: {
-    text: "text-[12.5px]",
-    pillButton: "gap-1.5 px-2 text-[12px]",
+  variants: {
+    align: {
+      left: { root: "justify-start" },
+      center: { root: "justify-center" },
+      right: { root: "justify-end" },
+    },
+    variant: {
+      segmented: { root: "dms-live-toggle--segmented" },
+      pill: { root: "dms-live-toggle--pill" },
+    },
+    size: {
+      xs: {
+        status: "text-xs",
+        updated: "text-xs",
+        pillButton: "gap-1 px-1.5 text-2xs",
+      },
+      sm: {
+        status: "text-xs",
+        updated: "text-xs",
+        pillButton: "gap-1.5 px-2 text-xs",
+      },
+      md: {
+        status: "text-md",
+        updated: "text-md",
+        pillButton: "gap-1.5 px-2.5 text-md",
+      },
+    },
+    state: {
+      live: { pillButton: "bg-success/10 text-success hover:bg-success/10" },
+      paused: { pillButton: "bg-elevated text-highlighted hover:bg-elevated" },
+      idle: { pillButton: "text-muted hover:text-default hover:bg-elevated" },
+    },
+    live: {
+      true: { dot: "bg-success motion-safe:animate-pulse" },
+      false: { dot: "bg-(--ui-border-accented)" },
+    },
+    polling: { false: { polling: "invisible" } },
   },
-  md: {
-    text: "text-[13px]",
-    pillButton: "gap-1.5 px-2.5 text-[13px]",
-  },
-};
+});
+const liveToggle = atomTheme("liveToggle", theme);
 
 const { t } = useI18n();
 const translate: ConfirmTranslate = t;
@@ -80,7 +102,17 @@ const live = usePageLive();
 const toolbar = usePageToolbar();
 useToolbarLiveToggle(toolbar);
 const size = computed(() => props.size ?? toolbar?.size.value ?? DEFAULT_SIZE);
-const sizeClasses = computed(() => SIZE_CLASSES[size.value]);
+const ui = computed(() =>
+  liveToggle({
+    align: props.align,
+    variant: props.variant,
+    size: size.value,
+    live: live.isLive.value,
+    polling: live.isPolling.value,
+  }),
+);
+const pillButton = (active: boolean, state: "live" | "paused") =>
+  liveToggle({ size: size.value, state: active ? state : "idle" }).pillButton();
 const heightClass = computed(
   () => PAGE_TOOLBAR_CONTROL_HEIGHT_CLASSES[size.value],
 );
@@ -142,31 +174,20 @@ useLiveToggleShortcut(() => live.toggle());
 <template>
   <div
     v-if="live.isEnabled.value"
-    class="dms-live-toggle flex flex-wrap items-center gap-x-2.5 gap-y-1"
-    :class="[ALIGN_CLASSES[align], `dms-live-toggle--${variant}`]"
+    :class="ui.root()"
+    v-bind="atomMarker({ liveToggle: props.variant })"
   >
-    <span
-      v-if="live.isPaused.value"
-      class="dms-live-toggle__status text-muted min-w-0 tabular-nums"
-      :class="sizeClasses.text"
-      aria-live="polite"
-    >
+    <span v-if="live.isPaused.value" :class="ui.status()" aria-live="polite">
       {{ pausedText }}
       <span v-if="detail" :class="detail.toneClass">· {{ detail.text }}</span>
     </span>
-    <span
-      v-else-if="showUpdatedAt"
-      class="text-muted inline-flex items-center gap-1.5 tabular-nums"
-      :class="sizeClasses.text"
-      aria-live="off"
-    >
+    <span v-else-if="showUpdatedAt" :class="ui.updated()" aria-live="off">
       {{ updatedLabel }}
       <!-- The polling hint, its box always kept: showing it never widens the
            toggle, which would wrap the toolbar and move the page. -->
       <UIcon
         name="i-ph-wifi-slash"
-        class="dms-live-toggle__polling size-3.5 shrink-0"
-        :class="!live.isPolling.value && 'invisible'"
+        :class="ui.polling()"
         :title="live.isPolling.value ? t('dms.live.polling') : undefined"
         :aria-label="live.isPolling.value ? t('dms.live.polling') : undefined"
         :aria-hidden="!live.isPolling.value || undefined"
@@ -176,46 +197,30 @@ useLiveToggleShortcut(() => live.toggle());
       v-if="variant === 'pill'"
       role="group"
       :aria-label="t('dms.live.aria_label')"
-      class="border-default bg-default inline-flex shrink-0 items-stretch gap-0.5 rounded-md border p-0.5"
-      :class="heightClass"
+      :class="ui.pill({ class: heightClass })"
     >
-      <button
-        type="button"
+      <UButton
+        color="neutral"
+        variant="ghost"
         data-value="direct"
         :aria-pressed="live.isLive.value"
-        :class="[
-          PILL_BUTTON_CLASS,
-          sizeClasses.pillButton,
-          live.isLive.value ? 'bg-success/10 text-success' : PILL_IDLE_CLASS,
-        ]"
+        :class="pillButton(live.isLive.value, 'live')"
         @click="live.resume()"
       >
-        <span
-          class="dms-live-toggle__dot size-2 rounded-full"
-          :class="
-            live.isLive.value
-              ? 'bg-success motion-safe:animate-pulse'
-              : 'bg-(--ui-border-accented)'
-          "
-        />
+        <span :class="ui.dot()" />
         {{ t("dms.live.direct") }}
-      </button>
-      <button
-        type="button"
+      </UButton>
+      <UButton
+        color="neutral"
+        variant="ghost"
         data-value="pause"
         :aria-pressed="live.isPaused.value"
-        :class="[
-          PILL_BUTTON_CLASS,
-          sizeClasses.pillButton,
-          live.isPaused.value
-            ? 'bg-elevated text-highlighted'
-            : PILL_IDLE_CLASS,
-        ]"
+        :class="pillButton(live.isPaused.value, 'paused')"
         @click="live.pause()"
       >
-        <UIcon name="i-ph-pause-fill" class="size-3" />
+        <UIcon name="i-ph-pause-fill" :class="ui.pauseIcon()" />
         {{ t("dms.live.pause") }}
-      </button>
+      </UButton>
     </div>
     <DmsSegmentedControl
       v-else

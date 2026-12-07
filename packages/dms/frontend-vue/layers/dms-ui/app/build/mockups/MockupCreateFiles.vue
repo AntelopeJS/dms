@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef } from "vue";
+import { computed, ref, useId } from "vue";
 import {
   addReferences,
   formatReferenceSize,
@@ -11,8 +11,8 @@ import {
 } from "./references";
 
 /**
- * The files and images a new mockup is drawn from: a button that opens the
- * file picker, a drop zone, and the list of what is attached, each with a
+ * The files and images a new mockup is drawn from: a drop zone that opens
+ * the file picker, and the list of what is attached, each with a
  * button to remove it. A file the create API would refuse (its extension, its
  * size, the number of files, the total) is not added, and the reason is read
  * out next to the list.
@@ -24,8 +24,6 @@ const BYTES_PER_MIB = 1024 * 1024;
 const { t } = useI18n();
 const labelId = useId();
 const hintId = useId();
-const input = useTemplateRef<HTMLInputElement>("input");
-const isOver = ref(false);
 const problems = ref<ReferenceProblem[]>([]);
 
 const limits = {
@@ -40,23 +38,10 @@ function problemText({ kind, name }: ReferenceProblem): string {
 
 const problemTexts = computed(() => problems.value.map(problemText));
 
-function add(list: FileList | null | undefined): void {
-  if (!list) return;
-  const checked = addReferences(files.value, [...list]);
+function add(list: readonly File[]): void {
+  const checked = addReferences(files.value, list);
   files.value = checked.files;
   problems.value = checked.problems;
-}
-
-function pick(event: Event): void {
-  const { target } = event;
-  if (!(target instanceof HTMLInputElement)) return;
-  add(target.files);
-  target.value = "";
-}
-
-function drop(event: DragEvent): void {
-  isOver.value = false;
-  add(event.dataTransfer?.files);
 }
 
 function remove(index: number): void {
@@ -70,41 +55,26 @@ function remove(index: number): void {
     <span :id="labelId" class="text-highlighted block text-sm font-medium">
       {{ t("dms.mockup.new_files_label") }}
     </span>
-    <div
-      role="group"
+    <DmsDropZone
+      multiple
+      :accept="REFERENCE_ACCEPT"
       :aria-labelledby="labelId"
       :aria-describedby="hintId"
-      class="border-accented flex flex-col items-center gap-2 rounded-[var(--dms-radius-card)] border border-dashed p-4 text-center transition-colors"
-      :class="isOver && 'border-primary bg-elevated'"
+      class="flex-col gap-2 p-4 text-center"
       data-dms-mockup-new-dropzone
-      @dragenter.prevent="isOver = true"
-      @dragover.prevent="isOver = true"
-      @dragleave="isOver = false"
-      @drop.prevent="drop"
+      @select="add"
     >
-      <UButton
-        type="button"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-paperclip"
+      <span
+        class="text-default inline-flex items-center gap-1.5 text-sm font-medium"
         data-dms-mockup-new-files-choose
-        @click="input?.click()"
       >
+        <UIcon name="i-lucide-paperclip" class="size-4" />
         {{ t("dms.mockup.new_files_choose") }}
-      </UButton>
-      <p :id="hintId" class="text-muted text-xs">
+      </span>
+      <span :id="hintId" class="text-muted text-xs">
         {{ t("dms.mockup.new_files_hint", limits) }}
-      </p>
-      <input
-        ref="input"
-        type="file"
-        multiple
-        hidden
-        :accept="REFERENCE_ACCEPT"
-        data-dms-mockup-new-file-input
-        @change="pick"
-      />
-    </div>
+      </span>
+    </DmsDropZone>
     <p
       v-if="problemTexts.length"
       role="alert"

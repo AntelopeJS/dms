@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 
 import type { Data, TableFilter, TableSharedData } from "./TableRoot.vue";
@@ -238,10 +239,7 @@ if (props.isFormOnly) {
   formState.value = "new";
 }
 
-const uiTableMenuFilterVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuFilter"),
-});
+const uiTableMenuFilterVariant = atomTheme("tableMenuFilter", theme);
 const uiTableMenuFilter = computed(() => uiTableMenuFilterVariant());
 
 const formatFilterValue = (filter: TableFilter): string => {
@@ -255,7 +253,10 @@ const formatFilterValue = (filter: TableFilter): string => {
 </script>
 
 <template>
-  <div :class="uiTableMenuFilter.root()">
+  <div
+    :class="uiTableMenuFilter.root()"
+    v-bind="atomMarker({ tableMenuFilter: 'default' })"
+  >
     <ul v-if="!isFormOnly && filters.length" :class="uiTableMenuFilter.list()">
       <li
         v-for="(filter, index) in filters"

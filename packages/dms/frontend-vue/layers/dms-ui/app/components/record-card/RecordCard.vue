@@ -3,8 +3,10 @@ import type { Slot } from "vue";
 
 import type { ButtonProps } from "@nuxt/ui";
 import { tv } from "tailwind-variants";
-import DmsIconWell from "../icon-well/IconWell.vue";
-import DmsStatusPill from "../status-pill/StatusPill.vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
+import { boundButtons } from "../../build/utils/boundOptions";
 import type { Tone } from "#dms-core/app/types/tone";
 
 /** The pill at the card's top right ("Builder", "Local", "Legacy"). */
@@ -67,17 +69,17 @@ const slots = defineSlots<RecordCardSlots>();
 
 const theme = tv({
   slots: {
-    root: "dms-card flex min-w-0 flex-col gap-3 p-[18px] text-start transition-colors",
+    root: "flex min-w-0 flex-col gap-3 p-4.5 text-start transition-colors",
     head: "flex min-w-0 items-start gap-3",
     identity: "flex min-w-0 flex-1 flex-col gap-0.5",
-    title: "truncate font-mono text-[13.5px] font-semibold text-highlighted",
-    subtitle: "truncate font-mono text-[11.5px] text-dimmed",
-    description: "line-clamp-3 text-[13px] leading-5 text-muted",
+    title: "truncate font-mono text-sm font-semibold text-highlighted",
+    subtitle: "truncate font-mono text-xs text-dimmed",
+    description: "line-clamp-3 text-md leading-5 text-muted",
     footer:
       "mt-auto flex min-w-0 items-center gap-2 border-t border-default pt-3",
     tags: "flex min-w-0 flex-1 flex-wrap items-center gap-1.5",
-    tag: "rounded-[5px] bg-elevated px-1.5 py-0.5 text-[11.5px] font-medium text-toned",
-    meta: "ms-auto shrink-0 font-mono text-[11.5px] text-dimmed",
+    tag: "rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium text-toned",
+    meta: "ms-auto shrink-0 font-mono text-xs text-dimmed",
     actions: "flex shrink-0 items-center gap-1",
   },
   variants: {
@@ -102,12 +104,15 @@ const ui = computed(() =>
     muted: props.muted,
   }),
 );
+const cardUi = atomTheme("card", DMS_CARD)();
+
+const boundActions = computed(() => boundButtons(props.actions));
 
 const hasFooter = computed(
   () =>
     props.tags.length > 0 ||
     !!props.meta ||
-    props.actions.length > 0 ||
+    boundActions.value.length > 0 ||
     !!slots.actions,
 );
 
@@ -118,7 +123,8 @@ const open = () => {
 
 <template>
   <article
-    :class="ui.root()"
+    :class="cardUi.root({ class: ui.root() })"
+    v-bind="atomMarker({ card: 'default' })"
     :tabindex="interactive ? 0 : undefined"
     :aria-selected="interactive ? selected : undefined"
     @click="open"
@@ -149,14 +155,14 @@ const open = () => {
       <span v-if="meta" :class="ui.meta()">{{ meta }}</span>
       <!-- A button acts on the record without opening it. -->
       <div
-        v-if="actions.length > 0 || slots.actions"
+        v-if="boundActions.length > 0 || slots.actions"
         :class="ui.actions()"
         @click.stop
         @keydown.enter.stop
       >
         <slot name="actions">
           <UButton
-            v-for="(action, index) in actions"
+            v-for="(action, index) in boundActions"
             :key="index"
             size="xs"
             color="neutral"

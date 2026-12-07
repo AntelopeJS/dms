@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -37,15 +38,16 @@ const pageSize = computed({
   },
 });
 
-const uiTableMenuPageVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuPage"),
-});
+const uiTableMenuPageVariant = atomTheme("tableMenuPage", theme);
 const uiTableMenuPage = computed(() => uiTableMenuPageVariant());
 </script>
 
 <template>
-  <div v-if="tableSharedData" :class="uiTableMenuPage.root()">
+  <div
+    v-if="tableSharedData"
+    :class="uiTableMenuPage.root()"
+    v-bind="atomMarker({ tableMenuPage: 'default' })"
+  >
     <UInputNumber
       v-model="pageSize"
       class="w-full"

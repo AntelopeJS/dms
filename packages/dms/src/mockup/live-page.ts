@@ -26,15 +26,12 @@ import type {
   MockupSpec,
   MockupSpecPage,
 } from "./model";
-import {
-  jsonObjectSchema,
-  pageIdSchema,
-  parseMockupName,
-  specSchema,
-} from "./model";
+import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
 import { menuOrder, placePage, withCategory } from "./page-placement";
+import { sectionCategory } from "./live-page-section";
 import { queued } from "./queue";
 import {
+  projectDefinitions,
   readSpecSource,
   type SpecDigest,
   type SpecWriteResult,
@@ -306,42 +303,6 @@ function specWith(
     : { ...replaced.spec, pages };
 }
 
-/** The built-in section the mockup's default section stands for, in the app and in each module. */
-const DEFAULT_SECTION_ID = "pages";
-const FALLBACK_CATEGORY_ID = "section";
-
-/** A category id as a mockup spec takes it, from a builder category id. */
-function categoryIdOf(id: string): string {
-  const slug = id
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+/, "")
-    .slice(0, 64);
-  return pageIdSchema.safeParse(slug).success ? slug : FALLBACK_CATEGORY_ID;
-}
-
-/**
- * The mockup category of the live page's sidebar section, none for the
- * default Pages section, which a mockup draws for a page without category.
- */
-export function sectionCategory(
-  structure: PageStructure,
-  categories: readonly CategorySummary[],
-): MockupCategory | undefined {
-  const ref = structure.page.section;
-  if (ref === undefined) return undefined;
-  const section = categories.find((category) => category.ref === ref);
-  const id = ref.split(".").at(-1) ?? ref;
-  if (!section || id === DEFAULT_SECTION_ID) return undefined;
-  const category: MockupCategory = {
-    id: categoryIdOf(id),
-    title: section.displayName,
-  };
-  if (section.icon !== undefined) category.icon = section.icon;
-  if (section.placement !== undefined) category.placement = section.placement;
-  return category;
-}
-
 /** `spec` with `page` filed under `category`, which joins the spec's categories unless one has its id or title. */
 function inCategory(
   spec: MockupSpec,
@@ -439,7 +400,7 @@ async function convertLivePage(
     pages,
   );
   const converted = convertPage(structure, pageId, {
-    oracle: openOracle(slot.name, pageId),
+    oracle: openOracle(slot.name, pageId, await projectDefinitions(mockupsDir)),
     resources,
   });
   const spec = inCategory(
@@ -554,7 +515,7 @@ async function convertInto(
   const spec = read.data;
   const pageId = linked?.id ?? freePageId(spec, ref);
   const converted = convertPage(structure, pageId, {
-    oracle: openOracle(into, pageId),
+    oracle: openOracle(into, pageId, await projectDefinitions(mockupsDir)),
     resources: await readResources(collectControllers(structure.blocks), pages),
   });
   const categories = await pages.listCategories();

@@ -11,7 +11,7 @@ import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mock
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import {
-  FakeEventSource,
+  FakeMockupFeed,
   flush,
   mockupPage,
   mockupState,
@@ -88,7 +88,7 @@ export async function remountOverviewViewer(
 ): Promise<MountedViewer> {
   viewer.unmount();
   sizeCallbacks.length = 0;
-  FakeEventSource.instances = [];
+  FakeMockupFeed.instances = [];
   const next = await mountViewer();
   await next.publish("state", mockupState({ pages: overviewPages(count) }));
   await next.say({ type: "ready" });

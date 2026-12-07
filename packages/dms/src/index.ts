@@ -47,6 +47,7 @@ import {
   getHtmlRenderConfig,
   isBuilderEnabled,
   isDocsPreviewEnabled,
+  recordProjectPath,
 } from "./config";
 import {
   CLEANUP_USER_INVITES_CRON_NAME,
@@ -120,7 +121,8 @@ let globalRealtimeConfig: RealtimeConfig | undefined;
 let mcp: typeof import("./mcp") | undefined;
 
 export async function construct(config: Config): Promise<void> {
-  const { dev, env } = await GetRuntimeInfo();
+  const { dev, env, projectPath } = await GetRuntimeInfo();
+  recordProjectPath(projectPath);
 
   assertCurrencyCode(config.currency);
   assertAuditConfig(config);
@@ -260,6 +262,10 @@ async function implementInterfaces(): Promise<void> {
   void ImplementInterface(
     await import("@antelopejs/interface-dms/base/tenant-export-archive"),
     await import("./implementations/dms-base/tenant-export-archive"),
+  );
+  void ImplementInterface(
+    await import("@antelopejs/interface-dms/base/internal/composition-definitions"),
+    await import("./implementations/dms-base/composition"),
   );
   void ImplementInterface(
     await import("@antelopejs/interface-dms/client-base-url"),

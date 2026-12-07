@@ -163,8 +163,7 @@ const chevronClass = (isOpen: boolean) => {
       :content="{ side: 'right', sideOffset: 8, align: 'start' }"
       :ui="{ content: 'min-w-48 max-h-[70vh] overflow-y-auto' }"
     >
-      <button
-        type="button"
+      <DmsRowButton
         :class="ui.topLevelButton()"
         :title="item.title"
         :aria-label="
@@ -179,7 +178,7 @@ const chevronClass = (isOpen: boolean) => {
           :name="PREVIEW_LOCK_ICON"
           :class="ui.topLevelLock()"
         />
-      </button>
+      </DmsRowButton>
 
       <template #content>
         <div :class="ui.popoverContent()">
@@ -201,8 +200,7 @@ const chevronClass = (isOpen: boolean) => {
 
     <UCollapsible v-else class="w-full">
       <template #default="{ open }">
-        <button
-          type="button"
+        <DmsRowButton
           :class="[ui.link(), ui.collapsibleTrigger()]"
           :style="{ paddingLeft }"
         >
@@ -216,7 +214,7 @@ const chevronClass = (isOpen: boolean) => {
             />
           </span>
           <UIcon name="i-ph-caret-down-light" :class="chevronClass(open)" />
-        </button>
+        </DmsRowButton>
       </template>
 
       <template #content>

@@ -33,7 +33,7 @@ const widgetItems = computed(() =>
         </DmsCardPanel>
       </ShowcaseDemo>
       <ShowcaseDemo label="What to try">
-        <ul class="text-muted grid list-disc gap-2 ps-5 text-[13px]">
+        <ul class="text-muted grid list-disc gap-2 ps-5 text-md">
           <li>
             Look above the search button of the sidebar: the playground's card
             sits there.

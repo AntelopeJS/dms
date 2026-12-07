@@ -20,6 +20,7 @@ const STATE_FIELDS = allFields([
   "title",
   "firstPageDrawing",
   "specMissing",
+  "specUnreadable",
   "categories",
   "sidebar",
   "modules",

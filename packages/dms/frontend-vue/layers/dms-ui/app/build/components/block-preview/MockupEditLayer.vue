@@ -9,7 +9,10 @@ const props = defineProps<{
   isBlocked: boolean;
   /** How much the frame is shrunk on screen. */
   scale: number;
+  /** The label of the Tune action on the selected block's toolbar, when its atom can be tuned. */
+  tune?: string;
 }>();
+const emit = defineEmits<{ tune: [] }>();
 
 const {
   selected,
@@ -41,6 +44,8 @@ const {
     :drop-line="drop?.line"
     :text="text"
     :scale="scale"
+    :tune="tune"
+    @tune="emit('tune')"
     @move-up="moveBy(-1)"
     @move-down="moveBy(1)"
     @duplicate="duplicate"

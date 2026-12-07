@@ -2,6 +2,10 @@
 import DOMPurify from "isomorphic-dompurify";
 import { h } from "vue";
 import { sanitizedNodes } from "../../../build/utils/sanitizedNodes";
+import {
+  ATOM_ATTRIBUTE,
+  ATOM_VARIANT_ATTRIBUTE,
+} from "../../../build/atoms/marker";
 
 interface DisplayRichTextProps {
   modelValue?: string;
@@ -20,7 +24,10 @@ const isEmpty = computed(() => {
 });
 
 const sanitizedFragment = computed(() =>
-  DOMPurify.sanitize(props.modelValue ?? "", { RETURN_DOM_FRAGMENT: true }),
+  DOMPurify.sanitize(props.modelValue ?? "", {
+    RETURN_DOM_FRAGMENT: true,
+    FORBID_ATTR: [ATOM_ATTRIBUTE, ATOM_VARIANT_ATTRIBUTE],
+  }),
 );
 
 const renderRichText = () =>

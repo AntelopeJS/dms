@@ -81,7 +81,7 @@ function confirm(): void {
     <form class="grid gap-4" @submit.prevent="confirm">
       <p class="text-muted text-sm">{{ props.description }}</p>
       <div ref="codeField" class="grid gap-2">
-        <span class="text-highlighted text-[13px] font-medium">
+        <span class="text-highlighted text-md font-medium">
           {{ props.codeLabel }}
         </span>
         <DmsOtpInput

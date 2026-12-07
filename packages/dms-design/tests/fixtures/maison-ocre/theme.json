@@ -1,0 +1,20 @@
+{
+  "brand": {
+    "name": "Maison Ocre",
+    "logo": {
+      "alt": "Maison Ocre",
+      "default": {
+        "light": "brand/logo-light.svg",
+        "dark": "brand/logo-dark.svg"
+      },
+      "email": {
+        "light": "brand/logo-email.png"
+      }
+    }
+  },
+  "vision": "vision.md",
+  "resolver": "tokens/design.resolver.json",
+  "roles": {
+    "primary": "terracotta"
+  }
+}

@@ -65,6 +65,11 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const FIELD_LABEL_CLASS = `${EYEBROW_CLASS} text-dimmed`;
+const FIELD_UI = {
+  root: "grid gap-1",
+  label: FIELD_LABEL_CLASS,
+  container: "mt-0",
+};
 
 useComponentEvent(props.componentId);
 useWatch(props.watchActions || [], props.componentId);
@@ -148,8 +153,14 @@ const {
   triggerLabel,
   triggerAppearance,
 } = usePeriodSelectorRangeLabels(presentation, presetPresentation);
-const OPEN_TRIGGER_CLASS =
-  "ring-primary shadow-[0_0_0_3px_var(--dms-accent-tint-strong)]";
+const OPEN_TRIGGER_CLASS = "ring-primary text-primary shadow-halo-sm";
+const PRESET_INK_CLASS = "text-highlighted";
+/** A preset row: auto-width in the scrolling strip, full width in the column, and the same tint under the pointer when it is the draft's. */
+const presetRowClass = (preset: PeriodPreset) => [
+  presetItemClass(preset),
+  "w-auto sm:w-full",
+  draft.preset.value === preset && "hover:bg-(--dms-accent-tint)",
+];
 const {
   comparisonLabel,
   compareSelectItems,
@@ -201,13 +212,17 @@ const segmentedItems = usePeriodSelectorSegments(
             controlHeightClass,
             isOpen && OPEN_TRIGGER_CLASS,
           ]"
-          :ui="{ trailingIcon: 'text-dimmed -me-0.5' }"
+          :ui="{
+            leadingIcon: isOpen && !isCustomActive ? PRESET_INK_CLASS : '',
+            trailingIcon: 'text-dimmed -me-0.5',
+          }"
         >
           <span
             data-allow-mismatch="text"
-            :class="
-              isCustomActive && 'font-mono text-[0.92em] tracking-[0.01em]'
-            "
+            :class="[
+              isCustomActive && 'font-mono text-[0.92em] tracking-normal',
+              isOpen && !isCustomActive && PRESET_INK_CLASS,
+            ]"
           >
             {{ triggerLabel }}
           </span>
@@ -258,22 +273,21 @@ const segmentedItems = usePeriodSelectorSegments(
               >
                 <div
                   v-if="groupIndex > 0"
-                  class="-mx-1.5 my-[5px] hidden h-px bg-(--ui-border) sm:block"
+                  class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
-                <button
+                <DmsRowButton
                   v-for="entry in group"
                   :key="entry.preset"
-                  type="button"
                   role="option"
                   :aria-selected="draft.preset.value === entry.preset"
-                  :class="presetItemClass(entry.preset)"
+                  :class="presetRowClass(entry.preset)"
                   @click="selectDraftPreset(entry.preset)"
                 >
                   <span class="truncate">{{ entry.label }}</span>
                   <span
                     v-if="entry.short"
-                    class="ms-auto font-mono text-[10.5px] font-medium tracking-[0.04em]"
+                    class="text-2xs ms-auto font-mono font-medium tracking-wider"
                     :class="
                       draft.preset.value === entry.preset
                         ? 'text-primary'
@@ -282,23 +296,22 @@ const segmentedItems = usePeriodSelectorSegments(
                   >
                     {{ entry.short }}
                   </span>
-                </button>
+                </DmsRowButton>
               </template>
               <template v-if="isCustomEnabled">
                 <div
-                  class="-mx-1.5 my-[5px] hidden h-px bg-(--ui-border) sm:block"
+                  class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
-                <button
-                  type="button"
+                <DmsRowButton
                   role="option"
                   :aria-selected="draft.preset.value === CUSTOM_PRESET"
-                  :class="presetItemClass(CUSTOM_PRESET)"
+                  :class="presetRowClass(CUSTOM_PRESET)"
                   @click="selectDraftPreset(CUSTOM_PRESET)"
                 >
                   <UIcon :name="CALENDAR_ICON" class="size-4 shrink-0" />
                   {{ $t("dms.period.popover.custom_range", "Custom range") }}
-                </button>
+                </DmsRowButton>
               </template>
             </div>
           </div>
@@ -310,10 +323,11 @@ const segmentedItems = usePeriodSelectorSegments(
             <div
               class="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2 md:grid-cols-[1fr_1fr_1.25fr]"
             >
-              <label class="grid gap-1" @focusout="leaveField">
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.start", "Start") }}
-                </span>
+              <UFormField
+                :label="$t('dms.period.popover.start', 'Start')"
+                :ui="FIELD_UI"
+                @focusout="leaveField"
+              >
                 <UInputDate
                   :model-value="fieldCalendar.start"
                   :locale="locale"
@@ -323,11 +337,12 @@ const segmentedItems = usePeriodSelectorSegments(
                   :ui="{ base: 'font-mono text-xs' }"
                   @update:model-value="typeDay('start', $event)"
                 />
-              </label>
-              <label class="grid gap-1" @focusout="leaveField">
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.end", "End") }}
-                </span>
+              </UFormField>
+              <UFormField
+                :label="$t('dms.period.popover.end', 'End')"
+                :ui="FIELD_UI"
+                @focusout="leaveField"
+              >
                 <UInputDate
                   :model-value="fieldCalendar.end"
                   :locale="locale"
@@ -338,14 +353,13 @@ const segmentedItems = usePeriodSelectorSegments(
                   :ui="{ base: 'font-mono text-xs' }"
                   @update:model-value="typeDay('end', $event)"
                 />
-              </label>
-              <label
+              </UFormField>
+              <UFormField
                 v-if="canChooseComparison"
-                class="grid gap-1 min-[22rem]:col-span-2 md:col-span-1"
+                :label="$t('dms.period.popover.compare_to', 'Compare to')"
+                :ui="FIELD_UI"
+                class="min-[22rem]:col-span-2 md:col-span-1"
               >
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.compare_to", "Compare to") }}
-                </span>
                 <USelect
                   v-model="draftComparison"
                   :items="compareSelectItems"
@@ -355,7 +369,7 @@ const segmentedItems = usePeriodSelectorSegments(
                 >
                   <template #leading>
                     <span
-                      class="block h-[2.5px] w-3 shrink-0 rounded-[2px]"
+                      class="block h-0.75 w-3 shrink-0 rounded-xs"
                       :class="
                         comparisonKeyClass(draftComparison !== NO_COMPARISON)
                       "
@@ -363,7 +377,7 @@ const segmentedItems = usePeriodSelectorSegments(
                     />
                   </template>
                 </USelect>
-              </label>
+              </UFormField>
             </div>
 
             <PeriodRangeCalendar
@@ -382,9 +396,9 @@ const segmentedItems = usePeriodSelectorSegments(
               class="border-default -mx-4 flex flex-wrap items-center gap-2 border-t px-4 py-2.5"
             >
               <span
-                class="text-dimmed me-auto basis-full font-mono text-[11.5px] font-medium whitespace-nowrap tabular-nums md:basis-auto"
+                class="text-dimmed me-auto basis-full font-mono text-xs font-medium whitespace-nowrap tabular-nums md:basis-auto"
               >
-                <b class="text-toned font-[550]">{{ draftDurationLabel }}</b>
+                <b class="text-toned font-semibold">{{ draftDurationLabel }}</b>
                 <template v-if="draftCompareLabel">
                   ·
                   <span class="text-(--dms-chart-2)">
@@ -428,7 +442,7 @@ const segmentedItems = usePeriodSelectorSegments(
     >
       <template #leading>
         <span
-          class="h-[2.5px] w-3 shrink-0 rounded-[2px]"
+          class="h-0.75 w-3 shrink-0 rounded-xs"
           :class="comparisonKeyClass(hasComparison)"
           aria-hidden="true"
         />
@@ -456,7 +470,7 @@ const segmentedItems = usePeriodSelectorSegments(
       >
         <template #leading>
           <span
-            class="h-[2.5px] w-3 shrink-0 rounded-[2px]"
+            class="h-0.75 w-3 shrink-0 rounded-xs"
             :class="comparisonKeyClass(hasComparison)"
             aria-hidden="true"
           />
@@ -474,7 +488,7 @@ const segmentedItems = usePeriodSelectorSegments(
       class="dms-period-selector__range text-dimmed hidden font-mono font-medium whitespace-nowrap tabular-nums sm:inline"
       :class="[rangeLabelOrder, rangeLabelSizeClass]"
     >
-      <b class="text-toned font-[550]">{{ rangeLabelText }}</b>
+      <b class="text-toned font-semibold">{{ rangeLabelText }}</b>
       <template v-if="rangeLabelCompare">
         ·
         <span class="text-(--dms-chart-2)">

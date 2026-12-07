@@ -54,7 +54,7 @@ const LINE_HEIGHT = 22;
 const MAX_FALLBACK_HEIGHT = 400;
 
 const FALLBACK_CSS =
-  ".lp-name{margin:0}.lp-kids{margin:8px 0 0;padding-left:18px;color:var(--sketch-text-muted)}";
+  ".lp-name{margin:0}.lp-kids{margin:8px 0 0;padding-left:18px;color:var(--ui-text-muted)}";
 
 function shown(name: string): string {
   return SHOWN_NAME.test(name) ? name : UNNAMED;

@@ -84,12 +84,14 @@ const cardActions = computed(() => [
     @open="props.open()"
   >
     <template v-if="props.reorder" #aside>
-      <button
+      <UButton
         v-bind="props.reorder.handle"
-        class="text-dimmed hover:text-highlighted inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <UIcon name="i-ph-dots-six-vertical" class="size-4" />
-      </button>
+        color="neutral"
+        variant="ghost"
+        icon="i-ph-dots-six-vertical"
+        class="text-dimmed hover:text-highlighted size-6 shrink-0 cursor-grab justify-center rounded p-0 font-normal hover:bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
+        :ui="{ leadingIcon: 'size-4' }"
+      />
     </template>
   </DmsRecordCard>
 </template>

@@ -1,7 +1,7 @@
 import type { AiConfig } from "@antelopejs/interface-dms/ai";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import type { DmsAiConfig } from "./internal/state";
+import type { DmsAiConfig } from "./internal/ai-config";
 
 const DmsAiConfigSchema = z
   .strictObject({

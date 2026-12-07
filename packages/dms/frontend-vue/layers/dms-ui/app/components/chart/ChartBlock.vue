@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import {
   isNull,
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import DmsEmptyState from "../empty-state/EmptyState.vue";
 import DmsChartSkeleton from "../../build/components/chart/internal/ChartSkeleton.vue";
 import {
   hasDrawablePoints,
@@ -345,15 +347,22 @@ const isDrawn = ref(false);
 watch(hasData, (present) => {
   if (!present) isDrawn.value = false;
 });
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
   <!-- Standalone charts get the card frame; charts nested inside a
        DmsChartCard inherit its frame instead. -->
   <div
-    v-bind="blockAttributes"
+    v-bind="{
+      ...blockAttributes,
+      ...(nestedContext ? {} : atomMarker({ card: 'default' })),
+    }"
     class="dms-chart"
-    :class="nestedContext ? undefined : 'dms-card p-3.5 sm:pr-[18px]'"
+    :class="
+      nestedContext ? undefined : cardUi.root({ class: 'p-3.5 sm:pr-4.5' })
+    "
   >
     <div
       v-if="!nestedContext && (title || description)"
@@ -361,11 +370,11 @@ watch(hasData, (present) => {
     >
       <h3
         v-if="title"
-        class="text-highlighted text-sm leading-[1.3] font-semibold tracking-[-0.01em]"
+        class="text-highlighted text-sm leading-tight font-semibold tracking-normal"
       >
         {{ processI18n(title) }}
       </h3>
-      <p v-if="description" class="text-dimmed mt-px text-[12.5px]">
+      <p v-if="description" class="text-dimmed mt-px text-xs">
         {{ processI18n(description) }}
       </p>
     </div>

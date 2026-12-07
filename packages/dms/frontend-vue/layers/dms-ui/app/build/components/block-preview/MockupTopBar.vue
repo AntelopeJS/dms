@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
-import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
-import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
-import {
-  MOCKUP_WIDTH_OPTIONS,
-  type MockupProblemTarget,
-  type MockupWidth,
-} from "../../utils/mockup";
-import type { MockupProblem } from "../../utils/mockupProblems";
+import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupProblemsHeading from "./MockupProblemsHeading.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
@@ -21,87 +16,110 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
   mobile: "i-ph-device-mobile",
 };
 
-type MockupView = "pages" | "database";
+/** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. */
+type MockupView = "pages" | "database" | MockupMode;
 
-const props = defineProps<{
-  title: string;
-  /** What the compiler reports on the spec: issues it cannot build, then warnings. A clean spec has none. */
-  problems: readonly MockupProblem[];
-  isConnected: boolean;
-  /** Whether the version history panel is open. */
-  isHistoryOpen: boolean;
-  /** Whether the Overview is on screen in place of a page. */
-  isOverview: boolean;
-  /** Whether the mockup has a data model to explore: the Database segment is enabled only then. */
-  hasDatabase: boolean;
-  /** Whether the DB explorer is on screen over the canvas. */
-  isDatabaseOpen: boolean;
-  /** Whether the assistant builds the mockup now: "Build it" then leads to its conversation. */
-  isBuilding: boolean;
-  /** Whether the PDF export runs now. */
-  isExporting: boolean;
-  /** Whether the own-agent panel is open. */
-  isOwnAgentOpen: boolean;
-  /** How far the running PDF export is, once its job answered. */
-  exportProgress?: PdfProgress;
-}>();
-const width = defineModel<MockupWidth>("width", { required: true });
-const isPreviewing = defineModel<boolean>("previewing", { required: true });
-const emit = defineEmits<{
-  build: [];
-  ownAgent: [];
-  copyPrompt: [];
-  export: [];
-  rename: [title: string];
-  shortcuts: [];
-  history: [];
-  database: [];
-  problem: [target: MockupProblemTarget];
-}>();
+const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
 const { keysOf } = useMockupShortcutKeys();
-const exportLabel = computed(() => {
-  const progress = props.exportProgress;
-  if (!props.isExporting) return t("dms.mockup.export_pdf");
-  if (progress === undefined) return t("dms.mockup.export_pdf_running");
-  if (progress.drawn < progress.total)
-    return t("dms.mockup.export_pdf_progress", { ...progress });
-  return t("dms.mockup.export_pdf_printing");
-});
-/** Whether no page is on screen to preview or size: the Overview, or the DB explorer over it. */
-const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
-/** The dot on the `⋯` button: red while the spec has errors, amber with warnings only, none when it is clean. */
-const problemDot = computed<"error" | "warning" | undefined>(() => {
-  if (props.problems.some((problem) => problem.severity === "error")) {
-    return "error";
-  }
-  return props.problems.length ? "warning" : undefined;
-});
+const {
+  mode,
+  width,
+  isPreviewing,
+  title,
+  health,
+  issues,
+  isConnected,
+  isOverview,
+  problems,
+  focusProblem,
+  history,
+  editing,
+  database,
+  pdf,
+  runs,
+  build,
+  agent,
+  copy,
+  showsShortcuts,
+} = props.workbench;
+const { design } = props.workbench;
+const { presentError } = useApiErrorPresenter();
 
+/** Switches where the editor writes the design system; a refusal, while drafts are pending, says which draft to apply or discard. */
+async function setEdits(isDirect: boolean): Promise<void> {
+  await design.setEdits(isDirect ? "direct" : "draft");
+  const refusal = design.editsRefusal.value;
+  if (!refusal) return;
+  presentError(refusal, {
+    fallbackKey: design.draftState.value
+      ? "dms.mockup.design_edits_refused_own"
+      : "dms.mockup.design_edits_refused_other",
+    params: { title: title.value },
+  });
+}
+const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
     {
       label: t("dms.mockup.agent_copy_prompt"),
       icon: "i-ph-copy",
       "data-dms-mockup-build-copy-prompt": "",
-      onSelect: () => emit("copyPrompt"),
+      onSelect: () => copy("build"),
     },
   ],
 ]);
+const HEALTH_LOOK = {
+  error: { color: "error", icon: "i-ph-x-circle" },
+  warning: { color: "warning", icon: "i-ph-warning" },
+  success: { color: "success", icon: "i-ph-check-circle" },
+} as const;
+/** Issues are errors, which the compiler cannot build; any other finding is not clean yet either, so Health is not green. */
+const healthLook = computed(() => {
+  if (issues.value.length) return HEALTH_LOOK.error;
+  return health.count.value ? HEALTH_LOOK.warning : HEALTH_LOOK.success;
+});
+const exportLabel = computed(() => {
+  const progress = pdf.progress.value;
+  if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
+  if (progress === undefined) return t("dms.mockup.export_pdf_running");
+  if (progress.drawn < progress.total)
+    return t("dms.mockup.export_pdf_progress", { ...progress });
+  return t("dms.mockup.export_pdf_printing");
+});
+/** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
+const isPageHidden = computed(
+  () => isOverview.value || database.isOpen.value || mode.value !== "pages",
+);
+/** The dot on the `⋯` button: red while the spec has errors, amber with warnings only, none when it is clean. */
+const problemDot = computed<"error" | "warning" | undefined>(() => {
+  if (problems.value.some((problem) => problem.severity === "error")) {
+    return "error";
+  }
+  return problems.value.length ? "warning" : undefined;
+});
 
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
   {
     label: t("dms.mockup.view_database"),
     value: "database" satisfies MockupView,
-    disabled: !props.hasDatabase,
+    disabled: !database.isAvailable.value,
   },
+  ...MOCKUP_MODES.filter((value) => value !== "pages").map((value) => ({
+    label: t(`dms.mockup.mode_${value}`),
+    value: value satisfies MockupView,
+  })),
 ]);
 const view = computed<MockupView>({
-  get: () => (props.isDatabaseOpen ? "database" : "pages"),
+  get: () => {
+    if (mode.value !== "pages") return mode.value;
+    return database.isOpen.value ? "database" : "pages";
+  },
   set: (next) => {
-    if ((next === "database") !== props.isDatabaseOpen) emit("database");
+    mode.value = next === "database" ? "pages" : next;
+    if ((next === "database") !== database.isOpen.value) database.toggle();
   },
 });
 
@@ -114,12 +132,12 @@ const PROBLEM_ROW_UI = {
 /** The group's heading in the menu's own type, 11px sans-serif as written, not the uppercase mono of an eyebrow. */
 const PROBLEMS_HEADING_UI = {
   label:
-    "gap-0 px-2 pt-1.5 pb-0.5 font-sans text-[11px] font-normal tracking-normal normal-case text-muted",
+    "gap-0 px-2 pt-1.5 pb-0.5 font-sans text-2xs font-normal tracking-normal normal-case text-muted",
 } as const;
 
 function problemsGroup(): DropdownMenuItem[] {
-  const errors = props.problems.filter((p) => p.severity === "error").length;
-  const warnings = props.problems.length - errors;
+  const errors = problems.value.filter((p) => p.severity === "error").length;
+  const warnings = problems.value.length - errors;
   const counts = [
     errors ? t("dms.mockup.problems_errors", { count: errors }, errors) : "",
     warnings
@@ -135,14 +153,14 @@ function problemsGroup(): DropdownMenuItem[] {
       ui: PROBLEMS_HEADING_UI,
       "data-dms-mockup-problems": "",
     },
-    ...props.problems.map((problem): DropdownMenuItem => ({
+    ...problems.value.map((problem): DropdownMenuItem => ({
       label: problem.message,
       description: [problem.where, problem.fix].filter(Boolean).join(" · "),
       slot: "problem",
       ui: PROBLEM_ROW_UI,
       severity: problem.severity,
       "data-dms-mockup-problem": problem.severity,
-      onSelect: () => emit("problem", problem.target),
+      onSelect: () => focusProblem(problem.target),
     })),
   ];
 }
@@ -153,10 +171,20 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       label: t("dms.mockup.history"),
       icon: "i-ph-clock-counter-clockwise",
       "data-dms-mockup-history": "",
-      onSelect: () => emit("history"),
+      disabled: mode.value !== "pages",
+      onSelect: () => history.toggle(),
     },
   ];
-  const groups: DropdownMenuItem[][] = props.problems.length
+  session.push({
+    type: "checkbox",
+    label: t("dms.mockup.design_edits_direct"),
+    icon: "i-ph-lightning",
+    checked: design.edits.value === "direct",
+    disabled: mode.value === "pages" || design.edits.value === undefined,
+    "data-dms-mockup-design-edits": "",
+    onUpdateChecked: (checked: boolean) => void setEdits(checked),
+  });
+  const groups: DropdownMenuItem[][] = problems.value.length
     ? [problemsGroup(), session]
     : [session];
   if (!isPageHidden.value) {
@@ -178,7 +206,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       icon: "i-ph-keyboard",
       kbds: keysOf("shortcuts"),
       "data-dms-mockup-shortcuts-open": "",
-      onSelect: () => emit("shortcuts"),
+      onSelect: () => {
+        showsShortcuts.value = true;
+      },
     },
   ]);
   return groups;
@@ -204,7 +234,24 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         </UButton>
       </MockupShortcutTip>
       <span class="text-dimmed" aria-hidden="true">/</span>
-      <MockupTitle :title="title" @rename="emit('rename', $event)" />
+      <MockupTitle
+        :title="title"
+        @rename="editing.edit({ kind: 'setTitle', title: $event })"
+      />
+      <MockupShortcutTip :label="t('dms.mockup.health.hint')">
+        <UButton
+          size="sm"
+          :color="healthLook.color"
+          variant="subtle"
+          class="shrink-0"
+          :icon="healthLook.icon"
+          :aria-pressed="health.isOpen.value"
+          data-dms-mockup-health
+          @click="health.isOpen.value = !health.isOpen.value"
+        >
+          {{ t("dms.mockup.health.count", { count: health.count.value }) }}
+        </UButton>
+      </MockupShortcutTip>
       <span
         v-if="!isConnected"
         class="text-muted text-xs"
@@ -214,10 +261,11 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       </span>
     </div>
     <div data-dms-mockup-view>
-      <SegmentedControl
+      <DmsSegmentedControl
         v-model="view"
         :items="viewItems"
         :aria-label="t('dms.mockup.view')"
+        data-dms-mockup-mode-switch
       />
     </div>
     <div class="flex items-center justify-end gap-2">
@@ -244,9 +292,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           color="neutral"
           variant="ghost"
           icon="i-ph-file-pdf"
-          :loading="isExporting"
+          :loading="pdf.isExporting.value"
           data-dms-mockup-export-pdf
-          @click="emit('export')"
+          @click="pdf.run()"
         >
           {{ exportLabel }}
         </UButton>
@@ -255,11 +303,11 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         <UButton
           size="sm"
           color="neutral"
-          :variant="isOwnAgentOpen ? 'soft' : 'ghost'"
+          :variant="agent.isOpen.value ? 'soft' : 'ghost'"
           icon="i-ph-terminal-window"
-          :aria-pressed="isOwnAgentOpen"
+          :aria-pressed="agent.isOpen.value"
           data-dms-mockup-own-agent-toggle
-          @click="emit('ownAgent')"
+          @click="agent.toggle()"
         >
           {{ t("dms.mockup.agent_open") }}
         </UButton>
@@ -276,7 +324,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
             icon="i-ph-hammer"
             class="rounded-e-none"
             data-dms-mockup-build
-            @click="emit('build')"
+            @click="build()"
           >
             {{
               t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build")
@@ -312,7 +360,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
             <UButton
               size="sm"
               color="neutral"
-              :variant="isHistoryOpen ? 'soft' : 'ghost'"
+              :variant="history.isOpen.value ? 'soft' : 'ghost'"
               icon="i-ph-dots-three-bold"
               :aria-label="t('dms.mockup.more')"
               data-dms-mockup-more

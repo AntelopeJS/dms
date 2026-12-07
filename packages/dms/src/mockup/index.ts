@@ -4,6 +4,7 @@ import {
 } from "@antelopejs/interface-api";
 import type { PageReader } from "./built-sync";
 import { defaultMockupsDir } from "./files";
+import type { LivePages } from "./live-page";
 import { MOCKUP_API } from "./fixtures";
 import {
   isJsonObject,
@@ -25,7 +26,17 @@ export * from "./annotations";
 export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
+export * from "./built-by";
 export * from "./compile";
+export * from "./composition-history";
+export * from "./composition-routes";
+export * from "./composition-uses";
+export * from "./compositions";
+export * from "./convert-component";
+export * from "./definitions-watch";
+export * from "./design-import";
+export * from "./design-routes";
+export * from "./example";
 export * from "./compile-modules";
 export { BuilderReads } from "./built-sync";
 export * from "./extension-sync";
@@ -41,6 +52,7 @@ export * from "./history-routes";
 export * from "./json-schema";
 export * from "./manage";
 export * from "./live-page";
+export * from "./live-page-section";
 export * from "./model";
 export * from "./module-context";
 export * from "./module-install";
@@ -55,6 +67,7 @@ export * from "./references";
 export * from "./refusals";
 export * from "./routes";
 export * from "./sample-rows";
+export * from "./sketch-link";
 export * from "./seed-pages";
 export * from "./source";
 export * from "./source-routes";
@@ -65,6 +78,10 @@ export * from "./warning-text";
 
 let engine: MockupEngine | undefined;
 
+/** The test-harness switch, read once when the engine starts: set to `1`, neither a `mockup_write_spec` save nor an open in the viewer adds the built pages, so an end-to-end journey's mockup keeps its own pages. */
+const SKIP_BUILT_PAGES_ENV = "DMS_MOCKUP_SKIP_BUILT_PAGES";
+const SKIP_BUILT_PAGES_ENABLED = "1";
+
 /**
  * Serves the mockups of `mockupsDir` (`<project root>/mockups` by default):
  * the `/api/mockup` routes and the `/mockup` page. Development only.
@@ -74,13 +91,24 @@ export function startMockupEngine(
   livePages?: PageReader,
 ): void {
   if (engine) return;
-  engine = createMockupEngine(new MockupStore(mockupsDir, livePages));
+  engine = createMockupEngine(
+    new MockupStore(mockupsDir, livePages),
+    undefined,
+    undefined,
+    undefined,
+    process.env[SKIP_BUILT_PAGES_ENV] === SKIP_BUILT_PAGES_ENABLED,
+  );
   registerMockupRoutes(engine);
   registerMockupPage();
 }
 
 export function mockupEngineRunning(): boolean {
   return engine !== undefined;
+}
+
+/** The built pages the running engine adds to the mockups; undefined while it does not run or adds none. */
+export function mockupBuiltPages(): LivePages | undefined {
+  return engine?.builtPages;
 }
 
 /**

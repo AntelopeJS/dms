@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsCardPanel from "../card/CardPanel.vue";
-import DmsSectionHeader from "../section-header/SectionHeader.vue";
 import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";

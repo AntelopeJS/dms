@@ -7,6 +7,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { previewVariablesOf } from "./helpers/mockup-workbench";
 import {
   mountOverviewViewer,
   overviewDriver,
@@ -118,6 +119,25 @@ describe("storing the image of the first page of a past version", () => {
 
     await vi.waitFor(() => expect(runtime.captureUploads).toHaveLength(1));
     expect(runtime.captureUploads[0]?.drawing).toBe("drawing-1");
+  });
+});
+
+describe("storing the image of the first page drawn with CSS variables the editor has not written", () => {
+  it("sends nothing while the previews draw with variables, and the capture without them once they are gone (fails when a draft of the design system is sent as the image of the first page)", async () => {
+    await openBoard(3);
+    previewVariablesOf(viewer).value = { light: { "--ui-bg": "#fdf6e3" } };
+    await flush();
+    await captureEveryPage(3);
+    await flush();
+
+    expect(imageOf("p1")).not.toBeNull();
+    expect(runtime.captureUploads).toEqual([]);
+
+    previewVariablesOf(viewer).value = {};
+    await flush();
+    await captureEveryPage(3);
+
+    await vi.waitFor(() => expect(runtime.captureUploads).toHaveLength(1));
   });
 });
 

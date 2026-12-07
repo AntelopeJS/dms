@@ -1,39 +1,5 @@
+import { TABLE_UI } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
-/**
- * A plain UTable reads like the DMS table (build/components/table/Table.vue):
- * mono eyebrow headers on the muted band, 44px rows on hairline dividers,
- * the accent tint and a 2px accent edge on selected rows, the 2px accent
- * loading bar under the header and 18px outer gutters.
- */
-const tableTheme = {
-  slots: {
-    root: "outline-(--dms-accent-tint-strong)",
-    th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-[18px] last:pe-4 bg-(--dms-bg-muted) border-b border-default text-dimmed`,
-    td: "h-11 px-3.5 py-0 first:ps-[18px] last:pe-4 text-[13px] text-toned",
-    tbody:
-      "divide-(--ui-border-muted) [&>tr]:data-[selectable=true]:hover:bg-elevated/60 [&>tr]:data-[selectable=true]:outline-(--dms-accent-tint-strong)",
-    tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--dms-accent)]",
-    separator: "hidden",
-    empty: "py-11 text-[13px] text-muted",
-    loading: "py-11",
-  },
-  variants: {
-    sticky: {
-      true: { thead: "bg-(--dms-bg-muted)" },
-      header: { thead: "bg-(--dms-bg-muted)" },
-    },
-    loading: {
-      true: { thead: "after:bottom-0 after:h-0.5" },
-    },
-  },
-  compoundVariants: [
-    {
-      loading: true,
-      loadingColor: "primary",
-      class: { thead: "after:bg-(--dms-accent-fill)" },
-    },
-  ],
-};
 
 /**
  * v2 tree picker (`.tree__row`): 30px rows with a 6px hover box, ink-2
@@ -44,7 +10,7 @@ const treeTheme = {
   slots: {
     listWithChildren: "border-s-0",
     itemWithChildren: "ps-0 ms-0",
-    link: "text-toned before:inset-y-0 before:rounded-[6px]",
+    link: "text-toned before:inset-y-0 before:rounded-sm",
     linkLeadingIcon: "text-muted",
     linkTrailingIcon: "text-dimmed",
   },
@@ -55,14 +21,14 @@ const treeTheme = {
     size: {
       sm: {
         listWithChildren: "ms-5",
-        link: "h-7 px-2 py-0 text-[12.5px] gap-2",
+        link: "h-7 px-2 py-0 text-xs gap-2",
         linkLeadingIcon: "size-3.5",
         linkTrailingIcon: "size-3",
       },
       md: {
-        listWithChildren: "ms-[22px]",
-        link: "h-[30px] px-2 py-0 text-[13px] gap-2",
-        linkLeadingIcon: "size-[15px]",
+        listWithChildren: "ms-5.5",
+        link: "h-7.5 px-2 py-0 text-md gap-2",
+        linkLeadingIcon: "size-3.75",
         linkTrailingIcon: "size-3.5",
       },
       lg: {
@@ -101,7 +67,7 @@ const chipTheme = {
   variants: {
     color: {
       primary: "bg-(--dms-accent-fill) text-(--dms-accent-on-fill)",
-      error: "text-white",
+      error: "text-(--ui-on-error)",
     },
   },
 };
@@ -110,7 +76,7 @@ const chipTheme = {
 const separatorTheme = {
   slots: {
     container: `${EYEBROW_CLASS} text-dimmed`,
-    label: "text-[10.5px]",
+    label: "text-2xs",
     icon: "size-4 text-dimmed",
   },
   variants: {
@@ -128,17 +94,17 @@ const emptyTheme = {
   slots: {
     root: "gap-3 rounded-(--dms-radius-card)",
     avatar:
-      "rounded-[10px] bg-default bg-none ring ring-inset ring-accented shadow-(--shadow-sm) [&_[data-slot=icon]]:text-muted",
-    title: "font-[650] text-highlighted",
+      "rounded-lg bg-default bg-none ring ring-inset ring-accented shadow-(--shadow-sm) [&_[data-slot=icon]]:text-muted",
+    title: "font-semibold text-highlighted",
     description: "text-muted",
     actions: "mt-1",
   },
   variants: {
     size: {
       md: {
-        avatar: "size-11 text-[22px]",
+        avatar: "size-11 text-xl",
         title: "text-sm",
-        description: "text-[13px]",
+        description: "text-md",
       },
     },
     variant: {
@@ -164,7 +130,7 @@ const emptyTheme = {
  * Every class stays a literal string so Tailwind finds it when scanning.
  */
 export const dataTheme = {
-  table: tableTheme,
+  table: TABLE_UI,
   tree: treeTheme,
   chip: chipTheme,
   separator: separatorTheme,

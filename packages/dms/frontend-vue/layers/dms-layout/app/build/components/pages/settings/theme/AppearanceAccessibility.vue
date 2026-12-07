@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
 import type { ReduceMotionPreference } from "#dms-ui/app/entries/utils/accessibilityPreferences";
 import { useAppearanceSave } from "./useAppearanceSave";
 

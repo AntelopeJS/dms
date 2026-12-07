@@ -77,8 +77,11 @@ function makeDirectory(directory: string): string[] {
   return created;
 }
 
-/** A directory something else added to since stays. */
-function removeIfEmpty(directory: string): void {
+/**
+ * Removes `directory` when it holds nothing. A directory something else added
+ * to since stays.
+ */
+export function removeIfEmpty(directory: string): void {
   try {
     fs.rmdirSync(directory);
   } catch {}

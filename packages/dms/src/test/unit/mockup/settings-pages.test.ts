@@ -147,7 +147,7 @@ describe("[unit] mockup settings pages", () => {
         const target = registeredPage(MEMBERS, [liveBlock("table")], {
           layout,
         });
-        return compileSpec(NAME, read.spec, undefined, livePages(target))
+        return compileSpec(NAME, read.spec, { live: livePages(target) })
           .pages[0];
       };
       const spec = specOf([page("seats", { extends: MEMBERS })], {

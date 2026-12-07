@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { computed, nextTick } from "vue";
+import { computed, ref } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   captureKey,
@@ -22,14 +22,18 @@ import {
   deleteMockup,
   renameMockup,
 } from "../layers/dms-ui/app/entries/mockups/manage";
+import type { PreviewTheme } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupPage, VIEWER_LOCALE } from "./helpers/mockup-runtime";
 import { stubObjectUrls } from "./helpers/object-urls";
 
 const urls = stubObjectUrls();
 const image = (name: string) => new Blob([name], { type: "image/webp" });
-const keyOf = (page: MockupPageState, locale = VIEWER_LOCALE) =>
-  captureKey(page, locale);
+const keyOf = (
+  page: MockupPageState,
+  locale = VIEWER_LOCALE,
+  scheme: PreviewTheme = "light",
+) => captureKey(page, locale, {}, scheme);
 
 afterEach(() => {
   document.documentElement.classList.remove("dark");
@@ -40,7 +44,7 @@ afterEach(() => {
 describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
-  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page or its theme keeps the old image current)", () => {
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme, the canvas's scheme or the CSS variables keeps the old image current)", () => {
     const key = keyOf(page);
 
     expect(keyOf({ ...page })).toBe(key);
@@ -54,46 +58,43 @@ describe("the key of a page's capture", () => {
       keyOf({ ...page, options: { ...page.options, theme: "light" } }),
     ).not.toBe(key);
     expect(keyOf({ ...page, title: "Renamed" })).not.toBe(key);
+    expect(
+      captureKey(
+        page,
+        VIEWER_LOCALE,
+        { light: { "--ui-bg": "#000" } },
+        "light",
+      ),
+    ).not.toBe(key);
+    const unthemed = {
+      ...page,
+      options: { ...page.options, theme: undefined },
+    };
+    expect(keyOf(unthemed, VIEWER_LOCALE, "dark")).not.toBe(
+      keyOf(unthemed, VIEWER_LOCALE, "light"),
+    );
   });
 
-  it("follows the dashboard's color mode for a page that names no theme, in a computed that read it, so a capture of the other theme is never current (fails when the scheme is read once and the key stays the light one after the switch to dark)", async () => {
+  it("follows the canvas's scheme for a page that names no theme, in a computed that read it, so a capture of the other scheme is never current (fails when the scheme is read once and the key stays the light one after the switch to dark)", () => {
     const unthemed = { ...page, options: { locale: "fr" } };
-    const key = computed(() => keyOf(unthemed));
+    const scheme = ref<PreviewTheme>("light");
+    const key = computed(() => keyOf(unthemed, VIEWER_LOCALE, scheme.value));
     const light = key.value;
 
-    document.documentElement.classList.add("dark");
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    scheme.value = "dark";
     const dark = key.value;
-    document.documentElement.classList.remove("dark");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    scheme.value = "light";
 
     expect(dark).not.toBe(light);
     expect(key.value).toBe(light);
   });
 
-  it("keys a page that names no theme by the scheme it is asked for, whatever the dashboard shows, so the other scheme's key is known before the dashboard switches (fails when the key of the other scheme is the dashboard's own, or a page pinned to a theme still changes with the scheme)", () => {
-    const unthemed = { ...page, options: { locale: "fr" } };
+  it("keeps the page's own theme whatever the canvas shows (fails when a page pinned to light is keyed by the canvas's dark)", () => {
     const pinned = { ...page, options: { theme: "light" as const } };
 
-    expect(captureKey(unthemed, "en", "dark")).not.toBe(
-      captureKey(unthemed, "en", "light"),
+    expect(keyOf(pinned, VIEWER_LOCALE, "dark")).toBe(
+      keyOf(pinned, VIEWER_LOCALE, "light"),
     );
-    expect(captureKey(unthemed, "en", "light")).toBe(keyOf(unthemed));
-    expect(captureKey(pinned, "en", "dark")).toBe(
-      captureKey(pinned, "en", "light"),
-    );
-  });
-
-  it("keeps the page's own theme whatever the dashboard shows (fails when a page pinned to light is keyed by the dashboard's dark)", async () => {
-    const pinned = { ...page, options: { theme: "light" as const } };
-    const key = computed(() => keyOf(pinned));
-    const light = key.value;
-
-    document.documentElement.classList.add("dark");
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(key.value).toBe(light);
   });
 
   it("changes with the route of the page's fixture batch, whose digest is the rows it draws and which its tree never holds (fails when editing a fixture's rows keeps the old image current)", () => {

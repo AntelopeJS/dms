@@ -1,0 +1,131 @@
+import { tv } from "tailwind-variants";
+
+/**
+ * `DmsStatusPill`: a tone's label in a soft or outline pill, led by a dot or
+ * an icon, or the coloured label alone (`text`). The tone's colours are
+ * the caller's.
+ */
+export const STATUS_PILL = tv({
+  slots: {
+    base: "inline-flex items-center font-semibold whitespace-nowrap",
+    dot: "relative shrink-0 rounded-full bg-current",
+    halo: "absolute inset-0 rounded-full bg-current opacity-60 motion-safe:animate-ping",
+    leadingIcon: "shrink-0",
+    label: "",
+  },
+  variants: {
+    variant: {
+      soft: { base: "max-w-full rounded-full", label: "min-w-0 truncate" },
+      outline: {
+        base: "max-w-full rounded-full border bg-transparent",
+        label: "min-w-0 truncate",
+      },
+
+      text: { base: "whitespace-normal" },
+    },
+    size: {
+      sm: {
+        base: "gap-1.5 text-3xs",
+        dot: "size-1.25",
+        leadingIcon: "size-3",
+      },
+      md: {
+        base: "gap-1.5 text-2xs",
+        dot: "size-1.5",
+        leadingIcon: "size-3.5",
+      },
+    },
+    mono: {
+      true: { base: "font-mono tracking-wide" },
+      false: { base: "font-sans" },
+    },
+    uppercase: {
+      true: { base: "tracking-widest uppercase" },
+    },
+    live: {
+      true: { dot: "shadow-glow" },
+    },
+  },
+  compoundVariants: [
+    { variant: ["soft", "outline"], size: "sm", class: { base: "h-5 px-2" } },
+    {
+      variant: ["soft", "outline"],
+      size: "md",
+      class: { base: "h-5.5 px-2.25" },
+    },
+    { variant: "text", size: "md", class: { base: "text-xs" } },
+    {
+      variant: "text",
+      mono: true,
+      uppercase: false,
+      class: { base: "font-medium tracking-normal" },
+    },
+    { variant: "soft", mono: false, size: "md", class: { base: "text-xs" } },
+  ],
+});
+
+/**
+ * The pills a table cell draws without `DmsStatusPill`: a related row or a
+ * role in the outline pill, the owner's pill filled with the accent
+ * (`solid`).
+ */
+export const CELL_PILL = tv({
+  slots: {
+    base: "inline-flex h-5.5 items-center gap-1.25 rounded-full border px-2.25 font-mono text-2xs whitespace-nowrap",
+    label: "truncate",
+    leadingIcon: "size-3",
+  },
+  variants: {
+    variant: {
+      outline: { base: "border-accented text-toned font-semibold min-w-12" },
+      solid: {
+        base: "shrink-0 border-(--dms-accent-fill) bg-(--dms-accent-fill) font-semibold text-(--dms-accent-on-fill)",
+      },
+    },
+  },
+});
+
+/** A tag of a `tags` cell: a 5px-radius chip on the raised surface. */
+export const TAG_CHIP = tv({
+  slots: {
+    base: "inline-flex h-5 items-center rounded-sm border border-default bg-elevated px-1.5 text-xs",
+  },
+});
+
+const SAVED_TONE = "border-success/40 bg-success/10 text-success";
+
+/** `DmsInstantSaveBadge`: an instant-save page's save state, in its header. */
+export const INSTANT_SAVE_BADGE = tv({
+  slots: {
+    base: "inline-flex h-7 items-center gap-1.75 rounded-full border px-2.75 text-xs font-semibold whitespace-nowrap transition-shadow duration-300",
+    leadingIcon: "size-3.5 shrink-0",
+  },
+  variants: {
+    state: {
+      idle: { base: SAVED_TONE },
+      saving: { base: SAVED_TONE, leadingIcon: "animate-spin" },
+      saved: { base: `${SAVED_TONE} ring-success/25 ring-2` },
+      error: { base: "border-error/40 bg-error/10 text-error" },
+    },
+  },
+});
+
+/**
+ * A mono badge: `chip` for a count or a code, `tag` for a small uppercase
+ * label, `pill` for an outlined pill. Colours and, for a chip, size and
+ * weight are the caller's.
+ */
+export const MONO_BADGE = tv({
+  slots: { base: "font-mono" },
+  variants: {
+    variant: {
+      chip: { base: "rounded-sm px-1.25 py-px" },
+      tag: {
+        base: "rounded-sm px-1.5 text-3xs font-semibold tracking-widest uppercase",
+      },
+      pill: {
+        base: "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.75 text-2xs font-semibold",
+      },
+    },
+  },
+});

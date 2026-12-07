@@ -1,5 +1,5 @@
-import LazyDmsPresenceEditModal from "../../components/table-view/PresenceEditModal.vue";
 import type { PresenceEditActor } from "../../components/table-view/PresenceEditModal.vue";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 export function usePresenceEditWarning() {
   const overlay = useOverlay();
@@ -7,11 +7,11 @@ export function usePresenceEditWarning() {
   async function warnBeforeEdit(
     editors: PresenceEditActor[],
   ): Promise<boolean> {
-    const modal = overlay.create(LazyDmsPresenceEditModal, {
+    const modal = overlay.create(publicComponent("DmsPresenceEditModal"), {
       props: { editors },
     });
 
-    const result = await modal.open();
+    const result: unknown = await modal.open();
     return result === true;
   }
 

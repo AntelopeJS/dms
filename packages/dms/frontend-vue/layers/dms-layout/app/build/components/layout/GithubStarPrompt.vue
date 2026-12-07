@@ -44,18 +44,15 @@ const isShown = computed(
     role="dialog"
     :aria-labelledby="TITLE_ID"
     :aria-describedby="DESCRIPTION_ID"
-    class="bg-default ring-accented fixed inset-x-3 bottom-3 z-50 rounded-(--dms-radius-card) p-3 shadow-(--dms-shadow-pop) ring transition duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] sm:p-3.5 sm:ps-4 starting:translate-y-4 starting:opacity-0"
+    class="bg-default ring-accented fixed inset-x-3 bottom-3 z-50 rounded-(--dms-radius-card) p-3 shadow-(--dms-shadow-pop) ring transition duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-95 sm:p-3.5 sm:ps-4 starting:translate-y-4 starting:opacity-0"
   >
     <div class="flex items-start gap-3 pe-6">
       <DmsIconWell icon="i-ph-star" size="sm" class="max-sm:hidden" />
       <div class="min-w-0 flex-1">
-        <h2
-          :id="TITLE_ID"
-          class="text-highlighted text-[13px]/[1.35] font-semibold"
-        >
+        <h2 :id="TITLE_ID" class="text-highlighted text-md/snug font-semibold">
           {{ t("github_star_prompt.title") }}
         </h2>
-        <p :id="DESCRIPTION_ID" class="text-muted mt-0.5 text-[13px]/[1.45]">
+        <p :id="DESCRIPTION_ID" class="text-muted text-md/normal mt-0.5">
           {{ t("github_star_prompt.description") }}
         </p>
       </div>

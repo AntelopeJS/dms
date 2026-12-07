@@ -34,7 +34,7 @@ function toggleSource(): void {
       description="A source adds groups to the palette: pages to open (to) and commands to run (onSelect). Its groups are computed, so they follow reactive state: the side-panel command reads Open or Close. searchText makes an entry match words it never shows."
     >
       <ShowcaseDemo label="What to try">
-        <ul class="text-muted grid list-disc gap-2 ps-5 text-[13px]">
+        <ul class="text-muted grid list-disc gap-2 ps-5 text-md">
           <li>
             Press <UKbd value="meta" /> <UKbd value="K" /> to open the palette:
             the Playground group lists three entries.
@@ -95,7 +95,7 @@ function toggleSource(): void {
       :columns="1"
     >
       <ShowcaseDemo label="What to try" wide>
-        <ul class="text-muted grid list-disc gap-2 ps-5 text-[13px]">
+        <ul class="text-muted grid list-disc gap-2 ps-5 text-md">
           <li>
             Open the palette and press <UKbd value="Tab" />: three suggestions
             show, two with their own icon.

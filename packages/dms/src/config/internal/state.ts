@@ -1,3 +1,4 @@
+import path from "node:path";
 import { z } from "zod";
 import type { HtmlRenderConfig } from "@antelopejs/interface-dms/html-render";
 import { defu } from "defu";
@@ -8,6 +9,7 @@ import {
   MILLISECONDS_PER_MINUTE,
   MILLISECONDS_PER_SECOND,
 } from "@antelopejs/interface-dms/utils/internal/time";
+import type { DmsAiConfig } from "./ai-config";
 
 export interface OAuthProviderCredentials {
   clientId: string;
@@ -246,41 +248,6 @@ export interface McpConfig {
 }
 
 /**
- * What AI agents may do with the DMS through `/dms/mcp`, the dashboard
- * assistant included. The start is refused on a value outside these, and on
- * `actions: true` with `analyst: false`.
- */
-export interface DmsAiConfig {
-  /**
-   * The Read capability. `structure`: agents see the structure and counts of
-   * the data, and a computed result goes to the user only. `data`: agents
-   * read rows, minus the fields hidden from AI. `false`, the default: in
-   * production the member side of `/dms/mcp` and its OAuth routes are off; in
-   * development agents read as with `data`.
-   */
-  analyst?: false | "structure" | "data";
-  /** The Act capability: agents run dashboard actions, each approved by its member. Defaults to `false`. */
-  actions?: boolean;
-  /**
-   * Whose AI subscription the dashboard assistant runs on: `member`, the
-   * default, each member's own Claude or Codex linked under My AI agents;
-   * `server`, the assistant's configured provider with the machine's
-   * credential. Development always uses the machine's own subscription.
-   */
-  subscription?: "member" | "server";
-}
-
-/** Where the theme operations write the project's theme. */
-export interface BuilderThemeConfig {
-  /**
-   * Relative to `builder.projectRoot`, or absolute. When unset, the theme goes
-   * in the highest-priority frontend module registered from inside the
-   * project root.
-   */
-  layerPath?: string;
-}
-
-/**
  * The builder engine, which edits the pages, blocks, resources and queries of
  * the project's sources through `@antelopejs/interface-dms-builder`.
  */
@@ -299,7 +266,6 @@ export interface BuilderConfig {
    * path resolves against the working directory, which is also the default.
    */
   projectRoot?: string;
-  theme?: BuilderThemeConfig;
 }
 
 /**
@@ -476,10 +442,43 @@ export function getBuilderConfig(): BuilderConfig {
   return globalConfig.builder ?? {};
 }
 
+/** The root of the project the builder reads and writes: `builder.projectRoot`, against the working directory, or the working directory. */
+export function resolveProjectRoot(): string {
+  const configured = getBuilderConfig().projectRoot;
+  if (configured) {
+    return path.isAbsolute(configured)
+      ? configured
+      : path.resolve(process.cwd(), configured);
+  }
+  return process.cwd();
+}
+
+let projectPath: string | undefined;
+
+/**
+ * Records the AntelopeJS project folder, where the dashboard reads `design/`
+ * and `mockups/`, so the backend reads and writes the same folders;
+ * `undefined` clears it.
+ *
+ * @param folder `GetRuntimeInfo().projectPath`
+ */
+export function recordProjectPath(folder: string | undefined): void {
+  projectPath = folder;
+}
+
+/** The folder {@link recordProjectPath} recorded, or {@link resolveProjectRoot} before that. */
+export function resolveProjectPath(): string {
+  return projectPath ?? resolveProjectRoot();
+}
+
 /** Replaces the whole `builder` configuration; `undefined` clears it. */
 export function setBuilderConfig(config: BuilderConfig | undefined): void {
   globalConfig = { ...globalConfig, builder: config };
 }
+
+/** What every builder call rejects with when this environment does not serve the builder. */
+export const BUILDER_DISABLED_MESSAGE =
+  "The DMS builder is not enabled in this environment. Set builder.enabled to true in the dms module's config, or leave it unset and run the project with ajs project dev.";
 
 /** Whether the builder engine is served, `dev` being the runtime's mode. */
 export function isBuilderEnabled(dev = false): boolean {

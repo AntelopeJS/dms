@@ -18,8 +18,8 @@ import {
 } from "./cellHelpers";
 
 const EMPTY = "—";
-const PRIMARY_CLASS = "text-highlighted truncate text-[13px] font-medium";
-const EMPTY_PRIMARY_CLASS = "text-dimmed truncate text-[13px]";
+const PRIMARY_CLASS = "text-highlighted truncate text-md font-medium";
+const EMPTY_PRIMARY_CLASS = "text-dimmed truncate text-md";
 const SUB_CLASS = "truncate text-xs";
 
 interface TwoLineOptions {

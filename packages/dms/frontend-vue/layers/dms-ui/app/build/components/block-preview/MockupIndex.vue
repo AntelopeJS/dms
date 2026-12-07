@@ -50,13 +50,14 @@ onMounted(async () => {
     </p>
     <ul class="space-y-1">
       <li v-for="mockup in mockups" :key="mockup.name">
-        <a
+        <ULink
+          raw
           class="text-primary text-sm hover:underline"
           :href="viewerLink(mockup.name)"
           data-dms-mockup-link
         >
           {{ mockup.title || mockup.name }}
-        </a>
+        </ULink>
         <span class="text-muted ml-2 text-xs">
           {{ t("dms.mockup.pages_count", { count: mockup.pages }) }}
         </span>

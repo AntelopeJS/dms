@@ -1,3 +1,4 @@
+import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition-definition";
 import { z } from "zod";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
 import { zodIssues } from "./model";
@@ -61,8 +62,23 @@ const sketchFieldsSchema = z.object({
     .optional(),
 });
 
+const FINGERPRINT = /^[0-9a-f]{64}$/;
+
+/**
+ * The reusable component a sketch became: the named composition, and the
+ * fingerprint of what the sketch drew then, which a later edit no longer
+ * matches.
+ */
+export const sketchComponentSchema = z.strictObject({
+  name: compositionNameSchema,
+  sketch: z.string().regex(FINGERPRINT, "a SHA-256 digest in hex"),
+});
+
 const sketchOptionsSchema = sketchFieldsSchema
-  .extend({ caption: z.string().max(SKETCH_MAX_CAPTION).optional() })
+  .extend({
+    caption: z.string().max(SKETCH_MAX_CAPTION).optional(),
+    component: sketchComponentSchema.optional(),
+  })
   .strict();
 
 /** How a check reads a sketch's links. */
@@ -131,7 +147,8 @@ function readable<T>(read: () => T, unreadable: T): T {
  * a `data:image/` URL. The CSS of `css`, of `<style>` elements and of `style`
  * and SVG attributes is read with its escapes decoded. A sketch that passes is
  * answered with its markup written back from the parsed tree, which is what
- * the frame must draw. This module needs only `zod`, `parse5` and `@csstools/css-tokenizer`, so a process
+ * the frame must draw. This module needs only `zod`, `parse5`, `@csstools/css-tokenizer` and the
+ * zod-only `@antelopejs/interface-dms/base/composition-definition`, so a process
  * without the AntelopeJS runtime can require it as `@antelopejs/dms/sketch`.
  * `html` and `css` each hold at most {@link SKETCH_MAX_SOURCE} characters, and
  * a field that is not a string, from a caller that skipped the types, is
@@ -210,11 +227,25 @@ function placed(node: MockupNode, sketch: MockupNode): MockupNode {
   return result;
 }
 
-/** Where a sketch's fields are compiled: the spec pointer of the object holding them, its issues and its links. */
-interface SketchSite {
-  at: string;
+/**
+ * Called with each sketch the check answered, and the spec pointers of its
+ * markup and of its style sheet.
+ */
+export type SketchDrawn = (
+  sketch: SketchSource,
+  htmlAt: string,
+  cssAt: string,
+) => void;
+
+/** What compiling a sketch reports to: its issues, where its `page:<id>` links go, and who reads what it draws. */
+export interface SketchScope {
   issues: MockupIssue[];
   links: SketchLinks;
+  drawn: SketchDrawn;
+}
+
+interface SketchSite extends SketchScope {
+  at: string;
 }
 
 /**
@@ -229,7 +260,10 @@ function drawnAt(
   const checked = checkSketch(source, {
     pageLink: (id) => site.links(id, htmlAt),
   });
-  if (checked.ok) return checked.sketch;
+  if (checked.ok) {
+    site.drawn(checked.sketch, htmlAt, `${site.at}/css`);
+    return checked.sketch;
+  }
   for (const { field, what } of checked.refusals) {
     site.issues.push({
       path: field === "html" ? htmlAt : `${site.at}/css`,
@@ -283,12 +317,11 @@ function compileSketchFields(
 export function compileSketchPage(
   fields: JsonObject,
   at: string,
-  issues: MockupIssue[],
-  links: SketchLinks,
+  scope: SketchScope,
 ): MockupNode {
   const parsed = sketchFieldsSchema.strict().safeParse(fields);
   if (!parsed.success) {
-    issues.push(...zodIssues(at, parsed.error));
+    scope.issues.push(...zodIssues(at, parsed.error));
     return { type: SKETCH_TYPE, options: { html: "" } };
   }
   const options = compileSketchFields(
@@ -296,7 +329,7 @@ export function compileSketchPage(
       ...parsed.data,
       height: parsed.data.height ?? SKETCH_PAGE_DEFAULT_HEIGHT,
     },
-    { at, issues, links },
+    { ...scope, at },
   );
   return { type: SKETCH_TYPE, options };
 }
@@ -304,16 +337,15 @@ export function compileSketchPage(
 /**
  * The sketch the viewer draws for `node`, with its issues. A sketch holding
  * forbidden markup is refused: it is emitted empty, so none of it reaches the
- * frame. Its `page:<id>` links go where `links` says.
+ * frame.
  */
 export function compileSketch(
   node: MockupNode,
   pointer: string,
-  issues: MockupIssue[],
-  links: SketchLinks,
+  scope: SketchScope,
 ): MockupNode {
   if (node.children?.length) {
-    issues.push({
+    scope.issues.push({
       path: `${pointer}/children`,
       message: "a sketch has no children",
       ...userText("A sketch has children", "Remove them: a sketch draws alone"),
@@ -322,9 +354,9 @@ export function compileSketch(
   const at = `${pointer}/options`;
   const parsed = sketchOptionsSchema.safeParse(node.options ?? {});
   if (!parsed.success) {
-    issues.push(...zodIssues(at, parsed.error));
+    scope.issues.push(...zodIssues(at, parsed.error));
     return placed(node, { type: SKETCH_TYPE, options: { html: "" } });
   }
-  const options = compileSketchFields(parsed.data, { at, issues, links });
+  const options = compileSketchFields(parsed.data, { ...scope, at });
   return placed(node, { type: SKETCH_TYPE, options });
 }

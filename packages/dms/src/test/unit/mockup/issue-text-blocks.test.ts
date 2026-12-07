@@ -319,8 +319,8 @@ describe("[unit] mockup issue text: what the write tools keep", () => {
 
     expect(issue.title).to.equal('Unknown block type "NoSuchBlock"');
     expect(issue.hint).to.equal("Use a registered block type");
-    expect(issue.message).to.equal(
-      'no block type is registered as "NoSuchBlock"',
+    expect(issue.message).to.match(
+      /^no block type is registered as "NoSuchBlock" in DMS \S+: a spec that uses it needs the module that registers it, or a newer DMS$/,
     );
   });
 

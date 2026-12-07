@@ -136,9 +136,9 @@ Cell.props = ["index", "rowIndex"];
       class="min-w-0 overflow-x-auto"
       :class="stacksWhenNarrow && 'hidden @md:block'"
     >
-      <table class="w-full text-sm">
-        <thead>
-          <tr :class="[EYEBROW_CLASS, 'text-dimmed']">
+      <DmsGridTable class="text-sm">
+        <template #thead>
+          <tr>
             <th
               v-for="column in props.columns"
               :key="column.id"
@@ -149,8 +149,8 @@ Cell.props = ["index", "rowIndex"];
               {{ column.label }}
             </th>
           </tr>
-        </thead>
-        <tbody>
+        </template>
+        <template #tbody>
           <tr
             v-for="(row, rowIndex) in props.rows"
             :key="rowIndex"
@@ -172,8 +172,8 @@ Cell.props = ["index", "rowIndex"];
               <Cell :index :row-index="rowIndex" />
             </td>
           </tr>
-        </tbody>
-      </table>
+        </template>
+      </DmsGridTable>
     </div>
     <!-- The narrow reading: a row per block, a field per line, its label
          beside its value. A value has the line's remaining width, an amount

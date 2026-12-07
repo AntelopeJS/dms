@@ -47,6 +47,16 @@ async function mountFooter(): Promise<void> {
           h("a", { href: props.to }, slots.default?.()),
     }),
   );
+  app.component(
+    "ULink",
+    defineComponent({
+      props: { href: { type: String, required: true } },
+      setup:
+        (props, { slots }) =>
+        () =>
+          h("a", { href: props.href }, slots.default?.()),
+    }),
+  );
   app.component("USelect", SelectStub);
   app.component("UIcon", () => h("span"));
   app.mount(host);

@@ -4,10 +4,13 @@ let created: FakeObserver[] = [];
 
 /** Stands in for the browser's observers: it records them and fires them on demand. */
 class FakeObserver {
+  readonly targets: Element[] = [];
   constructor(readonly callback: (entries: unknown[]) => void) {
     created.push(this);
   }
-  observe(): void {}
+  observe(target: Element): void {
+    this.targets.push(target);
+  }
   unobserve(): void {}
   disconnect(): void {}
 }
@@ -22,11 +25,19 @@ export function stubObservers(): void {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 }
 
-/** Every element observed for visibility scrolls into view. */
+/** Every element observed for visibility scrolls into view, each one its own entry. */
 export function scrollAllIntoView(): void {
   for (const observer of created) {
     if (observer instanceof FakeIntersectionObserver) {
-      observer.callback([{ isIntersecting: true, time: 1 }]);
+      observer.callback(
+        observer.targets.length
+          ? observer.targets.map((target) => ({
+              isIntersecting: true,
+              time: 1,
+              target,
+            }))
+          : [{ isIntersecting: true, time: 1 }],
+      );
     }
   }
 }

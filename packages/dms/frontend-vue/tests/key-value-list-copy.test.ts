@@ -13,6 +13,7 @@ import { createI18n } from "vue-i18n";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { stubBlockRuntime } from "./helpers/block-runtime";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 const i18n = createI18n({
   legacy: false,
@@ -40,6 +41,7 @@ function render(
   const root = document.createElement("div");
   const app = createApp(KeyValueListBlock, { card: false, ...props });
   app.component("UIcon", defineComponent({ render: () => h("i") }));
+  app.component("UButton", UButton);
   app.component("USkeleton", defineComponent({ render: () => h("span") }));
   app.mount(root);
   mounted.push(app);

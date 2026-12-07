@@ -52,6 +52,30 @@ async function mountSidebar(
   app = await mountSidebarIn(host, props);
 }
 
+/** A page `id` of the app's own menu at `/<id>`, as the site layout serves it. */
+const appPage = (id: string, displayName: string) => ({
+  id,
+  fullId: id,
+  displayName,
+  fullSlug: `/${id}`,
+  layoutUrl: `/${id}`,
+  childrenOrders: [],
+  children: {},
+});
+
+/** The app's own menu, its Home at `/home`, not `/`. */
+const APP_MENU = {
+  id: "root",
+  fullId: "",
+  displayName: "",
+  fullSlug: "",
+  childrenOrders: ["home", "orders"],
+  children: {
+    home: appPage("home", "Dashboard home"),
+    orders: appPage("orders", "Live orders"),
+  },
+};
+
 /** The frame a sketch is drawn in, not the hidden twin it is measured on. */
 const sketchFrame = (root: Element) =>
   root.querySelector<HTMLIFrameElement>(
@@ -59,20 +83,17 @@ const sketchFrame = (root: Element) =>
   );
 
 describe("the dashboard's sidebar around a mockup", () => {
-  it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages and the account menu's trigger act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
-    const { readApiData, cleanupFavorites } = stubSidebarRuntime();
+  it("draws the brand, the widgets, the search and the account, and the mockup's pages as its only menu, none of the app's own entries, a Home at another route than / included, and lets only the mockup's pages and the account menu's trigger act, and reads nothing for itself (fails when an app entry shows, a copied control acts, or each frame reads the module store)", async () => {
+    const { readApiData, cleanupFavorites } = stubSidebarRuntime(
+      undefined,
+      APP_MENU,
+    );
     await mountSidebar({ navigation: shopNavigation(false) });
 
     expect(find("[data-widget]")).not.toBeNull();
     expect(host.querySelector("img")).not.toBeNull();
-    const appRow = [...host.querySelectorAll("[inert]")].find((element) =>
-      element.textContent?.includes("Live orders"),
-    );
-    const home = find('[data-dms-preview-page="home"]');
-    if (!appRow || !home) throw new Error("no app row or mockup row");
-    expect(
-      appRow.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(host.textContent).not.toContain("Live orders");
+    expect(host.textContent).not.toContain("Dashboard home");
     expect(
       reachable(host).map((element) => element.textContent?.trim()),
     ).toEqual([

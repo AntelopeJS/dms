@@ -2,6 +2,9 @@
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import type { Data } from "../../build/components/table/TableRoot.vue";
 import type { ComponentInfo } from "#dms-core/app/types/page";
+import { resolveDataComponent } from "../../build/utils/dataComponent";
+import { cssLength } from "../../build/utils/renderSafety";
+import { uiColorVar } from "../../build/utils/tone";
 import type { RowActionConfig } from "#dms-core/app/types/row-action";
 import SortableList, {
   type SortableListChange,
@@ -108,8 +111,7 @@ const groupColumn = computed(() =>
   props.columns.find((col) => col.accessorKey === groupByField.value),
 );
 
-const dotColor = (color?: string) =>
-  color ? `var(--ui-${color})` : NEUTRAL_DOT_COLOR;
+const dotColor = (color?: string) => uiColorVar(color) ?? NEUTRAL_DOT_COLOR;
 
 const boardColumns = computed<KanbanColumnDef[]>(() => {
   const column = groupColumn.value;
@@ -367,11 +369,9 @@ const customCardProps = (item: T, groupValue: string) => {
   };
 };
 
-const customCardComponent = computed(() => {
-  const componentName = props.cardComponent?.componentName;
-  if (!componentName) return undefined;
-  return resolveDmsComponent(componentName) || componentName;
-});
+const customCardComponent = computed(() =>
+  resolveDataComponent(props.cardComponent, resolveDmsComponent),
+);
 
 const cardColumns = computed(() =>
   cardFieldColumns(props.columns, props.cardFields, {
@@ -410,7 +410,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
   <div>
     <div
       v-if="boardColumns.length === 0"
-      class="text-muted px-[18px] py-8 text-center text-sm"
+      class="text-muted px-4.5 py-8 text-center text-sm"
     >
       {{ t("dms.table.kanban.no_columns") }}
     </div>
@@ -418,35 +418,32 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
     <!-- v2 board: 240px columns on a muted band, inside the table card. -->
     <div
       v-else
-      class="flex items-start gap-3 overflow-x-auto px-[18px] pt-4 pb-[18px]"
+      class="flex items-start gap-3 overflow-x-auto px-4.5 pt-4 pb-4.5"
     >
       <div
         v-for="col in boardColumns"
         :key="col.value"
-        class="border-default flex w-60 shrink-0 flex-col rounded-[10px] border bg-(--dms-bg-muted)/70"
+        class="border-default flex w-60 shrink-0 flex-col rounded-lg border bg-(--dms-bg-muted)/70"
       >
         <div
           class="border-default flex h-10 items-center gap-2 border-b ps-3 pe-2"
         >
           <span
-            class="size-2 shrink-0 rounded-full"
-            :style="{
-              backgroundColor: dotColor(col.color),
-              boxShadow: `0 0 0 3px color-mix(in srgb, ${dotColor(col.color)} 12%, transparent)`,
-            }"
+            class="shadow-halo-sm size-2 shrink-0 rounded-full bg-current"
+            :style="{ color: dotColor(col.color) }"
           />
-          <span class="text-highlighted truncate text-[13px] font-semibold">
+          <span class="text-highlighted text-md truncate font-semibold">
             {{ col.label }}
           </span>
           <USkeleton
             v-if="isBoardLoading && !cells[col.value]"
             :aria-label="t('dms.a11y.loading')"
             aria-hidden="true"
-            class="ms-auto h-[16.5px] w-5 shrink-0 rounded-[5px]"
+            class="ms-auto h-4.25 w-5 shrink-0 rounded-sm"
           />
           <span
             v-else
-            class="bg-elevated text-muted ms-auto shrink-0 rounded-[5px] px-1.5 font-mono text-[11px] font-semibold tabular-nums"
+            class="bg-elevated text-muted text-2xs ms-auto shrink-0 rounded-sm px-1.5 font-mono font-semibold tabular-nums"
           >
             {{ cells[col.value]?.total ?? 0 }}
           </span>
@@ -454,7 +451,9 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 
         <div
           class="flex flex-col overflow-y-auto p-2"
-          :style="{ maxHeight: columnMaxHeight ?? DEFAULT_COLUMN_MAX_HEIGHT }"
+          :style="{
+            maxHeight: cssLength(columnMaxHeight) ?? DEFAULT_COLUMN_MAX_HEIGHT,
+          }"
         >
           <div
             v-if="isBoardLoading && !cells[col.value]"
@@ -464,7 +463,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             <div
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default grid gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] shadow-xs"
+              class="border-default grid gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-xs"
             >
               <div class="-mb-0.5 flex min-h-5 items-center">
                 <USkeleton
@@ -472,7 +471,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   class="h-2.5 w-10"
                 />
               </div>
-              <div class="flex h-[17px] items-center">
+              <div class="flex h-4.25 items-center">
                 <USkeleton
                   :aria-label="t('dms.a11y.loading')"
                   class="h-3 w-3/4"
@@ -481,7 +480,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
               <div
                 v-for="fieldColumn in cardColumns"
                 :key="fieldColumn.id"
-                class="-mt-0.5 flex h-[18px] items-center"
+                class="-mt-0.5 flex h-4.5 items-center"
               >
                 <USkeleton
                   :aria-label="t('dms.a11y.loading')"
@@ -519,7 +518,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] text-[12.5px] shadow-xs transition-colors"
+                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-xs transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div
@@ -532,7 +531,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   >
                     <span
                       v-if="getCardLine(element)"
-                      class="text-muted min-w-0 truncate font-mono text-[11.5px] font-medium"
+                      class="text-muted min-w-0 truncate font-mono text-xs font-medium"
                       :title="getCardLine(element)"
                     >
                       {{ getCardLine(element) }}
@@ -540,7 +539,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                     <UIcon
                       v-if="isItemLocked(element)"
                       name="i-ph-lock-simple"
-                      class="text-dimmed ms-auto size-[13px] shrink-0"
+                      class="text-dimmed ms-auto size-3.25 shrink-0"
                       :aria-label="t('dms.table.kanban.locked')"
                     />
                     <UButton
@@ -556,14 +555,14 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                     />
                   </div>
                   <p
-                    class="text-highlighted min-w-0 truncate text-[13px] leading-[1.3] font-semibold"
+                    class="text-highlighted text-md min-w-0 truncate leading-tight font-semibold"
                   >
                     {{ getCardTitle(element) }}
                   </p>
                   <div
                     v-for="fieldColumn in cardColumns"
                     :key="fieldColumn.id"
-                    class="text-muted -mt-0.5 truncate text-[12px]"
+                    class="text-muted -mt-0.5 truncate text-xs"
                   >
                     <FieldValue :column="fieldColumn" :item="element" />
                   </div>
@@ -597,9 +596,9 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 /* SortableJS takes a single class name per state, hence plain CSS here.
    v2 drop target: a dashed, accent-tinted slot where the card will land. */
 .dms-kanban-ghost {
-  min-height: 58px;
+  min-height: calc(var(--spacing) * 14.5);
   border: 1.5px dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }
 .dms-kanban-ghost > * {
@@ -613,8 +612,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 .dms-kanban-drag > * {
   transform: rotate(-2deg);
   border-color: var(--ui-primary);
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px var(--ui-primary);
+  box-shadow: var(--shadow-lg);
+  outline: 1px solid var(--ui-primary);
 }
 </style>

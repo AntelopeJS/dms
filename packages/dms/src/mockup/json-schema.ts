@@ -4,12 +4,6 @@ import type {
 } from "@antelopejs/interface-dms/base/block-types";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DATA_SCHEMA } from "./data-access";
-import {
-  DEFAULT_GENERATED_ROWS,
-  GENERATE_KEY,
-  GENERATE_KINDS,
-  MAX_GENERATED_ROWS,
-} from "./generate";
 import type { Json, JsonObject } from "./model";
 import {
   ENTITIES_SCHEMA,
@@ -40,10 +34,17 @@ import {
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
+  SKETCH_COMPONENT,
   SKETCH_HEIGHT_DESCRIPTION,
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { COMPOSITION_TYPE } from "./compositions";
+import {
+  COMPOSITION_NODE,
+  COMPOSITION_OPTIONS,
+} from "./json-schema-composition";
+import { generateDefinition } from "./json-schema-generate";
 import { HEADER_ACTION } from "./json-schema-header";
 import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
@@ -144,6 +145,7 @@ function blockNode(type: string, options: JsonObject): JsonObject {
 
 /** The options a spec writes for a block type, or undefined if none can be. */
 function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
+  if (descriptor.type === COMPOSITION_TYPE) return COMPOSITION_OPTIONS;
   if (!descriptor.controllerArg) {
     return objectSchema(previewOptionsOf(descriptor));
   }
@@ -178,6 +180,7 @@ const SKETCH_NODE: JsonObject = {
         },
         caption: { type: "string", maxLength: SKETCH_MAX_CAPTION },
         states: SKETCH_STATES,
+        component: SKETCH_COMPONENT,
       },
     },
     children: { type: "array", maxItems: 0 },
@@ -197,75 +200,6 @@ const COMPONENT_NODE: JsonObject = {
     ...NODE_PLACEMENT,
   },
 };
-
-const RANGE: JsonObject = {
-  type: "array",
-  prefixItems: [{ type: "number" }, { type: "number" }],
-  minItems: 2,
-  maxItems: 2,
-  description: "[min, max], the minimum not above the maximum.",
-};
-
-function rangeKind(key: string, description: string): JsonObject {
-  return {
-    type: "object",
-    required: [key],
-    additionalProperties: false,
-    description,
-    properties: { [key]: RANGE },
-  };
-}
-
-function generateDefinition(): JsonObject {
-  return {
-    type: "object",
-    required: [GENERATE_KEY],
-    additionalProperties: false,
-    description:
-      "Rows the server makes up, the same on every read of the spec: they are seeded by the mockup, the page and the fixture key. Read as an array of row objects, by a table's `fixture:<key>` as by any other block.",
-    properties: {
-      [GENERATE_KEY]: {
-        type: "object",
-        required: ["fields"],
-        additionalProperties: false,
-        properties: {
-          rows: {
-            type: "integer",
-            minimum: 1,
-            maximum: MAX_GENERATED_ROWS,
-            default: DEFAULT_GENERATED_ROWS,
-            description: "How many rows.",
-          },
-          fields: {
-            type: "object",
-            minProperties: 1,
-            description: "The value of each row field, by its kind.",
-            additionalProperties: {
-              anyOf: [
-                {
-                  enum: [...GENERATE_KINDS],
-                  description:
-                    '"id" is a unique text id (r1, r2...); "name", "email" (of the same row\'s person), "company", "city", "text" (a short sentence) and "date" (an ISO 8601 date and time within the last 30 days) are realistic text; "boolean" is true or false.',
-                },
-                rangeKind(
-                  "number",
-                  "A number in the range: an integer when both bounds are.",
-                ),
-                rangeKind("money", "An amount in the range, to the cent."),
-                {
-                  type: "array",
-                  items: { type: "string" },
-                  minItems: 1,
-                  description: "One of these values for each row.",
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-  };
-}
 
 function pageDefinition(): JsonObject {
   return {
@@ -487,6 +421,7 @@ export function buildMockupSchema(
       generate: generateDefinition(),
       entityFixture: entityFixtureDefinition(),
       node: { oneOf: [...branches, SKETCH_NODE, COMPONENT_NODE] },
+      composition: COMPOSITION_NODE,
     },
   };
 }

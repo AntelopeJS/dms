@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
+import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
-import { MONO_CHIP_CLASS } from "../../utils/monoChip";
-import { onMounted, resolveComponent, useTemplateRef, watch } from "vue";
+import { onMounted, useTemplateRef, watch } from "vue";
 import { useDragScroll } from "../../composables/scroll/useDragScroll";
 import { tv } from "tailwind-variants";
-import { toneTextClass } from "../../utils/tone";
+import ULink from "@nuxt/ui/components/Link.vue";
+import { toneTextClass, uiColorVar } from "../../utils/tone";
+import { safeLinkTarget } from "../../utils/link";
+import { publicComponent } from "../../registry/publicComponent";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
 
 export interface TableTabItem {
@@ -54,18 +58,18 @@ const activeId = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-[18px]",
-    tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-[13px] transition-colors [&>svg]:size-3.5",
+    root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-4.5",
+    tab: "relative inline-flex h-9.5 shrink-0 items-center gap-1.5 px-0.5 text-md transition-colors [&>svg]:size-3.5",
     label: "",
-    count: `${MONO_CHIP_CLASS} bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed`,
-    countPlaceholder: "h-[17px] w-[18px] rounded-[4px]",
+    count: "bg-elevated text-2xs font-semibold tabular-nums text-dimmed",
+    countPlaceholder: "h-4.25 w-4.5 rounded-sm",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
     modified: "size-1.5 shrink-0 rounded-full bg-warning",
   },
   variants: {
     active: {
       true: {
-        tab: "font-semibold text-highlighted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-[2px] after:bg-primary",
+        tab: "font-semibold text-highlighted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-xs after:bg-primary",
         count: "bg-primary/10 text-primary",
       },
       false: {
@@ -93,14 +97,16 @@ const theme = tv({
   },
 });
 
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableTabs"),
-});
+const uiVariant = atomTheme("tableTabs", theme);
 
+const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
 const ui = computed(() => uiVariant({ inline: props.inline }));
 
-const DmsLink = resolveComponent("DmsLink");
+const DmsAutoLink = publicComponent("DmsAutoLink");
+
+const renderedTabs = computed(() =>
+  props.tabs.map((tab) => ({ tab, link: safeLinkTarget(tab.to) })),
+);
 
 const isActive = (tab: TableTabItem): boolean =>
   !tab.to && tab.id === activeId.value;
@@ -134,13 +140,14 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     v-if="props.tabs.length > 0"
     ref="nav"
     :class="ui.root()"
+    v-bind="atomMarker({ tableTabs: 'default' })"
     :aria-label="props.label"
   >
     <component
-      :is="tab.to ? DmsLink : 'button'"
-      v-for="tab in props.tabs"
+      :is="link ? DmsAutoLink : ULink"
+      v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
-      v-bind="tab.to ? { to: tab.to } : { type: 'button' }"
+      v-bind="link ? { to: link } : { raw: true }"
       :class="
         ui.tab({
           active: isActive(tab),
@@ -162,7 +169,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : ''"
         :style="
           tab.iconColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.iconColor})` }
+            ? { color: uiColorVar(tab.iconColor) }
             : undefined
         "
       />
@@ -170,7 +177,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="ui.label()"
         :style="
           tab.textColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.textColor})` }
+            ? { color: uiColorVar(tab.textColor) }
             : undefined
         "
       >
@@ -185,9 +192,10 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
       <span
         v-else-if="tab.count !== undefined"
         :class="[
-          ui.count({ active: isActive(tab) }),
+          countBadge.base({ class: ui.count({ active: isActive(tab) }) }),
           tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : '',
         ]"
+        v-bind="atomMarker({ badge: 'chip' })"
       >
         {{ countFormat.format(tab.count) }}
       </span>

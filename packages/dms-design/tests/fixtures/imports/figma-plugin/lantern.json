@@ -1,0 +1,36 @@
+{
+  "Mode": {
+    "$value": "Light",
+    "$type": "number"
+  },
+  "Tints": {
+    "Blue": {
+      "$value": "#2563c9",
+      "$type": "color"
+    },
+    "Red": {
+      "$value": "#d93a2b",
+      "$type": "color"
+    }
+  },
+  "Text": {
+    "Main": {
+      "$value": "#121418",
+      "$type": "color"
+    },
+    "Muted": {
+      "$value": "#3a3e4899",
+      "$type": "color"
+    }
+  },
+  "Glass": {
+    "Opacity": {
+      "$value": 60,
+      "$type": "number"
+    },
+    "Angle": {
+      "$value": -45,
+      "$type": "number"
+    }
+  }
+}

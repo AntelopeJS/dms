@@ -119,7 +119,7 @@ function pageCounts(version: MockupVersionListEntry) {
       >
         <h3
           v-if="day.title"
-          class="text-muted mt-3 mb-1.5 text-[11px] tracking-wide uppercase"
+          class="text-muted mt-3 mb-1.5 text-2xs tracking-wide uppercase"
         >
           {{ day.title }}
         </h3>
@@ -171,10 +171,10 @@ function pageCounts(version: MockupVersionListEntry) {
               />
             </template>
             <span
-              class="absolute top-0.5 size-[11px] flex-none rounded-full border-[1.5px]"
+              class="absolute top-0.5 size-2.75 flex-none rounded-full border-[1.5px]"
               :class="
                 version.seq === newest
-                  ? 'border-info bg-info ring-info/25 ring-[3px]'
+                  ? 'border-info bg-info text-info shadow-halo-sm'
                   : version.seq === previewing
                     ? 'border-primary bg-primary/30'
                     : 'bg-default border-[var(--ui-text-muted)]'
@@ -196,7 +196,7 @@ function pageCounts(version: MockupVersionListEntry) {
                 {{ version.summary }}
               </p>
               <p
-                class="text-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]"
+                class="text-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 text-2xs"
               >
                 <span>
                   {{ t("dms.mockup.history_version", { number: version.seq }) }}
@@ -242,7 +242,7 @@ function pageCounts(version: MockupVersionListEntry) {
               </p>
               <p
                 v-if="pageCounts(version).length"
-                class="mt-0.5 flex flex-wrap gap-x-2 text-[11px]"
+                class="mt-0.5 flex flex-wrap gap-x-2 text-2xs"
                 data-dms-mockup-version-counts
               >
                 <span

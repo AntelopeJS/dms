@@ -362,10 +362,10 @@ watch(searchTerm, () => {
 
 function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
   return [
-    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
+    "gap-2 rounded-md px-2 py-1.5 text-sm",
     node.disabled
-      ? "text-muted cursor-not-allowed opacity-50"
-      : "hover:bg-elevated cursor-pointer",
+      ? "text-muted cursor-not-allowed opacity-50 hover:bg-transparent"
+      : "cursor-pointer",
     isHighlighted && !node.disabled ? "bg-elevated" : "",
     selectedSet.value.has(node.value)
       ? "text-primary font-medium"
@@ -454,10 +454,9 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
             >
               {{ t("dms.form.cascader.no_results") }}
             </div>
-            <button
+            <DmsRowButton
               v-for="(node, index) in searchResults"
               :key="node.pathValues.join('/')"
-              type="button"
               role="option"
               :aria-selected="selectedSet.has(node.value)"
               :aria-disabled="node.disabled"
@@ -473,7 +472,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                 name="i-ph-check"
                 class="ml-auto size-4 shrink-0"
               />
-            </button>
+            </DmsRowButton>
           </div>
 
           <div v-else class="divide-default flex divide-x overflow-x-auto">
@@ -483,10 +482,9 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
               class="max-h-64 w-52 shrink-0 overflow-y-auto p-1"
               role="listbox"
             >
-              <button
+              <DmsRowButton
                 v-for="(node, index) in column"
                 :key="node.value"
-                type="button"
                 role="option"
                 :aria-selected="selectedSet.has(node.value)"
                 :aria-disabled="node.disabled"
@@ -519,7 +517,7 @@ function nodeClasses(node: CascaderNode, isHighlighted: boolean): string[] {
                     class="text-dimmed size-4"
                   />
                 </span>
-              </button>
+              </DmsRowButton>
             </div>
           </div>
 

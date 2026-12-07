@@ -72,16 +72,16 @@ export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
   },
 
   section: {
-    head: "border-default border-b px-[18px] py-4",
+    head: "border-default border-b px-4.5 py-4",
     body: "",
-    legend: "px-[18px] pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-[18px] py-3 backdrop-blur-sm",
+    legend: "px-4.5 pb-4",
+    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-sm",
   },
   sections: {
     head: "pb-5",
     body: "",
     legend: "pt-3",
-    foot: "border-default dms-card sticky bottom-4 z-10 mt-5 px-[18px] py-3",
+    foot: "border-default sticky bottom-4 z-10 mt-5 px-4.5 py-3",
   },
 };
 
@@ -150,15 +150,3 @@ export function entryRowLayout(
 export function entryFields(entry: FormFieldOrGroup): FormField[] {
   return isFieldGroup(entry) ? entry.fields : [entry];
 }
-
-/** Classes of a grouped field: its own label above its control. */
-export interface GroupMemberClasses {
-  root: string;
-  label: string;
-}
-
-export const GROUP_MEMBER_CLASSES: GroupMemberClasses = {
-  root: "grid min-w-0 flex-1 content-start gap-1.5",
-  label:
-    "flex flex-wrap items-center gap-1 text-[12.5px] font-medium text-toned",
-};

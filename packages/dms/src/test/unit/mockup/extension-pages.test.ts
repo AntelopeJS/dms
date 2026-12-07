@@ -58,7 +58,7 @@ function compiled(
 ): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec, undefined, livePages(...pages));
+  return compileSpec(DEMO, read.spec, { live: livePages(...pages) });
 }
 
 const text = z.string().optional();

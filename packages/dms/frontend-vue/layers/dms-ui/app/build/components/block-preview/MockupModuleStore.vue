@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DMS_CARD } from "../../atoms/card";
+import { atomTheme } from "../../atoms/themeOverride";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestPreviewPage,
@@ -28,6 +30,7 @@ const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const sidebarWidgets = useRegisteredSidebarWidgets();
+const cardUi = atomTheme("card", DMS_CARD);
 const installer = useStoreModuleInstaller();
 
 const MODULES_ROOT = "/modules";
@@ -70,15 +73,17 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         v-for="module in props.modules"
         :key="module.id"
         role="listitem"
-        class="dms-card relative flex min-h-[228px] flex-col gap-3 p-4 text-start"
-        :class="canOpen(module) ? 'dms-card--interactive' : ''"
+        :class="
+          cardUi({ interactive: canOpen(module) }).root({
+            class: 'relative flex min-h-57 flex-col gap-3 p-4 text-start',
+          })
+        "
         :data-dms-mockup-store-module="module.id"
         :data-dms-mockup-store-installed="module.installed ? 'true' : 'false'"
       >
-        <button
+        <DmsRowButton
           v-if="canOpen(module)"
-          type="button"
-          class="focus-visible:outline-primary absolute inset-0 z-10 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="absolute inset-0 z-10 rounded-[inherit] hover:bg-transparent"
           :aria-label="processI18n(module.title)"
           data-dms-mockup-store-open
           @click="open(module)"
@@ -98,17 +103,17 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         </div>
         <div class="min-w-0">
           <div
-            class="text-highlighted truncate text-lg font-[650] tracking-[-0.02em]"
+            class="text-highlighted truncate text-lg font-semibold tracking-tight"
           >
             {{ processI18n(module.title) }}
           </div>
-          <div class="text-dimmed truncate font-mono text-[11px]">
+          <div class="text-dimmed text-2xs truncate font-mono">
             {{ module.package ?? t("dms.mockup.store_custom_module") }}
           </div>
         </div>
         <p
           v-if="module.description"
-          class="text-muted -mt-1.5 line-clamp-2 text-sm leading-[1.45]"
+          class="text-muted -mt-1.5 line-clamp-2 text-sm leading-normal"
         >
           {{ processI18n(module.description) }}
         </p>
@@ -117,11 +122,11 @@ function widgetsOf(module: PreviewStoreModule): string[] {
           class="relative z-20 space-y-2"
           data-dms-mockup-store-install
         >
-          <div class="text-dimmed text-[11px]">
+          <div class="text-dimmed text-2xs">
             {{ t("dms.mockup.store_install_command") }}
           </div>
           <code
-            class="bg-elevated text-default block overflow-x-auto rounded-md px-2 py-1.5 font-mono text-[11.5px] whitespace-nowrap"
+            class="bg-elevated text-default block overflow-x-auto rounded-md px-2 py-1.5 font-mono text-xs whitespace-nowrap"
             data-dms-mockup-store-command
           >
             {{ module.command }}
@@ -161,7 +166,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         </div>
         <div class="space-y-1" data-dms-mockup-store-pages>
           <div
-            class="text-dimmed text-[11px] font-semibold tracking-wide uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
           >
             {{ t("dms.mockup.store_pages") }}
           </div>
@@ -184,7 +189,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
               </span>
               <span
                 v-if="page.ownerOnly"
-                class="text-dimmed ms-auto inline-flex shrink-0 items-center gap-1 text-[11px]"
+                class="text-dimmed text-2xs ms-auto inline-flex shrink-0 items-center gap-1"
                 :title="`${MODULES_ROOT}/${module.id}`"
                 data-dms-mockup-store-owner-only
               >
@@ -200,7 +205,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
           data-dms-mockup-store-settings
         >
           <div
-            class="text-dimmed text-[11px] font-semibold tracking-wide uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
           >
             {{ t("dms.mockup.store_settings") }}
           </div>
@@ -224,7 +229,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
           data-dms-mockup-store-widgets
         >
           <div
-            class="text-dimmed text-[11px] font-semibold tracking-wide uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
           >
             {{ t("dms.mockup.store_widgets") }}
           </div>

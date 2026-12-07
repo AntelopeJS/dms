@@ -41,15 +41,16 @@ const handle = computed(() => HANDLES[props.side]);
 
 <template>
   <MockupShortcutTip :label="t(handle.label)" :shortcut="handle.shortcut">
-    <button
-      type="button"
-      class="border-default bg-default text-muted hover:bg-elevated hover:text-highlighted focus-visible:ring-primary absolute top-1/2 z-40 flex h-16 w-5 -translate-y-1/2 cursor-pointer items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+    <UButton
+      color="neutral"
+      variant="ghost"
+      :icon="handle.icon"
+      :ui="{ leadingIcon: 'size-4' }"
+      class="border-default bg-default text-muted hover:bg-elevated hover:text-highlighted focus-visible:ring-primary absolute top-1/2 z-40 h-16 w-5 -translate-y-1/2 justify-center rounded-none border p-0 shadow-sm focus-visible:ring-2 focus-visible:ring-inset"
       :class="handle.classes"
       :aria-label="t(handle.label)"
       :data-dms-mockup-panel-handle="props.side"
       @click="emit('open')"
-    >
-      <UIcon :name="handle.icon" class="size-4" aria-hidden="true" />
-    </button>
+    />
   </MockupShortcutTip>
 </template>

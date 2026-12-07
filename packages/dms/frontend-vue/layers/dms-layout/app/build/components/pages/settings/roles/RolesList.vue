@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
-import DmsEyebrowLabel from "#dms-ui/app/components/section-header/EyebrowLabel.vue";
 import RoleMemberAvatars from "./RoleMemberAvatars.vue";
 import RolesListItem from "./RolesListItem.vue";
 import {
@@ -67,7 +65,7 @@ function coverage(count: number): number {
         square
         class="font-mono"
       />
-      <span class="text-dimmed ms-auto font-mono text-[10.5px] font-medium">
+      <span class="text-dimmed text-2xs ms-auto font-mono font-medium">
         {{ t("page.settings.roles.editor.list_members") }}
       </span>
     </template>
@@ -140,14 +138,14 @@ function coverage(count: number): number {
       />
       <p
         v-if="query && visibleRoles.length === 0"
-        class="border-muted text-muted border-t px-4 py-3 text-[12.5px]"
+        class="border-muted text-muted border-t px-4 py-3 text-xs"
       >
         {{ t("page.settings.roles.editor.no_role_match") }}
       </p>
     </div>
     <template #footer>
       <UIcon name="i-ph-info" class="text-dimmed size-4 shrink-0" />
-      <span class="text-muted text-[12.5px]">
+      <span class="text-muted text-xs">
         {{ t("page.settings.roles.editor.foot_prefix") }}
         <DmsLink to="/settings/workspace/members" :class="TEXT_LINK_CLASS">
           {{ t("page.settings.roles.editor.foot_link") }}

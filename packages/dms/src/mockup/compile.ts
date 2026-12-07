@@ -3,12 +3,7 @@ import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
-import {
-  compileEntry,
-  pageGraph,
-  type SpecPage,
-  type SpecScope,
-} from "./compile-pages";
+import { compileEntry, type SpecPage, type SpecScope } from "./compile-pages";
 import {
   compileNode,
   type PageScope,
@@ -36,8 +31,14 @@ import type {
   MockupState,
   MockupTenant,
 } from "./model";
+import { pageGraph } from "./page-links";
 import { leadOf, parentsAtLeads, placePages } from "./places";
 import { compileSidebar } from "./sidebar";
+import {
+  type CompositionDefinitions,
+  NO_DEFINITIONS,
+} from "../utils/named-compositions";
+import { sketchVocabulary, vocabularyReader } from "./sketch-vocabulary";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
 import { tableCaptionIssues } from "./table-title";
 
@@ -69,8 +70,13 @@ export interface NodeOracle {
   sampleOf(type: string): Json;
 }
 
-export function openOracle(name: MockupName, pageId: string): NodeOracle {
+export function openOracle(
+  name: MockupName,
+  pageId: string,
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
+): NodeOracle {
   const catalog = readCatalog();
+  const vocabulary = sketchVocabulary();
   return {
     kindOf(type) {
       const descriptor = catalog.byType.get(type);
@@ -86,6 +92,9 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
     issuesOf(node, fixtures) {
       const scope: PageScope = {
         catalog,
+        definitions,
+        used: new Set(),
+        vocabulary,
         issues: [],
         warnings: [],
         name,
@@ -133,26 +142,48 @@ export interface CompiledSpec {
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; the viewer draws it anyway. */
   warnings: MockupWarning[];
+  /** The named compositions its Composition blocks use, each once. */
+  uses: string[];
+}
+
+/** What {@link compileSpec} reads besides the spec; each field is optional. */
+export interface CompileSpecOptions {
+  /** Anchors the dates a `$generate` fixture makes up. Defaults to now. */
+  now?: number;
+  /** The pages the project registers that the spec extends. */
+  live?: ReadonlyMap<string, RegisteredPage>;
+  /** The named compositions its Composition blocks may use. */
+  definitions?: CompositionDefinitions;
+  /** The ids of the catalog modules the project runs. */
+  installed?: readonly string[];
 }
 
 /**
  * Compiles a parsed spec against the block types registered now, leaving its
  * `modules` unread: see {@link compileSpecWithModules}. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
- * emitted, and its issues are listed. `now` anchors the dates a `$generate`
- * fixture makes up: the last 30 days before it. `live` holds the pages the
- * project registers that the spec extends: a page it extends that `live` lacks
- * is drawn from the extending pages alone. `installed` holds the ids of the
- * catalog modules the project runs: a page extending one of theirs is listed
- * in the module's root, as one extending a module the spec lists is.
+ * emitted, and its issues are listed. A sketch that reads a variable outside
+ * the public variables of the project's design system, or writes a literal
+ * colour, is drawn with a warning. `options.now` anchors the dates a
+ * `$generate` fixture makes up: the last 30 days before it. `options.live`
+ * holds the pages the project registers that the spec extends: a page it
+ * extends that `live` lacks is drawn from the extending pages alone.
+ * `options.definitions` holds the named compositions its Composition blocks may
+ * use. `options.installed` holds the ids of the catalog modules the project
+ * runs: a page extending one of theirs is listed in the module's root, as one
+ * extending a module the spec lists is.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
-  now: number = Date.now(),
-  live: ReadonlyMap<string, RegisteredPage> = new Map(),
-  installed: readonly string[] = [],
+  options: CompileSpecOptions = {},
 ): CompiledSpec {
+  const {
+    now = Date.now(),
+    live = new Map<string, RegisteredPage>(),
+    definitions = NO_DEFINITIONS,
+    installed = [],
+  } = options;
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
       ...page,
@@ -170,6 +201,9 @@ export function compileSpec(
   const issues: MockupIssue[] = [];
   const scope: SpecScope = {
     catalog,
+    definitions,
+    used: new Set(),
+    vocabulary: sketchVocabulary(),
     issues,
     warnings: [],
     name,
@@ -191,7 +225,11 @@ export function compileSpec(
     categories: spec.categories,
     ...(spec.sidebar &&
       spec.sidebar.widgets.length > 0 && {
-        sidebar: compileSidebar(spec.sidebar, scope.issues),
+        sidebar: compileSidebar(
+          spec.sidebar,
+          scope.issues,
+          vocabularyReader(scope),
+        ),
       }),
     ...(entities && { entities }),
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
@@ -214,5 +252,6 @@ export function compileSpec(
       ...scope.warnings,
       ...scope.answers.warnings,
     ],
+    uses: [...scope.used].sort(),
   };
 }

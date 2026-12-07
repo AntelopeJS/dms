@@ -17,7 +17,7 @@ const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
 const CREATE = "[data-dms-mockup-new-create]";
 const FORM = "[data-dms-mockup-new-modal]";
-const FILE_INPUT = "[data-dms-mockup-new-file-input]";
+const FILE_INPUT = "[data-dms-mockup-new-dropzone] input[type=file]";
 const SKILL = "/antelopejs:dms-mockup";
 
 async function type(

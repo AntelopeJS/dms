@@ -14,7 +14,7 @@ defineProps<Props>();
   <span class="flex w-full items-center justify-between gap-3">
     <span>{{ label }}</span>
     <span
-      class="bg-error/10 text-error rounded-full px-1.5 py-px text-[11px] font-normal"
+      class="bg-error/10 text-error rounded-full px-1.5 py-px text-2xs font-normal"
       data-dms-mockup-problems-badge
     >
       {{ badge }}

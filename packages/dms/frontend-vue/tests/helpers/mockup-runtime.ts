@@ -15,12 +15,15 @@ import {
   useTemplateRef,
   watch,
   type App,
+  type Component,
   type FunctionalComponent,
   type Ref,
   type ShallowRef,
 } from "vue";
 import { vi, type Mock } from "vitest";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
+import { isJsonObject } from "../../layers/dms-ui/app/entries/utils/json";
+import type { RealtimeFeed } from "../../layers/dms-core/app/entries/utils/realtimeFeeds";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
   ApiErrorPresenter,
@@ -42,6 +45,7 @@ import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
+import { type FakeDesign, fakeDesign } from "./mockup-design-backend";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
   FakePageCaptures,
@@ -53,32 +57,63 @@ import {
   type FakeRequest,
 } from "./mockup-notes-backend";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
+import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
+import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
+import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
+
+/** The layer's public components the editor renders by their registered names, registered as the dashboard does. */
+const PUBLIC_COMPONENTS = { DmsCardPanel, DmsSegmentedControl, DmsStatusPill };
 
 export { annotation };
 
-export class FakeEventSource {
-  static readonly CLOSED = 2;
-  static instances: FakeEventSource[] = [];
-  readyState = 1;
-  private readonly listeners = new Map<string, Array<(event: Event) => void>>();
+/**
+ * The feed a mockup viewer follows on the tab's realtime engine, driven by
+ * the test as the backend would: `open` and `error` are the session it rides
+ * opening and going, any other type an event of the mockup.
+ */
+export class FakeMockupFeed {
+  static instances: FakeMockupFeed[] = [];
+  /** How many times the viewer asked for the events again, which sends the state whole. */
+  reattached = 0;
+  isClosed = false;
 
-  constructor(readonly url: string) {
-    FakeEventSource.instances.push(this);
+  constructor(private readonly feed: RealtimeFeed) {
+    FakeMockupFeed.instances.push(this);
   }
 
-  addEventListener(type: string, listener: (event: Event) => void): void {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  get url(): string {
+    return this.feed.url;
   }
 
-  close(): void {
-    this.readyState = FakeEventSource.CLOSED;
+  /** The viewer the feed names, as the backend reads it from the body. */
+  get viewer(): JsonValue | undefined {
+    return this.feed.body?.viewer;
   }
 
   emit(type: string, data: Parameters<typeof JSON.stringify>[0]): void {
-    const event = new MessageEvent(type, { data: JSON.stringify(data) });
-    for (const listener of this.listeners.get(type) ?? []) listener(event);
+    if (type === "open" || type === "error") {
+      this.feed.onConnection?.(type === "open");
+      return;
+    }
+    const payload: unknown = JSON.parse(JSON.stringify(data));
+    if (isJsonObject(payload)) this.feed.onEvent(type, payload);
   }
 }
+
+/** The tab's realtime engine as far as a mockup viewer follows it. */
+export const fakeMockupFeeds = {
+  follow: (feed: RealtimeFeed) => {
+    const fake = new FakeMockupFeed(feed);
+    return {
+      reattach: () => {
+        fake.reattached += 1;
+      },
+      stop: () => {
+        fake.isClosed = true;
+      },
+    };
+  },
+};
 
 export { UButton, UDropdownMenu, UIcon, UInput } from "./mockup-ui-stubs";
 
@@ -144,6 +179,7 @@ interface RuntimeOptions {
   blocks?: MockupBlockType[];
   /** The notes the fake backend starts with. */
   notes?: MockupAnnotation[];
+  design?: FakeDesign;
   /** What the fake backend holds of the mockup's page captures when the viewer is built. */
   captures?: FakePageCapturesOptions;
 }
@@ -160,6 +196,7 @@ type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
 export interface MockupRuntime {
   authFetch: Mock<(url: string, init?: FakeRequest) => Promise<object>>;
+  design: FakeDesign;
   /** The notes the fake backend holds. */
   notes: MockupAnnotation[];
   /** `spec.json` as the fake backend holds it, its digest, and the viewer of an editor that wrote this very file. */
@@ -220,7 +257,7 @@ const OUT_OF_SYNC_SUFFIX = "/out-of-sync";
 const CAPTURE_URL = "/api/mockup/demo/capture";
 const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
 
-/** What the dashboard auto-imports from Vue, which the viewer's composables use without importing. */
+/** What the dashboard auto-imports from Vue and its head, and the realtime connection the fake feed answers, which the viewer's composables use without importing. */
 const VUE_GLOBALS = {
   computed,
   inject,
@@ -229,7 +266,9 @@ const VUE_GLOBALS = {
   provide,
   ref,
   shallowRef,
+  useHead,
   useTemplateRef,
+  useUserRealtime: () => fakeMockupFeeds,
   watch,
 };
 
@@ -279,7 +318,7 @@ function stubConfirm(): MockupRuntime["confirms"] {
 
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
-  FakeEventSource.instances = [];
+  FakeMockupFeed.instances = [];
   if (typeof sessionStorage !== "undefined") sessionStorage.clear();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
@@ -289,6 +328,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   };
   const lockTable = new FakeLocks();
   const captureUploads: CaptureUpload[] = [];
+  const design = options.design ?? fakeDesign();
   const pageCaptures = new FakePageCaptures(
     PAGE_CAPTURES_URL,
     options.captures,
@@ -300,6 +340,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       const answered = intercept(url, init);
       if (answered) return answered;
     }
+    if (url.startsWith("/api/mockup-design")) return design.answer(url, init);
     if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push(uploadOf(init));
@@ -320,8 +361,6 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   for (const [name, value] of Object.entries(VUE_GLOBALS)) {
     vi.stubGlobal(name, value);
   }
-  vi.stubGlobal("EventSource", FakeEventSource);
-  vi.stubGlobal("useHead", useHead);
   const locale = ref(VIEWER_LOCALE);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: Record<string, number>) =>
@@ -344,11 +383,15 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       pushes.push(to.query);
       route.query = to.query;
     },
+    replace: async (to: { query?: Record<string, string> }) => {
+      if (to.query) route.query = to.query;
+    },
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend/" } },
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  vi.stubGlobal("useDmsAppConfig", () => ({ branding: {} }));
   const presentError: ApiErrorPresenter["presentError"] = (_error, init) =>
     toasts.push({ color: "error", ...init });
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
@@ -376,6 +419,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   }));
   return {
     authFetch,
+    design,
     notes,
     file,
     locks: lockTable.requests,
@@ -400,7 +444,7 @@ type WithoutChannel<Message> = Message extends unknown
 
 export interface MountedViewer {
   host: HTMLElement;
-  stream: FakeEventSource;
+  stream: FakeMockupFeed;
   iframe: HTMLIFrameElement;
   /** The protocol messages the viewer posted to the preview window, oldest first. */
   posted: PreviewInboundMessage[];
@@ -409,7 +453,7 @@ export interface MountedViewer {
   /** Has the backend send a stream event, and lets the viewer settle. */
   publish: (
     type: "state" | "annotations" | "presence",
-    data: Parameters<FakeEventSource["emit"]>[1],
+    data: Parameters<FakeMockupFeed["emit"]>[1],
   ) => Promise<void>;
   unmount: () => void;
 }
@@ -432,8 +476,9 @@ export interface ViewerOptions {
   assistant?: { isAvailable: boolean };
 }
 
-/** `DmsMockupViewer`'s app, inside `/mockup`'s layout with `inLayout`. */
+/** `DmsMockupViewer`'s app, with `standIns` for the components the stubs leave out, inside `/mockup`'s layout with `inLayout`. */
 export async function createViewerApp(
+  standIns: Readonly<Record<string, Component>> = {},
   options: ViewerOptions = {},
 ): Promise<App> {
   const { default: MockupViewer } =
@@ -448,23 +493,29 @@ export async function createViewerApp(
   app.use(createHead());
   if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
   app.component("UDashboardGroup", DashboardGroup);
-  for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
+  for (const [name, component] of Object.entries({
+    ...PUBLIC_COMPONENTS,
+    ...MOCKUP_UI_STUBS,
+  })) {
     app.component(name, component);
   }
+  for (const [name, component] of Object.entries(standIns))
+    app.component(name, component);
   return app;
 }
 
 /**
- * Mounts `DmsMockupViewer` against the fake stream and a spied preview window,
+ * Mounts `DmsMockupViewer` against the fake feed and a spied preview window,
  * inside `/mockup`'s layout with `inLayout`. The spy follows the preview's
- * current window, because switching Real data replaces the frame.
+ * current window, because switching the page replaces the frame.
  */
 export async function mountViewer(
+  standIns: Readonly<Record<string, Component>> = {},
   options: ViewerOptions = {},
 ): Promise<MountedViewer> {
   const host = document.createElement("div");
   document.body.append(host);
-  const app = await createViewerApp(options);
+  const app = await createViewerApp(standIns, options);
   app.mount(host);
   await flush();
   const posted: PreviewInboundMessage[] = [];
@@ -481,14 +532,16 @@ export async function mountViewer(
     }
     return current;
   };
-  const iframe = host.querySelector("iframe");
-  if (!iframe) throw new Error("The viewer drew no preview");
-  frameWindow();
-  const stream = FakeEventSource.instances[0];
+  if (host.querySelector("iframe")) frameWindow();
+  const stream = FakeMockupFeed.instances[0];
   return {
     host,
     stream,
-    iframe,
+    get iframe() {
+      const drawn = host.querySelector("iframe");
+      if (!drawn) throw new Error("The viewer drew no preview");
+      return drawn;
+    },
     posted,
     publish: async (type, data) => {
       stream.emit(type, data);

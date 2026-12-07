@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ULink } from "./helpers/mockup-ui-stand-ins";
 import { reactive } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OWN_AGENT_DISMISSED_KEY } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOwnAgent";
@@ -39,7 +40,7 @@ async function open(
 ): Promise<void> {
   runtime = stubMockupRuntime(query ? { query } : {});
   if (isDismissed) sessionStorage.setItem(OWN_AGENT_DISMISSED_KEY, "true");
-  viewer = await mountViewer(options);
+  viewer = await mountViewer({ ULink }, options);
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await flush();

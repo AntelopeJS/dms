@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import DmsNoticeBanner from "../banner/NoticeBanner.vue";
 import DmsBlockActions, {
   type BlockActionItem,
   type BlockButtonAction,

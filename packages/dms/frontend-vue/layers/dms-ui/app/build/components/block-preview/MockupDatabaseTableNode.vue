@@ -52,7 +52,7 @@ const rows = computed(() =>
 
 <template>
   <div
-    class="mockup-database-node bg-default w-[232px] cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
+    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
     :class="
       isOpen ? 'border-primary ring-primary/30 ring-2' : 'border-accented'
     "
@@ -69,16 +69,14 @@ const rows = computed(() =>
     <div
       class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
     >
-      <UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
-      <span
-        class="text-highlighted truncate font-mono text-[12.5px] font-semibold"
-      >
+      <UIcon name="i-ph-table" class="text-primary size-3.75 shrink-0" />
+      <span class="text-highlighted truncate font-mono text-xs font-semibold">
         {{ data.table.name }}
       </span>
       <span
         v-for="badge in data.table.badges"
         :key="badge"
-        class="text-primary bg-primary/10 ml-auto shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-medium"
+        class="text-primary bg-primary/10 text-3xs ml-auto shrink-0 rounded-sm px-1.5 py-0.5 font-medium"
       >
         {{ badge }}
       </span>
@@ -115,7 +113,7 @@ const rows = computed(() =>
         />
         <span class="truncate">{{ row.column.name }}</span>
         <span
-          class="text-dimmed ml-auto max-w-24 truncate pl-2 text-[10.5px]"
+          class="text-dimmed text-2xs ml-auto max-w-24 truncate pl-2"
           :title="row.column.type"
         >
           {{ row.column.type }}

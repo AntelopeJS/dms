@@ -5,9 +5,20 @@ pre-commit:
       priority: 1
       glob: "packages/dms/{playground/frontend-vue,frontend-vue}/**/*.{ts,vue}"
       run: test -e packages/dms/playground/.frontend-vue-types/tsconfig.json || pnpm --dir packages/dms/playground run -s types:prepare
+    no-suppressions:
+      glob: "{eslint-suppressions.json,**/eslint-suppressions.json}"
+      run: node packages/dms-eslint-plugin/bin/dms-no-suppressions.mjs
     antelopejs-format:
       run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     antelopejs-lint:
       glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}"
       run: pnpm exec antelopejs-lint-staged {staged_files}
+    design-lint-frontend-vue:
+      root: packages/dms/frontend-vue/
+      glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
+      run: ../node_modules/.bin/dms-design-lint --staged
+    design-lint-playground:
+      root: packages/dms/playground/frontend-vue/
+      glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
+      run: ../node_modules/.bin/dms-design-lint --staged --config ../checks/client-lint.config.mjs

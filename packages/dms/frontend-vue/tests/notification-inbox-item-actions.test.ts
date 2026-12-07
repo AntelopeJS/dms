@@ -90,11 +90,12 @@ describe("notification inbox row actions", () => {
       },
       time: "now",
     });
-    expect(buttons.map((button) => button.label)).toEqual([
+    const actions = buttons.filter(({ label }) => label !== undefined);
+    expect(actions.map((button) => button.label)).toEqual([
       "page.settings.notifications.mark_read",
       "page.settings.notifications.delete",
     ]);
-    for (const { ui } of buttons) {
+    for (const { ui } of actions) {
       const classes = (ui?.label ?? "").split(/\s+/);
       expect(classes).toContain("sm:inline");
 

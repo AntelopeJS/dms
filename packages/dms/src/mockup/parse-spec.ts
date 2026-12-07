@@ -14,7 +14,7 @@ const OPENERS = new Set(["{", "["]);
 const CLOSERS = new Set(["}", "]"]);
 
 /** How deep the valid JSON `text` nests: its brackets outside strings, counted in one pass. */
-function jsonDepth(text: string): number {
+export function jsonDepth(text: string): number {
   let depth = 0;
   let deepest = 0;
   let inString = false;

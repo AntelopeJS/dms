@@ -27,29 +27,24 @@ const isOn = computed({
     <!-- No icon on phones: it left the text a narrow column. -->
     <span
       v-if="props.icon"
-      class="border-default bg-default text-muted grid size-[34px] shrink-0 place-items-center rounded-[9px] border max-sm:hidden"
+      class="border-default bg-default text-muted grid size-8.5 shrink-0 place-items-center rounded-md border max-sm:hidden"
     >
-      <UIcon :name="props.icon" class="size-[18px]" />
+      <UIcon :name="props.icon" class="size-4.5" />
     </span>
-    <label :for="props.id" class="min-w-0 flex-1 cursor-pointer">
-      <b
-        v-if="props.label"
-        class="text-highlighted block text-[13px] font-semibold"
-      >
-        {{ props.label }}
-      </b>
-      <span
-        v-if="props.description"
-        class="text-muted mt-0.5 block text-[12.5px]/normal"
-      >
-        {{ props.description }}
-      </span>
-    </label>
     <USwitch
       :id="props.id"
       v-model="isOn"
+      :label="props.label"
+      :description="props.description"
       :disabled="props.disabled"
-      class="mt-0.5"
+      class="min-w-0 flex-1"
+      :ui="{
+        root: 'flex-row-reverse justify-between gap-3',
+        container: 'mt-0.5',
+        wrapper: 'ms-0 min-w-0 flex-1 cursor-pointer',
+        label: 'text-highlighted text-md block cursor-pointer font-semibold',
+        description: 'text-muted mt-0.5 block text-xs/normal',
+      }"
     />
   </div>
 </template>

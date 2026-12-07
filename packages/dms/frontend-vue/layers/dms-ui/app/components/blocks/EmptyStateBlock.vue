@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DmsEmptyState, {
-  type EmptyStateSize,
-  type EmptyStateVariant,
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
+import type {
+  EmptyStateSize,
+  EmptyStateVariant,
 } from "../empty-state/EmptyState.vue";
-import DmsCodeSnippet from "../code-snippet/CodeSnippet.vue";
 import { PLAIN_CODE_LANGUAGE } from "../../build/utils/codeLanguages";
 import DmsBlockActions, {
   type BlockAction,
@@ -56,10 +58,15 @@ const { processI18n } = useTranslation();
 const description = computed(() =>
   props.description ? processI18n(props.description) : undefined,
 );
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <div :class="props.card && 'dms-card overflow-hidden'">
+  <div
+    :class="props.card && cardUi.root({ class: 'overflow-hidden' })"
+    v-bind="props.card ? atomMarker({ card: 'default' }) : {}"
+  >
     <DmsEmptyState
       :title="processI18n(props.title)"
       :description="description"

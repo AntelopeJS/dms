@@ -15,6 +15,15 @@ import {
   RepairDatabaseConnections,
   SetDatabaseConnectionUrl,
 } from "./database";
+import {
+  ApplyDesignDraft,
+  CreateFrontendLayer,
+  DiscardDesignDraft,
+  GetDesign,
+  RestoreDesignDraft,
+  SetDesignEdits,
+  UpdateDesign,
+} from "./design";
 import { PreviewLayout, PreviewQuery, SetPageBlocks } from "./drafts";
 import { MapResources, PreviewMapResources } from "./mapping";
 import {
@@ -59,7 +68,6 @@ import {
   RemoveField,
 } from "./resources";
 import { ConfigureTableView } from "./table-view";
-import { CreateThemeLayer, GetTheme, SetTheme } from "./theme";
 
 /**
  * Every operation of the builder, by the name it is exported under.
@@ -74,6 +82,7 @@ export const Operations = {
   AddModule,
   AddQuery,
   AnalyseDatabase,
+  ApplyDesignDraft,
   CheckDatabaseConnection,
   ComposePage,
   ConfigureBlock,
@@ -87,22 +96,23 @@ export const Operations = {
   ConfigureResource,
   ConfigureTableView,
   CreateCategory,
+  CreateFrontendLayer,
   CreateLocalModule,
   CreatePage,
   CreateResource,
-  CreateThemeLayer,
   DeleteCategory,
   DeletePage,
   DeleteResource,
+  DiscardDesignDraft,
   GetAnalysis,
   GetCatalog,
   GetDatabaseConnection,
   GetDatabaseProject,
+  GetDesign,
   GetLatestAnalysis,
   GetMapping,
   GetPageStructure,
   GetResourceStructure,
-  GetTheme,
   ListCategories,
   ListDatabaseConnections,
   ListDataSources,
@@ -121,9 +131,11 @@ export const Operations = {
   RemoveField,
   RemoveQuery,
   RepairDatabaseConnections,
+  RestoreDesignDraft,
   SetDatabaseConnectionUrl,
+  SetDesignEdits,
   SetPageBlocks,
-  SetTheme,
+  UpdateDesign,
 };
 
 /** The name of one operation in `Operations`. */

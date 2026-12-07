@@ -12,6 +12,7 @@ import {
   Route,
   WriteStream,
 } from "@antelopejs/interface-api";
+import { z } from "zod";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import {
   annotationDraftSchema,
@@ -26,18 +27,24 @@ import {
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
+import {
+  attachSessionFeed,
+  feedRequestSchema,
+  feedTargetOf,
+} from "../realtime";
 import { readExampleSpec } from "./example";
 import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
-import type { JsonObject, MockupState } from "./model";
+import type { JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { nameOf, notFound } from "./refusals";
 import { parseViewerId } from "./presence";
-import { PresenceBoard } from "./presence-board";
+import { PresenceBoard, type PresenceViewer } from "./presence-board";
 import { registerPresenceRoutes } from "./presence-routes";
 import { annotationIdSchema } from "./model";
 import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
+import { addBuiltPages } from "./seed-pages";
 import { registerHistoryRoutes } from "./history-routes";
 import type {
   MockupCreated,
@@ -46,6 +53,12 @@ import type {
   MockupSummary,
 } from "./store";
 import { registerCaptureRoutes } from "./capture-routes";
+import {
+  BUILDER_DESIGN,
+  type DesignOperations,
+  registerDesignDraftRoutes,
+  registerDesignRoutes,
+} from "./design-routes";
 import { registerPageCaptureRoutes } from "./page-capture-routes";
 import { PageCaptureStore, pageCaptureCacheDir } from "./page-captures";
 import { registerManageRoutes } from "./manage-routes";
@@ -57,27 +70,38 @@ const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
 const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 
-/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, and the images the Overview drew of their pages. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save or an open adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
   presence: PresenceBoard;
   pages: LivePages;
+  /** Undefined when nothing adds them: the builder is off, or the engine started with the built pages skipped. */
+  builtPages: LivePages | undefined;
   captures: PageCaptureStore;
+  design: DesignOperations;
 }
 
-/** An engine over `store` with no stream open, nobody on any mockup, and the captures its project's dependency cache holds. */
+/**
+ * An engine over `store` with no stream open, nobody on any mockup, and the
+ * captures its project's dependency cache holds. It adds `pages` to the
+ * mockups while `store` reads the build, unless `skipBuiltPages`.
+ */
 export function createMockupEngine(
   store: MockupStore,
   presence = new PresenceBoard(store),
   pages: LivePages = BUILDER_PAGES,
+  design: DesignOperations = BUILDER_DESIGN,
+  skipBuiltPages = false,
 ): MockupEngine {
   return {
     store,
     streams: new Set(),
     presence,
     pages,
+    builtPages: store.readsBuild && !skipBuiltPages ? pages : undefined,
     captures: new PageCaptureStore(pageCaptureCacheDir(store.mockupsDir)),
+    design,
   };
 }
 
@@ -85,8 +109,42 @@ function formatEvent(event: MockupEvent): string {
   return `event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`;
 }
 
+const CREATED_EVENT = "created";
+
 function formatCreated(created: MockupCreated): string {
-  return `event: created\ndata: ${JSON.stringify(created)}\n\n`;
+  return `event: ${CREATED_EVENT}\ndata: ${JSON.stringify(created)}\n\n`;
+}
+
+/** The answer of a feed route: whether the feed is attached to the session. */
+interface FeedAck {
+  ok: boolean;
+}
+
+/** The body of `POST :name/events/feed`: the feed, and the viewer `?viewer=` names on the stream. */
+const mockupFeedRequestSchema = feedRequestSchema.extend({
+  viewer: z.string().optional(),
+});
+
+/**
+ * Sends `send` the events of `name`: its state whole, then its patches and
+ * annotations, and who is on it, with `viewer` on it until the returned
+ * function is called. Undefined when the mockup has no spec.
+ */
+async function followMockup(
+  engine: MockupEngine,
+  name: MockupName,
+  viewer: PresenceViewer | undefined,
+  send: (event: MockupEvent) => void,
+): Promise<(() => void) | undefined> {
+  const unsubscribe = await engine.store.subscribe(name, send);
+  if (!unsubscribe) return undefined;
+  const leave = engine.presence.open(name, viewer, (presence) =>
+    send({ event: "presence", data: presence }),
+  );
+  return () => {
+    unsubscribe();
+    leave();
+  };
 }
 
 function write(out: PassThrough, payload: string): void {
@@ -149,6 +207,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return { pages };
     }
 
+    /** The mockup's changes as server-sent events, once the engine's `builtPages` the spec lacks are added to it (see {@link addBuiltPages}). */
     @Get(":name/events")
     async events(
       @Parameter("name") rawName: string,
@@ -158,8 +217,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const owner = await this.owner();
       const name = nameOf(rawName);
       const id = parseViewerId(context.url.searchParams.get("viewer"));
-      let unsubscribe: (() => void) | undefined;
-      let leave: (() => void) | undefined;
+      let stop: (() => void) | undefined;
       let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
@@ -167,13 +225,13 @@ export function registerMockupRoutes(engine: MockupEngine) {
         open = false;
         clearInterval(keepalive);
         engine.streams.delete(out);
-        unsubscribe?.();
-        leave?.();
+        stop?.();
         out.end();
       };
       context.rawRequest.once("close", drop);
       out.on("close", drop);
       out.on("error", drop);
+      await addBuiltPages(store.mockupsDir, name, engine.builtPages);
       const exists = await store.state(name);
       if (!exists) {
         context.rawRequest.off("close", drop);
@@ -186,16 +244,40 @@ export function registerMockupRoutes(engine: MockupEngine) {
       engine.streams.add(out);
       write(out, SSE_HELLO);
       keepalive = startKeepalive(out);
-      unsubscribe = await store.subscribe(name, (event) =>
+      stop = await followMockup(engine, name, id && { id, ...owner }, (event) =>
         write(out, formatEvent(event)),
       );
-      if (!unsubscribe) out.end();
-      else if (!open) unsubscribe();
-      else {
-        leave = engine.presence.open(name, id && { id, ...owner }, (presence) =>
-          write(out, formatEvent({ event: "presence", data: presence })),
-        );
-      }
+      if (!stop) out.end();
+      else if (!open) stop();
+    }
+
+    /**
+     * The events `GET :name/events` streams, sent instead on a feed of the
+     * caller's realtime session (`feed` in the body, the session in
+     * `x-realtime-session`), which rides the connection the browser's tabs
+     * share. `viewer` in the body names the viewer as `?viewer=` does.
+     */
+    @Post(":name/events/feed")
+    async eventsFeed(
+      @Parameter("name") rawName: string,
+      @JSONBody() body: unknown,
+    ): Promise<FeedAck> {
+      const owner = await this.owner();
+      const name = nameOf(rawName);
+      const request = mockupFeedRequestSchema.safeParse(body);
+      const target =
+        request.success &&
+        feedTargetOf(this.requestContext, request.data.feed, owner.userId);
+      if (!target) return { ok: false };
+      const id = parseViewerId(request.data.viewer);
+      const stop = await followMockup(
+        engine,
+        name,
+        id && { id, ...owner },
+        (event) => target.send(event.event, event.data),
+      );
+      if (!stop) throw notFound("mockup");
+      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
     }
   }
   registerCreatedRoute(engine);
@@ -205,6 +287,8 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
   registerManageRoutes(store.mockupsDir, engine.captures, engine.pages);
+  registerDesignRoutes(engine.design);
+  registerDesignDraftRoutes(engine.design);
   registerCaptureRoutes(store);
   registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
@@ -257,6 +341,25 @@ function registerCreatedRoute(engine: MockupEngine) {
         write(out, SSE_HELLO);
         keepalive = startKeepalive(out);
       }
+    }
+
+    /**
+     * The `created` events `GET events/created` streams, sent instead on a
+     * feed of the caller's realtime session, as `POST :name/events/feed`
+     * does. Its answer comes once the mockups there are known.
+     */
+    @Post("events/created/feed")
+    async createdFeed(@JSONBody() body: unknown): Promise<FeedAck> {
+      const owner = await this.owner();
+      const request = feedRequestSchema.safeParse(body);
+      const target =
+        request.success &&
+        feedTargetOf(this.requestContext, request.data.feed, owner.userId);
+      if (!target) return { ok: false };
+      const stop = await store.subscribeCreated((created) =>
+        target.send(CREATED_EVENT, created),
+      );
+      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
     }
   }
   return MockupCreatedController;

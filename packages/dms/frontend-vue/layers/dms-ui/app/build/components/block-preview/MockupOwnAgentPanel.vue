@@ -32,15 +32,15 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
         <h3 class="text-highlighted text-xs font-semibold">
           {{ t("dms.mockup.agent_install_title") }}
         </h3>
-        <a
-          :href="AGENT_INSTALL_DOCS_URL"
+        <ULink
+          :to="AGENT_INSTALL_DOCS_URL"
           target="_blank"
           rel="noopener noreferrer"
           class="text-primary text-xs underline"
           data-dms-mockup-own-agent-docs
         >
           {{ t("dms.mockup.agent_install_docs") }}
-        </a>
+        </ULink>
       </div>
       <div
         v-for="install in AGENT_INSTALLS"

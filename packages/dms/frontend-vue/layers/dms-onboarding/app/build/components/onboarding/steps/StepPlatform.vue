@@ -75,7 +75,7 @@ const detectedLabel = computed(() =>
       ref="form"
       :schema="schema"
       :state="platform"
-      class="mt-[22px] grid gap-4"
+      class="mt-5.5 grid gap-4"
       novalidate
       @submit="emit('next')"
       @error="focusFirstFormError($event.errors)"
@@ -114,7 +114,7 @@ const detectedLabel = computed(() =>
           :model-value="host"
           size="lg"
           class="w-full"
-          :ui="{ base: 'ps-[4.5rem]' }"
+          :ui="{ base: 'ps-18' }"
           disabled
         >
           <template #leading>
@@ -125,7 +125,7 @@ const detectedLabel = computed(() =>
         </UInput>
         <p
           v-if="host"
-          class="text-muted mt-1.5 flex items-center gap-2 text-[12.5px]"
+          class="text-muted mt-1.5 flex items-center gap-2 text-xs"
         >
           <UIcon
             :name="isSecure ? 'i-ph-check-circle' : 'i-ph-info'"
@@ -148,7 +148,7 @@ const detectedLabel = computed(() =>
       />
     </UForm>
 
-    <p class="text-muted mt-5 text-center text-[13px]">
+    <p class="text-muted text-md mt-5 text-center">
       {{ $t("page.onboarding.platform.team_hint") }}
     </p>
   </StageCard>

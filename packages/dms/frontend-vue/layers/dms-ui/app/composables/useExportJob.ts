@@ -1,5 +1,5 @@
 import { h } from "vue";
-import DmsExportToastContent from "../components/table-view/ExportToastContent.vue";
+import { publicComponent } from "../build/registry/publicComponent";
 
 const POLLING_INTERVAL_MS = 400;
 const EXPORT_TOAST_DURATION = 5000;
@@ -106,7 +106,8 @@ function createExportToasts(
   }
 
   function renderProgressDescription(label: string, progress: ProgressValue) {
-    return () => h(DmsExportToastContent, { label, progress });
+    return () =>
+      h(publicComponent("DmsExportToastContent"), { label, progress });
   }
 
   function createExportToast(labels: UseExportJobLabels) {

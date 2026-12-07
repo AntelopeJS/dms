@@ -196,14 +196,14 @@ async function remove(mockup: MockupSummary): Promise<void> {
         :padded="false"
         class="flex flex-col overflow-hidden"
       >
-        <USkeleton class="h-[172px] rounded-none" />
+        <USkeleton class="h-43 rounded-none" />
         <div
           class="border-default flex flex-1 flex-col gap-1.5 border-t px-3.5 pt-3 pb-3"
         >
           <USkeleton class="h-6 w-2/3" />
-          <USkeleton class="h-[17px] w-1/2" />
+          <USkeleton class="h-4.25 w-1/2" />
           <div class="border-default mt-auto border-t pt-2">
-            <USkeleton class="h-[17px] w-1/3" />
+            <USkeleton class="h-4.25 w-1/3" />
           </div>
         </div>
       </DmsCardPanel>
@@ -231,9 +231,8 @@ async function remove(mockup: MockupSummary): Promise<void> {
       data-dms-mockup-cards
     >
       <li class="flex flex-col gap-2">
-        <button
-          type="button"
-          class="border-accented text-muted hover:border-primary hover:text-highlighted focus-visible:outline-primary flex min-h-[280px] w-full flex-1 flex-col items-center justify-center gap-3 rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        <DmsRowButton
+          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center hover:bg-transparent"
           data-dms-mockup-new
           @click="newMockup"
         >
@@ -250,7 +249,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
               {{ t("dms.mockup.new_hint") }}
             </span>
           </span>
-        </button>
+        </DmsRowButton>
         <MockupOwnAgentLine @open="isAgentOpen = true" />
       </li>
       <MockupCard

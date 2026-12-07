@@ -81,7 +81,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       :schema="schema"
       :state="state"
       novalidate
-      class="mt-[22px] grid gap-4"
+      class="mt-5.5 grid gap-4"
       @submit="onSubmit"
       @error="focusFirstFormError($event.errors)"
     >

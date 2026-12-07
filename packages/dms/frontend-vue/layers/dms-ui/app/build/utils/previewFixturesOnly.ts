@@ -45,7 +45,8 @@ const PREVIEW_ROUTE = "/dms-preview";
 
 /**
  * Where the dashboard's own scripts, styles, fonts and images are served:
- * `/assets/` and `/images/` built, the others in development.
+ * `/assets/` and `/images/` built, the others in development, the fonts and
+ * logos of a mockup's design draft (`/@dms-design/`) among them.
  */
 const ASSET_PATHS = [
   "/assets/",
@@ -56,6 +57,7 @@ const ASSET_PATHS = [
   "/@fs/",
   "/@id/",
   "/@vite/",
+  "/@dms-design/",
 ];
 
 /** Content a URL can carry itself, with no request. */

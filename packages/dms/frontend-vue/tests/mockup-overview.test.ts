@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
-  FakeEventSource,
+  FakeMockupFeed,
   flush,
   mockupState,
   rendered,
@@ -70,7 +70,7 @@ describe("opening the overview", () => {
     await measure();
 
     expect(frameIds()).toHaveLength(12);
-    expect(FakeEventSource.instances.map((source) => source.url)).toEqual([
+    expect(FakeMockupFeed.instances.map((source) => source.url)).toEqual([
       viewer.stream.url,
     ]);
   });
@@ -183,7 +183,7 @@ describe("the sections", () => {
 });
 
 describe("the frame titles", () => {
-  it("draws each page's own icon before its title, else the icon its sidebar entry has (fails when a frame title has no icon or a generic one)", async () => {
+  it("draws each page's own icon before its title, else a file, the first page included (fails when a frame title has no icon or the first page takes an icon of its own)", async () => {
     await mount(3);
     await viewer.publish(
       "state",
@@ -200,7 +200,7 @@ describe("the frame titles", () => {
       findAll("[data-dms-mockup-overview-title-icon]").map((icon) =>
         icon.getAttribute("name"),
       ),
-    ).toEqual(["i-ph-house-light", "i-ph-receipt", "i-ph-file-light"]);
+    ).toEqual(["i-ph-file-light", "i-ph-receipt", "i-ph-file-light"]);
   });
 });
 

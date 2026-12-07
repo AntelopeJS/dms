@@ -1,5 +1,5 @@
-import LazyDmsConfirmModal from "../../components/confirm/ConfirmModal.vue";
 import type { ConfirmOptions } from "./types";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 /**
  * Opens the DMS confirmation modal.
@@ -10,11 +10,11 @@ export function useConfirm() {
   const overlay = useOverlay();
 
   async function confirm(options: ConfirmOptions): Promise<boolean> {
-    const modal = overlay.create(LazyDmsConfirmModal, {
+    const modal = overlay.create(publicComponent("DmsConfirmModal"), {
       props: options,
     });
 
-    const result = await modal.open();
+    const result: unknown = await modal.open();
     return result === true;
   }
 

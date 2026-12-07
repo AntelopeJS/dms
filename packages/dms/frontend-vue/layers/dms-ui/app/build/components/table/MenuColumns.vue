@@ -6,7 +6,8 @@ import type { ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import SortableList from "../sortable/SortableList.vue";
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 
 const theme = tv({
   slots: {
@@ -80,15 +81,15 @@ function resetColumns() {
     tableSharedData.value.table.getAllColumns().map((col) => col.id) || [];
 }
 
-const uiTableMenuColumnVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuColumn"),
-});
+const uiTableMenuColumnVariant = atomTheme("tableMenuColumn", theme);
 const uiTableMenuColumn = computed(() => uiTableMenuColumnVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenuColumn.root()">
+  <div
+    :class="uiTableMenuColumn.root()"
+    v-bind="atomMarker({ tableMenuColumn: 'default' })"
+  >
     <SortableList
       :list="columns"
       :item-key="columnKey"

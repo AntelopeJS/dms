@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
-import { computed, onBeforeUnmount, provide, watch } from "vue";
-import FlowCanvas from "../../../components/flow-canvas/FlowCanvas.vue";
+import { computed, markRaw, onBeforeUnmount, provide, watch } from "vue";
 import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   layOutTables,
@@ -38,7 +37,9 @@ const { t } = useI18n();
 const { open: openDrawer } = useDrawer();
 
 const NODE_TYPES = { [TABLE_NODE_TYPE]: MockupDatabaseTableNode };
-const EDGE_TYPES = { [RELATION_EDGE_TYPE]: MockupDatabaseRelationEdge };
+const EDGE_TYPES = {
+  [RELATION_EDGE_TYPE]: markRaw(MockupDatabaseRelationEdge),
+};
 
 provide(OPEN_TABLE, table);
 
@@ -114,7 +115,7 @@ onBeforeUnmount(() => inspected?.drawer.close());
 <template>
   <div class="relative min-h-0 flex-1" data-dms-mockup-database-diagram>
     <div class="absolute inset-0">
-      <FlowCanvas
+      <DmsFlowCanvas
         :nodes="nodes"
         :edges="edges"
         :node-types="NODE_TYPES"
@@ -129,7 +130,7 @@ onBeforeUnmount(() => inspected?.drawer.close());
       >
         <template #bottom-left>
           <div
-            class="border-default bg-elevated/90 text-muted flex gap-3 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-medium"
+            class="border-default bg-elevated/90 text-muted text-2xs flex gap-3 rounded-md border px-2.5 py-1.5 font-mono font-medium"
             data-dms-mockup-database-legend
           >
             <span class="inline-flex items-center gap-1.5">
@@ -142,7 +143,7 @@ onBeforeUnmount(() => inspected?.drawer.close());
             </span>
           </div>
         </template>
-      </FlowCanvas>
+      </DmsFlowCanvas>
     </div>
   </div>
 </template>

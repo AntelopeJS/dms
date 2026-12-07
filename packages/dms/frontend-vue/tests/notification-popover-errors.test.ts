@@ -201,7 +201,7 @@ it("badges every unread notification, in the tone of the most important", async 
   await mountPopover();
   expect(badgeText()).toBe(String(UNREAD_COUNT));
   expect(defined(badge()).className).toContain(
-    "bg-(--ui-color-error-500) text-white",
+    "bg-(--ui-color-error-500) text-(--ui-on-error)",
   );
 });
 

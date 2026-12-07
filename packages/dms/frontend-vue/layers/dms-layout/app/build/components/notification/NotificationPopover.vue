@@ -19,7 +19,7 @@ import DmsRowSkeleton from "#dms-ui/app/entries/components/skeleton/RowSkeleton"
 const MAX_DISPLAYED_COUNT = 99;
 
 const POPOVER_SKELETON_LINES = [
-  "mt-[3px] mb-[5px] h-2.5 w-2/5",
+  "mt-0.75 mb-1.25 h-2.5 w-2/5",
   "my-1 h-2 w-11/12",
   "my-1 h-2 w-3/5",
   "mt-2 h-2 w-14",
@@ -137,7 +137,7 @@ const goToNotifications = () => {
 <template>
   <UPopover
     v-model:open="isOpen"
-    :ui="{ content: 'w-[460px] max-w-[calc(100vw-1rem)]' }"
+    :ui="{ content: 'w-115 max-w-[calc(100vw-1rem)]' }"
     :content="{ align: 'end', collisionPadding: 8 }"
   >
     <UTooltip
@@ -149,8 +149,8 @@ const goToNotifications = () => {
         :aria-label="$t('notification.dropdown.title')"
         variant="ghost"
         color="neutral"
-        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted relative"
-        :ui="{ leadingIcon: 'size-[18px]' }"
+        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted relative h-8 py-0"
+        :ui="{ leadingIcon: 'size-4.5' }"
       >
         <!-- Floats over the button's corner (nothing moves) and fades in
              (starting style) once the count, fetched after mount, is back. -->
@@ -158,7 +158,7 @@ const goToNotifications = () => {
           v-if="unreadCount > 0"
           data-bell-badge
           :class="badgeToneClass"
-          class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
+          class="text-3xs absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
         >
           {{ displayedCount }}
         </span>
@@ -235,7 +235,7 @@ const goToNotifications = () => {
                   )
                 }}
               </div>
-              <div class="text-muted mt-1 text-[10px]">
+              <div class="text-muted text-3xs mt-1">
                 <time
                   :datetime="notification.createdAt"
                   :title="

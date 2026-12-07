@@ -206,7 +206,7 @@ describe("the drawer container", () => {
   it("is a side sheet as wide as a side panel below lg, resizable from it", async () => {
     await mountDrawer({ direction: "right" });
     expect(rendered.direction).toBe("right");
-    expect(rendered.ui?.content).toBe("w-[440px] lg:w-(--dms-drawer-size)");
+    expect(rendered.ui?.content).toBe("w-110 lg:w-(--dms-drawer-size)");
     const containers = host.querySelectorAll("[data-container]");
     expect(defined(containers[0]).className).toContain("px-0 sm:px-0 lg:px-0");
   });

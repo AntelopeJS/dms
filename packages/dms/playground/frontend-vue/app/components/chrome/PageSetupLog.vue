@@ -26,7 +26,7 @@ const { formatTime } = useRegionalFormat();
         />
       </div>
       <template #footer>
-        <span class="text-muted text-[12.5px]">
+        <span class="text-muted text-xs">
           Leave the page and come back: the cleanup line shows first.
         </span>
       </template>

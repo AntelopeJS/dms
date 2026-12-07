@@ -1,6 +1,7 @@
 import { fieldOf, itemsOf, parseJson } from "../mcp-bridge.mjs";
 import { createRole, joinedMember } from "./settings-members/steps.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { journeys as namedCompositionJourneys } from "./mockups/named-compositions.mjs";
 import { PREVIEW_PATH, previewStates } from "./mockups/preview.mjs";
 
 /**
@@ -149,6 +150,7 @@ async function everyRoute(ctx, as) {
 
 /** The development-only mockup engine, seen from a run's backend. */
 export const journeys = [
+  ...namedCompositionJourneys,
   {
     id: "mockup-owner-only-in-dev",
     title: "in development, the mockup routes serve the platform owner and refuse anyone else",

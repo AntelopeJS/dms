@@ -1,0 +1,78 @@
+{
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": ["Avenir Next", "Avenir", "Helvetica Neue", "sans-serif"]
+    },
+    "mono": {
+      "$value": ["Menlo", "ui-monospace", "monospace"]
+    }
+  },
+  "spacing": {
+    "$type": "dimension",
+    "$value": {
+      "value": 0.25,
+      "unit": "rem"
+    },
+    "$description": "The Tailwind spacing step: p-4 is four of it."
+  },
+  "ui": {
+    "radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.25,
+        "unit": "rem"
+      }
+    }
+  },
+  "dms": {
+    "radius-card": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.5,
+        "unit": "rem"
+      }
+    },
+    "shadow-card": {
+      "$type": "shadow",
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0.078431, 0.062745, 0.05098],
+          "alpha": 0.08
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 1,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 2,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    }
+  },
+  "ease": {
+    "out": {
+      "$type": "cubicBezier",
+      "$value": [0.16, 1, 0.3, 1]
+    }
+  },
+  "dur": {
+    "fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      }
+    }
+  }
+}

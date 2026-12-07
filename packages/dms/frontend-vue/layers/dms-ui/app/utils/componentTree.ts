@@ -1,7 +1,7 @@
 /**
  * The children of a layout block (a Card, a VStack, a Grid) as
  * `RecursiveComponent` draws them: each child's component resolved by its
- * registered name, a `div` when none matches, its own children likewise.
+ * registered name, none when no component has it, its own children likewise.
  */
 export function resolveComponentChildren(
   children: ComponentChild[],
@@ -11,9 +11,7 @@ export function resolveComponentChildren(
     return {
       id,
       options: component.options,
-      component: component.componentName
-        ? resolveDmsComponent(component.componentName) || "div"
-        : "div",
+      component: resolveDmsComponent(component.componentName),
       componentName: component.componentName,
       children: component.children
         ? resolveComponentChildren(component.children)

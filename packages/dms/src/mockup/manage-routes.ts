@@ -32,6 +32,7 @@ import {
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
 const MAX_TITLE_LENGTH = 120;
 
 const renameBodySchema = z
@@ -90,6 +91,8 @@ function refusal(
       return new HTTPResult(HTTP_CONFLICT, {
         message: "$dms.refusals.mockup.no_free_name",
       });
+    case "unwritable":
+      return new HTTPResult(HTTP_UNPROCESSABLE, { message: refused.reason });
   }
 }
 

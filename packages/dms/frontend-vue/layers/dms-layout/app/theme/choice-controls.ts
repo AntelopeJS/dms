@@ -1,15 +1,15 @@
 const CHOICE_CARD = [
-  "items-start rounded-[10px] border-accented bg-default shadow-(--shadow-xs)",
+  "items-start rounded-lg border-accented bg-default shadow-(--shadow-xs)",
   "transition-[border-color,background-color,box-shadow] duration-150",
   "hover:not-has-data-[state=checked]:border-(--dms-field-border-hover)",
-  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:shadow-[0_0_0_1px_var(--dms-accent-line)]",
+  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-(--dms-accent-line)",
 ].join(" ");
 
 const CHOICE_CARD_LABEL = "font-semibold text-highlighted";
 
 /** Group legends read as the mono eyebrow (`.check-group > legend`). */
 const CHOICE_LEGEND =
-  "mb-2.5 font-mono font-semibold uppercase tracking-[0.12em] text-dimmed";
+  "mb-2.5 font-mono font-semibold uppercase tracking-widest text-dimmed";
 
 /** Card padding, the accent border, the 12px gap and the disabled band. */
 function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {
@@ -31,12 +31,12 @@ function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {
     {
       variant: "card",
       indicator: "start",
-      class: { wrapper: "ms-3", description: "mt-[3px] leading-[1.45]" },
+      class: { wrapper: "ms-3", description: "mt-0.75 leading-normal" },
     },
     {
       variant: "card",
       indicator: "end",
-      class: { wrapper: "me-3", description: "mt-[3px] leading-[1.45]" },
+      class: { wrapper: "me-3", description: "mt-0.75 leading-normal" },
     },
   ];
 }
@@ -47,9 +47,9 @@ function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {
  */
 export const checkboxTheme = {
   slots: {
-    base: "rounded-[4.5px] ring-(--dms-border-top) bg-(--dms-bg-field)",
+    base: "rounded-sm ring-(--dms-border-top) bg-(--dms-bg-field)",
     label: "font-normal text-default",
-    description: "text-[12.5px] text-muted",
+    description: "text-xs text-muted",
   },
   variants: {
     color: {
@@ -60,7 +60,7 @@ export const checkboxTheme = {
       },
     },
     indicator: { start: { wrapper: "ms-2.5" }, end: { wrapper: "me-2.5" } },
-    size: { md: { wrapper: "text-[13px]" } },
+    size: { md: { wrapper: "text-md" } },
     disabled: { true: { root: "opacity-45" } },
     variant: { card: { root: CHOICE_CARD, label: CHOICE_CARD_LABEL } },
   },
@@ -74,7 +74,7 @@ export const radioGroupTheme = {
     base: "ring-(--dms-border-top) bg-(--dms-bg-field)",
     indicator: "after:bg-(--dms-bg-field)",
     label: "font-normal text-default",
-    description: "text-[12.5px] text-muted",
+    description: "text-xs text-muted",
   },
   variants: {
     color: {
@@ -84,7 +84,7 @@ export const radioGroupTheme = {
       },
     },
     indicator: { start: { wrapper: "ms-2.5" }, end: { wrapper: "me-2.5" } },
-    size: { md: { item: "text-[13px]", legend: "text-[10.5px]" } },
+    size: { md: { item: "text-md", legend: "text-2xs" } },
     disabled: { true: { item: "opacity-45" } },
     variant: { card: { item: CHOICE_CARD, label: CHOICE_CARD_LABEL } },
   },
@@ -111,7 +111,7 @@ export const radioGroupTheme = {
 /** Checkbox group: the radio spacing, and the card grid. */
 export const checkboxGroupTheme = {
   slots: { legend: CHOICE_LEGEND },
-  variants: { size: { md: { legend: "text-[10.5px]" } } },
+  variants: { size: { md: { legend: "text-2xs" } } },
   compoundVariants: [
     { orientation: "horizontal", class: { fieldset: "gap-x-4.5 gap-y-2" } },
     { orientation: "vertical", class: { fieldset: "gap-y-2" } },
@@ -138,10 +138,11 @@ export const checkboxGroupTheme = {
 export const switchTheme = {
   slots: {
     base: "data-[state=unchecked]:bg-(--dms-border-top) dark:data-[state=unchecked]:bg-(--ui-border-accented)",
-    thumb: "bg-white shadow-sm data-[state=checked]:bg-(--dms-accent-on-fill)",
+    thumb:
+      "bg-on-media-overlay shadow-sm data-[state=checked]:bg-(--dms-accent-on-fill)",
     wrapper: "ms-2.5",
     label: "font-normal text-default",
-    description: "text-[12.5px] text-muted",
+    description: "text-xs text-muted",
   },
   variants: {
     color: {
@@ -151,12 +152,12 @@ export const switchTheme = {
     },
     size: {
       xs: {
-        base: "w-[22px]",
+        base: "w-5.5",
         thumb:
           "size-2 data-[state=checked]:translate-x-2.5 data-[state=checked]:rtl:-translate-x-2.5",
       },
       sm: {
-        base: "w-[26px]",
+        base: "w-6.5",
         thumb:
           "size-2.5 data-[state=checked]:translate-x-3 data-[state=checked]:rtl:-translate-x-3",
       },
@@ -164,10 +165,10 @@ export const switchTheme = {
         base: "w-8",
         thumb:
           "size-3.5 data-[state=checked]:translate-x-3.5 data-[state=checked]:rtl:-translate-x-3.5",
-        wrapper: "text-[13px]",
+        wrapper: "text-md",
       },
       xl: {
-        base: "w-[46px]",
+        base: "w-11.5",
         thumb:
           "size-5 data-[state=checked]:translate-x-5.5 data-[state=checked]:rtl:-translate-x-5.5",
       },
@@ -177,7 +178,7 @@ export const switchTheme = {
     loading: {
       true: {
         thumb: "bg-transparent shadow-none data-[state=checked]:bg-transparent",
-        icon: "size-full text-white group-data-[state=checked]:text-(--dms-accent-on-fill)",
+        icon: "size-full text-on-media-overlay group-data-[state=checked]:text-(--dms-accent-on-fill)",
       },
     },
   },
@@ -203,7 +204,7 @@ export const switchTheme = {
       color: "error",
       highlight: true,
       class: {
-        base: "ring ring-error shadow-[0_0_0_4px_var(--dms-error-tint)]",
+        base: "ring ring-error text-error shadow-halo",
       },
     },
   ],

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type App, createApp, h, nextTick } from "vue";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 const ITEMS = [
   { value: "all", label: "All", count: 12 },
@@ -26,6 +27,7 @@ async function mount(
     setup: () => () =>
       h(ChipGroup, { items: ITEMS, label: "Category", onPick, ...props }),
   });
+  app.component("UButton", UButton);
   app.component("UIcon", () => h("i", { "data-check": "" }));
   app.mount(host);
   await nextTick();

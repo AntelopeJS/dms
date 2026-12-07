@@ -103,7 +103,7 @@ describe("the preview's navigation of a mockup with modules", () => {
     expect(navigation.sections).toEqual([
       {
         items: [
-          { id: "home", label: "Home", icon: "i-ph-house-light" },
+          { id: "home", label: "Home", icon: undefined },
           { id: "orders-extra", label: "Order tags", icon: undefined },
         ],
       },

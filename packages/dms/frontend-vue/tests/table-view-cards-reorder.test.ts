@@ -18,6 +18,7 @@ import type { TableViewDisplayContext } from "../layers/dms-ui/app/composables/t
 import { displayContext } from "./fixtures/displayContext";
 import { fetchClient } from "./fixtures/fetchClient";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 type Row = TableViewDisplayContext["items"][number];
 
@@ -95,6 +96,7 @@ function useCardsHarness() {
             }),
       }),
     );
+    app.component("UButton", UButton);
     app.component("UIcon", defineComponent({ render: () => h("i") }));
     container = document.createElement("div");
     document.body.append(container);

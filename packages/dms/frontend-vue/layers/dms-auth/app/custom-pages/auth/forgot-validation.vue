@@ -159,7 +159,7 @@ async function requestForgotPassword() {
       ref="form"
       :state="state"
       novalidate
-      class="mt-[22px] grid gap-4"
+      class="mt-5.5 grid gap-4"
       @submit="onSubmit"
     >
       <AuthFormAlert :error="formError" />

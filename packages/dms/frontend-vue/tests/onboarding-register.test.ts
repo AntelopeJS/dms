@@ -116,6 +116,28 @@ function registerUi(app: App) {
     }),
   );
   app.component(
+    "ULink",
+    defineComponent({
+      inheritAttrs: false,
+      props: {
+        to: { type: String, default: undefined },
+        disabled: Boolean,
+        raw: Boolean,
+        external: Boolean,
+      },
+      setup:
+        (props, { attrs, slots }) =>
+        () =>
+          props.to
+            ? h("a", { ...attrs, href: props.to }, slots.default?.())
+            : h(
+                "button",
+                { ...attrs, type: "button", disabled: props.disabled },
+                slots.default?.(),
+              ),
+    }),
+  );
+  app.component(
     "UAlert",
     defineComponent({
       props: { title: { type: String }, description: { type: String } },

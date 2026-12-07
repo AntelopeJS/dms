@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { isBoolean, isObject, isString } from "#dms-core/app/utils/type-check";
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import DmsModalEscHint from "#dms-ui/app/entries/components/modal/ModalEscHint";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
@@ -186,6 +186,8 @@ const retryActions = computed(() => [
     onClick: () => void fetchSessions(),
   },
 ]);
+
+const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
 </script>
 
 <template>
@@ -196,7 +198,7 @@ const retryActions = computed(() => [
     description="$page.settings.security.sessions.description"
   >
     <template v-if="!isLoading && !hasLoadError" #badge>
-      <span class="text-muted font-mono text-[11.5px] font-medium tabular-nums">
+      <span class="text-muted font-mono text-xs font-medium tabular-nums">
         {{
           t(
             "page.settings.security.sessions_active",
@@ -217,7 +219,7 @@ const retryActions = computed(() => [
       />
     </template>
 
-    <div v-if="isLoading" class="grid gap-3 px-[18px] py-4">
+    <div v-if="isLoading" class="grid gap-3 px-4.5 py-4">
       <USkeleton
         v-for="index in SKELETON_COUNT"
         :key="index"
@@ -257,12 +259,7 @@ const retryActions = computed(() => [
         <template #meta>
           <span>{{ sessionPlace(session) }}</span>
           <span v-if="session.ip">
-            <span
-              :class="[
-                MONO_CHIP_CLASS,
-                'bg-elevated text-toned text-[11.5px] font-medium',
-              ]"
-            >
+            <span v-bind="ipBadge">
               {{ session.ip }}
             </span>
           </span>
@@ -355,7 +352,7 @@ const retryActions = computed(() => [
               </small>
             </span>
             <span
-              class="ms-auto font-mono text-[11px] font-medium whitespace-nowrap"
+              class="text-2xs ms-auto font-mono font-medium whitespace-nowrap"
               :class="session.isCurrent ? 'text-success' : 'text-error'"
             >
               {{

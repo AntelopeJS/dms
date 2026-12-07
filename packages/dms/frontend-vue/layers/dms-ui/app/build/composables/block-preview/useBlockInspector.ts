@@ -1,4 +1,6 @@
 import { onBeforeUnmount, watch, type Ref } from "vue";
+import { atomAt } from "../../atoms/marker";
+import { type CanvasAtom, canvasAtomOf } from "../../utils/canvasAtoms";
 import {
   blockAnchorAt,
   blockAnchorElements,
@@ -32,8 +34,12 @@ const SWALLOWED_EVENTS = [
 
 interface InspectorOptions {
   enabled: Readonly<Ref<boolean>>;
-  /** Called with the layout path of the block a click landed in, and the item of its static items the click landed in, when it did. */
-  onSelect: (path: string, item?: BlockItemAddress) => void;
+  /**
+   * Called with the layout path of the block a click landed in, the innermost
+   * atom of the canvas it landed on inside that block, and the item of its
+   * static items the click landed in, when it did.
+   */
+  onSelect: (path: string, atom?: CanvasAtom, item?: BlockItemAddress) => void;
   /** Called when a click landed on the page and in no block: its header, or the empty space around its blocks. */
   onSelectPage?: () => void;
   /** Called with the layout path and the element of a text double-clicked in a block. */
@@ -77,6 +83,24 @@ function headerAt(target: EventTarget | null): Element | undefined {
   return target instanceof Element
     ? (target.closest(`[${PREVIEW_HEADER_ATTRIBUTE}]`) ?? undefined)
     : undefined;
+}
+
+function canvasAtomIn(
+  path: string,
+  target: EventTarget | null,
+): CanvasAtom | undefined {
+  const block = blockAnchorElements(path);
+  let from = target instanceof Element ? target : null;
+  for (let found = from && atomAt(from); found; found = from && atomAt(from)) {
+    if (!block.some((element) => element.contains(found.root)))
+      return undefined;
+    for (const mark of found.marks) {
+      const atom = canvasAtomOf(mark);
+      if (atom) return atom;
+    }
+    from = found.root.parentElement;
+  }
+  return undefined;
 }
 
 function sameElements(left: Element[], right: Element[]): boolean {
@@ -144,6 +168,7 @@ export function useBlockInspector(options: InspectorOptions): void {
       const item = blockItemAt(event.target, path);
       options.onSelect(
         path,
+        canvasAtomIn(path, event.target),
         item && { option: item.option, index: item.index },
       );
     }

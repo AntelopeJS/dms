@@ -90,15 +90,15 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
       isOverview: options.isOverview,
     }),
     /** Asks the assistant to build the custom zone of the block at the spec's `pointer`. */
-    handOff(pointer: string): void {
+    handOff: (pointer: string): void => {
       const request = blockOf(pointer);
       if (request) handoff.request(request);
     },
     /** Asks the assistant to build the mockup, or the live page a converted page names unless the mockup builds several pages. */
-    build(): void {
+    build: (): void => {
       handoff.request(buildRequest());
     },
-    resolveComments(): void {
+    resolveComments: (): void => {
       const page = options.isOverview.value
         ? undefined
         : options.currentPage.value?.id;

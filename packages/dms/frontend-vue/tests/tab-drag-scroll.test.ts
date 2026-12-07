@@ -172,19 +172,19 @@ describe("tab block on a bar that overflows", () => {
     const strip = await mountTabBlock();
     await settle();
     expect(strip.style.maskImage).toBe(
-      "linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) 276px, transparent)",
+      "linear-gradient(to right, var(--ui-bg), var(--ui-bg) 24px, var(--ui-bg) 276px, transparent)",
     );
 
     strip.scrollLeft = 150;
     await settle();
     expect(strip.style.maskImage).toBe(
-      "linear-gradient(to right, transparent, rgb(0, 0, 0) 24px, rgb(0, 0, 0) 276px, transparent)",
+      "linear-gradient(to right, transparent, var(--ui-bg) 24px, var(--ui-bg) 276px, transparent)",
     );
 
     strip.scrollLeft = 300;
     await settle();
     expect(strip.style.maskImage).toBe(
-      "linear-gradient(to right, transparent, rgb(0, 0, 0) 24px, rgb(0, 0, 0) 276px, rgb(0, 0, 0))",
+      "linear-gradient(to right, transparent, var(--ui-bg) 24px, var(--ui-bg) 276px, var(--ui-bg))",
     );
   });
 

@@ -102,11 +102,28 @@ const lastScroll = () => scrollTo.mock.lastCall?.[0];
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
+const rows = () => [
+  ...viewer.host.querySelectorAll<HTMLElement>(
+    '[data-dms-health-finding="spec-warning"]',
+  ),
+];
 const items = () => [
   ...viewer.host.querySelectorAll<HTMLElement>(
     '[data-dms-mockup-problem="warning"]',
   ),
 ];
+
+async function openHealth(): Promise<void> {
+  find("[data-dms-mockup-health]")?.click();
+  await flush();
+  await flush();
+}
+
+async function goTo(index: number): Promise<void> {
+  await openHealth();
+  rows()[index]?.querySelector<HTMLElement>("[data-dms-health-go]")?.click();
+  await flush();
+}
 
 let runtime: ReturnType<typeof stubMockupRuntime>;
 
@@ -136,6 +153,56 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the warnings in Health", () => {
+  beforeEach(() => mount());
+
+  it("lists each warning with its fix, the block it is about and a Go to, and no other badge counts them (fails when Health drops the fix or the block, or a warnings badge shows beside it)", async () => {
+    expect(find("[data-dms-mockup-health]")?.textContent).toContain("3");
+    expect(find("[data-dms-mockup-warning-count]")).toBeNull();
+    await openHealth();
+    const texts = rows().map((row) => row.textContent ?? "");
+    expect(texts).toHaveLength(3);
+    [DESCRIPTION, FIXTURE, MARGIN].forEach((warning, index) => {
+      expect(texts[index]).toContain(warning.message);
+      expect(texts[index]).toContain(warning.fix);
+      expect(texts[index]).toContain(warning.block ?? warning.path);
+      expect(
+        rows()[index]?.querySelector("[data-dms-health-go]"),
+      ).not.toBeNull();
+    });
+  });
+
+  it("opens the page of the block a warning is about, selects the block and scrolls to it (fails when a warning leads nowhere, or to the fixture instead of its block)", async () => {
+    await goTo(1);
+    await viewer.say({ type: "layout", blocks: RECTS });
+
+    expect(titleField()?.value).toBe("Churn");
+    expect(find("[data-dms-mockup-selection]")).not.toBeNull();
+    expect(lastScroll()).toMatchObject({ behavior: "smooth" });
+    expect(lastScroll()).not.toMatchObject({ top: 0 });
+  });
+
+  it("opens a page-level warning's page at its top with nothing selected (fails when the last selection stays)", async () => {
+    await goTo(1);
+    await viewer.say({ type: "layout", blocks: RECTS });
+    await goTo(0);
+
+    expect(find("[data-dms-mockup-selection]")).toBeNull();
+    expect(lastScroll()).toMatchObject({ top: 0, behavior: "smooth" });
+  });
+
+  it("scrolls only once the page it opened reported its own layout (fails when it scrolls to the block that sat at that place on the page left behind)", async () => {
+    await viewer.say({ type: "layout", blocks: rects(1500) });
+    await goTo(1);
+
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await viewer.say({ type: "layout", blocks: RECTS });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the Problems group of the menu", () => {
   beforeEach(() => mount());
 
@@ -161,15 +228,13 @@ describe("the Problems group of the menu", () => {
     ]);
   });
 
-  it("opens the page of the block a warning is about, selects the block and scrolls to it (fails when a warning leads nowhere, or to the fixture instead of its block)", async () => {
+  it("opens the page of the block a warning is about and selects the block (fails when a row of the menu leads nowhere)", async () => {
     items()[1]?.click();
     await flush();
     await viewer.say({ type: "layout", blocks: RECTS });
 
     expect(titleField()?.value).toBe("Churn");
     expect(find("[data-dms-mockup-selection]")).not.toBeNull();
-    expect(lastScroll()).toMatchObject({ behavior: "smooth" });
-    expect(lastScroll()).not.toMatchObject({ top: 0 });
   });
 
   it("reopens a closed Inspector on a click, also when the block is the one already selected (fails when only a change of selection reopens it)", async () => {
@@ -186,28 +251,17 @@ describe("the Problems group of the menu", () => {
 
     expect(inspector()).not.toBeNull();
   });
+});
 
-  it("opens a page-level warning's page at its top with nothing selected (fails when the last selection stays)", async () => {
-    items()[1]?.click();
-    await flush();
-    await viewer.say({ type: "layout", blocks: RECTS });
-    items()[0]?.click();
-    await flush();
+describe("the warnings in Health on the Overview", () => {
+  beforeEach(() => mount({ name: "demo" }));
 
-    expect(find("[data-dms-mockup-selection]")).toBeNull();
-    expect(lastScroll()).toMatchObject({ top: 0, behavior: "smooth" });
-  });
-
-  it("scrolls only once the page it opened reported its own layout (fails when it scrolls to the block that sat at that place on the page left behind)", async () => {
-    await viewer.say({ type: "layout", blocks: rects(1500) });
-    items()[1]?.click();
-    await flush();
-
-    expect(scrollTo).not.toHaveBeenCalled();
-
+  it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {
+    await goTo(2);
     await viewer.say({ type: "layout", blocks: RECTS });
 
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(runtime.route.query).toMatchObject({ page: "orders" });
+    expect(titleField()?.value).toBe("Margin");
   });
 });
 

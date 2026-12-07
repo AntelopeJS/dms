@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<FieldErrorProps>(), {
   <p
     v-if="props.message"
     :id="props.id"
-    class="text-error flex items-start gap-1.5 text-[12.5px] leading-snug"
+    class="text-error flex items-start gap-1.5 text-xs leading-snug"
   >
     <UIcon name="i-ph-warning-circle" class="mt-px size-3.5 shrink-0" />
     <span>{{ props.message }}</span>

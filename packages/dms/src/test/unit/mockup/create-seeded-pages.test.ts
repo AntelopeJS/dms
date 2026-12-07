@@ -318,7 +318,7 @@ expectsBlank(
   })(),
 );
 describe("[unit] seedOwnedPages: a spec that would have issues", () => {
-  it("answers the template unchanged, never a spec with issues (fails an implementation that returns the converted spec without compiling it)", async () => {
+  it("adds the built pages to a template whose own issue they do not cause, keeping that issue as written (fails an implementation that refuses every spec with an issue, so a spec written with one never gets the app's pages)", async () => {
     const template = {
       ...blankOf("Scripted"),
       sidebar: {
@@ -330,6 +330,24 @@ describe("[unit] seedOwnedPages: a spec that would have issues", () => {
       template,
       mockupNameSchema.parse("scripted"),
       stubPages(APP, undefined, CATEGORIES),
+    );
+
+    expect(seeded.sidebar).to.deep.equal(template.sidebar);
+    expect(z.array(z.unknown()).parse(seeded.pages)).to.have.length(4);
+  });
+
+  it("answers the template unchanged when an added page has an issue (fails an implementation that returns the converted spec without compiling it)", async () => {
+    const home = built("/", "pages", 0);
+    const template = blankOf("Unlinked");
+
+    const seeded = await seedOwnedPages(
+      template,
+      mockupNameSchema.parse("unlinked"),
+      stubPages(
+        [{ ...home, page: { ...home.page, ref: "" } }],
+        undefined,
+        CATEGORIES,
+      ),
     );
 
     expect(seeded).to.deep.equal(template);

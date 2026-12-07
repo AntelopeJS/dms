@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -101,15 +102,15 @@ const navItems = computed((): NavItem[] => {
   return base;
 });
 
-const uiTableMenuRootVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuRoot"),
-});
+const uiTableMenuRootVariant = atomTheme("tableMenuRoot", theme);
 const uiTableMenuRoot = computed(() => uiTableMenuRootVariant());
 </script>
 
 <template>
-  <ul :class="uiTableMenuRoot.list()">
+  <ul
+    :class="uiTableMenuRoot.list()"
+    v-bind="atomMarker({ tableMenuRoot: 'default' })"
+  >
     <li
       v-for="(item, index) in navItems"
       :key="index"

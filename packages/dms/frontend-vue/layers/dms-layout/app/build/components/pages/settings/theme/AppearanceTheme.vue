@@ -40,7 +40,7 @@ function pickColorMode(value: string): void {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-3.5 p-[18px] sm:grid-cols-3">
+  <div class="grid grid-cols-1 gap-3.5 p-4.5 sm:grid-cols-3">
     <AppearanceOptionTile
       v-for="option in colorOptions"
       :key="option.value"
@@ -53,7 +53,7 @@ function pickColorMode(value: string): void {
       @update:model-value="pickColorMode"
     >
       <template #preview>
-        <ThemePreview :mode="option.value" class="h-[118px] w-full" />
+        <ThemePreview :mode="option.value" class="h-29.5 w-full" />
       </template>
     </AppearanceOptionTile>
   </div>

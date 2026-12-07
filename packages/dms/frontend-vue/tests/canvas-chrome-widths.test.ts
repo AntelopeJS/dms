@@ -45,10 +45,10 @@ describe("the chrome of a canvas at the widths of its container", () => {
     );
 
     expect(lifts).toEqual({
-      264: "margin-bottom: 6.75rem;",
-      343: "margin-bottom: 6.75rem;",
-      390: "margin-bottom: 6.75rem;",
-      768: "margin-bottom: 4.5rem;",
+      264: "margin-bottom: calc(var(--spacing) * 27);",
+      343: "margin-bottom: calc(var(--spacing) * 27);",
+      390: "margin-bottom: calc(var(--spacing) * 27);",
+      768: "margin-bottom: calc(var(--spacing) * 18);",
       1024: undefined,
       1440: undefined,
     });

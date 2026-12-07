@@ -11,18 +11,22 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "@antelopejs/dms-frontend": ">=0.11.19-next.378.ge10ba81 <0.12.0"
+    "@antelopejs/dms-frontend": ">=0.11.19-0 <0.12.0"
   },
   "scripts": {
-    "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms",
+    "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design",
     "test": "vitest run",
-    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms && vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
+    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design && vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
     "eslint-globals": "node scripts/eslint-globals.mjs",
+    "design-variables": "node scripts/design-variables.mjs --write",
+    "public-components": "node scripts/public-components.mjs",
+    "composition-atoms": "node scripts/composition-atoms.mjs",
     "format": "prettier --write .",
     "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@antelopejs/dms-design": "workspace:~",
     "@codemirror/autocomplete": "^6.18.6",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-html": "^6.4.12",
@@ -79,7 +83,7 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "0.11.19-next.378.ge10ba81",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@antelopejs/tooling-configs": "~0.10.21",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",
@@ -95,6 +99,8 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.8.2",
+    "vite": "^7.0.0",
+    "vite-rolldown": "npm:vite@^8.4.1",
     "vitest": "^4.1.8",
     "vue": "^3.5.18",
     "vue-i18n": "^11.1.12",

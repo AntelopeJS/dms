@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
 import RolePanelHead from "./RolePanelHead.vue";
 import type { RoleOwnersSummary } from "./role-types";
 

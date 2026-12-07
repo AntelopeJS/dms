@@ -41,7 +41,7 @@ describe("the assistant's panel on /mockup", () => {
     stubMockupRuntime();
     registerSidePanel({ id: "assistant", component: "AssistantPanel" });
     useSidePanel("assistant").open();
-    viewer = await mountViewer({ inLayout: true });
+    viewer = await mountViewer({}, { inLayout: true });
     await settleHead();
     const { host } = viewer;
 
@@ -63,7 +63,7 @@ describe("the assistant's panel on /mockup", () => {
     stubMockupRuntime({ query: {} });
     const host = document.createElement("div");
     document.body.append(host);
-    const app = await createViewerApp({ inLayout: true });
+    const app = await createViewerApp({}, { inLayout: true });
     app.mount(host);
     await flush();
     await settleHead();

@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 describe("the Problems heading of the menu", () => {
-  it("draws the Problems heading as the approved menu does: its name in 11px sans-serif as written, and the count as a pill in the error colour on the right (fails when the heading keeps the uppercase mono eyebrow, or the count is a muted grey pill)", async () => {
+  it("draws the Problems heading as the approved menu does: its name in 11px (text-2xs) sans-serif as written, and the count as a pill in the error colour on the right (fails when the heading keeps the uppercase mono eyebrow, or the count is a muted grey pill)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const warning = {
@@ -44,7 +44,7 @@ describe("the Problems heading of the menu", () => {
 
     expect(heading?.getAttribute("data-menu-label-class")?.split(" ")).toEqual(
       expect.arrayContaining([
-        "text-[11px]",
+        "text-2xs",
         "font-sans",
         "normal-case",
         "gap-0",
@@ -58,7 +58,7 @@ describe("the Problems heading of the menu", () => {
     );
     expect(badge?.classList.contains("rounded-full")).toBe(true);
     expect(badge?.classList.contains("text-error")).toBe(true);
-    expect(badge?.classList.contains("text-[11px]")).toBe(true);
+    expect(badge?.classList.contains("text-2xs")).toBe(true);
     expect(badge?.parentElement?.firstElementChild?.textContent).toBe(
       "dms.mockup.problems",
     );

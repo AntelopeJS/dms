@@ -39,12 +39,14 @@ import type {
 import { knownRoutes, type PageTarget, resolvePage } from "./targets";
 
 export * from "./accounts";
+export * from "./controls";
 export * from "./failures";
 export * from "./forms";
 export * from "./mockup";
 export * from "./modules";
 export * from "./render";
 export * from "./page-probe";
+export * from "./playwright";
 export * from "./redact-report";
 export * from "./report";
 export * from "./targets";

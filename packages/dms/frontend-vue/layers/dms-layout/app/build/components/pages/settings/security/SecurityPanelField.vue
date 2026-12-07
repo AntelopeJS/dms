@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, type Slot } from "vue";
-import DmsFieldError from "#dms-ui/app/components/field-error/FieldError.vue";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 
 interface SecurityPanelFieldProps {
@@ -34,23 +33,19 @@ const errorId = computed(() => fieldErrorId(props.fieldId));
 </script>
 
 <template>
-  <div
+  <UFormField
+    :label="props.label"
     class="grid content-start gap-1.5"
     :class="
       props.alone && 'col-span-full max-w-[calc(50%-10px)] max-sm:max-w-none'
     "
+    :ui="{ label: 'font-medium', container: 'mt-0 grid gap-1.5' }"
   >
-    <label
-      :for="props.fieldId"
-      class="text-highlighted text-[13px] font-medium"
-    >
-      {{ props.label }}
-    </label>
     <slot
       :describedby="props.error ? errorId : undefined"
       :invalid="!!props.error"
     />
     <DmsFieldError :id="errorId" :message="props.error" />
     <slot name="after" />
-  </div>
+  </UFormField>
 </template>

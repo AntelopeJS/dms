@@ -2,6 +2,8 @@
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
+import { atomMarker } from "../../build/atoms/marker";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 
 export type FieldRowLayout = "inline" | "form" | "stack";
@@ -70,9 +72,9 @@ const theme = tv({
     root: "@container",
     body: "grid gap-x-6 gap-y-2",
     label:
-      "flex flex-wrap items-center gap-2 text-[13px] font-semibold text-highlighted",
+      "flex flex-wrap items-center gap-2 text-md font-semibold text-highlighted",
     required: "text-error",
-    description: "mt-0.5 text-[12.5px] leading-normal text-muted",
+    description: "mt-0.5 text-xs leading-normal text-muted",
     text: "",
     control: "min-w-0",
   },
@@ -95,7 +97,7 @@ const theme = tv({
       },
     },
     inset: {
-      true: { body: "px-[18px]" },
+      true: { body: "px-4.5" },
     },
     spacing: {
       row: { root: "border-t border-muted first:border-t-0", body: "py-4" },
@@ -124,11 +126,13 @@ const theme = tv({
   },
 });
 
+const fieldRow = atomTheme("fieldRow", theme);
+
 const hasText = computed(
   () => !!(props.label || props.description || slots.label || slots.details),
 );
 const ui = computed(() =>
-  theme({
+  fieldRow({
     layout: props.layout,
     inset: props.inset,
     spacing: props.spacing,
@@ -144,7 +148,7 @@ const { processI18n } = useTranslation();
 </script>
 
 <template>
-  <div :class="ui.root()">
+  <div :class="ui.root()" v-bind="atomMarker({ fieldRow: 'default' })">
     <div :class="ui.body()">
       <div v-if="hasText" :class="ui.text()">
         <component
@@ -152,6 +156,7 @@ const { processI18n } = useTranslation();
           v-if="props.label || slots.label"
           :for="props.labelFor"
           :class="ui.label()"
+          data-dms-atom="fieldRow"
         >
           <slot name="label">{{ processI18n(props.label ?? "") }}</slot>
           <span v-if="props.required" :class="ui.required()" aria-hidden="true">

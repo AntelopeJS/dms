@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CanvasMinimap from "../../../components/flow-canvas/CanvasMinimap.vue";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 
 /**
@@ -10,7 +9,7 @@ const props = defineProps<{ overview: MockupOverview }>();
 </script>
 
 <template>
-  <CanvasMinimap
+  <DmsCanvasMinimap
     :frames="props.overview.frames.value"
     :view="props.overview.camera.value"
     :viewport="props.overview.viewport.value"

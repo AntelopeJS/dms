@@ -51,6 +51,13 @@ afterEach(() => {
 });
 
 describe("FieldRow", () => {
+  it("marks the label as the control of the fieldRow atom the design-system lint accepts", async () => {
+    await mount({ label: "Email", labelFor: "email" });
+    expect(
+      defined(host.querySelector("label")).getAttribute("data-dms-atom"),
+    ).toBe("fieldRow");
+  });
+
   it("names its control with a label, and keeps the details out of it", async () => {
     await mount(
       { label: "Email", labelFor: "email", layout: "form" },
@@ -67,7 +74,7 @@ describe("FieldRow", () => {
     await mount({ label: "Name" });
     expect(host.querySelector("label")).toBeNull();
     expect(defined(host.firstElementChild).className).toContain("border-t");
-    expect(body().className).toContain("px-[18px]");
+    expect(body().className).toContain("px-4.5");
     expect(body().className).toContain("py-4");
   });
 
@@ -106,7 +113,7 @@ describe("FieldRow", () => {
       spacing: "list",
     });
     expect(defined(host.firstElementChild).className).not.toContain("border-t");
-    expect(body().className).not.toContain("px-[18px]");
+    expect(body().className).not.toContain("px-4.5");
     expect(body().className).not.toContain("py-4");
   });
 });

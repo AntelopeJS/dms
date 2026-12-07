@@ -9,6 +9,7 @@
 >
 import { useForwardPropsEmits } from "reka-ui";
 import { FIELD_TRIGGER_ICON } from "../../../build/utils/fieldTrigger";
+import { uiColorVar } from "../../../build/utils/tone";
 import type {
   SelectProps,
   SelectEmits,
@@ -69,8 +70,7 @@ const selectedItem = computed<ColoredSelectItem | undefined>(() => {
   return flattenedItems.value.find((item) => item[valueKey] === value);
 });
 
-const colorVar = (color?: string) =>
-  color ? { color: `var(--ui-${color})` } : undefined;
+const colorVar = (color?: string) => ({ color: uiColorVar(color) });
 
 function handleUpdateModelValue(value: SelectModelValue) {
   const shouldDeselect =
