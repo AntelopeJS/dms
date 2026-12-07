@@ -9,6 +9,7 @@ import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
 import type { OAuthAuthorization } from "../../../db/tables";
 import { mayGrantWrite } from "../agent-connections";
 import { authorizationResponseUrl } from "./authorize";
+import { clientIdHostOf } from "./client-id-url";
 import { redirectHostOf } from "./redirect-uri";
 
 const HTTP_FORBIDDEN = 403;
@@ -36,6 +37,12 @@ export interface ConsentRequest {
   clientName: string;
   /** The DMS never verifies what a client says about itself. */
   verified: false;
+  /**
+   * The host of the `client_id` URL of a client read from a metadata
+   * document, which the DMS fetched the document from. Absent for a
+   * registered client.
+   */
+  clientIdHost?: string;
   /** The host the member is sent back to once they answer. */
   redirectHost: string;
   requestedScope: MemberTokenScope;
@@ -104,13 +111,16 @@ export async function loadConsentRequest(
   const request = await pendingRequest(requestId, now);
   const client = await GetModel(OAuthClientModel).get(request.clientId);
   if (!client) throw new HTTPResult(HTTP_NOT_FOUND, REQUEST_GONE);
-  return {
+  const consent: ConsentRequest = {
     clientName: client.clientName,
     verified: false,
     redirectHost: redirectHostOf(request.redirectUri),
     requestedScope: request.requestedScope,
     workspaces: await workspacesOf(user),
   };
+  const clientIdHost = clientIdHostOf(request.clientId);
+  if (clientIdHost !== undefined) consent.clientIdHost = clientIdHost;
+  return consent;
 }
 
 /**
