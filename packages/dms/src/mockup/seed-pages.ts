@@ -137,15 +137,17 @@ export async function seedOwnedPages(
 
 /**
  * Adds to the spec of mockup `name` the built pages it lacks, as
- * {@link withBuiltPages} does, and writes it when that adds any. The spec is
- * read and written inside {@link withSpecLock}, so no write lands between.
+ * {@link withBuiltPages} does, and writes it when that adds any; nothing
+ * without `pages`. The spec is read and written inside {@link withSpecLock},
+ * so no write lands between.
  */
-export function addBuiltPages(
+export async function addBuiltPages(
   mockupsDir: string,
   name: MockupName,
-  pages: LivePages,
+  pages: LivePages | undefined,
 ): Promise<void> {
-  return withSpecLock(mockupsDir, name, async (write) => {
+  if (!pages) return;
+  await withSpecLock(mockupsDir, name, async (write) => {
     const current = (await readSpecSource(mockupsDir, name))?.spec;
     if (!current) return;
     const next = await withBuiltPages(current, name, pages);

@@ -207,11 +207,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return { pages };
     }
 
-    /**
-     * The mockup's changes as server-sent events, from its state now. The
-     * engine's `builtPages` that the spec lacks are added to it first (see {@link addBuiltPages}), so a spec written
-     * without them, by hand or by the AI, opens over the whole app.
-     */
+    /** The mockup's changes as server-sent events, once the engine's `builtPages` the spec lacks are added to it (see {@link addBuiltPages}). */
     @Get(":name/events")
     async events(
       @Parameter("name") rawName: string,
@@ -235,9 +231,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       context.rawRequest.once("close", drop);
       out.on("close", drop);
       out.on("error", drop);
-      if (engine.builtPages) {
-        await addBuiltPages(store.mockupsDir, name, engine.builtPages);
-      }
+      await addBuiltPages(store.mockupsDir, name, engine.builtPages);
       const exists = await store.state(name);
       if (!exists) {
         context.rawRequest.off("close", drop);
