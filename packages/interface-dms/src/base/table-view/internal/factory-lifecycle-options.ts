@@ -125,6 +125,7 @@ function serializeTableViewOptions<T extends ControllerClass>(
     defaultFilters: options.defaultFilters,
     realtimeTopic: options.realtimeTopic,
     liveHold: options.liveHold,
+    inlineEdit: options.inlineEdit,
     tabs: serializeTableViewTabs(options.tabs),
     views: serializeTableViewViews(options.views),
     layout: options.layout,
