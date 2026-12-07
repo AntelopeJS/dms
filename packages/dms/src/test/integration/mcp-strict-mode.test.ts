@@ -52,6 +52,29 @@ const ENCODINGS: readonly ((row: number) => string)[] = [
   (row) =>
     `return Object.fromEntries(Array.from({ length: sales[${row}].amount }, (_, key) => [key, 0]));`,
 ];
+/**
+ * Scripts that end each way a script can, any of which a script can pick from
+ * a row: every JSON type, an array's item types, no result, a throw under
+ * each name and of a value, and each of the sandbox's limits.
+ */
+const ENDINGS: readonly string[] = [
+  "return null;",
+  "return sales[0].amount > 100;",
+  "return sales[0].amount;",
+  "return sales[0].label;",
+  "return {};",
+  "return [];",
+  "return sales.map((row) => row.amount);",
+  "return [sales[0].label, sales[0].amount, null];",
+  "return;",
+  "throw new TypeError(sales[0].label);",
+  "throw new RangeError('80');",
+  "throw sales[0].amount;",
+  "return 'x'.repeat(30000);",
+  "const held = []; while (true) held.push(new Array(1e6).fill(1));",
+  "const deeper = () => deeper(); return deeper();",
+  "while (true) {}",
+];
 
 const StrictAnswer = z.strictObject({ strict: z.boolean() });
 const TablesAnswer = z.object({
@@ -65,6 +88,7 @@ const ForModel = z.object({
   }),
   note: z.string(),
 });
+const LoadForUser = z.object({ rowCount: z.number() });
 const FailureForModel = z.object({
   ok: z.literal(false),
   error: z.object({ code: z.literal("script_failed"), detail: z.string() }),
@@ -75,19 +99,44 @@ function expectNoLabel(text: string): void {
   for (const label of LABELS) expect(text).to.not.include(label);
 }
 
-/** Loads the sales of the world's workspace as the dataset `sales`, in the default MCP session. */
-async function loadSales(token: string): Promise<void> {
+/** The page and table the world's sales are read from. */
+async function salesTable(
+  token: string,
+): Promise<{ page: string; table: string }> {
   const page = await pagePath(token, SALES_PAGE);
   const described = TablesAnswer.parse(
     (await callTool(token, "data_describe_page", { page })).body,
   );
-  const table = described.tables[0]?.id ?? "";
+  return { page, table: described.tables[0]?.id ?? "" };
+}
+
+/** Loads the sales of the world's workspace as the dataset `sales`, in the default MCP session. */
+async function loadSales(token: string): Promise<void> {
   const loaded = await callTool(token, "data_load", {
     name: "sales",
-    page,
-    table,
+    ...(await salesTable(token)),
   });
   expect(loaded.isError, loaded.text).to.equal(false);
+}
+
+/** What an answer gives the model to read: its error flag and every block not meant for the user alone. */
+function modelPart(answer: {
+  isError: boolean;
+  blocks: Array<{ text: string; audience?: string[] }>;
+}): string {
+  return JSON.stringify({
+    isError: answer.isError,
+    blocks: answer.blocks.filter(({ audience }) => audience === undefined),
+  });
+}
+
+/** The texts of the blocks of an answer meant for the user alone. */
+function userTexts(answer: {
+  blocks: Array<{ text: string; audience?: string[] }>;
+}): string[] {
+  return answer.blocks
+    .filter(({ audience }) => audience !== undefined)
+    .map(({ text }) => text);
 }
 
 async function turnStrict(on: boolean): Promise<void> {
@@ -260,6 +309,61 @@ async function answersTheModelNoAmountAScriptCountedTheResultFrom(): Promise<voi
   }
 }
 
+async function answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew(): Promise<void> {
+  const w = await world();
+  await turnStrict(true);
+  await loadSales(w.ownerToken.token);
+  for (const [headers, userBlocks] of [
+    [USER_CONTENT, ENDINGS.length],
+    [{}, 0],
+  ] as const) {
+    const forModel = new Set<string>();
+    const forUser = new Set<string>();
+    for (const code of ENDINGS) {
+      const answer = await callToolBlocks(
+        w.ownerToken.token,
+        "data_compute",
+        { code },
+        headers,
+      );
+      forModel.add(modelPart(answer));
+      for (const text of userTexts(answer)) forUser.add(text);
+    }
+    expect([...forModel], JSON.stringify(headers)).to.have.length(1);
+    expect(forUser.size, JSON.stringify([...forUser])).to.equal(userBlocks);
+  }
+}
+
+async function answersTheModelOneLoadWhateverItHolds(): Promise<void> {
+  const w = await world();
+  await turnStrict(true);
+  const where = await salesTable(w.ownerToken.token);
+  for (const [headers, userBlocks] of [
+    [USER_CONTENT, 1],
+    [{}, 0],
+  ] as const) {
+    const forModel = new Set<string>();
+    const forUser: string[][] = [];
+    for (const limit of [1, SALES_A.length]) {
+      const answer = await callToolBlocks(
+        w.ownerToken.token,
+        "data_load",
+        { name: "sales", ...where, limit },
+        headers,
+      );
+      forModel.add(modelPart(answer));
+      forUser.push(userTexts(answer));
+    }
+    expect([...forModel], JSON.stringify(headers)).to.have.length(1);
+    for (const texts of forUser) expect(texts).to.have.length(userBlocks);
+    expect(
+      forUser
+        .flat()
+        .map((text) => LoadForUser.parse(JSON.parse(text)).rowCount),
+    ).to.deep.equal(userBlocks === 0 ? [] : [1, SALES_A.length]);
+  }
+}
+
 async function keepsACompileErrorForTheModelAndARuntimeOneForTheUser(): Promise<void> {
   const w = await world();
   await turnStrict(true);
@@ -356,6 +460,16 @@ describe("[integration] /dms/mcp strict mode", function () {
   it(
     "answers the model of a strict workspace the same block for two amounts a script counted an array's items or an object's keys from (fails if the structure holds a length or a key count, which reads the amount back)",
     answersTheModelNoAmountAScriptCountedTheResultFrom,
+  );
+
+  it(
+    "answers the model of a strict workspace one answer, error flag included, whatever type, item types, error or limit a script ended in, and the user a different block for each (fails if the model's block holds the result's type or item types, a failure's text or name, or flags a failure the script picked from a row)",
+    answersTheModelOneAnswerWhateverTheScriptReturnedOrThrew,
+  );
+
+  it(
+    "answers the model of a strict workspace one data_load answer whatever number of rows it loaded, and the user the row count (fails if the model's block holds rowCount, total, isPartial or the types of the loaded values)",
+    answersTheModelOneLoadWhateverItHolds,
   );
 
   it(
