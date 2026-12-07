@@ -41,6 +41,7 @@ import {
   RootPageController,
 } from "@antelopejs/interface-dms/page";
 import { TenantScopedModel } from "@antelopejs/interface-dms/tenant-scoped-model";
+import "./receipts";
 
 const TABLE = "data_tools_test_sales";
 
