@@ -20,6 +20,12 @@ export interface AgendaDropTarget {
    * `day` + `minutes` cannot; snapped like `minutes` on a click.
    */
   instant?: number;
+  /**
+   * Where the unit under the pointer ends, epoch ms, in a view whose columns
+   * are units (a slot of a `timeline`): `instant` is then its start. A range
+   * created over it, and the end of an event resized to it, end here.
+   */
+  unitEnd?: number;
   /** The resource whose column or row is under the pointer, in a `resources` or `timeline` view. */
   resourceId?: string;
 }

@@ -1867,6 +1867,13 @@
         "end_before_start": "The end must come after the start",
         "time": "Time"
       },
+      "timeline": {
+        "label": "Timeline",
+        "resources": "Resources",
+        "fold_group": "Fold {name}",
+        "unfold_group": "Unfold {name}",
+        "read_only": "Read-only resource"
+      },
       "grid": {
         "all_day": "All day",
         "week_short": "W{week}",

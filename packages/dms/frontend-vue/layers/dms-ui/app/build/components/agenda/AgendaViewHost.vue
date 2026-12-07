@@ -3,6 +3,7 @@ import { computed, type Component } from "vue";
 import AgendaListView from "./AgendaListView.vue";
 import AgendaMonthView from "./AgendaMonthView.vue";
 import AgendaTimeGrid from "./AgendaTimeGrid.vue";
+import AgendaTimelineView from "./AgendaTimelineView.vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import type { AgendaViewType } from "../../../types/full-agenda.generated";
 
@@ -15,7 +16,7 @@ const VIEW_COMPONENTS: Record<AgendaViewType, Component> = {
   month: AgendaMonthView,
   list: AgendaListView,
   resources: AgendaTimeGrid,
-  timeline: AgendaTimeGrid,
+  timeline: AgendaTimelineView,
 };
 
 const view = computed(() => ctx.view.value);

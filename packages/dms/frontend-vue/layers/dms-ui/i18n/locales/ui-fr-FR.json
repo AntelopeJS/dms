@@ -1867,6 +1867,13 @@
         "end_before_start": "La fin doit venir après le début",
         "time": "Heure"
       },
+      "timeline": {
+        "label": "Chronologie",
+        "resources": "Ressources",
+        "fold_group": "Replier {name}",
+        "unfold_group": "Déplier {name}",
+        "read_only": "Ressource en lecture seule"
+      },
       "grid": {
         "all_day": "Journée",
         "week_short": "S{week}",

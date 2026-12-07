@@ -405,3 +405,43 @@ export function onePress(key: string, target: Element = document.body): void {
     new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
 }
+
+const TIMELINE_NAME_WIDTH = 200;
+const TIMELINE_TRACK_WIDTH = 1000;
+const TIMELINE_ROW_HEIGHT = 44;
+const TIMELINE_GROUP_HEIGHT = 32;
+
+/** The geometry of a timeline: the resource column, then a track 1000 pixels wide, from the page's corner. */
+export function stubTimelineGeometry(el: HTMLElement, height = 600): void {
+  const box = rectangle(
+    0,
+    0,
+    TIMELINE_NAME_WIDTH + TIMELINE_TRACK_WIDTH,
+    height,
+  );
+  const body = one(el, "[data-agenda-timeline-body]");
+  body.getBoundingClientRect = () => box;
+  const scroller = body.parentElement?.parentElement;
+  if (scroller) scroller.getBoundingClientRect = () => box;
+}
+
+/**
+ * The point of a timeline row, `share` of the way into the `column`th of
+ * `columns` columns. `resourceRows` rows of one lane and `groupRows` group
+ * headers lie above it.
+ */
+export function timelinePoint(
+  columns: number,
+  column: number,
+  share: number,
+  rows: { resourceRows: number; groupRows?: number },
+): Point {
+  return {
+    x:
+      TIMELINE_NAME_WIDTH + (TIMELINE_TRACK_WIDTH * (column + share)) / columns,
+    y:
+      rows.resourceRows * TIMELINE_ROW_HEIGHT +
+      (rows.groupRows ?? 0) * TIMELINE_GROUP_HEIGHT +
+      TIMELINE_ROW_HEIGHT / 2,
+  };
+}
