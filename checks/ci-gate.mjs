@@ -15,6 +15,7 @@ export const expectedJobs = (tier, event) => {
   if (tier === "fast" || tier === "none") return [];
   return [
     "backend",
+    "current-drivers",
     "frontend-test",
     "frontend-verify",
     "e2e",
