@@ -7,7 +7,7 @@ import {
   h,
   nextTick,
   provide,
-  reactive,
+  shallowReactive,
   ref,
   type App,
   type Component,
@@ -110,7 +110,7 @@ const FormField = defineComponent({
   setup(props, { slots }) {
     provide(
       formFieldInjectionKey,
-      computed(() => ({ name: props.name })),
+      computed(() => ({ name: props.name, ariaId: props.name })),
     );
     return () => h("div", [h("label", props.label), slots.default?.()]);
   },
@@ -124,7 +124,7 @@ function mountEditor(
   initial: Partial<CellEditorProps> & { editor: CellEditorSpec },
 ) {
   const events = { commit: vi.fn(), cancel: vi.fn(), update: vi.fn() };
-  const props = reactive<CellEditorProps>({
+  const props = shallowReactive<CellEditorProps>({
     field: {
       id: "price",
       type: "number",
@@ -139,7 +139,13 @@ function mountEditor(
   app = createApp({
     render: () =>
       h(CellEditor, {
-        ...props,
+        field: props.field,
+        editor: props.editor,
+        modelValue: props.modelValue,
+        label: props.label,
+        open: props.open,
+        invalid: props.invalid,
+        enterMove: props.enterMove,
         onCommit: events.commit,
         onCancel: events.cancel,
         "onUpdate:modelValue": events.update,
