@@ -90,6 +90,70 @@ describe("branding.logo from the compiled design", () => {
       light: "/brand/light.svg",
       dark: "/brand/light.svg",
     });
+  });
+
+  it("draws the full logo in the folded sidebar when the design names no folded one, its dark file falling back to its light one (fails when the DMS icon stays in the rail)", () => {
+    const light = designBrandingLogo(
+      { logo: { default: { light: "/brand/light.svg" } } },
+      DMS_LOGO,
+    );
+    expect(light.collapsed).toEqual({
+      light: "/brand/light.svg",
+      dark: "/brand/light.svg",
+    });
+
+    const both = designBrandingLogo(
+      {
+        logo: {
+          default: { light: "/brand/light.svg", dark: "/brand/dark.svg" },
+        },
+      },
+      DMS_LOGO,
+    );
+    expect(both.collapsed).toEqual({
+      light: "/brand/light.svg",
+      dark: "/brand/dark.svg",
+    });
+  });
+
+  it("keeps the folded logo the design gives over the full one, its dark file falling back to its own light one before the full dark one (fails when the full logo wins in the rail)", () => {
+    const logo = designBrandingLogo(
+      {
+        logo: {
+          default: { light: "/brand/full.svg", dark: "/brand/full-dark.svg" },
+          collapsed: { light: "/brand/icon.svg" },
+        },
+      },
+      DMS_LOGO,
+    );
+    expect(logo.collapsed).toEqual({
+      light: "/brand/icon.svg",
+      dark: "/brand/icon.svg",
+    });
+    expect(logo.default).toEqual({
+      light: "/brand/full.svg",
+      dark: "/brand/full-dark.svg",
+    });
+  });
+
+  it("keeps the DMS full logo when the design names only a folded one (fails when a folded logo replaces the full one)", () => {
+    const logo = designBrandingLogo(
+      { logo: { collapsed: { light: "/brand/icon.svg" } } },
+      DMS_LOGO,
+    );
+    expect(logo.default).toEqual(DMS_LOGO.default);
+    expect(logo.collapsed).toEqual({
+      light: "/brand/icon.svg",
+      dark: "/brand/icon.svg",
+    });
+  });
+
+  it("keeps the DMS logos for a design that names no sidebar logo (fails when the e-mail logo reaches the rail)", () => {
+    const logo = designBrandingLogo(
+      { logo: { email: { light: "/brand/mail.png" } } },
+      DMS_LOGO,
+    );
+    expect(logo.default).toEqual(DMS_LOGO.default);
     expect(logo.collapsed).toEqual(DMS_LOGO.collapsed);
   });
 
