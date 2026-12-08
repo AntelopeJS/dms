@@ -218,8 +218,10 @@ describe("a staged agenda", () => {
     await mounted.settle();
     expect(seen.posts).toHaveLength(0);
     await dragSprint(mounted.el);
+    expect(seen.posts).toHaveLength(0);
     press();
     await mounted.settle();
+    expect(seen.posts).toHaveLength(1);
     expect(onlyChange(seen.lastPost)).toMatchObject({ id: "e1" });
   });
 });
@@ -271,6 +273,7 @@ describe("what a staged agenda relies on of the save core", () => {
       weekPoint(1, 11 * 60 + 10),
       weekPoint(0, 9 * 60 + 10),
     );
+    expect(seen.posts).toHaveLength(0);
     expect(saveBarShown(mounted.el)).toBe(false);
     expect(
       one(mounted.el, "[data-agenda-occurrence=e1]").dataset.state,
