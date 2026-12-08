@@ -14,6 +14,7 @@ import type {
 export const FETCH_URL = "/api/agenda";
 export const SAVE_URL = "/api/agenda/save";
 export const PROPOSE_URL = "/api/agenda/proposal";
+export const GUESTS_URL = "/api/agenda/guests";
 
 /** A read of the block and its query. */
 export interface RecordedRead {
@@ -28,9 +29,13 @@ type SaveAnswer =
   | Promise<AgendaSaveResponse>
   | ((request: AgendaSaveRequest) => AgendaSaveResponse);
 
+type RelationParams = Record<string, string | number | string[]>;
+
 interface FetchOptions {
   method?: string;
   query?: Record<string, string>;
+  /** What the relation reads send: `ids` is a list. */
+  params?: RelationParams;
   body?: AgendaSaveRequest;
 }
 
@@ -104,11 +109,35 @@ export class AgendaRoute {
       const answer = this.answers.shift() ?? {};
       return wire(await (isFunction(answer) ? answer(request) : answer));
     }
+    if (url.startsWith(GUESTS_URL)) return this.answerGuests(options.params);
     const query = options.query ?? {};
     if (url.startsWith(PROPOSE_URL)) return this.answerProposal(url, query);
     this.reads.push({ url, query: { ...query } });
     return wire(isFunction(this.data) ? this.data(query) : this.data);
   };
+
+  /** The reads of the relation route, with what each asked. */
+  readonly guestReads: RelationParams[] = [];
+
+  /**
+   * The guests the relation route knows, as the rows it answers: `?ids=`
+   * names the rows by the key `idKey` (`value` by default), and `?search=`
+   * keeps the rows that hold the text.
+   */
+  guests: Array<Record<string, string>> = [];
+
+  private answerGuests(params: RelationParams = {}): ApiAnswer {
+    this.guestReads.push({ ...params });
+    const { ids, search, idKey } = params;
+    const results = this.guests.filter((guest) =>
+      Array.isArray(ids)
+        ? ids.includes(guest[String(idKey ?? "value")] ?? "")
+        : Object.values(guest).some((text) =>
+            text.toLowerCase().includes(String(search ?? "").toLowerCase()),
+          ),
+    );
+    return { results, total: results.length };
+  }
 
   private answerProposal(
     url: string,

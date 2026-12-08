@@ -15,8 +15,10 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 /**
  * The input of a details form field: the start and end (and every
  * `datetime` field) as a day from the date picker and a time from the DMS
- * time input, every other kind as the DMS input of that kind (text, longText,
- * boolean, date, select, richText).
+ * time input, a `relation` field as the DMS relation picker over its route
+ * (it holds the id of the record, `null` once it is cleared), every other kind
+ * as the DMS input of that kind (text, longText, boolean, date, select,
+ * richText).
  */
 interface AgendaFieldInputProps {
   field: AgendaFormField;
@@ -85,6 +87,15 @@ const EDITORS: Record<EditedKind, FieldEditor> = {
   richText: { component: publicComponent("DmsRichText"), options: () => ({}) },
 };
 
+const RelationInput = publicComponent("DmsInputRelation");
+
+/** What the relation picker emits: the id picked, a list of them, or `undefined` once the pick is cleared. */
+type RelationPick = string | number | unknown[] | undefined;
+
+const setRelation = (pick: RelationPick) => {
+  emit("update:modelValue", isString(pick) || isNumber(pick) ? pick : null);
+};
+
 const isMoment = computed(() => props.field.kind === "datetime");
 const editor = computed(() => {
   const { field } = props;
@@ -140,6 +151,26 @@ const timeLabel = computed(() => {
       @update:model-value="setTime"
     />
   </div>
+  <Suspense v-else-if="props.field.kind === 'relation'">
+    <RelationInput
+      :id="props.id"
+      class="w-full"
+      :model-value="props.modelValue"
+      :search-url="props.field.relation.searchUrl"
+      :key-mapping="props.field.relation.keyMapping"
+      :placeholder="
+        props.field.placeholder
+          ? processText(props.field.placeholder)
+          : undefined
+      "
+      :color="props.invalid ? 'error' : undefined"
+      :highlight="props.invalid || undefined"
+      @update:model-value="setRelation"
+    />
+    <template #fallback>
+      <USkeleton class="h-8 w-full" />
+    </template>
+  </Suspense>
   <Component
     :is="editor?.component"
     v-else-if="editor"

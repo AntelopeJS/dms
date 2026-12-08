@@ -16,6 +16,7 @@ import {
   type AgendaFormValue,
 } from "../../composables/agenda/agendaForm";
 import { zonedDayKey } from "../../composables/agenda/agendaTime";
+import AgendaRelationValue from "./AgendaRelationValue.vue";
 import type { AgendaEventActionSerialized } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 import { publicComponent } from "../../registry/publicComponent";
@@ -190,6 +191,11 @@ const statusLabel = computed(() =>
           <DisplayRichText
             v-if="field.kind === 'richText'"
             :model-value="formText(formValue(values, field.id))"
+          />
+          <AgendaRelationValue
+            v-else-if="field.kind === 'relation'"
+            :relation="field.relation"
+            :record-id="formText(formValue(values, field.id))"
           />
           <span v-else class="text-default whitespace-pre-line">
             {{ textOf(field) }}
