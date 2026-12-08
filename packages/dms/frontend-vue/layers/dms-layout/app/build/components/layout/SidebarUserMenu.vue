@@ -10,7 +10,7 @@ import { SETTINGS_ROOT_PAGE_ID } from "#dms-ui/app/entries/utils/mockupSettings"
 
 interface Props {
   collapsed?: boolean;
-  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, its theme and language change the frame alone, and no other entry acts. */
+  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, its language changes the frame alone, its theme is greyed out as the viewer's own theme applies, and no other entry acts. */
   preview?: boolean;
 }
 
@@ -59,14 +59,13 @@ const isOnSettings = computed(
     route.path.startsWith(`${SETTINGS_ROUTE}/`),
 );
 
-/** In a mockup, a pick changes the preview alone and never the user's settings. */
-const shownColorMode = computed(
-  () => previewPreferences.value?.colorMode.value ?? colorModePreference.value,
+/** Whether the menu is drawn in a mockup's frame, where the viewer owns the theme and a language pick changes the frame alone. */
+const isInPreview = computed(
+  () => props.preview || previewPreferences.value !== undefined,
 );
 
 function pickColorMode(mode: ColorModePreference): void {
-  if (previewPreferences.value) previewPreferences.value.setColorMode(mode);
-  else if (!props.preview) colorModePreference.value = mode;
+  colorModePreference.value = mode;
 }
 
 function pickLanguage(code: string): void {
@@ -74,17 +73,19 @@ function pickLanguage(code: string): void {
   else if (!props.preview) void changeLanguage(code);
 }
 
+const themeItem = computed<DropdownMenuItem>(() => ({
+  label: t("page.settings.appearance.theme_title"),
+  icon: THEME_ICON,
+  children: COLOR_MODE_ENTRIES.map((entry) => ({
+    label: t(entry.labelKey),
+    type: "checkbox" as const,
+    checked: colorModePreference.value === entry.value,
+    onSelect: () => pickColorMode(entry.value),
+  })),
+}));
+
 const preferenceItems = computed<DropdownMenuItem[]>(() => [
-  {
-    label: t("page.settings.appearance.theme_title"),
-    icon: THEME_ICON,
-    children: COLOR_MODE_ENTRIES.map((entry) => ({
-      label: t(entry.labelKey),
-      type: "checkbox" as const,
-      checked: shownColorMode.value === entry.value,
-      onSelect: () => pickColorMode(entry.value),
-    })),
-  },
+  isInPreview.value ? inertItem(themeItem.value) : themeItem.value,
   {
     label: t("page.settings.overview.language"),
     icon: LANGUAGE_ICON,
@@ -104,9 +105,10 @@ function inertItem(item: DropdownMenuItem): DropdownMenuItem {
 
 /**
  * The menu in a mockup: the entries are the real menu's. Settings asks the
- * viewer to open the real settings root, and the theme and language change
- * the frame alone, through {@link previewPreferences}. The rest are drawn and
- * change nothing, as in the app's own menu around them.
+ * viewer to open the real settings root and the language changes the frame
+ * alone, through {@link previewPreferences}. The theme is drawn greyed out,
+ * the viewer's own theme applying. The rest are drawn and change nothing, as
+ * in the app's own menu around them.
  */
 const previewMenuItems = computed<DropdownMenuItem[][]>(() => [
   ACCOUNT_MENU_ENTRIES.map((entry) =>

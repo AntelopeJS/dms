@@ -1,5 +1,4 @@
 import {
-  computed,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -38,7 +37,6 @@ import {
   previewPreferences,
   previewSketchesFramed,
   takeRenderChrome,
-  type PreviewColorMode,
 } from "./previewNavigation";
 import { postToParent } from "./previewParent";
 import {
@@ -140,13 +138,6 @@ function applyTheme(theme: PreviewTheme | undefined): void {
   const classes = document.documentElement.classList;
   classes.remove(...PREVIEW_THEMES);
   classes.add(theme);
-}
-
-/** The theme the system asks for now. */
-function systemTheme(): PreviewTheme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
 }
 
 /** The custom property the layout's frame reads its floor height from. */
@@ -301,22 +292,18 @@ function postText(path: string, element: Element): void {
 }
 
 /**
- * Applies the theme and the locale: the ones the preview's user menu picked,
- * else the parent's. The picks are published as {@link previewPreferences}
- * while the preview is mounted. A theme the parent sends on its own, when its
- * user switches it, replaces the picked one: `forgetColorMode`.
+ * Applies the theme and the locale: the theme is the parent's alone, as the
+ * preview's user menu greys its theme entry out, and the locale is the one
+ * the menu picked, else the parent's. The language pick is published as
+ * {@link previewPreferences} while the preview is mounted.
  */
-function usePickedPreferences(
+function usePickedLocale(
   theme: Readonly<Ref<PreviewTheme | undefined>>,
   locale: Readonly<Ref<string | undefined>>,
   setLocale: PreviewLocaleSetter,
-) {
-  const pickedColorMode = ref<PreviewColorMode>();
+): void {
   const pickedLocale = ref<string>();
-  watch(() => {
-    const picked = pickedColorMode.value;
-    return picked === "system" ? systemTheme() : (picked ?? theme.value);
-  }, applyTheme);
+  watch(theme, applyTheme);
   watch(
     () => pickedLocale.value ?? locale.value,
     (next) => next && setLocale(next, { remember: false }),
@@ -324,10 +311,6 @@ function usePickedPreferences(
   );
   onMounted(() => {
     previewPreferences.value = {
-      colorMode: computed(() => pickedColorMode.value ?? theme.value),
-      setColorMode: (mode) => {
-        pickedColorMode.value = mode;
-      },
       setLocale: (next) => {
         pickedLocale.value = next;
       },
@@ -336,11 +319,6 @@ function usePickedPreferences(
   onBeforeUnmount(() => {
     previewPreferences.value = undefined;
   });
-  return {
-    forgetColorMode: () => {
-      pickedColorMode.value = undefined;
-    },
-  };
 }
 
 /**
@@ -385,7 +363,7 @@ function layoutReporter(
  * `variables` message hands it, and reports `ready`, each height change and
  * errors back to it. While inspecting, or always for the mockup viewer's page
  * frame, it also reports where each block sits; while inspecting, the text a
- * double-click lands on. A theme or a language the preview's user menu picks
+ * double-click lands on. A language the preview's user menu picks
  * ({@link previewPreferences}) wins over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
@@ -414,7 +392,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   );
   const reportLayout = layout.report;
 
-  const picks = usePickedPreferences(theme, locale, options.setLocale);
+  usePickedLocale(theme, locale, options.setLocale);
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
@@ -444,7 +422,6 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     },
     theme: (message) => {
       if (message.type !== "theme") return;
-      picks.forgetColorMode();
       theme.value = message.theme;
     },
     inspect: (message) => {

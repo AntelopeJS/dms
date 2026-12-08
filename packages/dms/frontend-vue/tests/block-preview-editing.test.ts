@@ -29,7 +29,6 @@ import {
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   previewNavigation,
-  previewPreferences,
   previewSketchesFramed,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
@@ -318,33 +317,6 @@ describe("the sidebar's menu and the preferences it picks", () => {
 
     postFromParent({ type: "inspect", enabled: true });
     expect(previewSketchesFramed.value).toBe(true);
-  });
-
-  it("gives the theme back to the viewer when it switches its own, over the one the preview's menu picked (fails when a pick in the frame deafens it to the viewer's theme switch)", async () => {
-    await mountPreview();
-    previewPreferences.value?.setColorMode("dark");
-    await nextTick();
-
-    postFromParent({ type: "theme", theme: "light" });
-    await nextTick();
-
-    expect(previewPreferences.value?.colorMode.value).toBe("light");
-    expect(document.documentElement.classList.contains("light")).toBe(true);
-  });
-
-  it("applies a theme its user menu picks to the preview alone, over the theme the parent sends (fails when the next render puts the parent's theme back)", async () => {
-    await mountPreview();
-    postFromParent({ type: "render", tree: TREE, theme: "light" });
-    await nextTick();
-
-    previewPreferences.value?.setColorMode("dark");
-    await nextTick();
-    postFromParent({ type: "render", tree: TREE, theme: "light" });
-    await nextTick();
-
-    expect(previewPreferences.value?.colorMode.value).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(document.documentElement.classList.contains("light")).toBe(false);
   });
 });
 
