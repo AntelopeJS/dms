@@ -21,10 +21,10 @@ function isTaskList(body: unknown): body is { events: TaskRow[] } {
 }
 
 test(
-  "a task dragged to another person's row on the planning timeline is saved on that person at the same slots; fails when only the chip moves, the person stays, or the time shifts",
+  "a task dragged to another person's row on the schedule timeline is saved on that person at the same slots; fails when only the chip moves, the person stays, or the time shifts",
   { tag: "@smoke" },
   async ({ adminPage, dms }) => {
-    const reset = await dms.api("reset the planning", {
+    const reset = await dms.api("reset the schedule", {
       method: "POST",
       path: `${PLANNING_API}/reset`,
     });
@@ -39,7 +39,7 @@ test(
     await expect(petersIn(carre)).toBeVisible();
     await expect(petersIn(gobbe)).toHaveCount(0);
 
-    const before = await dms.api("read the planning", {
+    const before = await dms.api("read the schedule", {
       method: "GET",
       path: `${PLANNING_API}/events?from=2000-01-01&to=2100-12-31`,
     });
@@ -72,7 +72,7 @@ test(
     await expect(petersIn(gobbe)).toBeVisible();
     await expect(petersIn(carre)).toHaveCount(0);
 
-    const after = await dms.api("read the planning again", {
+    const after = await dms.api("read the schedule again", {
       method: "GET",
       path: `${PLANNING_API}/events?from=2000-01-01&to=2100-12-31`,
     });

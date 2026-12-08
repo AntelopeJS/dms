@@ -37,10 +37,10 @@ function sameDays(event: AgendaEvent, other: AgendaEvent): boolean {
 }
 
 /**
- * Why a prestation may not be written: the Luxembourg office rosters its own
- * people, and a person has one prestation a day.
+ * Why a roster entry may not be written: the Luxembourg office rosters its own
+ * people, and a person has one entry a day.
  */
-function refusePrestation(
+function refuseEntry(
   event: AgendaEvent,
   { before, events }: RuleContext,
 ): AgendaRefusal | undefined {
@@ -60,7 +60,7 @@ function refusePrestation(
   );
   return clash
     ? {
-        message: `This person already has a prestation that day (${clash.title}).`,
+        message: `This person already has an entry that day (${clash.title}).`,
         field: "start",
       }
     : undefined;
@@ -68,14 +68,14 @@ function refusePrestation(
 
 const store = new AgendaStore(seedRoster, {
   idPrefix: "roster",
-  refuse: refusePrestation,
+  refuse: refuseEntry,
   complete: (event) => ({ ...event, calendarId: event.calendarId ?? "work" }),
 });
 
 /**
  * The routes of the "Staff roster" demo: the people and their stores come
  * with the events. The save writes a move to another day or person, and
- * refuses the Luxembourg rows and a second prestation on a person's day.
+ * refuses the Luxembourg rows and a second entry on a person's day.
  */
 export class AgendaRosterController extends Controller(AGENDA_ROSTER_API) {
   @AuthUserWithPermission(PageAgendaRoster)

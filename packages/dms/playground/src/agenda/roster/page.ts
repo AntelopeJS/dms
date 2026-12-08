@@ -4,7 +4,7 @@ import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { AGENDA_API, agendaCategory } from "../category";
 import { DEMO_TIME_ZONE } from "../time";
-import { PRESTATION_CALENDARS } from "./data";
+import { ENTRY_CALENDARS } from "./data";
 
 export const AGENDA_ROSTER_SLUG = "agenda-roster";
 export const AGENDA_ROSTER_API = `${AGENDA_API}/roster`;
@@ -22,7 +22,7 @@ export class PageAgendaRoster extends PageController(
     category: agendaCategory,
     order: 50,
     description:
-      "A store chain's roster for this week and the two after it: a row per person grouped by store, a column per day. Shifts, leave, sickness, training and recovery are coloured prestations, and the people and stores come from the events route.",
+      "A store chain's roster for this week and the two after it: a row per person grouped by store, a column per day. Shifts, leave, sickness, training and recovery are coloured entries, and the people and stores come from the events route.",
   },
   DefaultLayout({
     fullWidth: true,
@@ -45,7 +45,7 @@ export class PageAgendaRoster extends PageController(
     size: "sm",
     title: "What to try",
     description:
-      "The three-week view opens on this week and the two after it. Each store folds with its count, and Spa starts folded. Drag a shift to another day or another person: the route refuses a second prestation the same day. The Luxembourg rows are read-only, nothing is dragged there and nothing is dropped on them. Switch to Week for one week.",
+      "The three-week view opens on this week and the two after it. Each store folds with its count, and Spa starts folded. Drag a shift to another day or another person: the route refuses a second entry the same day. The Luxembourg rows are read-only, nothing is dragged there and nothing is dropped on them. Switch to Week for one week.",
     dismissible: true,
   });
 
@@ -54,7 +54,7 @@ export class PageAgendaRoster extends PageController(
     description: "A row per person, a column per day",
     fetchUrl: `${AGENDA_ROSTER_API}/events`,
     saveUrl: `${AGENDA_ROSTER_API}/save`,
-    calendars: PRESTATION_CALENDARS,
+    calendars: ENTRY_CALENDARS,
     views: [
       {
         id: "weeks",
@@ -75,7 +75,7 @@ export class PageAgendaRoster extends PageController(
     weekStartsOn: MONDAY,
     timeZone: DEMO_TIME_ZONE,
     sidebar: false,
-    legend: { toggles: true, counts: false, title: "Prestations" },
+    legend: { toggles: true, counts: false, title: "Entry types" },
     details: { container: "popover" },
     create: false,
     eventContent: { time: false, subtitle: true },

@@ -14,10 +14,10 @@ import {
   zonedInstant,
 } from "../time";
 
-/** A prestation type: id, label, colour. */
-type Prestation = [id: string, label: string, color: AgendaColor];
+/** A roster entry type: id, label, colour. */
+type EntryType = [id: string, label: string, color: AgendaColor];
 
-const PRESTATIONS: Prestation[] = [
+const ENTRY_TYPES: EntryType[] = [
   ["work", "Work", "neutral"],
   ["sick", "Sick leave", "#1d6a2a"],
   ["leave", "Leave", "#1a3d99"],
@@ -26,13 +26,13 @@ const PRESTATIONS: Prestation[] = [
   ["training", "Training", "#14606b"],
 ];
 
-/** The prestation types, one calendar each. */
-export const PRESTATION_CALENDARS: AgendaCalendar[] = PRESTATIONS.map(
+/** The roster entry types, one calendar each. */
+export const ENTRY_CALENDARS: AgendaCalendar[] = ENTRY_TYPES.map(
   ([id, label, color]) => ({ id, label, color }),
 );
 
-const PRESTATION_LABELS = new Map<string, string>(
-  PRESTATIONS.map(([id, label]) => [id, label]),
+const ENTRY_LABELS = new Map<string, string>(
+  ENTRY_TYPES.map(([id, label]) => [id, label]),
 );
 
 /** The store whose roster its own office makes: read-only here. */
@@ -185,7 +185,7 @@ function absence(monday: string, seed: AbsenceSeed): AgendaEvent {
   const [id, calendarId, from, to, note] = seed;
   return {
     id: `roster-${id}-${calendarId}-${from}`,
-    title: PRESTATION_LABELS.get(calendarId) ?? calendarId,
+    title: ENTRY_LABELS.get(calendarId) ?? calendarId,
     calendarId,
     resourceIds: [id],
     allDay: true,
