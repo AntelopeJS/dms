@@ -31,8 +31,10 @@ skill (shipped with `@antelopejs/core`).
   registered in the block catalog (`ListBlockTypes()`). Each field and `.child()` is a permission.
 - **Use `FullAgenda` for any calendar screen.** Meetings, appointments and shifts are a `FullAgenda`
   (`/base/full-agenda`) over a module route that answers `AgendaData` (`fetchUrl`, read with `from`,
-  `to`, `view` and `tz`) and a save route that receives `{ changes }` (`saveUrl`). Never draw a
-  calendar in a custom component. The save route loops over `changes`, answers refusals and
+  `to`, `view` and `tz`, parsed by `readAgendaQuery`) and a save route that receives `{ changes }`
+  (`saveUrl`). Never draw a calendar in a custom component. The save route reads its body with
+  `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
+  and checks `isAgendaConflict`. It loops over `changes`, answers refusals and
   conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
   publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`). Plan
   events on people, rooms or vehicles with the `resources` and `timeline` views: a `resources` list
