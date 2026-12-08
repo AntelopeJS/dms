@@ -29,7 +29,7 @@ const scroller = ref<HTMLElement | null>(null);
 const year = useAgendaYear(ctx, scroller);
 
 const MONTH_WIDTH_REM = 6;
-const CELL_MIN_REM = 1.75;
+const CELL_MIN_REM = 1.5;
 const DAY_NUMBERS = Array.from(
   { length: PLANNER_DAYS },
   (_, index) => index + 1,
