@@ -92,7 +92,10 @@ export class AgendaRosterController extends Controller(AGENDA_ROSTER_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaRoster.agenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

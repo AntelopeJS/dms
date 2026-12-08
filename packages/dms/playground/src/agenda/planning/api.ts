@@ -41,7 +41,10 @@ export class AgendaPlanningController extends Controller(AGENDA_PLANNING_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaPlanning.agenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

@@ -22,7 +22,11 @@ import { type AgendaRefusal } from "../save";
 import { AgendaStore, type RuleContext } from "../store";
 import { timeOf } from "../time";
 import { onCallData, seedBookings } from "./data";
-import { AGENDA_EMBEDDED_API, PageAgendaEmbedded } from "./page";
+import {
+  AGENDA_EMBEDDED_API,
+  PageAgendaEmbedded,
+  bookingsAgenda,
+} from "./page";
 
 function overlaps(event: AgendaEvent, other: AgendaEvent): boolean {
   if (!event.end || !other.end || other.id === event.id) return false;
@@ -77,7 +81,10 @@ export class AgendaEmbeddedController extends Controller(AGENDA_EMBEDDED_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(bookingsAgenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

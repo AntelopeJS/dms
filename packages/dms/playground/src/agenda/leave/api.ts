@@ -96,7 +96,10 @@ export class AgendaLeaveController extends Controller(AGENDA_LEAVE_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaLeave.agenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

@@ -37,6 +37,16 @@ const BOOKINGS = {
   ],
 };
 
+/** The agenda of the grid column. Its `editAction` guards the save route all three agendas share. */
+export const bookingsAgenda = FullAgenda({
+  ...BOOKINGS,
+  title: "Bookings",
+  views: ["week", "day", "list"],
+  sidebar: { sections: ["miniCalendar", "calendars"] },
+  details: { container: "drawer" },
+  height: "34rem",
+});
+
 const planningModal = FullAgenda({
   ...BOOKINGS,
   views: ["week", "day"],
@@ -150,17 +160,7 @@ export class PageAgendaEmbedded extends PageController(
           ],
         }),
       )
-      .child(
-        "agenda",
-        FullAgenda({
-          ...BOOKINGS,
-          title: "Bookings",
-          views: ["week", "day", "list"],
-          sidebar: { sections: ["miniCalendar", "calendars"] },
-          details: { container: "drawer" },
-          height: "34rem",
-        }),
-      ),
+      .child("agenda", bookingsAgenda),
   );
 
   static onCall = FullAgenda({
