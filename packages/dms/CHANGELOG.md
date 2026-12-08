@@ -1,5 +1,104 @@
 # Changelog
 
+## v0.26.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.10...v0.26.0)
+
+### 🚀 Enhancements
+
+- **period-selector:** Offer a custom range and compare with the previous period by default ([#1515](https://github.com/AntelopeJS/dms/pull/1515))
+- **table-view:** Open phones on the cards display when a table offers it ([#1519](https://github.com/AntelopeJS/dms/pull/1519))
+- **dms:** Set the dashboard's default currency in the project config ([#1518](https://github.com/AntelopeJS/dms/pull/1518))
+- **dms:** Refuse untoned status badges and warn on undescribed pages ([#1517](https://github.com/AntelopeJS/dms/pull/1517))
+- **table-view:** Show the details, edit and download row actions as icons by default ([#1524](https://github.com/AntelopeJS/dms/pull/1524))
+- **table-view:** Caption a page's only TableView with the page title and count archived rows after it ([#1523](https://github.com/AntelopeJS/dms/pull/1523))
+- **table-view:** Open a TableView's forms in a modal by default ([#1516](https://github.com/AntelopeJS/dms/pull/1516))
+- **builder:** Accept grouped.order in the table view tools and list grouped in the TableView catalog ([#1535](https://github.com/AntelopeJS/dms/pull/1535))
+- **builder:** Pin a sidebar section in the footer from the category tools and mockup specs ([#1542](https://github.com/AntelopeJS/dms/pull/1542))
+- **dms:** Automation nodes for members, invites, users and workspaces ([#1252](https://github.com/AntelopeJS/dms/pull/1252))
+- **mcp:** Serve the data tools on /dms/mcp to scoped member tokens ([#1358](https://github.com/AntelopeJS/dms/pull/1358))
+- **audit:** Record-level audit trail for table-view writes and agent writes ([#1392](https://github.com/AntelopeJS/dms/pull/1392))
+- Promote work/2026-12-04-dms-mockup-ux-problems-in-panel-toggles-caaffeec to main ([#1533](https://github.com/AntelopeJS/dms/pull/1533))
+- **mcp:** Dashboard actions for agents through /dms/mcp ([#1441](https://github.com/AntelopeJS/dms/pull/1441))
+- **mcp:** Let members connect their own agent to /dms/mcp through OAuth ([#1554](https://github.com/AntelopeJS/dms/pull/1554))
+- **dms:** Scroll an overflowing tab bar by drag and wheel ([#1345](https://github.com/AntelopeJS/dms/pull/1345))
+- **dms:** Hide fields from AI on the MCP data tools, in code and per workspace ([#1553](https://github.com/AntelopeJS/dms/pull/1553))
+- **mcp:** Proxy /dms/mcp and the OAuth discovery documents through the dashboard with the agent's bearer ([#1565](https://github.com/AntelopeJS/dms/pull/1565))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#1612](https://github.com/AntelopeJS/dms/pull/1612))
+- **mockup:** Sync an extension from the build and comment on pages the mockup draws without holding ([#1641](https://github.com/AntelopeJS/dms/pull/1641))
+- **dms:** Delete a mockup version and show which version each one was made from ([#1642](https://github.com/AntelopeJS/dms/pull/1642))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#1531](https://github.com/AntelopeJS/dms/pull/1531))
+- Promote work/2026-12-07-ai-agents-and-mockup-entry to main ([#1654](https://github.com/AntelopeJS/dms/pull/1654))
+
+### 🩹 Fixes
+
+- **deps:** Allow interface-database-catalog 0.1.1 again ([#1510](https://github.com/AntelopeJS/dms/pull/1510))
+- **profile:** Answer a translation key when a profile fails its schema ([#1536](https://github.com/AntelopeJS/dms/pull/1536))
+- **builder:** Refuse an invalid TableView grouped or kanban option in builder_configure_block and builder_add_block ([#1540](https://github.com/AntelopeJS/dms/pull/1540))
+- **builder:** Refuse an invalid TableView grouped or kanban option in builder_compose_page ([#1547](https://github.com/AntelopeJS/dms/pull/1547))
+- **builder:** Keep a composed page in the module that owns its tables ([#1469](https://github.com/AntelopeJS/dms/pull/1469))
+- **dms:** Page_verify opens the mockup's first page when no page is named ([#1473](https://github.com/AntelopeJS/dms/pull/1473))
+- **audit:** Make the audit log readable and its events complete ([#1556](https://github.com/AntelopeJS/dms/pull/1556))
+- **mcp:** Write @Localized fields by language in agent actions ([#1558](https://github.com/AntelopeJS/dms/pull/1558))
+- **mcp:** Read @Localized fields in every language in the data tools ([#1562](https://github.com/AntelopeJS/dms/pull/1562))
+- **mockup:** Rename the sketch label to New component and show its caption in a help tooltip ([#1393](https://github.com/AntelopeJS/dms/pull/1393))
+- **dms:** Read the audit log page with a count, not an end offset ([#1621](https://github.com/AntelopeJS/dms/pull/1621))
+- **dms:** Serve a table view's select route to who can reach the table or a picker over it ([#1627](https://github.com/AntelopeJS/dms/pull/1627))
+- **dms:** Offer a project on interface-database 0.4.6 the driver releases built for it ([#1630](https://github.com/AntelopeJS/dms/pull/1630))
+- **dms:** Name the fields a model wrote to a non-opted-in table in the audit trail ([#1631](https://github.com/AntelopeJS/dms/pull/1631))
+- **dms:** Keep a strict workspace's cap, evicted and busy answers from the rows and run times ([#1632](https://github.com/AntelopeJS/dms/pull/1632))
+- **dms:** Name the procedure in the audit actor of an automation write ([#1634](https://github.com/AntelopeJS/dms/pull/1634))
+- **dms:** List an audit event whose label or page path a store reads back as null ([#1635](https://github.com/AntelopeJS/dms/pull/1635))
+- **dms:** Answer a strict script that does not compile whatever the sandbox does, and every strict data_compute after one fixed time ([#1636](https://github.com/AntelopeJS/dms/pull/1636))
+- **dms:** Refresh sidebar-less mockup thumbnails, drop the tenant banner and the repeated database title ([#1638](https://github.com/AntelopeJS/dms/pull/1638))
+- **dms:** Show one Pages section with a clickable Home in the mockup, and keep an extended page and a module page extension where they belong ([#1640](https://github.com/AntelopeJS/dms/pull/1640))
+- **dms:** Start every mockup from the built pages and draw thumbnails at full size ([#1646](https://github.com/AntelopeJS/dms/pull/1646))
+- **release:** Start dms-design and dms-eslint-plugin from 0.0.1-0 and move the harness to the published mongodb and api ([#1664](https://github.com/AntelopeJS/dms/pull/1664))
+- **deps:** Depend on the stable @antelopejs/interface-dms-automation
+
+### 📖 Documentation
+
+- **dms:** Teach dms-auth which routes DMS guards (ANT-4042) ([#1620](https://github.com/AntelopeJS/dms/pull/1620))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1486](https://github.com/AntelopeJS/dms/pull/1486))
+- **deps:** Update antelopejs tooling configs to 0.10.20 ([#1485](https://github.com/AntelopeJS/dms/pull/1485))
+- **deps:** Update antelopejs tooling configs to 0.10.21 ([#1509](https://github.com/AntelopeJS/dms/pull/1509))
+- **deps:** Update the AntelopeJS module locks ([#1528](https://github.com/AntelopeJS/dms/pull/1528))
+- **frontend-vue:** List the @types the Vue layer's tests use ([#1488](https://github.com/AntelopeJS/dms/pull/1488))
+- **deps:** Update the AntelopeJS module locks ([#1560](https://github.com/AntelopeJS/dms/pull/1560))
+- **deps:** Update the AntelopeJS module locks ([#1613](https://github.com/AntelopeJS/dms/pull/1613))
+
+### 🏡 Chore
+
+- **playground:** Commit the agent entries a playground start writes ([#1498](https://github.com/AntelopeJS/dms/pull/1498))
+- **deps:** Update antelopejs packages ([#1521](https://github.com/AntelopeJS/dms/pull/1521))
+- Promote work/2026-12-07-dms-doctor-and-testing-skills-a-doctor-b427660e to main ([#1655](https://github.com/AntelopeJS/dms/pull/1655))
+
+### ✅ Tests
+
+- **validation:** Pin the field-carrying 400 of form routes ([#1506](https://github.com/AntelopeJS/dms/pull/1506))
+- **dms:** Point the harness's dashboard origin at an address nothing answers ([#1501](https://github.com/AntelopeJS/dms/pull/1501))
+- **e2e:** Stop own-port test servers through killRecorded ([#1499](https://github.com/AntelopeJS/dms/pull/1499))
+- **dms:** Route every e2e server port through restartablePort(reservedPorts(run)) ([#1537](https://github.com/AntelopeJS/dms/pull/1537))
+- **dms:** Prove what a custom route under a page controller inherits ([#1622](https://github.com/AntelopeJS/dms/pull/1622))
+
+#### ⚠️ Breaking Changes
+
+- **period-selector:** Offer a custom range and compare with the previous period by default ([#1515](https://github.com/AntelopeJS/dms/pull/1515))
+- **table-view:** Open phones on the cards display when a table offers it ([#1519](https://github.com/AntelopeJS/dms/pull/1519))
+- **table-view:** Show the details, edit and download row actions as icons by default ([#1524](https://github.com/AntelopeJS/dms/pull/1524))
+- **table-view:** Caption a page's only TableView with the page title and count archived rows after it ([#1523](https://github.com/AntelopeJS/dms/pull/1523))
+- **table-view:** Open a TableView's forms in a modal by default ([#1516](https://github.com/AntelopeJS/dms/pull/1516))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+- Alessandro Aloisio
+- Thomas
+
 ## v0.25.10
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.9...v0.25.10)

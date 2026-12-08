@@ -284,8 +284,8 @@ importers:
         specifier: ~0.1.1
         version: 0.1.2(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-dms-automation':
-        specifier: 0.7.5-next.265.gf36c2eb
-        version: 0.7.5-next.265.gf36c2eb(@antelopejs/interface-core@0.5.4)
+        specifier: ~0.7.5
+        version: 0.7.5(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-redis':
         specifier: ~0.0.9
         version: 0.0.12(@antelopejs/interface-core@0.5.4)
@@ -810,8 +810,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/interface-dms-automation@0.7.5-next.265.gf36c2eb':
-    resolution: {integrity: sha512-0rR1Rr77TRvz7C/ksu3HeDRGaTYwZBiybcKwxSk1xRxSuorCBAD4DTdgM7AFwaW/WKDGrhNNjl4TJHJx5dkFWQ==}
+  '@antelopejs/interface-dms-automation@0.7.5':
+    resolution: {integrity: sha512-5TmJZeEJlgoRuSdoL83SHPbvLDFTcVrWtj8AYEMOwcykZQb3XHyHRjp8GRMoOQv9/zma+kNW3JXyhDdnbB8vvA==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
@@ -7749,7 +7749,7 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-dms-automation@0.7.5-next.265.gf36c2eb(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-dms-automation@0.7.5(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
     optional: true

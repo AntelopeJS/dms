@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms",
-  "version": "0.25.10",
+  "version": "0.26.0",
   "description": "AntelopeJS DMS. Plug in your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB database and your coding agent builds a back office and analytics dashboard as typed TypeScript. Real-time updates on the data the DMS manages.",
   "keywords": [
     "antelopejs",
@@ -230,7 +230,7 @@
   },
   "optionalDependencies": {
     "@antelopejs/interface-database-catalog": "~0.1.1",
-    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
+    "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/interface-redis": "~0.0.9",
     "playwright-core": "~1.65.0"
   },
