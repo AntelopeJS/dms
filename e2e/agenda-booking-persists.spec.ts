@@ -99,7 +99,9 @@ test(
     await expect(form).toBeVisible();
     await expect(adminPage).not.toHaveURL(/[?&]plan=/);
     await expect(
-      adminPage.getByText(proposal.message, { exact: true }),
+      adminPage
+        .locator('[data-slot="title"]')
+        .getByText(proposal.message, { exact: true }),
     ).toBeVisible();
     await expect(form.getByLabel("Title")).toHaveValue(BOOKING_TITLE);
     await expect(form.getByLabel("Start time")).toHaveValue(
