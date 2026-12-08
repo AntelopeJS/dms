@@ -46,7 +46,6 @@ const ServedAgenda = z.object({
   fetchUrl: z.string().optional(),
 });
 
-/** What a role holding `permissions` is served for the agenda of `AgendaPage`. */
 async function servedAgenda(permissions: string[]) {
   const slug = GetMetadata(AgendaPage, PageMetadata).pageInfo?.fullSlug ?? "";
   const handler = GetPageLayoutBySlug(slug);

@@ -37,7 +37,6 @@ const BOOKINGS = {
   ],
 };
 
-/** The agenda of the grid column. Its `editAction` guards the save route all three agendas share. */
 export const bookingsAgenda = FullAgenda({
   ...BOOKINGS,
   title: "Bookings",

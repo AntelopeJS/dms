@@ -14,7 +14,6 @@ import {
   zonedInstant,
 } from "../time";
 
-/** A roster entry type: id, label, colour. */
 type EntryType = [id: string, label: string, color: AgendaColor];
 
 const ENTRY_TYPES: EntryType[] = [
@@ -26,7 +25,6 @@ const ENTRY_TYPES: EntryType[] = [
   ["training", "Training", "#14606b"],
 ];
 
-/** The roster entry types, one calendar each. */
 export const ENTRY_CALENDARS: AgendaCalendar[] = ENTRY_TYPES.map(
   ([id, label, color]) => ({ id, label, color }),
 );

@@ -98,9 +98,10 @@ export class FullAgendaBuilder extends ComponentBuilder<FullAgendaPropsSerialize
  * at once through `saveUrl`, or kept until the user saves with
  * `saveMode: "staged"`, with a review of the changes when `review` is on.
  * Only a caller holding the block's `edit` action is served `saveUrl`, and
- * the save route guards itself with `editAction`. The agenda fills a full page, sits in a boxed page, in a grid column or in
- * a modal, and adapts to the width it is given. `options` is optional so a
- * page under construction may write the bare call `FullAgenda()`.
+ * the save route guards itself with `editAction`. The agenda fills a full
+ * page, sits in a boxed page, in a grid column or in a modal, and adapts to
+ * the width it is given. `options` is optional so a page under construction
+ * may write the bare call `FullAgenda()`.
  *
  * @example
  * ```typescript

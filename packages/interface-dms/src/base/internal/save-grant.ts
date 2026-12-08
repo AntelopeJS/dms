@@ -1,20 +1,9 @@
 import { HasPermission } from "../../permissions";
 
-/**
- * The id of the action that lets a caller edit a block that writes through
- * its `saveUrl`.
- *
- * @internal
- */
+/** @internal */
 export const BLOCK_EDIT_ACTION = "edit";
 
-/**
- * Serves a block's options as they are to a caller holding `<block>.edit`,
- * and without `saveUrl` to any other caller, which makes the block read-only
- * for it.
- *
- * @internal
- */
+/** @internal */
 export async function withholdSaveUrlWithoutEdit<
   Served extends { saveUrl?: string },
 >(

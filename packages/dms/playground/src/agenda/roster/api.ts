@@ -36,10 +36,6 @@ function sameDays(event: AgendaEvent, other: AgendaEvent): boolean {
   return days.from <= others.to && others.from <= days.to;
 }
 
-/**
- * Why a roster entry may not be written: the Luxembourg office rosters its own
- * people, and a person has one entry a day.
- */
 function refuseEntry(
   event: AgendaEvent,
   { before, events }: RuleContext,

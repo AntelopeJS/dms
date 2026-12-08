@@ -5,8 +5,7 @@ import { optionObject } from "./agendaOptions";
 
 /**
  * The words the block gives to creating an event: `create.buttonLabel` when
- * set, "New event" otherwise. The toolbar's button and the title of the new
- * event's drawer, modal and popover all read it.
+ * set, the locale's `dms.agenda.toolbar.new` otherwise.
  */
 export function useAgendaCreateLabel(ctx: AgendaContext): ComputedRef<string> {
   const { t } = useI18n();
