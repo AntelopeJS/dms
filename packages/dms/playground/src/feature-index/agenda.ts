@@ -10,6 +10,7 @@ const PAGES = {
   planning: `${ROOT}/agenda-planning`,
   roster: `${ROOT}/agenda-roster`,
   leave: `${ROOT}/agenda-leave`,
+  bookings: `${ROOT}/agenda-bookings`,
 };
 
 function feature(name: string, api: string, demo: string): PlaygroundFeature {
@@ -218,5 +219,40 @@ export const AGENDA_FEATURES: PlaygroundFeature[] = [
     "A refusal listed in the review, an overlapping leave of one person",
     "errors[{ index, message, field }] on a request of several changes",
     PAGES.leave,
+  ),
+  feature(
+    "A link proposes a slot: the form of a new event opens on it, filled in",
+    "propose: { param, url }, AgendaProposal, toolbarActions linking to ?plan=next",
+    PAGES.bookings,
+  ),
+  feature(
+    "A proposal route with nothing to propose answers its message",
+    "propose.url answering a 404 with { message }",
+    PAGES.bookings,
+  ),
+  feature(
+    "A field picks a record of another source, searched as you type",
+    'fields: [{ kind: "relation", relation: { searchUrl, keyMapping } }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "The details name the related record, not its id",
+    "relation.searchUrl read with ?ids=, relation.keyMapping.value as idKey",
+    PAGES.bookings,
+  ),
+  feature(
+    "A refusal shown under a relation field",
+    'errors[{ index, message, field: "guestId", retryable: false }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "An event action run from the keyboard with Shift and a letter",
+    'eventActions[{ shortcut: "I", visibleWhen }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "The period printed on an A4 landscape sheet",
+    "toolbar: { print: true }",
+    PAGES.bookings,
   ),
 ];
