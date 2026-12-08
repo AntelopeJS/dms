@@ -17,6 +17,10 @@ const FROZEN_TOAST = /Preview: real content, interactions disabled|Aperçu : con
 const THEME_ENTRY = /^(Theme|Thème)/;
 const LANGUAGE_ENTRY = /^(Language|Langue)/;
 const SETTINGS_ENTRY = /^(Settings|Paramètres)/;
+/** The button of a table that opens its options popover, which a mocked table on fixtures still answers. */
+const TABLE_OPTIONS = 'button[aria-haspopup="dialog"]';
+/** The user menu's trigger at the foot of the frame's sidebar, a row button. */
+const PROFILE_TRIGGER = '[data-dms-preview-navigation] [data-dms-atom="rowButton"][aria-haspopup="menu"]';
 /** The route the settings root page is opened on, `SETTINGS_ROOT_PAGE_ID` of the viewer. */
 const SETTINGS_ROOT_PAGE = "~settings";
 /** The writes the dashboard's own shell sends from any frame: its realtime session and the topics it subscribes to. */
@@ -47,12 +51,15 @@ function specOf(name, title, extra = {}) {
   return { title, ...extra, pages: extra.pages ?? [home] };
 }
 
+/** The page frame of the viewer, which draws the page open; the Overview's frames are `frame=overview`. */
+const PAGE_FRAME = `iframe[src*="${PREVIEW_PATH}"][src*="frame=page"]`;
+
 /**
  * @param {Page} page The viewer
- * @returns {Frame | undefined} The preview frame, once it is on the page
+ * @returns {Frame | undefined} The viewer's page frame, once it is on the page
  */
 function previewFrame(page) {
-  return page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
+  return page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH) && new URL(candidate.url()).searchParams.get("frame") === "page");
 }
 
 /**
@@ -74,10 +81,26 @@ async function frameWith(page, selector) {
 }
 
 /**
- * Where the centre of `target`, an element of the preview frame, is on the viewer's screen: the frame's box, scaled as the viewer scales its page, plus the element's box in the frame.
+ * Where `inFrame`, a point of the page frame's viewport, is on the viewer's screen: the frame's box, scaled as the viewer scales its page.
  *
  * @param {Page} page The viewer
- * @param {Locator} target An element of the preview frame
+ * @param {{ x: number, y: number }} inFrame
+ * @returns {Promise<{ x: number, y: number }>} The point, in the viewer's viewport
+ */
+async function screenPointAt(page, inFrame) {
+  const outer = await page.locator(PAGE_FRAME).evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error("the preview frame is no element");
+    const box = element.getBoundingClientRect();
+    return { left: box.left, top: box.top, scale: element.offsetWidth > 0 ? box.width / element.offsetWidth : 1 };
+  });
+  return { x: outer.left + inFrame.x * outer.scale, y: outer.top + inFrame.y * outer.scale };
+}
+
+/**
+ * Where the centre of `target`, an element of the page frame, is on the viewer's screen.
+ *
+ * @param {Page} page The viewer
+ * @param {Locator} target An element of the page frame
  * @returns {Promise<{ x: number, y: number }>} The point, in the viewer's viewport
  */
 async function screenPointOf(page, target) {
@@ -86,12 +109,7 @@ async function screenPointOf(page, target) {
     const box = element.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   });
-  const outer = await page.locator(`iframe[src*="${PREVIEW_PATH}"]`).evaluate((element) => {
-    if (!(element instanceof HTMLElement)) throw new Error("the preview frame is no element");
-    const box = element.getBoundingClientRect();
-    return { left: box.left, top: box.top, scale: element.offsetWidth > 0 ? box.width / element.offsetWidth : 1 };
-  });
-  return { x: outer.left + inFrame.x * outer.scale, y: outer.top + inFrame.y * outer.scale };
+  return screenPointAt(page, inFrame);
 }
 
 /**
@@ -179,7 +197,11 @@ export const journeys = [
       await setPreview(page, true);
       const layer = frame.locator("[data-dms-preview-frozen-layer]").first();
       await mouseClick(page, layer);
-      for (const key of ["Tab", "Enter", "Space"]) {
+      await frame.evaluate(() => {
+        const control = document.querySelector("[data-dms-preview-frozen-content] :is(button, a[href], input, select, textarea, [tabindex])");
+        if (control instanceof HTMLElement) control.focus();
+      });
+      for (const key of ["Enter", "Space"]) {
         await page.keyboard.press(key);
       }
       await page.waitForTimeout(REACT_MS);
@@ -217,16 +239,14 @@ export const journeys = [
       ]);
 
       await admin.goto(`/mockup?name=${name}&page=home`);
-      await frameWith(page, "th[aria-sort]");
+      const mocked = await frameWith(page, `[data-dms-preview-block] ${TABLE_OPTIONS}`);
       await setPreview(page, true);
-      const header = frame.locator("th[aria-sort]").first();
-      const before = await header.getAttribute("aria-sort");
-      await mouseClick(page, header);
+      const options = mocked.locator(`[data-dms-preview-block] ${TABLE_OPTIONS}`).first();
+      await mouseClick(page, options);
       await page.waitForTimeout(REACT_MS);
-      const after = await previewFrame(page)?.locator("th[aria-sort]").first().getAttribute("aria-sort");
       await ctx.verify("a mocked table on fixtures still responds to a click", [
-        ctx.holds("its sorted header changed", after !== before, `${before} -> ${after}`),
-        ctx.equal("it draws no frozen layer", await (previewFrame(page)?.locator("[data-dms-preview-frozen]").count() ?? 0), 0),
+        ctx.equal("its options open", await options.getAttribute("aria-expanded"), "true"),
+        ctx.equal("it draws no frozen layer", await mocked.locator("[data-dms-preview-frozen]").count(), 0),
       ]);
     },
   },
@@ -243,23 +263,31 @@ export const journeys = [
       await admin.signIn("admin");
       const { page } = admin;
       await admin.goto(`/mockup?name=${name}&page=home`);
-      const frame = await frameWith(page, '[data-dms-preview-navigation] [aria-haspopup="menu"]');
-      await setPreview(page, true);
-      const trigger = frame.locator('[data-dms-preview-navigation] [aria-haspopup="menu"]').last();
-      await mouseClick(page, trigger);
+      const frame = await frameWith(page, PROFILE_TRIGGER);
+      const trigger = frame.locator(PROFILE_TRIGGER);
       const menu = frame.locator('[role="menu"]').first();
-      const opened = await menu
-        .waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS })
-        .then(
+      const opens = async () => {
+        await mouseClick(page, trigger);
+        return menu.waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS }).then(
           () => true,
           () => false,
         );
+      };
+      await setPreview(page, false);
+      const openedInEdit = await opens();
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden", timeout: TOAST_TIMEOUT_MS });
+      await setPreview(page, true);
+      const opened = await opens();
+      await ctx.verify("the menu opens under a real click in edit mode and in Preview", [
+        ctx.holds("it opens in edit mode", openedInEdit, "no [role=menu] in the frame"),
+        ctx.holds("it opens in Preview", opened, "no [role=menu] in the frame"),
+      ]);
       const theme = frame.getByRole("menuitem", { name: THEME_ENTRY }).first();
       const language = frame.getByRole("menuitem", { name: LANGUAGE_ENTRY }).first();
       const isDisabled = async (/** @type {Locator} */ item) =>
         (await item.getAttribute("aria-disabled")) === "true" || (await item.getAttribute("data-disabled")) !== null;
-      await ctx.verify("the menu opens in the frame with Theme greyed out and Language active", [
-        ctx.holds("a menu opens under the mouse", opened, "no [role=menu] in the frame"),
+      await ctx.verify("the menu greys Theme out and keeps Language active", [
         ctx.holds("Theme is disabled", await isDisabled(theme), await theme.evaluate((element) => element.outerHTML).catch(() => "no Theme entry")),
         ctx.holds("Language is enabled", !(await isDisabled(language)), await language.evaluate((element) => element.outerHTML).catch(() => "no Language entry")),
       ]);
@@ -304,22 +332,30 @@ export const journeys = [
       await mouseClick(viewer, menus.last());
       const items = frame.locator('[role="menu"] [role="menuitem"]');
       await items.last().waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS });
-      const hit = await frame.evaluate(() => {
+      const overlap = await frame.evaluate(() => {
         const entries = document.querySelectorAll('[role="menu"] [role="menuitem"]');
-        const item = entries[entries.length - 1];
-        if (!item) return { found: false, label: "", onTop: false, topmost: "" };
-        const box = item.getBoundingClientRect();
-        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        return {
-          found: true,
-          label: item.textContent?.trim() ?? "",
-          onTop: top !== null && (top === item || item.contains(top)),
-          topmost: top instanceof HTMLElement ? `${top.tagName.toLowerCase()} ${top.getAttribute("data-dms-preview-section-new") ?? top.textContent?.trim().slice(0, 40) ?? ""}` : "nothing",
-        };
+        const item = entries[entries.length - 1]?.getBoundingClientRect();
+        const button = document.querySelector("[data-dms-preview-section-new]")?.getBoundingClientRect();
+        if (!item || !button) return undefined;
+        const box = { top: Math.max(item.top, button.top), bottom: Math.min(item.bottom, button.bottom), left: Math.max(item.left, button.left), right: Math.min(item.right, button.right) };
+        return box.top < box.bottom && box.left < box.right ? { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 } : undefined;
       });
-      await ctx.verify("the Delete item of the last section's menu is the topmost element at its centre", [
-        ctx.holds("the menu has its items", hit.found, "no menu item"),
-        ctx.holds(`the "${hit.label}" item is on top`, hit.onTop, `topmost: ${hit.topmost}`),
+      await ctx.verify("the Delete item of the last section's menu opens over the New section button", [ctx.holds("they overlap", overlap !== undefined, "no overlap to press")], {
+        critical: true,
+      });
+      if (!overlap) return;
+      const point = await screenPointAt(viewer, overlap);
+      await viewer.mouse.click(point.x, point.y);
+      const deleting = await viewer
+        .locator("[data-dms-mockup-section-delete-confirm]")
+        .waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS })
+        .then(
+          () => true,
+          () => false,
+        );
+      await ctx.verify("a press where Delete covers the New section button is a press on Delete", [
+        ctx.holds("the section's delete confirmation opens", deleting, "no delete confirmation"),
+        ctx.equal("no new section is being named", await frame.locator("[data-dms-preview-section-new-name]").count(), 0),
       ]);
     },
   },
