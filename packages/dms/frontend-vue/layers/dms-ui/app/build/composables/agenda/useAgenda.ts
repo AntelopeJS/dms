@@ -150,6 +150,7 @@ function useInteractionsPart(
     options,
     range: navigation.range,
     viewId: () => navigation.view.value.id,
+    drawsWholeDays: () => navigation.view.value.type === "year",
     today: navigation.today,
     now: navigation.now,
     format: frame.format,

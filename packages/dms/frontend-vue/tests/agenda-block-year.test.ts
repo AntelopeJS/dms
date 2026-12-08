@@ -13,6 +13,8 @@ import {
   onePress,
   pointerAt,
   settle,
+  submitForm,
+  typeInto,
   useAgendaHarness,
 } from "./fixtures/agendaHarness";
 
@@ -207,6 +209,19 @@ describe("a click on a day", () => {
     const alone = await mountAgenda(route(PAID, other), YEAR);
     await clickAt(cell(alone.el, "2026-10-29"), { x: 0, y: 0 });
     expect(all(alone.el, "[data-agenda-details-edit]")).toHaveLength(1);
+  });
+
+  it("drafts today, all day, from the toolbar's New; fails on a New that drafts the next hour in a view that draws no times", async () => {
+    const seen = route();
+    const { el } = await mountAgenda(seen, YEAR);
+    one(el, "[data-agenda-create]").click();
+    await settle();
+    await typeInto(one(el, "[data-form-field=title] input"), "Offsite");
+    await submitForm(el);
+    expect(onlyChange(seen.lastPost)).toMatchObject({
+      kind: "create",
+      patch: { allDay: true, start: "2026-10-26", end: "2026-10-26" },
+    });
   });
 });
 
