@@ -419,6 +419,7 @@ function useWorkbenchCanvas(
     navigation,
     isStoreOpen: mockup.isStoreOpen,
     isPreviewing,
+    isResizing: mockup.panels.isResizing,
     variables: previewVariables,
     scheme: studio.canvasScheme,
     openPage: mockup.openPage,

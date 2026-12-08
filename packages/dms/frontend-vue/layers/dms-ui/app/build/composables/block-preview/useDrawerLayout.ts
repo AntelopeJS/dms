@@ -39,6 +39,8 @@ export interface DrawerLayout {
   /** Folds the drawer when it is open, opens it when it is folded. */
   toggle: () => void;
   width: Readonly<Ref<number>>;
+  /** Its edge is being dragged: from the first move of a drag to its end. */
+  isDragging: Readonly<Ref<boolean>>;
   bounds: DrawerBounds;
   /** Sets the width within {@link bounds}; `isFinal` keeps it, as at the end of a drag. */
   resize: (width: number, isFinal: boolean) => void;
@@ -82,6 +84,7 @@ export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
     Math.round(Math.max(bounds.min, Math.min(bounds.max, width)));
   const collapsed = ref(false);
   const width = ref(bounds.initial);
+  const isDragging = ref(false);
   onMounted(() => {
     collapsed.value = read(foldKey) === "true";
     const stored = Number(read(widthKey));
@@ -91,12 +94,14 @@ export function useDrawerLayout({ key, bounds }: DrawerSpec): DrawerLayout {
   return {
     collapsed,
     width,
+    isDragging,
     bounds,
     toggle() {
       collapsed.value = !collapsed.value;
     },
     resize(next, isFinal) {
       width.value = clamp(next);
+      isDragging.value = !isFinal;
       if (isFinal) write(widthKey, String(width.value));
     },
   };
