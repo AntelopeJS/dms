@@ -193,6 +193,7 @@ function choose(next: CanvasToolName | undefined): void {
         @open="mode = 'design'"
         @scheme="canvasScheme = $event"
         @start="workbench.designStart.open"
+        @logo="workbench.designFromLogo"
       />
     </DmsCanvasToolbar>
     <div

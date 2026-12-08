@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MockupFallback } from "../../composables/block-preview/useMockupHandoff";
 import type { SectionRemoval } from "../../composables/block-preview/useMockupSectionWrites";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import MockupPlacementChip from "./MockupPlacementChip.vue";
@@ -13,7 +14,9 @@ defineProps<{
   blocks: readonly MockupBlockType[];
   removing: SectionRemoval | undefined;
 }>();
-const prompt = defineModel<string | undefined>("prompt", { required: true });
+const prompt = defineModel<MockupFallback | undefined>("prompt", {
+  required: true,
+});
 const isShortcutsOpen = defineModel<boolean>("shortcuts", { required: true });
 const replacing = defineModel<string>("replacing");
 const emit = defineEmits<{

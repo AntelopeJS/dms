@@ -42,8 +42,8 @@ import type { DesignStart } from "../../../utils/designImport";
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
  * the brand vision; Advanced lists every public variable. Each change is
  * written to `design/` at once: there is no Save. The header offers the
- * starting points. The footer says what was written last, or why a write
- * failed, and exports the design system.
+ * starting points, and a design system from a logo. The footer says what was
+ * written last, or why a write failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -53,7 +53,7 @@ const props = defineProps<{
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
-const emit = defineEmits<{ start: [start: DesignStart] }>();
+const emit = defineEmits<{ start: [start: DesignStart]; logo: [] }>();
 const isStartsOpen = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -99,6 +99,11 @@ const levels = computed(() =>
 function pickStart(start: DesignStart): void {
   isStartsOpen.value = false;
   emit("start", start);
+}
+
+function pickLogo(): void {
+  isStartsOpen.value = false;
+  emit("logo");
 }
 
 function apply(change: DesignChange): void {
@@ -158,7 +163,7 @@ function commitVision(): void {
               <p class="text-muted px-2 pt-1 pb-1.5 text-xs font-medium">
                 {{ t(`${K}.starts_title`) }}
               </p>
-              <DesignStartList @pick="pickStart" />
+              <DesignStartList @logo="pickLogo" @pick="pickStart" />
             </div>
           </template>
         </UPopover>
