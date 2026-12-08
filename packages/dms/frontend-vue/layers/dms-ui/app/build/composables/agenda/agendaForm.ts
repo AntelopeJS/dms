@@ -8,9 +8,10 @@ import {
   type AgendaCalendar,
   type AgendaEventData,
   type AgendaField,
-  type AgendaFieldKind,
   type AgendaFieldOption,
+  type AgendaRelation,
   type AgendaResource,
+  type AgendaValueFieldKind,
 } from "../../../types/full-agenda.generated";
 import type { AgendaEventPatch } from "../../../types/full-agenda-save.generated";
 import type { AgendaOccurrence, AgendaPlacement } from "./agendaModel";
@@ -50,19 +51,32 @@ export const formError = (
   id: string,
 ): string | undefined => (Object.hasOwn(errors, id) ? errors[id] : undefined);
 
-/** A field of the form with its defaults applied. */
-export interface AgendaFormField {
+interface AgendaFormFieldBase {
   id: string;
-  /** Set on the fields the agenda knows (title, start...); the others live in `data`. */
-  builtIn?: AgendaBuiltInField;
-  kind: AgendaFieldKind;
   label: BlockText;
-  options: AgendaFieldOption[];
   required: boolean;
   placeholder?: BlockText;
+}
+
+/** A field that holds a value typed or picked in the form, with its defaults applied. */
+export interface AgendaFormValueField extends AgendaFormFieldBase {
+  /** Set on the fields the agenda knows (title, start...); the others live in `data`. */
+  builtIn?: AgendaBuiltInField;
+  kind: AgendaValueFieldKind;
+  options: AgendaFieldOption[];
   /** A `select` that holds a list of its options: the built-in `resourceIds`. */
   multiple?: boolean;
 }
+
+/** A field that picks a record of another source: its value is the id of the record, kept in `data`. */
+export interface AgendaFormRelationField extends AgendaFormFieldBase {
+  builtIn?: undefined;
+  kind: "relation";
+  relation: AgendaRelation;
+}
+
+/** A field of the form with its defaults applied. */
+export type AgendaFormField = AgendaFormValueField | AgendaFormRelationField;
 
 /** What the fields are built from. */
 export interface AgendaFormSources {
@@ -78,7 +92,7 @@ export interface AgendaFormDefaults {
 }
 
 interface BuiltInDefault {
-  kind: AgendaFieldKind;
+  kind: AgendaValueFieldKind;
   required: boolean;
 }
 
@@ -140,6 +154,15 @@ function resolveField(
   field: AgendaField,
   sources: AgendaFormSources,
 ): AgendaFormField {
+  if (field.kind === "relation")
+    return {
+      id: field.id,
+      kind: "relation",
+      label: field.label ?? field.id,
+      required: field.required ?? false,
+      placeholder: field.placeholder,
+      relation: field.relation,
+    };
   const builtIn = isBuiltInField(field.id) ? field.id : undefined;
   const defaults = builtIn ? BUILT_IN_DEFAULTS[builtIn] : undefined;
   return {

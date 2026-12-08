@@ -26,11 +26,13 @@ import type {
   AgendaSlot,
   AgendaTimelineScale,
 } from "./full-agenda-resources";
+import type { AgendaField, AgendaPropose } from "./full-agenda-form";
 import type { ActionTargetSerialized } from "./types/action-target";
 import type { BlockText } from "./types/composed-text";
 import type { JsonValue } from "./types/json";
 import type { Tone } from "./types/tone";
 
+export * from "./full-agenda-form";
 export * from "./full-agenda-resources";
 
 /** The values of an event's fields, by field. */
@@ -277,56 +279,8 @@ export interface AgendaCreate {
   buttonLabel?: BlockText;
 }
 
-/** The kinds of the fields of the details form. */
-export const AGENDA_FIELD_KINDS = [
-  "text",
-  "longText",
-  "boolean",
-  "date",
-  "datetime",
-  "select",
-  "richText",
-] as const;
-
-/** The kind of a field of the details form. See {@link AGENDA_FIELD_KINDS}. */
-export type AgendaFieldKind = (typeof AGENDA_FIELD_KINDS)[number];
-
 /**
- * The event fields that the details form knows without being told. `fields`
- * may list them to order or relabel them, and the form leaves out the ones it
- * does not list. Any other id is a field of the `data` of the event.
- */
-export const AGENDA_BUILT_IN_FIELDS = [
-  "title",
-  "calendarId",
-  "resourceIds",
-  "allDay",
-  "start",
-  "end",
-  "location",
-  "description",
-] as const;
-
-/** A field that the details form knows without being told. See {@link AGENDA_BUILT_IN_FIELDS}. */
-export type AgendaBuiltInField = (typeof AGENDA_BUILT_IN_FIELDS)[number];
-
-/** A field of the details form. */
-export interface AgendaField {
-  /** A built-in field ({@link AGENDA_BUILT_IN_FIELDS}) or a key of the `data` of the event. */
-  id: string;
-  /** Defaults to the label of the built-in field, else to `id`. */
-  label?: BlockText;
-  /** Defaults to the kind of the built-in field, else to `text`. */
-  kind?: AgendaFieldKind;
-  /** The choices of a `select` field. */
-  options?: AgendaFieldOption[];
-  /** The form cannot be saved while the field is empty. Defaults to `false`. */
-  required?: boolean;
-  placeholder?: BlockText;
-}
-
-/**
- * An action on an event, offered in its details and in its right-click menu.
+ * An action on an event, offered in its details.
  * `{{row.X}}` takes a field of the event (`id`, `title`, `start`, `end`,
  * `calendarId`, `location`) or a key of its `data`.
  */
@@ -340,6 +294,11 @@ export interface AgendaEventActionSerialized {
   target: ActionTargetSerialized;
   /** Offers the action only on the events whose field holds one of the values listed. Defaults to every event. */
   visibleWhen?: FieldCondition;
+  /**
+   * One letter: Shift and that letter runs the action on the event that has
+   * the focus, where the action is offered. Defaults to none.
+   */
+  shortcut?: string;
 }
 
 /**
@@ -354,7 +313,7 @@ export interface AgendaToolbarActionSerialized {
   target: ActionTargetSerialized;
 }
 
-/** The parts of the toolbar. Each defaults to `true`, except `datePicker`, `refresh` and `exportIcs`. */
+/** The parts of the toolbar. Each defaults to `true`, except `datePicker`, `refresh`, `exportIcs` and `print`. */
 export interface AgendaToolbar {
   title?: boolean;
   today?: boolean;
@@ -366,6 +325,8 @@ export interface AgendaToolbar {
   refresh?: boolean;
   /** Downloads the events shown as an `.ics` file. */
   exportIcs?: boolean;
+  /** Prints the period shown on an A4 landscape sheet. Without it, printing the page keeps the page's own sheet. */
+  print?: boolean;
 }
 
 /**
@@ -514,4 +475,7 @@ export interface FullAgendaPropsSerialized extends BlockSaveOptions {
   /** Defaults to every part (see {@link AgendaToolbar}). `false` hides the toolbar. */
   toolbar?: boolean | AgendaToolbar;
   eventContent?: AgendaEventContent;
+
+  /** Opens the form of a new event on a slot that `propose.url` answers, when the page's query carries `propose.param`. Defaults to none. */
+  propose?: AgendaPropose;
 }

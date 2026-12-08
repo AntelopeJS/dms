@@ -12,6 +12,7 @@ import {
   AgendaFacetSchema,
   AgendaFieldSchema,
   AgendaLegendSchema,
+  AgendaProposeSchema,
   AgendaResourceGroupSchema,
   AgendaResourceSchema,
   AgendaSidebarSchema,
@@ -402,6 +403,11 @@ export const FullAgendaSchema = z.object({
       ),
     { label: "Undo window (s)", group: "behavior", widget: "number", min: 0 },
   ),
+  propose: ui(AgendaProposeSchema.optional(), {
+    label: "Booking mode",
+    group: "features",
+    widget: "json",
+  }),
 }) satisfies BlockOptionsFor<FullAgendaPropsSerialized>;
 
 RegisterBlockType({

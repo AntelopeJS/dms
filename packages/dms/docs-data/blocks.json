@@ -11040,199 +11040,299 @@
         "fields": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "A built-in field, or a key of the event's data.",
-                "ui": {
-                  "label": "Key"
-                }
-              },
-              "label": {
-                "type": "union",
-                "oneOf": [
-                  {
-                    "type": "string"
+            "type": "union",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "A built-in field, or a key of the event's data.",
+                    "ui": {
+                      "label": "Key"
+                    }
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "key": {
+                  "label": {
+                    "type": "union",
+                    "oneOf": [
+                      {
                         "type": "string"
                       },
-                      "params": {
-                        "type": "record",
-                        "keys": {
-                          "type": "string"
-                        },
-                        "values": {
-                          "type": "union",
-                          "oneOf": [
-                            {
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "record",
+                            "keys": {
                               "type": "string"
                             },
-                            {
-                              "type": "number"
-                            },
-                            {
+                            "values": {
                               "type": "union",
                               "truncated": true
                             },
-                            {
-                              "type": "object",
-                              "truncated": true
-                            }
-                          ]
-                        },
-                        "optional": true
-                      },
-                      "plural": {
-                        "type": "string",
-                        "optional": true
-                      }
-                    }
-                  }
-                ],
-                "optional": true,
-                "ui": {
-                  "label": "Label",
-                  "widget": "text"
-                }
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "text",
-                  "longText",
-                  "boolean",
-                  "date",
-                  "datetime",
-                  "select",
-                  "richText"
-                ],
-                "optional": true,
-                "ui": {
-                  "label": "Kind",
-                  "widget": "select"
-                }
-              },
-              "options": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "value": {
-                      "type": "string",
-                      "ui": {
-                        "label": "Value"
-                      }
-                    },
-                    "label": {
-                      "type": "union",
-                      "oneOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "key": {
-                              "type": "string"
-                            },
-                            "params": {
-                              "type": "record",
-                              "truncated": true,
-                              "optional": true
-                            },
-                            "plural": {
-                              "type": "string",
-                              "optional": true
-                            }
+                            "optional": true
+                          },
+                          "plural": {
+                            "type": "string",
+                            "optional": true
                           }
                         }
-                      ],
-                      "ui": {
-                        "label": "Label",
-                        "widget": "text"
                       }
-                    },
-                    "icon": {
-                      "type": "string",
-                      "optional": true,
-                      "ui": {
-                        "label": "Icon",
-                        "widget": "icon"
-                      }
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Label",
+                      "widget": "text"
                     }
-                  }
-                },
-                "optional": true,
-                "ui": {
-                  "label": "Choices",
-                  "widget": "json"
-                }
-              },
-              "required": {
-                "type": "boolean",
-                "optional": true,
-                "ui": {
-                  "label": "Required",
-                  "widget": "switch"
-                }
-              },
-              "placeholder": {
-                "type": "union",
-                "oneOf": [
-                  {
-                    "type": "string"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "key": {
-                        "type": "string"
-                      },
-                      "params": {
-                        "type": "record",
-                        "keys": {
-                          "type": "string"
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "longText",
+                      "boolean",
+                      "date",
+                      "datetime",
+                      "select",
+                      "richText"
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Kind",
+                      "widget": "select"
+                    }
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "ui": {
+                            "label": "Value"
+                          }
                         },
-                        "values": {
+                        "label": {
                           "type": "union",
                           "oneOf": [
                             {
                               "type": "string"
                             },
                             {
-                              "type": "number"
-                            },
-                            {
-                              "type": "union",
-                              "truncated": true
-                            },
-                            {
                               "type": "object",
                               "truncated": true
                             }
-                          ]
+                          ],
+                          "ui": {
+                            "label": "Label",
+                            "widget": "text"
+                          }
                         },
-                        "optional": true
-                      },
-                      "plural": {
-                        "type": "string",
-                        "optional": true
+                        "icon": {
+                          "type": "string",
+                          "optional": true,
+                          "ui": {
+                            "label": "Icon",
+                            "widget": "icon"
+                          }
+                        }
                       }
+                    },
+                    "optional": true,
+                    "ui": {
+                      "label": "Choices",
+                      "widget": "json"
+                    }
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "optional": true,
+                    "ui": {
+                      "label": "Required",
+                      "widget": "switch"
+                    }
+                  },
+                  "placeholder": {
+                    "type": "union",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "record",
+                            "keys": {
+                              "type": "string"
+                            },
+                            "values": {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            "optional": true
+                          },
+                          "plural": {
+                            "type": "string",
+                            "optional": true
+                          }
+                        }
+                      }
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Placeholder",
+                      "widget": "text"
                     }
                   }
-                ],
-                "optional": true,
-                "ui": {
-                  "label": "Placeholder",
-                  "widget": "text"
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "A built-in field, or a key of the event's data.",
+                    "ui": {
+                      "label": "Key"
+                    }
+                  },
+                  "label": {
+                    "type": "union",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "record",
+                            "keys": {
+                              "type": "string"
+                            },
+                            "values": {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            "optional": true
+                          },
+                          "plural": {
+                            "type": "string",
+                            "optional": true
+                          }
+                        }
+                      }
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Label",
+                      "widget": "text"
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "relation"
+                    ],
+                    "ui": {
+                      "label": "Kind",
+                      "widget": "select"
+                    }
+                  },
+                  "relation": {
+                    "type": "object",
+                    "properties": {
+                      "searchUrl": {
+                        "type": "string",
+                        "description": "A relation picker's route: read with `?search=<text>` answering `{ results, total }`, and with `?ids=` for the record already chosen.",
+                        "ui": {
+                          "label": "Search route",
+                          "widget": "url"
+                        }
+                      },
+                      "keyMapping": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "optional": true
+                          },
+                          "value": {
+                            "type": "string",
+                            "optional": true
+                          }
+                        },
+                        "optional": true,
+                        "description": "The keys of a result that hold its label and its value. Default to `label` and `value`.",
+                        "ui": {
+                          "label": "Result keys",
+                          "widget": "json"
+                        }
+                      }
+                    },
+                    "ui": {
+                      "label": "Records",
+                      "widget": "json"
+                    }
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "optional": true,
+                    "ui": {
+                      "label": "Required",
+                      "widget": "switch"
+                    }
+                  },
+                  "placeholder": {
+                    "type": "union",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "params": {
+                            "type": "record",
+                            "keys": {
+                              "type": "string"
+                            },
+                            "values": {
+                              "type": "union",
+                              "truncated": true
+                            },
+                            "optional": true
+                          },
+                          "plural": {
+                            "type": "string",
+                            "optional": true
+                          }
+                        }
+                      }
+                    ],
+                    "optional": true,
+                    "ui": {
+                      "label": "Placeholder",
+                      "widget": "text"
+                    }
+                  }
                 }
               }
-            }
+            ]
           },
           "optional": true,
           "description": "The fields of the details form. Defaults to the built-in fields.",
@@ -11369,6 +11469,15 @@
                 "ui": {
                   "label": "Offered when",
                   "widget": "json"
+                }
+              },
+              "shortcut": {
+                "type": "string",
+                "optional": true,
+                "description": "One letter: Shift and that letter runs the action on the focused event, where the action is offered.",
+                "ui": {
+                  "label": "Shortcut",
+                  "widget": "text"
                 }
               }
             }
@@ -11875,6 +11984,14 @@
                     "label": "Export as .ics",
                     "widget": "switch"
                   }
+                },
+                "print": {
+                  "type": "boolean",
+                  "optional": true,
+                  "ui": {
+                    "label": "Print",
+                    "widget": "switch"
+                  }
                 }
               }
             }
@@ -11963,6 +12080,32 @@
             "group": "behavior",
             "widget": "number",
             "min": 0
+          }
+        },
+        "propose": {
+          "type": "object",
+          "properties": {
+            "param": {
+              "type": "string",
+              "description": "The key of the page's query that asks for a proposal.",
+              "ui": {
+                "label": "Query key"
+              }
+            },
+            "url": {
+              "type": "string",
+              "description": "Read with the key and its value, and `tz`: answers the slot to book.",
+              "ui": {
+                "label": "Proposal route",
+                "widget": "url"
+              }
+            }
+          },
+          "optional": true,
+          "ui": {
+            "label": "Booking mode",
+            "group": "features",
+            "widget": "json"
           }
         }
       },

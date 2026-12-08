@@ -82,6 +82,17 @@ const FULL_OPTIONS: FullAgendaProps = {
     },
     { id: "notes", kind: "longText" },
     { id: "description", kind: "richText" },
+    {
+      id: "guestId",
+      label: "Guest",
+      kind: "relation",
+      relation: {
+        searchUrl: "/api/team/guests",
+        keyMapping: { label: "name", value: "id" },
+      },
+      required: true,
+      placeholder: "Find a guest",
+    },
   ],
   recurringEdit: "ask",
   eventActions: [
@@ -91,6 +102,7 @@ const FULL_OPTIONS: FullAgendaProps = {
       icon: "i-ph-check-circle",
       tone: "success",
       visibleWhen: { field: "done", in: [false] },
+      shortcut: "D",
       target: {
         type: "api",
         url: "/api/team/done?id={{row.id}}",
@@ -137,6 +149,7 @@ const FULL_OPTIONS: FullAgendaProps = {
     datePicker: true,
     refresh: true,
     exportIcs: true,
+    print: true,
   },
   eventContent: {
     time: true,
@@ -148,6 +161,7 @@ const FULL_OPTIONS: FullAgendaProps = {
     description: true,
   },
   undoSeconds: 10,
+  propose: { param: "plan", url: "/api/team/proposal" },
 };
 
 const OPTIONS = [
@@ -169,6 +183,7 @@ const OPTIONS = [
   "initialView",
   "legend",
   "overlap",
+  "propose",
   "realtimeTopic",
   "recurringEdit",
   "resourceGroups",
@@ -223,12 +238,7 @@ const WITHOUT_KNOB = [
   "density",
 ];
 
-const LATER_PARTS = [
-  "resourceAreaWidth",
-  "columnMinWidth",
-  "unscheduled",
-  "propose",
-];
+const LATER_PARTS = ["resourceAreaWidth", "columnMinWidth", "unscheduled"];
 
 const valid = (options: RawBlockOptions) =>
   ValidateBlockOptions("FullAgenda", options).valid;
@@ -415,15 +425,6 @@ describe("[unit] interfaces/dms-base — FullAgenda validation", () => {
     expect(valid({ views: ["week", "month", "day", "list"] })).to.equal(true);
     expect(valid({ sidebar: { sections: ["unscheduled"] } })).to.equal(false);
     expect(valid({ sidebar: { sections: ["notices"] } })).to.equal(false);
-  });
-
-  it("refuses a field kind of a later part", () => {
-    expect(valid({ fields: [{ id: "guest", kind: "relation" }] })).to.equal(
-      false,
-    );
-    expect(valid({ fields: [{ id: "count", kind: "number" }] })).to.equal(
-      false,
-    );
   });
 });
 

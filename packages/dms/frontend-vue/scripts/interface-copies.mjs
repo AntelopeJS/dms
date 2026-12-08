@@ -41,11 +41,30 @@ const COPIES = [
     ],
   },
   {
+    source: "full-agenda-form.ts",
+    copy: "types/full-agenda-form.generated.ts",
+    replace: [
+      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
+      [
+        'from "./types/composed-text"',
+        'from "#dms-core/app/types/composed-text"',
+      ],
+    ],
+  },
+  {
     source: "full-agenda-types.ts",
     copy: "types/full-agenda.generated.ts",
     replace: [
       ['from "./block-save"', 'from "./block-save.generated"'],
       ['from "./form-types"', 'from "../composables/form/types/field"'],
+      [
+        '} from "./full-agenda-form";',
+        '} from "./full-agenda-form.generated";',
+      ],
+      [
+        'export * from "./full-agenda-form";',
+        'export * from "./full-agenda-form.generated";',
+      ],
       [
         '} from "./full-agenda-resources";',
         '} from "./full-agenda-resources.generated";',

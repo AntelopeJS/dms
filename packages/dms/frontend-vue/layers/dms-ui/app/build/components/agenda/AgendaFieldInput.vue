@@ -6,9 +6,10 @@ import {
   readMoment,
   type AgendaFormField,
   type AgendaFormValue,
+  type AgendaFormValueField,
 } from "../../composables/agenda/agendaForm";
 import { MINUTE_MS } from "../../composables/agenda/agendaTime";
-import type { AgendaFieldKind } from "../../../types/full-agenda.generated";
+import type { AgendaValueFieldKind } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
@@ -49,11 +50,13 @@ type FieldEditorOption = number | boolean | readonly FieldEditorItem[];
 interface FieldEditor {
   component: Component;
   options: (
-    field: AgendaFormField,
+    field: AgendaFormValueField,
   ) => Readonly<Record<string, FieldEditorOption>>;
 }
 
-const EDITORS: Record<Exclude<AgendaFieldKind, "datetime">, FieldEditor> = {
+type EditedKind = Exclude<AgendaValueFieldKind, "datetime">;
+
+const EDITORS: Record<EditedKind, FieldEditor> = {
   text: { component: publicComponent("DmsInputText"), options: () => ({}) },
   longText: {
     component: publicComponent("DmsInputTextarea"),
@@ -83,9 +86,12 @@ const EDITORS: Record<Exclude<AgendaFieldKind, "datetime">, FieldEditor> = {
 };
 
 const isMoment = computed(() => props.field.kind === "datetime");
-const editor = computed(() =>
-  props.field.kind === "datetime" ? undefined : EDITORS[props.field.kind],
-);
+const editor = computed(() => {
+  const { field } = props;
+  if (field.kind === "datetime" || field.kind === "relation") return undefined;
+  const { component, options } = EDITORS[field.kind];
+  return { component, options: options(field) };
+});
 const showsTime = computed(() => !(props.field.builtIn && props.allDay));
 
 const moment = computed(
@@ -145,7 +151,7 @@ const timeLabel = computed(() => {
     "
     :color="props.invalid ? 'error' : undefined"
     :highlight="props.invalid || undefined"
-    v-bind="editor.options(props.field)"
+    v-bind="editor.options"
     @update:model-value="emit('update:modelValue', $event)"
   />
 </template>
