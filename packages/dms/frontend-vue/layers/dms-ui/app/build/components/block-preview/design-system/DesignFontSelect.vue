@@ -15,10 +15,10 @@ const FALLBACKS: Record<FontSlot, readonly string[]> = {
 
 /**
  * The font of one slot: the DMS default, which names the family it gives
- * (for headings, the family the body uses now), the fonts the builder hosts for text, the system stack, or any Google Fonts
- * family typed in, which the builder fetches into `design/fonts/`. A hosted
- * or Google font is written alone, and the builder adds the fallbacks of its
- * category.
+ * (for headings, the family the body uses now), the fonts the builder hosts
+ * for text, the system stack, or any Google Fonts family typed in, which the
+ * builder fetches into `design/fonts/`. A hosted or Google font is written
+ * alone, and the builder adds the fallbacks of its category.
  */
 const props = defineProps<{
   font: FontSlot;

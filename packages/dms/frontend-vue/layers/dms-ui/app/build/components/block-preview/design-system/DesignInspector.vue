@@ -36,10 +36,10 @@ import type { DesignStart } from "../../../utils/designImport";
 /**
  * The Design system inspector, at two levels. Simple opens on the logo, then
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
- * the brand vision; Advanced lists every public
- * variable. Each change is written to `design/` at once: there is no Save.
- * The header offers the starting points. The footer says what was written
- * last, or why a write failed, and exports the design system.
+ * the brand vision; Advanced lists every public variable. Each change is
+ * written to `design/` at once: there is no Save. The header offers the
+ * starting points. The footer says what was written last, or why a write
+ * failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
