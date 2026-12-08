@@ -207,4 +207,24 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["tabs"],
   },
+  sample: {
+    options: {
+      items: [
+        { label: "Overview", slot: "overview" },
+        { label: "Activity", slot: "activity" },
+      ],
+    },
+    children: [
+      {
+        type: "Placeholder",
+        options: { label: "Overview panel" },
+        slot: "overview",
+      },
+      {
+        type: "Placeholder",
+        options: { label: "Activity panel" },
+        slot: "activity",
+      },
+    ],
+  },
 });

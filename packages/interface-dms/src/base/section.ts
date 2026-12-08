@@ -162,6 +162,13 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card"],
   },
+  sample: {
+    options: {
+      title: "Notifications",
+      description: "Choose what we email you.",
+    },
+    children: [{ type: "Placeholder", options: { label: "Section content" } }],
+  },
 });
 
 RegisterBlockType({
@@ -176,5 +183,13 @@ RegisterBlockType({
     group: "layout",
     level: "atom",
     madeOf: [],
+  },
+  sample: {
+    options: {
+      label: "Email address",
+      description: "Receipts are sent here.",
+      required: true,
+    },
+    children: [{ type: "Placeholder", options: { label: "Field control" } }],
   },
 });

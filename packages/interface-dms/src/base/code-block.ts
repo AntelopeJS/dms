@@ -149,4 +149,11 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["button"],
   },
+  sample: {
+    options: {
+      title: "Install",
+      language: "shell",
+      code: "pnpm add @antelopejs/dms",
+    },
+  },
 });

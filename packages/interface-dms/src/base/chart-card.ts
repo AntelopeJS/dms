@@ -219,4 +219,40 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", ...CHART_BLOCK_TYPES],
   },
+  sample: {
+    options: {
+      title: "Revenue",
+      icon: "i-ph-chart-line-up",
+      fetchUrl: "fixture:revenue",
+      valueFormat: "currency",
+      currencyCode: "EUR",
+      showDelta: false,
+    },
+    children: [
+      {
+        id: "chart",
+        type: "ChartArea",
+        options: { xaxisType: "datetime", smooth: true },
+      },
+    ],
+    fixtures: {
+      revenue: {
+        value: 48210,
+        series: [
+          {
+            name: "Revenue",
+            data: [
+              { x: "2026-01-05T00:00:00.000Z", y: 5800 },
+              { x: "2026-01-06T00:00:00.000Z", y: 6400 },
+              { x: "2026-01-07T00:00:00.000Z", y: 6100 },
+              { x: "2026-01-08T00:00:00.000Z", y: 7200 },
+              { x: "2026-01-09T00:00:00.000Z", y: 6850 },
+              { x: "2026-01-10T00:00:00.000Z", y: 7460 },
+              { x: "2026-01-11T00:00:00.000Z", y: 8400 },
+            ],
+          },
+        ],
+      },
+    },
+  },
 });

@@ -297,4 +297,17 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", "badge", "button"],
   },
+  sample: {
+    options: {
+      title: "Top plans",
+      valueFormat: "currency",
+      currencyCode: "EUR",
+      showBar: true,
+      staticItems: [
+        { id: 1, title: "Pro", value: 128400, delta: 8.2 },
+        { id: 2, title: "Team", value: 86200, delta: 3.1 },
+        { id: 3, title: "Starter", value: 34100, delta: -2.4 },
+      ],
+    },
+  },
 });

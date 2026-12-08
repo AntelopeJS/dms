@@ -201,4 +201,30 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card"],
   },
+  sample: {
+    options: {
+      items: [
+        {
+          eyebrow: "Orders",
+          value: 312,
+          icon: "i-ph-shopping-cart",
+          detail: "4.1% up this week",
+          detailTone: "success",
+        },
+        {
+          eyebrow: "Customers",
+          value: 1204,
+          icon: "i-ph-users",
+          detail: "38 new",
+        },
+        {
+          eyebrow: "Refunds",
+          value: "1.8%",
+          icon: "i-ph-arrow-counter-clockwise",
+          detail: "0.3% down",
+          detailTone: "success",
+        },
+      ],
+    },
+  },
 });

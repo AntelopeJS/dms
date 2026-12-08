@@ -190,4 +190,31 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", "badge", "status"],
   },
+  sample: {
+    options: {
+      title: "Settings",
+      items: [
+        {
+          title: "Billing",
+          description: "Plan, invoices and payment methods",
+          icon: "i-ph-credit-card",
+          to: "#",
+        },
+        {
+          title: "Team",
+          description: "Members and roles",
+          icon: "i-ph-users",
+          to: "#",
+        },
+        {
+          title: "Security",
+          description: "Sign-in and two-factor",
+          icon: "i-ph-shield-check",
+          to: "#",
+          state: "Enabled",
+          stateTone: "success",
+        },
+      ],
+    },
+  },
 });
