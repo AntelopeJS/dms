@@ -115,6 +115,24 @@ export function formatAgendaMonth(
   );
 }
 
+/** "September" (`month` 0–11). */
+export function formatAgendaMonthName(month: number, locale: string): string {
+  return plainSpaces(
+    formatter(locale, { month: "long", timeZone: UTC }).format(
+      new Date(Date.UTC(2000, month, 1, 12)),
+    ),
+  );
+}
+
+/** "2026". */
+export function formatAgendaYear(year: number, locale: string): string {
+  return plainSpaces(
+    formatter(locale, { year: "numeric", timeZone: UTC }).format(
+      new Date(Date.UTC(year, 0, 1, 12)),
+    ),
+  );
+}
+
 /** Two days as one span ("28 Sep – 4 Oct 2026", "19–25 Oct 2026"). */
 export function formatAgendaDaySpan(
   from: AgendaDayKey,
@@ -140,6 +158,7 @@ export function formatAgendaPeriod(
 ): string {
   const { year, month } = parseDayKey(anchor);
   if (view.type === "month") return formatAgendaMonth(year, month - 1, locale);
+  if (view.type === "year") return formatAgendaYear(year, locale);
   if (view.type === "day") return formatAgendaDay(range.from, "long", locale);
   return formatAgendaDaySpan(range.from, range.to, locale);
 }
@@ -175,6 +194,7 @@ export function createAgendaFormat(sources: AgendaFormatSources): AgendaFormat {
       formatAgendaTimeRange(start, end, sources.settings()),
     day: (key, style) => formatAgendaDay(key, style, locale.value),
     month: (year, month) => formatAgendaMonth(year, month, locale.value),
+    monthName: (month) => formatAgendaMonthName(month, locale.value),
     title: computed(() => {
       const { view, range, anchor } = sources.period();
       return formatAgendaPeriod(view, range, anchor, locale.value);

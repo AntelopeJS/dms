@@ -23,6 +23,8 @@ const FULL_OPTIONS: FullAgendaProps = {
   fetchUrl: "/api/team/events?site={{params.site}}",
   realtimeTopic: ["team-agenda"],
   saveUrl: "/api/team/save",
+  saveMode: "staged",
+  review: true,
   conflicts: "detect",
   calendars: [
     { id: "design", label: "Design", color: "oklch(0.62 0.15 258)" },
@@ -38,6 +40,7 @@ const FULL_OPTIONS: FullAgendaProps = {
   views: [
     "week",
     "month",
+    "year",
     { id: "three", type: "days", duration: 3, label: "3 days" },
     {
       id: "work",
@@ -170,6 +173,8 @@ const OPTIONS = [
   "recurringEdit",
   "resourceGroups",
   "resources",
+  "review",
+  "saveMode",
   "saveUrl",
   "scrollTime",
   "search",
@@ -222,8 +227,6 @@ const LATER_PARTS = [
   "resourceAreaWidth",
   "columnMinWidth",
   "unscheduled",
-  "saveMode",
-  "review",
   "propose",
 ];
 
@@ -407,8 +410,8 @@ describe("[unit] interfaces/dms-base — FullAgenda validation", () => {
   });
 
   it("refuses a view and a section of a later part", () => {
-    expect(valid({ views: ["year"] })).to.equal(false);
-    expect(valid({ views: [{ type: "year" }] })).to.equal(false);
+    expect(valid({ views: ["quarter"] })).to.equal(false);
+    expect(valid({ views: [{ type: "gantt" }] })).to.equal(false);
     expect(valid({ views: ["week", "month", "day", "list"] })).to.equal(true);
     expect(valid({ sidebar: { sections: ["unscheduled"] } })).to.equal(false);
     expect(valid({ sidebar: { sections: ["notices"] } })).to.equal(false);

@@ -47,16 +47,19 @@ export function placementOfTarget(
 
 /**
  * The toolbar's "+ New": the next whole hour of today when the range shows
- * today, else 09:00 on the range's first day, never before `dayStart`.
+ * today, else 09:00 on the range's first day, never before `dayStart`. A view
+ * that draws whole days (`wholeDay`, the year) gives that day, all day.
  */
 export function newEventPlacement(
   range: Pick<AgendaRange, "from" | "to">,
   today: AgendaDayKey,
   now: number,
   options: ResolvedAgendaOptions,
+  wholeDay = false,
 ): AgendaPlacement {
   const isTodayShown = today >= range.from && today <= range.to;
   const day = isTodayShown ? today : range.from;
+  if (wholeDay) return placementOfTarget({ day, allDay: true }, options);
   const nextHour =
     (Math.floor(zonedMinutes(now, options.timeZone) / MINUTES_PER_HOUR) + 1) *
     MINUTES_PER_HOUR;

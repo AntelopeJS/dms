@@ -27,6 +27,18 @@ export const UButton = defineComponent({
       ]),
 });
 
+/** The grid table atom: a table with the rows of its header and body slots. */
+export const DmsGridTable = defineComponent({
+  inheritAttrs: false,
+  setup:
+    (_props, { attrs, slots }) =>
+    () =>
+      h("table", attrs, [
+        slots.thead ? h("thead", slots.thead()) : null,
+        h("tbody", slots.tbody?.()),
+      ]),
+});
+
 /** The text input of Nuxt UI: what is typed, then the blur. */
 export const UInput = defineComponent({
   inheritAttrs: false,
@@ -236,6 +248,7 @@ export const DMS_STAND_INS = {
   DmsRichText: slotStub("DmsRichText"),
   DmsInputCalendar: slotStub("DmsInputCalendar"),
   DmsSegmentedControl,
+  DmsGridTable,
 } satisfies Record<string, Component>;
 
 /** The Nuxt UI components drawn as a plain slot. */

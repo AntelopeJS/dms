@@ -16,7 +16,9 @@ import { itemAt } from "./agendaAt";
 import {
   addDays,
   addMonths,
+  dayKeyOf,
   dayStartEpoch,
+  daysBetween,
   DAYS_PER_WEEK,
   isoWeekOf,
   parseDayKey,
@@ -40,6 +42,7 @@ const DEFAULT_DURATIONS: Record<AgendaViewType, number> = {
   list: 30,
   resources: 1,
   timeline: 7,
+  year: 365,
 };
 
 const DURATION_VIEWS: ReadonlySet<AgendaViewType> = new Set([
@@ -61,6 +64,7 @@ export const isResourceView = (type: AgendaViewType): boolean =>
 const WIDE_GRID_VIEWS: ReadonlySet<AgendaViewType> = new Set(["week", "days"]);
 
 const MONTH_WEEKS = 6;
+const MONTHS_PER_YEAR = 12;
 const MAX_DURATION = 366;
 const MAX_DAY_WALK = 3660;
 const DEFAULT_DAY_START = "00:00";
@@ -127,7 +131,10 @@ function resolveAgendaView(
     type: view.type,
     label: labelOf(view),
     duration: fixedDuration,
-    hiddenDays: view.hiddenDays ?? defaults.hiddenDays ?? [],
+    hiddenDays:
+      view.type === "year"
+        ? []
+        : (view.hiddenDays ?? defaults.hiddenDays ?? []),
     dayStart: view.dayStart ?? defaults.dayStart ?? DEFAULT_DAY_START,
     dayEnd: view.dayEnd ?? defaults.dayEnd ?? DEFAULT_DAY_END,
     slotMinutes:
@@ -196,6 +203,11 @@ export function viewSpan(
       count: MONTH_WEEKS * DAYS_PER_WEEK,
     };
   if (view.type === "day") return { first: anchor, count: 1 };
+  if (view.type === "year") {
+    const { year } = parseDayKey(anchor);
+    const first = dayKeyOf(year, 1, 1);
+    return { first, count: daysBetween(first, dayKeyOf(year + 1, 1, 1)) };
+  }
   const first = startsOnWeek(view) ? startOfWeek(anchor, weekStartsOn) : anchor;
   return { first, count: view.duration };
 }
@@ -271,6 +283,7 @@ export function stepAnchor(
   step: 1 | -1,
 ): AgendaDayKey {
   if (view.type === "month") return addMonths(anchor, step);
+  if (view.type === "year") return addMonths(anchor, step * MONTHS_PER_YEAR);
   if (view.type === "week") return addDays(anchor, step * DAYS_PER_WEEK);
   const next = addDays(anchor, step * view.duration);
   return startsOnShownDay(view)

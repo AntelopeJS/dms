@@ -20,6 +20,18 @@ export type BlockSaveMode = "immediate" | "staged";
 /** `detect`: each change carries what it replaces (`previous`), and the route answers a conflict when that moved meanwhile. `overwrite`: the route writes without checking. */
 export type BlockConflictMode = "overwrite" | "detect";
 
+/** The options that a block writing through a save route shares with the other such blocks. */
+export interface BlockSaveOptions {
+  /** When changes reach the save route: at once (`immediate`, the default) or when the user saves (`staged`). */
+  saveMode?: BlockSaveMode;
+  /** In `staged` mode, lists the changes, what each replaces and what it writes, before they are written. Defaults to `false`. */
+  review?: boolean;
+  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
+  undoSeconds?: number;
+  /** Defaults to `overwrite`. */
+  conflicts?: BlockConflictMode;
+}
+
 /** What a block posts to its save route. A block adds its own fields (the range it shows, its query). */
 export interface BlockSaveRequest<Change> {
   changes: Change[];

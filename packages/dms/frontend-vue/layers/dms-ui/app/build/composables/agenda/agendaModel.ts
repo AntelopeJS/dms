@@ -15,6 +15,7 @@ import type {
   FullAgendaPropsSerialized,
 } from "../../../types/full-agenda.generated";
 import type { AgendaChange } from "../../../types/full-agenda-save.generated";
+import type { UseBlockSave } from "../block-save/useBlockSave";
 import type { AgendaDragController, AgendaDropTarget } from "./agendaDragModel";
 import type { AgendaResourceSection } from "./agendaResources";
 
@@ -83,8 +84,8 @@ export interface AgendaPaint {
   text: string;
 }
 
-/** Where a change of an occurrence stands: being written, or waiting for Overwrite or Discard. */
-export type AgendaOccurrenceState = "saving" | "conflict";
+/** Where a change of an occurrence stands: kept until the user saves, being written, or waiting for Overwrite or Discard. */
+export type AgendaOccurrenceState = "staged" | "saving" | "conflict";
 
 /**
  * An event as the views draw it: normalized (end filled in, colour and
@@ -166,6 +167,8 @@ export interface AgendaFormat {
   ) => string;
   /** "September 2026". */
   month: (year: number, month: number) => string;
+  /** "September" (`month` 0–11). */
+  monthName: (month: number) => string;
   /** The toolbar's period ("28 Sep – 4 Oct 2026"). */
   title: ComputedRef<string>;
   /** "1 h 30". */
@@ -196,6 +199,12 @@ export interface AgendaEdit extends AgendaChange {
   /** The event before the change, for the words that name it. Absent for a new event. */
   base?: AgendaEvent;
 }
+
+/** What the save bar and Ctrl+S read of the save core of a `staged` agenda. */
+export type AgendaStagedSave = Pick<
+  UseBlockSave<AgendaEdit, AgendaEvent>,
+  "count" | "sendable" | "isSaving" | "requestSave" | "discardAll"
+>;
 
 /** What `useAgenda` provides to every part of the block (`useAgendaContext()`). */
 export interface AgendaContext {
@@ -279,6 +288,8 @@ export interface AgendaContext {
   /** Opens the form of a new event on a placement, planned on `resourceId` when it is given. */
   createAt: (placement: AgendaPlacement, resourceId?: string) => void;
   remove: (occurrence: AgendaOccurrence) => Promise<void>;
+  /** The edits kept for the user to save, drawn over the events. `null` unless editing is on and `saveMode` is `staged`. */
+  stagedSave: ComputedRef<AgendaStagedSave | null>;
 
   /** Details. */
   details: Ref<AgendaDetailsState | null>;

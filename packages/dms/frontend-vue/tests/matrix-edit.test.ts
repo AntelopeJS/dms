@@ -251,7 +251,7 @@ describe("staged mode", () => {
     expect(defined(price.querySelector("s")).textContent).toBe("€649.00");
     expect(price.textContent).toContain("€720.00");
     expect(defined(saveBarOf(host)).textContent).toContain(
-      "dms.matrix.edits_count",
+      "dms.block_save.edits_count",
     );
     buttonLabelled(
       host,
@@ -304,7 +304,7 @@ describe("staged mode", () => {
     const host = await mount({ saveMode: "staged" });
     await typeInto(host, "r1", "price", "700");
     await typeInto(host, "r3", "name", "Ash stool");
-    buttonLabelled(host, "dms.matrix.discard_all").click();
+    buttonLabelled(host, "dms.block_save.discard_all").click();
     await settle();
     expect(cellAt(host, "r1", "price").textContent).toBe("€649.00");
     expect(cellAt(host, "r3", "name").textContent).toBe("Walnut stool");

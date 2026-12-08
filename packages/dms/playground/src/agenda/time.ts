@@ -11,6 +11,7 @@ const MINUTES_PER_HOUR = 60;
 const MS_PER_DAY = 86_400_000;
 const HALF_DAY_MS = MS_PER_DAY / 2;
 const DAY_KEY_LENGTH = 10;
+const YEAR_LENGTH = 4;
 const PAD = 2;
 const MONDAY = 1;
 
@@ -207,6 +208,11 @@ function mondayOf(day: string): string {
 
 function todayKey(): string {
   return dayKeyOf(wallTime(Date.now()));
+}
+
+/** The calendar year of today, in the demo zone. */
+export function currentYear(): number {
+  return Number(todayKey().slice(0, YEAR_LENGTH));
 }
 
 /** The Monday of the current week: what the demos' dates hang on. */

@@ -8380,6 +8380,17 @@
                   "type": "string",
                   "description": "Where changes are written. Without it, nothing can be edited."
                 },
+                "saveMode": {
+                  "type": "string",
+                  "enum": [
+                    "immediate",
+                    "staged"
+                  ]
+                },
+                "review": {
+                  "type": "boolean",
+                  "description": "Lists the changes for the user to check before they are saved."
+                },
                 "conflicts": {
                   "type": "string",
                   "description": "`detect` makes the save route answer a change made over an event that moved meanwhile. Defaults to `overwrite`.",
@@ -8726,7 +8737,8 @@
                           "month",
                           "list",
                           "resources",
-                          "timeline"
+                          "timeline",
+                          "year"
                         ]
                       },
                       {
@@ -8744,7 +8756,8 @@
                               "month",
                               "list",
                               "resources",
-                              "timeline"
+                              "timeline",
+                              "year"
                             ]
                           },
                           "label": {

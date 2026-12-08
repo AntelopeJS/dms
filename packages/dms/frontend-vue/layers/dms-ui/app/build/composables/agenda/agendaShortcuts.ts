@@ -17,6 +17,7 @@ const AGENDA_VIEW_KEYS = {
   w: "week",
   d: "day",
   l: "list",
+  y: "year",
 } as const satisfies Record<string, AgendaViewType>;
 
 const AGENDA_COMPONENT = "$dms.components.agenda";
@@ -56,6 +57,12 @@ export const AGENDA_SHORTCUTS_METADATA: ShortcutMetadata[] = [
     component: AGENDA_COMPONENT,
     condition: { descriptionKey: `${KEY_PREFIX}.delete.condition` },
   },
+  {
+    key: ["$keyboard.meta", "s"],
+    descriptionKey: `${KEY_PREFIX}.meta_s.description`,
+    component: AGENDA_COMPONENT,
+    condition: { descriptionKey: `${KEY_PREFIX}.meta_s.condition` },
+  },
 ];
 
 /** What the shortcuts act on. */
@@ -70,6 +77,10 @@ export interface AgendaShortcutTargets {
   createNew: () => void;
   /** Asks first, then deletes. */
   remove: (occurrence: AgendaOccurrence) => void;
+  /** The agenda keeps its edits until the user saves (`staged`): Ctrl+S is its own then. */
+  isStaged: () => boolean;
+  /** Saves the edits a `staged` agenda keeps. */
+  save: () => void;
 }
 
 /**
@@ -117,7 +128,8 @@ function stepChip(
 /**
  * The agenda's keyboard, on the shared shortcut layer: T today, ← → the
  * period (or the focus among events once one has it), M W D L the views, N a
- * new event, Delete removes the focused event after a question. The keys are
+ * new event, Delete removes the focused event after a question, Ctrl+S saves
+ * the edits a `staged` agenda keeps, wherever the focus is. The other keys are
  * the agenda's while an event of it has the focus, or the focus is elsewhere
  * in it or on the page (see {@link ownsAgendaKey}).
  */
@@ -152,6 +164,14 @@ export function useAgendaShortcuts(targets: AgendaShortcutTargets): void {
       views.find((entry) => entry.type === type);
     if (view) targets.setView(view.id);
   }
+
+  defineShortcuts(
+    computed(() =>
+      targets.isStaged()
+        ? { meta_s: { usingInput: true, handler: targets.save } }
+        : {},
+    ),
+  );
 
   defineShortcuts(
     computed(() => {

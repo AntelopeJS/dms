@@ -29,12 +29,14 @@ const STYLE_CLASSES = {
 } as const;
 
 const STATE_CLASSES: Record<AgendaOccurrenceState, string> = {
+  staged: "ring-2 ring-inset ring-(--ui-primary)",
   saving: "opacity-75",
   conflict: "outline-2 outline-offset-1 outline-(--ui-warning)",
 };
 
 /** The icon beside the title for a save state. */
 export const STATE_ICONS: Record<AgendaOccurrenceState, string> = {
+  staged: "i-ph-circle-dashed",
   saving: "i-ph-circle-notch",
   conflict: "i-ph-arrows-clockwise",
 };
@@ -88,6 +90,24 @@ export function chipClasses(
       : STYLE_CLASSES[style],
   ];
   if (event.status === "cancelled") classes.push("line-through opacity-60");
+  if (event.muted) classes.push("opacity-55 saturate-50");
+  if (occurrence.state) classes.push(STATE_CLASSES[occurrence.state]);
+  return classes;
+}
+
+/**
+ * The classes of a day of the year planner an occurrence covers: the
+ * occurrence's colour, a tint and a dashed edge for a tentative one, muting
+ * for a cancelled one, and its save state.
+ */
+export function yearCellClasses(occurrence: AgendaOccurrence): string[] {
+  const { event } = occurrence;
+  const classes = [
+    event.status === "tentative"
+      ? STYLE_CLASSES.dashed
+      : "bg-(--agenda-bar) text-inverted hover:bg-(--agenda-bar)",
+  ];
+  if (event.status === "cancelled") classes.push("opacity-60");
   if (event.muted) classes.push("opacity-55 saturate-50");
   if (occurrence.state) classes.push(STATE_CLASSES[occurrence.state]);
   return classes;

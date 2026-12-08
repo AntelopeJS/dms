@@ -78,11 +78,7 @@ const ariaLabel = computed(() =>
   ].join(", "),
 );
 const whenText = computed(() =>
-  describeWhen(props.occurrence, {
-    format: ctx.format,
-    t,
-    calendarLabel: () => "",
-  }),
+  describeWhen(props.occurrence, { format: ctx.format, t }),
 );
 const timeText = computed(() =>
   props.occurrence.allDay

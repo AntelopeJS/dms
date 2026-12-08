@@ -20,7 +20,7 @@
  *
  * @packageDocumentation
  */
-import type { BlockConflictMode } from "./block-save.generated";
+import type { BlockSaveOptions } from "./block-save.generated";
 import type { FieldCondition } from "../composables/form/types/field";
 import type {
   AgendaResource,
@@ -48,7 +48,9 @@ export interface AgendaEventData {
  * by default, under their day. `resources` draws a time grid with a column per
  * resource, and per resource and day when it spans `duration` days, 1 by
  * default. `timeline` draws a row per resource with time running left to
- * right, over `duration` days, 7 by default, in columns of its `scale`.
+ * right, over `duration` days, 7 by default, in columns of its `scale`. `year`
+ * draws the calendar year of the day shown, a row per month and a cell per
+ * day of the month, and its previous and next buttons move by a year.
  */
 export const AGENDA_VIEW_TYPES = [
   "day",
@@ -58,6 +60,7 @@ export const AGENDA_VIEW_TYPES = [
   "list",
   "resources",
   "timeline",
+  "year",
 ] as const;
 
 /** What a view draws. See {@link AGENDA_VIEW_TYPES}. */
@@ -438,7 +441,7 @@ export interface AgendaDetails {
 }
 
 /** The options of the block as it receives them, with its action targets serialized. */
-export interface FullAgendaPropsSerialized {
+export interface FullAgendaPropsSerialized extends BlockSaveOptions {
   title?: BlockText;
   description?: BlockText;
 
@@ -449,8 +452,6 @@ export interface FullAgendaPropsSerialized {
 
   /** Where changes are written, receiving an `AgendaSaveRequest` (`full-agenda-save`). Without it, the agenda cannot be edited. */
   saveUrl?: string;
-  /** Defaults to `overwrite`. */
-  conflicts?: BlockConflictMode;
 
   calendars?: AgendaCalendar[];
   /** The resources of the `resources` and `timeline` views, in the order drawn. */
@@ -515,7 +516,4 @@ export interface FullAgendaPropsSerialized {
   /** Defaults to every part (see {@link AgendaToolbar}). `false` hides the toolbar. */
   toolbar?: boolean | AgendaToolbar;
   eventContent?: AgendaEventContent;
-
-  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
-  undoSeconds?: number;
 }

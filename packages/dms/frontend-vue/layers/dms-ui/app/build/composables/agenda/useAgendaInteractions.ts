@@ -37,6 +37,8 @@ export interface AgendaInteractionSetup {
   range: ComputedRef<AgendaRange>;
   /** The id of the view drawn (`{{row.view}}` of a toolbar action). */
   viewId: () => string;
+  /** The view drawn has no times, only days (the year): "+ New" drafts a whole day. */
+  drawsWholeDays: () => boolean;
   today: ComputedRef<string>;
   now: Ref<number>;
   format: AgendaFormat;
@@ -109,6 +111,7 @@ function useAgendaCreate(setup: AgendaInteractionSetup) {
         setup.today.value,
         setup.now.value,
         options.value,
+        setup.drawsWholeDays(),
       ),
     );
   }

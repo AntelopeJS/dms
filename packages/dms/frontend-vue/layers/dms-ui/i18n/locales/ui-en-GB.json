@@ -570,6 +570,9 @@
         "l": {
           "description": "List view"
         },
+        "y": {
+          "description": "Year view"
+        },
         "n": {
           "description": "New event",
           "condition": "The agenda can create events"
@@ -577,6 +580,10 @@
         "delete": {
           "description": "Delete the event that has the focus",
           "condition": "An event has the focus and can be deleted"
+        },
+        "meta_s": {
+          "description": "Save the changes an agenda keeps",
+          "condition": "The agenda saves when the user asks (saveMode staged)"
         }
       },
       "matrix": {
@@ -823,6 +830,8 @@
       "gone": "“{title}” no longer exists",
       "unaddressed": "This change follows a new item the server has not named yet. Reload the page and make the change again.",
       "save_label": "Save {count} change | Save {count} changes",
+      "edits_count": "{count} edit | {count} edits",
+      "discard_all": "Discard all",
       "review": {
         "title": "Review {count} change | Review {count} changes",
         "description": "These changes will be saved as listed.",
@@ -1793,7 +1802,8 @@
         "month": "Month",
         "list": "List",
         "resources": "Resources",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "year": "Year"
       },
       "toolbar": {
         "view": "View",
@@ -1891,6 +1901,10 @@
         "open_week": "Open week {week}",
         "week_number": "Week number"
       },
+      "year": {
+        "month": "Month",
+        "day_events": "{day}, {events}"
+      },
       "list": {
         "label": "Events by day",
         "today": "Today",
@@ -1913,6 +1927,7 @@
         "timed_days": "{from} {start} to {to} {end}",
         "all_day": "{day}, all day",
         "days": "{from} to {to}, all day",
+        "state_staged": "not saved yet",
         "state_saving": "saving",
         "state_conflict": "changed meanwhile by someone else"
       }
@@ -1923,8 +1938,6 @@
       "cell_value": "{column} of {row}: {value}",
       "saving": "Saving",
       "staged": "Changed, not saved yet. Was {value}",
-      "edits_count": "{count} edit | {count} edits",
-      "discard_all": "Discard all",
       "save_failed": "The changes couldn't be saved"
     }
   }

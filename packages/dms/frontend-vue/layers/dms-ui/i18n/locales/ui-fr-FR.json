@@ -570,6 +570,9 @@
         "l": {
           "description": "Vue liste"
         },
+        "y": {
+          "description": "Vue année"
+        },
         "n": {
           "description": "Nouvel événement",
           "condition": "L’agenda peut créer des événements"
@@ -577,6 +580,10 @@
         "delete": {
           "description": "Supprimer l’événement qui a le focus",
           "condition": "Un événement a le focus et peut être supprimé"
+        },
+        "meta_s": {
+          "description": "Enregistrer les modifications qu’un agenda garde",
+          "condition": "L’agenda enregistre à la demande de l’utilisateur (saveMode staged)"
         }
       },
       "matrix": {
@@ -823,6 +830,8 @@
       "gone": "{title} n’existe plus",
       "unaddressed": "Cette modification suit un nouvel élément que le serveur n’a pas encore nommé. Rechargez la page et refaites la modification.",
       "save_label": "Enregistrer {count} modification | Enregistrer {count} modifications",
+      "edits_count": "{count} modification | {count} modifications",
+      "discard_all": "Tout abandonner",
       "review": {
         "title": "Vérifier {count} modification | Vérifier {count} modifications",
         "description": "Ces modifications seront enregistrées telles que listées.",
@@ -1793,7 +1802,8 @@
         "month": "Mois",
         "list": "Liste",
         "resources": "Ressources",
-        "timeline": "Chronologie"
+        "timeline": "Chronologie",
+        "year": "Année"
       },
       "toolbar": {
         "view": "Vue",
@@ -1891,6 +1901,10 @@
         "open_week": "Ouvrir la semaine {week}",
         "week_number": "Numéro de semaine"
       },
+      "year": {
+        "month": "Mois",
+        "day_events": "{day}, {events}"
+      },
       "list": {
         "label": "Événements par jour",
         "today": "Aujourd’hui",
@@ -1913,6 +1927,7 @@
         "timed_days": "du {from} {start} au {to} {end}",
         "all_day": "{day}, toute la journée",
         "days": "du {from} au {to}, toute la journée",
+        "state_staged": "pas encore enregistré",
         "state_saving": "enregistrement en cours",
         "state_conflict": "modifié entre-temps par quelqu’un d’autre"
       }
@@ -1923,8 +1938,6 @@
       "cell_value": "{column} de {row} : {value}",
       "saving": "Enregistrement",
       "staged": "Modifiée, pas encore enregistrée. Valait {value}",
-      "edits_count": "{count} modification | {count} modifications",
-      "discard_all": "Tout abandonner",
       "save_failed": "Les modifications n'ont pas pu être enregistrées"
     }
   }
