@@ -30,21 +30,6 @@ const MONDAY = 1;
 const DAYS_PER_WEEK = 7;
 
 /**
- * The zone a stored event names, or the demo zone when it names none or one
- * Intl does not know: a saved change may carry any text there, and the
- * shared helpers refuse an unknown zone.
- */
-export function knownZone(timeZone: string | undefined): string {
-  if (timeZone === undefined) return DEMO_TIME_ZONE;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone });
-    return timeZone;
-  } catch {
-    return DEMO_TIME_ZONE;
-  }
-}
-
-/**
  * The instant of a wall time ("09:30", "24:00") on a day, in a zone (the
  * demo zone by default).
  */

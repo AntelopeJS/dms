@@ -3,7 +3,7 @@ import type { AgendaEvent } from "@antelopejs/interface-dms/base/full-agenda-typ
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 import { z } from "zod";
 import { own } from "./own";
-import { addDays, dayOf, eventDays, knownZone } from "./time";
+import { addDays, dayOf, eventDays } from "./time";
 
 const SCALAR_VALUE = z.union([z.string(), z.number(), z.boolean()]);
 
@@ -26,7 +26,7 @@ export function eventInRange(
 ): boolean {
   if (event.recurrence) {
     const until = event.recurrence.until;
-    const first = dayOf(event.start, knownZone(event.recurrence.timeZone));
+    const first = dayOf(event.start, event.recurrence.timeZone);
     return (
       first <= addDays(query.to, 1) &&
       (!until || until >= addDays(query.from, -1))
