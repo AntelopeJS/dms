@@ -6,9 +6,10 @@
 export const COMPONENT_LEVELS = ["atom", "molecule", "organism"] as const;
 
 /**
- * How far a block or a component is composed: an `atom` draws one control of
- * its own, a `molecule` puts a few atoms together, an `organism` is a section
- * of a page built from molecules and atoms.
+ * How far a block or a component is composed: an `atom` is built from no
+ * other part (a layout primitive is one), a `molecule` puts a few atoms
+ * together, an `organism` is a section of a page built from molecules and
+ * atoms. No part sits at a higher level than what it is part of.
  */
 export type ComponentLevel = (typeof COMPONENT_LEVELS)[number];
 
