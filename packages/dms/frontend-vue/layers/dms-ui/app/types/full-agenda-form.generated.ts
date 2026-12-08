@@ -60,6 +60,15 @@ export const AGENDA_BUILT_IN_FIELDS = [
 export type AgendaBuiltInField = (typeof AGENDA_BUILT_IN_FIELDS)[number];
 
 /**
+ * The built-in fields that hold a moment (a day and a time): only the
+ * `datetime` input reads one, so they take no other kind.
+ */
+export const AGENDA_MOMENT_FIELDS = ["start", "end"] as const;
+
+/** A built-in field that holds a moment. See {@link AGENDA_MOMENT_FIELDS}. */
+export type AgendaMomentField = (typeof AGENDA_MOMENT_FIELDS)[number];
+
+/**
  * Where a `relation` field finds its records: a relation picker's route, read
  * with `?search=<text>` answering `{ results, total }`, and with `?ids=` for
  * the record already chosen.
@@ -83,7 +92,11 @@ interface AgendaFieldBase {
 
 /** A field that holds a value typed or picked in the form. */
 export interface AgendaValueField extends AgendaFieldBase {
-  /** Defaults to the kind of the built-in field, else to `text`. */
+  /**
+   * Defaults to the kind of the built-in field, else to `text`. The built-in
+   * `start` and `end` ({@link AGENDA_MOMENT_FIELDS}) take `datetime` only: the
+   * block's options refuse another kind.
+   */
   kind?: AgendaValueFieldKind;
   /** The choices of a `select` field. */
   options?: AgendaFieldOption[];
