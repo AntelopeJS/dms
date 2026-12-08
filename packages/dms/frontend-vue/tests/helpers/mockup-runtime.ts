@@ -464,6 +464,13 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
+/** Lets the viewer settle once a part it loads on demand (a mode, the database explorer) loaded and drew. */
+export async function flushLoaded(): Promise<void> {
+  await flush();
+  await vi.dynamicImportSettled();
+  await flush();
+}
+
 /** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */
 const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
   h("div", { ...attrs, "data-group": "" }, slots.default?.());
@@ -485,6 +492,13 @@ export async function createViewerApp(
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const { default: MockupLayout } =
     await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
+  await Promise.all([
+    import("../../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsMode.vue"),
+    import("../../layers/dms-ui/app/build/components/block-preview/design-system/MockupDesignMode.vue"),
+    import("../../layers/dms-ui/app/build/components/block-preview/MockupDatabase.vue"),
+    import("../../layers/dms-ui/app/build/components/block-preview/design-system/start/DesignStartModal.vue"),
+    import("../../layers/dms-ui/app/build/components/block-preview/MockupInspectorRangeOrSwitch.vue"),
+  ]);
   const app = createApp(
     options.inLayout
       ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }

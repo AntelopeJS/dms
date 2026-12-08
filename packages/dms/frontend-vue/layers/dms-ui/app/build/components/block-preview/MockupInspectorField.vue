@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, defineAsyncComponent } from "vue";
 import {
-  isBoolean,
   isNumber,
   isString,
 } from "../../../../../dms-core/app/utils/type-check";
@@ -17,6 +16,10 @@ const props = defineProps<{
   value: unknown;
 }>();
 const emit = defineEmits<{ update: [value: JsonValue | undefined] }>();
+
+const MockupInspectorRangeOrSwitch = defineAsyncComponent(
+  () => import("./MockupInspectorRangeOrSwitch.vue"),
+);
 
 const UNSET = "\u0000unset";
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
@@ -67,11 +70,6 @@ const color = computed(() =>
     ? props.value
     : undefined,
 );
-
-function emitSlider(next: number | number[] | undefined): void {
-  const value = Array.isArray(next) ? next[0] : next;
-  if (value !== undefined) emitNumber(value);
-}
 </script>
 
 <template>
@@ -102,27 +100,12 @@ function emitSlider(next: number | number[] | undefined): void {
         :step="field.option.ui?.step"
         @update:model-value="emitNumber"
       />
-      <div
-        v-else-if="field.control === 'range'"
-        class="flex items-center gap-2"
-      >
-        <USlider
-          class="min-w-0 flex-1"
-          :model-value="isNumber(shown) ? shown : (field.option.ui?.min ?? 0)"
-          :min="field.option.ui?.min"
-          :max="field.option.ui?.max"
-          :step="field.option.ui?.step"
-          :aria-label="field.label"
-          @update:model-value="emitSlider"
-        />
-        <span class="text-muted w-10 text-end text-xs tabular-nums">
-          {{ text }}
-        </span>
-      </div>
-      <USwitch
-        v-else-if="field.control === 'switch'"
-        :model-value="isBoolean(shown) ? shown : false"
-        @update:model-value="emit('update', $event)"
+      <MockupInspectorRangeOrSwitch
+        v-else-if="field.control === 'range' || field.control === 'switch'"
+        :field="field"
+        :shown="shown"
+        :text="text"
+        @update="emit('update', $event)"
       />
       <div
         v-else-if="field.control === 'segmented'"

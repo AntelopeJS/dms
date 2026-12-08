@@ -6,6 +6,7 @@ import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcu
 import { defined } from "./helpers/defined";
 import {
   flush,
+  flushLoaded,
   mockupSpec,
   mockupState,
   mountViewer,
@@ -185,6 +186,7 @@ describe("the Hand in the Overview", () => {
     await click(
       '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
     );
+    await flushLoaded();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
     await release();
     await press("Escape");

@@ -4,6 +4,7 @@ import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/
 import { defined } from "./helpers/defined";
 import {
   flush,
+  flushLoaded,
   mockupPage,
   mockupSpec,
   mockupState,
@@ -204,6 +205,7 @@ describe("the toolbar of a mockup with no pages", () => {
     await click(
       '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     );
+    await flushLoaded();
     expect(
       find('[data-dms-mockup-mode-view="design"] [data-dms-canvas-tools]'),
     ).not.toBeNull();

@@ -7,6 +7,7 @@ import { CUSTOMERS, ORDERS } from "./mockup-entities";
 import { mountDrawers, unmountDrawers } from "./mockup-drawers";
 import {
   flush,
+  flushLoaded,
   mockupPage,
   mockupSpec,
   mockupState,
@@ -82,7 +83,7 @@ export const text = (selector: string) => find(selector)?.textContent?.trim();
 
 export async function click(selector: string): Promise<void> {
   find(selector)?.click();
-  await flush();
+  await flushLoaded();
 }
 
 /** A double-click as a browser sends it: two clicks, then the double-click. */
