@@ -36,7 +36,7 @@ skill (shipped with `@antelopejs/core`).
   `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
   and checks `isAgendaConflict`. It loops over `changes`, answers refusals and
   conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
-  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`). Plan
+  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`, `17.full-agenda-booking.md`, `18.full-agenda-routes.md`). Plan
   events on people, rooms or vehicles with the `resources` and `timeline` views: a `resources` list
   (option or route), `resourceIds` on each event, and `slots` for a timeline by named part of the day.
 - **Blocks fetch their own data** through URLs (`fetchUrl`, `submitUrl`), usually routes declared
