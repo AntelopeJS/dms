@@ -13,6 +13,7 @@ import AgendaViewHost from "./AgendaViewHost.vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import { useAgendaShell } from "../../composables/agenda/useAgendaShell";
 import { useAgendaHeight } from "../../composables/agenda/useAgendaHeight";
+import { useAgendaPrintPage } from "../../composables/agenda/useAgendaPrintPage";
 import { daysBetween } from "../../composables/agenda/agendaTime";
 import { readFetchNotFound } from "../../utils/fetchNotFound";
 import type { DefaultComponentProps } from "../../../../../dms-core/app/types/component";
@@ -32,6 +33,8 @@ const { options: props } = defineProps<{ options: AgendaFrameOptions }>();
 const ctx = useAgendaContext();
 const cardUi = atomTheme("card", DMS_CARD)();
 const shell = useAgendaShell(ctx, props);
+const isPrintable = computed(() => shell.toolbar.value?.print === true);
+useAgendaPrintPage(() => isPrintable.value);
 const { t } = useI18n();
 const rootEl = ctx.rootEl;
 
@@ -101,6 +104,7 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
     data-dms-full-agenda
     :data-component-id="props.componentId"
     :data-compact="ctx.compact.value || undefined"
+    :data-agenda-printable="isPrintable || undefined"
     :data-height="height.fill ? 'fill' : height.height"
     v-bind="atomMarker({ card: 'default' })"
     :class="[
@@ -230,3 +234,5 @@ const outsideSheet = computed(() => layout.value.sidebar === "overlay");
     </p>
   </div>
 </template>
+
+<style src="./agendaPrint.css" />

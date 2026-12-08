@@ -1815,6 +1815,7 @@
         "new": "New event",
         "refresh": "Refresh",
         "export_ics": "Export as .ics",
+        "print": "Print this period",
         "sidebar": "Show or hide the sidebar",
         "loading": "Loading events",
         "empty": "No events in this period",

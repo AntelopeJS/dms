@@ -78,6 +78,8 @@ export interface MountedAgenda {
   followLink: (keys: Record<string, string>) => Promise<void>;
   /** The queries the block asked the router to replace the page's with. */
   replaced: Array<Record<string, string>>;
+  /** Takes the block off the page, as leaving it does. */
+  unmount: () => void;
   /** Lets the reads and writes the block has under way finish. */
   settle: () => Promise<void>;
 }
@@ -257,6 +259,14 @@ export async function mountAgenda(
   app.mount(el);
   mounted.push({ app, el });
   await settle();
+  const unmount = () => {
+    app.unmount();
+    el.remove();
+    mounted.splice(
+      mounted.findIndex((entry) => entry.app === app),
+      1,
+    );
+  };
   const followLink = async (keys: Record<string, string>) => {
     page.query = { ...page.query, ...keys };
     await settle();
@@ -269,6 +279,7 @@ export async function mountAgenda(
     query: () => ({ ...page.query }),
     followLink,
     replaced,
+    unmount,
     settle,
   };
 }

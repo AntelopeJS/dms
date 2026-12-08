@@ -1815,6 +1815,7 @@
         "new": "Nouvel événement",
         "refresh": "Actualiser",
         "export_ics": "Exporter en .ics",
+        "print": "Imprimer cette période",
         "sidebar": "Afficher ou masquer le panneau latéral",
         "loading": "Chargement des événements",
         "empty": "Aucun événement sur cette période",

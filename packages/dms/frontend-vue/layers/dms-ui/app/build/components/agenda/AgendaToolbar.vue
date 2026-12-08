@@ -14,8 +14,8 @@ import { useComposedText } from "#dms-core/app/composables/translation/useCompos
 /**
  * The toolbar of the agenda: title, Today, ‹ ›, the period (a calendar to
  * jump to a day with `datePicker`), the views, search, facets, the create
- * button, toolbar actions, refresh, ICS export and the sidebar button. It
- * wraps onto more lines in a narrow container.
+ * button, toolbar actions, refresh, print, ICS export and the sidebar button.
+ * It wraps onto more lines in a narrow container.
  */
 interface AgendaToolbarProps {
   parts: ResolvedAgendaToolbar;
@@ -69,6 +69,7 @@ const hasHeader = computed(
 );
 
 const period = computed(() => ctx.format.title.value);
+const printPeriod = () => window.print();
 const pickerOpen = ref(false);
 const pickDay = (day: AgendaCalendarPick) => {
   if (!isString(day) || !day) return;
@@ -272,6 +273,20 @@ const setFacet = (
               :loading="ctx.loading.value"
               :aria-label="t('dms.agenda.toolbar.refresh')"
               @click="ctx.refresh()"
+            />
+          </UTooltip>
+          <UTooltip
+            v-if="props.parts.print"
+            :text="t('dms.agenda.toolbar.print')"
+          >
+            <UButton
+              icon="i-ph-printer"
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              :aria-label="t('dms.agenda.toolbar.print')"
+              data-agenda-print
+              @click="printPeriod()"
             />
           </UTooltip>
           <UTooltip
