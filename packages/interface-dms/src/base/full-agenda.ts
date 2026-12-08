@@ -1,4 +1,4 @@
-import { ComponentBuilder } from "../component";
+import { Action, ComponentBuilder } from "../component";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { blockRealtimeTopicOption } from "./display";
@@ -25,6 +25,10 @@ import {
   weekday,
 } from "./internal/full-agenda-schema";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
+import {
+  BLOCK_EDIT_ACTION,
+  withholdSaveUrlWithoutEdit,
+} from "./internal/save-grant";
 import {
   AGENDA_VIEW_TYPES,
   type AgendaEventActionSerialized,
@@ -67,6 +71,25 @@ export interface FullAgendaProps
   toolbarActions?: AgendaToolbarAction[];
 }
 
+/** The builder of a `FullAgenda`. */
+export class FullAgendaBuilder extends ComponentBuilder<FullAgendaPropsSerialized> {
+  /**
+   * The action that lets a caller edit the agenda. A caller without it is
+   * served no `saveUrl`, and the save route guards itself with it:
+   * `@AuthUserWithPermission(MyPage.agenda.editAction)`.
+   */
+  readonly editAction = new Action(
+    BLOCK_EDIT_ACTION,
+    { title: "$dms.agenda.action_edit", icon: "i-ph-pencil-simple" },
+    this,
+  );
+
+  constructor() {
+    super(FULL_AGENDA_COMPONENT_NAME);
+    this._actions[BLOCK_EDIT_ACTION] = this.editAction;
+  }
+}
+
 /**
  * A calendar of events by month, week, day, list or year, or per resource in
  * columns or on a timeline, moved and resized by dragging, with a sidebar
@@ -91,9 +114,7 @@ export interface FullAgendaProps
  *
  * @docsApi
  */
-export function FullAgenda(
-  options?: FullAgendaProps,
-): ComponentBuilder<FullAgendaPropsSerialized> {
+export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
   const { eventActions, toolbarActions, ...rest } = options ?? {};
   const serialized: FullAgendaPropsSerialized = {
     ...rest,
@@ -111,9 +132,10 @@ export function FullAgenda(
     }),
   };
   return attachRealtimeTopicsHook(
-    new ComponentBuilder<FullAgendaPropsSerialized>(FULL_AGENDA_COMPONENT_NAME)
+    new FullAgendaBuilder()
       .options(serialized)
-      .meta({ name: "Full agenda", icon: DEFAULT_ICON }),
+      .meta({ name: "Full agenda", icon: DEFAULT_ICON })
+      .onFilter(withholdSaveUrlWithoutEdit),
     options?.realtimeTopic,
   );
 }

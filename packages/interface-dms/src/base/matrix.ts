@@ -1,9 +1,12 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { z } from "zod";
 import { Action, ComponentBuilder } from "../component";
-import { HasPermission } from "../permissions";
 import type { BlockConflictMode, BlockSaveMode } from "./block-save";
 import { MATRIX_COMPONENT_NAME, MATRIX_ICON } from "./internal/matrix";
+import {
+  BLOCK_EDIT_ACTION,
+  withholdSaveUrlWithoutEdit,
+} from "./internal/save-grant";
 import "./matrix-schema";
 import type { MatrixChange, MatrixSaveRequest } from "./matrix-types";
 import type { JsonValue } from "./types/json";
@@ -14,8 +17,6 @@ import type {
   TableViewSourceColumn,
   TableViewSourceOptions,
 } from "./table-view/source";
-
-const MATRIX_EDIT_ACTION = "edit";
 
 /** A column of a `Matrix`: a source table's column, editable unless it says otherwise. */
 export interface MatrixColumn extends TableViewSourceColumn {
@@ -277,7 +278,7 @@ export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
    * route with it: `@AuthUserWithPermission(MyPage.grid.editAction)`.
    */
   readonly editAction = new Action(
-    MATRIX_EDIT_ACTION,
+    BLOCK_EDIT_ACTION,
     {
       title: "$dms.matrix.action_edit",
       icon: "i-ph-pencil-simple",
@@ -288,7 +289,7 @@ export class MatrixBuilder extends ComponentBuilder<MatrixOptionsSerialized> {
 
   constructor() {
     super(MATRIX_COMPONENT_NAME);
-    this._actions[MATRIX_EDIT_ACTION] = this.editAction;
+    this._actions[BLOCK_EDIT_ACTION] = this.editAction;
   }
 }
 
@@ -333,14 +334,6 @@ export function Matrix(options: MatrixOptions): MatrixBuilder {
       }),
       ...(options.conflicts !== undefined && { conflicts: options.conflicts }),
     }),
-    filter: async (permissions, served, permissionId) => {
-      const mayEdit = await HasPermission(
-        permissions,
-        `${permissionId}.${MATRIX_EDIT_ACTION}`,
-      );
-      if (mayEdit) return served;
-      const { saveUrl: _withheld, ...readOnly } = served;
-      return readOnly;
-    },
+    filter: withholdSaveUrlWithoutEdit,
   });
 }

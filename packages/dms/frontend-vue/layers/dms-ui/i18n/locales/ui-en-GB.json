@@ -1799,6 +1799,7 @@
       "resize": "Resize the drawer"
     },
     "agenda": {
+      "action_edit": "Edit events",
       "views": {
         "day": "Day",
         "week": "Week",
