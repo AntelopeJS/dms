@@ -58,3 +58,14 @@ export interface ComponentAnatomy {
    */
   madeOf?: readonly string[];
 }
+
+/**
+ * What a component shows of itself: its name, description and icon in the
+ * roles editor and the mockup, and its {@link ComponentAnatomy} in the
+ * mockup's Components tab.
+ */
+export interface ComponentMetadata extends ComponentAnatomy {
+  name: string;
+  description?: string;
+  icon?: string;
+}

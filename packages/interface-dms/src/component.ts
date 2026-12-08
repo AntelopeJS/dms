@@ -3,7 +3,12 @@ import type {
   RequestContext,
 } from "@antelopejs/interface-api";
 import type { User } from "./auth/db";
-import type { ComponentAnatomy } from "./component-anatomy";
+import type { ComponentMetadata } from "./component-anatomy";
+import {
+  type ComponentAnchor,
+  type ComponentPlacement,
+  DEFAULT_PLACEMENT,
+} from "./component-placement";
 import type {
   WatchAction,
   WatchActionCondition,
@@ -259,51 +264,12 @@ export class ComponentTarget {
 /** A page component itself or one of its nested positions. */
 export type ComponentTargetInput = Component | ComponentTarget;
 
-/**
- * What a component shows of itself: its name, description and icon in the
- * roles editor and the mockup, and its {@link ComponentAnatomy} in the
- * mockup's Components tab.
- */
-export interface ComponentMetadata extends ComponentAnatomy {
-  name: string;
-  description?: string;
-  icon?: string;
-}
+export type { ComponentMetadata } from "./component-anatomy";
+export * from "./component-placement";
 
 export type ComponentInfoPromise<T = unknown> = MaybePromise<
   ComponentInfo<T, Component<T>, BaseComponentChild>
 >;
-
-/**
- * Where an injected component sits relative to its anchor. `end` appends it
- * after every component of the target page.
- */
-export type PlacementSide = "before" | "after" | "end";
-
-/**
- * An anchor names a position on the *target* page by the static field names
- * leading to it, never by a reference to the component itself: an extending
- * module has no access to the target module's classes. `"table"` is the page's
- * static `table` field, `"content.tasks"` (or `["content", "tasks"]`) the
- * child declared as `tasks` under its `content` field.
- */
-export type ComponentAnchor = string | readonly string[];
-
-/**
- * Placement of a component injected into another page by
- * `@RegisterPageExtension`. Ignored on a component declared on its own page.
- */
-export interface ComponentPlacement {
-  side: PlacementSide;
-  anchor?: readonly string[];
-  order: number;
-}
-
-/** Placement of a component that declared none: appended, no ordering hint. */
-export const DEFAULT_PLACEMENT: ComponentPlacement = {
-  side: "end",
-  order: 0,
-};
 
 export class Component<T = unknown> {
   protected _componentInfo: ComponentInfoPromise<T>;
