@@ -1,35 +1,38 @@
-import { ref, type Ref } from "vue";
+import { computed, type Ref } from "vue";
+import {
+  DRAWERS,
+  type DrawerLayout,
+  type DrawerSide,
+  useDrawerLayout,
+} from "./useDrawerLayout";
 
-/** A side panel of the viewer: the block catalog, layers and pages on the left, the inspector on the right. */
-export type MockupPanelSide = "left" | "right";
+/** A side panel of the viewer: the block catalog, layers and pages on the left, the inspector or the history on the right. */
+export type MockupPanelSide = DrawerSide;
 
-export type MockupPanelsOpen = Record<MockupPanelSide, boolean>;
-
-/** The viewer's side panels: which are open, and the actions that open or close them. */
+/** The viewer's side panels: the layout of each drawer, and the actions that fold or open them. */
 export interface MockupPanels {
-  open: Readonly<Ref<MockupPanelsOpen>>;
+  layouts: Record<MockupPanelSide, DrawerLayout>;
+  /** The edge of either panel is being dragged. */
+  isResizing: Readonly<Ref<boolean>>;
   toggle: (side: MockupPanelSide) => void;
-  /** Opens the panel when it is closed, and leaves it open otherwise. */
+  /** Opens the panel when it is folded, and leaves it open otherwise. */
   reveal: (side: MockupPanelSide) => void;
-  /** Closes the panel when it is open, and leaves it closed otherwise. */
-  close: (side: MockupPanelSide) => void;
 }
 
-/** Which side panels of the viewer are open: both on every load, nothing is remembered between visits. */
+/** The viewer's side panels, each folded or open and as wide as this browser last left it, for every mockup. */
 export function useMockupPanels(): MockupPanels {
-  const open = ref<MockupPanelsOpen>({ left: true, right: true });
-
-  function toggle(side: MockupPanelSide): void {
-    open.value = { ...open.value, [side]: !open.value[side] };
-  }
-
-  function reveal(side: MockupPanelSide): void {
-    if (!open.value[side]) toggle(side);
-  }
-
-  function close(side: MockupPanelSide): void {
-    if (open.value[side]) toggle(side);
-  }
-
-  return { open, toggle, reveal, close };
+  const layouts = {
+    left: useDrawerLayout(DRAWERS.pagesLeft),
+    right: useDrawerLayout(DRAWERS.pagesRight),
+  };
+  return {
+    layouts,
+    isResizing: computed(
+      () => layouts.left.isDragging.value || layouts.right.isDragging.value,
+    ),
+    toggle: (side) => layouts[side].toggle(),
+    reveal(side) {
+      layouts[side].collapsed.value = false;
+    },
+  };
 }

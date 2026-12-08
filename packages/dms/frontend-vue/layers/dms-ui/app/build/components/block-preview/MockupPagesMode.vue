@@ -7,6 +7,8 @@ import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
+import MockupDrawer from "./MockupDrawer.vue";
+import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
@@ -16,6 +18,7 @@ import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
+import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -66,11 +69,9 @@ const {
   toolMode,
   activation,
   sections,
-  showsLeft,
-  showsInspector,
-  gridClass,
-  handles,
-  setPanel,
+  canEdit,
+  showsRight,
+  panels,
   previewVariables,
   canvasScheme,
 } = props.workbench;
@@ -87,6 +88,11 @@ const {
   picked,
 } = props.workbench.frame;
 const DS = "dms.mockup.design_system";
+const right = computed(() =>
+  history.isOpen.value
+    ? { label: "dms.mockup.history", open: "dms.mockup.history_open" }
+    : { label: "dms.mockup.inspector", open: "dms.mockup.inspector_open" },
+);
 const tuneLabel = computed(() => {
   const atom = picked.value?.atom.atom;
   return atom
@@ -108,27 +114,45 @@ function tune(): void {
 </script>
 
 <template>
-  <div class="grid min-h-0 flex-1" :class="gridClass">
-    <MockupEditPanel
-      v-if="showsLeft && spec"
-      :blocks="catalog.blocks.value"
-      :has-catalog-failed="catalog.hasFailed.value"
-      :rows="editing.rows.value"
-      :selection="editing.selection.value"
-      :layers="editing.layers"
-      :pages="spec.pages"
-      :categories="specCategories(spec)"
-      :current-page="viewedPage?.id"
-      @arm="editing.armPlacing"
-      @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
-      @drag-end="editing.drag.value = undefined"
-      @select="editing.selectBlock"
-      @open="(id) => (requestedPage = id)"
-      @edit="editing.edit"
-      @section="sections.write"
-      @close="setPanel('left', false)"
-    />
-    <div class="dms-canvas-container relative min-h-0 min-w-0">
+  <div class="flex min-h-0 flex-1">
+    <MockupDrawer
+      v-if="canEdit && spec"
+      side="left"
+      :layout="panels.layouts.left"
+      :label="t('dms.mockup.edit_panel')"
+      :open-label="t('dms.mockup.edit_panel_open')"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
+      <template #rail>
+        <MockupShortcutTip
+          :label="t('dms.mockup.edit_panel_open')"
+          shortcut="left_panel"
+        >
+          <MockupDrawerToggle
+            :label="t('dms.mockup.edit_panel_open')"
+            data-dms-mockup-panel-open="left"
+          />
+        </MockupShortcutTip>
+      </template>
+      <MockupEditPanel
+        :blocks="catalog.blocks.value"
+        :has-catalog-failed="catalog.hasFailed.value"
+        :rows="editing.rows.value"
+        :selection="editing.selection.value"
+        :layers="editing.layers"
+        :pages="spec.pages"
+        :categories="specCategories(spec)"
+        :current-page="viewedPage?.id"
+        @arm="editing.armPlacing"
+        @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
+        @drag-end="editing.drag.value = undefined"
+        @select="editing.selectBlock"
+        @open="(id) => (requestedPage = id)"
+        @edit="editing.edit"
+        @section="sections.write"
+      />
+    </MockupDrawer>
+    <div class="dms-canvas-container relative min-h-0 min-w-0 flex-1">
       <main
         v-show="!isOverview || isEmpty"
         ref="canvas"
@@ -227,51 +251,65 @@ function tune(): void {
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
-        :handles="handles"
         :out-of-sync="syncBuild.open.value"
         @close="closePage"
         @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
         @copy-prompt="copy('resolve-comments')"
-        @panel="setPanel($event, true)"
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <MockupHistoryPanel
-      v-if="history.isOpen.value"
-      :versions="history.versions.value"
-      :previewing="history.previewing.value?.seq"
-      :is-loading="history.isLoading.value"
-      :has-failed="history.hasFailed.value"
-      @preview="history.preview"
-      @restore="history.confirming.value = $event"
-      @delete="history.confirmingDelete.value = $event"
-      @close="history.close"
-    />
-    <MockupInspector
-      v-else-if="showsInspector && spec"
-      :spec="spec"
-      :page="pageIndex"
-      :selection="editing.selection.value"
-      :item="editing.itemSelection.value"
-      :catalog="catalog.byType.value"
-      :issues="issues"
-      :warnings="warnings"
-      :locked-by="locks.blocker.value?.name"
-      :drawn="viewedPage"
-      :sketch-state="
-        sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
-      "
-      @edit="editing.edit"
-      @ask-ai="handOff"
-      @replace="(pointer) => (replacing = pointer)"
-      @convert="(pointer) => (converting = pointer)"
-      @sketch-state="
-        (pointer, state) =>
-          currentPage && sketchStates.pick(currentPage.id, pointer, state)
-      "
-      @close="setPanel('right', false)"
-    />
+    <MockupDrawer
+      v-if="showsRight"
+      side="right"
+      :layout="panels.layouts.right"
+      :label="t(right.label)"
+      :open-label="t(right.open)"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
+      <template #rail>
+        <MockupShortcutTip :label="t(right.open)" shortcut="right_panel">
+          <MockupDrawerToggle
+            :label="t(right.open)"
+            data-dms-mockup-panel-open="right"
+          />
+        </MockupShortcutTip>
+      </template>
+      <MockupHistoryPanel
+        v-if="history.isOpen.value"
+        :versions="history.versions.value"
+        :previewing="history.previewing.value?.seq"
+        :is-loading="history.isLoading.value"
+        :has-failed="history.hasFailed.value"
+        @preview="history.preview"
+        @restore="history.confirming.value = $event"
+        @delete="history.confirmingDelete.value = $event"
+        @close="history.close"
+      />
+      <MockupInspector
+        v-else-if="spec"
+        :spec="spec"
+        :page="pageIndex"
+        :selection="editing.selection.value"
+        :item="editing.itemSelection.value"
+        :catalog="catalog.byType.value"
+        :issues="issues"
+        :warnings="warnings"
+        :locked-by="locks.blocker.value?.name"
+        :drawn="viewedPage"
+        :sketch-state="
+          sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
+        "
+        @edit="editing.edit"
+        @ask-ai="handOff"
+        @replace="(pointer) => (replacing = pointer)"
+        @convert="(pointer) => (converting = pointer)"
+        @sketch-state="
+          (pointer, state) =>
+            currentPage && sketchStates.pick(currentPage.id, pointer, state)
+        "
+      />
+    </MockupDrawer>
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"
