@@ -352,8 +352,8 @@ describe("a second drag while the first change of the same event is written", ()
   });
 });
 
-describe("an agenda without a saveUrl", () => {
-  it("lets nothing be moved, resized, created or edited; fails on a block that draws the handles or opens the form anyway", async () => {
+describe("an agenda for a role without the edit grant", () => {
+  it("is read-only when the server withholds the saveUrl: nothing is moved, resized, created or edited; fails on a block that draws the handles or opens the form without a saveUrl", async () => {
     const seen = route(SPRINT);
     const { el, settle } = await mountAgenda(seen, {
       views: ["week"],
