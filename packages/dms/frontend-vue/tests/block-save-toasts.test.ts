@@ -157,9 +157,25 @@ describe("the toast of refused changes", () => {
     expect(shownToast(wired.toasts[0]).actions).toEqual([]);
   });
 
-  it("shows no toast when every refusal has a field, and still tells the block, after the toast otherwise (fails when a field refusal pops a toast or onRefused is not forwarded)", async () => {
+  it("shows a refusal that names a field when no form shows it (fails when a block with no form drops the toast of a field refusal)", async () => {
+    const { block, route } = wired.mount();
+    const done = block.record(cell("a", 5, 1));
+    await route.answer({
+      errors: [{ index: 0, message: "Too many", field: "value" }],
+    });
+    await done;
+    expect(wired.toasts).toMatchObject([
+      {
+        title: words("dms.block_save.failed", { title: "Cell a" }),
+        description: "Too many",
+      },
+    ]);
+  });
+
+  it("shows no toast for the refusals a form shows under their field, and still tells the block (fails when a refusal the form shows pops a toast or onRefused is not forwarded)", async () => {
     const told: number[] = [];
     const { block, route } = wired.mount({
+      isShownByForm: (edit) => edit.field !== undefined,
       onRefused: () => {
         told.push(wired.toasts.length);
       },
@@ -174,6 +190,31 @@ describe("the toast of refused changes", () => {
     await route.answer({ errors: [{ index: 0, message: "No" }] });
     await without;
     expect(told).toEqual([0, 1]);
+    expect(wired.toasts).toHaveLength(1);
+  });
+
+  it("covers only the refusals the form does not show, with a Retry for those (fails when a shown refusal is counted or retried with the others)", async () => {
+    const { block, route } = wired.mount({
+      isShownByForm: (edit) => edit.key === "a",
+    });
+    const done = block.record(cell("a", 5, 1), cell("b", 6, 2));
+    await route.answer({
+      errors: [
+        { index: 0, message: "Too many", field: "value" },
+        { index: 1, message: "No b", field: "value" },
+      ],
+    });
+    await done;
+    const [toast] = wired.toasts;
+    expect(wired.toasts).toHaveLength(1);
+    expect(toast).toMatchObject({
+      title: words("dms.block_save.failed", { title: "Cell b" }),
+      description: "No b",
+    });
+    actionOf(toast, "dms.block_save.retry").onClick();
+    expect(route.pending.map((one) => one.request)).toEqual([
+      { changes: [cell("b", 6, 2)] },
+    ]);
   });
 });
 
