@@ -72,7 +72,7 @@ export interface MockupListing {
 }
 
 /** What the pages of a mockup are drawn with of the design system, as the design routes' fingerprint answers it. */
-export type DesignFingerprint = (name: MockupName) => string;
+export type DesignFingerprint = (name: MockupName) => Promise<string>;
 
 /** What listing the mockups reads: the files, and the design each one's image must be drawn with to be current. */
 interface MockupList extends MockupListing {
@@ -153,7 +153,7 @@ async function summary(
     listing.mockupsDir,
     name,
     text,
-    listing.fingerprint(name),
+    await listing.fingerprint(name),
   );
   if (capturedAt) base.capturedAt = capturedAt.toISOString();
   if (title !== undefined) base.title = title;

@@ -210,7 +210,7 @@ describe("[unit] mockup design routes, code usages", () => {
       discard: () => Promise.reject(new Error("unused")),
       restore: () => Promise.reject(new Error("unused")),
       setEdits: () => Promise.reject(new Error("unused")),
-      fingerprint: () => "unused",
+      fingerprint: () => Promise.reject(new Error("unused")),
     },
   );
 

@@ -33,6 +33,9 @@ import {
   type Fixture,
 } from "./harness";
 
+/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
+const noCaptureDesign = async () => "design";
+
 const OP_TIMEOUT = 60_000;
 const BUILDER: LivePages = {
   listPages: () => ListPages(),
@@ -62,7 +65,9 @@ async function writeSpec(name: string, spec: MockupSpec): Promise<void> {
 
 /** Each page of mockup `name` related to a built page, as its card on the Mockups page lists it. */
 async function relatedPages(name: string) {
-  const summary = (await store.list()).find((entry) => entry.name === name);
+  const summary = (await store.list(noCaptureDesign)).find(
+    (entry) => entry.name === name,
+  );
   if (!summary) throw new Error(`${name} is not listed`);
   return summary.relatedPages.map(({ id, built }) => ({
     id,
@@ -204,7 +209,7 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
       { id: "shop-stock", builtChanged: true, editedLocally: false },
     ]);
     expect(
-      (await store.list()).map((entry) => entry.name).sort(),
+      (await store.list(noCaptureDesign)).map((entry) => entry.name).sort(),
     ).to.deep.equal([HAND, BUILT].sort());
   });
 
@@ -234,7 +239,7 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
     );
     expect(answer).to.deep.include({ ok: false, error: "not_found" });
     expect(
-      (await store.list()).map((entry) => entry.name).sort(),
+      (await store.list(noCaptureDesign)).map((entry) => entry.name).sort(),
     ).to.deep.equal([HAND, BUILT].sort());
   });
 });

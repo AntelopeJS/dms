@@ -53,7 +53,6 @@ import {
   type DesignExport,
   exportDesign,
 } from "../implementations/dms-builder/engine/design-export";
-import { designFingerprint } from "../implementations/dms-builder/engine/design-fingerprint";
 import {
   type DesignPreview,
   previewDesign,
@@ -172,7 +171,7 @@ export interface DesignOperations {
   restore(mockup: string): Promise<OpResult<DesignDraft>>;
   setEdits(edits: DesignEdits): Promise<OpResult<DesignEdits>>;
   /** What the pages of `mockup` are drawn with of the design system: another fingerprint draws another design. */
-  fingerprint: (mockup?: string) => string;
+  fingerprint: (mockup?: string) => Promise<string>;
 }
 
 /** The builder's design operations. */
@@ -187,7 +186,11 @@ export const BUILDER_DESIGN: DesignOperations = {
   discard: (mockup) => DiscardDesignDraft(mockup),
   restore: (mockup) => RestoreDesignDraft(mockup),
   setEdits: (edits) => SetDesignEdits(edits),
-  fingerprint: designFingerprint,
+  fingerprint: async (mockup) => {
+    const { designFingerprint } =
+      await import("../implementations/dms-builder/engine/design-fingerprint");
+    return designFingerprint(mockup);
+  },
 };
 
 const applyInput = z.strictObject({
@@ -269,7 +272,7 @@ export function registerDesignRoutes(
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         projectDirectory: answer.data.directory,
-        fingerprint: design.fingerprint(mockup),
+        fingerprint: await design.fingerprint(mockup),
       };
       if (answer.data.draft?.exists) {
         const project = await design.get();

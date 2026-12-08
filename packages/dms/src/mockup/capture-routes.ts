@@ -82,10 +82,8 @@ export function registerCaptureRoutes(
         if (current?.page !== page.data) {
           return refused(HTTP_CONFLICT, "capture_not_first_page");
         }
-        if (
-          current.drawing !== drawing ||
-          design.fingerprint(name) !== drawnWith
-        ) {
+        const drawnNow = await design.fingerprint(name);
+        if (current.drawing !== drawing || drawnNow !== drawnWith) {
           return refused(HTTP_CONFLICT, "capture_stale");
         }
         const shows = { ...current, design: drawnWith };

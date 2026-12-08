@@ -8,7 +8,6 @@ import {
   builtRelations,
   type PageReader,
 } from "./built-relation";
-import { designFingerprint } from "../implementations/dms-builder/engine/design-fingerprint";
 import { firstPageDrawing } from "./capture-drawing";
 import { compileSpecWithModules } from "./compile-modules";
 import {
@@ -144,9 +143,7 @@ export class MockupStore {
    * and by name among those changed at the same time. A mockup's image is
    * current while drawn with the design `fingerprint` names.
    */
-  list(
-    fingerprint: DesignFingerprint = designFingerprint,
-  ): Promise<MockupSummary[]> {
+  list(fingerprint: DesignFingerprint): Promise<MockupSummary[]> {
     return listMockups({ ...this.listing(), fingerprint });
   }
 

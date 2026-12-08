@@ -39,7 +39,10 @@ const stateSchema = z.object({ firstPageDrawing: z.string().optional() });
 
 /** The design routes, with a design whose fingerprint a test sets. */
 function designNamed(fingerprint: { now: string }): DesignOperations {
-  return { ...ENGINE_DESIGN, fingerprint: () => fingerprint.now };
+  return {
+    ...ENGINE_DESIGN,
+    fingerprint: async () => fingerprint.now,
+  };
 }
 
 describe("[unit] mockup routes: the image of the first page", () => {

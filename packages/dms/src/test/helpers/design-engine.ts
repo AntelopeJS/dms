@@ -27,5 +27,5 @@ export const ENGINE_DESIGN: DesignOperations = {
   discard: DiscardDesignDraft,
   restore: RestoreDesignDraft,
   setEdits: SetDesignEdits,
-  fingerprint: designFingerprint,
+  fingerprint: async (mockup) => designFingerprint(mockup),
 };

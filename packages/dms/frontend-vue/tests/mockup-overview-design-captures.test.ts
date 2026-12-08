@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { designApplied } from "../layers/dms-ui/app/build/utils/designRevision";
+import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,
@@ -202,6 +202,7 @@ describe("the captures of the Overview once the design system changes", () => {
     expect(markerOf("p1")).toBeNull();
 
     runtime.design.document = merged(runtime.design.document, {
+      action: "Use a green primary colour",
       tokens: {
         light: { color: { primary: { $type: "color", $value: "#30a050" } } },
       },
