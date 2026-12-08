@@ -78,7 +78,7 @@ export * from "./warning-text";
 
 let engine: MockupEngine | undefined;
 
-/** The test-harness switch, read once when the engine starts: set to `1`, neither a `mockup_write_spec` save nor an open in the viewer adds the built pages, so an end-to-end journey's mockup keeps its own pages. */
+/** The test-harness switch, read once when the engine starts: set to `1`, a `mockup_write_spec` save adds none of the built pages, so an end-to-end journey's mockup keeps its own pages. */
 const SKIP_BUILT_PAGES_ENV = "DMS_MOCKUP_SKIP_BUILT_PAGES";
 const SKIP_BUILT_PAGES_ENABLED = "1";
 

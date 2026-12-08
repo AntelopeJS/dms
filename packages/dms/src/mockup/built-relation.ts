@@ -322,7 +322,21 @@ async function copyRelation(
   if (!read.ok) return unread(read.unreadable);
   const current = read.structure.version;
   const builtChanged = current !== recorded;
-  const built = await reads.convert(name, page.id, read.structure);
+  const built = await reads
+    .convert(name, page.id, read.structure)
+    .catch((error: unknown) => {
+      Logging.Warn(
+        `[DMS] mockup "${name}": the page ${ref} cannot be converted`,
+        error,
+      );
+      return undefined;
+    });
+  if (!built) {
+    return unread({
+      reason: "unreadable",
+      message: `the page ${ref} cannot be converted`,
+    });
+  }
   const diff = diffTree(page.tree, `/pages/${index}/tree`, built.tree);
   const metaChanged =
     page.title !== built.title ||
