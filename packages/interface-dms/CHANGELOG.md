@@ -1,5 +1,59 @@
 # Changelog
 
+## v0.18.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.7...interface-v0.18.0)
+
+### 🚀 Enhancements
+
+- **period-selector:** Offer a custom range and compare with the previous period by default ([#1515](https://github.com/AntelopeJS/dms/pull/1515))
+- **table-view:** Open phones on the cards display when a table offers it ([#1519](https://github.com/AntelopeJS/dms/pull/1519))
+- **dms:** Set the dashboard's default currency in the project config ([#1518](https://github.com/AntelopeJS/dms/pull/1518))
+- **dms:** Refuse untoned status badges and warn on undescribed pages ([#1517](https://github.com/AntelopeJS/dms/pull/1517))
+- **table-view:** Show the details, edit and download row actions as icons by default ([#1524](https://github.com/AntelopeJS/dms/pull/1524))
+- **table-view:** Caption a page's only TableView with the page title and count archived rows after it ([#1523](https://github.com/AntelopeJS/dms/pull/1523))
+- **table-view:** Open a TableView's forms in a modal by default ([#1516](https://github.com/AntelopeJS/dms/pull/1516))
+- **builder:** Accept grouped.order in the table view tools and list grouped in the TableView catalog ([#1535](https://github.com/AntelopeJS/dms/pull/1535))
+- **mcp:** Serve the data tools on /dms/mcp to scoped member tokens ([#1358](https://github.com/AntelopeJS/dms/pull/1358))
+- **audit:** Record-level audit trail for table-view writes and agent writes ([#1392](https://github.com/AntelopeJS/dms/pull/1392))
+- Promote work/2026-12-04-dms-mockup-ux-problems-in-panel-toggles-caaffeec to main ([#1533](https://github.com/AntelopeJS/dms/pull/1533))
+- **mcp:** Dashboard actions for agents through /dms/mcp ([#1441](https://github.com/AntelopeJS/dms/pull/1441))
+- **dms:** Hide fields from AI on the MCP data tools, in code and per workspace ([#1553](https://github.com/AntelopeJS/dms/pull/1553))
+- **mcp:** Proxy /dms/mcp and the OAuth discovery documents through the dashboard with the agent's bearer ([#1565](https://github.com/AntelopeJS/dms/pull/1565))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#1612](https://github.com/AntelopeJS/dms/pull/1612))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#1531](https://github.com/AntelopeJS/dms/pull/1531))
+- Promote work/2026-12-07-ai-agents-and-mockup-entry to main ([#1654](https://github.com/AntelopeJS/dms/pull/1654))
+
+### 🩹 Fixes
+
+- **audit:** Make the audit log readable and its events complete ([#1556](https://github.com/AntelopeJS/dms/pull/1556))
+- **mcp:** Read @Localized fields in every language in the data tools ([#1562](https://github.com/AntelopeJS/dms/pull/1562))
+- **dms:** Serve a table view's select route to who can reach the table or a picker over it ([#1627](https://github.com/AntelopeJS/dms/pull/1627))
+- **dms:** Name the procedure in the audit actor of an automation write ([#1634](https://github.com/AntelopeJS/dms/pull/1634))
+- **deps:** Depend on the stable @antelopejs/interface-api, @antelopejs/interface-data-api, @antelopejs/interface-database and @antelopejs/interface-database-decorators
+
+### 📦 Build
+
+- **deps:** Update antelopejs tooling configs to 0.10.20 ([#1485](https://github.com/AntelopeJS/dms/pull/1485))
+- **deps:** Update antelopejs tooling configs to 0.10.21 ([#1509](https://github.com/AntelopeJS/dms/pull/1509))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1521](https://github.com/AntelopeJS/dms/pull/1521))
+
+#### ⚠️ Breaking Changes
+
+- **period-selector:** Offer a custom range and compare with the previous period by default ([#1515](https://github.com/AntelopeJS/dms/pull/1515))
+- **table-view:** Open phones on the cards display when a table offers it ([#1519](https://github.com/AntelopeJS/dms/pull/1519))
+- **table-view:** Show the details, edit and download row actions as icons by default ([#1524](https://github.com/AntelopeJS/dms/pull/1524))
+- **table-view:** Caption a page's only TableView with the page title and count archived rows after it ([#1523](https://github.com/AntelopeJS/dms/pull/1523))
+- **table-view:** Open a TableView's forms in a modal by default ([#1516](https://github.com/AntelopeJS/dms/pull/1516))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Thomas
+
 ## v0.17.7
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.6...interface-v0.17.7)

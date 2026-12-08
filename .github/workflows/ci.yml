@@ -43,6 +43,7 @@ jobs:
         pnpm --dir packages/interface-dms check:exports
         pnpm --dir packages/interface-dms check:proxies
         pnpm --dir packages/dms docs:catalog:check
+        pnpm --dir packages/dms docs:skills:check
         pnpm --dir packages/dms mockup:schema:check
         pnpm --dir packages/dms check:frontend-declarations
       module-locks: true
@@ -167,6 +168,34 @@ jobs:
           path: ${{ runner.temp }}/builder-durations.json
           retention-days: 14
 
+  current-drivers:
+    needs: select
+    if: contains(fromJSON(needs.select.outputs.jobs), 'current-drivers')
+    runs-on: ${{ needs.select.outputs.runner-linux }}
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: current-drivers-mongodb-${{ runner.os }}-8.0.8
+      - run: pnpm --dir packages/dms build
+      - run: pnpm --dir packages/dms test:current-drivers
+        env:
+          CURRENT_DRIVERS_POSTGRES_URL: postgres://postgres@127.0.0.1:5432/postgres
+
   frontend-test:
     needs: select
     if: contains(fromJSON(needs.select.outputs.jobs), 'frontend-test')
@@ -253,7 +282,6 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       runner: ${{ needs.select.outputs.runner-linux }}
-      tier: ${{ needs.select.outputs.tier }}
 
   formal:
     needs: select
@@ -279,6 +307,7 @@ jobs:
       - select
       - ci
       - backend
+      - current-drivers
       - frontend-test
       - frontend-verify
       - docs-playground
@@ -324,6 +353,7 @@ jobs:
       - ci
       - select
       - backend
+      - current-drivers
       - frontend-test
       - frontend-verify
       - dependents
@@ -339,5 +369,5 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
-      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}{6}{7}]', (contains(fromJSON(needs.select.outputs.jobs), 'backend')) && ',"backend"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-test')) && ',"frontend-test"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-verify')) && ',"frontend-verify"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'dependents')) && ',"dependents"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'docs-playground')) && ',"docs-playground"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'e2e')) && ',"e2e"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal')) && ',"formal"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal-generated')) && ',"formal-generated"' || '') }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}{6}{7}{8}]', (contains(fromJSON(needs.select.outputs.jobs), 'backend')) && ',"backend"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'current-drivers')) && ',"current-drivers"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-test')) && ',"frontend-test"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-verify')) && ',"frontend-verify"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'dependents')) && ',"dependents"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'docs-playground')) && ',"docs-playground"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'e2e')) && ',"e2e"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal')) && ',"formal"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal-generated')) && ',"formal-generated"' || '') }}
       draft: ${{ needs.select.outputs.tier == 'draft' }}

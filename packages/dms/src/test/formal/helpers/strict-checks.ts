@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import fc from "fast-check";
-import { saveWorkspaceAiDataSettings } from "../../../db";
+import { underStructureOnly } from "../../helpers/action-tools";
 import { ACTION_TOOLS } from "../../../mcp/tools";
 import { type MemberSales, MEMBER_ROW_VALUES } from "./member-sales";
 import { argumentsOf, type GeneratorOptions } from "./schema-arbitrary";
@@ -54,35 +54,32 @@ function expectServed(name: string, answer: CallAnswer): void {
 }
 
 /**
- * Lists the tools of a workspace that is not strict and then of the same
- * workspace in strict mode: the second lists neither `data_read_rows` nor an
- * action tool, and refuses a call to each, while the tools that answer
- * structure stay.
+ * Lists the tools while the deployment reads rows and then while `ai.analyst`
+ * is "structure": the second lists neither `data_read_rows` nor an action
+ * tool, and refuses a call to each, while the tools that answer structure
+ * stay.
  */
 export async function expectNoRowOrActionToolOffered(
   strict: MemberSales,
 ): Promise<void> {
   const session = sessionOf(strict.member);
-  const { tenantId } = strict.member;
   const gated = [ROW_TOOL, ...ACTION_TOOLS.map(({ name }) => name)];
-  await saveWorkspaceAiDataSettings(tenantId, { strict: false });
-  let control: string[];
-  try {
-    control = await listedBy(session);
-  } finally {
-    await saveWorkspaceAiDataSettings(tenantId, { strict: true });
-  }
+  const control = await listedBy(session);
   expect(
     control,
-    "a workspace that is not strict is offered the row and action tools",
+    "a deployment that is not structure-only is offered the row and action tools",
   ).to.include.members(gated);
-  const offered = await listedBy(session);
-  expect(offered).to.include.members(STRUCTURE_TOOLS);
-  for (const name of gated) {
-    expect(offered, `${name} is offered in strict mode`).to.not.include(name);
-    const answer = await callThrough(session, name, {}, channelOf(true));
-    expect(modelText(answer), `${name} was served`).to.match(/not available/);
-  }
+  await underStructureOnly(async () => {
+    const offered = await listedBy(session);
+    expect(offered).to.include.members(STRUCTURE_TOOLS);
+    for (const name of gated) {
+      expect(offered, `${name} is offered in structure mode`).to.not.include(
+        name,
+      );
+      const answer = await callThrough(session, name, {}, channelOf(true));
+      expect(modelText(answer), `${name} was served`).to.match(/not available/);
+    }
+  });
 }
 
 /** What the strict check reads and generates. */

@@ -46,10 +46,6 @@ export class AgentConnectionModel extends BasicDataModel(
     return this.getBy("userId", userId);
   }
 
-  listByTenant(tenantId: string): Promise<AgentConnection[]> {
-    return this.getBy("tenantId", tenantId);
-  }
-
   /** Deletes the connections whose refresh token expired before `now`. */
   async deleteExpiredBefore(now: Date): Promise<void> {
     await this.table.between(EXPIRES_AT_INDEX, EPOCH, now).delete().run();

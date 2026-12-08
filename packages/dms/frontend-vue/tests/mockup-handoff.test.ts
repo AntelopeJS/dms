@@ -108,9 +108,9 @@ const CUSTOM_ZONE: MockupAssistantPrompt = {
 };
 
 describe("handing a block to the AI", () => {
-  it("types the sources a request can come from without connect-data (fails when the source returns)", () => {
+  it("types the sources a request can come from without connect-data or new-mockup (fails when either source returns)", () => {
     expectTypeOf<MockupAssistantPromptSource>().toEqualTypeOf<
-      "custom-zone" | "build" | "resolve-comments" | "new-mockup"
+      "custom-zone" | "build" | "resolve-comments"
     >();
   });
 
@@ -150,7 +150,9 @@ describe("Build it", () => {
   it("shows the full build command, made of the name, when nobody claims it (fails when the modal shows the bare name)", async () => {
     await click("[data-dms-mockup-build]");
     expect(received).toEqual([{ prompt: "demo", source: "build" }]);
-    expect(modal()?.textContent?.trim()).toBe("dms.mockup.prompt_build demo");
+    expect(modal()?.textContent?.trim()).toBe(
+      "/antelopejs:dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
+    );
   });
 
   it("names the live page a converted mockup page updates, in the event and in the copy (fails on a build that names only the mockup)", async () => {
@@ -167,7 +169,7 @@ describe("Build it", () => {
       { prompt: "demo", source: "build", target: { pageRef: "/orders" } },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "dms.mockup.prompt_build_page demo,/orders",
+      "/antelopejs:dms-mockup-build dms.mockup.prompt_build_page dms.mockup.prompt_mockup demo,/orders",
     );
   });
 
@@ -199,7 +201,7 @@ describe("Build it", () => {
     await click("[data-dms-mockup-build]");
     expect(received).toEqual([{ prompt: "demo", source: "build" }]);
     expect(modal()?.textContent?.trim()).toBe(
-      'dms.mockup.prompt_build_pages demo,"Orders", "Forecast"',
+      '/antelopejs:dms-mockup-build dms.mockup.prompt_build_pages dms.mockup.prompt_mockup demo,"Orders", "Forecast"',
     );
   });
 
@@ -212,7 +214,7 @@ describe("Build it", () => {
       { prompt: "demo", title: "Shop admin", source: "build" },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "dms.mockup.prompt_build dms.mockup.prompt_mockup_titled Shop admin,demo",
+      "/antelopejs:dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup_titled Shop admin,demo",
     );
   });
 
@@ -264,7 +266,7 @@ describe("Resolve with AI", () => {
       { prompt: "demo", source: "resolve-comments", page: "orders" },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "dms.mockup.prompt_resolve_comments demo",
+      "/antelopejs:dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup demo",
     );
     expect(button()).toBe("dms.mockup.copy_prompt");
   });
@@ -284,7 +286,7 @@ describe("Resolve with AI", () => {
       },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup_titled Shop admin,demo",
+      "/antelopejs:dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup_titled Shop admin,demo",
     );
   });
 });

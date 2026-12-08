@@ -174,16 +174,16 @@ const STRICT_COMPUTE_REFUSALS =
 
 /** What a strict workspace's `data_compute` tells the model: never what the script returned, nor whether it failed. */
 export const STRICT_COMPUTE_NOTES: StrictNotes = {
-  user: `This workspace is in strict mode. What the script returned, or the error it failed with, went to the user, who sees it in their chat, and not to you: you hold nothing of it, not even whether it failed. Say what you computed and that the user sees the result; never guess or restate it. If the user says the script failed, fix it from what they tell you. ${STRICT_COMPUTE_REFUSALS}`,
-  none: `This workspace is in strict mode, and this client shows no result to the user: nobody saw what the script returned or the error it failed with, and you hold nothing of it. Tell the user that the workspace's strict mode keeps values from AI, so this result cannot be shown here. ${STRICT_COMPUTE_REFUSALS}`,
+  user: `Read is set to structure: you see the structure of this data, not its values. What the script returned, or the error it failed with, went to the user, who sees it in their chat, and not to you: you hold nothing of it, not even whether it failed. Say what you computed and that the user sees the result; never guess or restate it. If the user says the script failed, fix it from what they tell you. ${STRICT_COMPUTE_REFUSALS}`,
+  none: `Read is set to structure: you see the structure of this data, not its values, and this client shows no result to the user: nobody saw what the script returned or the error it failed with, and you hold nothing of it. Tell the user that this DMS keeps its data values from AI, so this result cannot be shown here. ${STRICT_COMPUTE_REFUSALS}`,
 };
 
 const STRICT_LOAD_FIELDS = `Its rows hold \`_id\` and the fields of the columns ${DATA_DESCRIBE_PAGE_TOOL_NAME} lists that are not redacted.`;
 
 /** What a strict workspace's `data_load` tells the model: never how many rows it loaded nor the types of their values. */
 export const STRICT_LOAD_NOTES: StrictNotes = {
-  user: `This workspace is in strict mode. Whether the dataset is loaded or the session's datasets were full, how many rows it holds, whether it holds every matching row and the JSON types of its values went to the user, not to you. ${STRICT_LOAD_FIELDS} If the user says the load was refused because the datasets are full, load again under the name of a dataset you no longer need.`,
-  none: `This workspace is in strict mode. Whether the dataset is loaded or the session's datasets were full, how many rows it holds, whether it holds every matching row and the JSON types of its values are kept from you, and this client shows them to nobody. ${STRICT_LOAD_FIELDS}`,
+  user: `Read is set to structure: you see the structure of this data, not its values. Whether the dataset is loaded or the session's datasets were full, how many rows it holds, whether it holds every matching row and the JSON types of its values went to the user, not to you. ${STRICT_LOAD_FIELDS} If the user says the load was refused because the datasets are full, load again under the name of a dataset you no longer need.`,
+  none: `Read is set to structure: you see the structure of this data, not its values. Whether the dataset is loaded or the session's datasets were full, how many rows it holds, whether it holds every matching row and the JSON types of its values are kept from you, and this client shows them to nobody. ${STRICT_LOAD_FIELDS}`,
 };
 
 export const DATASETS_EVICTED_MESSAGE =

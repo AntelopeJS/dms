@@ -358,6 +358,16 @@ it("releases nothing when the list cannot be read, or is not a list (fails when 
   expect(urls.revoked).toEqual([]);
 });
 
+it("words the New mockup card for the one form that exists, not for a blank or example start (fails on a hint that still offers a template the form no longer has)", async () => {
+  const root = await mountCards([built]);
+
+  const card = root.querySelector("[data-dms-mockup-cards] > li");
+  expect(text(card ?? root, "[data-dms-mockup-new]")).toBe(
+    `${en.dms.mockup.new_title}${en.dms.mockup.new_hint}`,
+  );
+  expect(en.dms.mockup.new_hint).not.toMatch(/blank|example/i);
+});
+
 it("lists a mockup whose spec does not read, saying why, so it can still be deleted or written over (fails when the row is dropped as malformed or the reason is not shown)", async () => {
   const reason = "mockups/huge/spec.json is larger than 8388608 bytes";
   const root = await mountCards([

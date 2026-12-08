@@ -1,3 +1,4 @@
+import { AI_READ_PERMISSION_ID } from "@antelopejs/interface-dms/ai";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
@@ -105,7 +106,7 @@ describe("[integration] /dms/mcp follows a member's access as it changes", funct
     const { reader, token } = await readerWithSales(session);
     const roles = GetModel(RoleModel, tenantId);
     for (const roleId of (await membershipOf(reader))?.roleIds ?? []) {
-      await roles.update(roleId, { permissions: [] });
+      await roles.update(roleId, { permissions: [AI_READ_PERMISSION_ID] });
     }
     const computed = await callTool(
       token,

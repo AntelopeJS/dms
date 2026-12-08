@@ -71,10 +71,10 @@ const listActionsTool = defineTool({
     }),
 });
 
-const ELICITATION_NOTE = `Nothing ran yet. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the DMS then shows this preview to the person you act for in an MCP elicitation form, and runs the action only if they accept it there. A client without MCP elicitation cannot run actions.`;
+const ELICITATION_NOTE = `Nothing ran yet. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the DMS then shows this preview to the person you act for in the assistant's chat, and runs the action only if they accept it there.`;
 
 function approvalNote(): string {
-  return `Nothing ran yet. This workspace requires the person you act for to approve it in the dashboard, signed in: give them this link, ${approvalsPageUrl()}, where they approve or deny it. Then call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: it waits for their decision, and runs the action only if they approved it. A client that cannot wait is answered ${APPROVAL_PENDING_CODE}: call ${EXECUTE_ACTION_TOOL_NAME} again once they decided. Your own tool approval never confirms an action.`;
+  return `Nothing ran yet. The person you act for approves it in the dashboard, signed in: give them this link, ${approvalsPageUrl()}, where they approve or deny it. Then call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: it waits for their decision, and runs the action only if they approved it. A client that cannot wait is answered ${APPROVAL_PENDING_CODE}: call ${EXECUTE_ACTION_TOOL_NAME} again once they decided. Your own tool approval never confirms an action.`;
 }
 
 function proposalAnswer({ preview, onDashboard }: Proposed): McpToolResult {
@@ -133,7 +133,7 @@ const executeActionTool = defineTool({
   name: EXECUTE_ACTION_TOOL_NAME,
   title: "Execute a dashboard action",
   description:
-    "Runs one proposal from propose_action, once, as the member, after the member confirms it in an MCP elicitation form the DMS sends: a client that did not declare the elicitation capability is refused and nothing runs. When the preview's dialog asks for a text to type, the member types it in that form. A workspace that requires approval in the dashboard sends no form: the call waits for the member's decision on their Agent approvals page, or answers approval_pending when the client cannot wait, and is called again once they decided. Answers each row's result, and an undoRef when the action can be undone.",
+    "Runs one proposal from propose_action, once, as the member, after the member approves it. In the dashboard assistant's chat the DMS asks them in an MCP elicitation form. From any other client they approve it on the Approvals tab of My AI agents in the dashboard, signed in: the call waits for their decision, or answers approval_pending when the client cannot wait, and is called again once they decided. Your own tool approval or elicitation never confirms an action. When the preview's dialog asks for a text to type, the member types it there. Answers each row's result, and an undoRef when the action can be undone.",
   effect: "data",
   available: mayAct,
   input: z.object({

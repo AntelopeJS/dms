@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
 
 /**
  * The bar at the bottom of the canvas while comments are open: how many, and
  * "Resolve with AI", which hands them all to the assistant. While the
  * assistant resolves them it reads "Resolving… ↗", and the same click leads
  * to its conversation. Once a request went unclaimed, no assistant listens
- * here, and it offers the prompt to copy.
+ * here, and it offers the prompt to copy. Its arrow menu copies the prompt for
+ * the developer's own coding agent.
  */
 const props = defineProps<{
   count: number;
@@ -15,9 +17,20 @@ const props = defineProps<{
   /** The assistant resolves the comments now. */
   isResolving: boolean;
 }>();
-const emit = defineEmits<{ resolve: [] }>();
+const emit = defineEmits<{ resolve: []; copyPrompt: [] }>();
 
 const { t } = useI18n();
+
+const menuItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    {
+      label: t("dms.mockup.agent_copy_prompt"),
+      icon: "i-ph-copy",
+      "data-dms-mockup-resolve-copy-prompt": "",
+      onSelect: () => emit("copyPrompt"),
+    },
+  ],
+]);
 
 const label = computed(() => {
   if (props.isResolving) return t("dms.mockup.resolve_running");
@@ -36,14 +49,28 @@ const label = computed(() => {
     <span class="text-default" data-dms-mockup-open-count>
       {{ t("dms.mockup.open_comments", { count }, count) }}
     </span>
-    <UButton
-      size="sm"
-      class="rounded-full"
-      :icon="isUnclaimed ? 'i-ph-copy' : 'i-ph-sparkle'"
-      data-dms-mockup-resolve
-      @click="emit('resolve')"
-    >
-      {{ label }}
-    </UButton>
+    <div class="flex items-center">
+      <UButton
+        size="sm"
+        class="rounded-s-full rounded-e-none"
+        :icon="isUnclaimed ? 'i-ph-copy' : 'i-ph-sparkle'"
+        data-dms-mockup-resolve
+        @click="emit('resolve')"
+      >
+        {{ label }}
+      </UButton>
+      <UDropdownMenu
+        :items="menuItems"
+        :content="{ side: 'top', align: 'end' }"
+      >
+        <UButton
+          size="sm"
+          class="border-inverted/30 rounded-s-none rounded-e-full border-s"
+          icon="i-ph-caret-up"
+          :aria-label="t('dms.mockup.agent_copy_prompt')"
+          data-dms-mockup-resolve-menu
+        />
+      </UDropdownMenu>
+    </div>
   </div>
 </template>

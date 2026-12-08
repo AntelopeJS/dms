@@ -2,17 +2,13 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AuditOutcome } from "@antelopejs/interface-dms/audit-trail";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import {
-  type McpActionProposal,
-  McpActionProposalModel,
-  readWorkspaceAgentActionSettings,
-} from "../../db";
+import { type McpActionProposal, McpActionProposalModel } from "../../db";
 import type { McpChannel } from "../channel";
 import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import { EVERY_LANGUAGE } from "../data/constants";
 import { DataRefusal } from "../data/refusal";
-import type { McpMember } from "../member";
+import { approvesInChat, type McpMember } from "../member";
 import { approvalsPageUrl, onDashboard, requestApproval } from "./approval";
 import { auditRan, auditUnrun } from "./audit";
 import { mayAct } from "./availability";
@@ -346,11 +342,11 @@ async function accepted(
 /**
  * Runs one proposal as the member, once. It asks the member first and runs
  * only on their approval, through the channel the proposal was first asked
- * on: the member's Agent approvals page when the workspace requires approval
- * in the dashboard, where only they, signed in, decide, or an MCP elicitation
- * otherwise, which a client that cannot be asked is refused before anything
- * happens. The switch, the act permission and the fields hidden from AI are
- * read again once the member confirmed. The proposal is spent before the first
+ * on: the dashboard assistant's MCP elicitation for the assistant's own
+ * token, which a chat that cannot be asked is refused before anything
+ * happens, or else the member's Approvals tab of My AI agents, where only
+ * they, signed in, decide. The Act capability, the act permission and the
+ * fields hidden from AI are read again once the member confirmed. The proposal is spent before the first
  * request leaves, so a failed run spends it too; only a proposal whose
  * requests left counts toward the rate limit. A proposal the member declined,
  * cancelled, left unanswered, or confirmed but the DMS then refused is
@@ -365,10 +361,7 @@ export async function execute(
 ): Promise<JsonObject> {
   const model = proposalModel(member);
   const loaded = await loadProposal(member, proposalId, now());
-  const { approvalRequired } = await readWorkspaceAgentActionSettings(
-    member.tenantId,
-  );
-  const answer = onDashboard(loaded, approvalRequired)
+  const answer = onDashboard(loaded, !approvesInChat(member))
     ? await approved(member, channel, loaded, now)
     : await accepted(member, channel, loaded, now);
   if ("declined" in answer) return answer.declined;
@@ -378,7 +371,7 @@ export async function execute(
     await spendUnrun(member, proposal, "actions_unavailable", "refused", now());
     throw new ActionRefusal(
       "actions_unavailable",
-      "Agent actions are turned off, or this member may no longer run them: nothing ran.",
+      "The Act capability is off, or this member may no longer act through an AI agent: nothing ran.",
     );
   }
   if (!confirmTextMatches(proposal, typed)) {

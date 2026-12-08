@@ -181,7 +181,7 @@ export function noticesOf(
   return notices;
 }
 
-/** What data_compute answers a member of a workspace that is not strict: the result itself, or the script's failure. */
+/** What data_compute answers while Read reaches rows: the result itself, or the script's failure. */
 export function plainComputeAnswer(
   outcome: SandboxOutcome,
   notices: DatasetNotices,

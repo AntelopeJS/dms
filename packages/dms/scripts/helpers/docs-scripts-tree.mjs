@@ -186,6 +186,116 @@ export function generateCatalog(edit) {
   }
 }
 
+const SKILLS_PAGE =
+  "docs/08.ai-and-claude-code/4.coding-agent/2.skill-catalog.md";
+const PLUGIN_SKILLS_DIR = "workflow-skills";
+const PLUGIN_SKILL_NAMES = [
+  "dms-best-practices",
+  "dms-builder-mcp",
+  "dms-external-database",
+  "dms-mockup",
+  "dms-mockup-build",
+  "dms-page-design",
+  "dms-pages",
+];
+const DMS_SKILL_NAMES = ["dms", "dms-auth", "dms-module", "dms-project"];
+
+/**
+ * The text of a SKILL.md for `name`, with the frontmatter keys the script
+ * ignores next to the two it reads.
+ * @param {string} name
+ * @param {string} [description]
+ * @returns {string}
+ */
+export function skillFile(
+  name,
+  description = `Does ${name} work. Use when you work on ${name}.`,
+) {
+  return `---\nname: ${name}\ndescription: ${description}\nicon: i-ph-star\ntags: [a, b]\n---\n\nBody of ${name}.\n`;
+}
+
+const SKILLS_PAGE_TEXT = `# Catalog
+
+Intro kept by hand.
+
+<!-- skill-catalog:plugin:start -->
+rows that are not generated
+<!-- skill-catalog:plugin:end -->
+
+Middle kept by hand.
+
+<!-- skill-catalog:dms:start -->
+<!-- skill-catalog:dms:end -->
+
+| Skill | Does |
+| ----- | ---- |
+| \`antelopejs:interface\` | Kept by hand. |
+`;
+
+/**
+ * Build a scratch package root for docs-skills.mjs: a fake
+ * `@antelopejs/agent-skills` whose `workflowSkillsDir` holds one skill per
+ * plugin name, the package's own `skills` folder, and a page with both marker
+ * pairs. `edit` changes the files (path in the root to content) before they are
+ * written, and `use` runs against the written root.
+ * @template T
+ * @param {(files: Map<string, string>) => void} edit
+ * @param {(root: {
+ *   page: string,
+ *   run: (args?: readonly string[]) => import("node:child_process").SpawnSyncReturns<string>,
+ *   read: (path: string) => string,
+ *   write: (path: string, content: string) => void,
+ * }) => T} use
+ * @returns {T}
+ */
+export function withSkillsTree(edit, use) {
+  const root = scratchRoot("docs-skills.mjs", []);
+  try {
+    /** @type {Map<string, string>} */
+    const files = new Map([
+      [SKILLS_PAGE, SKILLS_PAGE_TEXT],
+      ...PLUGIN_SKILL_NAMES.map((name) => [
+        `${PLUGIN_SKILLS_DIR}/${name}/SKILL.md`,
+        skillFile(name),
+      ]),
+      ...DMS_SKILL_NAMES.map((name) => [
+        `skills/${name}/SKILL.md`,
+        skillFile(name),
+      ]),
+    ]);
+    edit(files);
+    writePages(root, files);
+    const agentSkills = nodePath.join(
+      root,
+      "node_modules",
+      "@antelopejs",
+      "agent-skills",
+    );
+    mkdirSync(agentSkills, { recursive: true });
+    writeFileSync(
+      nodePath.join(agentSkills, "package.json"),
+      JSON.stringify({
+        name: "@antelopejs/agent-skills",
+        type: "module",
+        exports: "./index.mjs",
+      }),
+    );
+    writeFileSync(
+      nodePath.join(agentSkills, "index.mjs"),
+      `export const workflowSkillsDir = ${JSON.stringify(nodePath.join(root, PLUGIN_SKILLS_DIR))};\n`,
+    );
+    return use({
+      page: SKILLS_PAGE,
+      run: (args = []) => run(root, ["scripts/docs-skills.mjs", ...args]),
+      read: (path) => readFileSync(nodePath.join(root, path), "utf8"),
+      write: (path, content) =>
+        writeFileSync(nodePath.join(root, path), content),
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 /**
  * Run docs-screenshots.mjs on `examples` (JSON text) for the ids in `only`,
  * against a browser whose preview page renders every block. Reports the exit

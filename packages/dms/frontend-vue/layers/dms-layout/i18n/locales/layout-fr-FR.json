@@ -42,8 +42,7 @@
     },
     "security": "Sécurité",
     "ai_exclusions": "Champs masqués à l'IA",
-    "audit_log": "Journal d'audit",
-    "agent_actions": "Actions des agents"
+    "audit_log": "Journal d'audit"
   },
   "footer": {
     "french": "Français",
@@ -128,8 +127,7 @@
         "module_store": "Découvrez les modules disponibles",
         "component_store": "Découvrez les composants disponibles",
         "ai_exclusions": "Les champs des données de cet espace qu'aucun agent IA ne lit, dans toutes les tables qui les affichent.",
-        "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent.",
-        "agent_actions": "Si les agents qui agissent pour les membres, dans le chat ou dans un client MCP externe, peuvent lancer des actions du tableau de bord, dans cet espace de travail et, pour les propriétaires de la plateforme, dans tous les espaces de travail de la plateforme. Le membre confirme chaque action d'abord."
+        "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent."
       },
       "region": {
         "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu. Choisissez-en un dans la liste.",
@@ -719,12 +717,6 @@
         "two_factor_on_short": "Activée"
       },
       "ai_exclusions": {
-        "strict": {
-          "section_title": "Mode strict",
-          "section_description": "S'applique uniquement à cet espace de travail. Désactivé par défaut.",
-          "title": "Ne montrer aucune valeur des données de cet espace de travail à l'IA",
-          "description": "Les agents IA reçoivent la structure des données (pages, colonnes, types), sans aucune valeur ni nombre de lignes. Un résultat calculé, une erreur et un nombre de lignes arrivent uniquement dans votre conversation. Les agents ne peuvent ni lire des lignes ni lancer des actions du tableau de bord."
-        },
         "caption": "Champs masqués à l'IA",
         "column": {
           "tables": "Tables",
@@ -803,7 +795,7 @@
         "details": {
           "open": "Détails",
           "title": "Activité",
-                    "open_record": "Ouvrir l'enregistrement",
+          "open_record": "Ouvrir l'enregistrement",
           "changes": "Champs modifiés",
           "deleted_values": "Valeurs à la suppression",
           "secret": "Jamais enregistré : ce champ contient un secret.",
@@ -838,8 +830,6 @@
         }
       },
       "connected_agents": {
-        "title": "Agents connectés",
-        "description": "Les agents que vous autorisez à accéder à vos données par le serveur MCP du DMS, comme Claude Code ou Cursor.",
         "table": {
           "caption": "Vos agents connectés"
         },
@@ -856,7 +846,7 @@
         },
         "scope": {
           "read": "Lecture",
-          "read_write": "Lecture et écriture"
+          "read_write": "Lecture et Action"
         },
         "empty": {
           "title": "Aucun agent connecté",
@@ -873,8 +863,6 @@
         }
       },
       "agent_approvals": {
-        "title": "Approbations des agents",
-        "description": "Les actions que vos agents ont proposées et qui attendent votre approbation. Seule votre réponse ici, une fois connecté, permet d'en lancer une.",
         "table": {
           "caption": "Actions d'agents en attente de votre approbation"
         },
@@ -891,7 +879,7 @@
         "rows_more": "{names} et {count} autres",
         "empty": {
           "title": "Aucune action d'agent n'attend votre réponse",
-          "description": "Les actions que vos agents proposent apparaissent ici quand votre espace de travail exige une approbation dans le tableau de bord."
+          "description": "Les actions qu'un agent autre que l'assistant propose vous attendent ici."
         },
         "action": {
           "approve": "Approuver",
@@ -914,20 +902,6 @@
           "confirm_text": "Le texte saisi ne correspond pas."
         }
       },
-      "workspace_agents": {
-        "title": "Connexions d'agents",
-        "description": "Les agents que les membres ont connectés à cet espace de travail par le serveur MCP du DMS.",
-        "table": {
-          "caption": "Agents connectés à cet espace de travail"
-        },
-        "column": {
-          "member": "Membre"
-        },
-        "empty": {
-          "title": "Aucun agent n'est connecté à cet espace de travail",
-          "description": "L'agent d'un membre apparaît ici dès qu'il l'approuve."
-        }
-      },
       "agent_consent": {
         "title": "Connecter un agent",
         "description": "Approuver ou refuser un agent qui demande l'accès à vos données.",
@@ -942,10 +916,10 @@
           "label": "Accès",
           "read": "Lecture",
           "read_description": "L'agent lit les pages et les tableaux que vous voyez.",
-          "read_write": "Lecture et écriture",
-          "read_write_description": "L'agent peut aussi lancer les actions que vous pouvez lancer."
+          "read_write": "Lecture et Action",
+          "read_write_description": "L'agent peut aussi proposer les actions que vous pouvez lancer. Vous approuvez chacune."
         },
-        "revoke_hint": "Vous pouvez le révoquer à tout moment dans Paramètres › Agents connectés.",
+        "revoke_hint": "Vous pouvez le révoquer à tout moment dans Paramètres › Mes agents IA.",
         "approve": "Approuver",
         "deny": "Refuser",
         "gone_title": "Cette demande a expiré",
@@ -958,19 +932,76 @@
           "answer": "Impossible de répondre à la demande."
         }
       },
-      "agent_actions": {
-        "section_title": "Cet espace de travail",
-        "section_description": "S'applique uniquement à cet espace de travail. Activé par défaut, et sans effet tant que la plateforme n'autorise pas les actions des agents. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",
-        "enabled_title": "Autoriser les agents à lancer des actions dans cet espace de travail",
-        "enabled_description": "Ajouter, modifier, archiver, restaurer et actions de ligne personnalisées, en tant que membre, avec ses permissions.",
-        "approval_required_title": "Exiger une approbation dans le tableau de bord",
-        "approval_required_description": "Chaque action attend sur la page Approbations des agents du membre, où lui seul, connecté, l'approuve ou la refuse. Sans cette option, le membre confirme dans l'invite MCP de son agent, à laquelle un hook du client peut répondre sans personne.",
-        "platform_section_title": "Plateforme",
-        "platform_section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Seuls les propriétaires de la plateforme le modifient.",
-        "platform_enabled_title": "Autoriser les agents à lancer des actions sur la plateforme",
-        "platform_enabled_description": "Pour tous les espaces de travail de la plateforme. Un espace de travail peut toujours désactiver les actions des agents pour lui-même.",
-        "permission_title": "Lancer des actions du tableau de bord par un agent",
-        "permission_description": "Un agent qui agit pour le membre peut lancer les actions du tableau de bord que le membre détient, une fois que le membre a confirmé chacune."
+      "ai_agents": {
+        "title": "Mes agents IA",
+        "description": "Les agents IA qui agissent en votre nom : ceux que vous avez connectés, les actions qu'ils attendent que vous approuviez, et ce qu'ils ont fait.",
+        "tabs": {
+          "connections": "Connexions",
+          "approvals": "Approbations",
+          "history": "Historique",
+          "subscription": "Abonnement IA"
+        },
+        "permission": {
+          "read_title": "Lire via un agent IA",
+          "read_description": "Les agents IA du membre lisent les pages et les tableaux qu'il voit, dans la limite du réglage Lecture de l'espace de travail.",
+          "act_title": "Agir via un agent IA",
+          "act_description": "Les agents IA du membre proposent des actions du tableau de bord qu'il peut lancer. Le membre approuve chacune avant qu'elle ne s'exécute."
+        },
+        "history": {
+          "caption": "Ce que vos agents ont fait",
+          "column": {
+            "agent": "Agent"
+          },
+          "empty": {
+            "title": "Vos agents n'ont encore rien fait ici",
+            "description": "Chaque modification qu'un agent fait en votre nom, et chaque action refusée ou expirée, apparaît ici."
+          }
+        },
+        "subscription": {
+          "name": "Abonnement IA",
+          "unlinked": {
+            "title": "Liez votre abonnement IA",
+            "description": "L'assistant fonctionne avec votre propre abonnement Claude ou Codex. Tant que vous n'en liez pas, il ne peut pas vous répondre."
+          },
+          "linked": {
+            "oauth-token": "Votre abonnement Claude est lié",
+            "api-key": "Votre clé API Anthropic est liée",
+            "chatgpt": "Votre compte ChatGPT est lié à Codex",
+            "description": "Lié le {date}. L'assistant vous répond avec. Il est stocké chiffré et seul l'assistant le lit."
+          },
+          "claude": {
+            "action": "Lier Claude",
+            "title": "Lier votre Claude",
+            "description": "Collez un jeton obtenu avec claude setup-token, lancé sur votre propre machine, ou une clé API Anthropic.",
+            "confirm": "Lier",
+            "kind": "Identifiant",
+            "oauth_token": "Jeton d'abonnement Claude (claude setup-token)",
+            "api_key": "Clé API Anthropic",
+            "secret": "Jeton ou clé"
+          },
+          "codex": {
+            "action": "Se connecter avec ChatGPT",
+            "paste": {
+              "action": "Coller l'adresse ChatGPT",
+              "title": "Terminer la connexion ChatGPT",
+              "description": "Après la connexion, votre navigateur ouvre une page localhost qui ne se charge pas. Copiez l'adresse complète de cette page et collez-la ici.",
+              "confirm": "Lier",
+              "field": "Adresse de la page qui ne s'est pas chargée"
+            }
+          },
+          "unlink": {
+            "action": "Délier",
+            "title": "Délier votre abonnement ?",
+            "description": "L'assistant ne vous répond plus tant que vous n'avez pas lié un nouvel abonnement."
+          },
+          "linked_toast": "Abonnement lié",
+          "unlinked_toast": "Abonnement délié",
+          "error": {
+            "off": "Cet espace de travail fait fonctionner l'assistant avec l'abonnement du serveur.",
+            "claude": "Ce n'est ni un jeton Claude ni une clé API Anthropic. Un jeton commence par sk-ant-oat, une clé API par sk-ant-api.",
+            "codex": "La connexion ChatGPT n'a pas abouti. Reconnectez-vous, puis collez la nouvelle adresse."
+          }
+        }
       }
     },
     "dms_preview": {

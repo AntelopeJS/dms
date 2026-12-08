@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit, ROLES, MEMBERS, PAGES_API, EXPORT_PERMISSION, PLAYGROUND_ONLY, TOTAL_PERMISSIONS, permissionCount, LONG_NAME, createRole, storedRoles, listMembers, openRoles, newRole, selectRole, signupLink, invite, acceptInvitation, joinedMember, previewHidden } from "./settings-roles/steps.mjs";
+import { byCodeUnit, ROLES, MEMBERS, PAGES_API, EXPORT_PERMISSION, AI_READ_PERMISSION, PLAYGROUND_ONLY, TOTAL_PERMISSIONS, permissionCount, LONG_NAME, createRole, storedRoles, listMembers, openRoles, newRole, selectRole, signupLink, invite, acceptInvitation, joinedMember, previewHidden } from "./settings-roles/steps.mjs";
 import { roleDeletionJourneys } from "./settings-roles/deletion.mjs";
 import { roleGrantJourneys } from "./settings-roles/grants.mjs";
 import { isRoleOverviewRow, listIn } from "../rows.mjs";
@@ -43,7 +43,7 @@ export const journeys = [
   },
   {
     id: "create-role-persists",
-    title: "a new role with a permission is listed, survives a reload and is stored with exactly that permission",
+    title: "a new role with a permission is listed, survives a reload and is stored with that permission and the Read through an AI agent a new role starts with",
     entryPoint: "Settings > Roles > New role, POST /dms/pages/settings/workspace/roles/create",
     async run(/** @type {Ctx} */ ctx) {
       const name = ctx.unique("Support");
@@ -52,15 +52,15 @@ export const journeys = [
       await openRoles(tab);
       await newRole(tab, name, "Export reports");
       await tab.fill({ role: "textbox", name: "Description" }, "Answers tickets");
-      await ctx.verify("the editor shows the draft as unsaved with one permission", [
+      await ctx.verify("the editor shows the draft as unsaved with its two permissions", [
         tab.shows(/Not saved yet/),
-        tab.shows(permissionCount(1, "selected")),
+        tab.shows(permissionCount(2, "selected")),
         tab.visible({ role: "option", name: new RegExp(`^${name}`) }),
       ]);
       await tab.click({ role: "button", name: "Save changes" });
       await ctx.verify("the role is created", [
         tab.shows(/Role created/),
-        tab.shows(permissionCount(1, "permissions")),
+        tab.shows(permissionCount(2, "permissions")),
         tab.shows(/no member/),
       ]);
       await openRoles(tab);
@@ -69,16 +69,16 @@ export const journeys = [
         tab.visible({ role: "link", name: "Roles 2" }),
       ]);
       await selectRole(tab, new RegExp(`^${name}`));
-      await ctx.verify("its name, description and permission are kept", [
+      await ctx.verify("its name, description and permissions are kept", [
         ctx.equal("name", await tab.value({ role: "textbox", name: "Role name*" }), name),
         ctx.equal("description", await tab.value({ role: "textbox", name: "Description" }), "Answers tickets"),
-        tab.shows(permissionCount(1, "selected")),
+        tab.shows(permissionCount(2, "selected")),
         tab.visible({ role: "checkbox", name: "Export reports", exact: true }),
       ]);
       const stored = await storedRoles(ctx, "list the roles");
-      await ctx.verify("the roles table holds the role with its one permission", [
+      await ctx.verify("the roles table holds the role with its two permissions", [
         ctx.equal("names", stored.map((role) => role.name), [name]),
-        ctx.equal("permissions", stored[0]?.permissions, [EXPORT_PERMISSION]),
+        ctx.equal("permissions", [...(stored[0]?.permissions ?? [])].sort(byCodeUnit), [AI_READ_PERMISSION, EXPORT_PERMISSION]),
       ]);
       await newRole(tab, name);
       await tab.click({ role: "button", name: "Save changes" });

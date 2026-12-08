@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms",
-  "version": "0.25.10",
+  "version": "0.26.0",
   "description": "AntelopeJS DMS. Plug in your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB database and your coding agent builds a back office and analytics dashboard as typed TypeScript. Real-time updates on the data the DMS manages.",
   "keywords": [
     "antelopejs",
@@ -81,6 +81,7 @@
     "test:unit": "pnpm run check:backend && node scripts/backend-checks.test.mjs && node scripts/docs-scripts.test.mjs && node scripts/csstools-peers.test.mjs && node scripts/optional-dependency-ranges.test.mjs && node scripts/json-record.test.mjs && node scripts/pack-manifests.test.mjs && node scripts/test-files.test.mjs && node scripts/refresh-test-weights.test.mjs && DMS_TEST_DIR=dist/test/unit ajs module test --timeout 30000 . $(node scripts/test-files.mjs dist/test/unit dist/test/unit/builder)",
     "test:integration": "node scripts/unless-prebuilt.mjs pnpm run build && DMS_TEST_DIR=dist/test/integration ajs module test . --timeout 30000",
     "test:published-dms": "node scripts/published-dms.mjs",
+    "test:current-drivers": "node scripts/current-drivers.mjs",
     "test:builder": "node scripts/unless-prebuilt.mjs pnpm run build && DMS_TEST_DIR=dist/test/unit/builder ajs module test . --timeout 30000",
     "test:builder:shard": "node scripts/unless-prebuilt.mjs pnpm run build && files=$(node scripts/test-files.mjs dist/test/unit/builder --shard=$DMS_TEST_SHARD --weights=scripts/test-weights.json) && DMS_TEST_DIR=dist/test/unit/builder ajs module test . -f dist/test/helpers/file-durations.js $files --timeout 30000",
     "test:watch": "tsc -w & tsc-alias -w",
@@ -91,6 +92,8 @@
     "knip:all": "knip",
     "docs:catalog": "node scripts/docs-catalog.mjs",
     "docs:catalog:check": "node scripts/docs-catalog.mjs --check",
+    "docs:skills": "node scripts/docs-skills.mjs",
+    "docs:skills:check": "node scripts/docs-skills.mjs --check",
     "mockup:schema": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/mockup-schema.mjs",
     "mockup:schema:check": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/mockup-schema.mjs --check",
     "check:frontend-declarations": "node scripts/check-frontend-declarations.mjs",
@@ -112,12 +115,12 @@
     "2fa": "^0.1.2",
     "@antelopejs/dms-design": "workspace:~",
     "@antelopejs/dms-eslint-plugin": "workspace:~",
-    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
+    "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
-    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
-    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
+    "@antelopejs/interface-data-api": "~0.8.4",
+    "@antelopejs/interface-database": "~0.4.6",
+    "@antelopejs/interface-database-decorators": "~0.5.5",
     "@antelopejs/interface-dms": "workspace:~",
     "@antelopejs/interface-dms-builder": "workspace:~",
     "@antelopejs/interface-email": "~0.2.2",
@@ -145,9 +148,10 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/api": "1.7.13-next.204.g50cf018",
+    "@antelopejs/agent-skills": "~0.11.2",
+    "@antelopejs/api": "~1.7.13",
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/mongodb": "~1.8.13",
+    "@antelopejs/mongodb": "~1.9.0",
     "@antelopejs/mysql": "~0.2.7",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
@@ -226,7 +230,7 @@
   },
   "optionalDependencies": {
     "@antelopejs/interface-database-catalog": "~0.1.1",
-    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
+    "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/interface-redis": "~0.0.9",
     "playwright-core": "~1.65.0"
   },

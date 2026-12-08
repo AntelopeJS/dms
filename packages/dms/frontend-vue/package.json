@@ -83,7 +83,7 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
+    "@antelopejs/dms-frontend": "~0.11.19",
     "@antelopejs/tooling-configs": "~0.10.21",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",

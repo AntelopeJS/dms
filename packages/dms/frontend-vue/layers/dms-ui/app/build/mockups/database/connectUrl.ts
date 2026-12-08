@@ -1,0 +1,169 @@
+import { ENGINES, type DatabaseEngine } from "./engines";
+
+const SSL_PARAMETER = "sslmode";
+const SSL_DEFAULT_MODE = "require";
+/** The `sslmode` values the SSL switch stands for; a strict one, or any other, is kept as it is. */
+const SSL_MODES = new Set(["require", "verify-ca", "verify-full"]);
+const STRICT_SSL_MODES = new Set(["verify-ca", "verify-full"]);
+const SOCKET_DIRECTORY = /^\//;
+const IPV6 = /^[0-9a-f.]*:[0-9a-f.]*:[0-9a-f:.]*$/i;
+const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/i;
+const HOST_NAME = /^[\w.~-]+$/;
+const PORT = /^\d{1,5}$/;
+/** The characters a database name cannot hold: the driver reads the name with `decodeURI`, which keeps them encoded. */
+const UNWRITABLE_DATABASE = /[?#]/;
+
+/** How to reach a database, field by field. `options` holds the URL parameters no field covers. */
+export interface ConnectionFields {
+  host: string;
+  port: string;
+  database: string;
+  user: string;
+  password: string;
+  ssl: boolean;
+  options: Record<string, string>;
+}
+
+/** Why a typed URL cannot be connected, before anything is sent. */
+export type UrlProblem =
+  | { kind: "unreadable" }
+  | { kind: "no-database" }
+  | { kind: "no-name" }
+  | { kind: "missing"; field: "host" | "user" }
+  | { kind: "host" }
+  | { kind: "port" }
+  | { kind: "database" };
+
+/** A URL that passed the checks: the engine, the fields it holds, and the connection id its database names. */
+export interface ConnectTarget {
+  engine: DatabaseEngine;
+  fields: ConnectionFields;
+  /** The connection's id: the database name in lower case without accents, words joined by dashes. */
+  connection: string;
+}
+
+/** The connection's id: the name in lower case without accents, words joined by dashes. */
+export function connectionId(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function sslFromMode(
+  mode: string | undefined,
+): Pick<ConnectionFields, "ssl" | "options"> {
+  if (mode === undefined) return { ssl: false, options: {} };
+  if (!SSL_MODES.has(mode)) {
+    return { ssl: false, options: { [SSL_PARAMETER]: mode } };
+  }
+  return {
+    ssl: true,
+    options: STRICT_SSL_MODES.has(mode) ? { [SSL_PARAMETER]: mode } : {},
+  };
+}
+
+/** The fields a typed URL holds. Throws when it is not a URL of this engine. */
+function parseConnectionUrl(
+  engine: DatabaseEngine,
+  text: string,
+): ConnectionFields {
+  const url = new URL(text.trim());
+  if (!ENGINES[engine].schemes.includes(url.protocol)) {
+    throw new Error("Not a URL of this engine");
+  }
+  const { [SSL_PARAMETER]: mode, ...others } = Object.fromEntries(
+    url.searchParams,
+  );
+  const ssl = sslFromMode(mode);
+  return {
+    host: decodeURIComponent(url.hostname),
+    port: url.port || ENGINES[engine].port,
+    database: decodeURI(url.pathname.replace(/^\//, "")),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    ssl: ssl.ssl,
+    options: { ...others, ...ssl.options },
+  };
+}
+
+function problemOf(fields: ConnectionFields): UrlProblem | undefined {
+  const host = fields.host.trim();
+  const isWritten = [SOCKET_DIRECTORY, IPV6, BRACKETED_IPV6, HOST_NAME].some(
+    (pattern) => pattern.test(host),
+  );
+  if (host === "") return { kind: "missing", field: "host" };
+  if (!isWritten) return { kind: "host" };
+  if (fields.port.trim() && !PORT.test(fields.port.trim())) {
+    return { kind: "port" };
+  }
+  if (UNWRITABLE_DATABASE.test(fields.database)) return { kind: "database" };
+  if (fields.user === "") return { kind: "missing", field: "user" };
+  return undefined;
+}
+
+/**
+ * Checks a typed URL as the engine's connect form does: a URL of this
+ * engine, naming a database to call the connection after, with a host a
+ * driver reads, a port and a database name it can write back, and a user.
+ */
+export function connectTarget(
+  engine: DatabaseEngine,
+  url: string,
+): ConnectTarget | UrlProblem {
+  let fields: ConnectionFields;
+  try {
+    fields = parseConnectionUrl(engine, url);
+  } catch {
+    return { kind: "unreadable" };
+  }
+  if (fields.database.trim() === "") return { kind: "no-database" };
+  const connection = connectionId(fields.database);
+  if (connection === "") return { kind: "no-name" };
+  return problemOf(fields) ?? { engine, fields, connection };
+}
+
+/** Whether `answer` is a {@link ConnectTarget}, not a {@link UrlProblem}. */
+export function isConnectTarget(
+  answer: ConnectTarget | UrlProblem,
+): answer is ConnectTarget {
+  return "fields" in answer;
+}
+
+function hostText(host: string): string {
+  const trimmed = host.trim();
+  if (SOCKET_DIRECTORY.test(trimmed)) return encodeURIComponent(trimmed);
+  return IPV6.test(trimmed) ? `[${trimmed}]` : trimmed;
+}
+
+function credentials(fields: ConnectionFields): string {
+  if (!fields.user) return "";
+  const password = fields.password
+    ? `:${encodeURIComponent(fields.password)}`
+    : "";
+  return `${encodeURIComponent(fields.user)}${password}@`;
+}
+
+function parameters(fields: ConnectionFields): string {
+  const { [SSL_PARAMETER]: mode, ...others } = fields.options;
+  const kept =
+    mode !== undefined && SSL_MODES.has(mode) === fields.ssl ? mode : undefined;
+  const sslMode = fields.ssl ? (kept ?? SSL_DEFAULT_MODE) : kept;
+  const all =
+    sslMode === undefined ? others : { ...others, [SSL_PARAMETER]: sslMode };
+  const query = new URLSearchParams(all).toString();
+  return query ? `?${query}` : "";
+}
+
+/** The URL the fields describe, the value written into `.env`, with the engine's first scheme. */
+export function connectionUrl(
+  engine: DatabaseEngine,
+  fields: ConnectionFields,
+): string {
+  const [scheme] = ENGINES[engine].schemes;
+  const port = fields.port.trim() ? `:${fields.port.trim()}` : "";
+  return `${scheme}//${credentials(fields)}${hostText(fields.host)}${port}/${encodeURI(fields.database)}${parameters(fields)}`;
+}

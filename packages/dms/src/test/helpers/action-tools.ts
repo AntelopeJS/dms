@@ -1,9 +1,8 @@
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
-import { saveWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
+import { applyAiConfig } from "../../config";
 import { issueMemberToken } from "../../implementations/dms-auth/services";
 import { claimsOf, MCP_ROUTE, mcpPost, type Person } from "./data-tools";
 import { getBaseUrl } from "./http";
@@ -36,29 +35,32 @@ export async function actionTokenOf(
   return { token: issued.token, id: issued.id ?? "" };
 }
 
-/** Turns the platform's agent actions switch on or off, in the database. */
-export async function setAgentActions(enabled: boolean): Promise<void> {
-  const model = GetModel(SystemStateModel);
-  const state = await model.getConfig();
-  if (state === undefined) {
-    await model.insert({
-      has_onboarded: true,
-      agent_actions_enabled: enabled,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    return;
-  }
-  state.agent_actions_enabled = enabled;
-  await model.updateConfig(state);
+/** The AI configuration the harness boots with, and every test file leaves behind. */
+export const HARNESS_AI_CONFIG = { analyst: "data", actions: true } as const;
+
+/** Runs the module with `ai.actions` on or off, over analyst "data", as a request reads it. */
+export function setAgentActions(enabled: boolean): void {
+  applyAiConfig({ analyst: "data", actions: enabled }, false);
 }
 
-/** Turns one workspace's agent actions switch on or off, in the database. */
-export async function setWorkspaceAgentActions(
-  tenantId: string,
-  enabled: boolean,
-): Promise<void> {
-  await saveWorkspaceAgentActionSettings(tenantId, { enabled });
+/** Runs the module with an `ai` configuration other than the harness's. */
+export function setAiConfig(raw: Parameters<typeof applyAiConfig>[0]): void {
+  applyAiConfig(raw, false);
+}
+
+/** Runs `run` with `ai.analyst` set to "structure", then puts the harness's configuration back. */
+export async function underStructureOnly<T>(run: () => Promise<T>): Promise<T> {
+  applyAiConfig({ analyst: "structure", actions: true }, false);
+  try {
+    return await run();
+  } finally {
+    restoreAiConfig();
+  }
+}
+
+/** Puts the harness's AI configuration back: a file that changed it calls this in `after`. */
+export function restoreAiConfig(): void {
+  applyAiConfig(HARNESS_AI_CONFIG, false);
 }
 
 /** Sends `initialize` in a session, declaring elicitation or not, and answers the session id the server assigned, if any. */

@@ -24,6 +24,8 @@ const DATA_TOOLS = [
   "data_load",
   "data_compute",
 ];
+/** What a read token lists while the Act capability is on: the data tools, and the actions it may list and propose. */
+const READ_TOKEN_TOOLS = [...DATA_TOOLS, "list_actions", "propose_action"];
 const FORWARDED = {
   "x-forwarded-for": "203.0.113.7",
   forwarded: "for=203.0.113.7",
@@ -54,7 +56,7 @@ describe("[integration] /dms/mcp knows who calls it", function () {
 
   it("lists a member token the data tools alone, and refuses it a builder tool", async () => {
     const token = await memberTokenOf(owner);
-    expect(await listedTools(token)).to.deep.equal(DATA_TOOLS);
+    expect(await listedTools(token)).to.deep.equal(READ_TOKEN_TOOLS);
     const refused = await mcpPost(token, call("builder_catalog"));
     expect(refused.status).to.equal(HTTP_OK);
     expect(RefusalSchema.parse(refused.data).error.message).to.match(
@@ -75,7 +77,7 @@ describe("[integration] /dms/mcp knows who calls it", function () {
 
   it("serves a member call a proxy relayed, which the local token is refused", async () => {
     const token = await memberTokenOf(owner);
-    expect(await listedTools(token, FORWARDED)).to.deep.equal(DATA_TOOLS);
+    expect(await listedTools(token, FORWARDED)).to.deep.equal(READ_TOKEN_TOOLS);
     const relayed = await mcpPost(
       readBridgeConfig().token,
       call("builder_catalog"),

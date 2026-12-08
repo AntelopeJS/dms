@@ -63,7 +63,7 @@ export class McpActionProposalModel extends BasicDataModel(
   }
 
   /**
-   * The proposals of `userId` on the Agent approvals page at `now`: put there,
+   * The proposals of `userId` on the Approvals tab of My AI agents at `now`: put there,
    * and neither answered, spent nor expired.
    */
   async waitingForApproval(

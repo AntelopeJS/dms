@@ -1,6 +1,6 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { getConfig, type McpConfig } from "../config";
+import { getConfig, type McpConfig, memberMcpServed } from "../config";
 import { McpAccessSchema } from "./access";
 import type { McpSettings } from "./server";
 
@@ -37,15 +37,19 @@ function settingsOf(dev: boolean): McpSettings | undefined {
 let stopServingLocalSession: (() => void) | undefined;
 
 /**
- * Registers `/dms/mcp`, which serves member tokens wherever the DMS runs, and
- * the OAuth endpoints agents connect to it through, and serves the builder MCP
- * to the local process when it is enabled.
+ * Registers `/dms/mcp`, which serves member tokens while the Read capability
+ * is on, the OAuth endpoints agents connect to it through and My AI agents
+ * with them, and serves the builder MCP to the local process when it is
+ * enabled.
  */
 export async function startMcp(dev: boolean): Promise<void> {
-  const { registerActPermission } = await import("./actions/availability");
-  registerActPermission();
+  const { registerAiPermissions } = await import("./actions/availability");
+  registerAiPermissions();
   const route = await import("./route");
-  await import("./oauth/routes");
+  if (memberMcpServed()) {
+    await import("./oauth/routes");
+    await import("./agents");
+  }
   stopServingLocalSession = route.stopServingMcpSession;
   const settings = settingsOf(dev);
   if (settings === undefined) return;
