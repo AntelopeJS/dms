@@ -165,6 +165,10 @@ describe("dropping a pin", () => {
     expect(find("[data-dms-mockup-pin-capture]")).toBeNull();
     expect(find('[data-dms-mockup-pin-card="draft"]')).not.toBeNull();
 
+    expect(
+      find('[data-dms-mockup-pin-card="draft"] [data-dms-mockup-pin-close]')
+        ?.textContent,
+    ).toContain("dms.mockup.cancel");
     await click(
       '[data-dms-mockup-pin-card="draft"] [data-dms-mockup-pin-close]',
     );
@@ -433,6 +437,25 @@ describe("pressing elsewhere while a card is open", () => {
 
   const elsewhere = () => find("[data-dms-mockup-canvas]");
 
+  async function escapeIn(target: Element | null | undefined): Promise<void> {
+    target?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await flush();
+  }
+
+  it("gives a saved note's card no Close button, and closes it on Escape (fails when the card keeps a Close button, or Escape stops closing it)", async () => {
+    await clickPin("a1");
+    expect(
+      find('[data-dms-mockup-pin-card="a1"] [data-dms-mockup-pin-close]'),
+    ).toBeNull();
+    expect(card()?.textContent).not.toContain("dms.mockup.close");
+
+    await escapeIn(field());
+
+    expect(card()).toBeNull();
+  });
+
   it("closes a note's card on a press anywhere else in the viewer (fails when only Close or Escape closes it)", async () => {
     await clickPin("a1");
     expect(card()).not.toBeNull();
@@ -477,7 +500,7 @@ describe("pressing elsewhere while a card is open", () => {
     expect(card()).toBeNull();
   });
 
-  it("opens a note's card again on what was written and not saved, and Close lets that text go (fails when a press elsewhere loses the text or Close keeps it)", async () => {
+  it("opens a note's card again on what was written and not saved, and Escape lets that text go (fails when a press elsewhere loses the text or Escape keeps it)", async () => {
     await clickPin("a1");
     await type("Much too tight", "a1");
     await pressOn(elsewhere());
@@ -485,7 +508,7 @@ describe("pressing elsewhere while a card is open", () => {
     await clickPin("a1");
     expect(field()?.value).toBe("Much too tight");
 
-    await click('[data-dms-mockup-pin-card="a1"] [data-dms-mockup-pin-close]');
+    await escapeIn(field());
     await clickPin("a1");
     expect(field()?.value).toBe("Too tight");
     expect(writes()).toEqual([]);

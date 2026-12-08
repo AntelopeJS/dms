@@ -496,7 +496,7 @@ describe("mockup version history: the comments of a version", () => {
     expect(find('[data-dms-mockup-pin="on-one"]')).toBeNull();
   });
 
-  it("previews a version with the pins placed on it, resolved ones included and marked, in place of the current ones (fails when the preview shows the current pins or hides the resolved one)", async () => {
+  it("previews a version with the pins placed on it, resolved ones included and marked, in place of the current ones, and a read-only card with no Close button (fails when the preview shows the current pins, hides the resolved one, or a past version's card keeps a Close button)", async () => {
     await mountWithPins();
     await openHistory();
 
@@ -513,6 +513,7 @@ describe("mockup version history: the comments of a version", () => {
     const card = find('[data-dms-mockup-pin-card="on-one"]');
     expect(card?.textContent).toContain("Too tight");
     expect(card?.textContent).toContain("dms.mockup.pin_resolved_in 3");
+    expect(find("[data-dms-mockup-pin-close]")).toBeNull();
   });
 
   it("keeps the preview's pins read-only: no placing, no drag, no status, text or delete (fails when a pin of a past version can be changed)", async () => {
