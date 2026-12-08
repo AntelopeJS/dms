@@ -35,6 +35,7 @@ import type { ActionTarget } from "./types/action-target";
 import type { BaseComponentProps } from "./types";
 import { serializeActionTarget } from "./types/internal/action-target";
 
+export * from "./full-agenda-route";
 export * from "./full-agenda-save";
 export * from "./full-agenda-types";
 

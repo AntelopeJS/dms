@@ -911,6 +911,11 @@
         "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
         "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
       },
+      "agenda": {
+        "not_a_save_request": "Ce n'est pas une demande d'enregistrement.",
+        "day_invalid": "« {name} » doit être un jour comme 2026-12-08, et non « {text} ».",
+        "time_zone_invalid": "« tz » doit être un fuseau horaire IANA comme Europe/Brussels, et non « {text} »."
+      },
       "matrix": {
         "not_a_save_request": "Ce n'est pas une demande d'enregistrement.",
         "filter_invalid": "Le filtre « {name} » doit nommer une colonne et porter un mode et une valeur, comme « is:paid », et non « {text} ».",

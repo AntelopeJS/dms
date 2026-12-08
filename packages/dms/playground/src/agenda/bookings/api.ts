@@ -11,14 +11,15 @@ import type {
   AgendaData,
   AgendaProposal,
 } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaSaveRequest,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
+import type { AgendaSaveResponse } from "@antelopejs/interface-dms/base/full-agenda-save";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
-import { eventsFor, readAgendaQuery } from "../query";
-import { actionId, badRequest, missing, readAgendaSave } from "../save";
+import { eventsFor } from "../query";
+import {
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "@antelopejs/interface-dms/base/full-agenda";
+import { actionId, badRequest, missing } from "../save";
 import { AgendaStore } from "../store";
 import {
   BOOKED,
@@ -85,8 +86,8 @@ export class AgendaBookingsController extends Controller(AGENDA_BOOKINGS_API) {
   }
 
   @Post("save")
-  async save(@JSONBody() body: AgendaSaveRequest): Promise<AgendaSaveResponse> {
-    const answer = store.save(readAgendaSave(body));
+  async save(@JSONBody() body: unknown): Promise<AgendaSaveResponse> {
+    const answer = store.save(readAgendaSaveRequest(body));
     if (answer.events?.length || answer.removed?.length) {
       await PublishMessage(AGENDA_BOOKINGS_TOPIC, CHANGED);
     }

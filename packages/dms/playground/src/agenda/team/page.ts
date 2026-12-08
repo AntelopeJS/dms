@@ -50,7 +50,7 @@ export class PageAgendaTeam extends PageController(
     size: "sm",
     title: "What to try",
     description:
-      "Drag a meeting or stretch its end: a drop outside 07:00 to 21:00 goes back with the route's message. Click an empty slot to create a meeting. Move one Design standup and pick this occurrence or the whole series. Open the page in two tabs: a save in one reaches the other.",
+      "Drag a meeting or stretch its end: a drop outside 07:00 to 21:00 goes back with the route's message. Click an empty slot to create a meeting. Move one Design standup and pick this occurrence or the whole series: a change of the series leaves the standups before today as they were. Open the page in two tabs: a save in one reaches the other.",
     dismissible: true,
   });
 

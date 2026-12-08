@@ -1,74 +1,20 @@
+import type { AgendaQuery } from "@antelopejs/interface-dms/base/full-agenda";
 import type { AgendaEvent } from "@antelopejs/interface-dms/base/full-agenda-types";
 import type { JsonValue } from "@antelopejs/interface-dms/base/types/json";
 import { z } from "zod";
 import { own } from "./own";
-import { badRequest, DAY_PATTERN } from "./save";
 import { addDays, dayOf, eventDays } from "./time";
 
-const FACET_PREFIX = "facet_";
-const LIST_SEPARATOR = ",";
 const SCALAR_VALUE = z.union([z.string(), z.number(), z.boolean()]);
-
-/**
- * What a FullAgenda sends its `fetchUrl`: the first and last day shown, the
- * view, the zone it draws in, and its search and facets when they are set.
- */
-export interface AgendaQuery {
-  from: string;
-  to: string;
-  view?: string;
-  tz?: string;
-  /** Lower-cased and trimmed; empty when there is no search. */
-  search: string;
-  facets: FacetPicks;
-}
-
-/** The values picked in each facet, by facet id. */
-export interface FacetPicks {
-  [facetId: string]: string[];
-}
 
 /** The event field each facet of a page filters on, by facet id. */
 export interface FacetFields {
   [facetId: string]: string;
 }
 
-function readFacets(params: URLSearchParams): FacetPicks {
-  const facets: FacetPicks = {};
-  params.forEach((value, key) => {
-    if (!key.startsWith(FACET_PREFIX)) return;
-    const picked = value.split(LIST_SEPARATOR).filter(Boolean);
-    if (picked.length) facets[key.slice(FACET_PREFIX.length)] = picked;
-  });
-  return facets;
-}
-
-function readDay(params: URLSearchParams, key: string): string {
-  const value = params.get(key) ?? "";
-  if (!DAY_PATTERN.test(value)) {
-    throw badRequest(`Expected ${key}=YYYY-MM-DD, the days the agenda shows.`);
-  }
-  return value;
-}
-
-/**
- * Parses the query string a FullAgenda sends its route. `from` and `to` are
- * required, as the block always sends them: a call without them is a 400.
- */
-export function readAgendaQuery(params: URLSearchParams): AgendaQuery {
-  return {
-    from: readDay(params, "from"),
-    to: readDay(params, "to"),
-    view: params.get("view") || undefined,
-    tz: params.get("tz") || undefined,
-    search: (params.get("q") ?? "").trim().toLowerCase(),
-    facets: readFacets(params),
-  };
-}
-
 /**
  * Whether an event shows in the days asked for, days of the zone the agenda
- * draws in (`tz`, the demo zone without it): an event at 01:00 in Brussels
+ * draws in (`timeZone`, the demo zone without it): an event at 01:00 in Brussels
  * is the evening before for a reader in New York. A recurring series is
  * answered once it has started, by the days of its own zone, with a day of
  * slack on each side because those days are not the reader's. The block
@@ -76,7 +22,7 @@ export function readAgendaQuery(params: URLSearchParams): AgendaQuery {
  */
 export function eventInRange(
   event: AgendaEvent,
-  query: Pick<AgendaQuery, "from" | "to" | "tz">,
+  query: Pick<AgendaQuery, "from" | "to" | "timeZone">,
 ): boolean {
   if (event.recurrence) {
     const until = event.recurrence.until;
@@ -86,7 +32,7 @@ export function eventInRange(
       (!until || until >= addDays(query.from, -1))
     );
   }
-  const days = eventDays(event.start, event.end, event.allDay, query.tz);
+  const days = eventDays(event.start, event.end, event.allDay, query.timeZone);
   return days.from <= query.to && days.to >= query.from;
 }
 
@@ -126,9 +72,10 @@ function eventMatches(
     return eventField(event, field).some((value) => picked.includes(value));
   });
   if (!facetsPass) return false;
-  if (!query.search) return true;
+  const search = query.search?.toLowerCase();
+  if (!search) return true;
   return searchableTexts(event).some((text) =>
-    text.toLowerCase().includes(query.search),
+    text.toLowerCase().includes(search),
   );
 }
 

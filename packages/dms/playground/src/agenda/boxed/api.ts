@@ -11,13 +11,14 @@ import type {
   AgendaData,
   AgendaEvent,
 } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaSaveRequest,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
+import type { AgendaSaveResponse } from "@antelopejs/interface-dms/base/full-agenda-save";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventInRange, eventsFor, readAgendaQuery } from "../query";
-import { type AgendaRefusal, actionId, missing, readAgendaSave } from "../save";
+import { eventInRange, eventsFor } from "../query";
+import {
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "@antelopejs/interface-dms/base/full-agenda";
+import { type AgendaRefusal, actionId, missing } from "../save";
 import { AgendaStore } from "../store";
 import {
   addDays,
@@ -96,8 +97,8 @@ export class AgendaBoxedController extends Controller(AGENDA_BOXED_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: AgendaSaveRequest): AgendaSaveResponse {
-    return store.save(readAgendaSave(body));
+  save(@JSONBody() body: unknown): AgendaSaveResponse {
+    return store.save(readAgendaSaveRequest(body));
   }
 
   @Post("done")
