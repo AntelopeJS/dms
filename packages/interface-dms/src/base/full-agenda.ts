@@ -1,4 +1,10 @@
-import { Action, ComponentBuilder } from "../component";
+import {
+  Action,
+  ComponentBuilder,
+  type ComponentFilterContext,
+} from "../component";
+import type { ActionTargetSerialized } from "../component-options/action-target";
+import { serveTargetBlock } from "../page/internal/target-blocks";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { blockRealtimeTopicOption } from "./display";
@@ -37,7 +43,10 @@ import {
 } from "./full-agenda-types";
 import type { ActionTarget } from "./types/action-target";
 import type { BaseComponentProps } from "./types";
-import { serializeActionTarget } from "./types/internal/action-target";
+import {
+  serializeActionTarget,
+  targetBlock,
+} from "./types/internal/action-target";
 
 export * from "./full-agenda-route";
 export * from "./full-agenda-save";
@@ -91,6 +100,46 @@ export class FullAgendaBuilder extends ComponentBuilder<FullAgendaPropsSerialize
 }
 
 /**
+ * The agenda's options as one request is served them: the block each event or
+ * toolbar action's drawer, modal or side panel opens is filtered for the
+ * caller at the agenda's position (`serveTargetBlock`).
+ */
+async function serveActionTargets(
+  declared: Pick<FullAgendaProps, "eventActions" | "toolbarActions">,
+  served: FullAgendaPropsSerialized,
+  permissions: Set<string>,
+  permissionId: string,
+  context: ComponentFilterContext,
+): Promise<FullAgendaPropsSerialized> {
+  const serve = <Served extends { target: ActionTargetSerialized }>(
+    declaredActions: readonly { target: ActionTarget }[] | undefined,
+    actions: Served[] | undefined,
+  ) =>
+    actions &&
+    Promise.all(
+      actions.map(async (action, index) => ({
+        ...action,
+        target: await serveTargetBlock(
+          targetBlock(declaredActions?.[index]?.target),
+          action.target,
+          permissions,
+          permissionId,
+          context,
+        ),
+      })),
+    );
+  const [eventActions, toolbarActions] = await Promise.all([
+    serve(declared.eventActions, served.eventActions),
+    serve(declared.toolbarActions, served.toolbarActions),
+  ]);
+  return {
+    ...served,
+    ...(eventActions && { eventActions }),
+    ...(toolbarActions && { toolbarActions }),
+  };
+}
+
+/**
  * A calendar of events by month, week, day, list or year, or per resource in
  * columns or on a timeline, moved and resized by dragging, with a sidebar
  * (mini calendar, legend, resources, upcoming events) and the
@@ -137,7 +186,16 @@ export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
     new FullAgendaBuilder()
       .options(serialized)
       .meta({ name: "Full agenda", icon: DEFAULT_ICON })
-      .onFilter(withholdSaveUrlWithoutEdit),
+      .onFilter(withholdSaveUrlWithoutEdit)
+      .onFilter((permissions, served, permissionId, context) =>
+        serveActionTargets(
+          { eventActions, toolbarActions },
+          served,
+          permissions,
+          permissionId,
+          context,
+        ),
+      ),
     options?.realtimeTopic,
   );
 }
