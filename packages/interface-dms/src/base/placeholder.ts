@@ -85,5 +85,7 @@ RegisterBlockType({
     icon: "i-ph-selection",
     description: "Empty box standing in for content still to come.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });

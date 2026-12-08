@@ -176,5 +176,7 @@ RegisterBlockType({
     description:
       "Cards, stacks, labels, pills, figures and meters laid out as data.",
     group: "layout",
+    level: "organism",
+    madeOf: [],
   },
 });

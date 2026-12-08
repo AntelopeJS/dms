@@ -119,5 +119,7 @@ RegisterBlockType({
     description:
       "Live / Pause switch of a live page, with the time since its last update.",
     group: "data",
+    level: "molecule",
+    madeOf: ["segmented", "button"],
   },
 });

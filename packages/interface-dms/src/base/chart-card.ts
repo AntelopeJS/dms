@@ -216,5 +216,7 @@ RegisterBlockType({
     icon: "i-ph-chart-line",
     description: "Framed chart with its headline value and comparison.",
     group: "visualization",
+    level: "organism",
+    madeOf: ["card", ...CHART_BLOCK_TYPES],
   },
 });

@@ -104,5 +104,7 @@ RegisterBlockType({
     description:
       "Form over a table: creates, edits or shows one of its rows, with the fields the table declares.",
     group: "data",
+    level: "organism",
+    madeOf: ["Form"],
   },
 });

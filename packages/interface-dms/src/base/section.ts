@@ -159,6 +159,8 @@ RegisterBlockType({
     icon: SECTION_ICON,
     description: "Titled card of settings rows, a form or a list.",
     group: "layout",
+    level: "molecule",
+    madeOf: ["card"],
   },
 });
 
@@ -172,5 +174,7 @@ RegisterBlockType({
     icon: FIELD_ROW_ICON,
     description: "Labelled row holding one block, inside a section.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });
