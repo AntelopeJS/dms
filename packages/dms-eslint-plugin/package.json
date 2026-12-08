@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-eslint-plugin",
-  "version": "0.0.1",
+  "version": "0.0.1-0",
   "description": "The AntelopeJS DMS design-system ESLint plugin: reports raw controls, hard colours and sizes off the design system's scales in a frontend layer, and names the atom, token or class to use.",
   "keywords": [
     "antelopejs",

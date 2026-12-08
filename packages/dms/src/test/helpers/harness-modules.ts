@@ -4,7 +4,7 @@
  * them from.
  */
 export const HARNESS_MODULES = {
-  mongodb: "1.8.16-next.266.gc88c5e7",
+  mongodb: "1.9.0",
   "auth-jwt": "1.1.3",
   "file-storage-local": "0.2.3",
   nodemailer: "0.0.16",
