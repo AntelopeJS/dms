@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-design",
-  "version": "0.0.1",
+  "version": "0.0.1-0",
   "description": "The design system format of the AntelopeJS DMS and its compiler: DTCG 2025.10 tokens in a theme.json envelope, compiled to CSS variables, Nuxt UI colors, resolved values and agent context.",
   "keywords": [
     "antelopejs",
