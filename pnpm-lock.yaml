@@ -169,14 +169,14 @@ importers:
         specifier: ~0.11.2
         version: 0.11.2
       '@antelopejs/api':
-        specifier: 1.7.13-next.204.g50cf018
-        version: 1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))
+        specifier: ~1.7.12
+        version: 1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@antelopejs/core':
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/mongodb':
-        specifier: ~1.8.13
-        version: 1.8.15(socks@2.8.7)
+        specifier: ~1.9.0
+        version: 1.9.0(socks@2.8.7)
       '@antelopejs/mysql':
         specifier: ~0.2.7
         version: 0.2.11(@types/node@26.6.11)
@@ -745,8 +745,8 @@ packages:
     resolution: {integrity: sha512-Ug0rlW2vgN6PSYkQp7Al4Zm/TMwc4FmexWx4RKOh1+/vPLgMZWh4XU/SC9JmDONHaqm0CGHdYdCwz/qSVqkMAg==}
     engines: {node: '>=20.19'}
 
-  '@antelopejs/api@1.7.13-next.204.g50cf018':
-    resolution: {integrity: sha512-r6uY2jYV2IT+70u3g105mjfN6jGN2631EAMtpvq89ONgPKAgYN6n1iouFBCAVETc9EULrR9+pVuKCB/sTedpCA==}
+  '@antelopejs/api@1.7.12':
+    resolution: {integrity: sha512-Y57ZVWjfcsAJJk2HGg2/CJUnp4drDYGEaE+tvh2jc7sOSkdFcIfdf0YI/Ufn7olJEkbZWjM+3y1Qc8/sX8VDhA==}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
     peerDependenciesMeta:
@@ -778,11 +778,6 @@ packages:
 
   '@antelopejs/interface-api@0.3.6':
     resolution: {integrity: sha512-vl9aGJq7QeWrpHlr//WicyAe9DZ2c0wLoUuQlEQn9rO/odu8+UsrtWNdAJmcgv0cBwtpNgRTsHsOO7vSgIbwAQ==}
-    peerDependencies:
-      '@antelopejs/interface-core': ~0.5.1
-
-  '@antelopejs/interface-api@0.3.6-next.144.gd69ab66':
-    resolution: {integrity: sha512-g9nscSKiQIFokXBHMxMEyR2/P7mJ/HBn8YU9WDmt0wRz0Ft+bNoAPFsSyDdE3RhlyGyGd19T+MAlyCve1WTdzQ==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
@@ -843,8 +838,9 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/mongodb@1.8.15':
-    resolution: {integrity: sha512-0k9LiAmjz/hVMbtO3AyGNXmKKNB71nNr5lVjvgQA4637myyqR+FaQKDNWoIA0tLrM/ouWgk/a07fkI0a7D+UUg==}
+  '@antelopejs/mongodb@1.9.0':
+    resolution: {integrity: sha512-9YyuHfzq3VYBZUO7FIxCSAUF3eT945lBaoRWFRwI4OrwlLKoX7/85paf0Wzy0VvcVvq6wqJkxmRTS5z97z2KyQ==}
+    engines: {node: '>=20.19.0'}
 
   '@antelopejs/mysql@0.2.11':
     resolution: {integrity: sha512-ITt6gUs3BTDk8mEjbKJLjXEszhRO0FFQs+6ltPQRhFvykumwnw9fvJlw+7qibqjW6uTxKQFO9i1ig6lZlzw8Bg==}
@@ -3365,9 +3361,6 @@ packages:
   '@types/webidl-conversions@7.0.3':
     resolution: {integrity: sha512-CiJJvcRtIgzadHCYXw7dqEnMNRjhGZlYK05Mj9OyktqV8uVT8fD2BFOB7S1uwBE3Kj2Z+4UyPmFw/Ixgw/LAlA==}
 
-  '@types/whatwg-url@11.0.5':
-    resolution: {integrity: sha512-coYR071JRaHa+xoEvvYqvnIHaVqaYrLPbsufM9BF63HkwI5Lgmy2QR8Q5K/lYDYo5AK82wOvSOS0UsLTpTG7uQ==}
-
   '@types/whatwg-url@13.0.0':
     resolution: {integrity: sha512-N8WXpbE6Wgri7KUSvrmQcqrMllKZ9uxkYWMt+mCSGwNc0Hsw9VQTW7ApqI4XNrx6/SaM2QQJCzMPDEXE058s+Q==}
 
@@ -4143,10 +4136,6 @@ packages:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
-
-  bson@6.10.4:
-    resolution: {integrity: sha512-WIsKqkSC0ABoBJuT1LEX+2HEvNmNKKgnTAyd0fL8qzK4SH2i9NXg+t08YtdZp/V9IZ33cxe3iV4yM0qg8lMQng==}
-    engines: {node: '>=16.20.1'}
 
   bson@7.3.4:
     resolution: {integrity: sha512-eb33j2Ha6xgygjJ8bhI3sYaI9cLAbSaopZLRJQ5/rxk32XyBSoVVcbeHIzVGJx1SyQpyyoElkoEZgQrg+RVVoA==}
@@ -5846,9 +5835,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  mongodb-connection-string-url@3.0.2:
-    resolution: {integrity: sha512-rMO7CGo/9BFwyZABcKAWL8UJwH/Kc2x0g72uhDWzG48URRax5TCIcJ7Rc3RZqffZzO/Gwff/jyKwCU9TN8gehA==}
-
   mongodb-connection-string-url@7.0.3:
     resolution: {integrity: sha512-5I/pX3C2gPEz1EDdYMdZwBx1b/jE/f+J+KItSUJ02uQZ66bbe7kHKjv2uqCHJWaMCagem3dyfWqoAcv+XYZ6aw==}
     engines: {node: '>=20.19.0'}
@@ -5860,33 +5846,6 @@ packages:
   mongodb-memory-server@11.4.0:
     resolution: {integrity: sha512-yi/NFqse40EcRkCLMp+jPiPvGdDwFSRHQdIT7SfA/JPdg5avl7Gj36/0CCMp8NoVfr2bOMi5dwGQI0aeSdR4AQ==}
     engines: {node: '>=20.19.0'}
-
-  mongodb@6.22.0:
-    resolution: {integrity: sha512-k9YPpPXZEVyT4kjglCen99LCDToxzM+R89x3cMp8kSWb1gnXDvrsEJQh3FQ4t4jS9+ZA4yBOojHNS1oAB5qwQg==}
-    engines: {node: '>=16.20.1'}
-    peerDependencies:
-      '@aws-sdk/credential-providers': ^3.188.0
-      '@mongodb-js/zstd': ^1.1.0 || ^2.0.0
-      gcp-metadata: ^5.2.0
-      kerberos: ^2.0.1
-      mongodb-client-encryption: '>=6.0.0 <7'
-      snappy: ^7.3.2
-      socks: ^2.7.1
-    peerDependenciesMeta:
-      '@aws-sdk/credential-providers':
-        optional: true
-      '@mongodb-js/zstd':
-        optional: true
-      gcp-metadata:
-        optional: true
-      kerberos:
-        optional: true
-      mongodb-client-encryption:
-        optional: true
-      snappy:
-        optional: true
-      socks:
-        optional: true
 
   mongodb@7.5.0:
     resolution: {integrity: sha512-5FnrEDLnvp6ycUOGLNLLU33BfCx2qmp2mJjGPDwKLruYsVzXVSK5fsGpoDXvsXJwBfBsD7ebMRdawbDxC2814g==}
@@ -7056,10 +7015,6 @@ packages:
     resolution: {integrity: sha512-LktZQb3IeoUWB9lqR5EWTHgW/VTITCXg4D21M+lvybRVdylLrRMnqaIONLVb5mav8vM19m44HIcGq4qASeu2Qw==}
     engines: {node: '>=16'}
 
-  tr46@5.1.1:
-    resolution: {integrity: sha512-hdF5ZgjTqgAntKkklYw0R03MG2x/bSzTtkxmIRw/sTNV8YXsCJ1tfLAX23lhxhHJlEf3CRCOCGGWw3vI3GaSPw==}
-    engines: {node: '>=18'}
-
   tr46@6.0.0:
     resolution: {integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==}
     engines: {node: '>=20'}
@@ -7572,10 +7527,6 @@ packages:
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
 
-  webidl-conversions@7.0.0:
-    resolution: {integrity: sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==}
-    engines: {node: '>=12'}
-
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -7586,10 +7537,6 @@ packages:
   whatwg-mimetype@5.0.0:
     resolution: {integrity: sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==}
     engines: {node: '>=20'}
-
-  whatwg-url@14.2.0:
-    resolution: {integrity: sha512-De72GdQZzNTUBBChsXueQUnPKDkg/5A5zp7pFDuQAj5UFoENpiACU0wlCvzpAGnTkj++ihpKwKyYewn/XNUbKw==}
-    engines: {node: '>=18'}
 
   whatwg-url@15.1.0:
     resolution: {integrity: sha512-2ytDk0kiEj/yu90JOAp44PVPUkO9+jVhyf+SybKlRHSDlvOOZhdPIrr7xTH64l4WixO2cP+wQIcgujkGBPPz6g==}
@@ -7718,10 +7665,10 @@ snapshots:
 
   '@antelopejs/agent-skills@0.11.2': {}
 
-  '@antelopejs/api@1.7.13-next.204.g50cf018(@antelopejs/core@1.25.3(mocha@12.0.3))':
+  '@antelopejs/api@1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))':
     dependencies:
-      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
       reflect-metadata: 0.2.2
       ws: 8.23.1
@@ -7770,16 +7717,7 @@ snapshots:
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
-    dependencies:
-      '@antelopejs/interface-api': 0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-core': 0.5.4
-
   '@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4)':
-    dependencies:
-      '@antelopejs/interface-core': 0.5.4
-
-  '@antelopejs/interface-api@0.3.6-next.144.gd69ab66(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
@@ -7851,14 +7789,14 @@ snapshots:
       rethinkdb-ts: 3.0.0
     optional: true
 
-  '@antelopejs/mongodb@1.8.15(socks@2.8.7)':
+  '@antelopejs/mongodb@1.9.0(socks@2.8.7)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.4)
       chai: 4.5.0
-      mongodb: 6.22.0(socks@2.8.7)
-      mongodb-connection-string-url: 3.0.2
+      mongodb: 7.9.1(socks@2.8.7)
+      mongodb-connection-string-url: 7.0.3
       randomstring: 1.3.2
       reflect-metadata: 0.2.2
       uuid: 11.1.1
@@ -10320,10 +10258,6 @@ snapshots:
 
   '@types/webidl-conversions@7.0.3': {}
 
-  '@types/whatwg-url@11.0.5':
-    dependencies:
-      '@types/webidl-conversions': 7.0.3
-
   '@types/whatwg-url@13.0.0':
     dependencies:
       '@types/webidl-conversions': 7.0.3
@@ -11166,8 +11100,6 @@ snapshots:
       electron-to-chromium: 1.5.492
       node-releases: 2.0.65
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
-
-  bson@6.10.4: {}
 
   bson@7.3.4: {}
 
@@ -12940,11 +12872,6 @@ snapshots:
       supports-color: 8.1.1
       workerpool: 10.0.3
 
-  mongodb-connection-string-url@3.0.2:
-    dependencies:
-      '@types/whatwg-url': 11.0.5
-      whatwg-url: 14.2.0
-
   mongodb-connection-string-url@7.0.3:
     dependencies:
       '@types/whatwg-url': 13.0.0
@@ -12993,14 +12920,6 @@ snapshots:
       - snappy
       - socks
       - supports-color
-
-  mongodb@6.22.0(socks@2.8.7):
-    dependencies:
-      '@mongodb-js/saslprep': 1.6.3
-      bson: 6.10.4
-      mongodb-connection-string-url: 3.0.2
-    optionalDependencies:
-      socks: 2.8.7
 
   mongodb@7.5.0(socks@2.8.7):
     dependencies:
@@ -14295,10 +14214,6 @@ snapshots:
     dependencies:
       tldts: 7.0.29
 
-  tr46@5.1.1:
-    dependencies:
-      punycode: 2.3.1
-
   tr46@6.0.0:
     dependencies:
       punycode: 2.3.1
@@ -14741,18 +14656,11 @@ snapshots:
 
   web-worker@1.5.0: {}
 
-  webidl-conversions@7.0.0: {}
-
   webidl-conversions@8.0.1: {}
 
   webpack-virtual-modules@0.6.2: {}
 
   whatwg-mimetype@5.0.0: {}
-
-  whatwg-url@14.2.0:
-    dependencies:
-      tr46: 5.1.1
-      webidl-conversions: 7.0.0
 
   whatwg-url@15.1.0:
     dependencies:

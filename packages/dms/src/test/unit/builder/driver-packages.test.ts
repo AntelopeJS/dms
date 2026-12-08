@@ -48,11 +48,7 @@ const LAST_WITHOUT_PROBE: Record<Builder.DatabaseEngine, string> = {
 /** The first mongodb release past the 1.8 line, built for interface-database 0.4.6. */
 const NEXT_MONGODB_LINE = "1.9.0";
 
-/** The preview of `@antelopejs/interface-database` the DMS pins, and the mongodb release built for it. */
-const PREVIEW = "0.4.6-next.160.ge6d2fb7";
-const MONGODB_PREVIEW = "1.8.16-next.266.gc88c5e7";
-
-/** The newest stable mongodb release, whose own interface-database resolves 0.4.5. */
+/** The newest mongodb release of the 1.8 line, whose own interface-database resolves 0.4.5. */
 const LAST_STABLE_MONGODB = "1.8.15";
 
 describe("the driver range a project can install (fails on an open driver range, which resolves a release built for another line of an interface)", () => {
@@ -124,18 +120,8 @@ describe("the driver range a project can install (fails on an open driver range,
     expect(driverPackages(undefined)).to.deep.equal({});
   });
 
-  it("offers a project on a preview of interface-database only the driver release built for that preview, since core refuses a stable driver's copy beside it", () => {
-    expect(driverPackages(PREVIEW)).to.deep.equal({
-      mongodb: { package: "@antelopejs/mongodb", version: MONGODB_PREVIEW },
-    });
-    expect(
-      semver.satisfies(LAST_STABLE_MONGODB, MONGODB_PREVIEW),
-      "a stable release resolves interface-database 0.4.5",
-    ).to.equal(false);
-  });
-
   it("offers a project on a preview no driver built for it none at all", () => {
-    expect(driverPackages("0.4.6-next.159.g6a5311e")).to.deep.equal({});
+    expect(driverPackages("0.4.6-next.160.ge6d2fb7")).to.deep.equal({});
   });
 });
 
@@ -183,7 +169,11 @@ describe("connecting a driver to the project (fails on a project state that read
       config.slice(config.indexOf("mongodb-erp")),
     )?.[1];
     expect(written).to.equal(mongodb?.version);
-    expect(semver.satisfies(NEXT_MONGODB_LINE, written ?? "")).to.equal(false);
+    expect(semver.satisfies(NEXT_MONGODB_LINE, written ?? "")).to.equal(true);
+    expect(semver.satisfies("1.10.0", written ?? "")).to.equal(false);
+    expect(semver.satisfies(LAST_STABLE_MONGODB, written ?? "")).to.equal(
+      false,
+    );
   });
 
   it("answers the same project state to an MCP client, so the driver range it writes can start", async () => {

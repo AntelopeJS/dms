@@ -60,10 +60,21 @@ export function userFixture(fields: Pick<User, "_id"> & Partial<User>): User {
  * A stored-user instance read from a row of the given fields, so `password`
  * holds exactly the given text. Assigning the field hashes it, which would
  * hide a leaked password from a text search and rewrite what a test reads
- * back.
+ * back, and `fromDatabase` leaves the field locked and unreadable, so the
+ * instance takes the text as an own property over the field's accessor.
  */
 export function plainPasswordUserFixture(
   fields: Pick<User, "_id"> & Partial<User>,
 ): User {
-  return fromDatabase(fields, User);
+  const { password, ...columns } = fields;
+  const user = fromDatabase(columns, User);
+  if (password !== undefined) {
+    Object.defineProperty(user, "password", {
+      value: password,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return user;
 }
