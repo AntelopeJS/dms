@@ -2,6 +2,7 @@ import type { PreviewDraftLogos } from "./blockPreviewVariables";
 import type { DesignScheme } from "./designSystem";
 import type { DesignLogoSlot } from "./designSystemEdits";
 
+/** The tiles in the order the inspector and the board draw them. */
 const TILE_KEYS = [
   "default.light",
   "default.dark",
@@ -12,9 +13,6 @@ const TILE_KEYS = [
 
 /** A logo the Design system mode edits: a slot in a scheme, written `<slot>.<scheme>`. The e-mail logo has a light tile only. */
 export type LogoTileKey = (typeof TILE_KEYS)[number];
-
-/** The tiles in the order the inspector and the board draw them. */
-export const LOGO_TILE_KEYS: readonly LogoTileKey[] = TILE_KEYS;
 
 interface LogoTileRule {
   slot: DesignLogoSlot;
@@ -48,16 +46,6 @@ export const LOGO_TILES: Readonly<Record<LogoTileKey, LogoTileRule>> = {
   },
   "email.light": { slot: "email", mode: "light", fallbacks: [] },
 };
-
-/** The tile of `slot` in `mode`, or undefined for the dark e-mail logo, which has no tile. */
-export function logoTileKey(
-  slot: DesignLogoSlot,
-  mode: DesignScheme,
-): LogoTileKey | undefined {
-  return TILE_KEYS.find(
-    (key) => LOGO_TILES[key].slot === slot && LOGO_TILES[key].mode === mode,
-  );
-}
 
 /** The tile whose logo `key` draws: itself when `has` holds for it, else the first of its fallbacks `has` holds for. */
 export function logoSource(
