@@ -235,15 +235,15 @@ function useDetailsDraft(ctx: AgendaContext, setup: AgendaDraftSetup) {
         fields.value,
         timeZone.value,
       );
+    if (!open?.placement) return {};
     const calendarId =
-      open?.calendarId ??
+      open.prefill?.calendarId ??
       ctx.calendars.value.find(
         (calendar) => !ctx.hiddenCalendars.value.has(calendar.id),
       )?.id;
-    if (!open?.placement) return {};
     return valuesFromPlacement(open.placement, fields.value, timeZone.value, {
+      ...open.prefill,
       calendarId,
-      resourceIds: open.resourceIds,
     });
   }
 
@@ -271,7 +271,7 @@ function useDetailsSave(ctx: AgendaContext, setup: AgendaDetailsSaveSetup) {
   }
 
   function withOpenResources(patch: AgendaEventPatch): AgendaEventPatch {
-    const resourceIds = ctx.details.value?.resourceIds;
+    const resourceIds = ctx.details.value?.prefill?.resourceIds;
     if (!resourceIds || patch.resourceIds !== undefined) return patch;
     return { ...patch, resourceIds };
   }

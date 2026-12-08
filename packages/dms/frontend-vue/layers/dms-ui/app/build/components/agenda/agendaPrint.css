@@ -1,0 +1,58 @@
+@media print {
+  body:has([data-agenda-printable])
+    *:not(:has([data-agenda-printable])):not([data-agenda-printable]):not(
+      [data-agenda-printable] *
+    ) {
+    display: none !important;
+  }
+
+  body:has([data-agenda-printable]) :has([data-agenda-printable]) {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+  }
+
+  [data-agenda-printable] {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0;
+    box-shadow: none;
+    zoom: 0.9;
+  }
+
+  [data-agenda-printable] [data-agenda-view],
+  [data-agenda-printable] [data-agenda-time-grid],
+  [data-agenda-printable] [data-agenda-time-grid] > div {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  [data-agenda-printable]
+    button:not([data-agenda-occurrence]):not([data-agenda-period-picker]):not(
+      [data-agenda-legend] *
+    ),
+  [data-agenda-printable] input,
+  [data-agenda-printable] [data-agenda-sidebar],
+  [data-agenda-printable] [data-agenda-strip],
+  [data-agenda-printable] [role="progressbar"] {
+    display: none !important;
+  }
+
+  [data-agenda-printable] * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -8972,150 +8972,210 @@
                 "fields": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "description": "A built-in field, or a key of the event's data."
-                      },
-                      "label": {
-                        "anyOf": [
-                          {
-                            "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "A built-in field, or a key of the event's data."
                           },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "key": {
+                          "label": {
+                            "anyOf": [
+                              {
                                 "type": "string"
                               },
-                              "params": {
+                              {
                                 "type": "object",
-                                "additionalProperties": {
-                                  "anyOf": [
-                                    {
-                                      "type": "string"
-                                    },
-                                    {
-                                      "type": "number"
-                                    },
-                                    {},
-                                    {
-                                      "type": "object",
-                                      "properties": {}
-                                    }
-                                  ]
-                                }
-                              },
-                              "plural": {
-                                "type": "string"
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                  },
+                                  "plural": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key"
+                                ]
                               }
-                            },
-                            "required": [
-                              "key"
                             ]
-                          }
-                        ]
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "text",
-                          "longText",
-                          "boolean",
-                          "date",
-                          "datetime",
-                          "select",
-                          "richText"
-                        ]
-                      },
-                      "options": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "type": "string"
-                            },
-                            "label": {
-                              "anyOf": [
-                                {
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "longText",
+                              "boolean",
+                              "date",
+                              "datetime",
+                              "select",
+                              "richText"
+                            ]
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
                                   "type": "string"
                                 },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "key": {
-                                      "type": "string"
-                                    },
-                                    "params": {
-                                      "type": "object"
-                                    },
-                                    "plural": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "key"
-                                  ]
-                                }
-                              ]
-                            },
-                            "icon": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "value",
-                            "label"
-                          ]
-                        }
-                      },
-                      "required": {
-                        "type": "boolean"
-                      },
-                      "placeholder": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "key": {
-                                "type": "string"
-                              },
-                              "params": {
-                                "type": "object",
-                                "additionalProperties": {
+                                "label": {
                                   "anyOf": [
                                     {
                                       "type": "string"
                                     },
                                     {
-                                      "type": "number"
-                                    },
-                                    {},
-                                    {
                                       "type": "object",
                                       "properties": {}
                                     }
                                   ]
+                                },
+                                "icon": {
+                                  "type": "string"
                                 }
                               },
-                              "plural": {
+                              "required": [
+                                "value",
+                                "label"
+                              ]
+                            }
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "placeholder": {
+                            "anyOf": [
+                              {
                                 "type": "string"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                  },
+                                  "plural": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "A built-in field, or a key of the event's data."
+                          },
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                  },
+                                  "plural": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key"
+                                ]
+                              }
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "relation"
+                            ]
+                          },
+                          "relation": {
+                            "type": "object",
+                            "properties": {
+                              "searchUrl": {
+                                "type": "string",
+                                "description": "A relation picker's route: read with `?search=<text>` answering `{ results, total }`, and with `?ids=` for the record already chosen."
+                              },
+                              "keyMapping": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "description": "The keys of a result that hold its label and its value. Default to `label` and `value`."
                               }
                             },
                             "required": [
-                              "key"
+                              "searchUrl"
+                            ]
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "placeholder": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                  },
+                                  "plural": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key"
+                                ]
+                              }
                             ]
                           }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "relation"
                         ]
                       }
-                    },
-                    "required": [
-                      "id"
                     ]
                   },
                   "description": "The fields of the details form. Defaults to the built-in fields."
@@ -9209,6 +9269,10 @@
                           "field",
                           "in"
                         ]
+                      },
+                      "shortcut": {
+                        "type": "string",
+                        "description": "One letter: Shift and that letter runs the action on the focused event, where the action is offered."
                       }
                     },
                     "required": [
@@ -9546,6 +9610,9 @@
                         },
                         "exportIcs": {
                           "type": "boolean"
+                        },
+                        "print": {
+                          "type": "boolean"
                         }
                       }
                     }
@@ -9581,6 +9648,23 @@
                 "undoSeconds": {
                   "type": "number",
                   "description": "Seconds an Undo stays offered after a change is written. Defaults to 6. 0 offers none."
+                },
+                "propose": {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "description": "The key of the page's query that asks for a proposal."
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Read with the key and its value, and `tz`: answers the slot to book."
+                    }
+                  },
+                  "required": [
+                    "param",
+                    "url"
+                  ]
                 }
               }
             },

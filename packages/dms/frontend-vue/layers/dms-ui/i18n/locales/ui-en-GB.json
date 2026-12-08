@@ -584,6 +584,10 @@
         "meta_s": {
           "description": "Save the changes an agenda keeps",
           "condition": "The agenda saves when the user asks (saveMode staged)"
+        },
+        "shift_letter": {
+          "description": "Run the event action set to that letter",
+          "condition": "An event has the focus and the action is offered on it"
         }
       },
       "matrix": {
@@ -1815,6 +1819,7 @@
         "new": "New event",
         "refresh": "Refresh",
         "export_ics": "Export as .ics",
+        "print": "Print this period",
         "sidebar": "Show or hide the sidebar",
         "loading": "Loading events",
         "empty": "No events in this period",
@@ -1919,6 +1924,9 @@
         "resized": "{title} now {when}",
         "picked": "Range picked: {when}",
         "cancelled": "Drag cancelled"
+      },
+      "propose": {
+        "failed": "No slot could be proposed."
       },
       "a11y": {
         "event": "{title}, {when}",

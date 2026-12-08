@@ -6,16 +6,19 @@ import {
   readMoment,
   type AgendaFormField,
   type AgendaFormValue,
+  type AgendaFormValueField,
 } from "../../composables/agenda/agendaForm";
 import { MINUTE_MS } from "../../composables/agenda/agendaTime";
-import type { AgendaFieldKind } from "../../../types/full-agenda.generated";
+import type { AgendaValueFieldKind } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
 
 /**
  * The input of a details form field: the start and end (and every
  * `datetime` field) as a day from the date picker and a time from the DMS
- * time input, every other kind as the DMS input of that kind (text, longText,
- * boolean, date, select, richText).
+ * time input, a `relation` field as the DMS relation picker over its route
+ * (it holds the id of the record, `null` once it is cleared), every other kind
+ * as the DMS input of that kind (text, longText, boolean, date, select,
+ * richText).
  */
 interface AgendaFieldInputProps {
   field: AgendaFormField;
@@ -49,11 +52,13 @@ type FieldEditorOption = number | boolean | readonly FieldEditorItem[];
 interface FieldEditor {
   component: Component;
   options: (
-    field: AgendaFormField,
+    field: AgendaFormValueField,
   ) => Readonly<Record<string, FieldEditorOption>>;
 }
 
-const EDITORS: Record<Exclude<AgendaFieldKind, "datetime">, FieldEditor> = {
+type EditedKind = Exclude<AgendaValueFieldKind, "datetime">;
+
+const EDITORS: Record<EditedKind, FieldEditor> = {
   text: { component: publicComponent("DmsInputText"), options: () => ({}) },
   longText: {
     component: publicComponent("DmsInputTextarea"),
@@ -82,10 +87,22 @@ const EDITORS: Record<Exclude<AgendaFieldKind, "datetime">, FieldEditor> = {
   richText: { component: publicComponent("DmsRichText"), options: () => ({}) },
 };
 
+const RelationInput = publicComponent("DmsInputRelation");
+
+/** What the relation picker emits: the id picked, a list of them, or `undefined` once the pick is cleared. */
+type RelationPick = string | number | unknown[] | undefined;
+
+const setRelation = (pick: RelationPick) => {
+  emit("update:modelValue", isString(pick) || isNumber(pick) ? pick : null);
+};
+
 const isMoment = computed(() => props.field.kind === "datetime");
-const editor = computed(() =>
-  props.field.kind === "datetime" ? undefined : EDITORS[props.field.kind],
-);
+const editor = computed(() => {
+  const { field } = props;
+  if (field.kind === "datetime" || field.kind === "relation") return undefined;
+  const { component, options } = EDITORS[field.kind];
+  return { component, options: options(field) };
+});
 const showsTime = computed(() => !(props.field.builtIn && props.allDay));
 
 const moment = computed(
@@ -134,6 +151,26 @@ const timeLabel = computed(() => {
       @update:model-value="setTime"
     />
   </div>
+  <Suspense v-else-if="props.field.kind === 'relation'">
+    <RelationInput
+      :id="props.id"
+      class="w-full"
+      :model-value="props.modelValue"
+      :search-url="props.field.relation.searchUrl"
+      :key-mapping="props.field.relation.keyMapping"
+      :placeholder="
+        props.field.placeholder
+          ? processText(props.field.placeholder)
+          : undefined
+      "
+      :color="props.invalid ? 'error' : undefined"
+      :highlight="props.invalid || undefined"
+      @update:model-value="setRelation"
+    />
+    <template #fallback>
+      <USkeleton class="h-8 w-full" />
+    </template>
+  </Suspense>
   <Component
     :is="editor?.component"
     v-else-if="editor"
@@ -145,7 +182,7 @@ const timeLabel = computed(() => {
     "
     :color="props.invalid ? 'error' : undefined"
     :highlight="props.invalid || undefined"
-    v-bind="editor.options(props.field)"
+    v-bind="editor.options"
     @update:model-value="emit('update:modelValue', $event)"
   />
 </template>

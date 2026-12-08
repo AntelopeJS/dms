@@ -19,7 +19,13 @@ import type {
   ResolvedAgendaOptions,
 } from "./agendaModel";
 import type { AgendaDropTarget } from "./agendaDragModel";
-import { agendaActionRow, isOccurrenceEditable } from "./agendaForm";
+import {
+  agendaActionRow,
+  isOccurrenceEditable,
+  shortcutAction,
+  shortcutLetters,
+  type AgendaFormDefaults,
+} from "./agendaForm";
 import {
   agendaEventUrlKey,
   readAgendaUrlEvent,
@@ -83,18 +89,31 @@ function useTargetRunner(setup: AgendaInteractionSetup): RunTarget {
 function useAgendaCreate(setup: AgendaInteractionSetup) {
   const { raw, options, details } = setup;
 
-  function createAt(placement: AgendaPlacement, resourceId?: string): void {
-    if (!options.value.canCreate) return;
-    if (resourceId !== undefined && !setup.isResourceEditable(resourceId))
-      return;
+  function openNew(
+    placement: AgendaPlacement,
+    prefill: AgendaFormDefaults = {},
+  ): boolean {
+    if (!options.value.canCreate) return false;
     details.value = {
       occurrence: null,
       placement,
-      calendarId: setup.newEventCalendar(),
-      ...(resourceId !== undefined && { resourceIds: [resourceId] }),
+      prefill: {
+        ...prefill,
+        calendarId: prefill.calendarId ?? setup.newEventCalendar(),
+      },
       mode: "edit",
       container: raw.details?.container ?? "drawer",
     };
+    return true;
+  }
+
+  function createAt(placement: AgendaPlacement, resourceId?: string): void {
+    if (resourceId === undefined) {
+      openNew(placement);
+      return;
+    }
+    if (setup.isResourceEditable(resourceId))
+      openNew(placement, { resourceIds: [resourceId] });
   }
 
   function clickEmpty(target: AgendaDropTarget, double: boolean): void {
@@ -116,7 +135,7 @@ function useAgendaCreate(setup: AgendaInteractionSetup) {
     );
   }
 
-  return { createAt, clickEmpty, createNew };
+  return { openNew, createAt, clickEmpty, createNew };
 }
 
 /**
@@ -174,6 +193,11 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
     const row = agendaActionRow(occurrence, timeZone());
     runTarget(action.target, setup.text(action.label), row, action.icon);
   };
+  const runShortcut = (letter: string, occurrence: AgendaOccurrence) => {
+    const row = agendaActionRow(occurrence, timeZone());
+    const action = shortcutAction(options.value.eventActions, letter, row);
+    if (action) runEventAction(action, occurrence);
+  };
   const runToolbarAction = (action: AgendaToolbarActionSerialized) => {
     const { from, to } = setup.range.value;
     const row = { from, to, view: setup.viewId() };
@@ -191,6 +215,8 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
     closeDetails,
     remove,
     runEventAction,
+    runShortcut,
+    shortcutLetters: () => shortcutLetters(options.value.eventActions),
     runToolbarAction,
     exportIcs: () =>
       exportAgendaIcs(setup.occurrences.value, {

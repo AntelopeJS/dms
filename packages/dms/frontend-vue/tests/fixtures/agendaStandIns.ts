@@ -238,6 +238,56 @@ const typedInput = (tag: "input" | "textarea", type?: string) =>
         }),
   });
 
+/** The guests the relation stand-in offers: a pick is the id of one. */
+export const GUEST_IDS = ["g1", "g2"];
+
+/**
+ * The relation picker of the DMS: async to set up, as the real one is, so it
+ * draws only under a `<Suspense>`. It shows the props it received and offers a
+ * pick of each guest and a clear.
+ */
+const DmsInputRelation = defineComponent({
+  inheritAttrs: false,
+  props: {
+    searchUrl: { type: String, default: undefined },
+    keyMapping: { type: Object, default: undefined },
+    modelValue: { type: [String, Number], default: undefined },
+    placeholder: { type: String, default: undefined },
+    color: { type: String, default: undefined },
+  },
+  emits: ["update:modelValue"],
+  async setup(props, { attrs, emit }) {
+    await Promise.resolve();
+    return () =>
+      h(
+        "div",
+        {
+          ...attrs,
+          "data-stub": "DmsInputRelation",
+          "data-search-url": props.searchUrl,
+          "data-key-mapping": JSON.stringify(props.keyMapping ?? null),
+          "data-value": props.modelValue ?? "",
+          "data-placeholder": props.placeholder,
+          "data-color": props.color,
+        },
+        [
+          ...GUEST_IDS.map((id) =>
+            h("button", {
+              type: "button",
+              "data-pick": id,
+              onClick: () => emit("update:modelValue", id),
+            }),
+          ),
+          h("button", {
+            type: "button",
+            "data-clear": "",
+            onClick: () => emit("update:modelValue", undefined),
+          }),
+        ],
+      );
+  },
+});
+
 /** The DMS inputs the form draws but the time input, which is the real one. */
 export const DMS_STAND_INS = {
   DmsInputText: typedInput("input", "text"),
@@ -245,6 +295,7 @@ export const DMS_STAND_INS = {
   DmsDatePicker: typedInput("input", "date"),
   DmsInputSwitch: slotStub("DmsInputSwitch"),
   DmsInputSelect,
+  DmsInputRelation,
   DmsRichText: slotStub("DmsRichText"),
   DmsInputCalendar: slotStub("DmsInputCalendar"),
   DmsSegmentedControl,

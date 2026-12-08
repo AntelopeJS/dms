@@ -6,9 +6,10 @@ import {
   ui,
 } from "../block-registry";
 import {
-  AGENDA_FIELD_KINDS,
+  AGENDA_BUILT_IN_FIELDS,
   AGENDA_SIDEBAR_SECTIONS,
   AGENDA_TIMELINE_SCALES,
+  AGENDA_VALUE_FIELD_KINDS,
   AGENDA_VIEW_TYPES,
   type AgendaCalendar,
   type AgendaColor,
@@ -20,12 +21,16 @@ import {
   type AgendaField,
   type AgendaFieldOption,
   type AgendaLegend,
+  type AgendaPropose,
+  type AgendaRelation,
+  type AgendaRelationField,
   type AgendaResource,
   type AgendaResourceGroup,
   type AgendaSidebar,
   type AgendaSlot,
   type AgendaToolbar,
   type AgendaToolbarActionSerialized,
+  type AgendaValueField,
   type AgendaView,
 } from "../full-agenda-types";
 import type { ActionTargetSerialized } from "../types/action-target";
@@ -221,17 +226,55 @@ export const AgendaDetailsSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<AgendaDetails>;
 
-/** @internal */
-export const AgendaFieldSchema = z.object({
-  id: ui(
+const AgendaRelationSchema = z.object({
+  searchUrl: ui(
+    z
+      .string()
+      .min(1)
+      .describe(
+        "A relation picker's route: read with `?search=<text>` answering `{ results, total }`, and with `?ids=` for the record already chosen.",
+      ),
+    { label: "Search route", widget: "url" },
+  ),
+  keyMapping: ui(
+    z
+      .object({
+        label: z.string().min(1).optional(),
+        value: z.string().min(1).optional(),
+      })
+      .optional()
+      .describe(
+        "The keys of a result that hold its label and its value. Default to `label` and `value`.",
+      ),
+    { label: "Result keys", widget: "json" },
+  ),
+}) satisfies BlockOptionsFor<AgendaRelation>;
+
+const agendaFieldId = () =>
+  ui(
     z
       .string()
       .min(1)
       .describe("A built-in field, or a key of the event's data."),
     { label: "Key" },
-  ),
-  label: ui(blockTextSchema().optional(), { label: "Label", widget: "text" }),
-  kind: ui(z.enum(AGENDA_FIELD_KINDS).optional(), {
+  );
+
+const agendaFieldLabel = () =>
+  ui(blockTextSchema().optional(), { label: "Label", widget: "text" });
+
+const agendaFieldRequired = () =>
+  ui(z.boolean().optional(), { label: "Required", widget: "switch" });
+
+const agendaFieldPlaceholder = () =>
+  ui(blockTextSchema().optional(), {
+    label: "Placeholder",
+    widget: "text",
+  });
+
+const AgendaValueFieldSchema = z.object({
+  id: agendaFieldId(),
+  label: agendaFieldLabel(),
+  kind: ui(z.enum(AGENDA_VALUE_FIELD_KINDS).optional(), {
     label: "Kind",
     widget: "select",
   }),
@@ -239,15 +282,35 @@ export const AgendaFieldSchema = z.object({
     label: "Choices",
     widget: "json",
   }),
-  required: ui(z.boolean().optional(), {
-    label: "Required",
-    widget: "switch",
-  }),
-  placeholder: ui(blockTextSchema().optional(), {
-    label: "Placeholder",
-    widget: "text",
-  }),
-}) satisfies BlockOptionsFor<AgendaField>;
+  required: agendaFieldRequired(),
+  placeholder: agendaFieldPlaceholder(),
+}) satisfies BlockOptionsFor<AgendaValueField>;
+
+const AgendaRelationFieldSchema = z
+  .object({
+    id: agendaFieldId(),
+    label: agendaFieldLabel(),
+    kind: ui(z.literal("relation"), { label: "Kind", widget: "select" }),
+    relation: ui(AgendaRelationSchema, { label: "Records", widget: "json" }),
+    required: agendaFieldRequired(),
+    placeholder: agendaFieldPlaceholder(),
+  })
+  .refine((field) => !AGENDA_BUILT_IN_FIELDS.some((id) => id === field.id), {
+    message:
+      "A relation field keeps its record in the data of the event: its key is not a built-in field",
+    path: ["id"],
+  }) satisfies BlockOptionsFor<AgendaRelationField>;
+
+/**
+ * A field of the details form: a field that holds a value, or a `relation`
+ * field that names where its records are.
+ *
+ * @internal
+ */
+export const AgendaFieldSchema = z.union([
+  AgendaValueFieldSchema,
+  AgendaRelationFieldSchema,
+]) satisfies BlockOptionsFor<AgendaField>;
 
 /** @internal */
 export const AgendaEventActionSchema = z.object({
@@ -263,6 +326,16 @@ export const AgendaEventActionSchema = z.object({
     label: "Offered when",
     widget: "json",
   }),
+  shortcut: ui(
+    z
+      .string()
+      .regex(/^[A-Za-z]$/, "One letter")
+      .optional()
+      .describe(
+        "One letter: Shift and that letter runs the action on the focused event, where the action is offered.",
+      ),
+    { label: "Shortcut", widget: "text" },
+  ),
 }) satisfies BlockOptionsFor<AgendaEventActionSerialized>;
 
 /** @internal */
@@ -315,7 +388,28 @@ export const AgendaToolbarSchema = z.object({
     label: "Export as .ics",
     widget: "switch",
   }),
+  print: ui(z.boolean().optional(), { label: "Print", widget: "switch" }),
 }) satisfies BlockOptionsFor<AgendaToolbar>;
+
+/** @internal */
+export const AgendaProposeSchema = z.object({
+  param: ui(
+    z
+      .string()
+      .min(1)
+      .describe("The key of the page's query that asks for a proposal."),
+    { label: "Query key" },
+  ),
+  url: ui(
+    z
+      .string()
+      .min(1)
+      .describe(
+        "Read with the key and its value, and `tz`: answers the slot to book.",
+      ),
+    { label: "Proposal route", widget: "url" },
+  ),
+}) satisfies BlockOptionsFor<AgendaPropose>;
 
 /** @internal */
 export const AgendaSidebarSchema = z.object({

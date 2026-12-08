@@ -1,7 +1,10 @@
 import { isString } from "#dms-core/app/utils/type-check";
 
 import type { Data } from "../../components/table/Table.types";
-import type { AgendaEventData } from "../../../types/full-agenda.generated";
+import type {
+  AgendaEventActionSerialized,
+  AgendaEventData,
+} from "../../../types/full-agenda.generated";
 import type {
   AgendaChange,
   AgendaEventPatch,
@@ -244,6 +247,32 @@ export function meetsRowCondition(
   if (!condition) return true;
   return condition.in.includes(
     Object.hasOwn(row, condition.field) ? row[condition.field] : undefined,
+  );
+}
+
+/** The letters, lower-cased, that event actions set as their `shortcut`. */
+export function shortcutLetters(
+  actions: readonly AgendaEventActionSerialized[],
+): string[] {
+  return [
+    ...new Set(actions.flatMap((action) => action.shortcut?.toLowerCase() ?? [])),
+  ];
+}
+
+/**
+ * The event action that Shift and `letter` run on the event of `row`: the
+ * first one whose `shortcut` is that letter, in either case, and that is
+ * offered on the row.
+ */
+export function shortcutAction(
+  actions: readonly AgendaEventActionSerialized[],
+  letter: string,
+  row: Data,
+): AgendaEventActionSerialized | undefined {
+  return actions.find(
+    (action) =>
+      action.shortcut?.toLowerCase() === letter.toLowerCase() &&
+      meetsRowCondition(action.visibleWhen, row),
   );
 }
 

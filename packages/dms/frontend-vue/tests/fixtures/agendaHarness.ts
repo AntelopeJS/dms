@@ -6,6 +6,7 @@ import {
   markRaw,
   nextTick,
   provide,
+  reactive,
   ref,
   type App,
   type Component,
@@ -40,6 +41,8 @@ const { formatDuration, readTimeSpan } =
   await import("../../layers/dms-core/app/utils/formatter");
 const { defineShortcuts } =
   await import("@nuxt/ui/runtime/composables/defineShortcuts.js");
+const { interpolateUrl } =
+  await import("../../layers/dms-core/app/utils/url-interpolation");
 
 for (const [name, component] of Object.entries<Component>(DMS_STAND_INS))
   registerDmsComponent(name, component);
@@ -71,6 +74,14 @@ export interface MountedAgenda {
   route: AgendaRoute;
   overlay: Overlay;
   toasts: Toast[];
+  /** The page's URL query now: what the block reads, the router rewrites and a link adds to. */
+  query: () => Record<string, string>;
+  /** A link of the page to itself: the router adds these keys to the query. */
+  followLink: (keys: Record<string, string>) => Promise<void>;
+  /** The queries the block asked the router to replace the page's with. */
+  replaced: Array<Record<string, string>>;
+  /** Takes the block off the page, as leaving it does. */
+  unmount: () => void;
   /** Lets the reads and writes the block has under way finish. */
   settle: () => Promise<void>;
 }
@@ -181,11 +192,23 @@ export async function mountAgenda(
 ): Promise<MountedAgenda> {
   width.current = place.width ?? 1200;
   await installBlockNetwork(route.fetch);
+  const page = reactive<{ query: Record<string, string> }>({
+    query: { ...place.query },
+  });
+  const replaced: Array<Record<string, string>> = [];
   vi.stubGlobal("useDmsRoute", () => ({
     path: "/agenda",
     fullPath: "/agenda",
-    query: place.query ?? {},
+    get query() {
+      return page.query;
+    },
     params: {},
+  }));
+  vi.stubGlobal("useDmsRouter", () => ({
+    replace: async (target: { query: Record<string, string> }) => {
+      replaced.push({ ...target.query });
+      page.query = { ...target.query };
+    },
   }));
   vi.stubGlobal("useI18n", () => ({
     locale: ref("en-GB"),
@@ -205,6 +228,7 @@ export async function mountAgenda(
   vi.stubGlobal("markRaw", markRaw);
   vi.stubGlobal("useOverlay", recordingOverlay);
   vi.stubGlobal("defineShortcuts", defineShortcuts);
+  vi.stubGlobal("interpolateUrl", interpolateUrl);
 
   const el = document.createElement("div");
   document.body.append(el);
@@ -238,7 +262,29 @@ export async function mountAgenda(
   app.mount(el);
   mounted.push({ app, el });
   await settle();
-  return { el, route, overlay, toasts, settle };
+  const unmount = () => {
+    app.unmount();
+    el.remove();
+    mounted.splice(
+      mounted.findIndex((entry) => entry.app === app),
+      1,
+    );
+  };
+  const followLink = async (keys: Record<string, string>) => {
+    page.query = { ...page.query, ...keys };
+    await settle();
+  };
+  return {
+    el,
+    route,
+    overlay,
+    toasts,
+    query: () => ({ ...page.query }),
+    followLink,
+    replaced,
+    unmount,
+    settle,
+  };
 }
 
 /** Lets the promises and the timers the block started run. */
@@ -253,6 +299,22 @@ export async function settle(rounds = 10): Promise<void> {
 export const all = (el: ParentNode, selector: string) => [
   ...el.querySelectorAll<HTMLElement>(selector),
 ];
+
+/** The `nth` input of a field of the open form; the test fails where there is none. */
+export function fieldInput(
+  el: ParentNode,
+  field: string,
+  nth = 0,
+): HTMLInputElement {
+  const input = all(one(el, `[data-form-field=${field}]`), "input")[nth];
+  if (!(input instanceof HTMLInputElement))
+    throw new Error(`The ${field} field has no input ${nth}.`);
+  return input;
+}
+
+/** What the `nth` input of a field of the open form shows. */
+export const fieldValue = (el: ParentNode, field: string, nth = 0): string =>
+  fieldInput(el, field, nth).value;
 
 /** The first element of a selector; the test fails where it is missing. */
 export function one(el: ParentNode, selector: string): HTMLElement {
@@ -409,10 +471,23 @@ export async function pressToast(toast: Toast, label: string): Promise<void> {
   await settle();
 }
 
-/** A key pressed on `target` (the page by default). */
-export function onePress(key: string, target: Element = document.body): void {
-  target.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+/**
+ * A key pressed on `target` (the page by default), with the modifiers it is
+ * pressed with. Returns whether the key was left alone: `false` when a
+ * shortcut took it.
+ */
+export function onePress(
+  key: string,
+  target: Element = document.body,
+  modifiers: Pick<KeyboardEventInit, "shiftKey"> = {},
+): boolean {
+  return target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    }),
   );
 }
 

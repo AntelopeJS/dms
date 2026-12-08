@@ -20,6 +20,7 @@ const TOOLBAR_DEFAULTS: ResolvedAgendaToolbar = {
   datePicker: false,
   refresh: false,
   exportIcs: false,
+  print: false,
 };
 
 /** The toolbar's parts, `null` without a toolbar. */

@@ -16,6 +16,7 @@ import type {
 } from "../../../types/full-agenda.generated";
 import type { AgendaChange } from "../../../types/full-agenda-save.generated";
 import type { UseBlockSave } from "../block-save/useBlockSave";
+import type { AgendaFormDefaults } from "./agendaForm";
 import type { AgendaDragController, AgendaDropTarget } from "./agendaDragModel";
 import type { AgendaResourceSection } from "./agendaResources";
 
@@ -142,13 +143,11 @@ export interface AgendaDetailsState {
   /** A new event's placement. */
   placement?: AgendaPlacement;
   /**
-   * A new event's calendar, taken when the form opens (the first calendar
-   * shown then): hiding it later in the legend does not change what the
-   * form saves.
+   * What a new event starts with besides its placement, fixed when the form
+   * opens: its calendar is the first one shown then, so hiding it later in the
+   * legend does not change what the form saves.
    */
-  calendarId?: string;
-  /** A new event's resources, the one it was created on. */
-  resourceIds?: string[];
+  prefill?: AgendaFormDefaults;
   mode: "view" | "edit";
   container: AgendaDetailsContainer;
 }

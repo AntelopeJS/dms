@@ -37,6 +37,7 @@ import { useAgendaOccurrences } from "./useAgendaOccurrences";
 import { useAgendaResources } from "./useAgendaResources";
 import { useAgendaShortcuts } from "./agendaShortcuts";
 import { detach } from "../detach";
+import { useAgendaPropose } from "./useAgendaPropose";
 
 const AGENDA_CONTEXT: InjectionKey<AgendaContext> = Symbol.for("dms-agenda");
 
@@ -166,6 +167,15 @@ function useInteractionsPart(
     text,
     details,
   });
+  useAgendaPropose({
+    raw,
+    routeParams: () => props.routeParams,
+    timeZone: () => options.value.timeZone,
+    canCreate: () => options.value.canCreate,
+    goTo: navigation.goTo,
+    openNew: interactions.openNew,
+    text,
+  });
   watch(shown.occurrences, (list) => {
     const loaded = source.isLoading.value
       ? undefined
@@ -291,6 +301,8 @@ export function useAgenda(
       const staged = save.stagedSave.value;
       if (staged) detach(staged.requestSave());
     },
+    shortcutLetters: interactions.shortcutLetters,
+    runShortcut: interactions.runShortcut,
   });
 
   const context = buildContext({
