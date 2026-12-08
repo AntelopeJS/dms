@@ -1,12 +1,13 @@
 <script setup lang="ts" generic="Choice extends string">
 import { computed, ref, watch } from "vue";
-import { snapped } from "../../../utils/designSystemEdits";
+import { isSameValue, snapped } from "../../../utils/designSystemEdits";
 
 const GRID_COLUMNS = { 3: "grid-cols-3", 4: "grid-cols-4" } as const;
 
 /**
  * A setting as named presets and a slider over them, with the presets marked
- * on the slider's track. A preset gives the slider its value at once and
+ * on the slider's track. The preset lit is the one the slider's value equals,
+ * a drag included. A preset gives the slider its value at once and
  * commits it. Dragging the slider previews each value without committing it,
  * and letting go commits the value let go on, snapped to the preset less than
  * one step from it, which lights that preset up.
@@ -20,8 +21,6 @@ const props = defineProps<{
   choices: readonly Choice[];
   /** The value each preset stands for. */
   presets: Readonly<Record<Choice, number>>;
-  /** The preset the value equals, or `custom`. */
-  picked: string;
   /** What the setting holds now: NaN when it is not a number the slider can show. */
   value: number;
   /** The range the slider runs over and its step. */
@@ -39,6 +38,12 @@ watch(
   (value) => (shown.value = value),
 );
 
+const picked = computed(
+  () =>
+    props.choices.find((choice) =>
+      isSameValue(props.presets[choice], shown.value),
+    ) ?? "custom",
+);
 const marks = computed(() => props.choices.map((choice) => props.presets[choice]));
 const columns = computed(
   () => GRID_COLUMNS[props.choices.length === 4 ? 4 : 3],

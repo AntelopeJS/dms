@@ -25,10 +25,8 @@ const RADII = {
 } satisfies Record<RadiusChoice, number>;
 
 defineProps<{
-  radius: RadiusChoice | "custom";
   /** The corner radius `design/` holds, in px. */
   radiusPx: number;
-  density: DensityChoice | "custom";
   /** The density `design/` holds, in % of normal. */
   densityPercent: number;
   disabled: boolean;
@@ -67,7 +65,6 @@ const densityChange = (percent: number): DesignChange => ({
       :label="t('dms.mockup.design_system.radius')"
       :choices="RADIUS_CHOICES"
       :presets="RADII"
-      :picked="radius"
       :value="radiusPx"
       :scale="RADIUS_SCALE"
       unit="px"
@@ -90,7 +87,6 @@ const densityChange = (percent: number): DesignChange => ({
       :label="t('dms.mockup.design_system.density')"
       :choices="DENSITY_CHOICES"
       :presets="DENSITY_PRESETS"
-      :picked="density"
       :value="densityPercent"
       :scale="DENSITY_SCALE"
       unit="%"

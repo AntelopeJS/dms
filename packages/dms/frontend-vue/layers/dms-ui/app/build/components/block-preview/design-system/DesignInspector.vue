@@ -13,14 +13,12 @@ import {
   advancedTokens,
   brandName,
   defaultFontFamily,
-  densityChoice,
   densityPercent,
   designPalettes,
   fontFamily,
   hasOwnFont,
   neutralPalettes,
   ownLogo,
-  radiusChoice,
   radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
@@ -273,9 +271,7 @@ function commitVision(): void {
           />
         </section>
         <DesignRadiusDensity
-          :radius="radiusChoice(document)"
           :radius-px="radiusPx(document)"
-          :density="densityChoice(document)"
           :density-percent="densityPercent(document)"
           :disabled="isLocked"
           @preview="design.preview([$event])"
