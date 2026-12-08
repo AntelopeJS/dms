@@ -66,11 +66,12 @@ const rows = computed(() => {
 <template>
   <div
     class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
-    :class="{
-      'border-primary shadow-halo-sm ring-primary/30 ring-2': isOpen,
-      'border-accented opacity-45': focus?.state === 'faded',
-      'border-accented': !isOpen && focus?.state !== 'faded',
-    }"
+    :class="[
+      isOpen
+        ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
+        : 'border-accented',
+      { 'opacity-45': focus?.state === 'faded' },
+    ]"
     :data-dms-mockup-database-node="data.table.name"
     :data-open="isOpen || undefined"
     :data-focus="focus?.state"

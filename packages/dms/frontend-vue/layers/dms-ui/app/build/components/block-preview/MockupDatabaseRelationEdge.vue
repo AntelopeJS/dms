@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { BaseEdge, type EdgeProps } from "@vue-flow/core";
 import { computed } from "vue";
-import type { RelationFocus } from "../../utils/mockupDiagram";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
-import { arcPath } from "../../utils/mockupDiagram";
+import { arcPath, type RelationFocus } from "../../utils/mockupDiagram";
 
 /**
  * The edge of a relation: an arc from the relation column's row to the
