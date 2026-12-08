@@ -120,8 +120,8 @@ describe("the settings a mockup's draft changes: palettes, fonts and choices", (
       { kind: "font", slot: "sans", stack: ["Inter", "sans-serif"] },
       { kind: "font", slot: "heading", stack: ["Fraunces", "serif"] },
       { kind: "font", slot: "mono", stack: null },
-      { kind: "density", choice: "compact" },
-      { kind: "radius", choice: "large" },
+      { kind: "density", percent: 88 },
+      { kind: "radius", px: 8 },
     );
 
     expect(ids(pointers)).toEqual([
@@ -202,7 +202,7 @@ describe("the settings a mockup's draft changes: logos, atoms, what no control w
   it("counts the font group's own $type with the fonts it goes with, not as Advanced: the operator's Catalog draft at 10:59, Neutral, Density and both fonts set back to the DMS default, reads 4 (fails when the group's $type adds a fifth)", () => {
     const pointers = [
       ...changed({ kind: "neutral", palette: "olive" }),
-      ...changed({ kind: "density", choice: "comfortable" }),
+      ...changed({ kind: "density", percent: 120 }),
       "/tokens/base/font/$type",
       "/tokens/base/font/heading",
       "/tokens/base/font/sans",
@@ -227,7 +227,7 @@ describe("the settings a mockup's draft changes: logos, atoms, what no control w
         key: "radius",
         value: "2xl",
       }),
-      ...changed({ kind: "density", choice: "comfortable" }),
+      ...changed({ kind: "density", percent: 120 }),
       "/vision",
     ];
 

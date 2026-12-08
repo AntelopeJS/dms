@@ -12,11 +12,92 @@ import {
   type TokenFile,
 } from "./designSystem";
 
+/** What a rem is in px, as the dashboard's root font size draws it. */
+export const PX_PER_REM = 16;
+
+/** Tailwind's `--spacing` at 100 %, in rem: the unit of every spacing utility. */
+export const NORMAL_SPACING_REM = 0.25;
+
+/**
+ * The corner radius each named choice stands for, in px: `ui` is `ui.radius`
+ * (the unit the DMS derives its control radii from) and `card` is
+ * `dms.radius-card`, which the DMS does not derive from it. Medium is the DMS
+ * default: `ui.radius` is `0.5rem / 1.5` there and `dms.radius-card` 14 px.
+ */
+export const RADIUS_PRESETS = {
+  none: { ui: 0, card: 0 },
+  small: { ui: 3, card: 8 },
+  medium: { ui: (0.5 / 1.5) * PX_PER_REM, card: 14 },
+  large: { ui: 8, card: 20 },
+} as const;
+
 export const RADIUS_CHOICES = ["none", "small", "medium", "large"] as const;
-export type RadiusChoice = (typeof RADIUS_CHOICES)[number];
+export type RadiusChoice = keyof typeof RADIUS_PRESETS;
+
+/** The density each named choice stands for, in % of normal; regular is Tailwind's own spacing. */
+export const DENSITY_PRESETS = {
+  compact: 88,
+  regular: 100,
+  comfortable: 120,
+} as const;
 
 export const DENSITY_CHOICES = ["compact", "regular", "comfortable"] as const;
-export type DensityChoice = (typeof DENSITY_CHOICES)[number];
+export type DensityChoice = keyof typeof DENSITY_PRESETS;
+
+/** How far two px or % values may differ and still be the same stored number. */
+const SAME_VALUE = 0.005;
+
+/** Whether two radii in px, or two densities in %, are the same stored value. */
+export function isSameValue(left: number, right: number): boolean {
+  return Math.abs(left - right) < SAME_VALUE;
+}
+
+/**
+ * The preset nearest `value` when it lies less than one `step` from it,
+ * else `value`: where a slider's drag lands when it lets go beside a mark.
+ */
+export function snapped(
+  value: number,
+  presets: readonly number[],
+  step: number,
+): number {
+  const nearest = presets.reduce<number | undefined>(
+    (best, preset) =>
+      best === undefined ||
+      Math.abs(preset - value) < Math.abs(best - value)
+        ? preset
+        : best,
+    undefined,
+  );
+  return nearest !== undefined && Math.abs(nearest - value) < step
+    ? nearest
+    : value;
+}
+
+/** The presets in order of size, each with the next one up: the segments `cardRadius` draws its line along. */
+const RADIUS_SEGMENTS = [
+  ["none", "small"],
+  ["small", "medium"],
+  ["medium", "large"],
+] as const;
+
+/**
+ * The `dms.radius-card` that goes with a `ui.radius` of `px`: straight lines
+ * through the presets' pairs, and above the largest one the ratio of its card
+ * to its `ui.radius`.
+ */
+export function cardRadius(px: number): number {
+  const { large } = RADIUS_PRESETS;
+  if (px >= large.ui) return (px * large.card) / large.ui;
+  const [from, to] =
+    RADIUS_SEGMENTS.find(([, upper]) => px <= RADIUS_PRESETS[upper].ui) ??
+    RADIUS_SEGMENTS[0];
+  const low = RADIUS_PRESETS[from];
+  const high = RADIUS_PRESETS[to];
+  return (
+    low.card + ((px - low.ui) / (high.ui - low.ui)) * (high.card - low.card)
+  );
+}
 
 export type FontSlot = "sans" | "heading" | "mono";
 
@@ -68,8 +149,8 @@ export type DesignChange =
   | { kind: "neutral"; palette: string }
   | { kind: "seed"; hex: string; palette: DesignPaletteTokens }
   | { kind: "font"; slot: FontSlot; stack: readonly string[] | null }
-  | { kind: "radius"; choice: RadiusChoice }
-  | { kind: "density"; choice: DensityChoice }
+  | { kind: "radius"; px: number }
+  | { kind: "density"; percent: number }
   | {
       kind: "token";
       file: TokenFile;
@@ -92,21 +173,6 @@ const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
   $value: { value, unit: "rem" },
 });
-
-/** `ui.radius` and `dms.radius-card` (which the DMS does not derive from it) for each choice; medium is the DMS default. */
-const RADII: Record<RadiusChoice, { ui: number; card: number } | null> = {
-  none: { ui: 0, card: 0 },
-  small: { ui: 0.1875, card: 0.5 },
-  medium: null,
-  large: { ui: 0.5, card: 1.25 },
-};
-
-/** Tailwind's `--spacing`, the unit of every spacing utility, for each density; regular is Tailwind's own. */
-const DENSITIES: Record<DensityChoice, number | null> = {
-  compact: 0.22,
-  regular: null,
-  comfortable: 0.3,
-};
 
 /**
  * The step of the neutral palette each DMS surface takes in each scheme,
@@ -211,14 +277,36 @@ function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
   );
 }
 
-function radiusPatch(choice: RadiusChoice): DesignPatch {
-  const radius = RADII[choice];
+/** Rounds a px value to the hundredth, as far as a stored radius is worth. */
+function hundredths(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** The two radii of a `ui.radius` of `px`: the DMS default's own (written as nothing) at medium, the card's from {@link cardRadius} otherwise. */
+function radiusPatch(px: number): DesignPatch {
+  const isDefault = isSameValue(px, RADIUS_PRESETS.medium.ui);
   return {
     tokens: {
       base: tokensAt([
-        ["ui.radius", radius ? rem(radius.ui) : null],
-        ["dms.radius-card", radius ? rem(radius.card) : null],
+        ["ui.radius", isDefault ? null : rem(px / PX_PER_REM)],
+        [
+          "dms.radius-card",
+          isDefault ? null : rem(hundredths(cardRadius(px)) / PX_PER_REM),
+        ],
       ]),
+    },
+  };
+}
+
+/** `spacing` at `percent` of normal, written as nothing at 100 %. */
+function densityPatch(percent: number): DesignPatch {
+  return {
+    tokens: {
+      base: {
+        spacing: isSameValue(percent, 100)
+          ? null
+          : rem(Math.round(NORMAL_SPACING_REM * percent * 100) / 10_000),
+      },
     },
   };
 }
@@ -267,13 +355,9 @@ export function patchOf(change: DesignChange): DesignPatch {
         },
       };
     case "radius":
-      return radiusPatch(change.choice);
-    case "density": {
-      const spacing = DENSITIES[change.choice];
-      return {
-        tokens: { base: { spacing: spacing === null ? null : rem(spacing) } },
-      };
-    }
+      return radiusPatch(change.px);
+    case "density":
+      return densityPatch(change.percent);
     case "token":
       return {
         tokens: {

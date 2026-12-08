@@ -15,10 +15,15 @@ import {
 } from "./designSystem";
 import {
   DENSITY_CHOICES,
+  DENSITY_PRESETS,
   type DensityChoice,
   type DesignLogoSlot,
   type FontSlot,
+  isSameValue,
+  NORMAL_SPACING_REM,
+  PX_PER_REM,
   RADIUS_CHOICES,
+  RADIUS_PRESETS,
   type RadiusChoice,
 } from "./designSystemEdits";
 
@@ -113,26 +118,33 @@ function remOf(
     : Number.NaN;
 }
 
-const RADIUS_REM: Record<RadiusChoice, number | undefined> = {
-  none: 0,
-  small: 0.1875,
-  medium: undefined,
-  large: 0.5,
-};
+/**
+ * The project's `ui.radius` in px: the DMS default's when it sets none, and
+ * NaN for a value that is not in rem.
+ */
+export function radiusPx(document: DesignDocument | undefined): number {
+  const rem = remOf(document, "ui.radius");
+  return rem === undefined ? RADIUS_PRESETS.medium.ui : rem * PX_PER_REM;
+}
 
-const DENSITY_REM: Record<DensityChoice, number | undefined> = {
-  compact: 0.22,
-  regular: undefined,
-  comfortable: 0.3,
-};
+/**
+ * The project's `spacing` in % of normal: 100 when it sets none, and NaN for
+ * a value that is not in rem.
+ */
+export function densityPercent(document: DesignDocument | undefined): number {
+  const rem = remOf(document, "spacing");
+  return rem === undefined ? 100 : (rem / NORMAL_SPACING_REM) * 100;
+}
 
 /** The radius choice the project's `ui.radius` makes, or `custom` for a value no choice gives. */
 export function radiusChoice(
   document: DesignDocument | undefined,
 ): RadiusChoice | "custom" {
-  const value = remOf(document, "ui.radius");
+  const px = radiusPx(document);
   return (
-    RADIUS_CHOICES.find((choice) => RADIUS_REM[choice] === value) ?? "custom"
+    RADIUS_CHOICES.find((choice) =>
+      isSameValue(RADIUS_PRESETS[choice].ui, px),
+    ) ?? "custom"
   );
 }
 
@@ -140,9 +152,11 @@ export function radiusChoice(
 export function densityChoice(
   document: DesignDocument | undefined,
 ): DensityChoice | "custom" {
-  const value = remOf(document, "spacing");
+  const percent = densityPercent(document);
   return (
-    DENSITY_CHOICES.find((choice) => DENSITY_REM[choice] === value) ?? "custom"
+    DENSITY_CHOICES.find((choice) =>
+      isSameValue(DENSITY_PRESETS[choice], percent),
+    ) ?? "custom"
   );
 }
 

@@ -14,12 +14,14 @@ import {
   brandName,
   defaultFontFamily,
   densityChoice,
+  densityPercent,
   designPalettes,
   fontFamily,
   hasOwnFont,
   neutralPalettes,
   ownLogo,
   radiusChoice,
+  radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
@@ -272,10 +274,12 @@ function commitVision(): void {
         </section>
         <DesignRadiusDensity
           :radius="radiusChoice(document)"
+          :radius-px="radiusPx(document)"
           :density="densityChoice(document)"
+          :density-percent="densityPercent(document)"
           :disabled="isLocked"
-          @radius="apply({ kind: 'radius', choice: $event })"
-          @density="apply({ kind: 'density', choice: $event })"
+          @preview="design.preview([$event])"
+          @commit="apply"
         />
         <section data-dms-design-vision-field>
           <h3 :class="LABEL">{{ t(`${K}.vision`) }}</h3>
