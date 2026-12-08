@@ -19,6 +19,7 @@ import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { eventsFor, readAgendaQuery } from "../query";
 import { type AgendaRefusal, readAgendaSave } from "../save";
 import { AgendaStore } from "../store";
+import { eventDays } from "../time";
 import { LEAVE_PEOPLE, seedLeave } from "./data";
 import { AGENDA_LEAVE_API, PageAgendaLeave } from "./page";
 
@@ -59,14 +60,22 @@ function refuseLeave(
   );
 }
 
+/** A new leave covers whole days: one drafted with times keeps the days they cover. */
+function wholeDays(event: AgendaEvent): AgendaEvent {
+  const { from, to } = eventDays(event.start, event.end, event.allDay);
+  return {
+    ...event,
+    allDay: true,
+    start: from,
+    end: to,
+    calendarId: event.calendarId ?? "paid",
+  };
+}
+
 const store = new AgendaStore(seedLeave, {
   idPrefix: "leave",
   refuse: refuseLeave,
-  complete: (event) => ({
-    ...event,
-    allDay: true,
-    calendarId: event.calendarId ?? "paid",
-  }),
+  complete: wholeDays,
 });
 
 /**

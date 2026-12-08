@@ -66,8 +66,8 @@ export class PageAgendaLeave extends PageController(
         required: true,
       },
       { id: "calendarId", label: "Kind of leave" },
-      { id: "start", label: "First day", kind: "date" },
-      { id: "end", label: "Last day", kind: "date" },
+      { id: "start", label: "First day" },
+      { id: "end", label: "Last day" },
       { id: "description", label: "Note", kind: "longText" },
     ],
     sidebar: {
