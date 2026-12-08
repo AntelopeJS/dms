@@ -271,20 +271,31 @@ const agendaFieldPlaceholder = () =>
     widget: "text",
   });
 
-const AgendaValueFieldSchema = z.object({
-  id: agendaFieldId(),
-  label: agendaFieldLabel(),
-  kind: ui(z.enum(AGENDA_VALUE_FIELD_KINDS).optional(), {
-    label: "Kind",
-    widget: "select",
-  }),
-  options: ui(z.array(AgendaFieldOptionSchema).optional(), {
-    label: "Choices",
-    widget: "json",
-  }),
-  required: agendaFieldRequired(),
-  placeholder: agendaFieldPlaceholder(),
-}) satisfies BlockOptionsFor<AgendaValueField>;
+const AgendaValueFieldSchema = z
+  .object({
+    id: agendaFieldId(),
+    label: agendaFieldLabel(),
+    kind: ui(z.enum(AGENDA_VALUE_FIELD_KINDS).optional(), {
+      label: "Kind",
+      widget: "select",
+    }),
+    options: ui(z.array(AgendaFieldOptionSchema).optional(), {
+      label: "Choices",
+      widget: "json",
+    }),
+    required: agendaFieldRequired(),
+    placeholder: agendaFieldPlaceholder(),
+  })
+  .superRefine((field, context) => {
+    const isMoment = field.id === "start" || field.id === "end";
+    if (!isMoment || field.kind === undefined || field.kind === "datetime")
+      return;
+    context.addIssue({
+      code: "custom",
+      message: `The built-in \`${field.id}\` field holds a moment: its kind is \`datetime\`, not \`${field.kind}\`. Leave the kind out`,
+      path: ["kind"],
+    });
+  }) satisfies BlockOptionsFor<AgendaValueField>;
 
 const AgendaRelationFieldSchema = z
   .object({

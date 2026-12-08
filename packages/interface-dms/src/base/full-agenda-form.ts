@@ -81,7 +81,7 @@ interface AgendaFieldBase {
 
 /** A field that holds a value typed or picked in the form. */
 export interface AgendaValueField extends AgendaFieldBase {
-  /** Defaults to the kind of the built-in field, else to `text`. */
+  /** Defaults to the kind of the built-in field, else to `text`. The built-in `start` and `end` take `datetime` only. */
   kind?: AgendaValueFieldKind;
   /** The choices of a `select` field. */
   options?: AgendaFieldOption[];
