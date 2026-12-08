@@ -9,6 +9,7 @@ const PAGES = {
   embedded: `${ROOT}/agenda-embedded`,
   planning: `${ROOT}/agenda-planning`,
   roster: `${ROOT}/agenda-roster`,
+  leave: `${ROOT}/agenda-leave`,
 };
 
 function feature(name: string, api: string, demo: string): PlaygroundFeature {
@@ -192,5 +193,30 @@ export const AGENDA_FEATURES: PlaygroundFeature[] = [
     "A read-only agenda with its details in a popover",
     'create: false, details: { container: "popover" }',
     PAGES.roster,
+  ),
+  feature(
+    "A year planner: a row per month, a cell per day",
+    'views: ["year", "month", "list"]',
+    PAGES.leave,
+  ),
+  feature(
+    "Changes kept until the user saves, with a save bar, Ctrl+S and an undo",
+    'saveMode: "staged", undoSeconds',
+    PAGES.leave,
+  ),
+  feature(
+    "A review of each change, before and after, before it is saved",
+    "review: true",
+    PAGES.leave,
+  ),
+  feature(
+    "A leave drafted by dragging across empty days",
+    'create: { trigger: "drag" }',
+    PAGES.leave,
+  ),
+  feature(
+    "A refusal listed in the review, an overlapping leave of one person",
+    "errors[{ index, message, field }] on a request of several changes",
+    PAGES.leave,
   ),
 ];
