@@ -11,7 +11,7 @@ import type {
   TableViewReorderConfig,
   TableViewInlineEditConfig,
 } from "../../composables/table-view/types";
-import { inject } from "vue";
+import { defineAsyncComponent, inject } from "vue";
 import type { RowActionRule } from "#dms-core/app/types/row-action";
 import type { TableViewLiveHoldOptions } from "#dms-core/app/types/live";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
@@ -20,7 +20,6 @@ import type { Data } from "../../build/components/table/TableRoot.vue";
 import ExpandedRowDetail from "../../build/components/table-view/ExpandedRowDetail.vue";
 import LiveHoldBanner from "../../build/components/table-view/LiveHoldBanner.vue";
 import TableViews from "../../build/components/table/TableViews.vue";
-import InlineEditCell from "../../build/components/table/InlineEditCell.vue";
 import { TABLE_CELL_RENDERERS } from "../../build/composables/table-view/tableCellRenderers";
 import { useTableViewSetup } from "../../build/composables/table-view/tableViewSetup";
 import {
@@ -68,6 +67,9 @@ export interface TableViewProps<T extends Data> extends TableViewConfig<T> {
 }
 
 const props = defineProps<TableViewProps<T>>();
+const InlineEditCell = defineAsyncComponent(
+  () => import("../../build/components/table/InlineEditCell.vue"),
+);
 const cellRenderers = inject(TABLE_CELL_RENDERERS, () => ({}));
 const cellSlotName = (columnId: string): string => `${columnId}-cell`;
 const {

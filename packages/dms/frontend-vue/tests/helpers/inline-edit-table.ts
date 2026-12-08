@@ -211,6 +211,7 @@ export async function mount(
   });
   apps.push(app);
   document.body.append(container);
+  await import("../../layers/dms-ui/app/entries/components/table/InlineEditCell");
   await settleTable();
   return container;
 }
