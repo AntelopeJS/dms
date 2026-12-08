@@ -169,8 +169,8 @@ importers:
         specifier: ~0.11.2
         version: 0.11.2
       '@antelopejs/api':
-        specifier: ~1.7.12
-        version: 1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))
+        specifier: ~1.7.13
+        version: 1.7.13(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@antelopejs/core':
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
@@ -745,8 +745,8 @@ packages:
     resolution: {integrity: sha512-Ug0rlW2vgN6PSYkQp7Al4Zm/TMwc4FmexWx4RKOh1+/vPLgMZWh4XU/SC9JmDONHaqm0CGHdYdCwz/qSVqkMAg==}
     engines: {node: '>=20.19'}
 
-  '@antelopejs/api@1.7.12':
-    resolution: {integrity: sha512-Y57ZVWjfcsAJJk2HGg2/CJUnp4drDYGEaE+tvh2jc7sOSkdFcIfdf0YI/Ufn7olJEkbZWjM+3y1Qc8/sX8VDhA==}
+  '@antelopejs/api@1.7.13':
+    resolution: {integrity: sha512-Np7Zmll3BgOTJj4BjQ6lqE00v0gSC+ezBEsSif8fAOAUZpv/ZvFI9EOCtrm6/mZRbrHdiPVWSZZRV6M+a5iA5A==}
     peerDependencies:
       '@antelopejs/core': ~1.25.0
     peerDependenciesMeta:
@@ -7665,7 +7665,7 @@ snapshots:
 
   '@antelopejs/agent-skills@0.11.2': {}
 
-  '@antelopejs/api@1.7.12(@antelopejs/core@1.25.3(mocha@12.0.3))':
+  '@antelopejs/api@1.7.13(@antelopejs/core@1.25.3(mocha@12.0.3))':
     dependencies:
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
