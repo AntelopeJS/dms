@@ -47,6 +47,13 @@ function tileDot(style: CSSStyleDeclaration) {
 const hasGrid = (element: HTMLElement) =>
   element.style.backgroundImage.includes("radial-gradient");
 
+/** The whole-pixel step between two dots at `zoom`: the 24px gap scaled by the zoom, doubled until it reaches 12px. */
+function stepAt(zoom: number): number {
+  let span = 24 * zoom;
+  while (span < 12) span *= 2;
+  return Math.round(span);
+}
+
 describe("the dot grid of the mockup viewer", () => {
   it("draws the grid around the page in edit mode and in Preview, and never on the page frame (fails when the canvas stays flat, or the grid is drawn on the page)", async () => {
     stubMockupRuntime();
@@ -74,7 +81,7 @@ describe("the dot grid of the mockup viewer", () => {
     const expectGridAt = () => {
       const { x, y, zoom } = driver.camera();
       const style = defined(driver.overview()).style;
-      expect(style.backgroundSize).toBe(`${24 * zoom}px ${24 * zoom}px`);
+      expect(style.backgroundSize).toBe(`${stepAt(zoom)}px ${stepAt(zoom)}px`);
       expect(style.backgroundPosition).toBe(
         `${x - 1 - 12 * zoom}px ${y - 1 - 12 * zoom}px`,
       );

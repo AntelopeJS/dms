@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 import { dotGridStyle } from "../layers/dms-ui/app/entries/utils/dotGrid";
 import { pointerOn } from "./helpers/canvas-input";
 import {
@@ -105,6 +106,21 @@ describe.each(["light", "dark"] as const)(
 
       expect(harness.camera().zoom).not.toBe(1);
       expectSameDot(flowDot(host), styleDot(harness.camera()));
+    });
+
+    it("stay whole-pixel dots 12px or more apart at 5%, where dotGridStyle draws them (fails when the flow canvas scales Vue Flow's gap by the zoom alone, which packs the dots into a haze)", async () => {
+      document.documentElement.classList.toggle("dark", scheme === "dark");
+      mounted = await mountFlowCanvas({
+        props: { controls: false, minimap: false },
+      });
+      await mounted.store().setViewport({ x: 37, y: 53, zoom: 0.05 });
+      await nextTick();
+      const drawn = flowDot(mounted.host);
+
+      expect(mounted.harness.camera().zoom).toBe(0.05);
+      expectSameDot(drawn, styleDot(mounted.harness.camera()));
+      expect(Math.round(drawn.step)).toBeGreaterThanOrEqual(12);
+      expect(drawn.step).toBeCloseTo(Math.round(drawn.step), 6);
     });
   },
 );
