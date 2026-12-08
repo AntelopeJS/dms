@@ -20,7 +20,7 @@ function cardSurface() {
     .trim();
 }
 
-const GROUPS = ["brand", "colours", "shape", "typography", "components"];
+const GROUPS = ["brand", "logos", "colours", "shape", "typography", "components"];
 const SEED = "#0a7fc0";
 const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
 

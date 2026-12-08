@@ -30,6 +30,20 @@ export async function logoUpload(
   };
 }
 
+/** The change that sets the logo of `slot` in `mode` to `file`, or removes it with none. */
+export async function logoChange(
+  slot: DesignLogoSlot,
+  mode: DesignScheme,
+  file: Blob | null,
+): Promise<DesignChange> {
+  return {
+    kind: "logo",
+    slot,
+    mode,
+    upload: file && (await logoUpload(file, slot, mode)),
+  };
+}
+
 /**
  * What gives the logo of the change's slot back as it is before `change`:
  * its files, read where the dashboard serves them, since the builder

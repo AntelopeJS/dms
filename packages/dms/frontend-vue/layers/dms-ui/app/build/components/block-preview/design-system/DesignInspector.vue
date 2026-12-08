@@ -8,8 +8,12 @@ import {
   type DesignScheme,
   type DesignValues,
 } from "../../../utils/designSystem";
-import { logoUpload } from "../../../utils/designLogoUploads";
-import type { DesignChange } from "../../../utils/designSystemEdits";
+import type { LogoTile } from "../../../utils/designLogos";
+import { logoChange } from "../../../utils/designLogoUploads";
+import type {
+  DesignChange,
+  DesignLogoSlot,
+} from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
   brandName,
@@ -18,7 +22,6 @@ import {
   fontFamily,
   hasOwnFont,
   neutralPalettes,
-  ownLogo,
   radiusChoice,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
@@ -43,9 +46,9 @@ import type { DesignStart } from "../../../utils/designImport";
  */
 const props = defineProps<{
   design: DesignSystem;
-  /** The logo the dashboard draws in each scheme. */
-  logos: Partial<Record<DesignScheme, string>>;
-  /** Every variable the design draws in each scheme, which the logo slots draw their background with. */
+  /** Every tile of the logo section: the logo each draws, its own or the one it follows. */
+  logos: readonly LogoTile[];
+  /** Every variable the design draws in each scheme, which the logo tiles draw their background with. */
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
@@ -73,10 +76,6 @@ const tokens = computed(() =>
     ? advancedTokens(snapshot.value, shown.value)
     : [],
 );
-const own = computed(() => ({
-  light: ownLogo(document.value, "default", "light") !== undefined,
-  dark: ownLogo(document.value, "default", "dark") !== undefined,
-}));
 const vision = ref("");
 watch(
   () => document.value?.vision,
@@ -117,13 +116,12 @@ function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
 
-async function setLogo(mode: DesignScheme, file: File | null): Promise<void> {
-  apply({
-    kind: "logo",
-    slot: "default",
-    mode,
-    upload: file && (await logoUpload(file, "default", mode)),
-  });
+async function setLogo(
+  slot: DesignLogoSlot,
+  mode: DesignScheme,
+  file: File | null,
+): Promise<void> {
+  apply(await logoChange(slot, mode, file));
 }
 
 function commitVision(): void {
@@ -202,8 +200,7 @@ function commitVision(): void {
       />
       <div v-else-if="shown" class="flex flex-col gap-5">
         <DesignLogo
-          :shown="logos"
-          :own="own"
+          :tiles="logos"
           :values="canvasValues ?? shown"
           :disabled="isLocked"
           @set="setLogo"

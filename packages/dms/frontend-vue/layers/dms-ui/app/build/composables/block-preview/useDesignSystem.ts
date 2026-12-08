@@ -133,6 +133,12 @@ async function exportedFiles(
   return undefined;
 }
 
+/** Where the logo of a slot in a scheme is served: the draft's while a draft stands, else the project's. */
+function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
+  return (slot: DesignLogoSlot, scheme: DesignScheme) =>
+    target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
+}
+
 /**
  * What a change being made draws, before it is written: `previewSeed` and
  * `preview` ask the dev server for the compile, the latest drag step only,
@@ -509,6 +515,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     shown: draft.shown,
     shownCss: draft.shownCss,
     previewVariables: draft.previewVariables,
+    logoUrl: servedLogo(options, target),
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
