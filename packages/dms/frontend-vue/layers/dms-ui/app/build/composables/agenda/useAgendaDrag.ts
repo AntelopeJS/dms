@@ -63,14 +63,19 @@ interface DragSession {
 
 type FrameHandle = number | ReturnType<typeof setTimeout>;
 
+/**
+ * Read through `globalThis`: a bare `requestAnimationFrame` or
+ * `cancelAnimationFrame` throws a ReferenceError on the server, where the
+ * server render stops this scope.
+ */
 const raf = (callback: () => void): FrameHandle =>
-  isFunction(requestAnimationFrame)
-    ? requestAnimationFrame(callback)
+  isFunction(globalThis.requestAnimationFrame)
+    ? globalThis.requestAnimationFrame(callback)
     : setTimeout(callback, FRAME_MS);
 
 const cancelRaf = (handle: FrameHandle): void => {
-  if (isNumber(handle) && isFunction(cancelAnimationFrame))
-    cancelAnimationFrame(handle);
+  if (isNumber(handle) && isFunction(globalThis.cancelAnimationFrame))
+    globalThis.cancelAnimationFrame(handle);
   else clearTimeout(handle);
 };
 
