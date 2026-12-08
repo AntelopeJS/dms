@@ -9688,7 +9688,7 @@
       "meta": {
         "name": "Full agenda",
         "icon": "i-ph-calendar-dots",
-        "description": "A calendar by month, week, day, list, resource or timeline, edited by dragging, with a sidebar and event details.",
+        "description": "A calendar by month, week, day, list, year, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
         "group": "data"
       },
       "config": {
@@ -10115,6 +10115,33 @@
             "label": "Save route",
             "group": "data",
             "widget": "url"
+          }
+        },
+        "saveMode": {
+          "type": "string",
+          "enum": [
+            "immediate",
+            "staged"
+          ],
+          "optional": true,
+          "ui": {
+            "label": "Save",
+            "group": "behavior",
+            "widget": "segmented",
+            "valueLabels": {
+              "immediate": "At once",
+              "staged": "When the user saves"
+            }
+          }
+        },
+        "review": {
+          "type": "boolean",
+          "optional": true,
+          "description": "Lists the changes for the user to check before they are saved.",
+          "ui": {
+            "label": "Review changes",
+            "group": "behavior",
+            "widget": "switch"
           }
         },
         "conflicts": {
@@ -10593,7 +10620,8 @@
                   "month",
                   "list",
                   "resources",
-                  "timeline"
+                  "timeline",
+                  "year"
                 ]
               },
               {
@@ -10615,7 +10643,8 @@
                       "month",
                       "list",
                       "resources",
-                      "timeline"
+                      "timeline",
+                      "year"
                     ],
                     "ui": {
                       "label": "Type",
@@ -11943,6 +11972,8 @@
         "paths": [
           "title",
           "description",
+          "saveMode",
+          "review",
           "conflicts",
           "initialView",
           "dayStart",
