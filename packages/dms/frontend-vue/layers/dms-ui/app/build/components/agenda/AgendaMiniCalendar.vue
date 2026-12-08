@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isString } from "#dms-core/app/utils/type-check";
 import type { AgendaCalendarPick } from "../../composables/agenda/agendaModel";
-import { parseDate } from "@internationalized/date";
+import { parseDate, type DateValue } from "@internationalized/date";
 import { computed, ref, watch } from "vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import {
@@ -41,13 +41,8 @@ const busyDays = computed(() => {
   return days;
 });
 
-interface CalendarDay {
-  toString: () => string;
-  day: number;
-}
-
-const keyOf = (day: CalendarDay) => day.toString();
-const isInRange = (day: CalendarDay) => {
+const keyOf = (day: DateValue) => day.toString();
+const isInRange = (day: DateValue) => {
   const key = keyOf(day);
   return key >= ctx.range.value.from && key <= ctx.range.value.to;
 };
@@ -79,12 +74,12 @@ const pick = (day: AgendaCalendarPick) => {
         <span
           :class="[
             'relative grid size-full place-items-center rounded-md',
-            isInRange(day as CalendarDay) && 'bg-(--ui-primary)/10',
+            isInRange(day) && 'bg-(--ui-primary)/10',
           ]"
         >
-          {{ (day as CalendarDay).day }}
+          {{ day.day }}
           <span
-            v-if="busyDays.has(keyOf(day as CalendarDay))"
+            v-if="busyDays.has(keyOf(day))"
             class="bg-primary absolute bottom-0.5 size-1 rounded-full"
             aria-hidden="true"
           />
