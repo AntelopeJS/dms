@@ -40,6 +40,8 @@ export interface UseBlockSaveOptions<
   review?: () => boolean;
   /** The Undo of the Saved toast went through, or not (refused, or the request failed). */
   onUndone?: (isUndone: boolean) => void;
+  /** A form of the block shows this refusal under its field, so the refused toast leaves it out. Default: no form shows any, and every refusal is toasted. */
+  isShownByForm?: (edit: RefusedEdit<C>) => boolean;
 }
 
 /** The save core of a block with its toasts, its review and its leave guard. */
@@ -144,7 +146,7 @@ function useSavedToast<C, Current, R extends BlockSaveResponse<Current>>(
   };
 }
 
-/** The toast of changes the route refused: Retry when each can be sent again; none when a form shows every message under its field. */
+/** The toast of changes the route refused and no form shows: Retry when each can be sent again; none when a form shows every message under its field. */
 function useRefusedToast<C, Current, R extends BlockSaveResponse<Current>>(
   setup: ToastSetup<C, Current, R>,
 ) {
@@ -152,9 +154,11 @@ function useRefusedToast<C, Current, R extends BlockSaveResponse<Current>>(
   const { processText } = useComposedText();
   const { label, counted } = useToastWords();
 
-  return (edits: RefusedEdit<C>[]): void => {
+  return (refused: RefusedEdit<C>[]): void => {
+    const isShown = setup.options.isShownByForm;
+    const edits = isShown ? refused.filter((edit) => !isShown(edit)) : refused;
     const [first] = edits;
-    if (!first || edits.every((edit) => edit.field !== undefined)) return;
+    if (!first) return;
     toast.add({
       title:
         edits.length === 1

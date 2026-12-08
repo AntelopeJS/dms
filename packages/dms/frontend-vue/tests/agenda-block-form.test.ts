@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
+import type { AgendaSaveResponse } from "../layers/dms-ui/app/types/full-agenda-save.generated";
 import { setRegionalPreferencesSource } from "../layers/dms-core/app/utils/regional";
-import { CALENDARS, SPRINT } from "./fixtures/agendaData";
+import { CALENDARS, CRITIQUE, SPRINT } from "./fixtures/agendaData";
 import { AgendaRoute, onlyChange } from "./fixtures/agendaRoute";
 import {
   all,
@@ -190,6 +191,33 @@ describe("an edit that the route refuses with a field", () => {
     expect(seen.posts).toHaveLength(2);
     expect(toasts.filter((toast) => toast.color === "warning")).toMatchObject([
       { description: "That title is taken" },
+    ]);
+  });
+
+  it("raises the refusal of a drag in a toast and leaves it out of the form of another event; fails on a form that shows a refusal of a change that is not its own", async () => {
+    const dragAnswer = Promise.withResolvers<AgendaSaveResponse>();
+    const seen = new AgendaRoute({
+      events: [SPRINT, CRITIQUE],
+      calendars: CALENDARS,
+    });
+    seen.willAnswer(dragAnswer.promise);
+    const { el, settle, toasts } = await mountAgenda(seen, OPTIONS);
+    stubGridGeometry(el);
+    await dragThrough(
+      one(el, "[data-agenda-occurrence=e1]"),
+      weekPoint(0, 9 * 60 + 10),
+      weekPoint(1, 11 * 60 + 10),
+    );
+    await clickAt(one(el, "[data-agenda-occurrence=e2]"), { x: 0, y: 0 });
+    await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
+    dragAnswer.resolve({
+      errors: [{ index: 0, message: "A meeting ends by 21:00", field: "title" }],
+    });
+    await settle();
+    expect(all(el, "[data-agenda-event-form]")).toHaveLength(1);
+    expect(all(el, "[data-field-error]")).toHaveLength(0);
+    expect(toasts.filter((toast) => toast.color === "warning")).toMatchObject([
+      { description: "A meeting ends by 21:00" },
     ]);
   });
 

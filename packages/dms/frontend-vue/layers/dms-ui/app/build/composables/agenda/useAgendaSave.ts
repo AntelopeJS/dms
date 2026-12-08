@@ -12,6 +12,7 @@ import type {
 } from "../../../types/full-agenda-save.generated";
 import { resolveUrlVariables } from "../../utils/urlVariables";
 import { useBlockSave } from "../block-save/useBlockSave";
+import type { RefusedEdit } from "../block-save/saveTypes";
 import { useRecurringScope } from "./useAgendaDetails";
 import type {
   AgendaDetailsState,
@@ -57,24 +58,16 @@ export interface AgendaSaveSetup {
 
 const FORM_KINDS: ReadonlySet<AgendaChangeKind> = new Set(["create", "update"]);
 
-function withFormFields(
-  answer: AgendaSaveResponse | null,
-  changes: AgendaChange[],
+/** The refusal names a field of the open details form, and the form is of the change it refuses. */
+function isShownByDetails(
+  edit: RefusedEdit<AgendaEdit>,
   details: AgendaDetailsState | null,
-): AgendaSaveResponse | null {
-  if (!answer?.errors) return answer;
-  return {
-    ...answer,
-    errors: answer.errors.map(({ field, ...refusal }) => {
-      const change = changes[refusal.index];
-      return field !== undefined &&
-        change !== undefined &&
-        FORM_KINDS.has(change.kind) &&
-        isFormOf(details, change)
-        ? { ...refusal, field }
-        : refusal;
-    }),
-  };
+): boolean {
+  return (
+    edit.field !== undefined &&
+    FORM_KINDS.has(edit.change.kind) &&
+    isFormOf(details, edit.change)
+  );
 }
 
 function useSaveRequest(setup: AgendaSaveSetup) {
@@ -99,11 +92,10 @@ function useSaveRequest(setup: AgendaSaveSetup) {
       to: setup.range.value.to,
       view: setup.view.value.id,
     };
-    const answer = await $authFetch<AgendaSaveResponse>(url, {
+    return await $authFetch<AgendaSaveResponse>(url, {
       method: HttpMethod.post,
       body,
     });
-    return withFormFields(answer, body.changes, setup.details.value);
   };
 }
 
@@ -215,6 +207,8 @@ function useAgendaCore(
   const errorPresenter = useApiErrorPresenter();
   const { processText } = useComposedText();
   const { t } = useI18n();
+  const isShown = (edit: RefusedEdit<AgendaEdit>) =>
+    isShownByDetails(edit, setup.details.value);
   return useBlockSave<AgendaEdit, AgendaEvent, AgendaSaveResponse>({
     keyOf: agendaEditKey,
     merge: (earlier, later) =>
@@ -233,13 +227,14 @@ function useAgendaCore(
       source.applyAnswer(response, written);
       if (needsRefresh(response, written)) detach(source.refresh());
     },
+    isShownByForm: isShown,
     onRefused: ([first]) => {
       if (!first) return;
       lastRefusal.value = {
         id: first.change.id,
         tempId: first.change.tempId,
         message: processText(first.message),
-        field: first.field,
+        field: isShown(first) ? first.field : undefined,
       };
     },
     describe: (edit) =>
