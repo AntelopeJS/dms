@@ -32,7 +32,8 @@ skill (shipped with `@antelopejs/core`).
 - **Use `FullAgenda` for any calendar screen.** Meetings, appointments and shifts are a `FullAgenda`
   (`/base/full-agenda`) over a module route that answers `AgendaData` (`fetchUrl`, read with `from`,
   `to`, `view` and `tz`, parsed by `readAgendaQuery`) and a save route that receives `{ changes }`
-  (`saveUrl`). Never draw a calendar in a custom component. The save route reads its body with
+  (`saveUrl`), which only a role holding the agenda's `edit` action is served; guard the save route
+  with `@AuthUserWithPermission(Page.agenda.editAction)`. Never draw a calendar in a custom component. The save route reads its body with
   `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
   and checks `isAgendaConflict`. It loops over `changes`, answers refusals and
   conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
