@@ -114,6 +114,8 @@ interface EmbedOptions {
    * the viewer's Preview lands on its block.
    */
   isMockupPage?: boolean;
+  /** Called with a Ctrl or ⌘ click, while inspecting, on a built block drawn read-only: it follows no link and picks nothing. */
+  onFrozen?: () => void;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
   /** Waits for the preview's blocks to have their data, before a render is said to be drawn; {@link whenDrawn} by default. */
@@ -401,6 +403,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,
+    onFrozen: options.onFrozen,
   });
 
   const handlers: Record<

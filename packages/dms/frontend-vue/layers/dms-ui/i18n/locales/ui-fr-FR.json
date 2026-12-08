@@ -818,6 +818,8 @@
       "too_many_nodes": "La composition n’a pas été affichée : elle dessine plus de {value} atomes.",
       "too_deep": "La composition n’a pas été affichée : elle imbrique ses atomes sur plus de {value} niveaux.",
       "invalid_use": "{name} n’a pas été affiché : design/components/{name}.json est absent, ou ce qu’il dessine ici sort du contrat des atomes.",
+      "frozen_badge": "contenu réel · lecture seule",
+      "frozen_toast": "Aperçu : contenu réel, interactions désactivées",
       "sketch_label": "Nouveau composant",
       "sketch_caption_help": "À propos de ce nouveau composant"
     },

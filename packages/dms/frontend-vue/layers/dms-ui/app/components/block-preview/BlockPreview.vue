@@ -5,6 +5,7 @@ import BlockPreviewIssue from "../../build/components/block-preview/BlockPreview
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
 import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
 import PreviewFixtureData from "../../build/components/block-preview/PreviewFixtureData.vue";
+import PreviewFrozenBlock from "../../build/components/block-preview/PreviewFrozenBlock.vue";
 import {
   previewHeader,
   previewNavigation,
@@ -23,6 +24,7 @@ import {
   type PreviewResolvedNode,
   type PreviewTree,
 } from "../../build/utils/blockPreview";
+import { useFrozenNotice } from "../../build/composables/block-preview/useFrozenNotice";
 import { whenSettled } from "../../build/composables/block-preview/previewCapture";
 import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
@@ -98,6 +100,9 @@ const frameKind = route.query[MOCKUP_PAGE_FRAME_QUERY];
 const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
 const isOverviewFrame = frameKind === MOCKUP_OVERVIEW_FRAME_VALUE;
 
+/** What tells the user a built block of the viewer's page frame is drawn read-only; there is none in any other frame. */
+const notifyFrozen = isMockupPage ? useFrozenNotice() : undefined;
+
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
@@ -106,6 +111,7 @@ const embed = props.embed
       setLocale: switchLocale,
       fixturesOnly: isFixturesOnly,
       isMockupPage,
+      onFrozen: notifyFrozen,
       isMockupFrame: isMockupPage || isOverviewFrame,
       settle: isOverviewFrame ? whenSettled : undefined,
     })
@@ -216,6 +222,11 @@ const liveRoots = computed(
     ),
 );
 
+/** Whether the root `id` is a built block the viewer's page frame draws read-only: it is a real block, which a click or a key press would reach the real backend through. */
+function isFrozen(id: string): boolean {
+  return !!embed && isMockupPage && liveRoots.value.has(id);
+}
+
 /** The block that takes the height left, when the page fills its frame. */
 const fillingId = computed(() =>
   frame.value.fillHeight ? components.value.at(-1)?.id : undefined,
@@ -293,20 +304,28 @@ onMounted(async () => {
         :class="component.id === fillingId && FILL_COLUMN_CLASS"
         data-dms-preview-block
       >
-        <PreviewFixtureData
-          :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
+        <PreviewFrozenBlock
+          :frozen="isFrozen(component.id)"
+          :fill-class="
+            component.id === fillingId ? FILL_COLUMN_CLASS : undefined
+          "
+          @blocked="notifyFrozen?.()"
         >
-          <DmsRecursiveComponent
-            :component="component"
-            :page-id="liveRoots.get(component.id)?.page ?? pageId"
-            :component-id="
-              liveRoots.get(component.id)?.key ??
-              childComponentId(componentId, component.id)
-            "
-            :layout-path="component.id"
-            :route-params="routeParams"
-          />
-        </PreviewFixtureData>
+          <PreviewFixtureData
+            :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
+          >
+            <DmsRecursiveComponent
+              :component="component"
+              :page-id="liveRoots.get(component.id)?.page ?? pageId"
+              :component-id="
+                liveRoots.get(component.id)?.key ??
+                childComponentId(componentId, component.id)
+              "
+              :layout-path="component.id"
+              :route-params="routeParams"
+            />
+          </PreviewFixtureData>
+        </PreviewFrozenBlock>
       </div>
     </div>
   </div>
@@ -315,6 +334,10 @@ onMounted(async () => {
 <style>
 [data-dms-inspecting] * {
   cursor: pointer;
+}
+
+[data-dms-block-preview] [data-dms-preview-frozen-layer] {
+  cursor: not-allowed;
 }
 
 [data-dms-inspecting] iframe {
