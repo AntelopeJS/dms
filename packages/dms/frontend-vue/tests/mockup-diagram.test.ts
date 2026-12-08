@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Position } from "@vue-flow/core";
 import {
   arcPath,
+  focusOf,
   layOutTables,
   positionOf,
   relationEdges,
@@ -294,6 +295,121 @@ describe("the edges of the relations", () => {
     ];
 
     expect(relationEdges(tables, layOutTables(tables))).toEqual([]);
+  });
+});
+
+describe("the edges of the relations when a table is open", () => {
+  const tables = [
+    table("customers"),
+    table("orders", { customerId: "customers" }),
+    table("items", { orderId: "orders" }),
+  ];
+  const positions = layOutTables(tables);
+  const focusById = (open?: string) =>
+    Object.fromEntries(
+      relationEdges(tables, positions, open).map((edge) => [
+        edge.id,
+        edge.data?.focus,
+      ]),
+    );
+
+  it("sets no focus on any edge when nothing is open (fails when edges are faded without a selection)", () => {
+    expect(focusById(undefined)).toEqual({
+      "orders.customerId": undefined,
+      "items.orderId": undefined,
+    });
+  });
+
+  it("marks the edges into and out of the open table active and the rest faded (fails when only outgoing or only incoming edges are active, or when unrelated edges stay lit)", () => {
+    expect(focusById("orders")).toEqual({
+      "orders.customerId": "active",
+      "items.orderId": "active",
+    });
+    expect(focusById("customers")).toEqual({
+      "orders.customerId": "active",
+      "items.orderId": "faded",
+    });
+  });
+
+  it("sets no focus for a name that is no table (fails when a deleted open table fades every edge)", () => {
+    expect(focusById("ghosts")).toEqual({
+      "orders.customerId": undefined,
+      "items.orderId": undefined,
+    });
+  });
+});
+
+describe("the focus of the tables", () => {
+  const customers = table("customers");
+  const orders = table("orders", { customerId: "customers" });
+  const items = table("items", { orderId: "orders" });
+  const tables = [customers, orders, items];
+
+  const stateOf = (map: ReturnType<typeof focusOf>, name: string) =>
+    map.get(name)?.state;
+  const columnsOf = (map: ReturnType<typeof focusOf>, name: string) => {
+    const focus = map.get(name);
+    return focus && focus.state !== "faded" ? [...focus.columns].sort() : [];
+  };
+
+  it("is empty when nothing is open (fails when every table is faded without a selection)", () => {
+    expect(focusOf(tables, undefined).size).toBe(0);
+  });
+
+  it("is empty for a name that is no table (fails when a deleted open table fades everything)", () => {
+    expect(focusOf(tables, "ghosts").size).toBe(0);
+  });
+
+  it("opens the table with its relation columns and the key columns the others point at (fails when only the relation columns or only the keys are lit)", () => {
+    const focus = focusOf(tables, "orders");
+
+    expect(stateOf(focus, "orders")).toBe("open");
+    expect(columnsOf(focus, "orders")).toEqual(["customerId", "id"]);
+  });
+
+  it("links a table the open one points at, lit on its key (fails when targets fade or light every column)", () => {
+    const focus = focusOf(tables, "orders");
+
+    expect(stateOf(focus, "customers")).toBe("linked");
+    expect(columnsOf(focus, "customers")).toEqual(["id"]);
+  });
+
+  it("links a table that points at the open one, lit on its relation column (fails when only the tables the open one points at are linked)", () => {
+    const focus = focusOf(tables, "orders");
+
+    expect(stateOf(focus, "items")).toBe("linked");
+    expect(columnsOf(focus, "items")).toEqual(["orderId"]);
+  });
+
+  it("fades a table two hops away (fails when the focus follows relations transitively)", () => {
+    const focus = focusOf(tables, "customers");
+
+    expect(stateOf(focus, "orders")).toBe("linked");
+    expect(stateOf(focus, "items")).toBe("faded");
+    expect(focus.size).toBe(3);
+  });
+
+  it("lights both columns of a self-reference on the open table (fails when the key or the relation column is left plain)", () => {
+    const tree = table("tree", { parentId: "tree" });
+    const focus = focusOf([tree, customers], "tree");
+
+    expect(stateOf(focus, "tree")).toBe("open");
+    expect(columnsOf(focus, "tree")).toEqual(["id", "parentId"]);
+    expect(stateOf(focus, "customers")).toBe("faded");
+  });
+
+  it("links a keyless target with no column to light (fails when the node throws on a missing key or lights a column that is no key)", () => {
+    const keyless: ExplorerTable = {
+      name: "keyless",
+      badges: [],
+      columns: [{ name: "label", type: "string", role: "plain" }],
+    };
+    const pointer = table("pointer", { keylessId: "keyless" });
+    const focus = focusOf([keyless, pointer], "pointer");
+
+    expect(stateOf(focus, "keyless")).toBe("linked");
+    expect(columnsOf(focus, "keyless")).toEqual([]);
+    expect(columnsOf(focus, "pointer")).toEqual(["keylessId"]);
   });
 });
 
