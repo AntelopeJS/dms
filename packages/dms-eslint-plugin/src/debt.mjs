@@ -30,9 +30,9 @@ import {
   isZeroLength,
   measure,
   namedColourIn,
-  nearest,
-  pixels,
 } from "./values.mjs";
+import { closingBracket, partsOf } from "./class-tokens.mjs";
+import { layerMessage } from "./layers.mjs";
 import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
 import {
@@ -349,30 +349,6 @@ function propertyDebt(subject, property, value) {
 }
 
 /**
- * @param {string} token
- * @returns {ClassParts} The parts of `token`.
- */
-export function partsOf(token) {
-  let depth = 0;
-  let cut = 0;
-  for (let index = 0; index < token.length; index++) {
-    const char = token[index];
-    if (char === "[" || char === "(") depth++;
-    else if (char === "]" || char === ")") depth--;
-    else if (char === ":" && depth === 0) cut = index + 1;
-  }
-  const lead = token[cut] === "!" ? 1 : 0;
-  const tail = token.endsWith("!") && token.length > cut + lead ? 1 : 0;
-  const utility = token.slice(cut + lead, token.length - tail);
-  return {
-    prefix: token.slice(0, cut + lead),
-    negative: utility.startsWith("-"),
-    utility: utility.replace(/^-/, ""),
-    suffix: tail ? "!" : "",
-  };
-}
-
-/**
  * @param {string} raw
  * @returns {{ hint: string, value: string }} The hint, empty when there is none, and the value.
  */
@@ -382,42 +358,16 @@ function hinted(raw) {
 }
 
 const LAYER_UTILITY = /^(?:z|backdrop-blur)$/;
-const Z_STEPS = ["0", "10", "20", "30", "40", "50"];
-/** @type {readonly (readonly [name: string, size: number])[]} */
-const BACKDROP_BLUR_STEPS = [
-  ["xs", 4],
-  ["sm", 8],
-  ["md", 12],
-  ["lg", 16],
-  ["xl", 24],
-  ["2xl", 40],
-  ["3xl", 64],
-];
 
 /**
  * @param {Subject} subject
  * @param {string} root
  * @param {string} value
- * @returns {Debt | undefined} The debt of an arbitrary `z-[N]` or `backdrop-blur-[...]`, which name a step of Tailwind's layer and blur scales instead.
+ * @returns {Debt | undefined} The debt of an arbitrary `z-[N]` or `backdrop-blur-[...]`.
  */
 function layerDebt(subject, root, value) {
-  if (readsVariable(value)) return undefined;
-  if (root === "z") {
-    const steps = Z_STEPS.map((name) => subject.fix(stepOf("z", name)));
-    return debt(
-      "no-arbitrary-layer",
-      `'${subject.quoted}' is off the layer scale: use ${either(steps)}.`,
-    );
-  }
-  const size = pixels(value);
-  const [name] =
-    size === undefined
-      ? BACKDROP_BLUR_STEPS[1]
-      : nearest(BACKDROP_BLUR_STEPS, size);
-  return debt(
-    "no-arbitrary-layer",
-    `Use ${subject.fix(stepOf("backdrop-blur", name))} instead of '${subject.quoted}': a backdrop blur comes from the blur steps.`,
-  );
+  const message = layerMessage(subject, root, value);
+  return message ? debt("no-arbitrary-layer", message) : undefined;
 }
 
 /**
@@ -467,20 +417,6 @@ function arbitraryDebt(subject, root, raw, modifier) {
   if (root === "text" && !isTextSize(value)) return undefined;
   if (root === "font" && !measure(value)) return undefined;
   return SCALE_DEBTS[utility.scale](subject, root, value, modifier);
-}
-
-/**
- * @param {string} utility
- * @param {number} open
- * @returns {number} The index of the `]` that closes the `[` at `open`, or -1.
- */
-function closingBracket(utility, open) {
-  let depth = 0;
-  for (let index = open; index < utility.length; index++) {
-    if (utility[index] === "[") depth++;
-    else if (utility[index] === "]" && --depth === 0) return index;
-  }
-  return -1;
 }
 
 /**
