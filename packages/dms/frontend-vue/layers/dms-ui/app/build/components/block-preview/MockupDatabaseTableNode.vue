@@ -1,15 +1,20 @@
 <script lang="ts">
 import type { InjectionKey, Ref } from "vue";
 
-/** The name of the table the diagram has open, which the diagram provides to the nodes it draws. */
-export const OPEN_TABLE: InjectionKey<Readonly<Ref<string | undefined>>> =
-  Symbol("mockup-database-open-table");
+/** How each table stands to the one the diagram has open, by table name, which the diagram provides to the nodes it draws. */
+export const TABLE_FOCUS: InjectionKey<
+  Readonly<Ref<ReadonlyMap<string, TableFocus>>>
+> = Symbol("mockup-database-table-focus");
 </script>
 
 <script setup lang="ts">
 import { Handle, Position } from "@vue-flow/core";
 import { computed, inject, ref } from "vue";
-import { handleId, NODE_HANDLE } from "../../utils/mockupDiagram";
+import {
+  handleId,
+  NODE_HANDLE,
+  type TableFocus,
+} from "../../utils/mockupDiagram";
 import {
   columnIcon,
   type ExplorerColumnRole,
@@ -21,7 +26,9 @@ import {
  * with its icon and type. The rows that take an edge carry its hidden
  * handles on both sides, as `column::side::kind`: a relation column the
  * source one, the key column the target one, and the node itself a target
- * for a table with no key.
+ * for a table with no key. Open, the table is ringed in the primary colour;
+ * linked to the open one, it stays lit with the columns that carry the
+ * relation tinted; apart from it, it fades.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
 
@@ -39,25 +46,34 @@ const ICON_CLASSES: Record<ExplorerColumnRole, string> = {
   plain: "text-dimmed",
 };
 
-const openTable = inject(OPEN_TABLE, ref<string>());
-const isOpen = computed(() => openTable.value === props.data.table.name);
-const rows = computed(() =>
-  props.data.table.columns.map((column) => ({
+const focuses = inject(
+  TABLE_FOCUS,
+  ref<ReadonlyMap<string, TableFocus>>(new Map()),
+);
+const focus = computed(() => focuses.value.get(props.data.table.name));
+const isOpen = computed(() => focus.value?.state === "open");
+const rows = computed(() => {
+  const lit = focus.value?.state === "faded" ? undefined : focus.value?.columns;
+  return props.data.table.columns.map((column) => ({
     column,
     icon: columnIcon(column),
     iconClass: ICON_CLASSES[column.role],
-  })),
-);
+    linked: lit?.has(column.name) === true,
+  }));
+});
 </script>
 
 <template>
   <div
-    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
-    :class="
-      isOpen ? 'border-primary ring-primary/30 ring-2' : 'border-accented'
-    "
+    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
+    :class="{
+      'border-primary shadow-halo-sm ring-primary/30 ring-2': isOpen,
+      'border-accented opacity-45': focus?.state === 'faded',
+      'border-accented': !isOpen && focus?.state !== 'faded',
+    }"
     :data-dms-mockup-database-node="data.table.name"
     :data-open="isOpen || undefined"
+    :data-focus="focus?.state"
   >
     <Handle
       v-for="side in SIDES"
@@ -86,7 +102,11 @@ const rows = computed(() =>
         v-for="row in rows"
         :key="row.column.name"
         class="relative flex h-6 items-center gap-1.5 pr-2.5 pl-3 font-mono"
-        :class="row.column.role === 'relation' ? 'text-primary' : 'text-toned'"
+        :class="[
+          row.column.role === 'relation' ? 'text-primary' : 'text-toned',
+          { 'bg-primary/10': row.linked },
+        ]"
+        :data-linked="row.linked || undefined"
       >
         <template v-if="row.column.to !== undefined">
           <Handle
