@@ -72,7 +72,7 @@ const FULL_OPTIONS: FullAgendaProps = {
     { id: "calendarId", kind: "select" },
     { id: "allDay", kind: "boolean" },
     { id: "start", kind: "datetime" },
-    { id: "end", kind: "date" },
+    { id: "end" },
     { id: "client", label: "Client", kind: "text", placeholder: "Name" },
     {
       id: "place",
