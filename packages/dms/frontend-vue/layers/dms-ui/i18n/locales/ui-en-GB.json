@@ -1920,6 +1920,9 @@
         "picked": "Range picked: {when}",
         "cancelled": "Drag cancelled"
       },
+      "propose": {
+        "failed": "No slot could be proposed."
+      },
       "a11y": {
         "event": "{title}, {when}",
         "event_calendar": "{title}, {when}, calendar {calendar}",

@@ -1,7 +1,10 @@
 import { isFunction } from "../../layers/dms-core/app/utils/type-check";
 import { isJsonValue } from "../../layers/dms-ui/app/entries/utils/json";
 import type { ApiAnswer } from "../helpers/api-data-runtime";
-import type { AgendaData } from "../../layers/dms-ui/app/types/full-agenda.generated";
+import type {
+  AgendaData,
+  AgendaProposal,
+} from "../../layers/dms-ui/app/types/full-agenda.generated";
 import type {
   AgendaChange,
   AgendaSaveRequest,
@@ -10,6 +13,7 @@ import type {
 
 export const FETCH_URL = "/api/agenda";
 export const SAVE_URL = "/api/agenda/save";
+export const PROPOSE_URL = "/api/agenda/proposal";
 
 /** A read of the block and its query. */
 export interface RecordedRead {
@@ -30,22 +34,59 @@ interface FetchOptions {
   body?: AgendaSaveRequest;
 }
 
-function wire(answer: AgendaData | AgendaSaveResponse): ApiAnswer {
+function wire(
+  answer: AgendaData | AgendaSaveResponse | AgendaProposal,
+): ApiAnswer {
   const copy: unknown = JSON.parse(JSON.stringify(answer));
   if (!isJsonValue(copy)) throw new Error("The answer is not JSON.");
   return copy;
 }
 
+/** A proposal the route answers, or the failure it answers instead. */
+type ProposalAnswer =
+  AgendaProposal | { failure: string | undefined } | { body: ApiAnswer };
+
+/** What a failed request looks like to the block: the status, and the sentence the route wrote when it wrote one. */
+function failureOf(message?: string): Error {
+  const status = message === undefined ? 500 : 404;
+  return Object.assign(new Error("The request failed."), {
+    statusCode: status,
+    response: new Response(null, { status }),
+    ...(message !== undefined && { data: { text: message } }),
+  });
+}
+
 export class AgendaRoute {
   readonly reads: RecordedRead[] = [];
   readonly posts: AgendaSaveRequest[] = [];
+  /** The reads of the proposal route. */
+  readonly proposalReads: RecordedRead[] = [];
   private readonly answers: SaveAnswer[] = [];
+  private readonly proposals: ProposalAnswer[] = [];
 
   constructor(public data: ReadAnswer) {}
 
   /** The next POST is answered with this; a POST without one is answered `{}`. */
   willAnswer(answer: SaveAnswer): void {
     this.answers.push(answer);
+  }
+
+  /** The next read of the proposal route is answered with this. */
+  willPropose(answer: AgendaProposal): void {
+    this.proposals.push(answer);
+  }
+
+  /** The next read of the proposal route is answered with this body as it is, one the contract does not allow included. */
+  willProposeBody(body: ApiAnswer): void {
+    this.proposals.push({ body });
+  }
+
+  /**
+   * The next read of the proposal route fails: a 404 carrying `message` when
+   * the route has one to give, else a 500 with none.
+   */
+  willFailPropose(message?: string): void {
+    this.proposals.push({ failure: message });
   }
 
   readonly fetch = async (
@@ -64,9 +105,22 @@ export class AgendaRoute {
       return wire(await (isFunction(answer) ? answer(request) : answer));
     }
     const query = options.query ?? {};
+    if (url.startsWith(PROPOSE_URL)) return this.answerProposal(url, query);
     this.reads.push({ url, query: { ...query } });
     return wire(isFunction(this.data) ? this.data(query) : this.data);
   };
+
+  private answerProposal(
+    url: string,
+    query: Record<string, string>,
+  ): ApiAnswer {
+    this.proposalReads.push({ url, query: { ...query } });
+    const answer = this.proposals.shift();
+    if (!answer) throw new Error("The agenda read a proposal nobody planned.");
+    if ("failure" in answer) throw failureOf(answer.failure);
+    if ("body" in answer) return answer.body;
+    return wire(answer);
+  }
 
   /** The last read of the route. */
   get lastRead(): RecordedRead {

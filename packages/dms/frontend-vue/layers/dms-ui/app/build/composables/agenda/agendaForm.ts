@@ -89,6 +89,9 @@ export interface AgendaFormSources {
 export interface AgendaFormDefaults {
   calendarId?: string;
   resourceIds?: string[];
+  title?: string;
+  /** The values of the custom fields. */
+  data?: AgendaEventData;
 }
 
 interface BuiltInDefault {
@@ -276,8 +279,8 @@ export function valuesFromPlacement(
         end: momentOf(placement.end, timeZone),
       };
   return {
-    ...customValues(fields, undefined, timeZone),
-    title: "",
+    ...customValues(fields, defaults.data, timeZone),
+    title: defaults.title ?? "",
     calendarId: defaults.calendarId,
     resourceIds: defaults.resourceIds ?? [],
     allDay: placement.allDay,

@@ -1920,6 +1920,9 @@
         "picked": "Plage choisie : {when}",
         "cancelled": "Déplacement annulé"
       },
+      "propose": {
+        "failed": "Aucun créneau n’a pu être proposé."
+      },
       "a11y": {
         "event": "{title}, {when}",
         "event_calendar": "{title}, {when}, calendrier {calendar}",
