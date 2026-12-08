@@ -71,6 +71,14 @@ export interface MockupListing {
   readSpec: (name: MockupName) => Promise<RegularFileRead>;
 }
 
+/** What the pages of a mockup are drawn with of the design system, as the design routes' fingerprint answers it. */
+export type DesignFingerprint = (name: MockupName) => string;
+
+/** What listing the mockups reads: the files, and the design each one's image must be drawn with to be current. */
+interface MockupList extends MockupListing {
+  fingerprint: DesignFingerprint;
+}
+
 /** The annotations of `name` that are open; a file that cannot be read counts none. */
 async function openComments(
   mockupsDir: string,
@@ -114,7 +122,7 @@ async function specFile(
  * not JSON, or a `source` or `built` that is invalid, lists with what is left.
  */
 async function summary(
-  listing: MockupListing,
+  listing: MockupList,
   name: MockupName,
   reads: BuilderReads | undefined,
 ): Promise<MockupSummary | undefined> {
@@ -145,6 +153,7 @@ async function summary(
     listing.mockupsDir,
     name,
     text,
+    listing.fingerprint(name),
   );
   if (capturedAt) base.capturedAt = capturedAt.toISOString();
   if (title !== undefined) base.title = title;
@@ -177,7 +186,7 @@ async function relatedPagesOf(
 
 /** The summary of `name`, or undefined when one of its files does not read, so one mockup never fails the list. */
 async function readableSummary(
-  listing: MockupListing,
+  listing: MockupList,
   name: MockupName,
   reads: BuilderReads | undefined,
 ): Promise<MockupSummary | undefined> {
@@ -196,7 +205,7 @@ async function readableSummary(
  * lists none.
  */
 export async function listMockups(
-  listing: MockupListing,
+  listing: MockupList,
 ): Promise<MockupSummary[]> {
   let names: string[];
   try {

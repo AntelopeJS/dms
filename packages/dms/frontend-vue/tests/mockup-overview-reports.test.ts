@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIRST_DESIGN } from "./helpers/mockup-design-backend";
 import {
   computed,
   createApp,
@@ -56,6 +57,7 @@ function overviewComponent() {
         isReadOnly: ref(false),
         state: shallowRef(undefined),
         variables: ref({}),
+        design: ref(FIRST_DESIGN),
         scheme: ref("light"),
       });
       return () => null;

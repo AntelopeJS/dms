@@ -2,6 +2,8 @@ import { readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
+import type { DesignOperations } from "../../../mockup";
+import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const BASE = `${MOCKUP_API}/desk`;
@@ -35,8 +37,19 @@ const listSchema = z.object({
 const uploadedSchema = z.object({ capturedAt: z.string() });
 const stateSchema = z.object({ firstPageDrawing: z.string().optional() });
 
+/** The design routes, with a design whose fingerprint a test sets. */
+function designNamed(fingerprint: { now: string }): DesignOperations {
+  return { ...ENGINE_DESIGN, fingerprint: () => fingerprint.now };
+}
+
 describe("[unit] mockup routes: the image of the first page", () => {
-  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  const design = { now: "design-1" };
+  const served = serveMockupRoutes(
+    JSON.stringify(SPEC),
+    undefined,
+    undefined,
+    designNamed(design),
+  );
 
   async function drawing(): Promise<string> {
     const state = await served().owner.get(BASE);
@@ -45,7 +58,7 @@ describe("[unit] mockup routes: the image of the first page", () => {
 
   async function put(body: Buffer, page = "home", type = "image/webp") {
     return served().owner.put(
-      `${BASE}/capture?page=${page}&drawing=${await drawing()}`,
+      `${BASE}/capture?page=${page}&drawing=${await drawing()}&design=${design.now}`,
       body,
       { headers: { "Content-Type": type }, validateStatus: () => true },
     );
@@ -128,35 +141,44 @@ describe("[unit] mockup routes: the image of the first page", () => {
     const { owner } = served();
 
     const answers = await Promise.all([
-      owner.put(`${MOCKUP_API}/ghost/capture?page=home&drawing=none`, WEBP, {
-        headers: { "Content-Type": "image/webp" },
-        validateStatus: () => true,
-      }),
+      owner.put(
+        `${MOCKUP_API}/ghost/capture?page=home&drawing=none&design=none`,
+        WEBP,
+        {
+          headers: { "Content-Type": "image/webp" },
+          validateStatus: () => true,
+        },
+      ),
       owner.get(`${MOCKUP_API}/ghost/capture`, { validateStatus: () => true }),
     ]);
 
     expect(answers.map(({ status }) => status)).to.deep.equal([404, 404]);
   });
 
-  it("refuses an image sent without the drawing it shows, and writes nothing new", async () => {
+  it("refuses an image sent without the drawing it shows, or without the design it was drawn with, and writes nothing new (fails when either query is optional)", async () => {
     const before = await capturedAt();
-
-    const undrawn = await served().owner.put(
-      `${BASE}/capture?page=home`,
-      WEBP,
-      {
+    const sent = (query: string) =>
+      served().owner.put(`${BASE}/capture?${query}`, WEBP, {
         headers: { "Content-Type": "image/webp" },
         validateStatus: () => true,
-      },
-    );
+      });
 
-    expect(undrawn.status).to.equal(400);
+    const undrawn = await sent("page=home");
+    const undesigned = await sent(`page=home&drawing=${await drawing()}`);
+
+    expect([undrawn.status, undesigned.status]).to.deep.equal([400, 400]);
     expect(await capturedAt()).to.equal(before);
   });
 });
 
-describe("[unit] mockup routes: the image once the spec changes", () => {
-  const served = serveMockupRoutes(JSON.stringify(SPEC));
+describe("[unit] mockup routes: the image once the spec or the design changes", () => {
+  const design = { now: "design-1" };
+  const served = serveMockupRoutes(
+    JSON.stringify(SPEC),
+    undefined,
+    undefined,
+    designNamed(design),
+  );
   const specFile = () => join(served().dir, "mockups", "desk", "spec.json");
 
   async function rewrite(spec: typeof SPEC) {
@@ -168,9 +190,9 @@ describe("[unit] mockup routes: the image once the spec changes", () => {
     return String(stateSchema.parse(state.data).firstPageDrawing);
   }
 
-  async function upload(page = "home", shows?: string) {
+  async function upload(page = "home", shows?: string, drawnWith = design.now) {
     return served().owner.put(
-      `${BASE}/capture?page=${page}&drawing=${shows ?? (await drawing())}`,
+      `${BASE}/capture?page=${page}&drawing=${shows ?? (await drawing())}&design=${drawnWith}`,
       WEBP,
       { headers: { "Content-Type": "image/webp" }, validateStatus: () => true },
     );
@@ -194,6 +216,7 @@ describe("[unit] mockup routes: the image once the spec changes", () => {
   };
 
   beforeEach(async () => {
+    design.now = "design-1";
     await rewrite(SPEC);
     const folder = join(served().dir, "mockups", "desk");
     await Promise.all(
@@ -254,5 +277,25 @@ describe("[unit] mockup routes: the image once the spec changes", () => {
     expect(late.status).to.equal(409);
     expect(await files()).to.deep.equal([]);
     expect(await capturedAt()).to.equal(undefined);
+  });
+
+  it("lists no capturedAt once the design changes, lists it again when the design returns, and refuses an image drawn with the design before (fails when the card outlives a change to the colours it shows)", async () => {
+    expect((await upload()).status).to.equal(200);
+    const kept = await capturedAt();
+
+    design.now = "design-2";
+    expect(await capturedAt()).to.equal(undefined);
+    const late = await upload("home", undefined, "design-1");
+    expect(late.status).to.equal(409);
+
+    design.now = "design-1";
+    expect(await capturedAt()).to.equal(kept);
+
+    design.now = "design-2";
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await upload()).status).to.equal(200);
+    expect(await capturedAt())
+      .to.be.a("string")
+      .and.not.equal(kept);
   });
 });

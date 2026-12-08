@@ -8,6 +8,7 @@ import {
 } from "../../implementations/dms-builder";
 import { projectCodeUsages } from "../../implementations/dms-builder/engine/code-usages";
 import { exportDesign } from "../../implementations/dms-builder/engine/design-export";
+import { designFingerprint } from "../../implementations/dms-builder/engine/design-fingerprint";
 import {
   previewDesign,
   previewDocument,
@@ -26,4 +27,5 @@ export const ENGINE_DESIGN: DesignOperations = {
   discard: DiscardDesignDraft,
   restore: RestoreDesignDraft,
   setEdits: SetDesignEdits,
+  fingerprint: designFingerprint,
 };

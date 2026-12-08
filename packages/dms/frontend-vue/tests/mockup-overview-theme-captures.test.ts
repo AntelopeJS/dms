@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIRST_DESIGN } from "./helpers/mockup-design-backend";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,
@@ -57,7 +58,7 @@ function held(
   scheme: "light" | "dark",
 ): StoredPageCapture {
   return {
-    key: captureKey(defined(page), VIEWER_LOCALE, {}, scheme),
+    key: captureKey(defined(page), VIEWER_LOCALE, FIRST_DESIGN, scheme),
     src: scheme === "light" ? LIGHT_SRC : DARK_SRC,
     height: 900,
     blocks: LAYOUT,
@@ -162,7 +163,7 @@ describe("the idle capture of the theme the dashboard is not in", () => {
       ).toEqual(
         PAGES.map((page) => [
           "dark",
-          captureKey(page, VIEWER_LOCALE, {}, "dark"),
+          captureKey(page, VIEWER_LOCALE, FIRST_DESIGN, "dark"),
         ]),
       ),
     );

@@ -23,6 +23,7 @@ import {
   mockupCaptures,
   shownCapture,
   type CapturedLayout,
+  type DrawnDesign,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
 import type { ViewportSize } from "../../../components/flow-canvas/canvasCamera";
@@ -78,6 +79,8 @@ interface OverviewOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   /** The CSS variables the live frames draw with. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** What the frames draw of the written design: the fingerprint a capture is current for, and the variables drawn over the stylesheet; undefined until the design is read, while no capture is current or asked for. */
+  design: Readonly<Ref<DrawnDesign | undefined>>;
   /** Light or dark, the canvas's scheme, for a page that names none. */
   scheme: Readonly<Ref<PreviewTheme>>;
 }

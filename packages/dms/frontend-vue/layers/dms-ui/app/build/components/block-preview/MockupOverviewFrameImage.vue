@@ -14,7 +14,7 @@ import type { PageCapture } from "../../utils/mockupCaptures";
  */
 const props = defineProps<{
   capture?: PageCapture;
-  /** The key the page draws from now: an image of another key is out of date. */
+  /** The key the page draws from now, none until the design is read: an image of another key is out of date. */
   currentKey?: string;
   /** Where each block of the page sits, as its live frame last reported it. */
   blocks: readonly PreviewBlockRect[];
@@ -22,7 +22,10 @@ const props = defineProps<{
 }>();
 
 const isStale = computed(
-  () => props.capture !== undefined && props.capture.key !== props.currentKey,
+  () =>
+    props.capture !== undefined &&
+    props.currentKey !== undefined &&
+    props.capture.key !== props.currentKey,
 );
 
 function rectStyle(rect: PreviewRect) {

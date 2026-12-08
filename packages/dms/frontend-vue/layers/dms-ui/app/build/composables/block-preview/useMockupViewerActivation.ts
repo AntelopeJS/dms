@@ -5,6 +5,7 @@ import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import {
   captureKey,
+  type DrawnDesign,
   findCapture,
   mockupCaptures,
 } from "../../utils/mockupCaptures";
@@ -32,6 +33,8 @@ interface ViewerActivationOptions {
   isSettled: Readonly<Ref<boolean>>;
   /** The CSS variables the frames draw with, which a capture is current for. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** What the frames draw of the written design, whose fingerprint a capture is current for; undefined until the design is read. */
+  design: Readonly<Ref<DrawnDesign | undefined>>;
   /** The canvas's scheme, which a capture is current for. */
   scheme: Readonly<Ref<PreviewTheme>>;
 }
@@ -59,10 +62,12 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (!page || options.isStoreOpen.value) return undefined;
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
+      const design = options.design.value;
+      if (!design) return undefined;
       const key = captureKey(
         page,
         locale.value,
-        options.variables.value,
+        { fingerprint: design.fingerprint, variables: options.variables.value },
         options.scheme.value,
         options.sidebars.value.get(page.id),
       );

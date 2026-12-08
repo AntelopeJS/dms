@@ -1,11 +1,4 @@
-import {
-  computed,
-  onBeforeUnmount,
-  ref,
-  type Ref,
-  shallowRef,
-  watch,
-} from "vue";
+import { computed, ref, type Ref, shallowRef, watch } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewVariables";
 import {
   type CompiledValues,
@@ -40,6 +33,8 @@ import {
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
+import { designRevision } from "../../utils/designRevision";
+import type { DrawnDesign } from "../../utils/mockupCaptures";
 import {
   type DraftActions,
   type DraftEntry,
@@ -187,9 +182,10 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
  * What a change being made draws, before it is written: `preview` asks the
  * dev server for the compile, the latest drag step only,
  * and `previewVariables` is what the page previews need over their
- * stylesheet to draw it, in both schemes, until `dms:design-changed` says
- * the stylesheet holds the written design. `shownCss` is the rules of the
- * atom settings the design surfaces draw: the change's, else the design's.
+ * stylesheet to draw it, in both schemes, until `settle` says the stylesheet
+ * holds the written design. `writtenDesign` is what they draw once no change
+ * being made shows. `shownCss` is the rules of the atom settings the design
+ * surfaces draw: the change's, else the design's.
  */
 function useDesignDraft(
   options: DesignSystemOptions,
@@ -198,19 +194,28 @@ function useDesignDraft(
 ) {
   const draft = shallowRef<CompiledValues>();
   const draftCss = shallowRef<string>();
-  const drawn = shallowRef<DesignValues>();
+  const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
   let generation = 0;
 
   const shown = computed(() => draft.value ?? snapshot.value?.values);
   const shownCss = computed(
     () => draftCss.value ?? snapshot.value?.componentsCss ?? "",
   );
-  const previewVariables = computed<PreviewVariables>(() => {
-    if (!drawn.value || !shown.value) return {};
-    const changed = changedValues(drawn.value, shown.value);
+  function variablesOf(values: DesignValues | undefined): PreviewVariables {
+    if (!drawn.value || !values) return {};
+    const changed = changedValues(drawn.value.values, values);
     const assets = target.assets.value;
     if (!assets) return isEmptyValues(changed) ? {} : changed;
     return { ...changed, assets };
+  }
+  const previewVariables = computed(() => variablesOf(shown.value));
+  const writtenDesign = computed((): DrawnDesign | undefined => {
+    const written = snapshot.value?.values;
+    if (!drawn.value || !written) return undefined;
+    return {
+      fingerprint: drawn.value.fingerprint,
+      variables: variablesOf(written),
+    };
   });
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
@@ -231,22 +236,20 @@ function useDesignDraft(
     return previewOne(() => Promise.resolve({ patch, asked }));
   }
 
-  function settle(): void {
-    const current = snapshot.value;
-    if (current) drawn.value = current.projectValues ?? current.values;
-  }
-
-  const hot = import.meta.hot;
-  if (hot && "off" in hot) {
-    const onChanged = () => requestAnimationFrame(settle);
-    hot.on("dms:design-changed", onChanged);
-    onBeforeUnmount(() => hot.off("dms:design-changed", onChanged));
-  }
-
   return {
     shown,
     shownCss,
     previewVariables,
+    writtenDesign,
+    /** Takes the design read last as what the stylesheet holds, once it holds a change to `design/`. */
+    settle: () => {
+      const current = snapshot.value;
+      if (!current) return;
+      drawn.value = {
+        values: current.projectValues ?? current.values,
+        fingerprint: current.fingerprint,
+      };
+    },
     /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
     preview,
     /** Drops what a change being made drew, and any preview still on its way. */
@@ -272,8 +275,10 @@ function useDesignDraft(
      * says so.
      */
     loaded: (read: DesignSnapshot) => {
-      if (read.projectValues) drawn.value = read.projectValues;
-      else drawn.value ??= read.values;
+      const { fingerprint } = read;
+      if (read.projectValues) {
+        drawn.value = { values: read.projectValues, fingerprint };
+      } else drawn.value ??= { values: read.values, fingerprint };
     },
   };
 }
@@ -392,14 +397,15 @@ function historyMoves(
 
 /**
  * The design the editor reads, and where it stands: `load` reads it over
- * `target`, the mockup's draft while one stands, and `fail` says why a read
- * or a write stopped.
+ * `target`, the mockup's draft while one stands, and again whenever the
+ * dashboard applies a change to `design/`, made here or not, before `drawn`
+ * settles on it; `fail` says why a read or a write stopped.
  */
 function useDesignReads(
   options: DesignSystemOptions,
   snapshot: Ref<DesignSnapshot | undefined>,
   target: DesignTarget,
-  loaded: (read: DesignSnapshot) => void,
+  drawn: Pick<ReturnType<typeof useDesignDraft>, "loaded" | "settle">,
 ) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
@@ -423,11 +429,12 @@ function useDesignReads(
       return false;
     }
     snapshot.value = answer.data;
-    loaded(answer.data);
+    drawn.loaded(answer.data);
     if (status.value === "loading") status.value = "ready";
     return true;
   }
 
+  watch(designRevision, () => load().finally(drawn.settle));
   return { status, problem, fail, load };
 }
 
@@ -447,7 +454,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     options,
     snapshot,
     target,
-    draft.loaded,
+    draft,
   );
   const history = useDesignHistory(() => snapshot.value?.edits);
   let writes: Promise<void> = Promise.resolve();
@@ -539,6 +546,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     shownCss: draft.shownCss,
     previewVariables: draft.previewVariables,
     logoUrl: servedLogo(options, target),
+    writtenDesign: draft.writtenDesign,
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,

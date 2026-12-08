@@ -179,7 +179,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
     @Get("/")
     async list(): Promise<{ results: MockupSummary[]; total: number }> {
       await this.assertOwner();
-      const results = await store.list();
+      const results = await store.list(engine.design.fingerprint);
       return { results, total: results.length };
     }
 
@@ -295,7 +295,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerManageRoutes(store.mockupsDir, engine.captures, engine.pages);
   registerDesignRoutes(engine.design);
   registerDesignDraftRoutes(engine.design);
-  registerCaptureRoutes(store);
+  registerCaptureRoutes(store, engine.design);
   registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(
     store.mockupsDir,

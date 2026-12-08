@@ -188,6 +188,7 @@ interface RuntimeOptions {
 export interface CaptureUpload {
   page: string | undefined;
   drawing: string | undefined;
+  design: string | undefined;
   image: unknown;
 }
 
@@ -249,6 +250,7 @@ function uploadOf(init: FakeRequest): CaptureUpload {
   return {
     page: init.query?.page,
     drawing: init.query?.drawing,
+    design: init.query?.design,
     image: init.body,
   };
 }

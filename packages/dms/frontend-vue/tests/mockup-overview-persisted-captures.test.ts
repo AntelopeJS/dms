@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIRST_DESIGN } from "./helpers/mockup-design-backend";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,
@@ -59,7 +60,7 @@ function held(
   overrides: Partial<StoredPageCapture> = {},
 ): StoredPageCapture {
   return {
-    key: captureKey(page, VIEWER_LOCALE, {}, "light"),
+    key: captureKey(page, VIEWER_LOCALE, FIRST_DESIGN, "light"),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -174,7 +175,12 @@ describe("the Overview of a mockup whose captures the server holds", () => {
       {
         stored: {
           p1: held(defined(unnamed[0]), {
-            key: captureKey(defined(unnamed[0]), "fr-FR", {}, "light"),
+            key: captureKey(
+              defined(unnamed[0]),
+              "fr-FR",
+              FIRST_DESIGN,
+              "light",
+            ),
           }),
           p2: held(defined(unnamed[1])),
           p3: held(defined(unnamed[2])),
@@ -207,7 +213,12 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
           page: "p3",
           body: {
             scheme: "light",
-            key: captureKey(defined(PAGES[2]), VIEWER_LOCALE, {}, "light"),
+            key: captureKey(
+              defined(PAGES[2]),
+              VIEWER_LOCALE,
+              FIRST_DESIGN,
+              "light",
+            ),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,
           },
