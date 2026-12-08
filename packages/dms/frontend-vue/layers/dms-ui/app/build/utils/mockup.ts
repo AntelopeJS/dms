@@ -1,6 +1,12 @@
 import type { isObject } from "../../../../dms-core/app/utils/type-check";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { isPreviewTree, type PreviewNode } from "./blockPreview";
+import {
+  isBuiltRelation,
+  isRelatedPage,
+  type MockupBuiltRelation,
+  type MockupRelatedPage,
+} from "./mockupBuilt";
 import { isPreviewHeader, type PreviewHeaderAction } from "./previewHeader";
 import {
   isPreviewPageLayout,
@@ -139,9 +145,8 @@ export interface MockupPageState {
    * changed is another page object. Absent when the page reads no fixture.
    */
   fixtures?: string;
-  livePage?: MockupLivePage;
-  /** The version of the page it extends that the extension was last in sync with; set on an extension. */
-  sourceVersion?: string;
+  /** How the page stands against the page the app built that it copies or extends; absent when it relates to none. */
+  built?: MockupBuiltRelation;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
 }
@@ -210,10 +215,6 @@ export const MOCKUP_SOURCES: readonly MockupSource[] = [
 export interface MockupBuiltPage {
   path: string;
   title: string;
-  /** The mockup page linked to the live page, which an update from the page converts over. */
-  pageId?: string;
-  /** Whether the live page changed since its linked mockup page was converted or built. */
-  changed: boolean;
 }
 
 interface MockupSummaryBase {
@@ -229,6 +230,8 @@ interface MockupSummaryBase {
   capturedAt?: string;
   /** Why `spec.json` does not read, when it does not: the mockup can still be deleted or written over. */
   unreadable?: string;
+  /** Each page that copies or extends a built page, in spec order: Sync from build is offered on each. */
+  relatedPages: MockupRelatedPage[];
 }
 
 /** One row of `GET /api/mockup`: a draft, or a mockup built into real pages. */
@@ -356,7 +359,7 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
-/** Whether a page's content reads right: its options, its tree, its fixtures, the live page it converts and the pointers of its paths. */
+/** Whether a page's content reads right: its options, its tree, its fixtures, its built page and the pointers of its paths. */
 function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
   return (
     isRecord(value) &&
@@ -364,11 +367,7 @@ function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
     Array.isArray(value.tree) &&
     isPreviewTree(value.tree) &&
     isOptionalString(value.fixtures) &&
-    (value.livePage === undefined ||
-      (isRecord(value.livePage) &&
-        isString(value.livePage.ref) &&
-        isString(value.livePage.version))) &&
-    isOptionalString(value.sourceVersion) &&
+    (value.built === undefined || isBuiltRelation(value.built)) &&
     isRecord(value.paths) &&
     Object.values(value.paths).every((pointer) => isString(pointer))
   );
@@ -490,11 +489,7 @@ function isBuiltPage(
   value: Parameters<typeof isObject>[0],
 ): value is MockupBuiltPage {
   return (
-    isRecord(value) &&
-    isDashboardPath(value.path) &&
-    isString(value.title) &&
-    typeof value.changed === "boolean" &&
-    (value.pageId === undefined || isString(value.pageId))
+    isRecord(value) && isDashboardPath(value.path) && isString(value.title)
   );
 }
 
@@ -510,7 +505,9 @@ function isSummaryBase(
     (value.source === undefined || isSource(value.source)) &&
     isString(value.updatedAt) &&
     isOptionalString(value.capturedAt) &&
-    isOptionalString(value.unreadable)
+    isOptionalString(value.unreadable) &&
+    Array.isArray(value.relatedPages) &&
+    value.relatedPages.every(isRelatedPage)
   );
 }
 

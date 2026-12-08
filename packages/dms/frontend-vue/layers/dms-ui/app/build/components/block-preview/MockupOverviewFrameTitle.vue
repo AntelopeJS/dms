@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupPageState } from "../../utils/mockup";
+import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
+import MockupBuiltBadge from "./MockupBuiltBadge.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
  * The title row over a frame of the Overview: the page's icon, the page it is
- * a sub-page of, its title and layout, the page it extends, whether the
- * sidebar hides it, and how many comments on it are open.
+ * a sub-page of, its title and layout, the page it extends, whether it
+ * differs from its built page, whether the sidebar hides it, and how many
+ * comments on it are open.
  */
 const props = defineProps<{
   page?: MockupPageState;
@@ -15,6 +18,8 @@ const props = defineProps<{
   parentTitle?: string;
   /** The open comments on the page; none shows no count. */
   openComments?: number;
+  /** How the page stands against the built page it copies or extends. */
+  built?: MockupBuiltRelation;
 }>();
 
 const { t } = useI18n();
@@ -53,6 +58,7 @@ const extendedTarget = computed(() =>
     >
       {{ t("dms.mockup.overview_extends", { target: extendedTarget }) }}
     </code>
+    <MockupBuiltBadge :relation="built" class="pointer-events-auto" />
     <UIcon
       v-if="page?.menu === false"
       name="i-ph-eye-slash"

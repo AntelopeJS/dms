@@ -4,20 +4,24 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { listAnnotations } from "./annotations";
 import {
   BuilderReads,
-  type BuiltPageSync,
-  builtPageSync,
-  outOfSyncPages,
+  builtRelations,
+  type MockupBuiltLink,
   type PageReader,
-} from "./built-sync";
+} from "./built-relation";
 import { currentCaptureUpdatedAt } from "./capture";
-import { recordSourceVersions } from "./extension-sync";
 import {
   MISSING_FILE,
   mockupDirectory,
   parseFsError,
   SPEC_FILE,
 } from "./files";
-import { type MockupName, type MockupSource, parseMockupName } from "./model";
+import {
+  type MockupName,
+  type MockupSource,
+  parseMockupName,
+  specSchema,
+} from "./model";
+import { parseSpecObject } from "./source";
 import { readSummaryFields } from "./summary-fields";
 import type { RegularFileRead } from "../utils";
 
@@ -35,6 +39,15 @@ interface MockupSummaryBase {
   capturedAt?: string;
   /** Why `spec.json` does not read, when it does not: the mockup lists with no pages, and can still be deleted or written over. */
   unreadable?: string;
+  /** Each page that copies or extends a page the app built, in spec order: Sync from build is offered on each. */
+  relatedPages: MockupRelatedPage[];
+}
+
+/** A page of a mockup that copies or extends a built page, and how it stands against it. */
+export interface MockupRelatedPage {
+  id: string;
+  title: string;
+  built: MockupBuiltLink;
 }
 
 /** One mockup as `GET /api/mockup` lists it. */
@@ -44,18 +57,15 @@ export type MockupSummary = MockupSummaryBase &
     | {
         status: "built";
         builtAt: string;
-        /**
-         * Each page's dashboard path, titled by the path when it has no
-         * title, the spec page linked to it, and whether it changed since.
-         */
-        builtPages: Array<{ path: string; title: string } & BuiltPageSync>;
+        /** Each page's dashboard path, titled by the path when it has no title. */
+        builtPages: Array<{ path: string; title: string }>;
       }
   );
 
 /** What listing the mockups of a directory reads from. */
 export interface MockupListing {
   mockupsDir: string;
-  /** Without it, as when the builder is off, no built page reads as changed. */
+  /** Without it, as when the builder is off, every related page reads as `builder_off`. */
   livePages?: PageReader;
   /** A mockup's spec as it reads. */
   readSpec: (name: MockupName) => Promise<RegularFileRead>;
@@ -118,6 +128,7 @@ async function summary(
       openComments: openCount,
       updatedAt: file.updatedAt,
       unreadable: file.read.reason,
+      relatedPages: [],
       status: "draft",
     };
   }
@@ -128,6 +139,7 @@ async function summary(
     pages: pages.length,
     openComments: openCount,
     updatedAt: file.updatedAt,
+    relatedPages: await relatedPagesOf(name, text, reads),
   };
   const capturedAt = await currentCaptureUpdatedAt(
     listing.mockupsDir,
@@ -142,14 +154,25 @@ async function summary(
     ...base,
     status: "built",
     builtAt: built.at,
-    builtPages: await Promise.all(
-      built.pages.map(async (page) => ({
-        path: page.path,
-        title: page.title?.trim() || page.path,
-        ...(await builtPageSync(page.path, pages, reads)),
-      })),
-    ),
+    builtPages: built.pages.map((page) => ({
+      path: page.path,
+      title: page.title?.trim() || page.path,
+    })),
   };
+}
+
+/** The pages of the spec at `text` related to a built page, with their relation; none when the spec does not pass its schema. */
+async function relatedPagesOf(
+  name: MockupName,
+  text: string,
+  reads: BuilderReads | undefined,
+): Promise<MockupRelatedPage[]> {
+  const spec = specSchema.safeParse(parseSpecObject(text));
+  if (!spec.success) return [];
+  const titles = new Map(spec.data.pages.map((page) => [page.id, page.title]));
+  return [...(await builtRelations(name, spec.data, reads))].map(
+    ([id, built]) => ({ id, title: titles.get(id) ?? id, built }),
+  );
 }
 
 /** The summary of `name`, or undefined when one of its files does not read, so one mockup never fails the list. */
@@ -181,7 +204,9 @@ export async function listMockups(
   } catch {
     return [];
   }
-  const reads = listing.livePages && new BuilderReads(listing.livePages);
+  const reads =
+    listing.livePages &&
+    new BuilderReads(listing.livePages, listing.mockupsDir);
   const summaries = await Promise.all(
     names.map(async (raw) => {
       const name = parseMockupName(raw);
@@ -195,27 +220,4 @@ export async function listMockups(
         right.updatedAt.localeCompare(left.updatedAt) ||
         left.name.localeCompare(right.name),
     );
-}
-
-/**
- * The ids of the pages of `name` whose live page changed since they were
- * converted or built, or whose extended page changed since the extension was
- * last in sync, or undefined when its spec does not exist. Without
- * `livePages`, none. An extension that records no version yet records the one
- * its page has now.
- */
-export async function outOfSyncOf(
-  listing: MockupListing,
-  name: MockupName,
-): Promise<string[] | undefined> {
-  const read = await listing.readSpec(name);
-  if (read.kind === "missing") return undefined;
-  if (read.kind === "refused" || !listing.livePages) return [];
-  const reads = new BuilderReads(listing.livePages);
-  await recordSourceVersions(listing.mockupsDir, name, reads);
-  const reread = await listing.readSpec(name);
-  return outOfSyncPages(
-    readSummaryFields(reread.kind === "text" ? reread.text : read.text).pages,
-    reads,
-  );
 }

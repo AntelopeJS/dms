@@ -197,16 +197,6 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return state;
     }
 
-    @Get(":name/out-of-sync")
-    async outOfSync(
-      @Parameter("name") rawName: string,
-    ): Promise<{ pages: string[] }> {
-      await this.assertOwner();
-      const pages = await store.outOfSync(nameOf(rawName));
-      if (!pages) throw notFound("mockup");
-      return { pages };
-    }
-
     /** The mockup's changes as server-sent events, once the engine's `builtPages` the spec lacks are added to it (see {@link addBuiltPages}). */
     @Get(":name/events")
     async events(
@@ -283,7 +273,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerFixtureRoutes(store);
-  registerSpecRoutes(store.mockupsDir, engine.presence);
+  registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
   registerManageRoutes(store.mockupsDir, engine.captures, engine.pages);
@@ -291,7 +281,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerDesignDraftRoutes(engine.design);
   registerCaptureRoutes(store);
   registerPageCaptureRoutes(store, engine.captures);
-  registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
+  registerFromPageRoute(
+    store.mockupsDir,
+    engine.presence,
+    engine.pages,
+    store.readsBuild,
+  );
   return MockupController;
 }
 

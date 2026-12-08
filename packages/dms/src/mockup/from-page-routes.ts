@@ -5,18 +5,18 @@ import {
   Post,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
-import { BuilderReads } from "./built-sync";
-import { syncExtension } from "./extension-sync";
+import { syncFromBuild } from "./built-sync";
 import { MOCKUP_API } from "./fixtures";
 import {
   BUILDER_PAGES,
   type EditAsMockupAnswer,
+  type EditAsMockupOptions,
   editPageAsMockup,
   type LivePages,
 } from "./live-page";
 import { mockupNameSchema, pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { viewerIdSchema } from "./presence";
+import { type ViewerId, viewerIdSchema } from "./presence";
 import type { PresenceBoard } from "./presence-board";
 
 const HTTP_BAD_REQUEST = 400;
@@ -52,9 +52,29 @@ const fromPageBodySchema = z
     message: "a replace sends the digest of the spec it replaces",
   });
 
-const syncExtensionBodySchema = z
-  .object({ mockup: mockupNameSchema, page: pageIdSchema })
+const syncFromBuildBodySchema = z
+  .object({
+    mockup: mockupNameSchema,
+    page: pageIdSchema,
+    /** The viewer syncing, whose own lock does not refuse the sync. */
+    viewer: viewerIdSchema.optional(),
+  })
   .strict();
+
+/** The refusals of a write by `viewer`, a session of `userId`: the blocks another viewer holds. */
+function refusalsOf(
+  presence: PresenceBoard,
+  viewer: ViewerId | undefined,
+  userId: string,
+): NonNullable<EditAsMockupOptions["refusals"]> {
+  return (held, current, next) =>
+    presence.refusals(
+      held,
+      viewer && presence.viewerOf(held, viewer, userId) ? viewer : undefined,
+      current,
+      next,
+    );
+}
 
 /**
  * `POST /api/mockup/from-page`: converts a live page into a mockup, or opens
@@ -63,12 +83,14 @@ const syncExtensionBodySchema = z
  * Development only, and platform owners only, like the rest of the mockup API.
  * A replace never overwrites a block another viewer holds, as `PUT /spec`
  * would not: it answers 409 with the blocks held. The caller's own locks, as
- * the viewer it names, do not refuse it.
+ * the viewer it names, do not refuse it. `readsBuild` is false while the
+ * builder is off: Sync from build then refuses every page.
  */
 export function registerFromPageRoute(
   mockupsDir: string,
   presence: PresenceBoard,
   pages: LivePages = BUILDER_PAGES,
+  readsBuild = true,
 ) {
   class MockupFromPageController extends Controller(
     MOCKUP_API,
@@ -91,15 +113,7 @@ export function registerFromPageRoute(
           replace,
           digest,
           mockup,
-          refusals: (held, current, next) =>
-            presence.refusals(
-              held,
-              viewer && presence.viewerOf(held, viewer, owner.userId)
-                ? viewer
-                : undefined,
-              current,
-              next,
-            ),
+          refusals: refusalsOf(presence, viewer, owner.userId),
         },
         pages,
       );
@@ -109,31 +123,34 @@ export function registerFromPageRoute(
     }
 
     /**
-     * `POST /api/mockup/sync-extension`: brings the page `page` of `mockup`,
-     * which extends a page of the app, in sync with that page as built now
-     * (see {@link syncExtension}).
+     * `POST /api/mockup/sync-from-build`: overwrites the page `page` of
+     * `mockup` with the built page it copies or extends (see
+     * {@link syncFromBuild}), answering where to open it. A block another
+     * viewer holds refuses it with 409, as a replace does.
      */
-    @Post("sync-extension")
-    async syncExtensionPage(
+    @Post("sync-from-build")
+    async syncFromBuildPage(
       @JSONBody() body: unknown,
-    ): Promise<{ version: string }> {
-      await this.owner();
-      const parsed = syncExtensionBodySchema.safeParse(body);
+    ): Promise<{ url: string }> {
+      const owner = await this.owner();
+      const parsed = syncFromBuildBodySchema.safeParse(body);
       if (!parsed.success) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {
           message: parsed.error.message,
         });
       }
-      const answer = await syncExtension(
+      const { mockup, page, viewer } = parsed.data;
+      const answer = await syncFromBuild(
         mockupsDir,
-        parsed.data.mockup,
-        parsed.data.page,
-        new BuilderReads(pages),
+        mockup,
+        page,
+        readsBuild ? pages : undefined,
+        refusalsOf(presence, viewer, owner.userId),
       );
       if (!answer.ok) {
         throw new HTTPResult(FAILURE_STATUS[answer.error], answer);
       }
-      return { version: answer.version };
+      return { url: answer.url };
     }
   }
   return MockupFromPageController;

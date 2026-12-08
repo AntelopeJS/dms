@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { defaultMockupsDir, readSpecText, withSpecLock } from "../../mockup";
+import {
+  defaultMockupsDir,
+  mockupBuildReader,
+  readSpecText,
+  withExtensionBaselines,
+  withSpecLock,
+} from "../../mockup";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import { defineTool, textResult } from "../tool";
 import { applyPatch, patchOperationSchema } from "./json-patch";
@@ -96,11 +102,10 @@ export const mockupPatchSpecTool = defineTool({
         const refused = refusedByLocks(name, current, patched.document);
         if (refused) return refused;
         return reportWrite(
-          await write(patched.document, {
-            by: "ai",
-            summary,
-            group: writeGroup,
-          }),
+          await write(
+            await withExtensionBaselines(patched.document, mockupBuildReader()),
+            { by: "ai", summary, group: writeGroup },
+          ),
         );
       });
     }),

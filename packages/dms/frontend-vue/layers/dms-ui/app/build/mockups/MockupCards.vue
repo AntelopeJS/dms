@@ -4,6 +4,7 @@ import type { TableViewDisplayContext } from "../../composables/table-view/types
 import DmsTableEmpty from "../components/table/TableEmpty.vue";
 import DmsTablePagination from "../components/table/TablePagination.vue";
 import { useAssistantActions } from "../composables/block-preview/useAssistantActions";
+import { useMockupBuiltSync } from "../composables/block-preview/useMockupBuiltSync";
 import { detach } from "../composables/detach";
 import {
   parseMockupSummary,
@@ -22,7 +23,6 @@ import MockupCreateModal from "./MockupCreateModal.vue";
 import MockupOwnAgentLine from "./MockupOwnAgentLine.vue";
 import MockupOwnAgentModal from "./MockupOwnAgentModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
-import { syncFromBuild } from "./resync";
 import { submitMockup, type MockupDraft } from "./submitMockup";
 
 /**
@@ -62,8 +62,7 @@ const router = useDmsRouter();
 const route = useDmsRoute();
 const assistant = useAssistantActions();
 
-/** The path of the built page being synced into its mockup, while it is. */
-const resyncing = ref<string>();
+const builtSync = useMockupBuiltSync();
 const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
 const isNewOpen = ref(false);
@@ -127,15 +126,12 @@ async function create(draft: MockupDraft): Promise<void> {
   }
 }
 
-async function resync(mockup: string, path: string): Promise<void> {
-  resyncing.value = path;
-  try {
-    await router.push(await syncFromBuild($authFetch, mockup, { path }));
-  } catch (error) {
-    presentError(error, { fallbackKey: "dms.mockup.resync_failed" });
-  } finally {
-    resyncing.value = undefined;
-  }
+async function resync(
+  mockup: string,
+  page: MockupSummary["relatedPages"][number],
+): Promise<void> {
+  const url = await builtSync.sync(mockup, page);
+  if (url !== undefined) await router.push(url);
 }
 
 async function rename(change: MockupRenameRequest): Promise<void> {
@@ -256,12 +252,12 @@ async function remove(mockup: MockupSummary): Promise<void> {
         v-for="mockup in mockups"
         :key="mockup.name"
         :mockup="mockup"
-        :resyncing="resyncing"
+        :resyncing="builtSync.syncing.value"
         @open="open(mockup)"
         @rename="renaming = mockup"
         @duplicate="duplicate(mockup)"
         @delete="remove(mockup)"
-        @resync="(path) => resync(mockup.name, path)"
+        @resync="(page) => resync(mockup.name, page)"
       />
     </ul>
 

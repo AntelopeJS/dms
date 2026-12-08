@@ -6,12 +6,14 @@ import {
   pageCapture,
   storePageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import type { MockupBuiltRelation } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
 import { scrollAllIntoView } from "./helpers/fake-observers";
 import { stubObjectUrls } from "./helpers/object-urls";
 import {
   authFetch,
   built,
   card,
+  confirm,
   draft,
   bare,
   en,
@@ -162,7 +164,7 @@ it("draws no card for a row that is not a summary, nor for a built page that lea
   const leaving = {
     ...built,
     name: "leaving",
-    builtPages: [{ path: "//evil.example", title: "Evil", changed: false }],
+    builtPages: [{ path: "//evil.example", title: "Evil" }],
   };
   const root = await mountCards([
     built,
@@ -220,13 +222,33 @@ it("shows each card's stored image at its own versioned URL, and a placeholder w
   expect(authFetch).not.toHaveBeenCalled();
 });
 
-it("badges a built mockup with a changed page Out of sync (fails on keeping it Built)", async () => {
+/** How a page stands against the built page it copies at `ref`, in sync unless `overrides` says otherwise. */
+function copyOf(
+  ref: string,
+  overrides: Partial<MockupBuiltRelation> = {},
+): MockupBuiltRelation {
+  return {
+    kind: "copy",
+    ref,
+    recorded: "v1",
+    current: "v1",
+    builtChanged: false,
+    editedLocally: false,
+    localBlocks: [],
+    ...overrides,
+  };
+}
+
+it("badges a built mockup whose built page changed since Out of sync (fails on keeping it Built)", async () => {
   const drifted = {
     ...built,
     name: "drifted",
-    builtPages: [
-      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: true },
-      { path: "/stock", title: "Stock", changed: false },
+    relatedPages: [
+      {
+        id: "bikes",
+        title: "Bikes",
+        built: copyOf("/bikes", { builtChanged: true }),
+      },
     ],
   };
   const root = await mountCards([drifted]);
@@ -241,71 +263,123 @@ it("badges a built mockup with a changed page Out of sync (fails on keeping it B
   ).toBe("warning");
 });
 
-it("offers Sync from build on every built page a mockup page links to, changed or not, none on a page no mockup page links to, and a warning tone only on the changed one (fails on offering it only for a changed page, for a page with no `pageId`, or on the same tone for both)", async () => {
-  const drifted = {
-    ...built,
-    name: "drifted",
-    builtPages: [
-      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: true },
+it("offers Sync from build on Home copied into a draft and extended in it while its built page is unchanged, warning that the mockup changed it (fails when the card offers it only on a built mockup, or once the built page changed)", async () => {
+  const extended = {
+    ...draft,
+    name: "desk",
+    relatedPages: [
       {
-        path: "/bikes/new",
-        title: "/bikes/new",
-        pageId: "new",
-        changed: false,
+        id: "home",
+        title: "Home",
+        built: copyOf("/", {
+          editedLocally: true,
+          localBlocks: [
+            { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+          ],
+        }),
       },
-      { path: "/stock", title: "Stock", changed: true },
-      { path: "/docks", title: "Docks", changed: false },
     ],
   };
-  const root = await mountCards([drifted]);
+  const root = await mountCards([extended]);
+
+  const row = card(root, "desk").querySelector(
+    '[data-dms-mockup-related-page="home"]',
+  );
+  expect(
+    row?.querySelector("[data-dms-mockup-page]")?.getAttribute("href"),
+  ).toBe("/");
+  expect(
+    row?.querySelector("[data-dms-mockup-resync]")?.textContent?.trim(),
+  ).toBe("Sync from build");
+  expect(
+    row
+      ?.querySelector("[data-dms-mockup-built-differs]")
+      ?.getAttribute("title"),
+  ).toBe("Changed in the mockup");
+});
+
+it("lists each built page once, joined to the mockup page related to it, a built page no mockup page relates to as a link alone, and shows the action disabled with its reason on a page the builder cannot read (fails on a related page listed twice, an action on an unrelated page, or an action that disappears)", async () => {
+  const mixed = {
+    ...built,
+    name: "mixed",
+    builtPages: [
+      { path: "/bikes", title: "Bikes" },
+      { path: "/docks", title: "Docks" },
+    ],
+    relatedPages: [
+      { id: "bikes", title: "Bikes page", built: copyOf("/bikes") },
+      {
+        id: "gone",
+        title: "Gone",
+        built: copyOf("/gone", {
+          unreadable: {
+            reason: "not_found",
+            message: "the builder has no page /gone",
+          },
+        }),
+      },
+    ],
+  };
+  const root = await mountCards([mixed]);
 
   const rows = [
-    ...card(root, "drifted").querySelectorAll("[data-dms-mockup-page]"),
-  ].flatMap((link) => link.closest("li") ?? []);
+    ...card(root, "mixed").querySelectorAll(
+      'ul[aria-label="Built pages"] > li',
+    ),
+  ];
   expect(
     rows.map((row) => [
       row.querySelector("[data-dms-mockup-page]")?.getAttribute("href"),
-      row.querySelector("[data-dms-mockup-resync]")?.textContent?.trim(),
+      row.getAttribute("data-dms-mockup-related-page"),
+      row.querySelector("[data-dms-mockup-resync]")?.hasAttribute("disabled"),
     ]),
   ).toEqual([
-    ["/bikes", "Sync from build"],
-    ["/bikes/new", "Sync from build"],
-    ["/stock", undefined],
-    ["/docks", undefined],
+    ["/bikes", "bikes", false],
+    ["/docks", null, undefined],
+    ["/gone", "gone", true],
   ]);
-  const [changed, unchanged] = rows.map((row) =>
-    row.querySelector("[data-dms-mockup-resync]"),
-  );
-  expect(changed?.getAttribute("data-color")).toBe("warning");
-  expect(unchanged?.getAttribute("data-color")).toBe("neutral");
+  expect(
+    rows[2]
+      ?.querySelector("[data-dms-mockup-sync-blocked]")
+      ?.getAttribute("title"),
+  ).toBe("The builder has no such page.");
 });
 
-it("syncs an unchanged page from its build, replacing its mockup page and opening it (fails on stopping at the first answer when the page did not change, replacing with another path or digest, or syncing into another mockup)", async () => {
+it("syncs a page of a mockup from its build once confirmed, listing what it loses, and opens it (fails on skipping the confirmation, syncing another page or mockup, or staying on the list)", async () => {
   const synced = {
     ...built,
     name: "synced",
-    builtPages: [
-      { path: "/bikes", title: "Bikes", pageId: "bikes", changed: false },
+    relatedPages: [
+      {
+        id: "bikes",
+        title: "Bikes",
+        built: copyOf("/bikes", {
+          editedLocally: true,
+          localBlocks: [
+            { pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" },
+          ],
+        }),
+      },
     ],
   };
   const root = await mountCards([synced]);
   authFetch.mockReset();
-  authFetch
-    .mockResolvedValueOnce({
-      url: "/mockup?name=synced",
-      stale: false,
-      digest: "d1",
-    })
-    .mockResolvedValueOnce({ url: "/mockup?name=synced&page=bikes" });
+  authFetch.mockResolvedValueOnce({ url: "/mockup?name=synced&page=bikes" });
 
   card(root, "synced")
     .querySelector("[data-dms-mockup-resync]")
     ?.dispatchEvent(new MouseEvent("click"));
   await vi.waitFor(() => expect(navigateTo).toHaveBeenCalled());
 
-  expect(authFetch.mock.calls.map(([, options]) => options?.body)).toEqual([
-    { path: "/bikes", mockup: "synced" },
-    { path: "/bikes", mockup: "synced", replace: true, digest: "d1" },
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(confirm.mock.calls[0]?.[0]).toMatchObject({
+    title: "Sync Bikes from the build?",
+  });
+  expect(authFetch.mock.calls).toEqual([
+    [
+      "/api/mockup/sync-from-build",
+      { method: "POST", body: { mockup: "synced", page: "bikes" } },
+    ],
   ]);
   expect(navigateTo).toHaveBeenCalledWith("/mockup?name=synced&page=bikes");
 });

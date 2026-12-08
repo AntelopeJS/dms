@@ -1,171 +1,214 @@
-import type { PageSummary } from "@antelopejs/interface-dms-builder";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { type LivePages, resolvePageRef } from "./live-page";
+import {
+  BuilderReads,
+  builtRelationOf,
+  type MockupBuiltLink,
+  type PageReader,
+} from "./built-relation";
+import {
+  editPageAsMockup,
+  type EditAsMockupOptions,
+  type LivePages,
+  mockupUrl,
+} from "./live-page";
+import {
+  isJsonObject,
+  type Json,
+  type JsonObject,
+  type MockupIssue,
+  type MockupName,
+  specSchema,
+} from "./model";
+import { readSpecSource, withSpecLock } from "./source";
 
-/** What the mockup list reads of the builder: the pages and each page's version. */
-export type PageReader = Pick<LivePages, "listPages" | "pageStructure">;
-
-/** Where a built page stands against the live page it was built into. */
-export interface BuiltPageSync {
-  /** The spec page linked to the live page, when one is. */
-  pageId?: string;
-  /** Whether the live page's version is no longer the one the linked spec page records. */
-  changed: boolean;
-}
-
-const linkedPageSchema = z.object({
-  id: z.string(),
-  livePage: z.object({ ref: z.string(), version: z.string() }),
-});
-
-type LinkedPage = z.infer<typeof linkedPageSchema>;
-
-const extensionSchema = z.object({
-  id: z.string(),
+/** A spec page, as written, that extends a built page and records no version of it. */
+const unrecordedExtensionSchema = z.object({
   extends: z.string(),
-  sourceVersion: z.string().optional(),
-  livePage: z.unknown().optional(),
+  sourceVersion: z.undefined().optional(),
 });
 
-/** A spec page that extends a page of the app, and the version of that page it was last in sync with. */
-export interface Extension {
-  /** The page's place in the spec. */
-  index: number;
-  id: string;
-  /** The full id of the page it extends. */
-  target: string;
-  /** Undefined until the extension is first read against the built page. */
-  sourceVersion: string | undefined;
-}
+/** What syncing a mockup page from its built page answers: where to open the page, or why nothing was written. */
+export type BuiltSyncAnswer =
+  | { ok: true; url: string }
+  | {
+      ok: false;
+      error: "not_found" | "unreadable" | "conflict" | "invalid";
+      message: string;
+      /** The issues that refused the write, each at its JSON pointer. */
+      errors: Pick<MockupIssue, "path" | "message">[];
+    };
 
-/** The extension `page` is, or undefined for a page that extends none or is linked to a live page of its own. */
-function extensionOf(page: unknown, index: number): Extension | undefined {
-  const read = extensionSchema.safeParse(page);
-  if (!read.success || read.data.livePage !== undefined) return undefined;
+type Failure = Extract<BuiltSyncAnswer, { ok: false }>;
+
+function failure(
+  error: Failure["error"],
+  message: string,
+  errors: Failure["errors"] = [],
+): Failure {
   return {
-    index,
-    id: read.data.id,
-    target: read.data.extends,
-    sourceVersion: read.data.sourceVersion,
+    ok: false,
+    error,
+    message,
+    errors: errors.map(({ path, message: text }) => ({ path, message: text })),
   };
 }
 
-/** The spec pages that extend a page of the app, in spec order. */
-export function extensionsOf(specPages: readonly unknown[]): Extension[] {
-  return specPages.flatMap((page, index) => extensionOf(page, index) ?? []);
+/** `spec` as JSON, with each page that extends `target` emptied of its blocks and in sync with `version`. */
+function withExtensionEmptied(
+  spec: JsonObject,
+  target: string,
+  version: string,
+): JsonObject {
+  const pages = Array.isArray(spec.pages) ? spec.pages : [];
+  return {
+    ...spec,
+    pages: pages.map((page) =>
+      isJsonObject(page) && page.extends === target
+        ? { ...page, tree: [], sourceVersion: version }
+        : page,
+    ),
+  };
 }
 
-/** The full id of a built page, which a page that extends it names: its category's, then its own. */
-export function fullIdOf(page: PageSummary): string {
-  return page.category ? `${page.category}.${page.id}` : page.id;
-}
-
-/** The spec pages linked to a live page, in spec order. */
-function linkedPagesOf(specPages: readonly unknown[]): LinkedPage[] {
-  return specPages.flatMap((page) => {
-    const read = linkedPageSchema.safeParse(page);
-    return read.success ? [read.data] : [];
+/**
+ * Overwrites page `pageId` of mockup `name` with its built page, as its
+ * relation ({@link builtRelationOf}) says: a copy is converted again over
+ * itself, and the pages that extend a built page lose their blocks and take
+ * its version now, so the page draws as built. Nothing is merged: the
+ * relation's `localBlocks` are what is lost. Refused for a page related to no
+ * built page, one whose built page cannot be read (`pages` is undefined while
+ * the builder is off), and, as `refusals` says, one holding a block another
+ * viewer holds.
+ */
+export async function syncFromBuild(
+  mockupsDir: string,
+  name: MockupName,
+  pageId: string,
+  pages: LivePages | undefined,
+  refusals?: EditAsMockupOptions["refusals"],
+): Promise<BuiltSyncAnswer> {
+  const source = await readSpecSource(mockupsDir, name);
+  if (!source) return failure("not_found", `the mockup ${name} does not exist`);
+  const spec = specSchema.safeParse(source.spec);
+  if (!spec.success) {
+    return failure(
+      "invalid",
+      "spec.json has issues: fix them before syncing a page from the build",
+    );
+  }
+  const reads = pages && new BuilderReads(pages, mockupsDir);
+  const relation = await builtRelationOf(name, spec.data, pageId, reads);
+  if (relation.kind === "none") {
+    return failure(
+      "not_found",
+      `the page ${pageId} of the mockup ${name} copies or extends no built page`,
+    );
+  }
+  if (relation.unreadable || !pages || relation.ref === undefined) {
+    return failure(
+      relation.unreadable?.reason === "not_found" ? "not_found" : "unreadable",
+      relation.unreadable?.message ?? "the built page cannot be read",
+    );
+  }
+  if (relation.kind === "copy") {
+    const answer = await editPageAsMockup(
+      mockupsDir,
+      { pageRef: relation.ref },
+      { mockup: name, replace: true, digest: source.digest, refusals },
+      pages,
+    );
+    return answer.ok
+      ? { ok: true, url: answer.url }
+      : failure(answer.error, answer.message, answer.errors);
+  }
+  const target = spec.data.pages.find((page) => page.id === pageId)?.extends;
+  if (target === undefined || relation.current === undefined) {
+    return failure("not_found", `the page ${pageId} extends no built page`);
+  }
+  return emptyExtension(mockupsDir, name, source.digest, {
+    pageId,
+    target,
+    relation: { ...relation, current: relation.current },
+    refusals,
   });
 }
 
-/** One listing's reads of the builder, each made once however many mockups ask. */
-export class BuilderReads {
-  private pageList: Promise<readonly PageSummary[]> | undefined;
-  private readonly versions = new Map<string, Promise<string | undefined>>();
-
-  constructor(private readonly reader: PageReader) {}
-
-  /** The project's pages, or none when the builder cannot list them. */
-  pages(): Promise<readonly PageSummary[]> {
-    this.pageList ??= this.reader.listPages().catch((error: unknown) => {
-      Logging.Warn(
-        "[DMS] mockup list: the project's pages cannot be read",
-        error,
-      );
-      return [];
-    });
-    return this.pageList;
-  }
-
-  /** The ref of the built page whose full id is `fullId`, or undefined when the project has none. */
-  async refOf(fullId: string): Promise<string | undefined> {
-    return (await this.pages()).find((page) => fullIdOf(page) === fullId)?.ref;
-  }
-
-  /** The current version of the built page `fullId`, or undefined when the builder has or cannot read none. */
-  async versionOfId(fullId: string): Promise<string | undefined> {
-    const ref = await this.refOf(fullId);
-    return ref === undefined ? undefined : this.version(ref);
-  }
-
-  /** The current version of page `ref`, or undefined when the builder cannot read it. */
-  version(ref: string): Promise<string | undefined> {
-    let read = this.versions.get(ref);
-    if (!read) {
-      read = this.reader.pageStructure(ref).then(
-        (result) => (result.ok ? result.data.version : undefined),
-        () => undefined,
-      );
-      this.versions.set(ref, read);
+async function emptyExtension(
+  mockupsDir: string,
+  name: MockupName,
+  digest: string,
+  sync: {
+    pageId: string;
+    target: string;
+    relation: MockupBuiltLink & { current: string };
+    refusals: EditAsMockupOptions["refusals"];
+  },
+): Promise<BuiltSyncAnswer> {
+  return withSpecLock(mockupsDir, name, async (write) => {
+    const current = await readSpecSource(mockupsDir, name);
+    if (!current?.spec || current.digest !== digest) {
+      return failure("conflict", "spec.json changed since it was read");
     }
-    return read;
+    const next = withExtensionEmptied(
+      current.spec,
+      sync.target,
+      sync.relation.current,
+    );
+    const held = sync.refusals?.(name, current.spec, next) ?? [];
+    if (held.length > 0) {
+      return failure(
+        "conflict",
+        "another viewer is editing a block this sync removes",
+        held,
+      );
+    }
+    const written = await write(next, {
+      by: "you",
+      summary: `Synced ${sync.pageId} from the build`,
+    });
+    return written.ok
+      ? { ok: true, url: mockupUrl(name, sync.pageId) }
+      : failure("invalid", "the synced spec has issues", written.errors);
+  });
+}
+
+/**
+ * `spec` with the version its built page has now recorded on each page that
+ * extends one and records none, as `sourceVersion`: the version the
+ * extension is written against, which tells the viewer once the built page
+ * moves past it. Every API write of a spec calls it; a page whose built page
+ * the builder cannot read, or any page without `reader`, is left as written.
+ */
+export async function withExtensionBaselines(
+  spec: Json,
+  reader: PageReader | undefined,
+): Promise<Json> {
+  if (!reader || !isJsonObject(spec) || !Array.isArray(spec.pages)) {
+    return spec;
   }
-}
-
-/**
- * Where the page a mockup built at `path` stands: changed when the spec page
- * linked to it records a version the page no longer has. A page no spec page
- * is linked to, or that the builder cannot read, never reads as changed.
- */
-export async function builtPageSync(
-  path: string,
-  specPages: readonly unknown[],
-  reads: BuilderReads | undefined,
-): Promise<BuiltPageSync> {
-  const linkedPages = linkedPagesOf(specPages);
-  if (!reads || linkedPages.length === 0) return { changed: false };
-  const ref = resolvePageRef(path, await reads.pages());
-  const linked = linkedPages.find((page) => page.livePage.ref === ref);
-  if (ref === undefined || !linked) return { changed: false };
-  const current = await reads.version(ref);
+  const unrecorded = spec.pages.map((page) => {
+    const read = unrecordedExtensionSchema.safeParse(page);
+    return read.success && isJsonObject(page)
+      ? { page, target: read.data.extends }
+      : undefined;
+  });
+  const targets = new Set(unrecorded.flatMap((entry) => entry?.target ?? []));
+  if (targets.size === 0) return spec;
+  const reads = new BuilderReads(reader);
+  const versions = new Map<string, string>();
+  for (const target of targets) {
+    const ref = await reads.refOf(target);
+    const read = ref === undefined ? undefined : await reads.structure(ref);
+    if (read?.ok) versions.set(target, read.structure.version);
+  }
   return {
-    pageId: linked.id,
-    changed: current !== undefined && current !== linked.livePage.version,
-  };
-}
-
-/**
- * The ids of the spec pages whose built page no longer has the version the
- * spec page records, in spec order: the live page a page is linked to, or the
- * page an extension extends. A page the builder cannot read, and an extension
- * that records no version yet, are never listed.
- */
-export async function outOfSyncPages(
-  specPages: readonly unknown[],
-  reads: BuilderReads,
-): Promise<string[]> {
-  const listed = await Promise.all(
-    specPages.map(async (page, index): Promise<string[]> => {
-      const linked = linkedPageSchema.safeParse(page);
-      const extension = extensionOf(page, index);
-      const [id, recorded, current] = linked.success
-        ? [
-            linked.data.id,
-            linked.data.livePage.version,
-            await reads.version(linked.data.livePage.ref),
-          ]
-        : extension?.sourceVersion === undefined
-          ? []
-          : [
-              extension.id,
-              extension.sourceVersion,
-              await reads.versionOfId(extension.target),
-            ];
-      return id !== undefined && current !== undefined && current !== recorded
-        ? [id]
-        : [];
+    ...spec,
+    pages: spec.pages.map((page, index) => {
+      const entry = unrecorded[index];
+      const version = entry && versions.get(entry.target);
+      return entry && version !== undefined
+        ? { ...entry.page, sourceVersion: version }
+        : page;
     }),
-  );
-  return listed.flat();
+  };
 }

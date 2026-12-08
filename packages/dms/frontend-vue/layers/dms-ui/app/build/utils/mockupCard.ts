@@ -1,4 +1,5 @@
-import type { MockupSummary } from "./mockup";
+import { isDashboardPath, type MockupSummary } from "./mockup";
+import type { MockupRelatedPage } from "./mockupBuilt";
 import { MOCKUP_PAGE_ID_PATTERN } from "./mockupSpec";
 
 /** The names the mockup API answers on its own routes: no mockup can take one. */
@@ -20,12 +21,13 @@ export interface MockupStageBadge {
 
 /**
  * Where a mockup stands: a draft, built into only some of its pages, built
- * into all of them, or built and changed since. A page that changed after the
- * build outranks the count, as the build no longer matches the mockup.
+ * into all of them, or built and changed since. A built page that changed
+ * since the page of the mockup that copies or extends it read it outranks
+ * the count, as the build no longer matches the mockup.
  */
 export function stageOf(mockup: MockupSummary): MockupStage {
   if (mockup.status === "draft") return { kind: "draft" };
-  if (mockup.builtPages.some((page) => page.changed)) {
+  if (mockup.relatedPages.some((page) => page.built.builtChanged)) {
     return { kind: "out-of-sync" };
   }
   const built = mockup.builtPages.length;
@@ -50,6 +52,55 @@ export function badgeOf(stage: MockupStage): MockupStageBadge {
     case "out-of-sync":
       return { key: "status_out_of_sync", color: "warning" };
   }
+}
+
+/** A row of a card's page list: a page the build made, a page of the mockup related to a built page, or both. */
+export interface MockupPageRow {
+  key: string;
+  title: string;
+  /** The built page's dashboard path, which the row links to; absent for a route with a parameter. */
+  path?: string;
+  /** The page of the mockup that copies or extends it: Sync from build shows on it. */
+  related?: MockupRelatedPage;
+}
+
+/** The built page `related` stands against, as a path the card links to: none for a route with a parameter. */
+function builtPathOf(related: MockupRelatedPage): string | undefined {
+  const { ref } = related.built;
+  return ref !== undefined && isDashboardPath(ref) && !ref.includes("/:")
+    ? ref
+    : undefined;
+}
+
+/**
+ * What a card lists of the pages: each page a built mockup made, joined to
+ * the page of the mockup that copies or extends it, then each other related
+ * page, in spec order.
+ */
+export function pageRowsOf(mockup: MockupSummary): MockupPageRow[] {
+  const related = mockup.relatedPages.map((page) => ({
+    page,
+    path: builtPathOf(page),
+  }));
+  const built = mockup.status === "built" ? mockup.builtPages : [];
+  const builtRows = built.map(({ path, title }) => ({
+    key: path,
+    title,
+    path,
+    related: related.find((entry) => entry.path === path)?.page,
+  }));
+  const joined = new Set(builtRows.flatMap((row) => row.related ?? []));
+  return [
+    ...builtRows,
+    ...related
+      .filter(({ page }) => !joined.has(page))
+      .map(({ page, path }) => ({
+        key: `page:${page.id}`,
+        title: page.title,
+        ...(path !== undefined && { path }),
+        related: page,
+      })),
+  ];
 }
 
 /** Whether `name` can be a mockup's folder: a slug the mockup API takes. */

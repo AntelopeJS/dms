@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";
+import MockupBuiltBadge from "../components/block-preview/MockupBuiltBadge.vue";
+import MockupSyncButton from "../components/block-preview/MockupSyncButton.vue";
 import type { MockupSource, MockupSummary } from "../utils/mockup";
-import { badgeOf, stageOf } from "../utils/mockupCard";
+import type { MockupRelatedPage } from "../utils/mockupBuilt";
+import { badgeOf, pageRowsOf, stageOf } from "../utils/mockupCard";
 import MockupThumbnail from "./MockupThumbnail.vue";
 
 /**
@@ -10,13 +13,14 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  * module: the stored image of its first page (an icon when it has none), its
  * stage over the image, its title with a menu to open, rename, copy or delete
  * it, where it came from, its open comments, and when it last changed. The
- * whole card opens the viewer, and a built mockup lists the real pages it
- * made, each a link of its own. Each of them that a mockup page links to also
- * offers Sync from build, in the warning tone once the built page changed.
+ * whole card opens the viewer. It lists the real pages a built mockup made,
+ * each a link of its own, and each page of the mockup that copies or extends
+ * a built page, with Sync from build and the warning when the page differs
+ * from its built page, as the viewer offers them.
  */
 const props = defineProps<{
   mockup: MockupSummary;
-  /** The path of the built page being synced into its mockup, while it is. */
+  /** The id of the mockup page being synced from its built page, while one is. */
   resyncing?: string;
 }>();
 
@@ -25,7 +29,7 @@ const emit = defineEmits<{
   rename: [];
   duplicate: [];
   delete: [];
-  resync: [path: string];
+  resync: [page: MockupRelatedPage];
 }>();
 
 const VIEWER_PATH = "/mockup";
@@ -39,6 +43,7 @@ const SOURCE_KEYS: Record<MockupSource, string> = {
 const { t, locale } = useI18n();
 
 const badge = computed(() => badgeOf(stageOf(props.mockup)));
+const pageRows = computed(() => pageRowsOf(props.mockup));
 const statusLabel = computed(() =>
   t(`dms.mockup.${badge.value.key}`, badge.value.params ?? {}),
 );
@@ -173,35 +178,39 @@ const menu = computed(() => [
         {{ mockup.unreadable }}
       </p>
       <ul
-        v-if="mockup.status === 'built'"
+        v-if="pageRows.length > 0"
         class="flex flex-wrap gap-x-3 gap-y-1"
         :aria-label="t('dms.mockup.built_pages')"
       >
         <li
-          v-for="page in mockup.builtPages"
-          :key="page.path"
+          v-for="row in pageRows"
+          :key="row.key"
           class="flex items-center gap-1"
+          :data-dms-mockup-related-page="row.related?.id"
         >
           <DmsLink
-            :to="page.path"
+            v-if="row.path"
+            :to="row.path"
             class="text-primary relative text-xs hover:underline"
             data-dms-mockup-page
           >
-            {{ page.title }}
+            {{ row.title }}
           </DmsLink>
-          <UButton
-            v-if="page.pageId"
-            :color="page.changed ? 'warning' : 'neutral'"
-            variant="link"
-            size="xs"
-            class="relative font-normal"
-            :disabled="resyncing !== undefined"
-            :title="t('dms.mockup.resync_hint')"
-            data-dms-mockup-resync
-            @click="emit('resync', page.path)"
-          >
-            {{ t("dms.mockup.resync") }}
-          </UButton>
+          <span v-else class="text-muted text-xs">{{ row.title }}</span>
+          <template v-if="row.related">
+            <MockupBuiltBadge :relation="row.related.built" class="relative" />
+            <MockupSyncButton
+              :relation="row.related.built"
+              :is-syncing="resyncing === row.related.id"
+              :is-busy="resyncing !== undefined"
+              variant="link"
+              size="xs"
+              color="neutral"
+              class="relative font-normal"
+              data-dms-mockup-resync
+              @sync="row.related && emit('resync', row.related)"
+            />
+          </template>
         </li>
       </ul>
       <div

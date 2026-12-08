@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
+import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
+import MockupBuiltBadge from "./MockupBuiltBadge.vue";
 import MockupModeBanner from "./MockupModeBanner.vue";
 import MockupPinTray from "./MockupPinTray.vue";
 import MockupResolveBar from "./MockupResolveBar.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
+import MockupSyncButton from "./MockupSyncButton.vue";
 
 defineProps<{
   /** A page is on screen: the ✕ shows. */
@@ -14,8 +17,8 @@ defineProps<{
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
   isUnclaimed: boolean;
   isResolving: boolean;
-  /** Set while the open page differs from its built page: the badge that syncs it shows, loading while it syncs. */
-  outOfSync?: { isSyncing: boolean };
+  /** Set while the open page copies or extends a built page: Sync from build shows, with the warning when the page differs from it, loading while it syncs. */
+  built?: { relation: MockupBuiltRelation; isSyncing: boolean };
 }>();
 const emit = defineEmits<{
   close: [];
@@ -48,35 +51,27 @@ const { t } = useI18n();
   <template v-if="!isLocked">
     <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
     <div
-      v-if="mode || outOfSync"
+      v-if="mode || built"
       class="pointer-events-none absolute inset-x-0 top-3 z-40 flex flex-col items-center gap-2"
     >
       <MockupModeBanner v-if="mode" :mode="mode" />
       <div
-        v-if="outOfSync"
+        v-if="built"
         role="status"
-        class="bg-default ring-warning/40 text-highlighted pointer-events-auto flex items-center gap-2 rounded-full py-1 ps-3 pe-1 text-sm shadow-md ring-1"
-        data-dms-mockup-out-of-sync
+        class="bg-default ring-default text-highlighted pointer-events-auto flex items-center gap-2 rounded-full p-1 text-sm shadow-md ring-1"
+        data-dms-mockup-built-pill
       >
-        <UIcon
-          name="i-ph-warning-circle"
-          class="text-warning size-4 shrink-0"
-        />
-        <span>{{ t("dms.mockup.out_of_sync_badge") }}</span>
-        <span aria-hidden="true" class="text-dimmed">·</span>
-        <UButton
+        <MockupBuiltBadge :relation="built.relation" has-label class="ps-2" />
+        <MockupSyncButton
+          :relation="built.relation"
+          :is-syncing="built.isSyncing"
           size="xs"
-          color="warning"
+          color="neutral"
           variant="soft"
-          icon="i-ph-arrows-clockwise"
           class="rounded-full"
-          :loading="outOfSync.isSyncing"
-          :disabled="outOfSync.isSyncing"
           data-dms-mockup-sync-build
-          @click="emit('sync')"
-        >
-          {{ t("dms.mockup.resync_action") }}
-        </UButton>
+          @sync="emit('sync')"
+        />
       </div>
     </div>
     <div

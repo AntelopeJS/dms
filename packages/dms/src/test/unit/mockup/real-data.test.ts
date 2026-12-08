@@ -63,7 +63,7 @@ function urlsOf(tree: readonly MockupNode[] | undefined): string[] {
 }
 
 describe("[unit] mockup live routes", () => {
-  it("compiles a linked page on its fixtures, keeping the live page it converts", () => {
+  it("compiles a linked page on its fixtures", () => {
     const compiled = compile({ version: 1, pages: [linkedPage()] });
     const [page] = compiled.pages;
 
@@ -76,17 +76,12 @@ describe("[unit] mockup live routes", () => {
       "block-0": "/pages/0/tree/0",
       "block-1": "/pages/0/tree/1",
     });
-    expect(page.livePage).to.deep.equal({
-      ref: "/books",
-      version: "9f2c1a7b3d0e4a55",
-    });
   });
 
   it("reads the fixtures alone from a hand-made page", () => {
     const { liveRoutes: _routes, livePage: _page, ...handMade } = linkedPage();
     const [page] = compile({ version: 1, pages: [handMade] }).pages;
 
-    expect(page.livePage).to.equal(undefined);
     expect(urlsOf(page.tree)).to.deep.equal([
       "/api/mockup/demo/pages/books/fixtures/api-books-revenue",
       "/api/mockup/demo/pages/books/fixtures/rows-api-books-list/rows",

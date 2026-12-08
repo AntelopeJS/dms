@@ -1,4 +1,5 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
+import type { MockupBuiltLink } from "./built-relation";
 import type { JsonObject } from "./json";
 import type { MockupSettingsSection } from "./settings-sections";
 import type {
@@ -7,7 +8,6 @@ import type {
   MockupHeaderAction,
   MockupIssue,
   MockupWarning,
-  MockupLivePage,
   MockupName,
   MockupNode,
   MockupPageLayout,
@@ -61,10 +61,8 @@ export interface MockupPageState {
    * Absent when the page reads none.
    */
   fixtures?: string;
-  /** The live page it was converted from or built into, and the version of it the spec records. */
-  livePage?: MockupLivePage;
-  /** The version of the extended page the extension was last in sync with; set on a page that extends one. */
-  sourceVersion?: string;
+  /** How the page stands against the page the app built that it copies or extends; absent when it relates to none. */
+  built?: MockupBuiltLink;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
 }
