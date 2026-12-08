@@ -31,6 +31,8 @@ import {
   measure,
   namedColourIn,
 } from "./values.mjs";
+import { closingBracket, partsOf } from "./class-tokens.mjs";
+import { layerMessage } from "./layers.mjs";
 import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
 import {
@@ -44,7 +46,7 @@ import {
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts
@@ -347,36 +349,41 @@ function propertyDebt(subject, property, value) {
 }
 
 /**
- * @param {string} token
- * @returns {ClassParts} The parts of `token`.
- */
-export function partsOf(token) {
-  let depth = 0;
-  let cut = 0;
-  for (let index = 0; index < token.length; index++) {
-    const char = token[index];
-    if (char === "[" || char === "(") depth++;
-    else if (char === "]" || char === ")") depth--;
-    else if (char === ":" && depth === 0) cut = index + 1;
-  }
-  const lead = token[cut] === "!" ? 1 : 0;
-  const tail = token.endsWith("!") && token.length > cut + lead ? 1 : 0;
-  const utility = token.slice(cut + lead, token.length - tail);
-  return {
-    prefix: token.slice(0, cut + lead),
-    negative: utility.startsWith("-"),
-    utility: utility.replace(/^-/, ""),
-    suffix: tail ? "!" : "",
-  };
-}
-
-/**
  * @param {string} raw
  * @returns {{ hint: string, value: string }} The hint, empty when there is none, and the value.
  */
 function hinted(raw) {
   const match = TYPE_HINT.exec(raw);
   return match ? { hint: match[1], value: match[2] } : { hint: "", value: raw };
+}
+
+const LAYER_UTILITY = /^(?:z|backdrop-blur)$/;
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} value
+ * @returns {Debt | undefined} The debt of an arbitrary `z-[N]` or `backdrop-blur-[...]`.
+ */
+function layerDebt(subject, root, value) {
+  const message = layerMessage(subject, root, value);
+  return message ? debt("no-arbitrary-layer", message) : undefined;
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} raw
+ * @param {string} modifier
+ * @returns {Debt | undefined} The debt of a Tailwind arbitrary value such as `text-[13px]` or `z-[5]`.
+ */
+function arbitraryClassDebt(subject, root, raw, modifier) {
+  if (!LAYER_UTILITY.test(root))
+    return arbitraryDebt(subject, root, raw, modifier);
+  const value = hinted(raw).value.replace(/_/g, " ");
+  return KEYWORDS.has(value.toLowerCase())
+    ? undefined
+    : layerDebt(subject, root, value);
 }
 
 /**
@@ -410,20 +417,6 @@ function arbitraryDebt(subject, root, raw, modifier) {
   if (root === "text" && !isTextSize(value)) return undefined;
   if (root === "font" && !measure(value)) return undefined;
   return SCALE_DEBTS[utility.scale](subject, root, value, modifier);
-}
-
-/**
- * @param {string} utility
- * @param {number} open
- * @returns {number} The index of the `]` that closes the `[` at `open`, or -1.
- */
-function closingBracket(utility, open) {
-  let depth = 0;
-  for (let index = open; index < utility.length; index++) {
-    if (utility[index] === "[") depth++;
-    else if (utility[index] === "]" && --depth === 0) return index;
-  }
-  return -1;
 }
 
 /**
@@ -491,7 +484,7 @@ function findClassDebt(token) {
     const close = closingBracket(utility, open + 1);
     const rest = utility.slice(close + 1);
     if (close < 0 || (rest && !rest.startsWith("/"))) return undefined;
-    return arbitraryDebt(
+    return arbitraryClassDebt(
       subject,
       utility.slice(0, open),
       utility.slice(open + 2, close),

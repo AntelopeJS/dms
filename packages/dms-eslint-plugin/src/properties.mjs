@@ -69,6 +69,15 @@ const SPACING_UTILITIES = [
   ["min-h", "min-height"],
   ["max-w", "max-width"],
   ["max-h", "max-height"],
+  ["inset", "inset"],
+  ["inset-x", "inset-inline"],
+  ["inset-y", "inset-block"],
+  ["top", "top"],
+  ["right", "right"],
+  ["bottom", "bottom"],
+  ["left", "left"],
+  ["start", "inset-inline-start"],
+  ["end", "inset-inline-end"],
 ];
 
 /** @type {readonly Utility[]} */

@@ -68,7 +68,7 @@ const boxes = computed<PreviewBox[]>(() => {
 <template>
   <div
     v-if="boxes.length"
-    class="pointer-events-none absolute inset-0 z-[25] grid"
+    class="pointer-events-none absolute inset-0 z-30 grid"
     :style="{ gridTemplateColumns: props.template, gridTemplateRows: '100%' }"
     aria-hidden="true"
   >

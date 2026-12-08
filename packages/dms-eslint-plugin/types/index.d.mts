@@ -8,6 +8,7 @@ export type DesignSystemRule =
   | "no-off-scale-radius"
   | "no-raw-shadow"
   | "no-off-scale-spacing"
+  | "no-arbitrary-layer"
   | "no-unknown-variable";
 
 /**

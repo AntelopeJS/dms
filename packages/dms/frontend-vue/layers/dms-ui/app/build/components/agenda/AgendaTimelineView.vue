@@ -225,7 +225,7 @@ watch(
           </div>
           <div
             v-if="nowStyle"
-            class="pointer-events-none absolute inset-y-0 end-0 z-[3]"
+            class="pointer-events-none absolute inset-y-0 end-0 z-10"
             :style="{ insetInlineStart: `${state.resourceWidth.value}px` }"
             aria-hidden="true"
           >
