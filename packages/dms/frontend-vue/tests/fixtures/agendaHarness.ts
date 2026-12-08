@@ -41,6 +41,8 @@ const { formatDuration, readTimeSpan } =
   await import("../../layers/dms-core/app/utils/formatter");
 const { defineShortcuts } =
   await import("@nuxt/ui/runtime/composables/defineShortcuts.js");
+const { interpolateUrl } =
+  await import("../../layers/dms-core/app/utils/url-interpolation");
 
 for (const [name, component] of Object.entries<Component>(DMS_STAND_INS))
   registerDmsComponent(name, component);
@@ -226,6 +228,7 @@ export async function mountAgenda(
   vi.stubGlobal("markRaw", markRaw);
   vi.stubGlobal("useOverlay", recordingOverlay);
   vi.stubGlobal("defineShortcuts", defineShortcuts);
+  vi.stubGlobal("interpolateUrl", interpolateUrl);
 
   const el = document.createElement("div");
   document.body.append(el);
@@ -468,10 +471,23 @@ export async function pressToast(toast: Toast, label: string): Promise<void> {
   await settle();
 }
 
-/** A key pressed on `target` (the page by default). */
-export function onePress(key: string, target: Element = document.body): void {
-  target.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+/**
+ * A key pressed on `target` (the page by default), with the modifiers it is
+ * pressed with. Returns whether the key was left alone: `false` when a
+ * shortcut took it.
+ */
+export function onePress(
+  key: string,
+  target: Element = document.body,
+  modifiers: Pick<KeyboardEventInit, "shiftKey"> = {},
+): boolean {
+  return target.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    }),
   );
 }
 

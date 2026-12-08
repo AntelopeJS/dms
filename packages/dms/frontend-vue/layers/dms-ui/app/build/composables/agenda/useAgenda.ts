@@ -301,6 +301,8 @@ export function useAgenda(
       const staged = save.stagedSave.value;
       if (staged) detach(staged.requestSave());
     },
+    shortcutLetters: interactions.shortcutLetters,
+    runShortcut: interactions.runShortcut,
   });
 
   const context = buildContext({

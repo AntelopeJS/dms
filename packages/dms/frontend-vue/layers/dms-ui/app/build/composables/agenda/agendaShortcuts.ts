@@ -63,6 +63,12 @@ export const AGENDA_SHORTCUTS_METADATA: ShortcutMetadata[] = [
     component: AGENDA_COMPONENT,
     condition: { descriptionKey: `${KEY_PREFIX}.meta_s.condition` },
   },
+  {
+    key: ["$keyboard.shift", "$keyboard.letter_placeholder"],
+    descriptionKey: `${KEY_PREFIX}.shift_letter.description`,
+    component: AGENDA_COMPONENT,
+    condition: { descriptionKey: `${KEY_PREFIX}.shift_letter.condition` },
+  },
 ];
 
 /** What the shortcuts act on. */
@@ -81,6 +87,10 @@ export interface AgendaShortcutTargets {
   isStaged: () => boolean;
   /** Saves the edits a `staged` agenda keeps. */
   save: () => void;
+  /** The lower-case letters that event actions set as their `shortcut`. */
+  shortcutLetters: () => string[];
+  /** Runs, on an event, the first action of the letter that is offered on it, as a click on its button does. */
+  runShortcut: (letter: string, occurrence: AgendaOccurrence) => void;
 }
 
 /**
@@ -128,10 +138,12 @@ function stepChip(
 /**
  * The agenda's keyboard, on the shared shortcut layer: T today, ← → the
  * period (or the focus among events once one has it), M W D L the views, N a
- * new event, Delete removes the focused event after a question, Ctrl+S saves
- * the edits a `staged` agenda keeps, wherever the focus is. The other keys are
- * the agenda's while an event of it has the focus, or the focus is elsewhere
- * in it or on the page (see {@link ownsAgendaKey}).
+ * new event, Delete removes the focused event after a question, Shift with
+ * the `shortcut` letter of an event action runs it on the focused event, and
+ * Ctrl+S saves the edits a `staged` agenda keeps, wherever the focus is. The
+ * other keys are the agenda's while an event of it has the focus, or the focus
+ * is elsewhere in it or on the page (see {@link ownsAgendaKey}); Shift and a
+ * letter only while an event has the focus.
  */
 export function useAgendaShortcuts(targets: AgendaShortcutTargets): void {
   const active = useActiveElement();
@@ -155,6 +167,21 @@ export function useAgendaShortcuts(targets: AgendaShortcutTargets): void {
     const key = chipKeyOf(targets.root.value, active.value);
     const occurrence = targets.occurrences().find((item) => item.key === key);
     if (occurrence?.canDelete) targets.remove(occurrence);
+  }
+
+  function runActionOf(letter: string): void {
+    const key = chipKeyOf(targets.root.value, active.value);
+    const occurrence = targets.occurrences().find((item) => item.key === key);
+    if (occurrence) targets.runShortcut(letter, occurrence);
+  }
+
+  function actionShortcuts(): Record<string, () => void> {
+    if (chipKeyOf(targets.root.value, active.value) === null) return {};
+    return Object.fromEntries(
+      targets
+        .shortcutLetters()
+        .map((letter) => [`shift_${letter}`, () => runActionOf(letter)]),
+    );
   }
 
   function switchView(type: AgendaViewType): void {
@@ -189,6 +216,7 @@ export function useAgendaShortcuts(targets: AgendaShortcutTargets): void {
             () => switchView(type),
           ]),
         ),
+        ...actionShortcuts(),
       };
     }),
   );

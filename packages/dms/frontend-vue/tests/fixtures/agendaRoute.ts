@@ -15,6 +15,7 @@ export const FETCH_URL = "/api/agenda";
 export const SAVE_URL = "/api/agenda/save";
 export const PROPOSE_URL = "/api/agenda/proposal";
 export const GUESTS_URL = "/api/agenda/guests";
+export const ACTION_URL = "/api/agenda/check-in";
 
 /** A read of the block and its query. */
 export interface RecordedRead {
@@ -64,6 +65,8 @@ function failureOf(message?: string): Error {
 export class AgendaRoute {
   readonly reads: RecordedRead[] = [];
   readonly posts: AgendaSaveRequest[] = [];
+  /** The calls of an event action's route. */
+  readonly actionCalls: Array<{ url: string; method: string }> = [];
   /** The reads of the proposal route. */
   readonly proposalReads: RecordedRead[] = [];
   private readonly answers: SaveAnswer[] = [];
@@ -110,6 +113,10 @@ export class AgendaRoute {
       return wire(await (isFunction(answer) ? answer(request) : answer));
     }
     if (url.startsWith(GUESTS_URL)) return this.answerGuests(options.params);
+    if (url.startsWith(ACTION_URL)) {
+      this.actionCalls.push({ url, method: options.method ?? "GET" });
+      return {};
+    }
     const query = options.query ?? {};
     if (url.startsWith(PROPOSE_URL)) return this.answerProposal(url, query);
     this.reads.push({ url, query: { ...query } });

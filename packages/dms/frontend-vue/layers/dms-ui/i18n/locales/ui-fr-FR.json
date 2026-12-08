@@ -584,6 +584,10 @@
         "meta_s": {
           "description": "Enregistrer les modifications qu’un agenda garde",
           "condition": "L’agenda enregistre à la demande de l’utilisateur (saveMode staged)"
+        },
+        "shift_letter": {
+          "description": "Lancer l’action d’événement réglée sur cette lettre",
+          "condition": "Un événement a le focus et l’action lui est proposée"
         }
       },
       "matrix": {

@@ -584,6 +584,10 @@
         "meta_s": {
           "description": "Save the changes an agenda keeps",
           "condition": "The agenda saves when the user asks (saveMode staged)"
+        },
+        "shift_letter": {
+          "description": "Run the event action set to that letter",
+          "condition": "An event has the focus and the action is offered on it"
         }
       },
       "matrix": {

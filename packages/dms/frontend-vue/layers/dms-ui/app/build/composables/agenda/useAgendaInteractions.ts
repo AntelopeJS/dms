@@ -22,6 +22,8 @@ import type { AgendaDropTarget } from "./agendaDragModel";
 import {
   agendaActionRow,
   isOccurrenceEditable,
+  shortcutAction,
+  shortcutLetters,
   type AgendaFormDefaults,
 } from "./agendaForm";
 import {
@@ -191,6 +193,11 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
     const row = agendaActionRow(occurrence, timeZone());
     runTarget(action.target, setup.text(action.label), row, action.icon);
   };
+  const runShortcut = (letter: string, occurrence: AgendaOccurrence) => {
+    const row = agendaActionRow(occurrence, timeZone());
+    const action = shortcutAction(options.value.eventActions, letter, row);
+    if (action) runEventAction(action, occurrence);
+  };
   const runToolbarAction = (action: AgendaToolbarActionSerialized) => {
     const { from, to } = setup.range.value;
     const row = { from, to, view: setup.viewId() };
@@ -208,6 +215,8 @@ export function useAgendaInteractions(setup: AgendaInteractionSetup) {
     closeDetails,
     remove,
     runEventAction,
+    runShortcut,
+    shortcutLetters: () => shortcutLetters(options.value.eventActions),
     runToolbarAction,
     exportIcs: () =>
       exportAgendaIcs(setup.occurrences.value, {
