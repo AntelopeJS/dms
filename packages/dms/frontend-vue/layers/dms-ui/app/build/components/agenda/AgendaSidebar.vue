@@ -112,7 +112,7 @@ function trapTab(event: KeyboardEvent): void {
 <template>
   <div
     v-if="isOverlay && !props.dragging"
-    class="absolute inset-0 z-30 bg-(--ui-bg)/60 backdrop-blur-[1px]"
+    class="absolute inset-0 z-30 bg-default/60 backdrop-blur-xs"
     data-agenda-sidebar-backdrop
     @click="emit('close')"
   />

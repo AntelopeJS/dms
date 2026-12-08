@@ -1876,6 +1876,7 @@
       "resize": "Resize the drawer"
     },
     "agenda": {
+      "action_edit": "Edit events",
       "views": {
         "day": "Day",
         "week": "Week",
@@ -1918,7 +1919,6 @@
         "upcoming_empty": "Nothing coming up"
       },
       "details": {
-        "new_event": "New event",
         "close": "Close",
         "when": "When",
         "edit": "Edit",

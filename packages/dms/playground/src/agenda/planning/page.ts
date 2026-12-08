@@ -24,25 +24,25 @@ const PEOPLE_AT_ONCE = 3;
 export class PageAgendaPlanning extends PageController(
   AGENDA_PLANNING_SLUG,
   {
-    displayName: "Resource planning (slots)",
+    displayName: "Resource schedule (slots)",
     icon: "i-ph-users-four",
     category: agendaCategory,
     order: 30,
     description:
-      "A design office's planning: a row per architect, draughtsman, estimator and coordinator, four slots a day, weekends hidden. A task is dragged onto another person or slot, and the route refuses a slot the person already holds. A one-day view puts three people side by side.",
+      "A design office's schedule: a row per architect, draughtsman, estimator and coordinator, four slots a day, weekends hidden. A task is dragged onto another person or slot, and the route refuses a slot the person already holds. A one-day view puts three people side by side.",
   },
   DefaultLayout({
     fullWidth: true,
     fillHeight: true,
     headerActions: [
       {
-        label: "Reset the planning",
+        label: "Reset the schedule",
         icon: "i-ph-arrow-counter-clockwise",
         target: {
           type: "api",
           url: `${AGENDA_PLANNING_API}/reset`,
           method: "POST",
-          successMessage: "The planning is back as it started",
+          successMessage: "The schedule is back as it started",
         },
       },
     ],
@@ -58,7 +58,7 @@ export class PageAgendaPlanning extends PageController(
   });
 
   static agenda = FullAgenda({
-    title: "Resource planning",
+    title: "Resource schedule",
     description: "Design office: drawings, estimates, reviews and permit files",
     fetchUrl: `${AGENDA_PLANNING_API}/events`,
     saveUrl: `${AGENDA_PLANNING_API}/save`,

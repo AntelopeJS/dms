@@ -22,7 +22,6 @@ import { isTimeZone } from "./internal/full-agenda-schema";
 import {
   addDays,
   addMinutes,
-  cutSeries,
   dayOf,
   daysBetween,
   isCalendarDay,
@@ -30,7 +29,8 @@ import {
   minutesBetween,
   timeOf,
   zonedInstant,
-} from "./internal/full-agenda-time";
+} from "./full-agenda-time";
+import { cutSeries } from "./internal/full-agenda-series";
 
 /**
  * The query a `FullAgenda` sends its `fetchUrl`, read by

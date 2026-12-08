@@ -37,7 +37,16 @@ const BOOKINGS = {
   ],
 };
 
-const planningModal = FullAgenda({
+export const bookingsAgenda = FullAgenda({
+  ...BOOKINGS,
+  title: "Bookings",
+  views: ["week", "day", "list"],
+  sidebar: { sections: ["miniCalendar", "calendars"] },
+  details: { container: "drawer" },
+  height: "34rem",
+});
+
+const roomScheduleModal = FullAgenda({
   ...BOOKINGS,
   views: ["week", "day"],
   sidebar: false,
@@ -72,14 +81,14 @@ export class PageAgendaEmbedded extends PageController(
     fullWidth: true,
     headerActions: [
       {
-        label: "Room planning",
+        label: "Room schedule",
         icon: "i-ph-frame-corners",
         target: {
           type: "modal",
           size: "5xl",
-          title: "Room planning",
+          title: "Room schedule",
           description: "The bookings of the week, or of one day",
-          component: planningModal,
+          component: roomScheduleModal,
         },
       },
       {
@@ -112,7 +121,7 @@ export class PageAgendaEmbedded extends PageController(
       text: "A Grid row of three blocks: the rooms, the booking rules, and the agenda in the third column. The agenda adapts to the width of its column, not to the window's.",
     },
     {
-      label: "Open the room planning",
+      label: "Open the room schedule",
       text: 'A header button whose target is a modal (type: "modal", component) holding a FullAgenda. height: "fill" takes the height of the modal body.',
     },
     {
@@ -150,17 +159,7 @@ export class PageAgendaEmbedded extends PageController(
           ],
         }),
       )
-      .child(
-        "agenda",
-        FullAgenda({
-          ...BOOKINGS,
-          title: "Bookings",
-          views: ["week", "day", "list"],
-          sidebar: { sections: ["miniCalendar", "calendars"] },
-          details: { container: "drawer" },
-          height: "34rem",
-        }),
-      ),
+      .child("agenda", bookingsAgenda),
   );
 
   static onCall = FullAgenda({

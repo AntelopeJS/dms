@@ -97,7 +97,10 @@ export class AgendaBoxedController extends Controller(AGENDA_BOXED_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaBoxed.agenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

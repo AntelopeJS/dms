@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import AgendaDetails from "./AgendaDetails.vue";
+import { useAgendaCreateLabel } from "../../composables/agenda/useAgendaCreateLabel";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
 import { syncAgendaDraft } from "../../composables/agenda/useAgendaDetails";
 import { attributeSelector } from "../../composables/agenda/agendaShell";
@@ -24,7 +25,7 @@ interface AgendaDetailsHostProps {
 
 const props = defineProps<AgendaDetailsHostProps>();
 const ctx = useAgendaContext();
-const { t } = useI18n();
+const createLabel = useAgendaCreateLabel(ctx);
 const { open: openDrawer } = useDrawer();
 const { open: openModal } = useModal();
 
@@ -41,7 +42,7 @@ const ANCHOR_TOP_OFFSET = 48;
 
 const state = computed(() => ctx.details.value);
 const titleOf = (open: AgendaDetailsState) =>
-  open.occurrence?.event.title ?? t("dms.agenda.details.new_event");
+  open.occurrence?.event.title ?? createLabel.value;
 const containerId = computed(
   () => `${ctx.pageId}-${ctx.componentId}-agenda-details`,
 );

@@ -1,3 +1,22 @@
+import {
+  addDays,
+  addMinutes as addMinutesIn,
+  dayOf as dayOfIn,
+  isDayKey,
+  minutesOfDay as minutesOfDayIn,
+  timeOf as timeOfIn,
+  weekdayOf,
+  zonedInstant as zonedInstantIn,
+} from "@antelopejs/interface-dms/base/full-agenda-time";
+
+export {
+  addDays,
+  daysBetween,
+  isDayKey,
+  minutesBetween,
+  weekdayOf,
+} from "@antelopejs/interface-dms/base/full-agenda-time";
+
 /**
  * The zone the demos' data is written in. The server may run in any zone
  * (UTC in a container), so every wall time is turned into an instant through
@@ -6,209 +25,54 @@
  */
 export const DEMO_TIME_ZONE = "Europe/Brussels";
 
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
-const MS_PER_DAY = 86_400_000;
-const HALF_DAY_MS = MS_PER_DAY / 2;
-const DAY_KEY_LENGTH = 10;
 const YEAR_LENGTH = 4;
-const PAD = 2;
 const MONDAY = 1;
-
-function zoneFormat(timeZone: string): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-const ZONE_FORMAT = zoneFormat(DEMO_TIME_ZONE);
-const OTHER_ZONES = new Map<string, Intl.DateTimeFormat>();
-
-function formatOf(timeZone: string | undefined): Intl.DateTimeFormat {
-  if (!timeZone || timeZone === DEMO_TIME_ZONE) return ZONE_FORMAT;
-  const known = OTHER_ZONES.get(timeZone);
-  if (known) return known;
-  try {
-    const format = zoneFormat(timeZone);
-    OTHER_ZONES.set(timeZone, format);
-    return format;
-  } catch {
-    return ZONE_FORMAT;
-  }
-}
-
-interface WallTime {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-}
-
-function wallTime(ms: number, format = ZONE_FORMAT): WallTime {
-  const parts: Record<string, number> = {};
-  for (const part of format.formatToParts(new Date(ms))) {
-    if (part.type !== "literal") parts[part.type] = Number(part.value);
-  }
-  return {
-    year: parts.year ?? 0,
-    month: parts.month ?? 1,
-    day: parts.day ?? 1,
-    hour: parts.hour ?? 0,
-    minute: parts.minute ?? 0,
-  };
-}
-
-function pad(value: number): string {
-  return String(Math.abs(value)).padStart(PAD, "0");
-}
-
-function offsetMinutes(ms: number, format = ZONE_FORMAT): number {
-  const wall = wallTime(ms, format);
-  const asUtc = Date.UTC(
-    wall.year,
-    wall.month - 1,
-    wall.day,
-    wall.hour,
-    wall.minute,
-  );
-  const floored = Math.floor(ms / MS_PER_MINUTE) * MS_PER_MINUTE;
-  return Math.round((asUtc - floored) / MS_PER_MINUTE);
-}
-
-function dayKeyOf(wall: WallTime): string {
-  return `${wall.year}-${pad(wall.month)}-${pad(wall.day)}`;
-}
-
-function isoInstant(ms: number, timeZone?: string): string {
-  const format = formatOf(timeZone);
-  const offset = offsetMinutes(ms, format);
-  const wall = wallTime(ms, format);
-  const sign = offset < 0 ? "-" : "+";
-  const hours = Math.floor(Math.abs(offset) / MINUTES_PER_HOUR);
-  const minutes = Math.abs(offset) % MINUTES_PER_HOUR;
-  return `${dayKeyOf(wall)}T${pad(wall.hour)}:${pad(wall.minute)}:00${sign}${pad(hours)}:${pad(minutes)}`;
-}
-
-function splitDay(day: string): [number, number, number] {
-  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
-  return [year, month, date];
-}
+const DAYS_PER_WEEK = 7;
 
 /**
  * The instant of a wall time ("09:30", "24:00") on a day, in a zone (the
- * demo zone by default). A wall time the clock goes through twice (02:30 on
- * the last Sunday of October) is its first, earlier instant, as the block
- * takes it. A wall time the clock skips (02:30 on the last Sunday of March)
- * takes the offset after the change.
+ * demo zone by default).
  */
 export function zonedInstant(
   day: string,
   time: string,
-  timeZone?: string,
+  timeZone = DEMO_TIME_ZONE,
 ): string {
-  const format = formatOf(timeZone);
-  const [year, month, date] = splitDay(day);
-  const [hour = 0, minute = 0] = time.split(":").map(Number);
-  const wall = Date.UTC(year, month - 1, date, hour, minute);
-  const offsets = [
-    ...new Set([
-      offsetMinutes(wall - HALF_DAY_MS, format),
-      offsetMinutes(wall + HALF_DAY_MS, format),
-    ]),
-  ].sort((left, right) => right - left);
-  for (const offset of offsets) {
-    const instant = wall - offset * MS_PER_MINUTE;
-    if (offsetMinutes(instant, format) === offset) {
-      return isoInstant(instant, timeZone);
-    }
-  }
-  const guess = wall - offsetMinutes(wall, format) * MS_PER_MINUTE;
-  return isoInstant(
-    wall - offsetMinutes(guess, format) * MS_PER_MINUTE,
-    timeZone,
-  );
+  return zonedInstantIn(day, time, timeZone);
 }
 
-/** Whether a start or end is a day (`YYYY-MM-DD`), not an instant. */
-export function isDayKey(value: string): boolean {
-  return value.length === DAY_KEY_LENGTH;
-}
-
-/**
- * The day an instant falls on in a zone (the demo zone by default); a day
- * is its own.
- */
-export function dayOf(value: string, timeZone?: string): string {
-  if (isDayKey(value)) return value;
-  return dayKeyOf(wallTime(Date.parse(value), formatOf(timeZone)));
+/** The day an instant falls on in a zone (the demo zone by default); a day is its own. */
+export function dayOf(value: string, timeZone = DEMO_TIME_ZONE): string {
+  return dayOfIn(value, timeZone);
 }
 
 /** Minutes since midnight of an instant, in a zone (the demo zone by default). */
-export function minutesOfDay(value: string, timeZone?: string): number {
-  const wall = wallTime(Date.parse(value), formatOf(timeZone));
-  return wall.hour * MINUTES_PER_HOUR + wall.minute;
+export function minutesOfDay(value: string, timeZone = DEMO_TIME_ZONE): number {
+  return minutesOfDayIn(value, timeZone);
 }
 
 /** "HH:MM" of an instant, in a zone (the demo zone by default). */
-export function timeOf(value: string, timeZone?: string): string {
-  const minutes = minutesOfDay(value, timeZone);
-  return `${pad(Math.floor(minutes / MINUTES_PER_HOUR))}:${pad(minutes % MINUTES_PER_HOUR)}`;
+export function timeOf(value: string, timeZone = DEMO_TIME_ZONE): string {
+  return timeOfIn(value, timeZone);
 }
 
 /** The instant `minutes` after another one, written in a zone (the demo zone by default). */
 export function addMinutes(
   value: string,
   minutes: number,
-  timeZone?: string,
+  timeZone = DEMO_TIME_ZONE,
 ): string {
-  return isoInstant(Date.parse(value) + minutes * MS_PER_MINUTE, timeZone);
-}
-
-/** Minutes from one instant to another. */
-export function minutesBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / MS_PER_MINUTE);
-}
-
-/** The day `count` days after another one (before, when negative). */
-export function addDays(day: string, count: number): string {
-  const [year, month, date] = splitDay(day);
-  return new Date(Date.UTC(year, month - 1, date + count))
-    .toISOString()
-    .slice(0, DAY_KEY_LENGTH);
-}
-
-/** Days from one day to another. */
-export function daysBetween(from: string, to: string): number {
-  const [fromYear, fromMonth, fromDate] = splitDay(from);
-  const [toYear, toMonth, toDate] = splitDay(to);
-  return Math.round(
-    (Date.UTC(toYear, toMonth - 1, toDate) -
-      Date.UTC(fromYear, fromMonth - 1, fromDate)) /
-      MS_PER_DAY,
-  );
-}
-
-/** The day of the week of a day: 0 Sunday … 6 Saturday. */
-export function weekdayOf(day: string): number {
-  const [year, month, date] = splitDay(day);
-  return new Date(Date.UTC(year, month - 1, date)).getUTCDay();
+  return addMinutesIn(value, minutes, timeZone);
 }
 
 function mondayOf(day: string): string {
   const weekday = weekdayOf(day);
-  return addDays(day, weekday === 0 ? -6 : MONDAY - weekday);
+  return addDays(day, weekday === 0 ? -(DAYS_PER_WEEK - 1) : MONDAY - weekday);
 }
 
 /** Today, in the demo zone. */
 export function todayKey(): string {
-  return dayKeyOf(wallTime(Date.now()));
+  return dayOf(new Date().toISOString());
 }
 
 /** The calendar year of today, in the demo zone. */

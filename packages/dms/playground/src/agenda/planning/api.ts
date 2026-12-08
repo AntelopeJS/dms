@@ -26,7 +26,7 @@ const store = new AgendaStore(seedPlanning, {
 });
 
 /**
- * The routes of the "Resource planning" demo: tasks planned on people by
+ * The routes of the "Resource schedule" demo: tasks planned on people by
  * slot. The save writes a move across people or slots, and refuses a task
  * dropped on a person who already holds one in that slot.
  */
@@ -41,7 +41,10 @@ export class AgendaPlanningController extends Controller(AGENDA_PLANNING_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: unknown): AgendaSaveResponse {
+  save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaPlanning.agenda.editAction) _user: User,
+  ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }
 

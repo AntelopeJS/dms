@@ -95,7 +95,10 @@ export class AgendaTeamController extends Controller(AGENDA_TEAM_API) {
   }
 
   @Post("save")
-  async save(@JSONBody() body: unknown): Promise<AgendaSaveResponse> {
+  async save(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(PageAgendaTeam.agenda.editAction) _user: User,
+  ): Promise<AgendaSaveResponse> {
     const answer = store.save(readAgendaSaveRequest(body));
     if (answer.events?.length || answer.removed?.length) {
       await PublishMessage(AGENDA_TEAM_TOPIC, CHANGED);

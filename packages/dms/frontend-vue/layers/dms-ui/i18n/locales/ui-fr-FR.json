@@ -1876,6 +1876,7 @@
       "resize": "Redimensionner le tiroir"
     },
     "agenda": {
+      "action_edit": "Modifier les événements",
       "views": {
         "day": "Jour",
         "week": "Semaine",
@@ -1918,7 +1919,6 @@
         "upcoming_empty": "Rien de prévu"
       },
       "details": {
-        "new_event": "Nouvel événement",
         "close": "Fermer",
         "when": "Quand",
         "edit": "Modifier",
