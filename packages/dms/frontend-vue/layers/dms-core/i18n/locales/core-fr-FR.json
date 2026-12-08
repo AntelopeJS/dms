@@ -872,6 +872,7 @@
         "component_exists": "Un composant réutilisable porte déjà ce nom",
         "not_custom_section": "Seule une zone personnalisée (un sketch) ou une Composition qui dessine son propre arbre se convertit en composant réutilisable",
         "components_link_out": "design/components mène hors du dossier design par un lien",
+        "convert_invalid": "Cette section ne se convertit pas : {reason}",
         "connection_not_found": "Cette maquette n'a aucune connexion à une base que le DMS connaît",
         "capture_not_image": "Le corps n'est pas une image WebP ou PNG",
         "capture_not_first_page": "L'image n'est pas celle de la première page de la maquette",
