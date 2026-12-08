@@ -285,6 +285,7 @@ export function useAgenda(
     setView: navigation.setView,
     createNew: interactions.createNew,
     remove: (occurrence) => void confirmRemove(occurrence),
+    isStaged: () => save.stagedSave.value !== null,
     save: () => {
       const staged = save.stagedSave.value;
       if (staged) detach(staged.requestSave());

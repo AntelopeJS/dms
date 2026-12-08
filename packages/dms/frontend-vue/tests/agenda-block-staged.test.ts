@@ -294,6 +294,20 @@ describe("an agenda that saves at once", () => {
     ).toBeUndefined();
   });
 
+  it("leaves Ctrl+S to the page; fails on an agenda that takes the key while it has nothing to save", async () => {
+    const seen = route(SPRINT);
+    const mounted = await mountAgenda(seen, { views: ["week"] });
+    const key = new KeyboardEvent("keydown", {
+      key: "s",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(key);
+    await mounted.settle();
+    expect(key.defaultPrevented).toBe(false);
+  });
+
   it("keeps nothing when the agenda has no save route, even with saveMode staged; fails on a bar over an agenda that cannot save", async () => {
     const seen = route(SPRINT);
     const { el } = await mountAgenda(seen, {

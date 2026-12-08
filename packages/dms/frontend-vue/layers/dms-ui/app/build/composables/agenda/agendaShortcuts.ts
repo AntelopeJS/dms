@@ -77,6 +77,8 @@ export interface AgendaShortcutTargets {
   createNew: () => void;
   /** Asks first, then deletes. */
   remove: (occurrence: AgendaOccurrence) => void;
+  /** The agenda keeps its edits until the user saves (`staged`): Ctrl+S is its own then. */
+  isStaged: () => boolean;
   /** Saves the edits a `staged` agenda keeps. */
   save: () => void;
 }
@@ -163,7 +165,13 @@ export function useAgendaShortcuts(targets: AgendaShortcutTargets): void {
     if (view) targets.setView(view.id);
   }
 
-  defineShortcuts({ meta_s: { usingInput: true, handler: targets.save } });
+  defineShortcuts(
+    computed(() =>
+      targets.isStaged()
+        ? { meta_s: { usingInput: true, handler: targets.save } }
+        : {},
+    ),
+  );
 
   defineShortcuts(
     computed(() => {
