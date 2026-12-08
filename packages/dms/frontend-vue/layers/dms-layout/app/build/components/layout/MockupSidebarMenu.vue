@@ -42,9 +42,14 @@ const props = defineProps<{
 }>();
 const openCategories = defineModel<string[]>("open", { required: true });
 
-/** The ⋯ menu opens inside the section's header: drawn in the menu's own type, not the header's. */
+/**
+ * The ⋯ menu opens inside the section's header: drawn in the menu's own type,
+ * not the header's, and over what comes later in the sidebar, such as the New
+ * section button, which is positioned. The popper wrapper takes its z-index
+ * from the content's.
+ */
 const SECTION_MENU_UI = {
-  content: "font-sans font-normal normal-case tracking-normal",
+  content: "z-50 font-sans font-normal normal-case tracking-normal",
 };
 const DROP_LINE_CLASS =
   "bg-primary pointer-events-none absolute inset-x-0 h-0.5 rounded-full";
