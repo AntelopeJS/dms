@@ -7,7 +7,6 @@ import {
 } from "../block-registry";
 import {
   AGENDA_BUILT_IN_FIELDS,
-  AGENDA_MOMENT_FIELDS,
   AGENDA_SIDEBAR_SECTIONS,
   AGENDA_TIMELINE_SCALES,
   AGENDA_VALUE_FIELD_KINDS,
@@ -288,7 +287,7 @@ const AgendaValueFieldSchema = z
     placeholder: agendaFieldPlaceholder(),
   })
   .superRefine((field, context) => {
-    const isMoment = AGENDA_MOMENT_FIELDS.some((id) => id === field.id);
+    const isMoment = field.id === "start" || field.id === "end";
     if (!isMoment || field.kind === undefined || field.kind === "datetime")
       return;
     context.addIssue({
