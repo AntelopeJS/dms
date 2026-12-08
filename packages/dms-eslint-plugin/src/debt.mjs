@@ -30,6 +30,8 @@ import {
   isZeroLength,
   measure,
   namedColourIn,
+  nearest,
+  pixels,
 } from "./values.mjs";
 import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
@@ -44,7 +46,7 @@ import {
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts
@@ -379,6 +381,61 @@ function hinted(raw) {
   return match ? { hint: match[1], value: match[2] } : { hint: "", value: raw };
 }
 
+const LAYER_UTILITY = /^(?:z|backdrop-blur)$/;
+const Z_STEPS = ["0", "10", "20", "30", "40", "50"];
+/** @type {readonly (readonly [name: string, size: number])[]} */
+const BACKDROP_BLUR_STEPS = [
+  ["xs", 4],
+  ["sm", 8],
+  ["md", 12],
+  ["lg", 16],
+  ["xl", 24],
+  ["2xl", 40],
+  ["3xl", 64],
+];
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} value
+ * @returns {Debt | undefined} The debt of an arbitrary `z-[N]` or `backdrop-blur-[...]`, which name a step of Tailwind's layer and blur scales instead.
+ */
+function layerDebt(subject, root, value) {
+  if (readsVariable(value)) return undefined;
+  if (root === "z") {
+    const steps = Z_STEPS.map((name) => subject.fix(stepOf("z", name)));
+    return debt(
+      "no-arbitrary-layer",
+      `'${subject.quoted}' is off the layer scale: use ${either(steps)}.`,
+    );
+  }
+  const size = pixels(value);
+  const [name] =
+    size === undefined
+      ? BACKDROP_BLUR_STEPS[1]
+      : nearest(BACKDROP_BLUR_STEPS, size);
+  return debt(
+    "no-arbitrary-layer",
+    `Use ${subject.fix(stepOf("backdrop-blur", name))} instead of '${subject.quoted}': a backdrop blur comes from the blur steps.`,
+  );
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} raw
+ * @param {string} modifier
+ * @returns {Debt | undefined} The debt of a Tailwind arbitrary value such as `text-[13px]` or `z-[5]`.
+ */
+function arbitraryClassDebt(subject, root, raw, modifier) {
+  if (!LAYER_UTILITY.test(root))
+    return arbitraryDebt(subject, root, raw, modifier);
+  const value = hinted(raw).value.replace(/_/g, " ");
+  return KEYWORDS.has(value.toLowerCase())
+    ? undefined
+    : layerDebt(subject, root, value);
+}
+
 /**
  * @param {Subject} subject
  * @param {string} root
@@ -491,7 +548,7 @@ function findClassDebt(token) {
     const close = closingBracket(utility, open + 1);
     const rest = utility.slice(close + 1);
     if (close < 0 || (rest && !rest.startsWith("/"))) return undefined;
-    return arbitraryDebt(
+    return arbitraryClassDebt(
       subject,
       utility.slice(0, open),
       utility.slice(open + 2, close),

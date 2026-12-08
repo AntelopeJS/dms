@@ -130,17 +130,17 @@ const stepperTheme = {
     {
       orientation: "vertical",
       size: "md",
-      class: { item: "gap-3", wrapper: "mt-0.75", separator: "top-[30px]" },
+      class: { item: "gap-3", wrapper: "mt-0.75", separator: "top-7.5" },
     },
     {
       orientation: "vertical",
       size: "lg",
-      class: { item: "gap-3", wrapper: "mt-1", separator: "top-[34px]" },
+      class: { item: "gap-3", wrapper: "mt-1", separator: "top-8.5" },
     },
     {
       orientation: "vertical",
       size: "xl",
-      class: { item: "gap-3.5", wrapper: "mt-1.5", separator: "top-[38px]" },
+      class: { item: "gap-3.5", wrapper: "mt-1.5", separator: "top-9.5" },
     },
   ],
 };
@@ -228,7 +228,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
     orientation: "horizontal",
     active: true,
     class: {
-      link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-[9px] after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-primary",
+      link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-2.25 after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-primary",
       linkLeadingIcon: "text-primary group-data-[state=open]:text-primary",
     },
   },
