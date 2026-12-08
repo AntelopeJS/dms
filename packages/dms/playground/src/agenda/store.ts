@@ -1,24 +1,20 @@
+import {
+  type AgendaChange,
+  type AgendaChangeKind,
+  type AgendaSavedEvent,
+  type AgendaSaveRequest,
+  type AgendaSaveResponse,
+  applyAgendaPatch,
+  applyAgendaRecurringChange,
+  isAgendaConflict,
+} from "@antelopejs/interface-dms/base/full-agenda";
 import type { AgendaEvent } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaChange,
-  AgendaChangeKind,
-  AgendaSavedEvent,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
 import type {
   BlockSaveConflict,
   BlockSaveRefusal,
 } from "@antelopejs/interface-dms/base/block-save";
-import { applyPatch } from "./patch";
-import { recurringChange, withException } from "./recurring";
-import {
-  type AgendaRefusal,
-  type AgendaSaveInput,
-  conflict,
-  notFound,
-  refused,
-} from "./save";
-import { currentWeek } from "./time";
+import { type AgendaRefusal, conflict, notFound, refused } from "./save";
+import { currentWeek, DEMO_TIME_ZONE } from "./time";
 
 /** What a rule reads: the change, the event before it, the events around. */
 export interface RuleContext {
@@ -41,6 +37,8 @@ export interface AgendaRules {
   ) => AgendaRefusal | undefined;
   /** Fills what a created event leaves out (its calendar, its data). */
   complete?: (event: AgendaEvent) => AgendaEvent;
+  /** The first day a change of a whole series may alter. The days before it stay as they were. */
+  changeableFrom?: (series: AgendaEvent) => string | undefined;
 }
 
 interface SaveOutcome {
@@ -53,7 +51,7 @@ interface SaveOutcome {
 interface ChangeStep {
   change: AgendaChange;
   index: number;
-  input: AgendaSaveInput;
+  request: AgendaSaveRequest;
   outcome: SaveOutcome;
 }
 
@@ -62,6 +60,7 @@ type ChangeApplier = (store: AgendaStore, step: ChangeStep) => void;
 const CONFLICT = "This event was changed by someone else meanwhile.";
 const GONE = "This event no longer exists.";
 const NO_START = "A new event needs a start.";
+const SERIES_OVER = "This series has no day left to change.";
 const FIRST_REVISION = "1";
 
 function revisionOf(event: AgendaEvent): string {
@@ -135,15 +134,15 @@ export class AgendaStore {
   }
 
   /** Applies a save request: each change is written, refused or answered as a conflict. */
-  save(input: AgendaSaveInput): AgendaSaveResponse {
+  save(request: AgendaSaveRequest): AgendaSaveResponse {
     const outcome: SaveOutcome = {
       written: new Map(),
       removed: new Set(),
       errors: [],
       conflicts: [],
     };
-    input.changes.forEach((change, index) => {
-      APPLIERS[change.kind](this, { change, index, input, outcome });
+    request.changes.forEach((change, index) => {
+      APPLIERS[change.kind](this, { change, index, request, outcome });
     });
     return {
       events: this.answer([...outcome.written.values()]),
@@ -196,12 +195,9 @@ function targetOf(
     step.outcome.errors.push(notFound(step.index, GONE));
     return undefined;
   }
-  const seen = step.change.revision;
-  if (step.input.detectsConflicts && seen && seen !== revisionOf(current)) {
-    const [answered] = store.answer([current]);
-    step.outcome.conflicts.push(
-      conflict(step.index, CONFLICT, answered ?? current),
-    );
+  const [answered = current] = store.answer([current]);
+  if (isAgendaConflict(step.request, step.change, answered)) {
+    step.outcome.conflicts.push(conflict(step.index, CONFLICT, answered));
     return undefined;
   }
   return current;
@@ -213,7 +209,7 @@ function createEvent(store: AgendaStore, step: ChangeStep): void {
     step.outcome.errors.push(refused(step.index, { message: NO_START }));
     return;
   }
-  const base = applyPatch(
+  const base = applyAgendaPatch(
     { id: store.nextId(), title: "", start: patch.start },
     patch,
   );
@@ -222,32 +218,46 @@ function createEvent(store: AgendaStore, step: ChangeStep): void {
   writeFor(store, step, next, step.change.tempId);
 }
 
+function splitId(series: AgendaEvent, change: AgendaChange, from?: string) {
+  if (change.scope === "series") return `${series.id}-before-${from}`;
+  return `${series.id}-${change.occurrence}`;
+}
+
+function recurringWrite(
+  store: AgendaStore,
+  step: ChangeStep,
+  series: AgendaEvent,
+): void {
+  const changeableFrom = store.rules.changeableFrom?.(series);
+  const { events, removed } = applyAgendaRecurringChange(series, step.change, {
+    id: splitId(series, step.change, changeableFrom),
+    timeZone: DEMO_TIME_ZONE,
+    ...(changeableFrom && { changeableFrom }),
+  });
+  if (!events.length && !removed.length) {
+    step.outcome.errors.push(refused(step.index, { message: SERIES_OVER }));
+    return;
+  }
+  const checked = step.change.kind === "delete" ? [] : events;
+  if (!checked.every((event) => allowed(store, step, event, series))) return;
+  for (const id of removed) dropFor(store, step, id);
+  for (const event of events) writeFor(store, step, event);
+}
+
 function changeEvent(store: AgendaStore, step: ChangeStep): void {
   const current = targetOf(store, step);
   if (!current) return;
   if (step.change.occurrence && current.recurrence) {
-    const detachedId = `${current.id}-${step.change.occurrence}`;
-    const written = recurringChange(current, step.change, detachedId);
-    if (!written.every((event) => allowed(store, step, event, current))) {
-      return;
-    }
-    for (const event of written) writeFor(store, step, event);
+    recurringWrite(store, step, current);
     return;
   }
-  const next = applyPatch(current, step.change.patch);
+  if (step.change.kind === "delete") {
+    dropFor(store, step, current.id);
+    return;
+  }
+  const next = applyAgendaPatch(current, step.change.patch);
   if (!allowed(store, step, next, current)) return;
   writeFor(store, step, next);
-}
-
-function deleteEvent(store: AgendaStore, step: ChangeStep): void {
-  const current = targetOf(store, step);
-  if (!current) return;
-  const { occurrence, scope } = step.change;
-  if (occurrence && current.recurrence && scope !== "series") {
-    writeFor(store, step, withException(current, occurrence));
-    return;
-  }
-  dropFor(store, step, current.id);
 }
 
 const APPLIERS: Record<AgendaChangeKind, ChangeApplier> = {
@@ -255,5 +265,5 @@ const APPLIERS: Record<AgendaChangeKind, ChangeApplier> = {
   update: changeEvent,
   move: changeEvent,
   resize: changeEvent,
-  delete: deleteEvent,
+  delete: changeEvent,
 };

@@ -11,16 +11,17 @@ import type {
   AgendaData,
   AgendaEvent,
 } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaSaveRequest,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
+import type { AgendaSaveResponse } from "@antelopejs/interface-dms/base/full-agenda-save";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import { PublishMessage } from "@antelopejs/interface-dms/realtime";
-import { eventsFor, readAgendaQuery } from "../query";
-import { type AgendaRefusal, readAgendaSave } from "../save";
+import { eventsFor } from "../query";
+import {
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "@antelopejs/interface-dms/base/full-agenda";
+import { type AgendaRefusal } from "../save";
 import { AgendaStore } from "../store";
-import { dayOf, isDayKey, minutesOfDay } from "../time";
+import { dayOf, isDayKey, minutesOfDay, todayKey } from "../time";
 import { seedTeam } from "./data";
 import {
   AGENDA_TEAM_API,
@@ -72,13 +73,15 @@ const store = new AgendaStore(seedTeam, {
   idPrefix: "team",
   refuse: refuseMeeting,
   complete: (event) => ({ ...event, calendarId: event.calendarId ?? "design" }),
+  changeableFrom: todayKey,
 });
 
 /**
  * The routes of the "Team calendar" demo: the meetings of five calendars,
  * searched on the server. The save writes each change, answers a conflict
  * on a meeting that changed meanwhile, refuses a meeting without a title or
- * outside office hours, splits an occurrence off the weekday standup, and
+ * outside office hours, splits an occurrence off the weekday standup, keeps
+ * the standups before today when the whole series changes, and
  * publishes on the page's topic so other tabs read the meetings again.
  */
 export class AgendaTeamController extends Controller(AGENDA_TEAM_API) {
@@ -92,8 +95,8 @@ export class AgendaTeamController extends Controller(AGENDA_TEAM_API) {
   }
 
   @Post("save")
-  async save(@JSONBody() body: AgendaSaveRequest): Promise<AgendaSaveResponse> {
-    const answer = store.save(readAgendaSave(body));
+  async save(@JSONBody() body: unknown): Promise<AgendaSaveResponse> {
+    const answer = store.save(readAgendaSaveRequest(body));
     if (answer.events?.length || answer.removed?.length) {
       await PublishMessage(AGENDA_TEAM_TOPIC, CHANGED);
     }

@@ -11,13 +11,14 @@ import type {
   AgendaData,
   AgendaEvent,
 } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaSaveRequest,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
+import type { AgendaSaveResponse } from "@antelopejs/interface-dms/base/full-agenda-save";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor, readAgendaQuery } from "../query";
-import { type AgendaRefusal, readAgendaSave } from "../save";
+import { eventsFor } from "../query";
+import {
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "@antelopejs/interface-dms/base/full-agenda";
+import { type AgendaRefusal } from "../save";
 import { AgendaStore, type RuleContext } from "../store";
 import { eventDays } from "../time";
 import {
@@ -91,8 +92,8 @@ export class AgendaRosterController extends Controller(AGENDA_ROSTER_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: AgendaSaveRequest): AgendaSaveResponse {
-    return store.save(readAgendaSave(body));
+  save(@JSONBody() body: unknown): AgendaSaveResponse {
+    return store.save(readAgendaSaveRequest(body));
   }
 
   @Post("reset")

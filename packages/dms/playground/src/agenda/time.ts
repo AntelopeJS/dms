@@ -206,7 +206,8 @@ function mondayOf(day: string): string {
   return addDays(day, weekday === 0 ? -6 : MONDAY - weekday);
 }
 
-function todayKey(): string {
+/** Today, in the demo zone. */
+export function todayKey(): string {
   return dayKeyOf(wallTime(Date.now()));
 }
 

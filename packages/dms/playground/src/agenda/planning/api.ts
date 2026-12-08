@@ -8,13 +8,13 @@ import {
 } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { AgendaData } from "@antelopejs/interface-dms/base/full-agenda-types";
-import type {
-  AgendaSaveRequest,
-  AgendaSaveResponse,
-} from "@antelopejs/interface-dms/base/full-agenda-save";
+import type { AgendaSaveResponse } from "@antelopejs/interface-dms/base/full-agenda-save";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
-import { eventsFor, readAgendaQuery } from "../query";
-import { readAgendaSave } from "../save";
+import { eventsFor } from "../query";
+import {
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "@antelopejs/interface-dms/base/full-agenda";
 import { AgendaStore } from "../store";
 import { AGENDA_PLANNING_API, PageAgendaPlanning } from "./page";
 import { completeTask, refuseTask, seedPlanning } from "./tasks";
@@ -41,8 +41,8 @@ export class AgendaPlanningController extends Controller(AGENDA_PLANNING_API) {
   }
 
   @Post("save")
-  save(@JSONBody() body: AgendaSaveRequest): AgendaSaveResponse {
-    return store.save(readAgendaSave(body));
+  save(@JSONBody() body: unknown): AgendaSaveResponse {
+    return store.save(readAgendaSaveRequest(body));
   }
 
   @Post("reset")
