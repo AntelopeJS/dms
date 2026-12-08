@@ -32,6 +32,7 @@ import {
 import type { MockupIssue, MockupPageState } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupBuiltBy from "./MockupBuiltBy.vue";
+import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
 import MockupPageInspector from "./MockupPageInspector.vue";
@@ -72,7 +73,6 @@ const emit = defineEmits<{
   replace: [pointer: string];
   convert: [pointer: string];
   sketchState: [pointer: string, state: string | undefined];
-  close: [];
 }>();
 
 const TABS: readonly MockupInspectorTab[] = ["content", "style"];
@@ -158,25 +158,16 @@ function setOption(key: string, value: JsonValue | undefined): void {
 </script>
 
 <template>
-  <aside
-    class="border-default bg-default min-h-0 overflow-y-auto border-s"
-    :aria-label="t('dms.mockup.inspector')"
-    data-dms-mockup-inspector
-  >
+  <div class="min-h-0 flex-1 overflow-y-auto" data-dms-mockup-inspector>
     <header
       class="border-default bg-default sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2"
     >
       <h2 class="text-highlighted flex-1 text-sm font-semibold">
         {{ t("dms.mockup.inspector") }}
       </h2>
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-x"
-        :aria-label="t('dms.mockup.inspector_close')"
+      <MockupDrawerToggle
+        :label="t('dms.mockup.inspector_close')"
         data-dms-mockup-panel-close="right"
-        @click="emit('close')"
       />
     </header>
     <div v-if="node && selection" class="space-y-4 p-4">
@@ -339,5 +330,5 @@ function setOption(key: string, value: JsonValue | undefined): void {
         <MockupIssues :issues="issues" :warnings="warnings" />
       </div>
     </template>
-  </aside>
+  </div>
 </template>

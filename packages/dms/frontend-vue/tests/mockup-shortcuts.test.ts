@@ -485,8 +485,8 @@ describe("tooltips with the keys", () => {
     await press("[");
     await press("]");
     const shown = tips();
-    expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
-    expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);
+    expect(shown.get("dms.mockup.edit_panel_open")).toEqual(["["]);
+    expect(shown.get("dms.mockup.inspector_open")).toEqual(["]"]);
     expect(menuKeys("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(shown.get("dms.flow_canvas.undo")).toEqual(["Ctrl", "Z"]);
     expect(shown.get("dms.flow_canvas.redo")).toEqual(["Ctrl", "Shift", "Z"]);

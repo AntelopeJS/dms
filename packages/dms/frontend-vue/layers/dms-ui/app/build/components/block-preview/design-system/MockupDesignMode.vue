@@ -9,7 +9,12 @@ import {
   radiusChoice,
 } from "../../../utils/designSystemView";
 import { useProjectLogos } from "../../../composables/block-preview/useProjectLogos";
+import {
+  DRAWERS,
+  useDrawerLayout,
+} from "../../../composables/block-preview/useDrawerLayout";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
+import MockupDrawer from "../MockupDrawer.vue";
 import DesignInspector from "./DesignInspector.vue";
 import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
 
@@ -27,6 +32,7 @@ const { snapshot, shown, status, problem } = design;
 const designDocument = computed(() => snapshot.value?.document);
 const { values: canvasValues } = useDesignSurface(props.workbench);
 const logos = useProjectLogos(designDocument, design.draftAssets);
+const inspectorDrawer = useDrawerLayout(DRAWERS.designInspector);
 
 /** The key this viewer's choice to close the drafts notice is kept under, one per project. */
 const noticeKey = computed(
@@ -57,7 +63,7 @@ function closeNotice(): void {
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_20rem]"
+    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
     data-dms-design-mode
   >
     <div class="relative min-h-0 min-w-0">
@@ -136,12 +142,20 @@ function closeNotice(): void {
       </main>
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <DesignInspector
-      v-model:scheme="canvasScheme"
-      :canvas-values="canvasValues"
-      :design="design"
-      :logos="logos"
-      @start="workbench.designStart.open"
-    />
+    <MockupDrawer
+      side="right"
+      :layout="inspectorDrawer"
+      :label="t('dms.mockup.design_system.inspector')"
+      :open-label="t('dms.mockup.design_system.inspector_open')"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
+      <DesignInspector
+        v-model:scheme="canvasScheme"
+        :canvas-values="canvasValues"
+        :design="design"
+        :logos="logos"
+        @start="workbench.designStart.open"
+      />
+    </MockupDrawer>
   </div>
 </template>
