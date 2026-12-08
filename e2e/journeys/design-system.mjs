@@ -63,15 +63,12 @@ const dragSeed = (page, hexes, release) =>
     { steps: hexes, letGo: release },
   );
 
-/** The corners of the editor's own controls, in px: the inspector's scheme switch, the mode switch and the Build button. */
+/** The corners of the editor's own controls, in px: the mode switch and the Build button. */
 function chromeCorners() {
   /** @param {Element | null | undefined} element */
   const corner = (element) => (element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) : Number.NaN);
-  const scheme = document.querySelector("[data-dms-design-scheme]");
   const modes = document.querySelector("[data-dms-mockup-mode-switch]");
   return {
-    schemeTrack: corner(scheme),
-    schemeSegment: corner(scheme?.querySelector('[aria-checked="true"]')),
     modesTrack: corner(modes),
     modesSegment: corner(modes?.querySelector('[aria-checked="true"]')),
     build: corner(document.querySelector("[data-dms-mockup-build]")),
@@ -105,14 +102,14 @@ export const journeys = [
           await openDesignMode(tab.page);
           const unit = rem * ROOT_FONT_PX;
           const followed = await tab.page
-            .waitForFunction((expected) => Math.abs(Number.parseFloat(getComputedStyle(document.querySelector("[data-dms-design-scheme]") ?? document.body).borderTopLeftRadius) - expected) < 0.05, 2 * unit, { timeout: MODE_TIMEOUT_MS })
+            .waitForFunction((expected) => Math.abs(Number.parseFloat(getComputedStyle(document.querySelector("[data-dms-mockup-mode-switch]") ?? document.body).borderTopLeftRadius) - expected) < 0.05, 2 * unit, { timeout: MODE_TIMEOUT_MS })
             .then(
               () => true,
               () => false,
             );
           const corners = await tab.page.evaluate(chromeCorners);
           await ctx.verify(`at a project radius of ${rem}rem, the editor's controls take it (a corner pinned to the DMS default fails it)`, [
-            ctx.holds("the scheme switch's track is twice the unit", followed, JSON.stringify(corners)),
+            ctx.holds("the mode switch's track follows the radius once the editor opens", followed, JSON.stringify(corners)),
             ctx.equal("the mode switch's track", corners.modesTrack, 2 * unit),
             ctx.equal("the Build button", corners.build, 1.5 * unit),
           ]);

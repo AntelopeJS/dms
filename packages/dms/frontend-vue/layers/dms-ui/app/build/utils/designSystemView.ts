@@ -1,3 +1,4 @@
+import dmsDefaultTokens from "@antelopejs/dms-design/dms-default/tokens/base.tokens.json";
 import { z } from "zod";
 import { isRecord } from "./blockPreviewChannel";
 import {
@@ -149,6 +150,22 @@ export function densityChoice(
 export function fontFamily(values: DesignValues, slot: FontSlot): string {
   const stack = values.light[`--font-${slot}`] ?? "";
   return (stack.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "");
+}
+
+const FAMILY = z.string().min(1);
+
+/**
+ * The family the font select's default entry of `slot` names: the DMS
+ * default's own for the body and the mono font, read from its tokens, and for
+ * the headings the family the body uses now, since the DMS default draws
+ * headings in the body font.
+ */
+export function defaultFontFamily(
+  slot: FontSlot,
+  values: DesignValues,
+): string {
+  if (slot === "heading") return fontFamily(values, "sans");
+  return FAMILY.parse(dmsDefaultTokens.font[slot].$value.at(0));
 }
 
 /** Whether the project's own tokens set the font of `slot`, rather than the DMS default. */

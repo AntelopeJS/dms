@@ -3,7 +3,6 @@ import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import {
   DESIGN_ROLES,
-  DESIGN_SCHEMES,
   type DesignRole,
   type DesignScheme,
   type DesignValues,
@@ -13,6 +12,7 @@ import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
   brandName,
+  defaultFontFamily,
   densityChoice,
   designPalettes,
   fontFamily,
@@ -35,8 +35,8 @@ import type { DesignStart } from "../../../utils/designImport";
 
 /**
  * The Design system inspector, at two levels. Simple opens on the logo, then
- * the canvas's scheme, the seed colour, the roles, the neutral, the fonts,
- * radius and density, and the brand vision; Advanced lists every public
+ * the seed colour, the roles, the neutral, the fonts, radius and density, and
+ * the brand vision; Advanced lists every public
  * variable. Each change is written to `design/` at once: there is no Save.
  * The header offers the starting points. The footer says what was written
  * last, or why a write failed, and exports the design system.
@@ -89,22 +89,10 @@ const levelModel = computed({
   set: (value: string | number | undefined) =>
     (level.value = value === "advanced" ? "advanced" : "simple"),
 });
-const schemeModel = computed({
-  get: () => scheme.value,
-  set: (value: string | number | undefined) =>
-    (scheme.value = value === "dark" ? "dark" : "light"),
-});
 const levels = computed(() =>
   (["simple", "advanced"] as const).map((value) => ({
     value,
     label: t(`${K}.level_${value}`),
-  })),
-);
-const schemes = computed(() =>
-  DESIGN_SCHEMES.map((value) => ({
-    value,
-    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`${K}.scheme_${value}`),
   })),
 );
 
@@ -209,17 +197,6 @@ function commitVision(): void {
           @set="setLogo"
         />
         <section>
-          <h3 :class="LABEL">{{ t(`${K}.canvas_scheme`) }}</h3>
-          <DmsSegmentedControl
-            v-model="schemeModel"
-            :items="schemes"
-            size="sm"
-            block
-            :aria-label="t(`${K}.canvas_scheme`)"
-            data-dms-design-scheme
-          />
-        </section>
-        <section>
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>
           <DesignSeedField
             :value="snapshot?.values.light['--ui-color-primary-500']"
@@ -286,12 +263,12 @@ function commitVision(): void {
             :key="font"
             :font="font"
             :family="fontFamily(shown, font)"
+            :default-family="defaultFontFamily(font, shown)"
             :is-own="hasOwnFont(document, font)"
             :hosted-fonts="snapshot?.hostedFonts ?? []"
             :disabled="isLocked"
             @pick="apply({ kind: 'font', slot: font, stack: $event })"
           />
-          <p class="text-dimmed text-xs">{{ t(`${K}.fonts_hint`) }}</p>
         </section>
         <DesignRadiusDensity
           :radius="radiusChoice(document)"
