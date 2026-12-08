@@ -15,6 +15,7 @@ import {
 import {
   DENSITY_CHOICES,
   type DensityChoice,
+  type DesignLogoSlot,
   type FontSlot,
   RADIUS_CHOICES,
   type RadiusChoice,
@@ -252,13 +253,14 @@ export function brandName(
   return name.success ? name.data : undefined;
 }
 
-/** The file of the project's own logo in `scheme`, as `design/theme.json` names it. */
+/** The file of the project's own logo of `slot` in `scheme`, as `design/theme.json` names it. */
 export function ownLogo(
   document: DesignDocument | undefined,
+  slot: DesignLogoSlot,
   scheme: DesignScheme,
 ): string | undefined {
   const path = NAME.safeParse(
-    tokenAt(document?.theme, ["brand", "logo", "default", scheme]),
+    tokenAt(document?.theme, ["brand", "logo", slot, scheme]),
   );
   return path.success ? path.data : undefined;
 }

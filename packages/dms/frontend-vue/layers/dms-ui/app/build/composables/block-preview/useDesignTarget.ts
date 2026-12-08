@@ -5,6 +5,7 @@ import {
   type DesignSnapshot,
   draftFileUrl,
 } from "../../utils/designSystem";
+import type { DesignLogoSlot } from "../../utils/designSystemEdits";
 import { ownLogo } from "../../utils/designSystemView";
 
 /**
@@ -21,9 +22,12 @@ export function useDesignTarget(
 ) {
   const readQuery = `?mockup=${encodeURIComponent(mockup)}`;
   const isDraft = computed(() => snapshot.value?.edits === "draft");
-  const draftLogo = (scheme: DesignScheme): string | undefined => {
+  const draftLogo = (
+    slot: DesignLogoSlot,
+    scheme: DesignScheme,
+  ): string | undefined => {
     const file = snapshot.value?.draft
-      ? ownLogo(snapshot.value.document, scheme)
+      ? ownLogo(snapshot.value.document, slot, scheme)
       : undefined;
     return file && draftFileUrl(base, mockup, file);
   };
@@ -31,9 +35,12 @@ export function useDesignTarget(
     const current = snapshot.value;
     if (!current?.draft) return undefined;
     const faces = `${draftFileUrl(base, mockup, "faces.css")}?v=${current.version}`;
-    const light = draftLogo("light");
+    const light = draftLogo("default", "light");
     if (!light) return { faces };
-    return { faces, logo: { light, dark: draftLogo("dark") ?? light } };
+    return {
+      faces,
+      logo: { light, dark: draftLogo("default", "dark") ?? light },
+    };
   });
   return {
     readQuery,
@@ -41,9 +48,12 @@ export function useDesignTarget(
     writeQuery: () => (isDraft.value ? readQuery : ""),
     isDraft,
     assets,
-    /** Where the logo of `scheme` is served: the draft's while a draft stands, else `project`. */
-    logoUrl: (scheme: DesignScheme, project: string | undefined) =>
-      snapshot.value?.draft ? draftLogo(scheme) : project,
+    /** Where the logo of `slot` in `scheme` is served: the draft's while a draft stands, else `project`. */
+    logoUrl: (
+      slot: DesignLogoSlot,
+      scheme: DesignScheme,
+      project: string | undefined,
+    ) => (snapshot.value?.draft ? draftLogo(slot, scheme) : project),
   };
 }
 

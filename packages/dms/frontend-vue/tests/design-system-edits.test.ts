@@ -95,12 +95,21 @@ describe("the patch of a change", () => {
   });
 
   it("removes the whole logo with the light one, and the dark one alone (fails when removing light leaves a dark logo with no light)", () => {
-    expect(patchOf({ kind: "logo", mode: "light", upload: null })).toEqual({
-      theme: { brand: { logo: { default: null } } },
-    });
-    expect(patchOf({ kind: "logo", mode: "dark", upload: null })).toEqual({
-      theme: { brand: { logo: { default: { dark: null } } } },
-    });
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "dark", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: { dark: null } } } } });
+  });
+
+  it("removes the logo of the slot it names and leaves the others (fails when every removal clears the full logo)", () => {
+    expect(
+      patchOf({ kind: "logo", slot: "collapsed", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { collapsed: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "email", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { email: null } } } });
   });
 });
 

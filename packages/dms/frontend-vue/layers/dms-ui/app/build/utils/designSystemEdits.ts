@@ -26,9 +26,13 @@ export const SEED_PALETTE = "seed";
 /** The palette of the DMS default's neutral role: picking it gives the surfaces back to the DMS default. */
 const DMS_NEUTRAL_PALETTE = "neutral";
 
+/** The logo slots the Design system inspector edits: the full logo, the folded sidebar's, and the e-mails'. */
+export const DESIGN_LOGO_SLOTS = ["default", "collapsed", "email"] as const;
+export type DesignLogoSlot = (typeof DESIGN_LOGO_SLOTS)[number];
+
 /** A logo file sent with a change, as design_update takes it. */
 export interface DesignUpload {
-  slot: "default";
+  slot: DesignLogoSlot;
   mode: DesignScheme;
   contentType: string;
   base64Content: string;
@@ -76,7 +80,12 @@ export type DesignChange =
   | { kind: "vision"; text: string | null }
   | AtomChange
   | AtomsChange
-  | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null }
+  | {
+      kind: "logo";
+      slot: DesignLogoSlot;
+      mode: DesignScheme;
+      upload: DesignUpload | null;
+    }
   | { kind: "start"; start: string; patch: DesignPatch };
 
 const rem = (value: number): DesignJsonObject => ({
@@ -287,7 +296,7 @@ export function patchOf(change: DesignChange): DesignPatch {
             theme: {
               brand: {
                 logo: {
-                  default:
+                  [change.slot]:
                     change.mode === "light" ? null : { [change.mode]: null },
                 },
               },

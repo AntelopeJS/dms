@@ -27,6 +27,7 @@ import {
 } from "../../utils/designSystem";
 import {
   type DesignChange,
+  type DesignLogoSlot,
   type DesignPatch,
   documentHolds,
   documentPatch,
@@ -63,8 +64,8 @@ type DesignEntry = PatchEntry | DraftEntry;
 
 export interface DesignSystemOptions {
   authFetch: AuthFetch;
-  /** The served URL of the project's logo in each scheme, to send back when a logo change is undone. */
-  logoUrl: (scheme: DesignScheme) => string | undefined;
+  /** The served URL of the project's logo of each slot in each scheme, to send back when a logo change is undone. */
+  logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined;
   /** The mockup the editor edits, whose draft it reads and writes while the edits are drafts. */
   mockup: string;
   /** The app's base URL, under which the development server serves the drafts' files. */
@@ -455,8 +456,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status.value = "writing";
     const logo = undone
       ? undefined
-      : await logoBefore(change, before, (mode) =>
-          target.logoUrl(mode, options.logoUrl(mode)),
+      : await logoBefore(change, before, (slot, mode) =>
+          target.logoUrl(slot, mode, options.logoUrl(slot, mode)),
         );
     const action = designAction(change, undone);
     if (!(await send(patch, query, { action, version }))) return;

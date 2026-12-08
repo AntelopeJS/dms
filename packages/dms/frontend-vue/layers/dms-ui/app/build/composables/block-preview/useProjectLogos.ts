@@ -13,7 +13,7 @@ export function useProjectLogos(
     const drafted = draft?.value?.logo;
     if (drafted) return drafted;
     const logo = appConfig.branding?.logo?.default;
-    if (!logo || ownLogo(document.value, "light") === undefined) return {};
+    if (!logo || ownLogo(document.value, "default", "light") === undefined) return {};
     return { light: logo.light, dark: logo.dark ?? logo.light };
   });
 }

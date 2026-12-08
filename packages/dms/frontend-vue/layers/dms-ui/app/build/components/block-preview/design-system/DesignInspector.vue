@@ -74,8 +74,8 @@ const tokens = computed(() =>
     : [],
 );
 const own = computed(() => ({
-  light: ownLogo(document.value, "light") !== undefined,
-  dark: ownLogo(document.value, "dark") !== undefined,
+  light: ownLogo(document.value, "default", "light") !== undefined,
+  dark: ownLogo(document.value, "default", "dark") !== undefined,
 }));
 const vision = ref("");
 watch(
@@ -118,7 +118,12 @@ function apply(change: DesignChange): void {
 }
 
 async function setLogo(mode: DesignScheme, file: File | null): Promise<void> {
-  apply({ kind: "logo", mode, upload: file && (await logoUpload(file, mode)) });
+  apply({
+    kind: "logo",
+    slot: "default",
+    mode,
+    upload: file && (await logoUpload(file, "default", mode)),
+  });
 }
 
 function commitVision(): void {

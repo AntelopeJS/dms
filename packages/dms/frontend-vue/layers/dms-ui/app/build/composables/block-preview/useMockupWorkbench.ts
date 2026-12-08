@@ -176,7 +176,7 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
   const appConfig = useDmsAppConfig();
   const design = useDesignSystem({
     authFetch: $authFetch,
-    logoUrl: (scheme) => appConfig.branding?.logo?.default[scheme],
+    logoUrl: (slot, scheme) => appConfig.branding?.logo?.[slot]?.[scheme],
     mockup: name,
     base: import.meta.env.BASE_URL,
   });

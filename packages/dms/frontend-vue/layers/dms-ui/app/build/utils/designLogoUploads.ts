@@ -1,6 +1,7 @@
 import type { DesignDocument, DesignScheme } from "./designSystem";
 import {
   type DesignChange,
+  type DesignLogoSlot,
   type DesignPatch,
   type DesignUpload,
   documentPatch,
@@ -15,13 +16,14 @@ async function base64Of(blob: Blob): Promise<string> {
   return btoa(text);
 }
 
-/** A file as design_update takes it for the logo of `mode`. */
+/** A file as design_update takes it for the logo of `slot` in `mode`. */
 export async function logoUpload(
   file: Blob,
+  slot: DesignLogoSlot,
   mode: DesignScheme,
 ): Promise<DesignUpload> {
   return {
-    slot: "default",
+    slot,
     mode,
     contentType: file.type,
     base64Content: await base64Of(file),
@@ -29,30 +31,34 @@ export async function logoUpload(
 }
 
 /**
- * What gives the logo back as it is before `change`: its files, read where
- * the dashboard serves them, since the builder deletes a file no slot uses.
- * Removing the light logo removes the dark one with it.
+ * What gives the logo of the change's slot back as it is before `change`:
+ * its files, read where the dashboard serves them, since the builder
+ * deletes a file no slot uses. Removing a slot's light logo removes its
+ * dark one with it.
  */
 export async function logoBefore(
   change: DesignChange,
   document: DesignDocument | undefined,
-  logoUrl: (scheme: DesignScheme) => string | undefined,
+  logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined,
 ): Promise<DesignPatch | undefined> {
   if (change.kind !== "logo") return undefined;
+  const { slot } = change;
   const modes: DesignScheme[] =
     change.mode === "light" && change.upload === null
       ? ["light", "dark"]
       : [change.mode];
   const uploads: DesignUpload[] = [];
   for (const mode of modes) {
-    const url = ownLogo(document, mode) ? logoUrl(mode) : undefined;
+    const url = ownLogo(document, slot, mode) ? logoUrl(slot, mode) : undefined;
     if (url) {
-      uploads.push(await logoUpload(await (await fetch(url)).blob(), mode));
+      uploads.push(
+        await logoUpload(await (await fetch(url)).blob(), slot, mode),
+      );
     }
   }
   return uploads.length > 0
     ? { uploads }
-    : patchOf({ kind: "logo", mode: change.mode, upload: null });
+    : patchOf({ kind: "logo", slot, mode: change.mode, upload: null });
 }
 
 /** The patch that takes a write back from `after` to `before`, the logo by its files when the write changed it. */
