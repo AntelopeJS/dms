@@ -6,6 +6,7 @@ export {
   SaveComponentFiles,
 } from "./attachments";
 export * from "./component";
+export * from "./component-anatomy";
 export * from "./component-slots";
 export * from "./constants";
 export {

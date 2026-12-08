@@ -3,6 +3,7 @@ import type {
   RequestContext,
 } from "@antelopejs/interface-api";
 import type { User } from "./auth/db";
+import type { ComponentAnatomy } from "./component-anatomy";
 import type {
   WatchAction,
   WatchActionCondition,
@@ -258,7 +259,12 @@ export class ComponentTarget {
 /** A page component itself or one of its nested positions. */
 export type ComponentTargetInput = Component | ComponentTarget;
 
-export interface ComponentMetadata {
+/**
+ * What a component shows of itself: its name, description and icon in the
+ * roles editor and the mockup, and its {@link ComponentAnatomy} in the
+ * mockup's Components tab.
+ */
+export interface ComponentMetadata extends ComponentAnatomy {
   name: string;
   description?: string;
   icon?: string;
