@@ -3,6 +3,7 @@ import { computed, useId } from "vue";
 import AgendaDetailsView from "./AgendaDetailsView.vue";
 import AgendaEventForm from "./AgendaEventForm.vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
+import { useAgendaCreateLabel } from "../../composables/agenda/useAgendaCreateLabel";
 import { useAgendaDetails } from "../../composables/agenda/useAgendaDetails";
 import type { AgendaContext } from "../../composables/agenda/agendaModel";
 
@@ -29,13 +30,14 @@ const props = withDefaults(defineProps<AgendaDetailsProps>(), {
 const ctx = props.context ?? useAgendaContext();
 const details = useAgendaDetails(ctx);
 const { t } = useI18n();
+const createLabel = useAgendaCreateLabel(ctx);
 const formId = `agenda-form-${useId()}`;
 
 const hasHeader = computed(() => props.surface === "popover");
 const title = computed(() =>
   details.occurrence.value
     ? details.occurrence.value.event.title
-    : t("dms.agenda.details.new_event"),
+    : createLabel.value,
 );
 const isEditing = computed(
   () => details.state.value?.mode === "edit" || details.isNew.value,

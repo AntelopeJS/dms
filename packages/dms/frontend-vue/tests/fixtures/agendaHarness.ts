@@ -54,6 +54,8 @@ export interface Overlay {
   confirms: ConfirmOptions[];
   modals: number;
   drawers: number;
+  /** The title of each drawer and modal opened. */
+  titles: string[];
   /** What the next question answers. */
   confirmAnswer: boolean;
   /** What a modal answers: the scope a recurring change applies to. */
@@ -104,6 +106,7 @@ const overlay: Overlay = {
   confirms: [],
   modals: 0,
   drawers: 0,
+  titles: [],
   confirmAnswer: true,
   scopeAnswer: undefined,
 };
@@ -117,6 +120,7 @@ export function useAgendaHarness(): void {
     overlay.confirms.length = 0;
     overlay.modals = 0;
     overlay.drawers = 0;
+    overlay.titles.length = 0;
     overlay.confirmAnswer = true;
     overlay.scopeAnswer = undefined;
     toasts.length = 0;
@@ -166,7 +170,7 @@ function recordingOverlay() {
   return {
     create: (
       component: { __name?: string },
-      setup: { props: ConfirmOptions },
+      setup: { props: ConfirmOptions & { title?: string } },
     ) => ({
       open: async () => {
         const name = component.__name ?? "";
@@ -174,6 +178,7 @@ function recordingOverlay() {
           overlay.confirms.push(setup.props);
           return overlay.confirmAnswer;
         }
+        overlay.titles.push(setup.props.title ?? "");
         if (name.includes("Drawer")) overlay.drawers += 1;
         else overlay.modals += 1;
         return overlay.scopeAnswer;

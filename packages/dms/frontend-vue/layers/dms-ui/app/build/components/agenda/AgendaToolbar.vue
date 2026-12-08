@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { isString } from "#dms-core/app/utils/type-check";
 import type { AgendaCalendarPick } from "../../composables/agenda/agendaModel";
-import { optionObject } from "../../composables/agenda/agendaOptions";
 import { pickedValues } from "../../composables/agenda/agendaFilters";
 import { parseDate } from "@internationalized/date";
 import { computed, ref } from "vue";
 import AgendaViewSwitcher from "./AgendaViewSwitcher.vue";
 import { useAgendaContext } from "../../composables/agenda/useAgenda";
+import { useAgendaCreateLabel } from "../../composables/agenda/useAgendaCreateLabel";
 import type { ResolvedAgendaToolbar } from "../../composables/agenda/agendaShell";
 import type { AgendaFacet } from "../../../types/full-agenda.generated";
 import { useComposedText } from "#dms-core/app/composables/translation/useComposedText";
@@ -52,13 +52,8 @@ const description = computed(() =>
     ? processText(raw.value.description)
     : "",
 );
-const createOptions = computed(() => optionObject(raw.value.create) ?? {});
 const canCreate = computed(() => ctx.options.value.canCreate);
-const createLabel = computed(() =>
-  createOptions.value.buttonLabel
-    ? processText(createOptions.value.buttonLabel)
-    : t("dms.agenda.toolbar.new"),
-);
+const createLabel = useAgendaCreateLabel(ctx);
 const toolbarActions = computed(() => ctx.options.value.toolbarActions);
 const facets = computed(() => raw.value.facets ?? []);
 const hasHeader = computed(
