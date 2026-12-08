@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.6.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.6...interface-dms-builder-v0.6.7)
+
+### 🚀 Enhancements
+
+- **dms:** Set the dashboard's default currency in the project config ([#1518](https://github.com/AntelopeJS/dms/pull/1518))
+- **builder:** Accept grouped.order in the table view tools and list grouped in the TableView catalog ([#1535](https://github.com/AntelopeJS/dms/pull/1535))
+- **builder:** Pin a sidebar section in the footer from the category tools and mockup specs ([#1542](https://github.com/AntelopeJS/dms/pull/1542))
+- Promote work/2026-12-04-dms-mockup-ux-problems-in-panel-toggles-caaffeec to main ([#1533](https://github.com/AntelopeJS/dms/pull/1533))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#1612](https://github.com/AntelopeJS/dms/pull/1612))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#1531](https://github.com/AntelopeJS/dms/pull/1531))
+
+### 🩹 Fixes
+
+- **builder:** Keep a composed page in the module that owns its tables ([#1469](https://github.com/AntelopeJS/dms/pull/1469))
+
+### 📦 Build
+
+- **deps:** Update antelopejs tooling configs to 0.10.20 ([#1485](https://github.com/AntelopeJS/dms/pull/1485))
+- **deps:** Update antelopejs tooling configs to 0.10.21 ([#1509](https://github.com/AntelopeJS/dms/pull/1509))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1521](https://github.com/AntelopeJS/dms/pull/1521))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Alessandro Aloisio
+
 ## v0.6.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.5...interface-dms-builder-v0.6.6)
