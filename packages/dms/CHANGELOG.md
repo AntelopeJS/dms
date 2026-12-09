@@ -1371,7 +1371,7 @@
 
 ### 📖 Documentation
 
-- **dms:** Start the quickstart with the dms-starter template ([#782](https://github.com/AntelopeJS/dms/pull/782))
+- **dms:** Start the quickstart with the dms template ([#782](https://github.com/AntelopeJS/dms/pull/782))
 
 ### ❤️ Contributors
 

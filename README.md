@@ -111,7 +111,7 @@ cd demo && docker compose up
 **Start your own project.** Same DMS, no sample data. Connect your database from the assistant's popup, or build the tables from nothing.
 
 ```bash
-npx @antelopejs/core project init my-app --template dms-starter
+npx @antelopejs/core project init my-app --template dms
 cd my-app && docker compose up
 ```
 
