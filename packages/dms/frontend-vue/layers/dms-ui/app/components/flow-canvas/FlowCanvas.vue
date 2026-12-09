@@ -14,7 +14,7 @@ import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
 import { computed, ref, useAttrs, useId, useSlots } from "vue";
 import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
-import { DOT_GRID } from "../../build/utils/dotGrid";
+import { DOT_GRID, dotGridTile } from "../../build/utils/dotGrid";
 import { cssLength } from "../../build/utils/renderSafety";
 import { CANVAS_ZOOM } from "./canvasCamera";
 import { isControlKey, isFieldKey } from "./canvasKeys";
@@ -207,6 +207,17 @@ function chooseTool(next: CanvasToolName | undefined): void {
   if (next !== undefined) canvasTool.choose(next);
 }
 
+/** The grid's tile at the viewport's zoom, in the world units `<Background>` multiplies by the zoom. */
+const background = computed(() => {
+  const { zoom } = flow.viewport.value;
+  const tile = dotGridTile(zoom, props.gridGap);
+  return {
+    gap: tile.step / zoom,
+    size: (props.gridSize * tile.scale) / zoom,
+    offset: tile.shift / zoom,
+  };
+});
+
 const hasFixedNodes = computed(
   () => attrs.nodesDraggable === false || attrs["nodes-draggable"] === false,
 );
@@ -333,8 +344,9 @@ defineExpose(flow);
       <Background
         v-if="grid"
         :variant="grid"
-        :gap="gridGap"
-        :size="gridSize"
+        :gap="background.gap"
+        :size="background.size"
+        :offset="background.offset"
         :color="gridColor"
       />
 

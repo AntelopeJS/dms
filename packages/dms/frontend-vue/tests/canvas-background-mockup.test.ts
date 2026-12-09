@@ -101,6 +101,56 @@ describe.each(["light", "dark"] as const)(
   },
 );
 
+/** The tile `dotGridStyle` draws at `zoom`: the step between two dots on screen, and where the dot's solid core and its soft edge end. */
+function tileAt(zoom: number) {
+  const style = dotGridStyle({ x: 0, y: 0, zoom });
+  const [, core, edge] = defined(
+    / ([\d.]+)px, transparent ([\d.]+)px\)$/.exec(style.backgroundImage),
+  );
+  return {
+    step: Number.parseFloat(style.backgroundSize),
+    core: Number(core),
+    edge: Number(edge),
+  };
+}
+
+const ZOOMS = [0.02, 0.05, 0.1, 0.25, 0.4, 0.5, 0.75, 1, 2];
+
+describe("the dot grid as a canvas zooms", () => {
+  it("keeps whole-pixel dots at least 12px apart at 5% (fails when the step is the gap scaled by the zoom alone, 1.2px at 5%, whose tiles merge into blocks)", () => {
+    const { step } = tileAt(0.05);
+
+    expect(Number.isInteger(step)).toBe(true);
+    expect(step).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each(ZOOMS)(
+    "draws every other dot of the lattice, not new ones, below 12px at %s (fails when a zoomed-out step leaves the lattice or stays under 12px)",
+    (zoom) => {
+      const { step } = tileAt(zoom);
+      const span = DOT_GRID.gap * zoom;
+      const doublings = Math.round(Math.log2(step / span));
+
+      expect(Number.isInteger(step)).toBe(true);
+      expect(step).toBeGreaterThanOrEqual(12);
+      expect(doublings).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(step - span * 2 ** doublings)).toBeLessThanOrEqual(0.5);
+      if (span >= 12) expect(doublings).toBe(0);
+    },
+  );
+
+  it.each(ZOOMS)(
+    "draws the dot and its soft edge at the same share of the step at %s as at 100% (fails when the soft edge keeps one size on screen whatever the zoom)",
+    (zoom) => {
+      const flat = tileAt(1);
+      const tile = tileAt(zoom);
+
+      expect(tile.core / tile.step).toBeCloseTo(flat.core / flat.step, 6);
+      expect(tile.edge / tile.step).toBeCloseTo(flat.edge / flat.step, 6);
+    },
+  );
+});
+
 function channels(hex: string): number[] {
   return [1, 3, 5].map((start) =>
     Number.parseInt(hex.slice(start, start + 2), 16),

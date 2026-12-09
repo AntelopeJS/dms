@@ -267,7 +267,15 @@ describe("the editor posting the variables", () => {
 });
 
 const FACES = "/@dms-design/drafts/demo/faces.css?v=0123456789abcdef";
-const DRAFT_LOGO = "/@dms-design/drafts/demo/brand/logo-light-12ab34cd.svg";
+const DRAFT_LOGO = "/@dms-design/drafts/demo/brand/default-light-12ab34cd.svg";
+const DRAFT_LOGO_DARK =
+  "/@dms-design/drafts/demo/brand/default-dark-56ef78ab.svg";
+const DRAFT_ICON =
+  "/@dms-design/drafts/demo/brand/collapsed-light-90cd12ef.svg";
+const DRAFT_LOGOS = {
+  default: { light: DRAFT_LOGO, dark: DRAFT_LOGO_DARK },
+  collapsed: { light: DRAFT_ICON, dark: DRAFT_ICON },
+};
 
 describe("the assets of a mockup's draft in the variables message", () => {
   afterEach(() => {
@@ -278,9 +286,10 @@ describe("the assets of a mockup's draft in the variables message", () => {
     vi.unstubAllGlobals();
   });
 
-  it("accepts the stylesheet and the logo a draft is served at (fails when a draft's assets are refused)", () => {
+  it("accepts the stylesheet and the full and folded logos a draft is served at (fails when a draft's assets are refused)", () => {
+    expect(accepts({ assets: { faces: FACES, logo: DRAFT_LOGOS } })).toBe(true);
     expect(
-      accepts({ assets: { faces: FACES, logo: { light: DRAFT_LOGO } } }),
+      accepts({ assets: { logo: { default: DRAFT_LOGOS.default } } }),
     ).toBe(true);
   });
 
@@ -290,11 +299,35 @@ describe("the assets of a mockup's draft in the variables message", () => {
     ["a path that climbs", { faces: "/@dms-design/drafts/demo/../x.css" }],
     [
       "a font for a logo",
-      { logo: { light: "/@dms-design/drafts/demo/fonts/a.woff2" } },
+      {
+        logo: {
+          default: {
+            light: "/@dms-design/drafts/demo/fonts/a.woff2",
+            dark: DRAFT_LOGO_DARK,
+          },
+        },
+      },
     ],
     [
       "a logo of another site",
-      { logo: { light: "https://example.test/a.svg" } },
+      {
+        logo: {
+          collapsed: { light: "https://example.test/a.svg", dark: DRAFT_ICON },
+        },
+      },
+    ],
+    [
+      "the flat shape of one logo per scheme",
+      { logo: { light: DRAFT_LOGO, dark: DRAFT_LOGO_DARK } },
+    ],
+    [
+      "a slot the sidebar has none of",
+      { logo: { favicon: DRAFT_LOGOS.default } },
+    ],
+    ["a logo with no dark file", { logo: { default: { light: DRAFT_LOGO } } }],
+    [
+      "a logo with another scheme",
+      { logo: { default: { ...DRAFT_LOGOS.default, sepia: DRAFT_LOGO } } },
     ],
     ["another key", { script: "/x.js" }],
   ])(
@@ -325,15 +358,52 @@ describe("the assets of a mockup's draft in the variables message", () => {
   });
 });
 
-describe("the draft's logo in a preview", () => {
-  it("draws the draft's logo in place of the project's, and the project's again without one (fails when the project's logo is lost)", () => {
-    const own = { light: "/brand/own.svg", dark: "/brand/own-dark.svg" };
-    const logo = { default: { ...own }, collapsed: { ...own } };
+describe("the draft's logos in a preview", () => {
+  const own = { light: "/brand/own.svg", dark: "/brand/own-dark.svg" };
+  const ownIcon = { light: "/brand/icon.svg", dark: "/brand/icon-dark.svg" };
+  const ownLogo = () => ({ default: { ...own }, collapsed: { ...ownIcon } });
 
-    applyDraftLogo(logo, { light: DRAFT_LOGO });
-    expect(logo.default).toEqual({ light: DRAFT_LOGO, dark: DRAFT_LOGO });
+  it("draws the draft's full and folded logos in place of the project's, and the project's again without them (fails when the folded sidebar keeps the project's logo, or the project's is lost)", () => {
+    const logo = ownLogo();
+
+    applyDraftLogo(logo, DRAFT_LOGOS);
+    expect(logo.default).toEqual(DRAFT_LOGOS.default);
+    expect(logo.collapsed).toEqual(DRAFT_LOGOS.collapsed);
 
     applyDraftLogo(logo, undefined);
     expect(logo.default).toEqual(own);
+    expect(logo.collapsed).toEqual(ownIcon);
+  });
+
+  it("swaps a slot the draft draws and leaves the other as the project has it (fails when a draft with a full logo only clears the folded one)", () => {
+    const logo = ownLogo();
+
+    applyDraftLogo(logo, { default: DRAFT_LOGOS.default });
+
+    expect(logo.default).toEqual(DRAFT_LOGOS.default);
+    expect(logo.collapsed).toEqual(ownIcon);
+  });
+
+  it("gives back the logo the app's config holds when the draft stops, not the first one it saw: a replacement deletes the old file (fails when the project's old logo comes back after the config changed)", () => {
+    const logo = ownLogo();
+    applyDraftLogo(logo, DRAFT_LOGOS);
+
+    const replaced = { light: "/brand/new.svg", dark: "/brand/new-dark.svg" };
+    logo.default = { ...replaced };
+    applyDraftLogo(logo, undefined);
+
+    expect(logo.default).toEqual(replaced);
+    expect(logo.collapsed).toEqual(ownIcon);
+  });
+
+  it("keeps a logo the config changed while no draft stands (fails when the first logo seen overwrites a newer one)", () => {
+    const logo = ownLogo();
+    applyDraftLogo(logo, undefined);
+
+    const replaced = { light: "/brand/new.svg", dark: "/brand/new-dark.svg" };
+    logo.default = { ...replaced };
+    applyDraftLogo(logo, undefined);
+
+    expect(logo.default).toEqual(replaced);
   });
 });

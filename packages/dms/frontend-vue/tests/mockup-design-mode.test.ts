@@ -126,6 +126,7 @@ describe("the Design system mode", () => {
     );
     expect(groups).toEqual([
       "brand",
+      "logos",
       "colours",
       "shape",
       "typography",

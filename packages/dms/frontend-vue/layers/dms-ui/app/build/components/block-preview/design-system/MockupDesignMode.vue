@@ -2,7 +2,10 @@
 import { computed, ref } from "vue";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
+import { logoChange } from "../../../utils/designLogoUploads";
 import { dotGridStyle } from "../../../utils/dotGrid";
+import type { DesignLogoSlot } from "../../../utils/designSystemEdits";
+import type { DesignScheme } from "../../../utils/designSystem";
 import {
   brandName,
   densityChoice,
@@ -31,8 +34,19 @@ const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
 const { values: canvasValues } = useDesignSurface(props.workbench);
-const logos = useProjectLogos(designDocument, design.draftAssets);
+const logos = useProjectLogos(designDocument, design.logoUrl);
+const isLogoLocked = computed(
+  () => !design.isEditable.value || status.value === "writing",
+);
 const inspectorDrawer = useDrawerLayout(DRAWERS.designInspector);
+
+async function setLogo(
+  slot: DesignLogoSlot,
+  mode: DesignScheme,
+  file: File | null,
+): Promise<void> {
+  await design.apply(await logoChange(slot, mode, file));
+}
 
 /** The key this viewer's choice to close the drafts notice is kept under, one per project. */
 const noticeKey = computed(
@@ -106,13 +120,15 @@ function closeNotice(): void {
             brandName(designDocument) ?? t('dms.mockup.design_system.name')
           "
           :vision="designDocument?.vision"
-          :logo="logos[canvasScheme]"
+          :logos="logos"
+          :is-logo-locked="isLogoLocked"
           :roles="snapshot.colors"
           :radius="radiusChoice(designDocument)"
           :density="densityChoice(designDocument)"
           :findings="health.findings.value"
           :focus="health.focus.value"
           @health="health.isOpen.value = true"
+          @logo="setLogo"
         />
         <div
           v-else

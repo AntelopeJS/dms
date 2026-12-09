@@ -124,6 +124,29 @@ function closeOnLinkClick(event: MouseEvent): void {
 const isRail = (collapsed: boolean): boolean =>
   props.lockedCollapsed || (collapsed && !sidebarOpen.value);
 
+const brandName = computed(() => appConfig.branding?.logo?.alt);
+const logoAlt = computed(() =>
+  brandName.value
+    ? t("navigation.goToBrandHomepage", { name: brandName.value })
+    : t("navigation.goToHomepage"),
+);
+const logoSources = computed(() => {
+  const logo = appConfig.branding?.logo;
+  return [logo?.default, logo?.collapsed]
+    .flatMap((slot) => [slot?.light, slot?.dark])
+    .join("|");
+});
+/** Whether a logo of the brand failed to load, which shows the brand's name in its place until the logos change. */
+const isLogoBroken = ref(false);
+watch(logoSources, () => {
+  isLogoBroken.value = false;
+});
+/** The brand's name where its logo stood: whole in the full sidebar, its first letter in the rail. */
+const brandText = (rail: boolean): string => {
+  const name = brandName.value ?? logoAlt.value;
+  return rail ? ([...name][0] ?? "").toUpperCase() : name;
+};
+
 onMounted(() => window.addEventListener("keydown", closeMobileSidebar));
 onBeforeUnmount(() =>
   window.removeEventListener("keydown", closeMobileSidebar),
@@ -412,8 +435,17 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         :to="homepage"
         class="flex w-full items-center"
         :class="{ 'justify-center': isRail(sidebarRail) }"
+        :aria-label="isLogoBroken ? logoAlt : undefined"
       >
+        <span
+          v-if="isLogoBroken"
+          class="text-highlighted min-w-0 truncate font-semibold"
+          data-dms-sidebar-brand-name
+        >
+          {{ brandText(isRail(sidebarRail)) }}
+        </span>
         <UColorModeImage
+          v-else
           :light="
             isRail(sidebarRail)
               ? appConfig.branding?.logo?.collapsed.light
@@ -426,13 +458,8 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
           "
           :class="isRail(sidebarRail) ? 'size-7' : 'h-12 w-auto'"
           class="object-contain"
-          :alt="
-            appConfig.branding?.logo?.alt
-              ? t('navigation.goToBrandHomepage', {
-                  name: appConfig.branding.logo.alt,
-                })
-              : t('navigation.goToHomepage')
-          "
+          :alt="logoAlt"
+          @error="isLogoBroken = true"
         />
       </DmsLink>
     </template>

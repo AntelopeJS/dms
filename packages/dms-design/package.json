@@ -34,6 +34,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./dms-default/tokens/*.json": "./dms-default/tokens/*.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {

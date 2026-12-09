@@ -15,11 +15,18 @@ export type PreviewVariables = Partial<
 /**
  * What a mockup's draft of the design system holds that variables cannot
  * carry, as the development server serves it: the stylesheet of its fonts'
- * `@font-face` rules, and its logo in each scheme.
+ * `@font-face` rules, and the logos the sidebar draws, each in both schemes
+ * with the fallbacks already applied.
  */
 export type PreviewDraftAssets = {
   faces?: string;
-  logo?: Partial<Record<PreviewTheme, string>>;
+  logo?: PreviewDraftLogos;
+};
+
+/** The sidebar's logos in each scheme: the full one, and the folded sidebar's. */
+export type PreviewDraftLogos = {
+  default?: Record<PreviewTheme, string>;
+  collapsed?: Record<PreviewTheme, string>;
 };
 
 const DRAFT_URL =
@@ -33,6 +40,27 @@ const LOGO_URL = new RegExp(
   "u",
 );
 
+const isLogoUrl = (url: unknown): url is string =>
+  isString(url) && LOGO_URL.test(url);
+
+function isDraftLogoSources(
+  value: unknown,
+): value is Record<PreviewTheme, string> {
+  if (!isRecord(value)) return false;
+  const { light, dark, ...rest } = value;
+  return Object.keys(rest).length === 0 && isLogoUrl(light) && isLogoUrl(dark);
+}
+
+function isDraftLogos(value: unknown): value is PreviewDraftLogos {
+  if (!isRecord(value)) return false;
+  const { default: full, collapsed, ...rest } = value;
+  return (
+    Object.keys(rest).length === 0 &&
+    (full === undefined || isDraftLogoSources(full)) &&
+    (collapsed === undefined || isDraftLogoSources(collapsed))
+  );
+}
+
 /** Whether `value` is what a draft's assets may be: same-origin URLs of the drafts the development server serves, and nothing else. */
 export function isPreviewDraftAssets(
   value: unknown,
@@ -42,12 +70,7 @@ export function isPreviewDraftAssets(
   return (
     Object.keys(rest).length === 0 &&
     (faces === undefined || (isString(faces) && FACES_URL.test(faces))) &&
-    (logo === undefined ||
-      (isRecord(logo) &&
-        Object.entries(logo).every(
-          ([scheme, url]) =>
-            isPreviewTheme(scheme) && isString(url) && LOGO_URL.test(url),
-        )))
+    (logo === undefined || isDraftLogos(logo))
   );
 }
 

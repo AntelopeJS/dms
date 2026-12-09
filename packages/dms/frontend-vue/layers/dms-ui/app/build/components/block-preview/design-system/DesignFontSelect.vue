@@ -14,16 +14,18 @@ const FALLBACKS: Record<FontSlot, readonly string[]> = {
 };
 
 /**
- * The font of one slot: the DMS default (for headings, the body font), the
- * fonts the builder hosts for text, the system stack, or any Google Fonts
- * family typed in, which the builder fetches into `design/fonts/`. A hosted
- * or Google font is written alone, and the builder adds the fallbacks of its
- * category.
+ * The font of one slot: the DMS default, which names the family it gives
+ * (for headings, the family the body uses now), the fonts the builder hosts
+ * for text, the system stack, or any Google Fonts family typed in, which the
+ * builder fetches into `design/fonts/`. A hosted or Google font is written
+ * alone, and the builder adds the fallbacks of its category.
  */
 const props = defineProps<{
   font: FontSlot;
   /** The first family the design draws the slot in now. */
   family: string;
+  /** The family the DMS default draws the slot in, which the default entry names. */
+  defaultFamily: string;
   /** Whether the project sets the slot itself. */
   isOwn: boolean;
   hostedFonts: readonly string[];
@@ -52,11 +54,9 @@ const stacks = computed(() => {
 const items = computed(() => [
   {
     value: DEFAULT_ID,
-    label: t(
-      props.font === "heading"
-        ? "dms.mockup.design_system.font_follow_body"
-        : "dms.mockup.design_system.font_default",
-    ),
+    label: t("dms.mockup.design_system.font_default", {
+      font: props.defaultFamily,
+    }),
     family: undefined,
   },
   ...[...stacks.value].map(([value, stack]) => ({

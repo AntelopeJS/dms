@@ -1,19 +1,28 @@
 import { computed, type Ref } from "vue";
-import type { PreviewDraftAssets } from "../../utils/blockPreviewVariables";
+import { type LogoTile, logoTiles } from "../../utils/designLogos";
 import type { DesignDocument, DesignScheme } from "../../utils/designSystem";
+import type { DesignLogoSlot } from "../../utils/designSystemEdits";
 import { ownLogo } from "../../utils/designSystemView";
 
-/** The project's logo in each scheme as the dashboard serves it, or the mockup's draft's while one stands, the dark one falling back to light; none while the DMS logo stands in. */
+/**
+ * Every tile of the logo section for the project's design: the logo each
+ * tile draws, its own or the one it follows. `urlOf` says where a logo the
+ * design names is served; the dashboard's own URLs by default, a mockup
+ * draft's while one stands.
+ */
 export function useProjectLogos(
   document: Ref<DesignDocument | undefined>,
-  draft?: Readonly<Ref<PreviewDraftAssets | undefined>>,
+  urlOf?: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined,
 ) {
   const appConfig = useDmsAppConfig();
-  return computed((): Partial<Record<DesignScheme, string>> => {
-    const drafted = draft?.value?.logo;
-    if (drafted) return drafted;
-    const logo = appConfig.branding?.logo?.default;
-    if (!logo || ownLogo(document.value, "light") === undefined) return {};
-    return { light: logo.light, dark: logo.dark ?? logo.light };
-  });
+  const served =
+    urlOf ??
+    ((slot: DesignLogoSlot, scheme: DesignScheme) =>
+      appConfig.branding?.logo?.[slot]?.[scheme]);
+  return computed((): LogoTile[] =>
+    logoTiles(
+      (slot, scheme) => ownLogo(document.value, slot, scheme) !== undefined,
+      served,
+    ),
+  );
 }

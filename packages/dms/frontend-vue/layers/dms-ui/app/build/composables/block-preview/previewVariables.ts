@@ -3,7 +3,10 @@ import type {
   DmsBrandingLogo,
   DmsLogoSources,
 } from "#dms-core/app/entries/shared/types/app-config";
-import type { PreviewVariables } from "../../utils/blockPreviewVariables";
+import type {
+  PreviewDraftLogos,
+  PreviewVariables,
+} from "../../utils/blockPreviewVariables";
 
 /** The selector each scheme's variables are set under, as the compiled design system sets them, so a dark part of a light page reads the dark values. */
 const SCHEME_SELECTORS: Readonly<Record<PreviewTheme, string>> = {
@@ -92,22 +95,51 @@ export function applyDraftFaces(
   link.addEventListener("load", () => current?.remove(), { once: true });
 }
 
-const ownLogos = new WeakMap<DmsBrandingLogo, DmsLogoSources>();
+const SIDEBAR_LOGO_SLOTS = ["default", "collapsed"] as const;
+
+interface DrawnLogo {
+  /** The project's logo of the slot, which the page draws again once the draft's is gone. */
+  own: DmsLogoSources;
+  /** The draft's logo the page draws, until the config changes it or the draft stops. */
+  drawn: DmsLogoSources | undefined;
+}
+
+const drawnLogos = new WeakMap<
+  DmsBrandingLogo,
+  Partial<Record<(typeof SIDEBAR_LOGO_SLOTS)[number], DrawnLogo>>
+>();
+
+const sameSources = (a: DmsLogoSources, b: DmsLogoSources): boolean =>
+  a.light === b.light && a.dark === b.dark;
 
 /**
- * Draws the logo of a mockup's draft in place of the project's in a page
- * preview's sidebar and header, or the project's again with none.
+ * Draws the sidebar's logos of a mockup's draft, the full one and the
+ * folded sidebar's, in place of the project's in a page preview, or the
+ * project's again for a slot the draft draws none of. The project's logo
+ * is the one the page's config holds when no draft logo of ours stands, so
+ * a logo the config changed meanwhile (a replacement that deleted the old
+ * file) is the one given back, never the first one the preview saw.
  */
 export function applyDraftLogo(
   logo: DmsBrandingLogo | undefined,
-  draft: Partial<Record<PreviewTheme, string>> | undefined,
+  draft: PreviewDraftLogos | undefined,
 ): void {
   if (!logo) return;
-  if (!ownLogos.has(logo)) ownLogos.set(logo, { ...logo.default });
-  const own = ownLogos.get(logo);
-  const light = draft?.light;
-  logo.default =
-    light === undefined || !own
-      ? (own ?? logo.default)
-      : { light, dark: draft?.dark ?? light };
+  const slots = drawnLogos.get(logo) ?? {};
+  drawnLogos.set(logo, slots);
+  for (const slot of SIDEBAR_LOGO_SLOTS) {
+    const standing = logo[slot];
+    const before = slots[slot];
+    const isOurs =
+      before?.drawn !== undefined && sameSources(standing, before.drawn);
+    const own = isOurs ? before.own : { ...standing };
+    const files = draft?.[slot];
+    if (files) {
+      logo[slot] = { ...files };
+      slots[slot] = { own, drawn: { ...files } };
+      continue;
+    }
+    if (isOurs) logo[slot] = { ...own };
+    slots[slot] = { own, drawn: undefined };
+  }
 }

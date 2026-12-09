@@ -13,9 +13,9 @@ function described(change: DesignChange): string {
         ? `Set the ${change.slot} font to ${change.stack[0] ?? ""}`
         : `Give the ${change.slot} font back to the DMS default`;
     case "radius":
-      return `Set the corner radius to ${change.choice}`;
+      return `Set the corner radius to ${change.px} px`;
     case "density":
-      return `Set the density to ${change.choice}`;
+      return `Set the density to ${change.percent} %`;
     case "token":
       return `Set the ${change.path} token in ${change.file}`;
     case "vision":
