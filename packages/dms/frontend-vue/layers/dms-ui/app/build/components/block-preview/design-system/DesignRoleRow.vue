@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import type { DesignRole } from "../../../utils/designSystem";
 import type { DesignPalette } from "../../../utils/designSystemView";
+import DesignColorField from "./DesignColorField.vue";
 
-/** A colour role in the Simple inspector: its palette, and, opened, every palette to point it at, the project's first. */
+/**
+ * A colour role in the Simple inspector: its colour, typed or picked, which
+ * makes the role's own palette at once, its palette, and, opened, every
+ * palette to point it at, the project's first.
+ */
 const props = defineProps<{
   role: DesignRole;
   palette: string | undefined;
   palettes: readonly DesignPalette[];
+  /** The colour the role was made from as typed, else its 500 step. */
+  color: string | undefined;
   disabled: boolean;
 }>();
 const isOpen = defineModel<boolean>("open", { required: true });
-const emit = defineEmits<{ pick: [palette: string] }>();
+const emit = defineEmits<{ pick: [palette: string]; color: [hex: string] }>();
 const { t } = useI18n();
+const K = "dms.mockup.design_system";
 
-const current = computed(() =>
-  props.palettes.find((palette) => palette.name === props.palette),
+const text = ref(props.color ?? "");
+watch(
+  () => props.color,
+  (value) => (text.value = value ?? ""),
 );
+const name = computed(() => t(`${K}.role_${props.role}`));
+
 const groups = computed(() =>
   [true, false]
     .map((isProject) => ({
@@ -36,26 +48,31 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
     :class="{ 'bg-elevated/60': isOpen }"
     :data-dms-design-role-row="role"
   >
-    <DmsRowButton
-      class="gap-2.5 rounded-md px-2 py-1.5"
-      :aria-expanded="isOpen"
-      :aria-controls="panelId"
-      @click="isOpen = !isOpen"
-    >
-      <span
-        class="ring-default size-5 shrink-0 rounded-full ring-1"
-        :style="{ background: current?.steps['500'] }"
+    <div class="flex items-center gap-2 px-2 py-1">
+      <DesignColorField
+        v-model="text"
+        :value="color"
+        :label="t(`${K}.role_color`, { role: name })"
+        :picker-label="t(`${K}.role_color_picker`, { role: name })"
+        :disabled="disabled"
+        :data-dms-design-role-color="role"
+        @commit="emit('color', $event)"
       />
-      <span class="text-default flex-1 text-sm">
-        {{ t(`dms.mockup.design_system.role_${role}`) }}
-      </span>
-      <span class="text-muted text-xs">{{ palette }}</span>
-      <UIcon
-        name="i-ph-caret-down"
-        class="text-dimmed size-3.5 transition-transform"
-        :class="{ 'rotate-180': isOpen }"
-      />
-    </DmsRowButton>
+      <DmsRowButton
+        class="min-w-0 flex-1 gap-2 rounded-md px-1.5 py-1"
+        :aria-expanded="isOpen"
+        :aria-controls="panelId"
+        @click="isOpen = !isOpen"
+      >
+        <span class="text-default flex-1 truncate text-sm">{{ name }}</span>
+        <span class="text-muted truncate text-xs">{{ palette }}</span>
+        <UIcon
+          name="i-ph-caret-down"
+          class="text-dimmed size-3.5 shrink-0 transition-transform"
+          :class="{ 'rotate-180': isOpen }"
+        />
+      </DmsRowButton>
+    </div>
     <div
       v-if="isOpen"
       :id="panelId"

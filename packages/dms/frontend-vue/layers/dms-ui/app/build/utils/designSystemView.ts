@@ -53,6 +53,8 @@ const PALETTE_VARIABLE = /^--color-(.+)-(\d+)$/;
 const GROUP = z.record(z.string(), z.unknown());
 const REM = z.object({ value: z.number(), unit: z.string() });
 const NAME = z.string().min(1);
+const SEED = z.object({ color: z.string() });
+const DMS_EXTENSION = "com.antelopejs.dms";
 
 function projectPaletteNames(
   document: DesignDocument | undefined,
@@ -88,6 +90,49 @@ export function designPalettes(snapshot: DesignSnapshot): DesignPalette[] {
   return palettes.sort(
     (left, right) => Number(right.isProject) - Number(left.isProject),
   );
+}
+
+const HEX_COLOR = /^#?(?:[\da-f]{3}|[\da-f]{6})$/i;
+
+/** `text` as a hex colour with its `#` and its digits as typed, `#rgb` or `#rrggbb`, or undefined when it is not one. */
+export function colorHex(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (!HEX_COLOR.test(trimmed)) return undefined;
+  return trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+}
+
+/** Whether two texts name the same hex colour, whatever their case, `#` or length. */
+export function isSameColor(
+  first: string | undefined,
+  second: string | undefined,
+): boolean {
+  const full = (text: string | undefined) => {
+    const hex = colorHex(text ?? "")
+      ?.slice(1)
+      .toLowerCase();
+    return hex?.length === 3 ? hex.replace(/(.)/g, "$1$1") : hex;
+  };
+  return full(first) !== undefined && full(first) === full(second);
+}
+
+/** The palette the project's own `theme.json` points `role` at, or null when it leaves the role to the DMS default. */
+export function ownRolePalette(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): string | null {
+  const palette = NAME.safeParse(tokenAt(document?.theme, ["roles", role]));
+  return palette.success ? palette.data : null;
+}
+
+/** The colour typed for `role`, as `theme.json` keeps it, or undefined when its palette was not made from one. */
+export function seedColor(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): string | undefined {
+  const seed = SEED.safeParse(
+    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
+  );
+  return seed.success ? seed.data.color : undefined;
 }
 
 /** The palettes the neutral role offers, in Tailwind's order. */

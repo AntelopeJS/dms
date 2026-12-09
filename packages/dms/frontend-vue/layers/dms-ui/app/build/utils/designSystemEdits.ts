@@ -104,8 +104,27 @@ export type FontSlot = "sans" | "heading" | "mono";
 /** The name of the palette a seed colour writes (D39), which the primary role then reads. */
 export const SEED_PALETTE = "seed";
 
-/** The palette of the DMS default's neutral role: picking it gives the surfaces back to the DMS default. */
-const DMS_NEUTRAL_PALETTE = "neutral";
+/**
+ * The palette a role's own colours live in: `seed` for primary, as a seed
+ * colour always wrote it, `seed-<role>` for the others. Never the role's
+ * name, which Nuxt UI aliases to the role.
+ */
+export function ownPalette(role: DesignRole): string {
+  return role === "primary" ? SEED_PALETTE : `${SEED_PALETTE}-${role}`;
+}
+
+/** The token group of a palette: Tailwind's grey `neutral` is `old-neutral`, since Nuxt UI takes the name for the role. */
+function paletteGroup(palette: string): string {
+  return palette === "neutral" ? "old-neutral" : palette;
+}
+
+/** The vendor extension of `theme.json` that holds the role seeds. */
+const DMS_EXTENSION = "com.antelopejs.dms";
+
+/** What the editor made a role's palette from: the colour as typed. */
+export interface RoleSeed {
+  color: string;
+}
 
 /** The logo slots the Design system inspector edits: the full logo, the folded sidebar's, and the e-mails'. */
 export const DESIGN_LOGO_SLOTS = ["default", "collapsed", "email"] as const;
@@ -143,11 +162,27 @@ interface AtomsChange {
   changes: readonly AtomChange[];
 }
 
-/** One change of the Design system inspector. */
+/**
+ * One change of the Design system inspector. `neutral` takes a palette for
+ * the role and the surfaces, or null for the DMS default's; `seed` makes
+ * primary from one colour and secondary from its hue turned, nothing else;
+ * `role-color` makes a role's own palette from the colour typed.
+ */
 export type DesignChange =
   | { kind: "role"; role: DesignRole; palette: string }
-  | { kind: "neutral"; palette: string }
-  | { kind: "seed"; hex: string; palette: DesignPaletteTokens }
+  | { kind: "neutral"; palette: string | null }
+  | {
+      kind: "seed";
+      hex: string;
+      primary: DesignPaletteTokens;
+      secondary: DesignPaletteTokens;
+    }
+  | {
+      kind: "role-color";
+      role: DesignRole;
+      hex: string;
+      palette: DesignPaletteTokens;
+    }
   | { kind: "font"; slot: FontSlot; stack: readonly string[] | null }
   | { kind: "radius"; px: number }
   | { kind: "density"; percent: number }
@@ -256,25 +291,45 @@ function tokensAt(entries: readonly [string, DesignJson][]): DesignJsonObject {
   );
 }
 
-function surfaces(palette: string): DesignPatch["tokens"] {
-  const reset = palette === DMS_NEUTRAL_PALETTE;
+/** The surfaces drawn from `palette`, or given back to the DMS default with none. */
+function surfaces(palette: string | null): DesignPatch["tokens"] {
   const file = (scheme: DesignScheme): DesignJsonObject =>
     tokensAt(
       Object.entries(NEUTRAL_SURFACES[scheme]).map(([path, step]) => [
         path,
-        reset ? null : { $type: "color", $value: `{color.${palette}.${step}}` },
+        palette === null
+          ? null
+          : {
+              $type: "color",
+              $value: `{color.${paletteGroup(palette)}.${step}}`,
+            },
       ]),
     );
   return { light: file("light"), dark: file("dark") };
 }
 
-function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
-  return tokensAt(
-    PALETTE_STEPS.map((step) => [
-      `color.${SEED_PALETTE}.${step}`,
-      palette.tokens[step] ?? null,
+/** The eleven tokens of `palette`, written as the own palette of `role`. */
+function ownTokens(
+  role: DesignRole,
+  palette: DesignPaletteTokens,
+): [string, DesignJson][] {
+  return PALETTE_STEPS.map((step) => [
+    `color.${ownPalette(role)}.${step}`,
+    palette.tokens[step] ?? null,
+  ]);
+}
+
+/** The merge patch over `theme.json` that sets each role's seed, a null removing it. */
+function seedsPatch(
+  seeds: Partial<Record<DesignRole, RoleSeed | null>>,
+): DesignJsonObject {
+  const records = Object.fromEntries(
+    Object.entries(seeds).map(([role, seed]) => [
+      role,
+      seed ? { color: seed.color, palette: null, shades: null } : null,
     ]),
   );
+  return { $extensions: { [DMS_EXTENSION]: { seeds: records } } };
 }
 
 /** Rounds a px value to the hundredth, as far as a stored radius is worth. */
@@ -327,22 +382,51 @@ export function patchOf(change: DesignChange): DesignPatch {
         .map(patchOf)
         .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
     case "role":
-      return { theme: { roles: { [change.role]: change.palette } } };
+      return {
+        theme: {
+          roles: { [change.role]: change.palette },
+          ...seedsPatch({ [change.role]: null }),
+        },
+      };
     case "neutral":
       return {
         theme: {
-          roles: {
-            neutral:
-              change.palette === DMS_NEUTRAL_PALETTE ? null : change.palette,
-          },
+          roles: { neutral: change.palette },
+          ...seedsPatch({ neutral: null }),
         },
         tokens: surfaces(change.palette),
       };
     case "seed":
       return {
-        theme: { roles: { primary: SEED_PALETTE } },
-        tokens: { base: seedTokens(change.palette) },
+        theme: {
+          roles: {
+            primary: ownPalette("primary"),
+            secondary: ownPalette("secondary"),
+          },
+          ...seedsPatch({
+            primary: { color: change.hex },
+            secondary: { color: change.secondary.hex },
+          }),
+        },
+        tokens: {
+          base: tokensAt([
+            ...ownTokens("primary", change.primary),
+            ...ownTokens("secondary", change.secondary),
+          ]),
+        },
       };
+    case "role-color": {
+      const own = ownPalette(change.role);
+      const base = { base: tokensAt(ownTokens(change.role, change.palette)) };
+      return {
+        theme: {
+          roles: { [change.role]: own },
+          ...seedsPatch({ [change.role]: { color: change.hex } }),
+        },
+        tokens:
+          change.role === "neutral" ? { ...surfaces(own), ...base } : base,
+      };
+    }
     case "font":
       return {
         tokens: {
@@ -464,6 +548,49 @@ export function documentHolds(
     const tokens = patch.tokens?.[file];
     return !tokens || holdsMerge(document.tokens[file], tokens, true);
   });
+}
+
+function withoutVoidRemovals(
+  value: DesignJson | undefined,
+  patch: DesignJson,
+): DesignJson | undefined {
+  if (patch === null) return value === undefined ? undefined : null;
+  if (!isObject(patch) || (value !== undefined && !isObject(value))) {
+    return patch;
+  }
+  const kept: DesignJsonObject = {};
+  for (const [key, inner] of Object.entries(patch)) {
+    const next = withoutVoidRemovals(
+      isObject(value) ? value[key] : undefined,
+      inner,
+    );
+    if (next !== undefined) kept[key] = next;
+  }
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+/**
+ * `patch` without the removals of keys `document` lacks: a merge patch
+ * that removes an absent key still writes the groups above it, empty.
+ */
+export function prunedPatch(
+  document: DesignDocument | undefined,
+  patch: DesignPatch,
+): DesignPatch {
+  if (!document) return patch;
+  const theme = patch.theme && withoutVoidRemovals(document.theme, patch.theme);
+  const tokens = Object.fromEntries(
+    TOKEN_FILES.flatMap((file) => {
+      const own = patch.tokens?.[file];
+      const kept = own && withoutVoidRemovals(document.tokens[file], own);
+      return isObject(kept) ? [[file, kept]] : [];
+    }),
+  );
+  return {
+    ...patch,
+    theme: isObject(theme) ? theme : undefined,
+    tokens: Object.keys(tokens).length > 0 ? tokens : undefined,
+  };
 }
 
 /** Whether `patch` changes nothing. */

@@ -35,33 +35,17 @@ function secondaryOnDisk(root) {
 }
 
 /**
+ * The palette primary points at, and the colour design/theme.json keeps for it.
+ *
  * @param {string} root
  */
 function seedOnDisk(root) {
+  const seeds = fieldOf(fieldOf(fieldOnDisk(root, "theme.json", "$extensions"), "com.antelopejs.dms"), "seeds");
   return {
     primary: fieldOf(fieldOnDisk(root, "theme.json", "roles"), "primary") ?? null,
-    hex: fieldOf(fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "tokens/base.tokens.json", "color"), "seed"), "500"), "$value"), "hex") ?? null,
+    hex: fieldOf(fieldOf(seeds, "primary"), "color") ?? null,
   };
 }
-
-/**
- * @param {import("@playwright/test").Page} page
- * @param {string[]} hexes
- * @param {boolean} release
- */
-const dragSeed = (page, hexes, release) =>
-  page.evaluate(
-    ({ steps, letGo }) => {
-      const picker = document.querySelector("[data-dms-design-seed-picker]");
-      if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
-      for (const hex of steps) {
-        picker.value = hex;
-        picker.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      if (letGo) picker.dispatchEvent(new Event("change", { bubbles: true }));
-    },
-    { steps: hexes, letGo: release },
-  );
 
 /** The corners of the editor's own controls, in px: the mode switch and the Build button. */
 function chromeCorners() {
@@ -210,18 +194,14 @@ export const journeys = [
         const redone = await status(tab.page, "Written");
         await ctx.verify("redo writes it again", [ctx.holds("the status says written", redone, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
 
-        await dragSeed(tab.page, ["#3366aa", "#1a70b5", SEED], false);
-        const drawn = await tab.page
-          .waitForFunction((hex) => getComputedStyle(document.querySelector("[data-dms-design-board]") ?? document.body).getPropertyValue("--ui-color-primary-500").trim() === hex, SEED, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        await ctx.verify("dragging the seed colour draws it on the board and writes nothing", [ctx.holds("the board draws the dragged colour", drawn, "--ui-color-primary-500"), ctx.equal("design/ while dragging", seedOnDisk(root), { primary: null, hex: null })]);
+        await tab.page.locator("[data-dms-design-seed] input").fill(SEED);
+        await tab.page.locator("[data-dms-design-seed] input").press("Enter");
+        await ctx.verify("typing the seed colour writes nothing", [ctx.equal("design/ while typing", seedOnDisk(root), { primary: null, hex: null })]);
 
-        await dragSeed(tab.page, [SEED], true);
+        await tab.page.locator("[data-dms-design-seed-apply]").click();
+        await tab.page.locator("[data-dms-design-seed-confirm]:enabled").click({ timeout: MODE_TIMEOUT_MS });
         const seeded = await status(tab.page, "Written to design/: seed colour");
-        await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
+        await ctx.verify("applying the seed colour from its dialog writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the apply", seedOnDisk(root), { primary: "seed", hex: SEED })]);
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });

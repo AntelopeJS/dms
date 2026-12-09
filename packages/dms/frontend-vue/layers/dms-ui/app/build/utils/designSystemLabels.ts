@@ -5,9 +5,13 @@ function described(change: DesignChange): string {
     case "role":
       return `Point the ${change.role} role at the ${change.palette} palette`;
     case "neutral":
-      return `Use the ${change.palette} palette for the neutral role and the surfaces`;
+      return change.palette === null
+        ? "Give the neutral role and the surfaces back to the DMS default"
+        : `Use the ${change.palette} palette for the neutral role and the surfaces`;
     case "seed":
-      return `Make the primary palette from ${change.hex}`;
+      return `Make the primary and secondary palettes from ${change.hex}`;
+    case "role-color":
+      return `Make the ${change.role} palette from ${change.hex}`;
     case "font":
       return change.stack
         ? `Set the ${change.slot} font to ${change.stack[0] ?? ""}`
