@@ -131,6 +131,25 @@ class DisposedPage extends PageController(
   }),
 ) {}
 
+class SharedEditPage extends PageController(
+  "header-target-shared",
+  { displayName: "Header target shared edit", category: pagesCategory },
+  DefaultLayout({
+    headerActions: [
+      {
+        id: "schedule",
+        label: "Schedule",
+        target: { type: "modal", component: FullAgenda(AGENDA_OPTIONS) },
+      },
+      {
+        id: "stock",
+        label: "Stock",
+        target: { type: "drawer", component: Matrix(MATRIX_OPTIONS) },
+      },
+    ],
+  }),
+) {}
+
 const Saving = z.object({ saveUrl: z.string().optional() });
 
 const OpenedBlock = z.object({
@@ -273,7 +292,13 @@ async function guardedSave(
 }
 
 describe("[unit] interfaces/dms-base — header target grant", () => {
-  const pages = [AgendaHeaderPage, MatrixHeaderPage, ListedPage, DisposedPage];
+  const pages = [
+    AgendaHeaderPage,
+    MatrixHeaderPage,
+    ListedPage,
+    DisposedPage,
+    SharedEditPage,
+  ];
 
   before(async () => {
     ImplementInterface(permissionsInterface, permissionsImpl);
@@ -346,6 +371,17 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
       undefined,
     );
     expect(listedMatrix.editAction.permissionId).to.equal(undefined);
+  });
+
+  it("lists the edit that a header FullAgenda and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
+    const edit = findNode(
+      await loadRoleEditorTree(),
+      "pages.header-target-shared.edit",
+    );
+
+    expect(edit?.dependencies).to.deep.equal([
+      "pages.header-target-shared.list",
+    ]);
   });
 
   it("releases the position and the grants of a header block when its page goes away (fails when the page's teardown leaves either behind)", async () => {

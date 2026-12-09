@@ -245,7 +245,11 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
   });
 
   it("grants a header target's block at the page's position, unless a page also mounts it (fails when a target's block holds no grant, or one other than its own position's)", async () => {
-    const layout = await servedLayout([PAGE_PERMISSION, PAGE_EDIT_PERMISSION]);
+    const layout = await servedLayout([
+      PAGE_PERMISSION,
+      PAGE_EDIT_PERMISSION,
+      `${PAGE_PERMISSION}.${LIST}`,
+    ]);
 
     expect(headerTarget(layout, "schedule").options.saveUrl).to.equal(
       AGENDA_OPTIONS.saveUrl,

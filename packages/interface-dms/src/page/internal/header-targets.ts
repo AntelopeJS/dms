@@ -41,6 +41,23 @@ function claimBlock(
 }
 
 /**
+ * Two claimed blocks with an action of the same id share one grant, which
+ * needs what each of them needs: a FullAgenda's `edit` nothing, a Matrix's
+ * `edit` its `list`.
+ */
+function withDependenciesOf(
+  permission: Permission,
+  other: Permission,
+): Permission {
+  const dependencies = new Set([
+    ...(permission.dependencies ?? []),
+    ...(other.dependencies ?? []),
+  ]);
+  if (dependencies.size === 0) return permission;
+  return { ...permission, dependencies: [...dependencies] };
+}
+
+/**
  * Give the page's position to the blocks its header buttons open and the
  * blocks they nest, where `serveTargetBlock` serves them, unless a page
  * mounts them or another page's header opened them first. Their actions
@@ -70,11 +87,14 @@ export function claimHeaderTargets(page: PageMetadata): void {
     );
   }
   if (!owner.registersPermissions()) return;
-  const actions = new Map<string, Permission>(
-    claimed
-      .flatMap((block) => owner.actions(block))
-      .map((permission) => [permission.id, permission]),
-  );
+  const actions = new Map<string, Permission>();
+  for (const permission of claimed.flatMap((block) => owner.actions(block))) {
+    const known = actions.get(permission.id);
+    actions.set(
+      permission.id,
+      known ? withDependenciesOf(known, permission) : permission,
+    );
+  }
   for (const permission of actions.values()) {
     RegisterPermission(permission.id, permission);
     registered.push(permission.id);
