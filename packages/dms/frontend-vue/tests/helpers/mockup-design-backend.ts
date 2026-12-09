@@ -59,6 +59,10 @@ export type ImportRead = z.infer<typeof importBody>;
 /** The fake `/api/mockup-design` routes: a `design/` the writes merge into, and the values each role's palette gives. */
 export interface FakeDesign {
   document: DesignDocument;
+  /** The design `design/` holds, which the mockup's draft starts from; with `drafts`, writes leave it as it is. */
+  project: DesignDocument;
+  /** Whether the editor writes the mockup's draft, as it does by default: reads then answer the draft over `design/`. */
+  drafts: boolean;
   version: number;
   writes: DesignWrite[];
   previews: DesignWrite[];
@@ -434,6 +438,7 @@ export const FIRST_DESIGN = {
 };
 
 export function snapshotAnswer(design: FakeDesign) {
+  const hasDraft = design.drafts && design.version > 1;
   return {
     ok: true,
     data: {
@@ -447,7 +452,18 @@ export function snapshotAnswer(design: FakeDesign) {
           values: fakeValues(design.document),
           increasedContrast: fakeValues(design.document),
         },
+        ...(design.drafts && {
+          edits: "draft",
+          draft: { exists: hasDraft, changes: [], overlaps: [] },
+        }),
       },
+      ...(hasDraft && {
+        project: {
+          values: fakeValues(design.project),
+          increasedContrast: fakeValues(design.project),
+          document: design.project,
+        },
+      }),
       publicVariables: [
         { name: "--ui-radius", type: "dimension" },
         { name: "--dms-accent-fill" },
@@ -471,6 +487,8 @@ export function fakeDesign(
 ): FakeDesign {
   const design: FakeDesign = {
     document,
+    project: document,
+    drafts: false,
     version: 1,
     writes: [],
     previews: [],

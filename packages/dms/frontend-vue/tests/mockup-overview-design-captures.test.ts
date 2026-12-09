@@ -195,6 +195,37 @@ describe("the captures of the Overview once the design system changes", () => {
     expect(markerOf("p1")).toBeNull();
   });
 
+  it("captures the pages again once the editor writes the mockup's draft, whose variables and fingerprint both move the key, and sends the first page's image with the draft's fingerprint (fails when a frame skips the redraw for a key that moved with its variables, so it never asks for the image of the new key)", async () => {
+    const pages = overviewPages(2);
+    await openBoard(pages);
+    runtime.design.drafts = true;
+    await captureLive("before");
+    await vi.waitFor(() =>
+      expect(runtime.pageCaptures.uploads).toHaveLength(2),
+    );
+    const before = runtime.pageCaptures.uploads.map(({ body }) => body.key);
+
+    await writeSeed("#d03030");
+    await afterPreviewWait();
+    await captureLive("after");
+
+    await vi.waitFor(() =>
+      expect(runtime.pageCaptures.uploads.length).toBeGreaterThanOrEqual(4),
+    );
+    const keysOf = (page: string) =>
+      runtime.pageCaptures.uploads
+        .filter((upload) => upload.page === page)
+        .map(({ body }) => body.key);
+    for (const [index, page] of ["p1", "p2"].entries()) {
+      expect(keysOf(page)).toHaveLength(2);
+      expect(keysOf(page).at(-1)).not.toBe(before[index]);
+    }
+    await vi.waitFor(() =>
+      expect(runtime.captureUploads.at(-1)?.design).toBe(fakeFingerprint(2)),
+    );
+    expect(markerOf("p1")).toBeNull();
+  });
+
   it("captures the pages again once design/ changes outside the editor, as the assistant or a pull changes it, and marks each old image until then (fails when the editor keeps the design it read first)", async () => {
     const pages = overviewPages(2);
     await openBoard(pages);
