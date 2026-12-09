@@ -13,6 +13,8 @@ import {
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
 import { z } from "zod";
+import type { PageReader } from "./built-relation";
+import { withExtensionBaselines } from "./built-sync";
 import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
@@ -84,6 +86,7 @@ function specAnswer(
 export function registerSpecRoutes(
   mockupsDir: string,
   presence: PresenceBoard,
+  buildReader?: PageReader,
 ) {
   function nameOf(raw: string) {
     const name = parseMockupName(raw);
@@ -165,7 +168,10 @@ export function registerSpecRoutes(
           ? presence.refusals(name, viewer, current.spec, spec)
           : [];
         if (errors.length) return { ok: false, errors, warnings: [] };
-        const written = await write(spec, { by: "you" });
+        const written = await write(
+          await withExtensionBaselines(spec, buildReader),
+          { by: "you" },
+        );
         if (written.ok) {
           presence.noteWrite(
             name,

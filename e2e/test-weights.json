@@ -28,7 +28,7 @@
   "zz-journeys.spec.ts › block-preview › preview-renders-state": 1.7,
   "zz-journeys.spec.ts › mcp-server › page-verify-member-against-mockup": 48.2,
   "zz-journeys.spec.ts › mockup-overview › mockup-overview-of-twelve-pages-stays-responsive": 20.2,
-  "zz-journeys.spec.ts › mockup-problems › mockup-problems-rows-stay-on-one-line": 8,
+  "zz-journeys.spec.ts › mockup-problems › mockup-problems-rows-wrap-in-the-health-panel": 8,
   "zz-journeys.spec.ts › mockups › mockup-overview-labels-stay-in-their-frames": 23.1,
   "zz-journeys.spec.ts › mockups › mockup-owner-only-in-dev": 22.9,
   "zz-journeys.spec.ts › mockups › mockup-sample-reads-no-live-route": 24.4,

@@ -9,8 +9,8 @@ import type {
 /**
  * The card of one pin: the note being written for a new pin, or a note left
  * before, whose text is edited in place and which is resolved, reopened or
- * deleted from here. Escape closes it, Ctrl or Cmd with Enter saves. A
- * read-only card, on a pin of a past version, shows the note and its status:
+ * deleted from here. Escape closes it, Ctrl or Cmd with Enter saves. Only a
+ * new pin's card has a button that closes it, Cancel. A read-only card, on a pin of a past version, shows the note and its status:
  * open, or resolved and on which version. A note pinned on a named state of
  * a sketch says which.
  *
@@ -18,8 +18,8 @@ import type {
  * which reaches the page as a press on its iframe; a press on its own pin
  * is left to the pin, which opens and closes it, and a press that pans the
  * Overview, with Space held or another button than the main one, keeps it
- * open as the wheel does. A note's card closed any way but Close or Escape
- * keeps what was written in it, unsaved, for the next time it opens. A new
+ * open as the wheel does. A note's card closed any way but Escape keeps
+ * what was written in it, unsaved, for the next time it opens. A new
  * pin's card with text in it stays open and shakes instead, since nothing
  * would bring that text back.
  */
@@ -75,7 +75,7 @@ function save(): void {
   if (canSave.value) emit("save", text.value.trim());
 }
 
-/** Close or Escape: what was written and not saved is let go. */
+/** Cancel or Escape: what was written and not saved is let go. */
 function discard(): void {
   isDiscarded = true;
   emit("close");
@@ -156,16 +156,6 @@ onBeforeUnmount(() => {
           />
           {{ stateLabel }}
         </span>
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          class="ms-auto"
-          data-dms-mockup-pin-close
-          @click="discard"
-        >
-          {{ t("dms.mockup.close") }}
-        </UButton>
       </div>
     </template>
     <UTextarea
@@ -205,13 +195,14 @@ onBeforeUnmount(() => {
       </template>
       <div class="ms-auto flex gap-1">
         <UButton
+          v-if="!note"
           size="xs"
           color="neutral"
           variant="ghost"
           data-dms-mockup-pin-close
           @click="discard"
         >
-          {{ note ? t("dms.mockup.close") : t("dms.mockup.cancel") }}
+          {{ t("dms.mockup.cancel") }}
         </UButton>
         <UButton
           size="xs"

@@ -8,12 +8,19 @@ export const MENU_ITEM = {
   desktop: "dms.mockup.width_desktop",
   history: "dms.mockup.history",
   shortcuts: "dms.mockup.shortcuts_title",
+  exportPdf: "dms.mockup.export_pdf",
+  ownAgent: "dms.mockup.agent_open",
 } as const;
+
+/** The Health item's label, which carries the count the `t` stub appends to its key. */
+export function healthItem(count: number): string {
+  return `dms.mockup.health.count ${count}`;
+}
 
 /** The item of the dropdown menu labelled `label`, or null when the menu has none. */
 export function menuItem(
   host: ParentNode,
-  label: (typeof MENU_ITEM)[keyof typeof MENU_ITEM],
+  label: string,
 ): HTMLElement | null {
   return host.querySelector<HTMLElement>(`[data-menu-item="${label}"]`);
 }

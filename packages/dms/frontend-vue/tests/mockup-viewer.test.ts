@@ -281,12 +281,9 @@ describe("issues", () => {
     expect(
       viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
-    expect(
-      viewer.host.querySelectorAll('[data-dms-mockup-problem="error"]'),
-    ).toHaveLength(2);
   });
 
-  it("lists each warning apart from the issues, as a warning row of the Problems group beside the error rows, and Health counts both (fails when the viewer drops the warnings or lists them as errors, or Health leaves them out)", async () => {
+  it("lists each warning apart from the issues, and Health counts both (fails when the viewer drops the warnings or lists them as errors, or Health leaves them out)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -315,28 +312,23 @@ describe("issues", () => {
     expect(
       viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
-    expect(
-      host.querySelectorAll('[data-dms-mockup-problem="error"]'),
-    ).toHaveLength(1);
-    expect(
-      host.querySelectorAll('[data-dms-mockup-problem="warning"]'),
-    ).toHaveLength(1);
   });
 });
 
-describe("the problems of the top bar", () => {
-  it("counts the warnings in Health alone, with no second badge beside it, colours Health by the worst it holds, and puts a red dot on the menu button for errors, an amber one for warnings alone, and none for a clean spec, with the Problems group only while there are problems (fails when a warnings badge still shows next to Health, the top bar ignores the warnings, Health stays green over an issue, warnings turn the dot red, errors hide behind warnings, or a clean spec keeps a dot)", async () => {
+describe("the health of the top bar", () => {
+  it("counts the warnings in the menu's Health entry alone, with no second badge, puts the count on the menu button in amber for warnings alone and red for errors, and shows none for a clean spec, with no Problems group in the menu (fails when a warnings badge shows beside the button, the entry ignores the warnings, warnings turn the count red, errors hide behind warnings, a clean spec keeps a count, or the Problems group comes back)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const count = (kind: "health" | "warning-count") =>
       viewer?.host
         .querySelector(`[data-dms-mockup-${kind}]`)
         ?.textContent?.trim();
-    const dot = () =>
+    const more = () => viewer?.host.querySelector("[data-dms-mockup-more]");
+    const chip = () => more()?.closest("[data-tooltip]")?.firstElementChild;
+    const icon = () =>
       viewer?.host
-        .querySelector("[data-dms-mockup-problem-dot]")
-        ?.getAttribute("data-dms-mockup-problem-dot");
-    const group = () => viewer?.host.querySelector("[data-menu-label]");
+        .querySelector("[data-dms-mockup-health]")
+        ?.getAttribute("data-menu-icon");
     const warning = {
       path: "/pages/0/tree/0/options/to",
       message: 'KpiCard does not know the key "to"',
@@ -344,23 +336,15 @@ describe("the problems of the top bar", () => {
       hint: "Remove the key",
     };
 
-    const color = () =>
-      viewer?.host
-        .querySelector("[data-dms-mockup-health]")
-        ?.getAttribute("color");
-
     await viewer.publish(
       "state",
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
     expect(count("health")).toContain("2");
     expect(count("warning-count")).toBeUndefined();
-    expect(color()).toBe("warning");
-    expect(dot()).toBe("warning");
-    expect(group()?.textContent).toBe("dms.mockup.problems");
-    expect(group()?.getAttribute("data-menu-badge")).toBe(
-      "dms.mockup.problems_warnings 2",
-    );
+    expect(icon()).toBe("i-ph-warning");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
+    expect(chip()?.getAttribute("data-chip-text")).toBe("2");
 
     await viewer.publish(
       "state",
@@ -370,14 +354,17 @@ describe("the problems of the top bar", () => {
         warnings: [warning],
       }),
     );
-    expect(dot()).toBe("error");
+    expect(icon()).toBe("i-ph-x-circle");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
     expect(count("health")).toContain("0");
     expect(count("warning-count")).toBeUndefined();
-    expect(color()).toBe("success");
-    expect(dot()).toBeUndefined();
-    expect(group()).toBeNull();
+    expect(icon()).toBe("i-ph-check-circle");
+    expect(more()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
+    expect(chip()?.hasAttribute("data-chip")).toBe(false);
+    expect(viewer.host.querySelector("[data-menu-label]")).toBeNull();
+    expect(viewer.host.querySelector("[data-dms-mockup-problems]")).toBeNull();
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {

@@ -66,6 +66,7 @@ Every field is optional. Paths are relative to the folder and written plain, wit
 | `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. A role's palette holds every step from 50 to 950 in light and in dark, because Nuxt UI and the DMS read each one. A missing step is an issue at `roles.<role>`. |
 | `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles. A design system only points each at one of the seven roles. |
 | `components` | The settings of the atoms the design system tunes, by atom and scope. See [Atom settings](#atom-settings). |
+| `$extensions` | Vendor data, any JSON under a vendor's key. Under `com.antelopejs.dms`, `seeds` holds what the editor made each role's own palette from: `{ "color": "#E11D48" }`, the hex as typed, or `{ "palette": "zinc", "shades": { "100": "#f3f3f6" } }`, a copy of a named palette with the steps edited by hand. A `{ color }` seed may hold `shades` too. The compile ignores it: the palettes stay ordinary tokens, `seed` for primary and `seed-<role>` for the others. An older DMS reads it as vendor data. |
 
 ```json
 {

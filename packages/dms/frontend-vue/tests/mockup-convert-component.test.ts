@@ -11,6 +11,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { installApiErrorRuntime } from "./helpers/api-error-runtime";
 
 const CONVERT_URL = "/api/mockup-components";
 const TREE = {
@@ -86,12 +87,30 @@ async function saved(): Promise<void> {
   await flush();
 }
 
+/** The body of a refused request: a translation key, and the values it names. */
+interface RefusalBody {
+  message: string;
+  params?: Record<string, string>;
+}
+
+/** A refusal as `$authFetch` throws it: the failed response and the body the server answered. */
+function refusal(status: number, data: RefusalBody) {
+  return Object.assign(new Error(`HTTP ${status}`), {
+    response: new Response(null, { status }),
+    statusCode: status,
+    data,
+  });
+}
+
 function sent() {
   return runtime.authFetch.mock.calls.filter(([url]) => url === CONVERT_URL);
 }
 
 beforeEach(async () => {
   runtime = stubMockupRuntime({ spec: structuredClone(SPEC) });
+  installApiErrorRuntime().mergeLocaleMessage("en", {
+    dms: { refusals: { mockup: { convert_invalid: "Refused: {reason}" } } },
+  });
   const base = runtime.authFetch.getMockImplementation();
   runtime.authFetch.mockImplementation(async (url, init) =>
     url === CONVERT_URL ? answer() : (base?.(url, init) ?? {}),
@@ -163,7 +182,7 @@ describe("Convert to reusable component", () => {
 
   it("keeps the dialog open with the refusal when the name is taken, and changes nothing (fails when a refused conversion edits the spec)", async () => {
     answer = async () => {
-      throw Object.assign(new Error("conflict"), { status: 409 });
+      throw refusal(409, { message: "$dms.refusals.mockup.component_exists" });
     };
     await viewer.say({ type: "select", path: "block-1" });
     await convertAs("loyalty-banner");
@@ -171,6 +190,23 @@ describe("Convert to reusable component", () => {
 
     expect(find("[data-dms-mockup-convert-error]")?.textContent).toContain(
       "dms.refusals.mockup.component_exists",
+    );
+    expect(runtime.file.spec).toEqual(SPEC);
+  });
+
+  it("shows the reason the server gave for a refused section, and changes nothing (fails when every refusal reads as one generic failure)", async () => {
+    answer = async () => {
+      throw refusal(400, {
+        message: "$dms.refusals.mockup.convert_invalid",
+        params: { reason: "tree.component: script is no registry atom" },
+      });
+    };
+    await viewer.say({ type: "select", path: "block-0" });
+    await convertAs("club-card");
+    await saved();
+
+    expect(find("[data-dms-mockup-convert-error]")?.textContent).toContain(
+      "Refused: tree.component: script is no registry atom",
     );
     expect(runtime.file.spec).toEqual(SPEC);
   });

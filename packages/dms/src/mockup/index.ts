@@ -2,7 +2,7 @@ import {
   getRegisteredRoutes,
   UnregisterRoute,
 } from "@antelopejs/interface-api";
-import type { PageReader } from "./built-sync";
+import type { PageReader } from "./built-relation";
 import { defaultMockupsDir } from "./files";
 import type { LivePages } from "./live-page";
 import { MOCKUP_API } from "./fixtures";
@@ -38,8 +38,8 @@ export * from "./design-import";
 export * from "./design-routes";
 export * from "./example";
 export * from "./compile-modules";
-export { BuilderReads } from "./built-sync";
-export * from "./extension-sync";
+export * from "./built-relation";
+export * from "./built-sync";
 export * from "./extensions";
 export * from "./parse-spec";
 export * from "./create";
@@ -78,7 +78,7 @@ export * from "./warning-text";
 
 let engine: MockupEngine | undefined;
 
-/** The test-harness switch, read once when the engine starts: set to `1`, neither a `mockup_write_spec` save nor an open in the viewer adds the built pages, so an end-to-end journey's mockup keeps its own pages. */
+/** The test-harness switch, read once when the engine starts: set to `1`, a `mockup_write_spec` save adds none of the built pages, so an end-to-end journey's mockup keeps its own pages. */
 const SKIP_BUILT_PAGES_ENV = "DMS_MOCKUP_SKIP_BUILT_PAGES";
 const SKIP_BUILT_PAGES_ENABLED = "1";
 
@@ -109,6 +109,11 @@ export function mockupEngineRunning(): boolean {
 /** The built pages the running engine adds to the mockups; undefined while it does not run or adds none. */
 export function mockupBuiltPages(): LivePages | undefined {
   return engine?.builtPages;
+}
+
+/** What the running engine reads of the built pages; undefined while it does not run or the builder is off. */
+export function mockupBuildReader(): PageReader | undefined {
+  return engine?.store.buildReader;
 }
 
 /**

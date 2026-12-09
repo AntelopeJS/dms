@@ -57,11 +57,13 @@ export interface ProjectComposition {
   atoms: string[];
   tree?: Json;
   invalid?: string;
-  /** The mockups whose Compositions use it, by mockup name. */
+  /** Set when no file defines it yet: a mockup uses the name, such as a sketch converted into it, and it waits to be composed. */
+  pending?: true;
+  /** The mockups whose Compositions or linked sketches use it, by mockup name. */
   usedIn: MockupUses[];
 }
 
-/** What `GET /api/mockup-components` answers: the project's named compositions, by name. */
+/** What `GET /api/mockup-components` answers: the project's named compositions, and the names the mockups use that no file defines yet, by name. */
 export interface ProjectCompositionList {
   compositions: ProjectComposition[];
 }
@@ -89,7 +91,10 @@ const HTTP_CONFLICT = 409;
 
 function refusalOf(refusal: ConvertRefusal): HTTPResult {
   if (refusal.refused === "invalid") {
-    return new HTTPResult(HTTP_BAD_REQUEST, { message: refusal.reason });
+    return new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.mockup.convert_invalid",
+      params: { reason: refusal.reason },
+    });
   }
   return new HTTPResult(
     refusal.refused === "component_exists" ? HTTP_CONFLICT : HTTP_BAD_REQUEST,
@@ -130,10 +135,16 @@ export function registerCompositionRoutes(mockupsDir: string) {
         readDefinitions(projectRoot),
         compositionUses(mockupsDir),
       ]);
+      const pending = [...uses].flatMap(([name, usedIn]) =>
+        reads.has(name)
+          ? []
+          : [{ name, props: {}, atoms: [], pending: true as const, usedIn }],
+      );
       return {
-        compositions: [...reads]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map((entry) => listed(entry, uses.get(entry[0]))),
+        compositions: [
+          ...[...reads].map((entry) => listed(entry, uses.get(entry[0]))),
+          ...pending,
+        ].sort((a, b) => a.name.localeCompare(b.name)),
       };
     }
 

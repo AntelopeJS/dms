@@ -37,6 +37,7 @@ import {
   showsOpenButton,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
+import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
@@ -48,6 +49,7 @@ import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
+import MockupSyncButton from "./MockupSyncButton.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
@@ -111,8 +113,8 @@ const props = defineProps<{
   tool: CanvasTool;
   /** Whether the minimap shows: not while the DB explorer covers the canvas. */
   hasMinimap: boolean;
-  /** The pages that differ from their built page: Sync from build shows under Open on each. */
-  outOfSync: ReadonlySet<string>;
+  /** Each page that copies or extends a built page, by id: Sync from build shows under Open on each, and the title warns when the page differs from it. */
+  built: ReadonlyMap<string, MockupBuiltRelation>;
   /** The page being synced from its built page, while one is. */
   syncing?: string;
 }>();
@@ -352,6 +354,7 @@ onBeforeUnmount(() => {
             :icon="iconById.get(frame.id)"
             :parent-title="parentTitle(frame.id)"
             :open-comments="pins.openByPage.value.get(frame.id)"
+            :built="built.get(frame.id)"
           />
         </div>
         <MockupOverviewFrameImage
@@ -382,21 +385,18 @@ onBeforeUnmount(() => {
             >
               {{ t("dms.mockup.overview_open_button") }}
             </UButton>
-            <UButton
-              v-if="outOfSync.has(frame.id)"
+            <MockupSyncButton
+              :relation="built.get(frame.id)"
+              :is-syncing="syncing === frame.id"
+              :is-busy="syncing !== undefined"
               size="sm"
               color="neutral"
               variant="outline"
-              icon="i-ph-arrows-clockwise"
               class="bg-default pointer-events-auto shadow-md"
               tabindex="-1"
-              :loading="syncing === frame.id"
-              :disabled="syncing !== undefined"
               data-dms-mockup-overview-sync
-              @click="emit('sync', frame.id)"
-            >
-              {{ t("dms.mockup.resync") }}
-            </UButton>
+              @sync="emit('sync', frame.id)"
+            />
           </div>
         </div>
       </div>

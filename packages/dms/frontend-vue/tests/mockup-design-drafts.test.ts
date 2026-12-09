@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
-import { NEUTRAL_SURFACES } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
+import { NEUTRAL_SURFACES } from "../layers/dms-ui/app/entries/utils/designColorEdits";
 import {
   FAKE_PROJECT_DESIGN,
   type FakeDraftDesign,
@@ -36,7 +36,7 @@ async function openDesign(): Promise<void> {
 }
 
 async function pickPalette(role: string, palette: string): Promise<void> {
-  find(`[data-dms-design-role-row="${role}"] button`)?.click();
+  find(`[data-dms-design-role-row="${role}"] button[aria-expanded]`)?.click();
   await settle();
   find(
     `[data-dms-design-role-row="${role}"] [data-dms-design-palette="${palette}"]`,

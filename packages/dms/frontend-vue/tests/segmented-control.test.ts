@@ -12,7 +12,10 @@ const ITEMS = [
   { label: "Français", value: "fr" },
 ];
 
-function mount(modelValue: string) {
+function mount(
+  modelValue: string,
+  handlers: Record<string, (value: string) => void> = {},
+) {
   const host = document.createElement("div");
   document.body.append(host);
   app = createApp(
@@ -20,7 +23,7 @@ function mount(modelValue: string) {
       setup: () => () =>
         h(
           SegmentedControl,
-          { items: ITEMS, modelValue },
+          { items: ITEMS, modelValue, ...handlers },
           {
             leading: ({
               item,
@@ -73,5 +76,22 @@ describe("DmsSegmentedControl", () => {
       ["en", "false", "English", true],
       ["fr", "true", "Français", true],
     ]);
+  });
+
+  it("emits reselect with the value of the segment picked while it is already selected, and leaves the model alone (fails when the pick of the selected segment is swallowed, or it also updates the model)", () => {
+    const reselected: string[] = [];
+    const updated: string[] = [];
+    const [english, french] = mount("fr", {
+      onReselect: (value) => reselected.push(value),
+      "onUpdate:modelValue": (value) => updated.push(value),
+    });
+
+    french?.click();
+
+    expect(reselected).toEqual(["fr"]);
+    expect(updated).toEqual([]);
+    english?.click();
+    expect(reselected).toEqual(["fr"]);
+    expect(updated).toEqual(["en"]);
   });
 });

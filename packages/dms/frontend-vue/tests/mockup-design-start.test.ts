@@ -9,6 +9,7 @@ import {
   stubMockupRuntime,
   type MockupRuntime,
   type MountedViewer,
+  type ViewerOptions,
 } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 
@@ -85,11 +86,11 @@ function boardSide(): string | null | undefined {
   );
 }
 
-async function mount(theme = {}): Promise<void> {
+async function mount(theme = {}, options: ViewerOptions = {}): Promise<void> {
   runtime = stubMockupRuntime({
     design: fakeDesign({ theme, tokens: { base: {}, light: {}, dark: {} } }),
   });
-  viewer = await mountViewer({ UCollapsible });
+  viewer = await mountViewer({ UCollapsible }, options);
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
@@ -302,5 +303,67 @@ describe("a starting point", () => {
       "import-figma",
       "import-tokens-studio",
     ]);
+  });
+});
+
+describe("a design system from a logo", () => {
+  const PROMPT = `${K}.logo_prompt demo`;
+
+  async function openInspectorStarts(): Promise<HTMLElement | undefined> {
+    find(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    )?.click();
+    await settle();
+    find("[data-dms-design-starts-open]")?.click();
+    await settle();
+    return findAll("[data-dms-design-starts]").find(
+      (list) => list.closest("[data-dms-design-inspector]") !== null,
+    );
+  }
+
+  function expectLogoFirst(list: HTMLElement | null | undefined): void {
+    const first = list?.querySelector("li");
+    expect(first?.querySelector("[data-dms-design-from-logo]")).not.toBeNull();
+    expect(first?.textContent).toContain(`${K}.start_logo_hint`);
+  }
+
+  it("comes first in both lists of starting points, with its hint (fails when it moves below a starting point or loses its hint)", async () => {
+    await mount();
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+    expectLogoFirst(
+      find("[data-dms-design-chip-panel] [data-dms-design-starts]"),
+    );
+
+    expectLogoFirst(await openInspectorStarts());
+  });
+
+  it("opens the assistant on a new conversation with the prompt typed and unsent, and writes nothing (fails when it sends the prompt or falls back to the copy dialog)", async () => {
+    const startConversation = vi.fn();
+    const assistant = { isAvailable: true, startConversation };
+    await mount({}, { assistant });
+    const list = await openInspectorStarts();
+
+    list?.querySelector<HTMLElement>("[data-dms-design-from-logo]")?.click();
+    await settle();
+
+    expect(startConversation).toHaveBeenCalledExactlyOnceWith(PROMPT);
+    expect(find("[data-dms-mockup-prompt]")).toBeNull();
+    expect(runtime.design.writes).toEqual([]);
+  });
+
+  it("without an assistant, shows the prompt to copy with the line to attach the logo, and writes nothing (fails when the dialog drops the line or copies it with the prompt)", async () => {
+    await mount();
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+
+    find("[data-dms-design-chip-panel] [data-dms-design-from-logo]")?.click();
+    await settle();
+
+    expect(find("[data-dms-mockup-prompt]")?.textContent?.trim()).toBe(PROMPT);
+    expect(find("[data-dms-mockup-prompt-note]")?.textContent?.trim()).toBe(
+      `${K}.logo_prompt_attach`,
+    );
+    expect(runtime.design.writes).toEqual([]);
   });
 });

@@ -46,6 +46,8 @@ interface InspectorOptions {
   onText?: (path: string, element: Element) => void;
   /** Called with a Ctrl or ⌘ click: true when it followed a link, which then picks nothing. */
   onFollow?: (event: MouseEvent) => boolean;
+  /** Called with a Ctrl or ⌘ click on a block drawn read-only: it follows no link and picks nothing. */
+  onFrozen?: () => void;
 }
 
 function isFollowClick(event: Event): event is MouseEvent {
@@ -77,6 +79,27 @@ function isInNavigation(target: EventTarget | null): boolean {
   return (
     target === document.documentElement && document.querySelector(MENU) !== null
   );
+}
+
+/** The wrapper of a built block the preview draws read-only, with its inert content and the layer over it. */
+const FROZEN_BLOCK = "[data-dms-preview-frozen]";
+const FROZEN_CONTENT = "[data-dms-preview-frozen-content]";
+
+/**
+ * The block's own element in place of a target on its frozen layer, which
+ * sits beside the block's elements and no anchor holds; any other target as
+ * it is.
+ */
+function throughFrozenLayer(target: EventTarget | null): EventTarget | null {
+  if (!(target instanceof Element)) return target;
+  const frozen = target.closest(FROZEN_BLOCK);
+  const content = frozen?.querySelector(FROZEN_CONTENT);
+  if (!content || content.contains(target)) return target;
+  return content.firstElementChild ?? target;
+}
+
+function isFrozen(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(FROZEN_BLOCK) !== null;
 }
 
 function headerAt(target: EventTarget | null): Element | undefined {
@@ -141,12 +164,13 @@ export function useBlockInspector(options: InspectorOptions): void {
       outline([header]);
       return;
     }
-    const path = blockAnchorAt(event.target, PREVIEW_ROOT_ID_PREFIX);
+    const target = throughFrozenLayer(event.target);
+    const path = blockAnchorAt(target, PREVIEW_ROOT_ID_PREFIX);
     if (!path) {
       outline([]);
       return;
     }
-    const item = blockItemAt(event.target, path);
+    const item = blockItemAt(target, path);
     outline(item ? [item.element] : blockAnchorElements(path));
   }
 
@@ -158,27 +182,32 @@ export function useBlockInspector(options: InspectorOptions): void {
     if (isInNavigation(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
+    if (isFollowClick(event) && isFrozen(event.target)) {
+      options.onFrozen?.();
+      return;
+    }
     if (isFollowClick(event) && options.onFollow?.(event)) return;
-    const path = blockAnchorAt(event.target, PREVIEW_ROOT_ID_PREFIX);
+    const target = throughFrozenLayer(event.target);
+    const path = blockAnchorAt(target, PREVIEW_ROOT_ID_PREFIX);
     if (!path) {
       if (event.type === "click") options.onSelectPage?.();
       return;
     }
     if (event.type === "click") {
-      const item = blockItemAt(event.target, path);
+      const item = blockItemAt(target, path);
       options.onSelect(
         path,
-        canvasAtomIn(path, event.target),
+        canvasAtomIn(path, target),
         item && { option: item.option, index: item.index },
       );
     }
-    const { target } = event;
+    const { target: pressed } = event;
     if (
       event.type === "dblclick" &&
-      target instanceof Element &&
-      target.textContent?.trim()
+      pressed instanceof Element &&
+      pressed.textContent?.trim()
     ) {
-      options.onText?.(path, target);
+      options.onText?.(path, pressed);
     }
   }
 

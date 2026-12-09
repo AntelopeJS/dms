@@ -266,7 +266,6 @@ function compilePage(
   if (place.kind === "app" && page.category !== undefined) {
     state.category = page.category;
   }
-  if (page.livePage) state.livePage = { ...page.livePage };
   return state;
 }
 
@@ -444,10 +443,6 @@ function compileExtension(
   const state = pageState(lead, host, merged, spec, target ?? lead);
   if (entry.menu === "app" && lead.category !== undefined) {
     state.category = lead.category;
-  }
-  const recorded = entry.pages.find((page) => page.sourceVersion !== undefined);
-  if (recorded?.sourceVersion !== undefined) {
-    state.sourceVersion = recorded.sourceVersion;
   }
   return state;
 }

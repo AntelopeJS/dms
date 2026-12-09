@@ -20,7 +20,9 @@ const EXISTS = "EEXIST";
 
 const sectionSchema = z.strictObject({
   type: z.string().optional(),
+  componentName: z.string().optional(),
   options: definitionJsonSchema.pipe(z.record(z.string(), z.json())).optional(),
+  children: z.array(jsonObjectSchema).optional(),
   id: z.string().optional(),
   slot: z.string().optional(),
   colSpan: z.number().optional(),
@@ -128,7 +130,11 @@ export async function convertSection(
 ): Promise<ConvertOutcome> {
   const parsed = convertBodySchema.safeParse(body);
   if (!parsed.success) {
-    return { ok: false, refused: "invalid", reason: parsed.error.message };
+    return {
+      ok: false,
+      refused: "invalid",
+      reason: z.prettifyError(parsed.error),
+    };
   }
   const { component, node } = parsed.data;
   const converted = convertedSection(node, component);

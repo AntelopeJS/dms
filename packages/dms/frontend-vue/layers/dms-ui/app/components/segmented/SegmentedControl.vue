@@ -130,6 +130,13 @@ const ui = computed(() =>
 );
 
 const model = defineModel<string | number>();
+const emit = defineEmits<{
+  /**
+   * The user picked the segment already selected, with its value: the model
+   * stays as it is, since a model emits no unchanged value.
+   */
+  reselect: [value: string | number];
+}>();
 defineSlots<SegmentedSlots>();
 
 const itemRefs = ref<HTMLButtonElement[]>([]);
@@ -156,6 +163,7 @@ const focusIndex = computed(() => {
 function select(index: number) {
   const item = props.items[index];
   if (!item || isDisabled(index)) return;
+  if (model.value === item.value) emit("reselect", item.value);
   model.value = item.value;
   itemRefs.value[index]?.focus();
 }

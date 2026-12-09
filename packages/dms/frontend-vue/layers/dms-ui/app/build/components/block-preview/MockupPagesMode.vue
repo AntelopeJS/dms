@@ -17,6 +17,7 @@ import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
+import MockupRightDrawer from "./MockupRightDrawer.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 const MockupDatabase = defineAsyncComponent(
@@ -48,6 +49,8 @@ const {
   currentPage,
   viewedPage,
   isOverview,
+  isPageOpen,
+  health,
   isEmpty,
   pageIndex,
   isVirtual,
@@ -235,7 +238,7 @@ function tune(): void {
         :scheme="canvasScheme"
         :tool="viewerTool"
         :has-minimap="!database.isOpen.value"
-        :out-of-sync="syncBuild.outOfSync.value"
+        :built="syncBuild.relations.value"
         :syncing="syncBuild.syncing.value"
         @open="openPage"
         @sync="syncBuild.sync"
@@ -248,13 +251,13 @@ function tune(): void {
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome
         v-if="!database.isOpen.value"
-        :has-open-page="!isOverview && pages.length > 0"
+        :has-open-page="isPageOpen"
         :is-locked="isReadOnly"
         :pins="pins"
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
-        :out-of-sync="syncBuild.open.value"
+        :built="syncBuild.open.value"
         @close="closePage"
         @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
@@ -262,18 +265,17 @@ function tune(): void {
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <MockupDrawer
-      v-if="showsRight"
-      side="right"
+    <MockupRightDrawer
+      v-if="showsRight || health.isOpen.value"
+      :health="health"
       :layout="panels.layouts.right"
       :label="t(right.label)"
       :open-label="t(right.open)"
-      :resize-label="t('dms.mockup.panel_resize')"
     >
-      <template #rail>
-        <MockupShortcutTip :label="t(right.open)" shortcut="right_panel">
+      <template #rail="{ openLabel }">
+        <MockupShortcutTip :label="openLabel" shortcut="right_panel">
           <MockupDrawerToggle
-            :label="t(right.open)"
+            :label="openLabel"
             data-dms-mockup-panel-open="right"
           />
         </MockupShortcutTip>
@@ -312,7 +314,7 @@ function tune(): void {
             currentPage && sketchStates.pick(currentPage.id, pointer, state)
         "
       />
-    </MockupDrawer>
+    </MockupRightDrawer>
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"

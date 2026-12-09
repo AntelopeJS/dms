@@ -10,7 +10,7 @@ import {
  * The viewer's Export PDF: the mockup printed as `mockup_export_pdf` prints
  * it, through the user's session. A refusal of the export raises a warning,
  * and a failure of its requests is presented as an API error, both under the
- * export's own title.
+ * export's own title; a saved PDF is announced with a success toast.
  */
 export function useMockupViewerExport(
   name: string,
@@ -38,6 +38,8 @@ export function useMockupViewerExport(
         title: t("dms.mockup.export_pdf_failed"),
         description: message,
       }),
+    onDone: () =>
+      toast.add({ color: "success", title: t("dms.mockup.export_pdf_done") }),
     onFailure: (error) =>
       presenter.presentError(error, {
         fallbackKey: "dms.mockup.export_pdf_failed",

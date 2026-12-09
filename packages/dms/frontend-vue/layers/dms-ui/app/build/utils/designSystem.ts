@@ -168,6 +168,7 @@ const previewSchema = z.object({
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
   tokens: z.record(z.string(), jsonObject),
+  hex: z.string(),
 });
 
 /** The CSS value of every variable of a design in light and in dark, at normal contrast. */
@@ -295,7 +296,7 @@ export function parsePreview(
   return parsed.success ? parsed.data : undefined;
 }
 
-/** A palette the dev server made from one colour: its tokens by step, and the step that holds the colour. */
+/** A palette the dev server made from one colour: its tokens by step, the step that holds the colour, and the colour it started from as `#rrggbb`. */
 export type DesignPaletteTokens = z.infer<typeof paletteSchema>;
 
 export function parsePalette(answer: unknown): DesignPaletteTokens | undefined {

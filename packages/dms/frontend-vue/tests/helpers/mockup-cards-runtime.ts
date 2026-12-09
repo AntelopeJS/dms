@@ -41,9 +41,10 @@ export const built = {
   status: "built",
   builtAt: UPDATED,
   builtPages: [
-    { path: "/bikes", title: "Bikes", changed: false },
-    { path: "/bikes/new", title: "/bikes/new", changed: false },
+    { path: "/bikes", title: "Bikes" },
+    { path: "/bikes/new", title: "/bikes/new" },
   ],
+  relatedPages: [],
 };
 
 export const partial = {
@@ -60,6 +61,7 @@ export const draft = {
   source: "chat",
   updatedAt: UPDATED,
   status: "draft",
+  relatedPages: [],
 };
 
 export const bare = {
@@ -69,6 +71,7 @@ export const bare = {
   openComments: 0,
   updatedAt: UPDATED,
   status: "draft",
+  relatedPages: [],
 };
 
 const DmsLink = defineComponent({

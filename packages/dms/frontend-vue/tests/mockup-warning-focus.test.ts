@@ -107,12 +107,6 @@ const rows = () => [
     '[data-dms-health-finding="spec-warning"]',
   ),
 ];
-const items = () => [
-  ...viewer.host.querySelectorAll<HTMLElement>(
-    '[data-dms-mockup-problem="warning"]',
-  ),
-];
-
 async function openHealth(): Promise<void> {
   find("[data-dms-mockup-health]")?.click();
   await flush();
@@ -203,53 +197,38 @@ describe("the warnings in Health", () => {
   });
 });
 
-describe("the Problems group of the menu", () => {
+describe("the warnings in the Health drawer", () => {
   beforeEach(() => mount());
 
-  it("heads each warning with the title the backend sent and shows where it is, as page › block, then its hint, whatever its message says (fails when a row is cut from the message or the fix, or names the pointer instead of the page and block)", () => {
-    const rows = items().map((item) => [
-      item.getAttribute("data-menu-item"),
-      item.getAttribute("data-menu-description"),
-    ]);
-
-    expect(rows).toEqual([
-      [
-        'Page "customers" has no description',
-        "Customers · Add a one-sentence description",
-      ],
-      [
-        "Fixture churn has the wrong shape for KpiCard",
-        "Customers › Churn · Rewrite the fixture",
-      ],
-      [
-        'KpiCard does not know the key "to"',
-        "Orders › Margin · Remove the key",
-      ],
-    ]);
-  });
-
-  it("opens the page of the block a warning is about and selects the block (fails when a row of the menu leads nowhere)", async () => {
-    items()[1]?.click();
-    await flush();
-    await viewer.say({ type: "layout", blocks: RECTS });
-
-    expect(titleField()?.value).toBe("Churn");
-    expect(find("[data-dms-mockup-selection]")).not.toBeNull();
-  });
-
-  it("reopens a closed Inspector on a click, also when the block is the one already selected (fails when only a change of selection reopens it)", async () => {
+  it("unfolds a folded right drawer to show them, and Go to leaves the Inspector on the block, also when it is the one already selected (fails when the panel opens in a folded rail, or Go to leaves the drawer without the Inspector)", async () => {
     const inspector = () => find("[data-dms-mockup-inspector]");
-    items()[1]?.click();
-    await flush();
+    await goTo(1);
     await viewer.say({ type: "layout", blocks: RECTS });
     find('[data-dms-mockup-panel-close="right"]')?.click();
     await flush();
     expect(inspector()).toBeNull();
 
-    items()[1]?.click();
+    await openHealth();
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+    expect(find("[data-dms-drawer-rail]")).toBeNull();
+
+    rows()[1]?.querySelector<HTMLElement>("[data-dms-health-go]")?.click();
     await flush();
 
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
     expect(inspector()).not.toBeNull();
+    expect(titleField()?.value).toBe("Churn");
+  });
+
+  it("closes from its own ✕ and gives the Inspector back (fails when the ✕ leaves the drawer on the panel)", async () => {
+    await openHealth();
+    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+
+    find("[data-dms-mockup-health-close]")?.click();
+    await flush();
+
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
   });
 });
 
@@ -258,19 +237,6 @@ describe("the warnings in Health on the Overview", () => {
 
   it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {
     await goTo(2);
-    await viewer.say({ type: "layout", blocks: RECTS });
-
-    expect(runtime.route.query).toMatchObject({ page: "orders" });
-    expect(titleField()?.value).toBe("Margin");
-  });
-});
-
-describe("the Problems group on the Overview", () => {
-  beforeEach(() => mount({ name: "demo" }));
-
-  it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {
-    items()[2]?.click();
-    await flush();
     await viewer.say({ type: "layout", blocks: RECTS });
 
     expect(runtime.route.query).toMatchObject({ page: "orders" });

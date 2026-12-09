@@ -24,18 +24,19 @@ const healthRows = (page) =>
  * @param {import("@playwright/test").Page} page
  */
 async function openHealth(page) {
+  await page.locator("[data-dms-mockup-more]").click();
   await page.locator("[data-dms-mockup-health]").click();
   await page.waitForSelector("[data-dms-mockup-health-panel] [data-dms-health-finding]", { timeout: MODE_TIMEOUT_MS });
 }
 
-/** The mockup editor's Health panel: the findings it counts and where its Go to leads. */
+/** The mockup editor's Health panel, opened from the menu of the top bar's `⋯` button: the findings it counts and where its Go to leads. */
 export const journeys = [
   {
     id: "health-counts-and-goes-to-a-block-and-a-role",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's Health badge counts the spec's warning and white set on the primary fill, and Go to opens the block on its page and the primary card in its scheme",
-    entryPoint: "/mockup?name=<mockup>, Health badge in the top bar",
+    title: "the mockup editor's Health count on the menu button counts the spec's warning and white set on the primary fill, and Go to in the Health panel opens the block on its page and the primary card in its scheme",
+    entryPoint: "/mockup?name=<mockup>, Health entry of the top bar's menu",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "health";
@@ -54,17 +55,13 @@ export const journeys = [
         await tab.goto(`/mockup?name=${name}&page=home`);
         await openHealth(tab.page);
         const rows = await healthRows(tab.page);
-        const badge = (await tab.page.locator("[data-dms-mockup-health]").textContent())?.trim();
+        const count = Number(await tab.page.locator("[data-dms-mockup-health-count]").getAttribute("data-dms-mockup-health-count"));
         await ctx.verify(
-          "Health lists the own white on the primary fill and the spec's warning, and the badge counts each role's check once",
+          "Health lists the own white on the primary fill and the spec's warning, and the count counts each role's check once",
           [
             ctx.holds("an on-fill finding on the primary role", rows.includes("contrast:on-fill:primary"), rows.join()),
             ctx.holds("the spec's warning", rows.includes("spec-warning"), rows.join()),
-            ctx.equal(
-              "the badge count",
-              badge,
-              `Health · ${new Set(rows.map((row, index) => (row.startsWith("contrast:") ? row : index))).size}`,
-            ),
+            ctx.equal("the count on the menu button", count, new Set(rows.map((row, index) => (row.startsWith("contrast:") ? row : index))).size),
           ],
           { critical: true },
         );

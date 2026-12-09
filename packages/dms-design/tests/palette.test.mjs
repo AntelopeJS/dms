@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  generateNeutralPalette,
   generatePalette,
+  hexColor,
+  NEUTRAL_MAX_CHROMA,
   PALETTE_STEPS,
   parseCssColor,
+  SECONDARY_HUE_SHIFT,
+  secondaryColor,
 } from "../dist/index.js";
 import { lightnessOf, oklchToLinearSrgb } from "./helpers/oklab.mjs";
 import { srgb } from "./helpers/designs.mjs";
@@ -193,4 +198,33 @@ await test("a palette made from every color space keeps its lightness order; a c
       `${text} anchored on ${palette.anchor}`,
     );
   }
+});
+
+await test("a neutral made from a saturated colour keeps every step's chroma under the cap; a neutral that keeps the colour's chroma fails it", () => {
+  for (const seed of ["#ff00ff", "oklch(0.62 0.21 259.8)", "#facc15"]) {
+    const { steps } = generateNeutralPalette(color(seed));
+    for (const step of PALETTE_STEPS) {
+      const { colorSpace, components } = steps[step];
+      assert.equal(colorSpace, "oklch", `${seed} ${step}`);
+      assert.ok(
+        Number(components[1]) <= NEUTRAL_MAX_CHROMA,
+        `${seed} ${step} has chroma ${components[1]}`,
+      );
+    }
+  }
+});
+
+await test("the secondary of a seed turns its hue and keeps its lightness; a secondary on the seed's own hue fails it", () => {
+  const { components } = secondaryColor(color("oklch(0.62 0.12 259.8)"));
+  assert.equal(components[0], 0.62);
+  assert.ok(
+    Math.abs(Number(components[2]) - ((259.8 + SECONDARY_HUE_SHIFT) % 360)) <
+      0.01,
+    `hue ${components[2]}`,
+  );
+});
+
+await test("a colour reads back as #rrggbb whatever its space; a hex of another length fails it", () => {
+  assert.equal(hexColor(color("#E11D48")), "#e11d48");
+  assert.match(hexColor(color("oklch(0.62 0.21 259.8)")), /^#[\da-f]{6}$/u);
 });

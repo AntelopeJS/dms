@@ -180,7 +180,8 @@ export function resolvePageRef(
   )?.ref;
 }
 
-function mockupUrl(name: MockupName, page: string): string {
+/** The viewer's URL of page `page` of mockup `name`. */
+export function mockupUrl(name: MockupName, page: string): string {
   const query = new URLSearchParams({ name, page });
   return `/mockup?${query.toString()}`;
 }
@@ -257,7 +258,7 @@ async function targetSlot(
 /** The structure of each resource of `refs` the builder reads, by ref. */
 export async function readResources(
   refs: readonly string[],
-  pages: LivePages,
+  pages: Pick<LivePages, "resourceStructure">,
 ): Promise<Map<string, ResourceStructure>> {
   const reads = await Promise.all(
     refs.map(async (ref) => [ref, await pages.resourceStructure(ref)] as const),

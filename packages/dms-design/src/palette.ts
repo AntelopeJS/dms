@@ -1,5 +1,6 @@
 import type { ColorValue } from "./color";
 import { fitSrgb, type Oklch, toOklch } from "./oklch";
+import { formatSrgb, toSrgb } from "./srgb";
 
 /** The steps of a palette, the Tailwind scale: `color.<palette>.<step>`. */
 export const PALETTE_STEPS = [
@@ -210,4 +211,42 @@ export function completePalette(
   return stepsOf(
     (index) => given.get(PALETTE_STEPS[index]) ?? colorOf(points[index]),
   );
+}
+
+/** How far, in OKLCH degrees, the secondary color a seed derives turns from the seed's hue. */
+export const SECONDARY_HUE_SHIFT = 60;
+
+/** The highest OKLCH chroma of a neutral palette made from a color: Tailwind's tinted greys stay under it. */
+export const NEUTRAL_MAX_CHROMA = 0.03;
+
+/** `color` with its OKLCH hue turned by {@link SECONDARY_HUE_SHIFT}, its lightness and chroma kept: the secondary a seed derives. */
+export function secondaryColor(color: ColorValue): ColorValue {
+  const seed = toOklch(color);
+  return colorOf({ ...seed, h: (seed.h + SECONDARY_HUE_SHIFT) % 360 });
+}
+
+function capped(color: ColorValue): ColorValue {
+  const oklch = toOklch(color);
+  return oklch.c > NEUTRAL_MAX_CHROMA
+    ? colorOf({ ...oklch, c: NEUTRAL_MAX_CHROMA })
+    : color;
+}
+
+/**
+ * Makes a neutral palette from one color: {@link generatePalette} of the
+ * color with every step's chroma capped at {@link NEUTRAL_MAX_CHROMA}, so a
+ * saturated color gives a tinted grey. The color stays unchanged on its
+ * step only when its own chroma is under the cap.
+ */
+export function generateNeutralPalette(color: ColorValue): GeneratedPalette {
+  const { anchor, steps } = generatePalette(capped(color));
+  return {
+    anchor,
+    steps: stepsOf((index) => capped(steps[PALETTE_STEPS[index]])),
+  };
+}
+
+/** `color` as `#rrggbb`, its channels out of the sRGB gamut clipped and its alpha dropped. */
+export function hexColor(color: ColorValue): string {
+  return formatSrgb({ ...toSrgb(color), alpha: 1 });
 }

@@ -154,9 +154,9 @@ describe("[unit] mockup list status and source", () => {
       builtAt: "2026-11-13T12:00:00+02:00",
     });
     expect(summary).to.have.deep.property("builtPages", [
-      { path: "/orders", title: "Orders", changed: false },
-      { path: "/orders/new", title: "/orders/new", changed: false },
-      { path: "/stock", title: "/stock", changed: false },
+      { path: "/orders", title: "Orders" },
+      { path: "/orders/new", title: "/orders/new" },
+      { path: "/stock", title: "/stock" },
     ]);
   });
 

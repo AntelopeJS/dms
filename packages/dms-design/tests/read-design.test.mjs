@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import test from "node:test";
-import { readDesign, VISION_MAX_LENGTH } from "../dist/index.js";
+import { compileDesign, readDesign, VISION_MAX_LENGTH } from "../dist/index.js";
 import {
   designOf,
   fixtureFolder,
@@ -368,5 +368,76 @@ await test("theme.json points each input role at one of the seven roles; a schem
   assert.deepEqual(sorted(issues.map(({ path }) => path)), [
     "inputRoles.Side Panel",
     "inputRoles.assistant",
+  ]);
+});
+
+await test("theme.json keeps the colour each role was made from under the DMS extension, which changes nothing the design compiles to; a schema that refuses it, or a compile that reads it, fails it", () => {
+  const brand = {
+    color: {
+      $type: "color",
+      seed: Object.fromEntries(
+        [
+          "50",
+          "100",
+          "200",
+          "300",
+          "400",
+          "500",
+          "600",
+          "700",
+          "800",
+          "900",
+          "950",
+        ].map((step) => [
+          step,
+          { $value: { colorSpace: "srgb", components: [0.5, 0.2, 0.3] } },
+        ]),
+      ),
+    },
+  };
+  const theme = { roles: { primary: "seed" } };
+  const seeds = {
+    primary: { color: "#E11D48" },
+    neutral: { palette: "zinc", shades: { 100: "#f3f3f6" } },
+  };
+  const seeded = tokensDesign({
+    base: brand,
+    theme: {
+      ...theme,
+      $extensions: {
+        "com.antelopejs.dms": { seeds },
+        "org.example": { anything: [1, 2] },
+      },
+    },
+  });
+  assert.deepEqual(seeded.envelope.$extensions?.["com.antelopejs.dms"], {
+    seeds,
+  });
+  assert.equal(
+    compileDesign([seeded]).css,
+    compileDesign([tokensDesign({ base: brand, theme })]).css,
+  );
+});
+
+await test("a role seed is a colour as typed or a copied palette with its edited shades; a seed with both, an unknown role or a shade that is not #rrggbb is refused at its path", () => {
+  const issues = issuesOf(() =>
+    designOf({
+      "theme.json": {
+        $extensions: {
+          "com.antelopejs.dms": {
+            seeds: {
+              primary: { color: "#E11D48", palette: "rose" },
+              brand: { color: "#000" },
+              neutral: { palette: "zinc", shades: { 100: "grey" } },
+            },
+          },
+        },
+      },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ path }) => path)), [
+    "$extensions.com.antelopejs.dms.seeds.brand",
+    "$extensions.com.antelopejs.dms.seeds.neutral.shades.100",
+    "$extensions.com.antelopejs.dms.seeds.primary.palette",
   ]);
 });

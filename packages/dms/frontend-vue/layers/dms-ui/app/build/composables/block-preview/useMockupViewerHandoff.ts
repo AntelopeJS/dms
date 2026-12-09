@@ -5,6 +5,7 @@ import { pagesToBuild } from "../../utils/mockupFrame";
 import { blockName, nodeLabel } from "../../utils/mockupOutline";
 import { layoutPathOf, nodeAt } from "../../utils/mockupSpec";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { useAssistantActions } from "./useAssistantActions";
 import { useMockupAgentPanel } from "./useMockupAgentPanel";
 import { useMockupAssistantRuns } from "./useMockupAssistantRuns";
 import type { MockupCatalog } from "./useMockupCatalog";
@@ -41,6 +42,7 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
       mockupCommand(t, mockup, request, options.pages.value),
   });
   const runs = useMockupAssistantRuns(options.name);
+  const assistant = useAssistantActions();
 
   function blockOf(pointer: string) {
     const spec = options.spec.value;
@@ -67,12 +69,13 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
   }
 
   function buildRequest(): Extract<MockupHandoffRequest, { source: "build" }> {
-    const livePage = pagesToBuild(options.pages.value)
+    const built = pagesToBuild(options.pages.value)
       ? undefined
-      : options.currentPage.value?.livePage;
+      : options.currentPage.value?.built;
     return {
       source: "build",
-      ...(livePage && { target: { pageRef: livePage.ref } }),
+      ...(built?.kind === "copy" &&
+        built.ref !== undefined && { target: { pageRef: built.ref } }),
     };
   }
 
@@ -97,6 +100,20 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     /** Asks the assistant to build the mockup, or the live page a converted page names unless the mockup builds several pages. */
     build: (): void => {
       handoff.request(buildRequest());
+    },
+    /** Asks for the mockup's design system from a logo: typed, unsent, in a new conversation of the assistant, or shown to copy with a note to attach the logo. */
+    designFromLogo: (): void => {
+      const prompt = t("dms.mockup.design_system.logo_prompt", {
+        mockup: options.name,
+      });
+      if (assistant.value) {
+        assistant.value.startConversation(prompt);
+        return;
+      }
+      handoff.fallback.value = {
+        prompt,
+        note: t("dms.mockup.design_system.logo_prompt_attach"),
+      };
     },
     resolveComments: (): void => {
       const page = options.isOverview.value

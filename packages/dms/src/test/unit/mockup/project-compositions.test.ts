@@ -32,10 +32,16 @@ const listSchema = z.object({
       atoms: z.array(z.string()),
       tree: z.unknown().optional(),
       invalid: z.string().optional(),
+      pending: z.literal(true).optional(),
       usedIn: z.array(z.object({ mockup: z.string(), places: z.number() })),
     }),
   ),
 });
+
+async function listOf(owner: AxiosInstance) {
+  const { data }: { data: unknown } = await owner.get(LIST_API);
+  return listSchema.parse(data).compositions;
+}
 
 describe("[unit] the project's named compositions, listed for the editor", () => {
   const served = serveMockupRoutes(
@@ -48,10 +54,7 @@ describe("[unit] the project's named compositions, listed for the editor", () =>
     ({ owner, dir: projectRoot } = served());
   });
 
-  async function list() {
-    const { data }: { data: unknown } = await owner.get(LIST_API);
-    return listSchema.parse(data).compositions;
-  }
+  const list = () => listOf(owner);
 
   it("lists none while design/components does not exist (fails when a project without compositions is refused)", async () => {
     expect(await list()).to.deep.equal([]);
@@ -153,6 +156,59 @@ describe("[unit] the project's named compositions, listed for the editor", () =>
     expect(banner?.usedIn).to.deep.equal([
       { mockup: "crm", places: 3 },
       { mockup: "shop", places: 1 },
+    ]);
+  });
+});
+
+describe("[unit] a component a sketch was converted into, listed for the editor", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, title: "Shop", pages: [] }),
+  );
+
+  it("lists a component a sketch was converted into as pending until a file defines it, and counts the sketch as a use (fails when a converted sketch shows nowhere in the project's components)", async () => {
+    const linked = (name: string) => ({
+      type: "sketch",
+      options: {
+        html: "<p>Club</p>",
+        component: { name, sketch: "a".repeat(64) },
+      },
+    });
+    const { owner, dir: projectRoot } = served();
+    const components = join(projectRoot, "design", "components");
+    await mkdir(components, { recursive: true });
+    await writeFile(
+      join(components, "loyalty-banner.json"),
+      JSON.stringify(BANNER),
+    );
+    await mkdir(join(projectRoot, "mockups", "club"), { recursive: true });
+    await writeFile(
+      join(projectRoot, "mockups", "club", "spec.json"),
+      JSON.stringify({
+        version: 1,
+        title: "Club",
+        pages: [
+          {
+            id: "home",
+            title: "Home",
+            tree: [linked("club-card"), linked("loyalty-banner")],
+          },
+        ],
+      }),
+    );
+
+    const listed = await listOf(owner);
+    const named = (name: string) => listed.find((entry) => entry.name === name);
+
+    expect(named("club-card")).to.deep.equal({
+      name: "club-card",
+      props: {},
+      atoms: [],
+      pending: true,
+      usedIn: [{ mockup: "club", places: 1 }],
+    });
+    expect(named("loyalty-banner")?.pending).to.equal(undefined);
+    expect(named("loyalty-banner")?.usedIn).to.deep.equal([
+      { mockup: "club", places: 1 },
     ]);
   });
 });

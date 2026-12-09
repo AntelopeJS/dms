@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   type LivePages,
   MAX_SUMMARY_LENGTH,
+  mockupBuildReader,
   mockupBuiltPages,
   mockupLockRefusals,
   mockupWriteGroupSchema,
@@ -13,6 +14,7 @@ import {
   type SpecWriteMeta,
   type SpecWriteResult,
   withBuiltPages,
+  withExtensionBaselines,
   withSpecLock,
 } from "../../mockup";
 import { type JsonObject, JsonObjectSchema } from "../json";
@@ -169,7 +171,10 @@ export function saveSpec(
 ): Promise<McpToolResult> {
   return withSpecLock(mockupsDir, name, async (write) => {
     const current = await readSpecSource(mockupsDir, name);
-    const next = pages ? await withBuiltPages(spec, name, pages) : spec;
+    const next = await withExtensionBaselines(
+      pages ? await withBuiltPages(spec, name, pages) : spec,
+      mockupBuildReader(),
+    );
     return (
       refusedByLocks(name, current?.spec, next) ??
       reportWrite(await write(next, { by: "ai", ...version }))

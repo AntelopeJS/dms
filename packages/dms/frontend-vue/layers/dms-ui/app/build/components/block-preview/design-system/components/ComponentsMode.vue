@@ -54,7 +54,7 @@ import {
   requestNote,
 } from "../../../../utils/mockupAtomUsage";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
-import MockupDrawer from "../../MockupDrawer.vue";
+import MockupRightDrawer from "../../MockupRightDrawer.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
@@ -81,7 +81,14 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * to the canvas.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
-const { components: canvas, design, spec, mode, session } = props.workbench;
+const {
+  components: canvas,
+  design,
+  spec,
+  mode,
+  session,
+  health,
+} = props.workbench;
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
@@ -307,12 +314,11 @@ async function ask(request: AgentRequest): Promise<void> {
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <MockupDrawer
-      side="right"
+    <MockupRightDrawer
+      :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"
       :open-label="t('dms.mockup.design_system.components_inspector_open')"
-      :resize-label="t('dms.mockup.panel_resize')"
     >
       <ComponentsInspector
         :design="design"
@@ -330,6 +336,6 @@ async function ask(request: AgentRequest): Promise<void> {
         @go-to="goTo($event)"
         @ask="ask($event)"
       />
-    </MockupDrawer>
+    </MockupRightDrawer>
   </div>
 </template>

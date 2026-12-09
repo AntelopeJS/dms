@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { MockupBuiltRelation } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
 import {
   afterEach,
   beforeEach,
@@ -25,6 +26,16 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
+/** How a page that copies the built page `/orders` stands against it. */
+const copyOfOrders: MockupBuiltRelation = {
+  kind: "copy",
+  ref: "/orders",
+  recorded: "v1",
+  current: "v1",
+  builtChanged: false,
+  editedLocally: false,
+  localBlocks: [],
+};
 const KPI: MockupBlockType = {
   type: "KpiCard",
   componentName: "dms-kpi-card",
@@ -159,9 +170,7 @@ describe("Build it", () => {
     await viewer.publish(
       "state",
       mockupState({
-        pages: [
-          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
-        ],
+        pages: [{ ...STATE.pages[0], built: copyOfOrders }],
       }),
     );
     await click("[data-dms-mockup-build]");
@@ -177,9 +186,7 @@ describe("Build it", () => {
     await viewer.publish(
       "state",
       mockupState({
-        pages: [
-          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
-        ],
+        pages: [{ ...STATE.pages[0], built: copyOfOrders }],
       }),
     );
     await viewer.say({ type: "modules" });
@@ -192,7 +199,7 @@ describe("Build it", () => {
       "state",
       mockupState({
         pages: [
-          { ...STATE.pages[0], livePage: { ref: "/orders", version: "v1" } },
+          { ...STATE.pages[0], built: copyOfOrders },
           mockupPage({ id: "forecast", title: "Forecast" }),
           mockupPage({ id: "order-form", title: "Order", generated: true }),
         ],

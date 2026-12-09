@@ -26,6 +26,11 @@ import {
   RADIUS_PRESETS,
   type RadiusChoice,
 } from "./designSystemEdits";
+import {
+  type ColorChange,
+  ownPalette,
+  type RoleSeed,
+} from "./designColorEdits";
 
 /** A palette the design declares, with each step's colour in light. */
 export interface DesignPalette {
@@ -53,6 +58,12 @@ const PALETTE_VARIABLE = /^--color-(.+)-(\d+)$/;
 const GROUP = z.record(z.string(), z.unknown());
 const REM = z.object({ value: z.number(), unit: z.string() });
 const NAME = z.string().min(1);
+const SHADES = z.partialRecord(z.enum(PALETTE_STEPS), z.string());
+const SEED = z.union([
+  z.object({ color: z.string(), shades: SHADES.optional() }),
+  z.object({ palette: z.string(), shades: SHADES }),
+]);
+const DMS_EXTENSION = "com.antelopejs.dms";
 
 function projectPaletteNames(
   document: DesignDocument | undefined,
@@ -88,6 +99,102 @@ export function designPalettes(snapshot: DesignSnapshot): DesignPalette[] {
   return palettes.sort(
     (left, right) => Number(right.isProject) - Number(left.isProject),
   );
+}
+
+const HEX_COLOR = /^#?(?:[\da-f]{3}|[\da-f]{6})$/i;
+
+/** `text` as a hex colour with its `#` and its digits as typed, `#rgb` or `#rrggbb`, or undefined when it is not one. */
+export function colorHex(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (!HEX_COLOR.test(trimmed)) return undefined;
+  return trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+}
+
+/** `text` as `#rrggbb` in lower case, or undefined when it is not a hex colour. */
+function fullHex(text: string | undefined): string | undefined {
+  const hex = colorHex(text ?? "")
+    ?.slice(1)
+    .toLowerCase();
+  if (hex === undefined) return undefined;
+  return `#${hex.length === 3 ? hex.replace(/(.)/g, "$1$1") : hex}`;
+}
+
+/** Whether two texts name the same hex colour, whatever their case, `#` or length. */
+export function isSameColor(
+  first: string | undefined,
+  second: string | undefined,
+): boolean {
+  return fullHex(first) !== undefined && fullHex(first) === fullHex(second);
+}
+
+/** The palette the project's own `theme.json` points `role` at, or null when it leaves the role to the DMS default. */
+export function ownRolePalette(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): string | null {
+  const palette = NAME.safeParse(tokenAt(document?.theme, ["roles", role]));
+  return palette.success ? palette.data : null;
+}
+
+/** The colour typed for `role`, as `theme.json` keeps it, or undefined when its palette was not made from one. */
+export function seedColor(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): string | undefined {
+  const seed = SEED.safeParse(
+    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
+  );
+  return seed.success && "color" in seed.data ? seed.data.color : undefined;
+}
+
+/** What `theme.json` keeps of how the editor made the own palette of `role`, if anything. */
+export function roleSeed(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): RoleSeed | undefined {
+  const seed = SEED.safeParse(
+    tokenAt(document?.theme, ["$extensions", DMS_EXTENSION, "seeds", role]),
+  );
+  return seed.success ? seed.data : undefined;
+}
+
+/** The steps of the palette of `role` edited by hand. */
+export function editedShades(
+  document: DesignDocument | undefined,
+  role: DesignRole,
+): PaletteStep[] {
+  const shades = roleSeed(document, role)?.shades ?? {};
+  return PALETTE_STEPS.filter((step) => shades[step] !== undefined);
+}
+
+/**
+ * The change that sets `step` of the palette of `role` to `hex`. A role on
+ * its own palette keeps it and its seed, the step added to its edited
+ * shades; a role on another palette, `palette`, first takes a copy of it, so
+ * the roles that share it keep it. `fallback` is the colour a role on its own
+ * palette with no seed kept records. Undefined for text that is not a hex.
+ */
+export function shadeChange(
+  document: DesignDocument | undefined,
+  target: {
+    role: DesignRole;
+    palette: string | undefined;
+    fallback: string | undefined;
+  },
+  step: PaletteStep,
+  hex: string,
+): ColorChange | undefined {
+  const { role, palette, fallback } = target;
+  const full = fullHex(hex);
+  const value = full && tokenValue("color", full);
+  if (!full || !value || !palette) return undefined;
+  if (palette !== ownPalette(role)) {
+    const seed = { palette, shades: { [step]: full } };
+    return { kind: "shade", role, step, value, seed, from: palette };
+  }
+  const kept = roleSeed(document, role) ?? { color: fallback ?? full };
+  const shades = { ...kept.shades, [step]: full };
+  return { kind: "shade", role, step, value, seed: { ...kept, shades } };
 }
 
 /** The palettes the neutral role offers, in Tailwind's order. */

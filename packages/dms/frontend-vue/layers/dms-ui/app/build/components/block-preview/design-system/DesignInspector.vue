@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
+import { useDesignRoleColors } from "../../../composables/block-preview/useDesignRoleColors";
 import {
   DESIGN_ROLES,
   type DesignRole,
@@ -21,7 +22,6 @@ import {
   designPalettes,
   fontFamily,
   hasOwnFont,
-  neutralPalettes,
   radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
@@ -31,8 +31,11 @@ import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
+import DesignNeutral from "./DesignNeutral.vue";
+import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
-import DesignSeedField from "./DesignSeedField.vue";
+import DesignSeedApply from "./DesignSeedApply.vue";
+import DesignSeedModal from "./DesignSeedModal.vue";
 import DesignDraftChip from "./DesignDraftChip.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
@@ -42,8 +45,8 @@ import type { DesignStart } from "../../../utils/designImport";
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
  * the brand vision; Advanced lists every public variable. Each change is
  * written to `design/` at once: there is no Save. The header offers the
- * starting points. The footer says what was written last, or why a write
- * failed, and exports the design system.
+ * starting points, and a design system from a logo. The footer says what was
+ * written last, or why a write failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -53,7 +56,7 @@ const props = defineProps<{
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
-const emit = defineEmits<{ start: [start: DesignStart] }>();
+const emit = defineEmits<{ start: [start: DesignStart]; logo: [] }>();
 const isStartsOpen = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -70,7 +73,9 @@ const isLocked = computed(
 const palettes = computed(() =>
   snapshot.value ? designPalettes(snapshot.value) : [],
 );
-const neutrals = computed(() => neutralPalettes(palettes.value));
+const seedHex = ref<string>();
+const colors = useDesignRoleColors(props.design);
+const { pending } = colors;
 const roles = DESIGN_ROLES.filter((role) => role !== "neutral");
 const tokens = computed(() =>
   snapshot.value && shown.value
@@ -99,6 +104,11 @@ const levels = computed(() =>
 function pickStart(start: DesignStart): void {
   isStartsOpen.value = false;
   emit("start", start);
+}
+
+function pickLogo(): void {
+  isStartsOpen.value = false;
+  emit("logo");
 }
 
 function apply(change: DesignChange): void {
@@ -158,7 +168,7 @@ function commitVision(): void {
               <p class="text-muted px-2 pt-1 pb-1.5 text-xs font-medium">
                 {{ t(`${K}.starts_title`) }}
               </p>
-              <DesignStartList @pick="pickStart" />
+              <DesignStartList @logo="pickLogo" @pick="pickStart" />
             </div>
           </template>
         </UPopover>
@@ -193,13 +203,19 @@ function commitVision(): void {
         />
         <section>
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>
-          <DesignSeedField
-            :value="snapshot?.values.light['--ui-color-primary-500']"
+          <DesignSeedApply
+            :design="design"
             :disabled="isLocked"
-            @preview="design.previewSeed"
-            @commit="design.applySeed"
+            @apply="seedHex = $event"
           />
           <p class="text-dimmed mt-1.5 text-xs">{{ t(`${K}.seed_hint`) }}</p>
+          <DesignSeedModal
+            v-if="seedHex"
+            :design="design"
+            :hex="seedHex"
+            :scheme="scheme"
+            @close="seedHex = undefined"
+          />
         </section>
         <section data-dms-design-roles>
           <h3 :class="LABEL">{{ t(`${K}.roles`) }}</h3>
@@ -210,47 +226,31 @@ function commitVision(): void {
               :role="role"
               :palette="snapshot?.colors[role]"
               :palettes="palettes"
+              :color="colors.color(role)"
+              :shades="colors.shades(role)"
+              :edited="colors.edited(role)"
               :disabled="isLocked"
               :open="openRole === role"
               @update:open="openRole = $event ? role : undefined"
-              @pick="apply({ kind: 'role', role, palette: $event })"
+              @pick="colors.pick({ kind: 'role', role, palette: $event })"
+              @color="design.applyRoleColor(role, $event)"
+              @shade="(step, hex) => colors.setShade(role, step, hex)"
+              @reset="colors.reset(role)"
             />
           </div>
         </section>
-        <section data-dms-design-neutral>
-          <h3 :class="LABEL">{{ t(`${K}.role_neutral`) }}</h3>
-          <div class="grid grid-cols-5 gap-1.5">
-            <UButton
-              v-for="palette in neutrals"
-              :key="palette.name"
-              color="neutral"
-              variant="ghost"
-              class="hover:bg-elevated focus-visible:ring-primary text-2xs flex flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
-              :class="
-                palette.name === snapshot?.colors.neutral
-                  ? 'bg-elevated ring-highlighted text-highlighted font-medium'
-                  : 'ring-default text-muted'
-              "
-              :aria-pressed="palette.name === snapshot?.colors.neutral"
-              :disabled="isLocked"
-              :data-dms-design-neutral-choice="palette.name"
-              @click="apply({ kind: 'neutral', palette: palette.name })"
-            >
-              <span
-                class="ring-default flex overflow-hidden rounded ring-1"
-                aria-hidden="true"
-              >
-                <span
-                  v-for="step in ['100', '300', '500', '700', '900'] as const"
-                  :key="step"
-                  class="h-4 w-1.5"
-                  :style="{ background: palette.steps[step] }"
-                />
-              </span>
-              {{ palette.name }}
-            </UButton>
-          </div>
-        </section>
+        <DesignNeutral
+          :design="design"
+          :colors="colors"
+          :palettes="palettes"
+          :disabled="isLocked"
+        />
+        <DesignPresetConfirm
+          v-if="pending"
+          :change="pending"
+          @confirm="colors.confirm"
+          @cancel="colors.cancel"
+        />
         <section class="flex flex-col gap-1.5" data-dms-design-fonts>
           <h3 :class="LABEL">{{ t(`${K}.fonts`) }}</h3>
           <DesignFontSelect

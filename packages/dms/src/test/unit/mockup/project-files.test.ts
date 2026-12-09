@@ -16,6 +16,7 @@ const compositionsSchema = z.object({
     z.object({
       name: z.string(),
       invalid: z.string().optional(),
+      pending: z.literal(true).optional(),
       usedIn: z.array(z.object({ mockup: z.string(), places: z.number() })),
     }),
   ),
@@ -154,11 +155,17 @@ describe("[unit] the project's compositions and mockups beside a file that is no
     });
   }
 
-  it("answers no composition when design/components is a plain file (fails when it answers 500)", async () => {
+  it("answers no defined composition when design/components is a plain file, the name a mockup uses staying listed as pending (fails when it answers 500 or lists a file that cannot be read as defined)", async () => {
     await rename(components(), `${components()}.kept`);
     await writeFile(components(), "not a folder");
     try {
-      expect(await listed()).to.deep.equal([]);
+      expect(await listed()).to.deep.equal([
+        {
+          name: BANNER,
+          pending: true,
+          usedIn: [{ mockup: "crm", places: 1 }],
+        },
+      ]);
     } finally {
       await rm(components());
       await rename(`${components()}.kept`, components());

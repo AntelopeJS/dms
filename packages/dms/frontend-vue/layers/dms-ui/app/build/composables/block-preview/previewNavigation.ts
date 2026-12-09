@@ -1,5 +1,4 @@
-import { shallowRef, type Ref } from "vue";
-import type { PreviewTheme } from "../../utils/blockPreview";
+import { shallowRef } from "vue";
 import {
   previewModulesMessage,
   previewNavigateMessage,
@@ -13,17 +12,11 @@ import type { PreviewPageLayout } from "../../utils/previewPageLayout";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import { postToParent } from "./previewParent";
 
-/** A color mode the user menu offers: a theme, or the system's. */
-export type PreviewColorMode = PreviewTheme | "system";
-
 /**
- * The theme and language of the preview, which its user menu changes in
- * place of the user's settings: a pick shows in the preview alone, and is
- * never stored.
+ * The language of the preview, which its user menu changes in place of the
+ * user's settings: a pick shows in the preview alone, and is never stored.
  */
 export interface PreviewPreferences {
-  colorMode: Readonly<Ref<PreviewColorMode | undefined>>;
-  setColorMode: (mode: PreviewColorMode) => void;
   setLocale: (locale: string) => void;
 }
 

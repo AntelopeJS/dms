@@ -1,13 +1,11 @@
 import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
+import { type ColorChange, colorPatch } from "./designColorEdits";
+import { atPath, isObject, tokensAt } from "./designTokenTree";
 import {
   type DesignDocument,
   type DesignJson,
   type DesignJsonObject,
-  type DesignPaletteTokens,
-  type DesignRole,
   type DesignScheme,
-  PALETTE_STEPS,
-  type PaletteStep,
   TOKEN_FILES,
   type TokenFile,
 } from "./designSystem";
@@ -101,12 +99,6 @@ export function cardRadius(px: number): number {
 
 export type FontSlot = "sans" | "heading" | "mono";
 
-/** The name of the palette a seed colour writes (D39), which the primary role then reads. */
-export const SEED_PALETTE = "seed";
-
-/** The palette of the DMS default's neutral role: picking it gives the surfaces back to the DMS default. */
-const DMS_NEUTRAL_PALETTE = "neutral";
-
 /** The logo slots the Design system inspector edits: the full logo, the folded sidebar's, and the e-mails'. */
 export const DESIGN_LOGO_SLOTS = ["default", "collapsed", "email"] as const;
 export type DesignLogoSlot = (typeof DESIGN_LOGO_SLOTS)[number];
@@ -143,11 +135,9 @@ interface AtomsChange {
   changes: readonly AtomChange[];
 }
 
-/** One change of the Design system inspector. */
+/** One change of the Design system inspector: a colour change, or one of the others. */
 export type DesignChange =
-  | { kind: "role"; role: DesignRole; palette: string }
-  | { kind: "neutral"; palette: string }
-  | { kind: "seed"; hex: string; palette: DesignPaletteTokens }
+  | ColorChange
   | { kind: "font"; slot: FontSlot; stack: readonly string[] | null }
   | { kind: "radius"; px: number }
   | { kind: "density"; percent: number }
@@ -173,109 +163,6 @@ const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
   $value: { value, unit: "rem" },
 });
-
-/**
- * The step of the neutral palette each DMS surface takes in each scheme,
- * as the DMS default draws them from its own neutral; the light card
- * surface stays white.
- */
-export const NEUTRAL_SURFACES: Record<
-  DesignScheme,
-  Record<string, PaletteStep>
-> = {
-  light: {
-    "ui.bg-muted": "50",
-    "ui.bg-elevated": "100",
-    "ui.bg-accented": "200",
-    "ui.border": "200",
-    "ui.border-muted": "100",
-    "ui.border-accented": "300",
-    "ui.text-highlighted": "950",
-    "ui.text": "800",
-    "ui.text-toned": "700",
-    "ui.text-muted": "600",
-    "ui.text-dimmed": "500",
-    "dms.bg-sidebar": "50",
-    "dms.bg-muted": "50",
-    "dms.neutral-tint": "100",
-    "dms.border-top": "300",
-    "dms.chart-grid": "100",
-    "dms.skeleton": "200",
-  },
-  dark: {
-    "ui.bg": "900",
-    "ui.bg-muted": "950",
-    "ui.bg-elevated": "800",
-    "ui.bg-accented": "800",
-    "ui.border": "800",
-    "ui.border-muted": "900",
-    "ui.border-accented": "700",
-    "ui.text-highlighted": "50",
-    "ui.text": "200",
-    "ui.text-toned": "300",
-    "ui.text-muted": "400",
-    "ui.text-dimmed": "500",
-    "dms.bg-sidebar": "950",
-    "dms.bg-field": "950",
-    "dms.bg-muted": "950",
-    "dms.neutral-tint": "900",
-    "dms.border-top": "700",
-    "dms.chart-grid": "900",
-    "dms.skeleton": "800",
-  },
-};
-
-/** `value` at the dotted `path`, as nested groups of a token file. */
-function atPath(path: string, value: DesignJson): DesignJsonObject {
-  const [key = "", ...rest] = path.split(".");
-  return { [key]: rest.length === 0 ? value : atPath(rest.join("."), value) };
-}
-
-function isObject(value: DesignJson | undefined): value is DesignJsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** Merges `extra` into `into`, group by group, as two merge patches of one write. */
-function merged(
-  into: DesignJsonObject,
-  extra: DesignJsonObject,
-): DesignJsonObject {
-  const result: DesignJsonObject = { ...into };
-  for (const [key, value] of Object.entries(extra)) {
-    const current = result[key];
-    result[key] =
-      isObject(current) && isObject(value) ? merged(current, value) : value;
-  }
-  return result;
-}
-
-function tokensAt(entries: readonly [string, DesignJson][]): DesignJsonObject {
-  return entries.reduce<DesignJsonObject>(
-    (all, [path, value]) => merged(all, atPath(path, value)),
-    {},
-  );
-}
-
-function surfaces(palette: string): DesignPatch["tokens"] {
-  const reset = palette === DMS_NEUTRAL_PALETTE;
-  const file = (scheme: DesignScheme): DesignJsonObject =>
-    tokensAt(
-      Object.entries(NEUTRAL_SURFACES[scheme]).map(([path, step]) => [
-        path,
-        reset ? null : { $type: "color", $value: `{color.${palette}.${step}}` },
-      ]),
-    );
-  return { light: file("light"), dark: file("dark") };
-}
-
-function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
-  return tokensAt(
-    PALETTE_STEPS.map((step) => [
-      `color.${SEED_PALETTE}.${step}`,
-      palette.tokens[step] ?? null,
-    ]),
-  );
-}
 
 /** Rounds a px value to the hundredth, as far as a stored radius is worth. */
 function hundredths(value: number): number {
@@ -327,22 +214,11 @@ export function patchOf(change: DesignChange): DesignPatch {
         .map(patchOf)
         .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
     case "role":
-      return { theme: { roles: { [change.role]: change.palette } } };
     case "neutral":
-      return {
-        theme: {
-          roles: {
-            neutral:
-              change.palette === DMS_NEUTRAL_PALETTE ? null : change.palette,
-          },
-        },
-        tokens: surfaces(change.palette),
-      };
     case "seed":
-      return {
-        theme: { roles: { primary: SEED_PALETTE } },
-        tokens: { base: seedTokens(change.palette) },
-      };
+    case "role-color":
+    case "shade":
+      return colorPatch(change);
     case "font":
       return {
         tokens: {
@@ -464,6 +340,49 @@ export function documentHolds(
     const tokens = patch.tokens?.[file];
     return !tokens || holdsMerge(document.tokens[file], tokens, true);
   });
+}
+
+function withoutVoidRemovals(
+  value: DesignJson | undefined,
+  patch: DesignJson,
+): DesignJson | undefined {
+  if (patch === null) return value === undefined ? undefined : null;
+  if (!isObject(patch) || (value !== undefined && !isObject(value))) {
+    return patch;
+  }
+  const kept: DesignJsonObject = {};
+  for (const [key, inner] of Object.entries(patch)) {
+    const next = withoutVoidRemovals(
+      isObject(value) ? value[key] : undefined,
+      inner,
+    );
+    if (next !== undefined) kept[key] = next;
+  }
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+/**
+ * `patch` without the removals of keys `document` lacks: a merge patch
+ * that removes an absent key still writes the groups above it, empty.
+ */
+export function prunedPatch(
+  document: DesignDocument | undefined,
+  patch: DesignPatch,
+): DesignPatch {
+  if (!document) return patch;
+  const theme = patch.theme && withoutVoidRemovals(document.theme, patch.theme);
+  const tokens = Object.fromEntries(
+    TOKEN_FILES.flatMap((file) => {
+      const own = patch.tokens?.[file];
+      const kept = own && withoutVoidRemovals(document.tokens[file], own);
+      return isObject(kept) ? [[file, kept]] : [];
+    }),
+  );
+  return {
+    ...patch,
+    theme: isObject(theme) ? theme : undefined,
+    tokens: Object.keys(tokens).length > 0 ? tokens : undefined,
+  };
 }
 
 /** Whether `patch` changes nothing. */

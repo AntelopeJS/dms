@@ -5,12 +5,14 @@ import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
 import { brandName } from "../../../utils/designSystemView";
 import MockupShortcutTip from "../MockupShortcutTip.vue";
 import type { DesignStart } from "../../../utils/designImport";
-import DesignSeedField from "./DesignSeedField.vue";
+import DesignSeedApply from "./DesignSeedApply.vue";
+import DesignSeedModal from "./DesignSeedModal.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 
 /**
- * The project's design system as one chip of the floating toolbar, "Aa" and
- * its name. Its popover keeps apart what this view alone sees, light or dark
+ * The project's design system as one chip of the floating toolbar, "Aa" with
+ * the primary colour's dot; its tooltip and accessible name say the project's
+ * name. Its popover keeps apart what this view alone sees, light or dark
  * for the canvas, from what it writes for every page of the project, the
  * primary colour, offers the starting points, and leads to the Design
  * system mode for the rest.
@@ -20,10 +22,12 @@ const emit = defineEmits<{
   open: [];
   scheme: [scheme: DesignScheme];
   start: [start: DesignStart];
+  logo: [];
 }>();
 const { t } = useI18n();
 
 const isOpen = ref(false);
+const seedHex = ref<string>();
 const { snapshot, shown, isEditable } = props.design;
 const name = computed(
   () =>
@@ -48,9 +52,19 @@ function openDesign(): void {
   emit("open");
 }
 
+function applySeed(hex: string): void {
+  isOpen.value = false;
+  seedHex.value = hex;
+}
+
 function pickStart(start: DesignStart): void {
   isOpen.value = false;
   emit("start", start);
+}
+
+function pickLogo(): void {
+  isOpen.value = false;
+  emit("logo");
 }
 </script>
 
@@ -73,7 +87,8 @@ function pickStart(start: DesignStart): void {
         variant="ghost"
         trailing-icon="i-ph-caret-up"
         :loading="!snapshot"
-        class="max-w-52 gap-1.5"
+        class="gap-1.5"
+        :aria-label="t('dms.mockup.design_system.chip_hint', { name })"
         data-dms-design-chip
       >
         <span class="relative font-serif text-base leading-none font-semibold">
@@ -84,7 +99,6 @@ function pickStart(start: DesignStart): void {
             aria-hidden="true"
           />
         </span>
-        <span class="truncate">{{ name }}</span>
       </UButton>
     </MockupShortcutTip>
     <template #content>
@@ -108,18 +122,21 @@ function pickStart(start: DesignStart): void {
           <p class="text-muted text-xs font-medium">
             {{ t("dms.mockup.design_system.every_page") }}
           </p>
-          <DesignSeedField
-            :value="primary"
+          <DesignSeedApply
+            :design="design"
             :disabled="!isEditable"
-            @preview="design.previewSeed"
-            @commit="design.applySeed"
+            @apply="applySeed"
           />
         </section>
         <section class="-mx-2 flex flex-col gap-1">
           <p class="text-muted px-2 text-xs font-medium">
             {{ t("dms.mockup.design_system.starts_title") }}
           </p>
-          <DesignStartList :disabled="!isEditable" @pick="pickStart" />
+          <DesignStartList
+            :disabled="!isEditable"
+            @logo="pickLogo"
+            @pick="pickStart"
+          />
         </section>
         <UButton
           color="neutral"
@@ -133,4 +150,11 @@ function pickStart(start: DesignStart): void {
       </div>
     </template>
   </UPopover>
+  <DesignSeedModal
+    v-if="seedHex"
+    :design="design"
+    :hex="seedHex"
+    :scheme="scheme"
+    @close="seedHex = undefined"
+  />
 </template>

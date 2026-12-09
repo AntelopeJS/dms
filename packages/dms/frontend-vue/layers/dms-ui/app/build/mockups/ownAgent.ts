@@ -77,7 +77,7 @@ export function mockupCommand(
   t: Translate,
   mockup: HandoffMockup,
   request: MockupCommand,
-  pages: readonly Pick<MockupPageState, "title" | "livePage" | "generated">[],
+  pages: readonly Pick<MockupPageState, "title" | "built" | "generated">[],
 ): string {
   const name = mockupReference(t, mockup);
   if (request.source === "resolve-comments") {

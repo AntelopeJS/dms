@@ -42,7 +42,12 @@ const props = defineProps<{
 }>();
 const openCategories = defineModel<string[]>("open", { required: true });
 
-/** The ⋯ menu opens inside the section's header: drawn in the menu's own type, not the header's. */
+/**
+ * The ⋯ menu of a section, drawn in the menu's own type, not the header's. It
+ * opens through the portal: the navigation menu's list isolates its stacking,
+ * so a menu drawn inside it paints under the positioned New section button
+ * that follows the list, whatever its z-index.
+ */
 const SECTION_MENU_UI = {
   content: "font-sans font-normal normal-case tracking-normal",
 };
@@ -198,7 +203,6 @@ function holdDrop(event: DragEvent): void {
             v-if="entry?.category"
             :items="editing.menu(entry.category)"
             :content="editing.menuContent"
-            :portal="false"
             :ui="SECTION_MENU_UI"
           >
             <UButton
