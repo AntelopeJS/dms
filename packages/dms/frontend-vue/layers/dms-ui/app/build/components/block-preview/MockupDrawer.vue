@@ -5,12 +5,15 @@ import {
   type DrawerLayout,
   type DrawerSide,
 } from "../../composables/block-preview/useDrawerLayout";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
+import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * A side panel of the mockup editor. Open, it draws its content at the width
  * of its layout, and its inner edge resizes it by a drag or by the arrows.
- * Folded, it leaves a rail with a button that opens it again. Any
+ * Folded, it leaves a rail that is one button filling its whole height:
+ * the drawer's icon, its short name written vertically and a caret toward the
+ * canvas, under a tooltip with the drawer's shortcut. Any
  * {@link MockupDrawerToggle} inside folds or opens it, and hands the focus to
  * the toggle that takes its place.
  */
@@ -19,15 +22,19 @@ const props = defineProps<{
   layout: DrawerLayout;
   /** What the open drawer is named. */
   label: string;
-  /** What the rail's button is named. */
+  /** What the rail's button is named, and its tooltip. */
   openLabel: string;
+  /** The icon of the rail's tile. */
+  icon: string;
+  /** The name written vertically on the rail. */
+  shortLabel: string;
+  /** The shortcut shown in the rail's tooltip, when the drawer has one. */
+  shortcut?: MockupShortcutId;
   /** What the resize edge is named. */
   resizeLabel: string;
 }>();
 defineSlots<{
   default: () => VNode[];
-  /** The rail's content, its open button by default. */
-  rail?: () => VNode[];
 }>();
 
 const WIDTH_STEP = 16;
@@ -36,7 +43,7 @@ const collapsed = computed(() => props.layout.collapsed.value);
 /** A drag or an arrow toward the canvas widens the drawer. */
 const outward = computed(() => (props.side === "left" ? 1 : -1));
 
-provide(DRAWER_CONTEXT, {
+const drawer = {
   side: props.side,
   collapsed,
   async toggle() {
@@ -44,7 +51,12 @@ provide(DRAWER_CONTEXT, {
     await nextTick();
     root.value?.querySelector<HTMLElement>("[data-dms-drawer-toggle]")?.focus();
   },
-});
+};
+provide(DRAWER_CONTEXT, drawer);
+
+function toggleFromRail(): void {
+  void drawer.toggle();
+}
 
 function capture(edge: HTMLElement, pointerId: number): void {
   try {
@@ -94,14 +106,40 @@ function nudge(event: KeyboardEvent): void {
   <aside
     v-if="collapsed"
     ref="root"
-    class="bg-default border-default flex w-10 shrink-0 flex-col items-center py-3"
+    class="bg-default border-default flex w-10 shrink-0 flex-col"
     :class="side === 'left' ? 'border-e' : 'border-s'"
     data-dms-chrome
     :data-dms-drawer-rail="side"
   >
-    <slot name="rail">
-      <MockupDrawerToggle :label="openLabel" />
-    </slot>
+    <MockupShortcutTip :label="openLabel" :shortcut="shortcut">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        block
+        class="text-muted hover:bg-elevated hover:text-highlighted focus-visible:outline-primary min-h-0 w-full flex-1 flex-col items-center justify-start gap-2.5 rounded-none py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2"
+        :aria-label="openLabel"
+        aria-expanded="false"
+        :data-dms-mockup-panel-open="side"
+        data-dms-drawer-toggle
+        @click="toggleFromRail"
+      >
+        <span
+          class="bg-elevated text-default flex size-6.5 shrink-0 items-center justify-center rounded-md"
+        >
+          <UIcon :name="icon" class="size-4" />
+        </span>
+        <span
+          class="[writing-mode:vertical-rl] text-xs font-semibold tracking-wide whitespace-nowrap"
+          data-dms-drawer-rail-label
+        >
+          {{ shortLabel }}
+        </span>
+        <UIcon
+          :name="side === 'left' ? 'i-ph-caret-right' : 'i-ph-caret-left'"
+          class="mt-auto size-4 shrink-0"
+        />
+      </UButton>
+    </MockupShortcutTip>
   </aside>
   <aside
     v-else

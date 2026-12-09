@@ -1060,6 +1060,7 @@
       "history_delete_failed": "The version could not be deleted.",
       "history_from": "from v{number}",
       "history_version": "v{number}",
+      "edit_panel_short": "Edit",
       "edit_panel": "Edit panel",
       "tab_add": "Add",
       "tab_layers": "Layers",

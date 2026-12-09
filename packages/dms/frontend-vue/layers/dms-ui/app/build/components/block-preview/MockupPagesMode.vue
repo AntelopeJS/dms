@@ -8,7 +8,6 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
 import MockupDrawer from "./MockupDrawer.vue";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
@@ -19,7 +18,6 @@ import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupRightDrawer from "./MockupRightDrawer.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -93,8 +91,18 @@ const {
 const DS = "dms.mockup.design_system";
 const right = computed(() =>
   history.isOpen.value
-    ? { label: "dms.mockup.history", open: "dms.mockup.history_open" }
-    : { label: "dms.mockup.inspector", open: "dms.mockup.inspector_open" },
+    ? {
+        label: "dms.mockup.history",
+        open: "dms.mockup.history_open",
+        icon: "i-ph-clock-counter-clockwise",
+        short: "dms.mockup.history",
+      }
+    : {
+        label: "dms.mockup.inspector",
+        open: "dms.mockup.inspector_open",
+        icon: "i-ph-sliders-horizontal",
+        short: "dms.mockup.inspector",
+      },
 );
 const tuneLabel = computed(() => {
   const atom = picked.value?.atom.atom;
@@ -124,19 +132,11 @@ function tune(): void {
       :layout="panels.layouts.left"
       :label="t('dms.mockup.edit_panel')"
       :open-label="t('dms.mockup.edit_panel_open')"
+      icon="i-ph-pencil-simple"
+      :short-label="t('dms.mockup.edit_panel_short')"
+      shortcut="left_panel"
       :resize-label="t('dms.mockup.panel_resize')"
     >
-      <template #rail>
-        <MockupShortcutTip
-          :label="t('dms.mockup.edit_panel_open')"
-          shortcut="left_panel"
-        >
-          <MockupDrawerToggle
-            :label="t('dms.mockup.edit_panel_open')"
-            data-dms-mockup-panel-open="left"
-          />
-        </MockupShortcutTip>
-      </template>
       <MockupEditPanel
         :blocks="catalog.blocks.value"
         :has-catalog-failed="catalog.hasFailed.value"
@@ -268,15 +268,10 @@ function tune(): void {
       :layout="panels.layouts.right"
       :label="t(right.label)"
       :open-label="t(right.open)"
+      :icon="right.icon"
+      :short-label="t(right.short)"
+      shortcut="right_panel"
     >
-      <template #rail="{ openLabel }">
-        <MockupShortcutTip :label="openLabel" shortcut="right_panel">
-          <MockupDrawerToggle
-            :label="openLabel"
-            data-dms-mockup-panel-open="right"
-          />
-        </MockupShortcutTip>
-      </template>
       <MockupHistoryPanel
         v-if="history.isOpen.value"
         :versions="history.versions.value"

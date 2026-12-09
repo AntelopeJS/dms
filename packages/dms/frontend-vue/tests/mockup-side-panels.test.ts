@@ -34,6 +34,10 @@ const fold = (side: Side) =>
 const reopen = (side: Side) =>
   find(`[data-dms-mockup-panel-open="${side}"]`)?.click();
 
+const bandName = (side: Side) =>
+  find(`[data-dms-drawer-rail="${side}"] [data-dms-drawer-rail-label]`)
+    ?.textContent;
+
 function press(key: string): Promise<void> {
   window.dispatchEvent(new KeyboardEvent("keydown", { key }));
   return flush();
@@ -105,6 +109,8 @@ describe("side drawers of the viewer", () => {
     expect(button("right")?.getAttribute("aria-label")).toBe(
       "dms.mockup.inspector_open",
     );
+    expect(bandName("left")).toBe("dms.mockup.edit_panel_short");
+    expect(bandName("right")).toBe("dms.mockup.inspector");
   });
 
   it("hands the focus to the button that takes the place of the one clicked, since it unmounts (fails when the focus drops to the page body)", async () => {
@@ -195,6 +201,7 @@ describe("where the drawers show", () => {
     expect(
       find('[data-dms-mockup-panel-open="right"]')?.getAttribute("aria-label"),
     ).toBe("dms.mockup.history_open");
+    expect(bandName("right")).toBe("dms.mockup.history");
 
     reopen("right");
     await flush();

@@ -1060,6 +1060,7 @@
       "history_delete_failed": "La version n’a pas pu être supprimée.",
       "history_from": "depuis v{number}",
       "history_version": "v{number}",
+      "edit_panel_short": "Édition",
       "edit_panel": "Panneau d’édition",
       "tab_add": "Ajouter",
       "tab_layers": "Calques",
