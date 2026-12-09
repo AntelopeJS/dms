@@ -18,7 +18,9 @@ export interface ProjectComposition {
   atoms: readonly string[];
   tree?: JsonValue;
   invalid?: string;
-  /** The mockups whose Compositions use it, and how many each. */
+  /** Set while no file defines it: a sketch was converted into it, and it waits to be composed. */
+  pending?: true;
+  /** The mockups whose Compositions or converted sketches use it, and how many each. */
   usedIn: readonly MockupUses[];
 }
 
@@ -49,6 +51,7 @@ const entrySchema = z.object({
   atoms: z.array(z.string().max(100)),
   tree: z.json().optional(),
   invalid: shortened.optional(),
+  pending: z.literal(true).optional().catch(undefined),
   usedIn: z
     .array(
       z.object({ mockup: z.string(), places: z.number().int().positive() }),

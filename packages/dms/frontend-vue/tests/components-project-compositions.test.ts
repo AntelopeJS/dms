@@ -155,6 +155,8 @@ function project(list: readonly ProjectComposition[]) {
     select: vi.fn((name: string) => (selected.value = name)),
     sketches: computed(() => []),
     goTo: vi.fn(),
+    convert: vi.fn(),
+    compose: vi.fn(),
   };
 }
 

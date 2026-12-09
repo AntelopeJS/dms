@@ -4,7 +4,11 @@ import { z } from "zod";
 import { type AtomName, atomKey } from "./designComponents";
 import { isJsonObject } from "./json";
 import type { MockupAnnotationDraft } from "./mockupAnnotations";
-import { builtByOf, COMPOSITION_TYPE } from "./mockupComponents";
+import {
+  builtByOf,
+  COMPOSITION_TYPE,
+  linkedComponentOf,
+} from "./mockupComponents";
 import {
   MOCKUP_SKETCH_TYPE,
   nodePointer,
@@ -13,6 +17,7 @@ import {
   type MockupSpecNode,
   type MockupSpecPage,
 } from "./mockupSpec";
+import type { ProjectComposition } from "./projectCompositions";
 
 interface UsageBase {
   atom: AtomName;
@@ -140,11 +145,11 @@ export interface MockupSketch {
   label?: string;
 }
 
-/** Every sketch of the mockup's pages, in page and tree order. */
+/** Every sketch of the mockup's pages not yet converted into a reusable component, in page and tree order. */
 export function mockupSketches(spec: MockupSpecDocument): MockupSketch[] {
   const sketches: MockupSketch[] = [];
   eachNode(spec, (node, pointer, page) => {
-    if (node.type !== MOCKUP_SKETCH_TYPE) return;
+    if (node.type !== MOCKUP_SKETCH_TYPE || linkedComponentOf(node)) return;
     const caption = node.options?.caption;
     const label = isString(caption) && caption ? caption : node.id;
     sketches.push({
@@ -157,7 +162,7 @@ export function mockupSketches(spec: MockupSpecDocument): MockupSketch[] {
   return sketches;
 }
 
-/** A Composition of the mockup that uses a named composition, and the custom component that builds it on the real page when it names one. */
+/** A Composition of the mockup that uses a named composition, or a sketch converted into it, and the custom component that builds it on the real page when it names one. */
 export interface CompositionPlace {
   page: string;
   pageTitle: string;
@@ -165,14 +170,18 @@ export interface CompositionPlace {
   builtBy?: string;
 }
 
-/** Every Composition of the mockup's pages that uses the named composition `name`, in page and tree order. */
+/** Every Composition of the mockup's pages that uses the named composition `name`, and every sketch converted into it, in page and tree order. */
 export function compositionPlaces(
   spec: MockupSpecDocument,
   name: string,
 ): CompositionPlace[] {
   const places: CompositionPlace[] = [];
   eachNode(spec, (node, pointer, page) => {
-    if (node.type !== COMPOSITION_TYPE || node.options?.uses !== name) return;
+    const uses =
+      node.type === COMPOSITION_TYPE
+        ? node.options?.uses
+        : linkedComponentOf(node);
+    if (uses !== name) return;
     const builtBy = builtByOf(node);
     places.push({
       page: page.id,
@@ -182,6 +191,26 @@ export function compositionPlaces(
     });
   });
   return places;
+}
+
+/**
+ * The project's compositions `listed`, and after them, as pending, each
+ * component a sketch of `spec` was converted into that the list has not, so
+ * a conversion shows before the server lists it.
+ */
+export function withConvertedSketches(
+  listed: readonly ProjectComposition[],
+  spec: MockupSpecDocument,
+): readonly ProjectComposition[] {
+  const names = new Set(listed.map(({ name }) => name));
+  const pending: ProjectComposition[] = [];
+  eachNode(spec, (node) => {
+    const name = linkedComponentOf(node);
+    if (!name || names.has(name)) return;
+    names.add(name);
+    pending.push({ name, props: {}, atoms: [], pending: true, usedIn: [] });
+  });
+  return pending.length ? [...listed, ...pending] : listed;
 }
 
 /** The usages of each atom variant, by `atomKey`. */

@@ -16,10 +16,12 @@ import {
 } from "../layers/dms-ui/app/entries/utils/designTuner";
 import {
   type AtomUsage,
+  compositionPlaces,
   type MockupAtomUsage,
   mockupSketches,
   parseCodeUsages,
   requestNote,
+  withConvertedSketches,
 } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 
@@ -133,6 +135,47 @@ describe("what is left to create", () => {
         label: "tiers",
       },
     ]);
+  });
+});
+
+describe("a sketch converted into a reusable component", () => {
+  const linked = (id: string) => ({
+    type: "sketch",
+    id,
+    options: {
+      html: "<p>",
+      component: { name: "loyalty-banner", sketch: "a".repeat(64) },
+    },
+  });
+  const spec: MockupSpecDocument = {
+    version: 1,
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        tree: [linked("first"), { type: "sketch", options: { html: "<p>" } }],
+      },
+      { id: "levels", title: "Levels", tree: [linked("second")] },
+    ],
+  };
+  const pending = {
+    name: "loyalty-banner",
+    props: {},
+    atoms: [],
+    pending: true,
+    usedIn: [],
+  };
+
+  it("leaves what is left to create, is a place of its component, and lists it once as pending until the project lists it (fails when a converted sketch stays to create, shows nowhere, or shows twice)", () => {
+    expect(mockupSketches(spec).map(({ pointer }) => pointer)).toEqual([
+      "/pages/0/tree/1",
+    ]);
+    expect(
+      compositionPlaces(spec, "loyalty-banner").map(({ pointer }) => pointer),
+    ).toEqual(["/pages/0/tree/0", "/pages/1/tree/0"]);
+    expect(withConvertedSketches([], spec)).toEqual([pending]);
+    const listed = [{ ...pending, pending: undefined, atoms: ["DmsCardPanel"] }];
+    expect(withConvertedSketches(listed, spec)).toBe(listed);
   });
 });
 
