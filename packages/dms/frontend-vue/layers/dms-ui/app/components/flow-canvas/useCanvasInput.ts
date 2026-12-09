@@ -47,6 +47,8 @@ export interface CanvasInputOptions {
 export interface CanvasInput {
   /** Whether a drag is moving the view now. */
   isPanning: ComputedRef<boolean>;
+  /** Lets go of a drag in progress, for a canvas that hides under it. */
+  cancel: () => void;
 }
 
 /** Safari reports a pinch as a gesture event, not as a wheel one. */
@@ -69,6 +71,13 @@ function isGestureEvent(event: Event): event is GestureLikeEvent {
 
 function isInside(target: EventTarget | null, selector: string): boolean {
   return target instanceof Element && target.closest(selector) !== null;
+}
+
+/** Whether a press of the pointer starts a drag of the view: the middle button, or the left one while the Hand is on. */
+export function isPanPress(event: PointerEvent, tool: CanvasTool): boolean {
+  return (
+    event.button === MIDDLE_BUTTON || (event.button === 0 && tool.isHand.value)
+  );
 }
 
 /** A drag of the view, and where the pointer was last. */
@@ -134,10 +143,7 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
     const element = toValue(options.target);
     if (options.pansItself === true || !element) return;
     if (isInside(event.target, CANVAS_CHROME_SELECTOR)) return;
-    const isPan =
-      event.button === MIDDLE_BUTTON ||
-      (event.button === 0 && tool.isHand.value);
-    if (!isPan) return;
+    if (!isPanPress(event, tool)) return;
     event.preventDefault();
     element.focus({ preventScroll: true });
     element.setPointerCapture?.(event.pointerId);
@@ -207,5 +213,10 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
   });
   useEventListener("blur", releaseSpace);
 
-  return { isPanning: computed(() => drag.value !== undefined) };
+  return {
+    isPanning: computed(() => drag.value !== undefined),
+    cancel: () => {
+      drag.value = undefined;
+    },
+  };
 }
