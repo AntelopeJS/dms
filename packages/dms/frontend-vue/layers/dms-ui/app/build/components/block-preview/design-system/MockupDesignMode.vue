@@ -17,7 +17,7 @@ import {
   useDrawerLayout,
 } from "../../../composables/block-preview/useDrawerLayout";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
-import MockupDrawer from "../MockupDrawer.vue";
+import MockupRightDrawer from "../MockupRightDrawer.vue";
 import DesignInspector from "./DesignInspector.vue";
 import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
 
@@ -158,12 +158,11 @@ function closeNotice(): void {
       </main>
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <MockupDrawer
-      side="right"
+    <MockupRightDrawer
+      :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.inspector')"
       :open-label="t('dms.mockup.design_system.inspector_open')"
-      :resize-label="t('dms.mockup.panel_resize')"
     >
       <DesignInspector
         v-model:scheme="canvasScheme"
@@ -172,6 +171,6 @@ function closeNotice(): void {
         :logos="logos"
         @start="workbench.designStart.open"
       />
-    </MockupDrawer>
+    </MockupRightDrawer>
   </div>
 </template>

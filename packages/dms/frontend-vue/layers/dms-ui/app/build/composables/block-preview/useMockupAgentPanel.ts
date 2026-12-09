@@ -1,8 +1,6 @@
 import { computed, type Ref } from "vue";
 import { ownAgentPrompts } from "../../mockups/ownAgent";
-import { useAssistantActions } from "./useAssistantActions";
 import { useCopyFeedback } from "../clipboard/useCopyFeedback";
-import { useMockupOwnAgent } from "./useMockupOwnAgent";
 import type { MockupHandoff } from "./useMockupHandoff";
 
 interface AgentPanelOptions {
@@ -15,18 +13,14 @@ interface AgentPanelOptions {
 }
 
 /**
- * The viewer's own-agent panel: whether it is open, the prompts it lists for
- * this mockup and the page on screen, and the copy the arrow menus of
+ * The viewer's own-agent prompts for this mockup and the page on screen,
+ * which its modal lists, and the copy the arrow menus of
  * "Build it" and "Resolve with AI" run with the same command.
  */
 export function useMockupAgentPanel(options: AgentPanelOptions) {
   const { t } = useI18n();
   const toast = useToast();
   const { copyText } = useCopyFeedback();
-  const assistant = useAssistantActions();
-  const ownAgent = useMockupOwnAgent({
-    hasAssistant: computed(() => assistant.value !== null),
-  });
   const prompts = computed(() => {
     const page = options.isOverview.value
       ? undefined
@@ -46,5 +40,5 @@ export function useMockupAgentPanel(options: AgentPanelOptions) {
     toast.add({ color: "success", title: t("dms.mockup.agent_copied") });
   }
 
-  return { agent: ownAgent, prompts, copy: copyPrompt };
+  return { prompts, copy: copyPrompt };
 }

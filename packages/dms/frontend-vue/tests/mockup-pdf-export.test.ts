@@ -36,6 +36,7 @@ function exporter(
 ) {
   const failures: unknown[] = [];
   const refusals: string[] = [];
+  const done: string[] = [];
   const scope = effectScope();
   const pdf = scope.run(() =>
     useMockupPdfExport({
@@ -44,11 +45,12 @@ function exporter(
       fetch,
       onRefused: (message) => refusals.push(message),
       onFailure: (error) => failures.push(error),
+      onDone: () => done.push(saved.join()),
       wait,
     }),
   );
   if (pdf === undefined) throw new Error("the scope ran nothing");
-  return { pdf, failures, refusals, scope };
+  return { pdf, failures, refusals, done, scope };
 }
 
 describe("the viewer's Export PDF button", () => {
@@ -87,6 +89,31 @@ describe("the viewer's Export PDF button", () => {
     expect(pdf.progress.value).toBeUndefined();
   });
 
+  it("announces the PDF once, after it was saved (fails when onDone runs before the download, runs twice, or never runs)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [
+      { status: "running", drawn: 1, total: 2 },
+      { status: "done" },
+    ]);
+    const { pdf, done } = exporter(undefined, api);
+    await pdf.run();
+    expect(done).toEqual(["fleet-crm.pdf"]);
+  });
+
+  it("announces nothing when the download fails (fails when onDone runs on a download that threw)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
+    api.download.mockRejectedValue(new Error("blocked"));
+    const { pdf, done, failures } = exporter(undefined, api);
+    await pdf.run();
+    expect(failures).toHaveLength(1);
+    expect(done).toEqual([]);
+  });
+});
+
+describe("the viewer's Export PDF button, refused, failing or left", () => {
+  beforeEach(() => {
+    saved.length = 0;
+  });
+
   it("sends no tenant in single-tenant mode (fails when a stale tenant draws the pages in SaaS mode)", async () => {
     const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
     const { pdf } = exporter(undefined, api);
@@ -101,9 +128,10 @@ describe("the viewer's Export PDF button", () => {
     const reason =
       'No tenant of the spec\'s fixtures.tenants has the id "nope". Its tenants: acme, globex.';
     const api = backend({ ok: false, message: reason }, []);
-    const { pdf, refusals, failures } = exporter("nope", api);
+    const { pdf, refusals, failures, done } = exporter("nope", api);
     await pdf.run();
     expect(refusals).toEqual([reason]);
+    expect(done).toEqual([]);
     expect(failures).toEqual([]);
     expect(api.status).not.toHaveBeenCalled();
     expect(saved).toEqual([]);
@@ -115,9 +143,10 @@ describe("the viewer's Export PDF button", () => {
       { status: "running", drawn: 3, total: 77 },
       { status: "failed", message: reason },
     ]);
-    const { pdf, refusals } = exporter(undefined, api);
+    const { pdf, refusals, done } = exporter(undefined, api);
     await pdf.run();
     expect(refusals).toEqual([reason]);
+    expect(done).toEqual([]);
     expect(api.download).not.toHaveBeenCalled();
     expect(saved).toEqual([]);
     expect(pdf.isExporting.value).toBe(false);
@@ -126,9 +155,10 @@ describe("the viewer's Export PDF button", () => {
   it("reports a request that failed and saves nothing (fails when an unreachable job leaves the button spinning)", async () => {
     const api = backend({ ok: true, id: "job-1" }, []);
     api.status.mockRejectedValue(new Error("404"));
-    const { pdf, failures } = exporter(undefined, api);
+    const { pdf, failures, done } = exporter(undefined, api);
     await pdf.run();
     expect(failures).toHaveLength(1);
+    expect(done).toEqual([]);
     expect(saved).toEqual([]);
     expect(pdf.isExporting.value).toBe(false);
   });
@@ -149,13 +179,14 @@ describe("the viewer's Export PDF button", () => {
 
   it("saves nothing when the viewer is left while the last read is in flight (fails when a closed viewer downloads the PDF the job just ended with)", async () => {
     const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
-    const { pdf, scope } = exporter(undefined, api);
+    const { pdf, scope, done } = exporter(undefined, api);
     api.status.mockImplementation(() => {
       scope.stop();
       return Promise.resolve({ status: "done" });
     });
     await pdf.run();
     expect(api.download).not.toHaveBeenCalled();
+    expect(done).toEqual([]);
   });
 
   it("runs one export at a time (fails when a double click prints twice)", async () => {

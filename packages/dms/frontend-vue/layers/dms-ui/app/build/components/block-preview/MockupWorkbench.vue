@@ -8,8 +8,7 @@ import {
 import type { MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
-import MockupHealthPanel from "./MockupHealthPanel.vue";
-import MockupOwnAgent from "./MockupOwnAgent.vue";
+import MockupOwnAgentModal from "../../mockups/MockupOwnAgentModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 import MockupViewerDialogs from "./MockupViewerDialogs.vue";
@@ -79,8 +78,7 @@ const {
   design,
   designStart,
   canvasScheme,
-  health,
-  agent,
+  showsAgent,
   prompts,
 } = workbench;
 const headerRef = useSidePanelHeaderRef();
@@ -105,7 +103,6 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
         :has-request-failed="hasRequestFailed"
         :history="history"
       />
-      <MockupOwnAgent :agent :prompts />
       <template v-for="view in drawn" :key="view">
         <component
           :is="MOCKUP_MODE_VIEWS[view]"
@@ -126,11 +123,11 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
       @confirm="sections.confirm"
       @pick="editing.replaceWith"
     />
+    <MockupOwnAgentModal v-model:open="showsAgent" :prompts="prompts" />
     <DesignStartModal
       :flow="designStart"
       :design="design"
       :scheme="canvasScheme"
     />
-    <MockupHealthPanel :health="health" />
   </div>
 </template>
