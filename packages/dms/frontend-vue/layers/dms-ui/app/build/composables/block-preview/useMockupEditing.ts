@@ -11,8 +11,9 @@ import type {
   PreviewBlockRect,
   PreviewFont,
   PreviewItemRect,
+  PreviewOpenMessage,
   PreviewRect,
-  PreviewTextMessage,
+  PreviewText,
 } from "../../utils/blockPreviewMessages";
 import type { BlockItemAddress } from "../../utils/blockItems";
 import { specPointerFor, type MockupPageState } from "../../utils/mockup";
@@ -64,8 +65,10 @@ interface EditingOptions {
   revision: ComputedRef<number | undefined>;
   /** The selection to use, when the caller shares it. */
   selection?: Ref<string | undefined>;
-  /** Runs each time the user picks a block on the page, including the one already selected. */
+  /** Runs each time the user picks a block in the Layers list, including the one already selected. */
   onSelect?: () => void;
+  /** Runs when the user double-clicks a block on the page: brings the inspector into view, and is true when it was out of view, which lays the page out again. */
+  onOpen?: () => boolean;
   /** Whether another viewer holds the block at a pointer, or one it sits in or holds: an edit of such a block changes nothing. */
   isHeld?: (pointer: string) => boolean;
   /** Who holds each block another viewer edits, by pointer, which the outline names. */
@@ -128,7 +131,13 @@ export interface MockupEditing {
   replaceWith: (pointer: string, type: string) => void;
   dragOver: (point: { x: number; y: number }) => void;
   dropAt: (point: { x: number; y: number }) => void;
-  openText: (message: PreviewTextMessage) => void;
+  /**
+   * Selects the block double-clicked on the page and brings the inspector
+   * into view, then edits the text double-clicked in place: at once, or once
+   * the page reports its next layout when the inspector came into view, which
+   * this is then true for.
+   */
+  openBlock: (message: PreviewOpenMessage) => boolean;
   commitText: (value: string) => void;
 }
 
@@ -273,31 +282,74 @@ function usePlacing(
   };
 }
 
-function useInlineText(core: EditingCore) {
+/** A text double-clicked as the inspector came into view, edited once the page reports its layout: the block's path, and where the block was. */
+interface WaitingText {
+  pointer: string;
+  path: string;
+  text: PreviewText;
+  block: PreviewRect | undefined;
+}
+
+function useInlineText(
+  core: EditingCore,
+  rects: ShallowRef<PreviewBlockRect[]>,
+) {
   const { options, spec, selection, edit } = core;
   const text = ref<MockupInlineText>();
+  let waiting: WaitingText | undefined;
 
-  function openText(message: PreviewTextMessage): void {
-    if (options.editor.isPending.value) return;
-    const page = options.page.value;
-    const pointer = page ? specPointerFor(page, message.path) : undefined;
-    const node =
-      spec.value && pointer ? nodeAt(spec.value, pointer) : undefined;
-    const wanted = message.text.trim();
+  const rectOf = (path: string) =>
+    rects.value.find((block) => block.path === path)?.rect;
+
+  function startText(
+    pointer: string,
+    found: PreviewText,
+    shift = { x: 0, y: 0 },
+  ): void {
+    const node = spec.value ? nodeAt(spec.value, pointer) : undefined;
+    const wanted = found.value.trim();
     const key = Object.entries(node?.options ?? {}).find(
       ([, value]) => isString(value) && value.trim() === wanted,
     )?.[0];
-    if (!pointer) return;
-    selection.value = pointer;
-    options.onSelect?.();
     if (key === undefined) return;
+    const { rect } = found;
     text.value = {
       pointer,
       key,
-      value: message.text,
-      rect: message.rect,
-      font: message.font,
+      value: found.value,
+      rect: { ...rect, x: rect.x + shift.x, y: rect.y + shift.y },
+      font: found.font,
     };
+  }
+
+  function openBlock(message: PreviewOpenMessage): boolean {
+    waiting = undefined;
+    if (options.editor.isPending.value) return false;
+    const page = options.page.value;
+    const pointer = page ? specPointerFor(page, message.path) : undefined;
+    if (!pointer) return false;
+    selection.value = pointer;
+    const isLaidOut = options.onOpen?.() ?? false;
+    if (!message.text) return false;
+    if (!isLaidOut) {
+      startText(pointer, message.text);
+      return false;
+    }
+    const { path } = message;
+    waiting = { pointer, path, text: message.text, block: rectOf(path) };
+    return true;
+  }
+
+  function laidOut(): void {
+    const current = waiting;
+    waiting = undefined;
+    const now = current && rectOf(current.path);
+    if (!current || !now || selection.value !== current.pointer) return;
+    const before = current.block ?? now;
+    startText(current.pointer, current.text, {
+      x: now.x - before.x,
+      y: now.y - before.y,
+    });
   }
 
   function commitText(value: string): void {
@@ -312,7 +364,7 @@ function useInlineText(core: EditingCore) {
     });
   }
 
-  return { text, openText, commitText };
+  return { text, openBlock, laidOut, commitText };
 }
 
 function positionOf(
@@ -437,13 +489,12 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     revision: options.revision,
     selection,
     selectedNode,
-    catalog,
   });
   const { rects, markMoved } = layout;
   const dragging = useDragging(core, rects);
   const { drag, drop, dragOver, dropAt } = dragging;
   const layers = useLayerDragging(core);
-  const { text, openText, commitText } = useInlineText(core);
+  const { text, openBlock, laidOut, commitText } = useInlineText(core, rects);
   const position = computed(() => positionOf(spec.value, selection.value));
   watchSelection(core, selectedNode, text);
 
@@ -465,7 +516,6 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     const page = options.page.value;
     selection.value = page ? specPointerFor(page, layoutPath) : undefined;
     layout.selectItem(item);
-    if (selection.value !== undefined) options.onSelect?.();
   }
 
   function newNode(type: string): MockupNewBlock {
@@ -516,7 +566,10 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     text,
     selected: layout.selected,
     edit,
-    setLayout: layout.setLayout,
+    setLayout: (blocks, items) => {
+      layout.setLayout(blocks, items);
+      laidOut();
+    },
     markMoved,
     settle: layout.settle,
     selectPath,
@@ -531,7 +584,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
       edit({ kind: "replaceNode", pointer, ...newNode(type) }),
     dragOver,
     dropAt,
-    openText,
+    openBlock,
     commitText,
   };
 }

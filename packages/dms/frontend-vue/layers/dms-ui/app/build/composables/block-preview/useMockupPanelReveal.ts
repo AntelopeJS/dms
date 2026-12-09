@@ -1,18 +1,29 @@
-import { watch, type Ref } from "vue";
+import type { Ref } from "vue";
 import type { MockupPanels } from "./useMockupPanels";
 
-interface PanelRevealOptions {
+interface InspectorRevealOptions {
   panels: MockupPanels;
-  selection: Ref<string | undefined>;
+  history: { isOpen: Readonly<Ref<boolean>>; close: () => void };
+  health: { isOpen: Ref<boolean> };
 }
 
 /**
- * A change of selection opens the Inspector, as does a pick in the Edit
- * panel.
+ * What shows the Inspector in the right drawer, unfolded and in place of the
+ * history or Health, as a double-click on a block does: true when it did not
+ * show, so the page is laid out again.
  */
-export function useMockupPanelReveal(options: PanelRevealOptions): void {
-  const { panels, selection } = options;
-  watch(selection, (pointer) => {
-    if (pointer !== undefined) panels.reveal("right");
-  });
+export function inspectorReveal(
+  options: InspectorRevealOptions,
+): () => boolean {
+  const { panels, history, health } = options;
+  return () => {
+    const wasShown =
+      !panels.layouts.right.collapsed.value &&
+      !history.isOpen.value &&
+      !health.isOpen.value;
+    if (history.isOpen.value) history.close();
+    health.isOpen.value = false;
+    panels.reveal("right");
+    return !wasShown;
+  };
 }

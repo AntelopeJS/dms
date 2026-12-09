@@ -241,15 +241,22 @@ describe("editing messages", () => {
       }),
     ).toBeUndefined();
     expect(
-      outbound({ type: "text", path: "block-0", text: "Revenue", rect, font }),
-    ).toMatchObject({ type: "text", text: "Revenue", font });
+      outbound({
+        type: "open",
+        path: "block-0",
+        text: { value: "Revenue", rect, font },
+      }),
+    ).toMatchObject({ type: "open", text: { value: "Revenue", font } });
+    expect(outbound({ type: "open", path: "block-0" })).toEqual({
+      channel: PREVIEW_CHANNEL,
+      type: "open",
+      path: "block-0",
+    });
     expect(
       outbound({
-        type: "text",
+        type: "open",
         path: "block-0",
-        text: "Revenue",
-        rect,
-        font: {},
+        text: { value: "Revenue", rect, font: {} },
       }),
     ).toBeUndefined();
     expect(outbound({ type: "navigate", id: "settings" })).toMatchObject({
@@ -337,19 +344,21 @@ describe("an inspected preview reports what the editor draws over it", () => {
     ]);
   });
 
-  it("reports the text a double-click lands on with its box and font, and keeps the event from the block (fails when the text is not posted)", async () => {
+  it("reports the block and the text a double-click lands on with its box and font, and keeps the event from the block (fails when the text is not posted)", async () => {
     await mountPreview();
     postFromParent({ type: "inspect", enabled: true });
     const [, inner] = host.querySelectorAll(".probe");
     inner?.dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
     );
-    expect(posted("text")).toEqual([
-      expect.objectContaining({
+    expect(posted("open")).toMatchObject([
+      {
         path: "block-1.inner",
-        text: "Revenue",
-        rect: { x: 10, y: 20, width: 100, height: 40 },
-      }),
+        text: {
+          value: "Revenue",
+          rect: { x: 10, y: 20, width: 100, height: 40 },
+        },
+      },
     ]);
   });
 
@@ -384,8 +393,8 @@ describe("an inspected preview reports what the editor draws over it", () => {
     expect(posted("select").map((message) => message.path)).toEqual([
       "block-1",
     ]);
-    expect(posted("text")).toEqual([
-      expect.objectContaining({ path: "block-1", text: "Caption" }),
+    expect(posted("open")).toMatchObject([
+      { path: "block-1", text: { value: "Caption" } },
     ]);
   });
 

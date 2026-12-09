@@ -34,6 +34,13 @@ const LIVE = {
 };
 const BUILT = { componentName: "dms-live", live: LIVE, options: {} };
 const MOCKED = { type: "Probe" };
+/** A built block holding a block of the spec, as an extended page draws one anchored inside it. */
+const BUILT_HOLDING = {
+  componentName: "dms-live-box",
+  live: LIVE,
+  options: {},
+  children: [{ id: "mine", type: "Probe" }],
+};
 
 const parentWindow = {
   postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
@@ -53,9 +60,15 @@ const Probe: FunctionalComponent = () =>
   h("button", { class: "probe", onClick: reached }, "Mocked");
 const Live: FunctionalComponent = () =>
   h("button", { class: "live", onClick: reached }, "Revoke all sessions");
+const LiveBox: FunctionalComponent = (_props, { slots }) =>
+  h("section", { class: "live-box" }, [
+    h("button", { class: "live", onClick: reached }, "Revoke all sessions"),
+    slots.default?.(),
+  ]);
 const BLOCKS = new Map<string, Component>([
   ["dms-probe", Probe],
   ["dms-live", Live],
+  ["dms-live-box", LiveBox],
 ]);
 const Plain = defineComponent({
   setup:
@@ -99,11 +112,29 @@ async function mountPreview(tree: JsonValue[]): Promise<void> {
   await nextTick();
 }
 
-function click(target: Element | null, init: MouseEventInit = {}): void {
+function click(
+  target: Element | null,
+  init: MouseEventInit = {},
+  type = "click",
+): void {
   target?.dispatchEvent(
-    new MouseEvent("click", { bubbles: true, cancelable: true, ...init }),
+    new MouseEvent(type, { bubbles: true, cancelable: true, ...init }),
   );
 }
+
+/** Lays `element` out at `box`, which jsdom draws nothing at. */
+function placeAt(element: Element | null, box: DOMRect): void {
+  if (element) vi.spyOn(element, "getBoundingClientRect").mockReturnValue(box);
+}
+
+/** The built box at 0,0 400×300, the spec's probe inside it at 0,100 200×50. */
+function layOutHolding(): void {
+  placeAt(find(".live-box"), new DOMRect(0, 0, 400, 300));
+  placeAt(find(".probe"), new DOMRect(0, 100, 200, 50));
+}
+
+const ON_PROBE = { clientX: 50, clientY: 120 };
+const ON_BUILT = { clientX: 300, clientY: 250 };
 
 beforeEach(() => {
   useRealDataEngine();
@@ -218,26 +249,57 @@ describe("a built block in the viewer's page frame", () => {
 });
 
 describe("a built block picked while inspecting", () => {
-  it("selects the built block on a click on its frozen layer, with no toast (fails when the layer hides the block from the inspector, or a pick shows the notice)", async () => {
+  it("shows the notice on a click on the built block's frozen layer, and selects nothing (fails when the click picks the built block, or passes silently)", async () => {
     await mountPreview([BUILT, MOCKED]);
     postFromViewer({ type: "inspect", enabled: true });
 
     click(find("[data-dms-preview-frozen-layer]"));
 
-    expect(posted("select")).toMatchObject([{ path: "block-0" }]);
-    expect(toastAdd).not.toHaveBeenCalled();
+    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(toastAdd.mock.calls[0]?.[0]).toMatchObject({ id: FROZEN_TOAST_ID });
+    expect(posted("select")).toEqual([]);
+    expect(posted("select-page")).toEqual([]);
     expect(reached).not.toHaveBeenCalled();
   });
 
-  it("outlines the built block under the pointer on its frozen layer (fails when hovering the layer outlines nothing)", async () => {
-    await mountPreview([BUILT]);
+  it("selects and opens the spec's block drawn inside a built block under the pointer, and gives the notice on the built block around it (fails when a click on the layer resolves to the built block)", async () => {
+    await mountPreview([BUILT_HOLDING]);
     postFromViewer({ type: "inspect", enabled: true });
+    layOutHolding();
+    const layer = find("[data-dms-preview-frozen-layer]");
 
-    find("[data-dms-preview-frozen-layer]")?.dispatchEvent(
-      new MouseEvent("pointerover", { bubbles: true }),
+    click(layer, ON_PROBE);
+    click(layer, ON_PROBE, "dblclick");
+    click(layer, ON_BUILT);
+
+    expect(posted("select")).toMatchObject([{ path: "block-0.mine" }]);
+    expect(posted("open")).toMatchObject([
+      { path: "block-0.mine", text: { value: "Mocked" } },
+    ]);
+    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it("outlines the spec's block under the pointer on a frozen layer, and nothing over the built block itself (fails when hovering the layer outlines the built block, or only the block it entered on)", async () => {
+    await mountPreview([BUILT_HOLDING]);
+    postFromViewer({ type: "inspect", enabled: true });
+    layOutHolding();
+    const layer = find("[data-dms-preview-frozen-layer]");
+    const outlined = () =>
+      [...host.querySelectorAll("[data-dms-inspect-target]")].map(
+        (element) => element.className,
+      );
+
+    layer?.dispatchEvent(
+      new MouseEvent("pointerover", { bubbles: true, ...ON_BUILT }),
     );
+    expect(outlined()).toEqual([]);
 
-    expect(find(".live")?.hasAttribute("data-dms-inspect-target")).toBe(true);
+    layer?.dispatchEvent(
+      new MouseEvent("pointermove", { bubbles: true, ...ON_PROBE }),
+    );
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    expect(outlined()).toEqual(["probe"]);
   });
 
   it("only shows the notice on a Ctrl click, which follows no link and selects nothing (fails when the Ctrl click selects the block, follows, or is silent)", async () => {

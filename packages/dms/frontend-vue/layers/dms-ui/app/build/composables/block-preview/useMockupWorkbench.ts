@@ -31,7 +31,7 @@ import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
 import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
-import { useMockupPanelReveal } from "./useMockupPanelReveal";
+import { inspectorReveal } from "./useMockupPanelReveal";
 import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
 import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
@@ -235,6 +235,7 @@ function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
   { design, canvasScheme }: WorkbenchDesign,
+  showInspector: () => boolean,
 ) {
   const { state, editor, requestedPage } = mockup;
   const selection = ref<string>();
@@ -260,6 +261,7 @@ function useWorkbenchEditing(
     revision: computed(() => state.value?.revision),
     selection,
     onSelect: () => mockup.panels.reveal("right"),
+    onOpen: showInspector,
     isHeld: locks.isHeld,
     holders: locks.holders,
   });
@@ -451,7 +453,6 @@ function useWorkbenchCanvas(
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });
 
-  useMockupPanelReveal({ panels: mockup.panels, selection: editing.selection });
   return {
     pins,
     viewerTool,
@@ -490,8 +491,6 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       mockup.state.value?.moduleComponents ?? [],
     );
   });
-  const edits = useWorkbenchEditing(options, mockup, studio);
-  const canvas = useWorkbenchCanvas(mockup, edits, studio);
   const health = useDesignHealth({
     design: studio.design,
     canvasValues: studio.canvasValues,
@@ -506,6 +505,9 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       canvas.frame.focusWarning({ path: pointer });
     },
   });
+  const showInspector = inspectorReveal({ ...mockup, health });
+  const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
+  const canvas = useWorkbenchCanvas(mockup, edits, studio);
   watch(health.isOpen, (isOpen) => {
     if (isOpen && mockup.history.isOpen.value) mockup.history.close();
   });

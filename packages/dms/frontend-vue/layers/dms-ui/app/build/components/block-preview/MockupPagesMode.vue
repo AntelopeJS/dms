@@ -202,6 +202,7 @@ function tune(): void {
               :is-blocked="!!locks.blocker.value"
               :scale="scale"
               :tune="tuneLabel"
+              :viewport="canvas"
               @tune="tune"
             />
             <MockupPinLayer
