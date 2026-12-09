@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { DraftSettingKey } from "./designDraftSettings";
 import type { DesignDocument, DesignJson } from "./designSystem";
-import { SEED_PALETTE } from "./designSystemEdits";
+import { SEED_PALETTE } from "./designColorEdits";
 import { densityChoice, radiusChoice, visionText } from "./designSystemView";
 
 /** Translates `key` of the locale files, with its named values. */

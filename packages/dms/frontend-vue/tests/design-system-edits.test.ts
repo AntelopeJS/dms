@@ -162,6 +162,26 @@ describe("the patch of a change", () => {
     });
   });
 
+  it("removes the whole logo with the light one, and the dark one alone (fails when removing light leaves a dark logo with no light)", () => {
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "dark", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: { dark: null } } } } });
+  });
+
+  it("removes the logo of the slot it names and leaves the others (fails when every removal clears the full logo)", () => {
+    expect(
+      patchOf({ kind: "logo", slot: "collapsed", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { collapsed: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "email", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { email: null } } } });
+  });
+});
+
+describe("the patch of a colour change", () => {
   it("points the neutral role and the surfaces at a palette, and the DMS tile gives both back (fails when the surfaces keep the old neutral)", () => {
     const slate = patchOf({ kind: "neutral", palette: "slate" });
     expect(slate.theme?.roles).toEqual({ neutral: "slate" });
@@ -255,29 +275,56 @@ describe("the patch of a change", () => {
       "bg-muted": { $type: "color", $value: "{color.seed-neutral.50}" },
     });
   });
+});
+
+describe("the patch of a shade edited by hand", () => {
+  it("copies a named palette into the role's own one before it sets one step, so the roles sharing it keep it (fails when a shade edits the named palette)", () => {
+    const value = { colorSpace: "srgb", components: [1, 0, 0], hex: "#ff0000" };
+    const patch = patchOf({
+      kind: "shade",
+      role: "info",
+      step: "300",
+      value,
+      seed: { palette: "sky", shades: { 300: "#ff0000" } },
+      from: "sky",
+    });
+
+    expect(patch.theme?.roles).toEqual({ info: "seed-info" });
+    const own = group(group(patch.tokens?.base, "color"), "seed-info");
+    expect(Object.keys(own)).toHaveLength(11);
+    expect(own["200"]).toEqual({ $type: "color", $value: "{color.sky.200}" });
+    expect(own["300"]).toEqual({ $type: "color", $value: value });
+    expect(Object.keys(group(patch.tokens?.base, "color"))).toEqual([
+      "seed-info",
+    ]);
+    expect(seedsOf(patch)).toEqual({
+      info: { color: null, palette: "sky", shades: { 300: "#ff0000" } },
+    });
+  });
+
+  it("sets one step of a role already on its own palette and keeps the colour it was made from (fails when a shade edit rewrites the other steps or forgets the colour)", () => {
+    const value = { colorSpace: "srgb", components: [1, 0, 0], hex: "#ff0000" };
+    const patch = patchOf({
+      kind: "shade",
+      role: "primary",
+      step: "700",
+      value,
+      seed: { color: "#E11D48", shades: { 700: "#ff0000" } },
+    });
+
+    expect(patch.theme?.roles).toBeUndefined();
+    expect(group(group(patch.tokens?.base, "color"), "seed")).toEqual({
+      700: { $type: "color", $value: value },
+    });
+    expect(seedsOf(patch)).toEqual({
+      primary: { color: "#E11D48", palette: null, shades: { 700: "#ff0000" } },
+    });
+  });
 
   it("forgets a role's typed colour when a named palette replaces it (fails when the field would show a colour the role no longer has)", () => {
     expect(
       seedsOf(patchOf({ kind: "role", role: "info", palette: "sky" })),
     ).toEqual({ info: null });
-  });
-
-  it("removes the whole logo with the light one, and the dark one alone (fails when removing light leaves a dark logo with no light)", () => {
-    expect(
-      patchOf({ kind: "logo", slot: "default", mode: "light", upload: null }),
-    ).toEqual({ theme: { brand: { logo: { default: null } } } });
-    expect(
-      patchOf({ kind: "logo", slot: "default", mode: "dark", upload: null }),
-    ).toEqual({ theme: { brand: { logo: { default: { dark: null } } } } });
-  });
-
-  it("removes the logo of the slot it names and leaves the others (fails when every removal clears the full logo)", () => {
-    expect(
-      patchOf({ kind: "logo", slot: "collapsed", mode: "light", upload: null }),
-    ).toEqual({ theme: { brand: { logo: { collapsed: null } } } });
-    expect(
-      patchOf({ kind: "logo", slot: "email", mode: "light", upload: null }),
-    ).toEqual({ theme: { brand: { logo: { email: null } } } });
   });
 });
 

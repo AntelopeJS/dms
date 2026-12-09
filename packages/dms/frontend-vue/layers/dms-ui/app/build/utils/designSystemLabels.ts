@@ -1,6 +1,7 @@
+import type { ColorChange } from "./designColorEdits";
 import type { DesignChange } from "./designSystemEdits";
 
-function described(change: DesignChange): string {
+function colorDescribed(change: ColorChange): string {
   switch (change.kind) {
     case "role":
       return `Point the ${change.role} role at the ${change.palette} palette`;
@@ -12,6 +13,19 @@ function described(change: DesignChange): string {
       return `Make the primary and secondary palettes from ${change.hex}`;
     case "role-color":
       return `Make the ${change.role} palette from ${change.hex}`;
+    case "shade":
+      return `Set step ${change.step} of the ${change.role} palette by hand`;
+  }
+}
+
+function described(change: DesignChange): string {
+  switch (change.kind) {
+    case "role":
+    case "neutral":
+    case "seed":
+    case "role-color":
+    case "shade":
+      return colorDescribed(change);
     case "font":
       return change.stack
         ? `Set the ${change.slot} font to ${change.stack[0] ?? ""}`

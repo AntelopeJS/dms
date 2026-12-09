@@ -4,11 +4,8 @@ import {
   type DesignRole,
   type DesignScheme,
 } from "./designSystem";
-import {
-  type FontSlot,
-  NEUTRAL_SURFACES,
-  SEED_PALETTE,
-} from "./designSystemEdits";
+import { NEUTRAL_SURFACES, ownPalette, SEED_PALETTE } from "./designColorEdits";
+import type { FontSlot } from "./designSystemEdits";
 import { isRecord } from "./recordGuards";
 
 const FONT_SLOTS: readonly FontSlot[] = ["sans", "heading", "mono"];
@@ -80,6 +77,21 @@ function primaryIsSeed(draft: DesignDocument | undefined): boolean {
   return isRecord(roles) && roles.primary === SEED_PALETTE;
 }
 
+/** The role whose own palette each palette name is: `seed` primary's, `seed-<role>` the others'. */
+const ROLE_OF_PALETTE: ReadonlyMap<string, DesignRole> = new Map(
+  DESIGN_ROLES.map((role) => [ownPalette(role), role]),
+);
+
+/** The control that writes the colours of `role`: the neutral's, the seed colour for a primary on the seed palette, else the role's row. */
+function roleSetting(
+  role: DesignRole,
+  draft: DesignDocument | undefined,
+): DraftSettingKey {
+  if (role === "neutral") return { kind: "neutral" };
+  if (role === "primary" && primaryIsSeed(draft)) return { kind: "seed" };
+  return { kind: "role", role };
+}
+
 function themeSetting(
   [group, name, slot, mode]: string[],
   draft: DesignDocument | undefined,
@@ -88,22 +100,26 @@ function themeSetting(
   if (group === "brand" && name === "logo") {
     return { kind: "logo", slot: slot ?? "default", mode: mode ?? "light" };
   }
-  if (group === "roles" && name === "neutral") return { kind: "neutral" };
-  if (group === "roles" && name === "primary" && primaryIsSeed(draft)) {
-    return { kind: "seed" };
+  if (group === "roles" && isRole(name)) return roleSetting(name, draft);
+  if (group === "$extensions" && slot === "seeds" && isRole(mode)) {
+    return roleSetting(mode, draft);
   }
-  if (group === "roles" && isRole(name)) return { kind: "role", role: name };
   if (group === "components" && name !== undefined) {
     return { kind: "atom", atom: name, scope: slot ?? "*" };
   }
   return { kind: "advanced" };
 }
 
-function tokenSetting([file, ...path]: string[]): DraftSettingKey {
+function tokenSetting(
+  [file, ...path]: string[],
+  draft: DesignDocument | undefined,
+): DraftSettingKey {
   const dotted = path.join(".");
   if (file === "base") {
-    if (path[0] === "color" && path[1] === SEED_PALETTE)
-      return { kind: "seed" };
+    const role =
+      path[0] === "color" ? ROLE_OF_PALETTE.get(path[1] ?? "") : undefined;
+    if (role)
+      return role === "primary" ? { kind: "seed" } : roleSetting(role, draft);
     if (path[0] === "font" && path.length === 2 && isFontSlot(path[1])) {
       return { kind: "font", slot: path[1] };
     }
@@ -130,7 +146,7 @@ export function settingOf(
   const [root, ...rest] = segmentsOf(pointer);
   if (root === "vision") return { kind: "vision" };
   if (root === "theme") return themeSetting(rest, draft);
-  if (root === "tokens") return tokenSetting(rest);
+  if (root === "tokens") return tokenSetting(rest, draft);
   return { kind: "advanced" };
 }
 
