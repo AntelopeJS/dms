@@ -15,6 +15,7 @@ import {
 import { z } from "zod";
 import type { PageReader } from "./built-relation";
 import { withExtensionBaselines } from "./built-sync";
+import { type ComponentSample, componentSamples } from "./component-samples";
 import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
@@ -52,6 +53,11 @@ const writeBodySchema = z
 /** What `GET /api/mockup/schema/blocks` answers: every registered block type. */
 export interface BlockCatalogAnswer {
   blocks: BlockTypeDescriptor[];
+}
+
+/** What `GET /api/mockup/schema/samples` answers: the card of every block type that draws on a sample. */
+export interface ComponentSamplesAnswer {
+  samples: ComponentSample[];
 }
 
 /** What `GET /api/mockup/:name/spec` answers. */
@@ -102,6 +108,17 @@ export function registerSpecRoutes(
     async blocks(): Promise<BlockCatalogAnswer> {
       await this.assertOwner();
       return { blocks: ListBlockTypes() };
+    }
+
+    /**
+     * What the Components tab draws each block card from: every block type
+     * whose `sample` is not `null`, compiled as a mockup page compiles it,
+     * with the fixtures its tree reads.
+     */
+    @Get("schema/samples")
+    async samples(): Promise<ComponentSamplesAnswer> {
+      await this.assertOwner();
+      return { samples: componentSamples() };
     }
 
     /**
