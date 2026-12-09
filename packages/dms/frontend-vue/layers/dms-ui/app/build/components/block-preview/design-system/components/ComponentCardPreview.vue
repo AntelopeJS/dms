@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  onErrorCaptured,
+  ref,
+  useTemplateRef,
+  watchEffect,
+} from "vue";
+import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import type { ComponentCard } from "../../../../utils/designComposition";
+import ComponentCardAbout from "./ComponentCardAbout.vue";
+
+/**
+ * A block card's body: the real block drawn on its sample, as a mockup page
+ * draws it, once the card comes within a screen of the canvas's viewport and
+ * the canvas is not zoomed out to name tiles, in its turn of the canvas's
+ * mount queue. Until then, and for a type with no sample or a preview that
+ * fails, its icon and description. The preview takes no pointer and no
+ * focus: a click on it selects the card.
+ */
+const props = defineProps<{ card: ComponentCard }>();
+const stage = inject(COMPONENT_PREVIEWS, undefined);
+const host = useTemplateRef<HTMLElement>("host");
+const sample = computed(() => stage?.sampleOf(props.card.source));
+const isNear = ref(false);
+const isMounted = ref(false);
+const hasFailed = ref(false);
+let cancel: (() => void) | undefined;
+let observer: IntersectionObserver | undefined;
+
+watchEffect(() => {
+  if (observer || !stage || !sample.value || !host.value) return;
+  observer = new IntersectionObserver(
+    (entries) => {
+      isNear.value = entries.some((entry) => entry.isIntersecting);
+    },
+    { root: stage.root.value, rootMargin: "100%" },
+  );
+  observer.observe(host.value);
+});
+
+watchEffect(() => {
+  const isWanted =
+    !!stage &&
+    !!sample.value &&
+    !!stage.blockTypes.value &&
+    isNear.value &&
+    !stage.isTile.value;
+  if (isMounted.value) return;
+  if (!isWanted) {
+    cancel?.();
+    cancel = undefined;
+    return;
+  }
+  cancel ??= stage.queue.request(() => {
+    cancel = undefined;
+    isMounted.value = true;
+  });
+});
+
+onErrorCaptured(() => {
+  hasFailed.value = true;
+  return false;
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  cancel?.();
+});
+</script>
+
+<template>
+  <div
+    ref="host"
+    data-dms-component-card-preview
+    :data-mounted="(isMounted && !hasFailed) || undefined"
+  >
+    <div
+      v-if="isMounted && !hasFailed && sample && stage"
+      class="pointer-events-none select-none"
+      inert
+    >
+      <DmsBlockPreview
+        :tree="sample.tree"
+        :block-types="stage.blockTypes.value"
+      />
+    </div>
+    <ComponentCardAbout v-else :card="card" />
+  </div>
+</template>

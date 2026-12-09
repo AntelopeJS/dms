@@ -43,6 +43,7 @@ import {
   type ComponentCard,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
+import { useComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
 import {
   type AtomUsage,
   type AgentRequest,
@@ -87,6 +88,7 @@ const {
   session,
   health,
 } = props.workbench;
+const samples = useComponentSamples(props.workbench.$authFetch);
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
@@ -307,6 +309,7 @@ async function ask(request: AgentRequest): Promise<void> {
         :pages-of="pagesOf"
         :reach="reach"
         :is-covered="focusNode !== undefined"
+        :samples="samples"
         @focus="openFocus"
       />
       <MockupCanvasTools :workbench="workbench" />

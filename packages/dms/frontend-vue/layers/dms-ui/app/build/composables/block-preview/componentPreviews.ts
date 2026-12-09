@@ -1,0 +1,23 @@
+import type { InjectionKey, Ref } from "vue";
+import type { PreviewBlockTypes } from "../../utils/blockPreview";
+import type { ComponentSample } from "../../utils/componentSamples";
+import type { MountQueue } from "../../utils/mountQueue";
+
+/** What a block card of the Components canvas draws its live preview with, and when. */
+export interface ComponentPreviewStage {
+  /** The sample of a block type; none for a type that draws nothing on its own. */
+  sampleOf: (type: string) => ComponentSample | undefined;
+  /** The allowlist every preview resolves its tree against. */
+  blockTypes: Readonly<Ref<PreviewBlockTypes | undefined>>;
+  /** The canvas's viewport: a preview mounts once its card comes near it. */
+  root: Readonly<Ref<HTMLElement | null>>;
+  /** Whether the canvas draws name tiles, zoomed out: no preview mounts then. */
+  isTile: Readonly<Ref<boolean>>;
+  /** Mounts the previews one per idle period. */
+  queue: MountQueue;
+}
+
+/** Provided by the Components canvas to its block cards. */
+export const COMPONENT_PREVIEWS: InjectionKey<ComponentPreviewStage> = Symbol(
+  "dms-component-previews",
+);
