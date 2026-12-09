@@ -16,13 +16,11 @@ it("names the time zone trigger by its field label and keeps 'Show options' as a
   vi.stubGlobal("computed", computed);
   vi.stubGlobal("useI18n", () => ({ t, locale: ref("en-GB") }));
   vi.stubGlobal("useDmsUserSession", () => ({ user: ref({}) }));
-  const { default: Input } =
-    await import("../layers/dms-layout/app/build/components/pages/settings/region/RegionTimeZoneInput.vue");
+  const { RegionTimeZoneInput: Input } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/region/regionTimeZoneInput");
   app = createApp({
     render: () =>
-      h(FormField, { name: "zone", label: "Time zone" }, () =>
-        h(Input),
-      ),
+      h(FormField, { name: "zone", label: "Time zone" }, () => h(Input)),
   });
   app.component("USelectMenu", SelectMenu);
   app.mount(host);
