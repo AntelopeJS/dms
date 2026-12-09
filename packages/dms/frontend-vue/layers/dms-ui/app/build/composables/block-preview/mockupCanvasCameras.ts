@@ -1,17 +1,23 @@
 import { computed, type Ref, type ShallowRef } from "vue";
 import type { CanvasCamera } from "../../../components/flow-canvas/canvasCamera";
-import type { MockupOverview } from "./useMockupOverview";
+import type { CanvasCamera as MockupCamera } from "./useCanvasCamera";
 import type { MockupPageZoom } from "./useMockupPageZoom";
 
-/** The Overview's camera, as the shared toolbar and input handler drive a canvas. */
-export function overviewCamera(overview: MockupOverview): CanvasCamera {
+/** What a camera of {@link MockupCamera} gives the shared toolbar and input handler to drive. */
+type SharedCameraSource = Pick<
+  MockupCamera,
+  "camera" | "panBy" | "zoomBy" | "step" | "fitAll" | "reset"
+>;
+
+/** The camera of any pannable canvas of the mockup, the Overview's or the Components mode's, as the shared toolbar and input handler drive a canvas. */
+export function sharedCamera(source: SharedCameraSource): CanvasCamera {
   return {
-    zoom: computed(() => overview.camera.value.zoom),
-    panBy: overview.panBy,
-    zoomBy: overview.zoomBy,
-    step: overview.step,
-    fit: overview.fitAll,
-    reset: overview.reset,
+    zoom: computed(() => source.camera.value.zoom),
+    panBy: source.panBy,
+    zoomBy: source.zoomBy,
+    step: source.step,
+    fit: source.fitAll,
+    reset: source.reset,
   };
 }
 

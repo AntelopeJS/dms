@@ -8,7 +8,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { overviewCamera } from "../../composables/block-preview/mockupCanvasCameras";
+import { sharedCamera } from "../../composables/block-preview/mockupCanvasCameras";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type {
@@ -133,7 +133,7 @@ const isOpenShown = computed(() =>
 const world = useTemplateRef<HTMLElement>("world");
 const input = useCanvasInput({
   target: viewport,
-  camera: overviewCamera(props.overview),
+  camera: sharedCamera(props.overview),
   tool: props.tool,
   hasKeys: false,
 });

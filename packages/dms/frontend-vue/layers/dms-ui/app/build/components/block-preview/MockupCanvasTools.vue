@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { CanvasToolName } from "../../../components/flow-canvas/useCanvasTool";
-import { overviewCamera } from "../../composables/block-preview/mockupCanvasCameras";
+import { sharedCamera } from "../../composables/block-preview/mockupCanvasCameras";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import DesignThemeChip from "./design-system/DesignThemeChip.vue";
@@ -59,14 +59,10 @@ const isShown = computed(
 );
 
 const canUndo = computed(() =>
-  isPages.value
-    ? editor.canUndo.value && canEdit.value
-    : design.canUndo.value,
+  isPages.value ? editor.canUndo.value && canEdit.value : design.canUndo.value,
 );
 const canRedo = computed(() =>
-  isPages.value
-    ? editor.canRedo.value && canEdit.value
-    : design.canRedo.value,
+  isPages.value ? editor.canRedo.value && canEdit.value : design.canRedo.value,
 );
 
 function historyTools(): CanvasTool[] {
@@ -123,7 +119,7 @@ function schemeTool(): CanvasTool {
 const groups = computed(() => [historyTools(), [schemeTool()]]);
 const slotGroups = computed(() => [[commentTool()], [schemeTool()]]);
 
-const overviewControls = overviewCamera(overview);
+const overviewControls = sharedCamera(overview);
 const camera = computed(() =>
   isOverview.value ? overviewControls : pageCamera,
 );
