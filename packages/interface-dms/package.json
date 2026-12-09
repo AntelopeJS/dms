@@ -62,7 +62,7 @@
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-decorators": "~0.5.5",
     "@antelopejs/interface-file-storage": "~0.1.10",
-    "@antelopejs/tooling-configs": "~0.10.21",
+    "@antelopejs/tooling-configs": "0.11.1-next.575.gc53f63d",
     "@types/node": "^24.19.4",
     "@types/randomstring": "^1.3.0",
     "knip": "^6.34.0",

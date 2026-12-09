@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { colorToken, writeLightTokens } from "./design-system/disk.mjs";
+import { budget } from "../budgets.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -14,7 +15,7 @@ const ACCENTS = ["#b8481f", "#2f6f3e"];
 const ROUNDS = 10;
 const LIGHT_ACCENT_STEP = 800;
 const DARK_ACCENT_STEP = 400;
-const SKETCH_BUDGET_MS = 1_000;
+const SKETCH_BUDGET_MS = budget("sketch", "editToFrameMs");
 const POLL_MS = 10;
 const FIRST_DRAW_TIMEOUT_MS = 60_000;
 
