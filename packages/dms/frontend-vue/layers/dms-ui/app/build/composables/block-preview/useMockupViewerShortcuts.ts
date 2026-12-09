@@ -65,6 +65,13 @@ function always(act: () => void): () => boolean {
   };
 }
 
+/** Brings every page of the Overview back while one is isolated: true when it did. */
+function showsEveryPage(overview: MockupOverview): boolean {
+  if (overview.isolated.value === undefined) return false;
+  overview.isolate(undefined);
+  return true;
+}
+
 /**
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
@@ -73,8 +80,9 @@ function always(act: () => void): () => boolean {
  * system's writes, the tools and the zoom keys act on that mode's canvas, and
  * no key reaches the hidden page. Escape steps back from
  * the innermost thing going on: an armed block, the comment tool, a pin, a
- * selected item (its block stays selected), the selection, and in Preview, the
- * comment tool or a pin before Preview itself. The actions on a block, moving,
+ * selected item (its block stays selected), the selection, an isolated page
+ * of the Overview, and in Preview, the comment tool or a pin before Preview
+ * itself. The actions on a block, moving,
  * duplicating, removing and stepping to a neighbour, wait while one of its
  * items is selected: what the canvas outlines is the item.
  *
@@ -128,7 +136,7 @@ export function useMockupViewerShortcuts(
     }
     const hasSelection = editing.selection.value !== undefined;
     editing.selection.value = undefined;
-    return hasSelection;
+    return hasSelection || showsEveryPage(overview);
   }
 
   function onSelection(act: () => void): () => boolean {

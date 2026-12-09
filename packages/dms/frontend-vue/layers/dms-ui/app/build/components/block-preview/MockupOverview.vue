@@ -26,13 +26,14 @@ import {
 import { shownCapture } from "../../utils/mockupCaptures";
 import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
-import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
+import { shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupCanvas from "./MockupCanvas.vue";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
+import MockupOverviewSelection from "./MockupOverviewSelection.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
@@ -59,7 +60,10 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * picked shows it from the zoom {@link showsOpenButton} allows. Open opens
  * the page, as a double-click on a frame or Enter on it focused do at every
  * zoom; a single click only picks. Under Open, a page that differs from its
- * built page shows Sync from build.
+ * built page shows Sync from build. While a page is picked, or isolated, a
+ * pill at the top names it with Open in builder and Focus, which isolates it:
+ * only it and the pages its arrows reach stay, where they were, the camera
+ * fitted on them, until Show all pages or Escape brings every page back.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
  * link to. Every arrow shows at all times, quiet and dashed under the frames
@@ -200,11 +204,10 @@ const raised = computed(
     )?.page,
 );
 
-const arrows = computed(() =>
-  overviewArrows(props.overview.frames.value, props.pages),
-);
 const focus = computed(() => hovered.value ?? picked.value);
-const shown = computed(() => shownArrows(arrows.value, focus.value));
+const shown = computed(() =>
+  shownArrows(props.overview.arrows.value, focus.value),
+);
 const quietArrows = computed(() =>
   shown.value.filter((arrow) => arrow.emphasis !== "focused"),
 );
@@ -220,6 +223,20 @@ const linked = computed(
       ),
     ),
 );
+
+/** The page the pill names: the picked one, else the isolated one. */
+const selected = computed(() => {
+  const id = picked.value ?? props.overview.isolated.value;
+  return id === undefined ? undefined : pageById.value.get(id);
+});
+
+function toggleIsolation(): void {
+  props.overview.isolate(
+    props.overview.isolated.value === undefined
+      ? selected.value?.id
+      : undefined,
+  );
+}
 
 /** A frame focused with Tab is panned into view, and picked: its arrows stand out. */
 function focusFrame(id: string): void {
@@ -405,6 +422,18 @@ function onPointerDown(event: PointerEvent): void {
       />
     </div>
     <template #screen>
+      <div
+        v-if="selected && !pins.isPlacing.value"
+        class="pointer-events-none absolute inset-x-0 top-3 z-40 flex justify-center"
+      >
+        <MockupOverviewSelection
+          :title="selected.title"
+          :icon="iconById.get(selected.id)"
+          :is-isolated="overview.isolated.value !== undefined"
+          @open="emit('open', selected.id)"
+          @isolate="toggleIsolation"
+        />
+      </div>
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"

@@ -111,6 +111,8 @@ export interface OverviewSection<Label> {
 export interface OverviewSectionLabel<Label> {
   label: Label;
   y: number;
+  /** The pages laid out under it. */
+  pages: string[];
 }
 
 export interface OverviewLayout<Label> {
@@ -138,7 +140,11 @@ export function layoutSections<Label>(
       rect: { ...frame.rect, y: frame.rect.y + top },
     }));
     if (section.label !== undefined)
-      labels.push({ label: section.label, y: top });
+      labels.push({
+        label: section.label,
+        y: top,
+        pages: laid.map((frame) => frame.id),
+      });
     frames.push(...laid);
     const bounds = framesBounds(laid);
     top = (bounds ? bounds.y + bounds.height : top) + ROW_GAP;

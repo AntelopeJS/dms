@@ -1018,6 +1018,8 @@
       "overview_canvas": "Every page of the mockup",
       "overview_open": "Open {title}",
       "overview_open_button": "Open in builder",
+      "overview_isolate": "Focus",
+      "overview_show_all": "Show all pages",
       "overview_stale": "To refresh",
       "overview_fit": "Fit every page",
       "page_fit": "Fit the page to the canvas",

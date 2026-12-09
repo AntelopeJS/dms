@@ -389,6 +389,9 @@ function useWorkbenchCanvas(
       return true;
     }),
   });
+  watch([studio.mode, database.isOpen], () => {
+    if (overview.isolated.value !== undefined) overview.isolate(undefined);
+  });
   const { isPreviewing, mode: toolMode } = useMockupToolModes({
     name: mockup.name,
     editing,
