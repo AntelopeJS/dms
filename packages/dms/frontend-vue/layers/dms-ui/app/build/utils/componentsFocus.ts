@@ -1,7 +1,9 @@
 import type { PreviewRect } from "./blockPreviewMessages";
 import type { ComponentsGraph, GraphNode } from "./componentsGraph";
 import { linkPath } from "./designComposition";
-import { framesBounds } from "./mockupOverview";
+import type { CanvasView } from "../../components/flow-canvas/canvasCamera";
+import type { ViewportRoom } from "./canvasRoom";
+import { framesBounds, type OverviewFrame } from "./mockupOverview";
 
 /** How many steps of links Focus shows each way. */
 export type FocusDepth = 1 | 2 | "all";
@@ -199,6 +201,44 @@ export function focusFrameSpans(
     bounds((at) => Math.abs(at) <= 1),
     bounds((at) => at === -1 || at === 0),
   ].flatMap((span) => (span ? [span] : []));
+}
+
+/** The id of the frame of the node in focus, among the frames {@link focusFit} reads. */
+export const FOCUS_CENTER_FRAME = "center";
+
+/** The id of the frame of the column `at`, among the frames {@link focusFit} reads. */
+export const focusColumnFrame = (at: number): string => `column:${at}`;
+
+/**
+ * The camera that shows what {@link focusFrame} frames, in `room`: the zoom,
+ * with the frame's middle point in the middle of the room. `frames` are the
+ * measurements of Focus's content, the node in focus as
+ * {@link FOCUS_CENTER_FRAME} and each column as {@link focusColumnFrame}; none
+ * while the node is not measured.
+ */
+export function focusFit(
+  frames: readonly OverviewFrame[],
+  room: ViewportRoom,
+  padding: number,
+): CanvasView | undefined {
+  const node = frames.find((entry) => entry.id === FOCUS_CENTER_FRAME);
+  if (!node) return undefined;
+  const columns = frames.flatMap((entry) =>
+    entry.id.startsWith("column:")
+      ? [{ at: Number(entry.id.slice("column:".length)), rect: entry.rect }]
+      : [],
+  );
+  const { zoom, x, y } = focusFrame(
+    node.rect,
+    focusFrameSpans(columns),
+    room,
+    padding,
+  );
+  return {
+    x: (room.x ?? 0) + room.width / 2 - x * zoom,
+    y: (room.y ?? 0) + room.height / 2 - y * zoom,
+    zoom,
+  };
 }
 
 /** A node Focus shows, by the column it is in: below 0 the parts, 0 the node in focus, above 0 the users. */

@@ -82,6 +82,8 @@ interface CanvasCameraOptions {
   minZoom?: number;
   /** How a fit shows the frames: all of them as large as they fit, or their width from the top; all of them by default. */
   fitBy?: "all" | "width";
+  /** What a fit shows, in place of the frames' bounds; the frames still tell when to fit again. None while it cannot tell yet. */
+  fitView?: (room: ViewportRoom) => CanvasView | undefined;
 }
 
 function between(
@@ -216,15 +218,13 @@ export function useCanvasCamera(
   );
 
   function fitted(): CanvasView | undefined {
+    if (!viewport.hasSize.value) return undefined;
+    if (options.fitView) return options.fitView(viewport.room());
     const bounds = framesBounds(frames.value);
-    if (!bounds || !viewport.hasSize.value) return undefined;
     const fitting = options.fitBy === "width" ? fitWidth : fitCamera;
-    return fitting(
-      bounds,
-      viewport.room(),
-      fitPadding.value,
-      1,
-      options.minZoom,
+    return (
+      bounds &&
+      fitting(bounds, viewport.room(), fitPadding.value, 1, options.minZoom)
     );
   }
 
@@ -311,10 +311,9 @@ export function useCanvasCamera(
     },
     fitAll: () => {
       const next = fitted();
-      if (!next) return;
-      ease(next);
       isFitted.value = true;
       isOpening.value = false;
+      if (next) ease(next);
     },
     reveal: (id) => {
       const frame = frameOf(id);
