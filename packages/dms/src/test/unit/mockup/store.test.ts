@@ -15,6 +15,9 @@ import {
   updateAnnotation,
 } from "../../../mockup";
 
+/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
+const noCaptureDesign = async () => "design";
+
 const NAME = mockupNameSchema.parse("desk");
 const SAVE_TO_STATE_BUDGET_MS = 1000;
 /** How long a directory watch takes to start: fs.watch lost 3 of 30 writes made as it started, none of 60 made 20 ms later. */
@@ -387,7 +390,7 @@ describe("[unit] mockup store names and annotations", () => {
     await mkdir(join(root, "Bad Name"));
     await writeFile(join(root, "Bad Name", "spec.json"), spec("Hidden"));
 
-    const listed = await store.list();
+    const listed = await store.list(noCaptureDesign);
 
     expect(listed.map(({ name, status }) => [name, status])).to.deep.equal([
       [NAME, "draft"],

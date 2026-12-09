@@ -135,6 +135,8 @@ export interface MockupDesignAnswer {
   };
   /** The project's `design/`, which names the project whatever mockup is read. */
   projectDirectory: string;
+  /** What the pages of the mockup read are drawn with of the design system, as {@link DesignOperations.fingerprint} answers it. */
+  fingerprint: string;
 }
 
 /**
@@ -168,6 +170,8 @@ export interface DesignOperations {
   discard(mockup: string): Promise<OpResult<DesignDraft>>;
   restore(mockup: string): Promise<OpResult<DesignDraft>>;
   setEdits(edits: DesignEdits): Promise<OpResult<DesignEdits>>;
+  /** What the pages of `mockup` are drawn with of the design system: another fingerprint draws another design. */
+  fingerprint: (mockup?: string) => Promise<string>;
 }
 
 /** The builder's design operations. */
@@ -182,6 +186,11 @@ export const BUILDER_DESIGN: DesignOperations = {
   discard: (mockup) => DiscardDesignDraft(mockup),
   restore: (mockup) => RestoreDesignDraft(mockup),
   setEdits: (edits) => SetDesignEdits(edits),
+  fingerprint: async (mockup) => {
+    const { designFingerprint } =
+      await import("../implementations/dms-builder/engine/design-fingerprint");
+    return designFingerprint(mockup);
+  },
 };
 
 const applyInput = z.strictObject({
@@ -233,6 +242,16 @@ function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
   return result.data;
 }
 
+/** What `design/` holds, as a read of a mockup's draft answers it: its compiled values, and its document when the builder can edit it. */
+function projectOf(
+  project: DesignStructure,
+): NonNullable<MockupDesignAnswer["project"]> {
+  const { values, increasedContrast } = project.compiled;
+  return project.editable
+    ? { values, increasedContrast, document: project.document }
+    : { values, increasedContrast };
+}
+
 /**
  * The routes the mockup editor's Design system mode reads and writes
  * `design/` through: the same builder operations as the design_get and
@@ -263,14 +282,12 @@ export function registerDesignRoutes(
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         projectDirectory: answer.data.directory,
+        fingerprint: await design.fingerprint(mockup),
       };
       if (answer.data.draft?.exists) {
         const project = await design.get();
         if (!project.ok) return project;
-        const { values, increasedContrast } = project.data.compiled;
-        data.project = project.data.editable
-          ? { values, increasedContrast, document: project.data.document }
-          : { values, increasedContrast };
+        data.project = projectOf(project.data);
         data.projectDirectory = project.data.directory;
       }
       return { ...answer, data };

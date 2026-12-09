@@ -18,6 +18,9 @@ import {
 } from "../../../mockup";
 import { stubPages, structureOf } from "../../helpers/live-page";
 
+/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
+const noCaptureDesign = async () => "design";
+
 const NAME = mockupNameSchema.parse("desk");
 
 /** The built Home page at `version`, its one block titled `title`. */
@@ -89,7 +92,7 @@ async function stateOf(id: string) {
 }
 
 async function relatedOnCard() {
-  const [summary] = await store.list();
+  const [summary] = await store.list(noCaptureDesign);
   return summary?.relatedPages;
 }
 
@@ -374,7 +377,7 @@ describe("[unit] the version an extension is written against", () => {
     });
     const before = await specText();
 
-    await store.list();
+    await store.list(noCaptureDesign);
     await store.state(NAME);
 
     expect(await specText()).to.equal(before);

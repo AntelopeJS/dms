@@ -289,16 +289,21 @@ export interface LiveView {
   picked: string | undefined;
   /** Whether the page has no image, or one that is out of date. */
   needsCapture: (page: string) => boolean;
+  /** Whether the page has an image, current or out of date. */
+  hasImage: (page: string) => boolean;
 }
 
 /**
  * The pages to draw live, most wanted first: the picked page; the frames in
  * view, while a frame is at least {@link LIVE_FRAME_MIN_SCREEN_WIDTH} wide on
  * the screen, those with no current image before the others, each group
- * nearest the middle of the view first; then every page with no current
- * image, nearest first. A page in view with no image comes before the pages
- * in view that have one, so a view of more frames than slots still draws and
- * captures each of them. The caller hands slots to the first few.
+ * nearest the middle of the view first; then every page with no image, and
+ * every page in view with an out-of-date one, nearest first. A page in view
+ * with no image comes before the pages in view that have one, so a view of
+ * more frames than slots still draws and captures each of them. A page out
+ * of view keeps its out-of-date image until it comes into view, so a change
+ * every page draws, such as the design's, recaptures the pages on the screen
+ * first and never all at once. The caller hands slots to the first few.
  */
 export function wantedLivePages({
   frames,
@@ -306,6 +311,7 @@ export function wantedLivePages({
   viewport,
   picked,
   needsCapture,
+  hasImage,
 }: LiveView): string[] {
   const width = viewport.width / camera.zoom;
   const height = viewport.height / camera.zoom;
@@ -320,16 +326,21 @@ export function wantedLivePages({
   const nearest = [...frames].sort((a, b) => distance(a) - distance(b));
   const isWide =
     OVERVIEW_FRAME_WIDTH * camera.zoom >= LIVE_FRAME_MIN_SCREEN_WIDTH;
-  const inView = isWide
-    ? nearest.filter(({ rect }) => overlaps(rect, view)).map(({ id }) => id)
-    : [];
+  const onScreen = nearest
+    .filter(({ rect }) => overlaps(rect, view))
+    .map(({ id }) => id);
+  const inView = isWide ? onScreen : [];
   const wanted = [
     ...(picked !== undefined && frames.some(({ id }) => id === picked)
       ? [picked]
       : []),
     ...inView.filter(needsCapture),
     ...inView.filter((id) => !needsCapture(id)),
-    ...nearest.map(({ id }) => id).filter(needsCapture),
+    ...nearest
+      .map(({ id }) => id)
+      .filter(
+        (id) => needsCapture(id) && (!hasImage(id) || onScreen.includes(id)),
+      ),
   ];
   return [...new Set(wanted)];
 }

@@ -48,6 +48,7 @@ import {
   type MockupStatePatch,
 } from "./state-patch";
 import {
+  type DesignFingerprint,
   listMockups,
   type MockupListing,
   type MockupSummary,
@@ -139,10 +140,11 @@ export class MockupStore {
 
   /**
    * Every mockup whose directory holds a spec, the one changed last first
-   * and by name among those changed at the same time.
+   * and by name among those changed at the same time. An image counts while
+   * drawn with the design `fingerprint` names.
    */
-  list(): Promise<MockupSummary[]> {
-    return listMockups(this.listing());
+  list(fingerprint: DesignFingerprint): Promise<MockupSummary[]> {
+    return listMockups({ ...this.listing(), fingerprint });
   }
 
   /** Whether the mockups are read against the built pages, as they are while the builder is on. */

@@ -272,6 +272,7 @@ function useWorkbenchEditing(
     isReadOnly: mockup.isReadOnly,
     state,
     variables: previewVariables,
+    design: design.writtenDesign,
     scheme: canvasScheme,
   });
   return { locks, editing, overview, previewVariables };
@@ -282,7 +283,7 @@ type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
 function useWorkbenchActivation(
   mockup: WorkbenchMockup,
   { overview, previewVariables }: WorkbenchEditing,
-  { canvasScheme }: WorkbenchDesign,
+  { canvasScheme, design }: WorkbenchDesign,
 ) {
   return useMockupViewerActivation({
     name: mockup.name,
@@ -295,6 +296,7 @@ function useWorkbenchActivation(
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
     isSettled: overview.isSettled,
     variables: previewVariables,
+    design: design.writtenDesign,
     scheme: canvasScheme,
   });
 }

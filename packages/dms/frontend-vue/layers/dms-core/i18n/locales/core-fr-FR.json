@@ -870,6 +870,7 @@
         "lock_not_found": "Verrou introuvable",
         "export_not_found": "Export introuvable : un autre export de cette maquette l’a remplacé, ou le serveur a redémarré",
         "capture_drawing_missing": "Indiquez l'empreinte du dessin que montre l'image dans le paramètre drawing",
+        "capture_design_missing": "Indiquez l'empreinte du design avec lequel l'image a été dessinée dans le paramètre design",
         "capture_not_found": "Cette maquette n'a aucune image capturée",
         "composition_not_found": "Cette composition nommée n'existe pas",
         "component_exists": "Un composant réutilisable porte déjà ce nom",

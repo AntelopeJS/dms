@@ -1103,6 +1103,7 @@
       "overview_canvas": "Toutes les pages de la maquette",
       "overview_open": "Ouvrir {title}",
       "overview_open_button": "Ouvrir le builder",
+      "overview_stale": "À actualiser",
       "overview_fit": "Ajuster à toutes les pages",
       "page_fit": "Ajuster la page au canevas",
       "history_close": "Fermer l’historique",

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { computed, ref } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
+import { FIRST_DESIGN } from "./helpers/mockup-design-fingerprint";
 import {
   captureKey,
   claimCaptureUpload,
@@ -33,7 +34,7 @@ const keyOf = (
   page: MockupPageState,
   locale = VIEWER_LOCALE,
   scheme: PreviewTheme = "light",
-) => captureKey(page, locale, {}, scheme);
+) => captureKey(page, locale, FIRST_DESIGN, scheme);
 
 afterEach(() => {
   document.documentElement.classList.remove("dark");
@@ -62,7 +63,15 @@ describe("the key of a page's capture", () => {
       captureKey(
         page,
         VIEWER_LOCALE,
-        { light: { "--ui-bg": "#000" } },
+        { ...FIRST_DESIGN, variables: { light: { "--ui-bg": "#000" } } },
+        "light",
+      ),
+    ).not.toBe(key);
+    expect(
+      captureKey(
+        page,
+        VIEWER_LOCALE,
+        { ...FIRST_DESIGN, fingerprint: "fingerprint-2" },
         "light",
       ),
     ).not.toBe(key);
