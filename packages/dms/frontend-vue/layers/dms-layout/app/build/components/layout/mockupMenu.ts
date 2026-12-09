@@ -148,6 +148,7 @@ export function mockupMenu(
 ): MockupMenu {
   const entries = new Map<string, MockupMenuEntry>();
   const isEditable = navigation.editable === true;
+  const translate = options.translate ?? String;
   const groups: NavigationMenuItem[][] = [];
   const footer: NavigationMenuItem[][] = [];
   navigation.sections.forEach((section, index) => {
@@ -164,7 +165,16 @@ export function mockupMenu(
       isEmpty,
     };
     entries.set(id, entry);
-    const group = [headerItem(id, section.category, options.defaultSection)];
+    const group = [
+      headerItem(
+        id,
+        section.category && {
+          ...section.category,
+          title: translate(section.category.title),
+        },
+        options.defaultSection,
+      ),
+    ];
     if (isEmpty) {
       const emptyId = `${EMPTY_ID_PREFIX}${index}`;
       entries.set(emptyId, entry);
@@ -206,7 +216,7 @@ export function mockupMenu(
                       `${MODULE_SECTION_ID_PREFIX}${at}`,
                       {
                         ...category,
-                        title: (options.translate ?? String)(category.title),
+                        title: translate(category.title),
                       },
                       options.defaultSection,
                     ),
