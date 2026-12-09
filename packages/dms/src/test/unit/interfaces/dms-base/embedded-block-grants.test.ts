@@ -38,6 +38,7 @@ import { userFixture } from "../../../helpers/user-fixture";
 const TENANT = "embedded-block-grants-tenant";
 const PAGE_ID = "embedded-block-grants";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
+const PAGE_EDIT_PERMISSION = `${PAGE_PERMISSION}.edit`;
 const TABLE_PERMISSION = `${PAGE_PERMISSION}.table`;
 const GRID_PERMISSION = `${PAGE_PERMISSION}.grid`;
 const EDIT = "edit";
@@ -69,6 +70,8 @@ function confirmingMatrix() {
   return { title: "Restock?", component: Matrix(MATRIX_OPTIONS) };
 }
 
+const headerConfirmation = confirmingMatrix();
+
 class EmbedsPage extends PageController(
   PAGE_ID,
   { displayName: "Embedded block grants", category: pagesCategory },
@@ -78,7 +81,7 @@ class EmbedsPage extends PageController(
         id: "restock",
         label: "Restock",
         target: RESTOCK,
-        confirm: confirmingMatrix(),
+        confirm: headerConfirmation,
       },
     ],
   }),
@@ -272,13 +275,23 @@ describe("[unit] interfaces/dms-base — embedded block grants", () => {
     const readOnly = await servedLayout([PAGE_PERMISSION]);
     const editor = await servedLayout([
       PAGE_PERMISSION,
-      `${PAGE_PERMISSION}.${EDIT}`,
+      `${PAGE_PERMISSION}.${LIST}`,
+      PAGE_EDIT_PERMISSION,
     ]);
 
     expect(headerConfirm(readOnly, "restock")).to.not.have.property("saveUrl");
     expect(headerConfirm(editor, "restock").saveUrl).to.equal(
       MATRIX_OPTIONS.saveUrl,
     );
+  });
+
+  it("registers the edit of the Matrix a header button's confirmation draws under the page (fails when the page does not claim the block its confirmation draws)", async () => {
+    expect(headerConfirmation.component.editAction.permissionId).to.equal(
+      PAGE_EDIT_PERMISSION,
+    );
+    expect(
+      (await permissionsInterface.GetPermission(PAGE_EDIT_PERMISSION))?.title,
+    ).to.equal("$dms.matrix.action_edit");
   });
 
   it("serves a role holding a source table but no edit the Matrix of a custom button's confirmation without saveUrl (fails when a custom button's confirmation is served as declared)", async () => {
