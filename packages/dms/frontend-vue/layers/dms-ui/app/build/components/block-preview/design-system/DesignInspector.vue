@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
+import { useDesignRoleColors } from "../../../composables/block-preview/useDesignRoleColors";
 import {
   DESIGN_ROLES,
   type DesignRole,
@@ -22,7 +23,6 @@ import {
   fontFamily,
   hasOwnFont,
   radiusPx,
-  seedColor,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import MockupDrawerToggle from "../MockupDrawerToggle.vue";
@@ -32,6 +32,7 @@ import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignNeutral from "./DesignNeutral.vue";
+import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedApply from "./DesignSeedApply.vue";
 import DesignSeedModal from "./DesignSeedModal.vue";
@@ -73,6 +74,8 @@ const palettes = computed(() =>
   snapshot.value ? designPalettes(snapshot.value) : [],
 );
 const seedHex = ref<string>();
+const colors = useDesignRoleColors(props.design);
+const { pending } = colors;
 const roles = DESIGN_ROLES.filter((role) => role !== "neutral");
 const tokens = computed(() =>
   snapshot.value && shown.value
@@ -218,23 +221,30 @@ function commitVision(): void {
               :role="role"
               :palette="snapshot?.colors[role]"
               :palettes="palettes"
-              :color="
-                seedColor(document, role) ??
-                snapshot?.values.light[`--ui-color-${role}-500`]
-              "
+              :color="colors.color(role)"
+              :shades="colors.shades(role)"
+              :edited="colors.edited(role)"
               :disabled="isLocked"
               :open="openRole === role"
               @update:open="openRole = $event ? role : undefined"
-              @pick="apply({ kind: 'role', role, palette: $event })"
+              @pick="colors.pick({ kind: 'role', role, palette: $event })"
               @color="design.applyRoleColor(role, $event)"
+              @shade="(step, hex) => colors.setShade(role, step, hex)"
+              @reset="colors.reset(role)"
             />
           </div>
         </section>
         <DesignNeutral
           :design="design"
+          :colors="colors"
           :palettes="palettes"
           :disabled="isLocked"
-          @change="apply"
+        />
+        <DesignPresetConfirm
+          v-if="pending"
+          :change="pending"
+          @confirm="colors.confirm"
+          @cancel="colors.cancel"
         />
         <section class="flex flex-col gap-1.5" data-dms-design-fonts>
           <h3 :class="LABEL">{{ t(`${K}.fonts`) }}</h3>

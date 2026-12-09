@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { DesignRole } from "../../../utils/designSystem";
+import type { DesignRole, PaletteStep } from "../../../utils/designSystem";
 import type { DesignPalette } from "../../../utils/designSystemView";
 import DesignColorField from "./DesignColorField.vue";
+import DesignShadeRamp from "./DesignShadeRamp.vue";
 
 /**
  * A colour role in the Simple inspector: its colour, typed or picked, which
- * makes the role's own palette at once, its palette, and, opened, every
- * palette to point it at, the project's first.
+ * makes the role's own palette at once, its palette, and, opened, its
+ * eleven shades to edit one by one and every palette to point it at, the
+ * project's first.
  */
 const props = defineProps<{
   role: DesignRole;
@@ -15,10 +17,17 @@ const props = defineProps<{
   palettes: readonly DesignPalette[];
   /** The colour the role was made from as typed, else its 500 step. */
   color: string | undefined;
+  shades: Partial<Record<PaletteStep, string>>;
+  edited: readonly PaletteStep[];
   disabled: boolean;
 }>();
 const isOpen = defineModel<boolean>("open", { required: true });
-const emit = defineEmits<{ pick: [palette: string]; color: [hex: string] }>();
+const emit = defineEmits<{
+  pick: [palette: string];
+  color: [hex: string];
+  shade: [step: PaletteStep, hex: string];
+  reset: [];
+}>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -78,6 +87,14 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
       :id="panelId"
       class="flex flex-col gap-2 px-2 pt-1 pb-2.5"
     >
+      <DesignShadeRamp
+        :role="role"
+        :shades="shades"
+        :edited="edited"
+        :disabled="disabled"
+        @shade="(step, hex) => emit('shade', step, hex)"
+        @reset="emit('reset')"
+      />
       <div v-for="group in groups" :key="String(group.isProject)">
         <p class="text-dimmed text-2xs mb-1 font-medium">
           {{
