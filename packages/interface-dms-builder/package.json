@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/tooling-configs": "~0.10.21",
+    "@antelopejs/tooling-configs": "0.11.1-next.575.gc53f63d",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",
