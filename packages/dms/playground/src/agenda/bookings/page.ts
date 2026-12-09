@@ -40,6 +40,7 @@ export class PageAgendaBookings extends PageController(
     headerActions: [
       {
         label: "Reset the bookings",
+        permission: "agenda.edit",
         icon: "i-ph-arrow-counter-clockwise",
         target: {
           type: "api",

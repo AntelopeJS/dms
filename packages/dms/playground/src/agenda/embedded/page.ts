@@ -104,6 +104,7 @@ export class PageAgendaEmbedded extends PageController(
       },
       {
         label: "Reset the bookings",
+        permission: "agenda.edit",
         icon: "i-ph-arrow-counter-clockwise",
         target: {
           type: "api",

@@ -34,6 +34,7 @@ export class PageAgendaTeam extends PageController(
     headerActions: [
       {
         label: "Reset the agenda",
+        permission: "agenda.edit",
         icon: "i-ph-arrow-counter-clockwise",
         target: {
           type: "api",

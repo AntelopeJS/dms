@@ -29,6 +29,7 @@ export class PageAgendaRoster extends PageController(
     headerActions: [
       {
         label: "Reset the roster",
+        permission: "agenda.edit",
         icon: "i-ph-arrow-counter-clockwise",
         target: {
           type: "api",

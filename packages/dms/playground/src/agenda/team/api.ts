@@ -107,7 +107,9 @@ export class AgendaTeamController extends Controller(AGENDA_TEAM_API) {
   }
 
   @Post("reset")
-  async reset() {
+  async reset(
+    @AuthUserWithPermission(PageAgendaTeam.agenda.editAction) _user: User,
+  ) {
     store.reset();
     await PublishMessage(AGENDA_TEAM_TOPIC, CHANGED);
     return { reset: true };

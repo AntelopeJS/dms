@@ -95,7 +95,7 @@ export class AgendaEmbeddedController extends Controller(AGENDA_EMBEDDED_API) {
   }
 
   @Post("reset")
-  reset() {
+  reset(@AuthUserWithPermission(bookingsAgenda.editAction) _user: User) {
     store.reset();
     return { reset: true };
   }
