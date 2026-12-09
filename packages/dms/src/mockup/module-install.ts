@@ -10,6 +10,9 @@ import {
   type StoreDeclaration,
 } from "../store";
 
+/** The npm package of the DMS itself. */
+export const DMS_PACKAGE = "@antelopejs/dms";
+
 /** A catalog module a spec lists, with the npm package that installs it. */
 export interface ListedCatalogModule {
   id: string;

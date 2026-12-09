@@ -1,5 +1,6 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
+import type { MockupModuleComponent } from "./module-components";
 import type { MockupSettingsSection } from "./settings-sections";
 import type {
   MockupCategory,
@@ -307,6 +308,8 @@ export interface MockupState {
   settings?: MockupSettings;
   /** The pages the installed modules own outside the settings, read from the registries with every extension assembled in, which the viewer draws read-only as they are. Absent when no installed module owns one. */
   modulePages?: RegisteredPage[];
+  /** The custom components the project's modules register, each with its module, which the Components tab draws beside the block types. Absent when no module registers one. */
+  moduleComponents?: MockupModuleComponent[];
   /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when the mockup has them all, or the catalog was not read. */
   absentModules?: string[];
   pages: MockupPageState[];
@@ -328,6 +331,7 @@ export type MockupStateParts = Pick<
   | "connection"
   | "settings"
   | "modulePages"
+  | "moduleComponents"
   | "absentModules"
 >;
 
@@ -343,6 +347,9 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.connection !== undefined) parts.connection = source.connection;
   if (source.settings !== undefined) parts.settings = source.settings;
   if (source.modulePages !== undefined) parts.modulePages = source.modulePages;
+  if (source.moduleComponents !== undefined) {
+    parts.moduleComponents = source.moduleComponents;
+  }
   if (source.absentModules !== undefined) {
     parts.absentModules = source.absentModules;
   }

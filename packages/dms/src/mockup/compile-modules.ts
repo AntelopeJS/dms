@@ -47,7 +47,7 @@ function withoutCoveredTargets(
   });
 }
 
-/** The loader of a compile whose state a viewer draws: the dashboard's real settings and the pages of the installed modules are read along with the rest. */
+/** The loader of a compile whose state a viewer draws: the dashboard's real settings, the pages of the installed modules and the custom components of the project's modules are read along with the rest. */
 export const loadForViewer: ModuleLoader = (modules, targets) =>
   loadModuleContext(modules, {
     targets,
@@ -86,6 +86,7 @@ export async function compileSpecWithModules(
     installed,
   });
   const modulePages = [...(context.modulePages?.values() ?? [])];
+  const moduleComponents = [...(context.moduleComponents ?? [])];
   const mockupModules = new Set(modules.map((module) => module.id));
   const absentModules = context.catalog
     .map((entry) => entry.id)
@@ -100,6 +101,7 @@ export async function compileSpecWithModules(
     ...(modules.length > 0 && { modules }),
     ...(context.settings && { settings: context.settings }),
     ...(modulePages.length > 0 && { modulePages }),
+    ...(moduleComponents.length > 0 && { moduleComponents }),
     ...(absentModules.length > 0 && { absentModules }),
     issues: [...compiled.issues, ...issues],
     warnings: [
