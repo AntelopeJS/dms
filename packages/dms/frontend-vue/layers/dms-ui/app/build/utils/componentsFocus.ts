@@ -206,8 +206,10 @@ export function focusFrameSpans(
 /** The id of the frame of the node in focus, among the frames {@link focusFit} reads. */
 export const FOCUS_CENTER_FRAME = "center";
 
+const COLUMN_FRAME = "column:";
+
 /** The id of the frame of the column `at`, among the frames {@link focusFit} reads. */
-export const focusColumnFrame = (at: number): string => `column:${at}`;
+export const focusColumnFrame = (at: number): string => `${COLUMN_FRAME}${at}`;
 
 /**
  * The camera that shows what {@link focusFrame} frames, in `room`: the zoom,
@@ -224,8 +226,8 @@ export function focusFit(
   const node = frames.find((entry) => entry.id === FOCUS_CENTER_FRAME);
   if (!node) return undefined;
   const columns = frames.flatMap((entry) =>
-    entry.id.startsWith("column:")
-      ? [{ at: Number(entry.id.slice("column:".length)), rect: entry.rect }]
+    entry.id.startsWith(COLUMN_FRAME)
+      ? [{ at: Number(entry.id.slice(COLUMN_FRAME.length)), rect: entry.rect }]
       : [],
   );
   const { zoom, x, y } = focusFrame(

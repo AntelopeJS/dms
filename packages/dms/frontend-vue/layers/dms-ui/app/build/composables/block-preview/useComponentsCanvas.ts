@@ -52,6 +52,8 @@ export function selectionOfCard(id: string): ComponentsSelection {
 
 /** The camera of Focus, the Components mode's second view: a canvas of its own, fitted to the node in focus and its links. */
 export interface FocusCamera extends CanvasCamera {
+  /** Whether Focus shows: the Components mode is on screen and a node is in focus. */
+  isOpen: Readonly<Ref<boolean>>;
   /** Records where Focus measured the node in focus and each column, as {@link focusFit} reads them. */
   place: (frames: readonly OverviewFrame[]) => void;
 }
@@ -214,10 +216,13 @@ export function useComponentsCanvas(options: {
       projectOpening(frames.value, room, FIT_PADDING_PX, options.cards.value),
   });
   const focusFrames = shallowRef<readonly OverviewFrame[]>([]);
+  const isFocusOpen = computed(
+    () => isOpen.value && focusNode.value !== undefined,
+  );
   const focusCamera = useCanvasCamera({
     mockup: options.name,
     canvas: "components-focus",
-    isOpen: computed(() => isOpen.value && focusNode.value !== undefined),
+    isOpen: isFocusOpen,
     frames: focusFrames,
     fitPadding: computed(() => FOCUS_PADDING_PX),
     revealPadding: FOCUS_PADDING_PX,
@@ -264,6 +269,7 @@ export function useComponentsCanvas(options: {
     focusNode,
     focusCamera: {
       ...focusCamera,
+      isOpen: isFocusOpen,
       place: (next) => {
         if (JSON.stringify(next) !== JSON.stringify(focusFrames.value)) {
           focusFrames.value = next;
