@@ -9273,6 +9273,13 @@
                       "shortcut": {
                         "type": "string",
                         "description": "One letter: Shift and that letter runs the action on the focused event, where the action is offered."
+                      },
+                      "permission": {
+                        "type": "string",
+                        "description": "An action of this agenda, by name."
+                      },
+                      "permissionId": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -9332,7 +9339,14 @@
                       "icon": {
                         "type": "string"
                       },
-                      "target": {}
+                      "target": {},
+                      "permission": {
+                        "type": "string",
+                        "description": "An action of this agenda, by name."
+                      },
+                      "permissionId": {
+                        "type": "string"
+                      }
                     },
                     "required": [
                       "id",

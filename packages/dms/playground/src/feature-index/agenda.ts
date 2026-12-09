@@ -101,7 +101,7 @@ export const AGENDA_FEATURES: PlaygroundFeature[] = [
   ),
   feature(
     "Actions on an event and in the toolbar",
-    "eventActions [{ target, visibleWhen }], toolbarActions",
+    "eventActions [{ target, visibleWhen, permission }], toolbarActions",
     PAGES.boxed,
   ),
   feature(

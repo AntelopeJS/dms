@@ -11479,6 +11479,23 @@
                   "label": "Shortcut",
                   "widget": "text"
                 }
+              },
+              "permission": {
+                "type": "string",
+                "optional": true,
+                "description": "An action of this agenda, by name.",
+                "ui": {
+                  "label": "Action",
+                  "advanced": true
+                }
+              },
+              "permissionId": {
+                "type": "string",
+                "optional": true,
+                "ui": {
+                  "label": "Permission",
+                  "widget": "permission"
+                }
               }
             }
           },
@@ -11563,6 +11580,23 @@
                 "ui": {
                   "label": "Target",
                   "widget": "json"
+                }
+              },
+              "permission": {
+                "type": "string",
+                "optional": true,
+                "description": "An action of this agenda, by name.",
+                "ui": {
+                  "label": "Action",
+                  "advanced": true
+                }
+              },
+              "permissionId": {
+                "type": "string",
+                "optional": true,
+                "ui": {
+                  "label": "Permission",
+                  "widget": "permission"
                 }
               }
             }

@@ -347,6 +347,14 @@ export const AgendaEventActionSchema = z.object({
       ),
     { label: "Shortcut", widget: "text" },
   ),
+  permission: ui(
+    z.string().optional().describe("An action of this agenda, by name."),
+    { label: "Action", advanced: true },
+  ),
+  permissionId: ui(z.string().optional(), {
+    label: "Permission",
+    widget: "permission",
+  }),
 }) satisfies BlockOptionsFor<AgendaEventActionSerialized>;
 
 /** @internal */
@@ -357,6 +365,14 @@ export const AgendaToolbarActionSchema = z.object({
   target: ui(requiredOpaqueOption<ActionTargetSerialized>(), {
     label: "Target",
     widget: "json",
+  }),
+  permission: ui(
+    z.string().optional().describe("An action of this agenda, by name."),
+    { label: "Action", advanced: true },
+  ),
+  permissionId: ui(z.string().optional(), {
+    label: "Permission",
+    widget: "permission",
   }),
 }) satisfies BlockOptionsFor<AgendaToolbarActionSerialized>;
 

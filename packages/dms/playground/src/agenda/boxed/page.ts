@@ -53,7 +53,7 @@ export class PageAgendaBoxed extends PageController(
     },
     {
       label: "Run a meeting's action",
-      text: 'eventActions: "Mark as done" is an api target offered while data.done is false (visibleWhen). It dims the meeting and adds a badge. "Duplicate next week" copies the meeting seven days later. Both sit in the details and in the right-click menu.',
+      text: 'eventActions: "Mark as done" is an api target offered while data.done is false (visibleWhen). It dims the meeting and adds a badge. "Duplicate next week" copies the meeting seven days later. Both sit in the details and in the right-click menu, and both need the edit action of the agenda, as the save does.',
     },
     {
       label: "Filter by place or calendar",
@@ -115,6 +115,7 @@ export class PageAgendaBoxed extends PageController(
         label: "Mark as done",
         icon: "i-ph-check-circle",
         tone: "success",
+        permission: "edit",
         visibleWhen: { field: "done", in: [false] },
         target: {
           type: "api",
@@ -127,6 +128,7 @@ export class PageAgendaBoxed extends PageController(
         id: "duplicate",
         label: "Duplicate next week",
         icon: "i-ph-copy",
+        permission: "edit",
         target: {
           type: "api",
           url: `${AGENDA_BOXED_API}/duplicate?id={{row.id}}`,

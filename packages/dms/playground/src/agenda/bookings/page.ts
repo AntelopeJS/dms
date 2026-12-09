@@ -112,6 +112,7 @@ export class PageAgendaBookings extends PageController(
         icon: "i-ph-sign-in",
         tone: "success",
         shortcut: "I",
+        permission: "edit",
         visibleWhen: { field: "status", in: [BOOKED] },
         target: {
           type: "api",
