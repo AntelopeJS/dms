@@ -36,9 +36,9 @@ function claimBlock(
 export function claimHeaderTargets(page: PageMetadata): void {
   const owner = metadataOwner(page);
   const pagePermissionId = owner.pagePermissionId;
+  const buttons = declaredLayoutOptions(page.layout)?.headerActions ?? [];
   const claimed: Component[] = [];
-  for (const button of declaredLayoutOptions(page.layout)?.headerActions ??
-    []) {
+  for (const button of buttons) {
     if (button.opens) claimBlock(button.opens, pagePermissionId, claimed);
   }
   const actions = new Map<string, Permission>();
