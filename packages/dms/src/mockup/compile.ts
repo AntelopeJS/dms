@@ -3,7 +3,7 @@ import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
-import type { MockupModuleComponent } from "./module-components";
+import type { MockupModuleComponent } from "./module-component";
 import { compileEntry, type SpecPage, type SpecScope } from "./compile-pages";
 import {
   compileNode,

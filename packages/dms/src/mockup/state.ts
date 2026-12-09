@@ -1,6 +1,6 @@
 import type { RegisteredPage, RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
-import type { MockupModuleComponent } from "./module-components";
+import type { MockupModuleComponent } from "./module-component";
 import type { MockupSettingsSection } from "./settings-sections";
 import type {
   MockupCategory,

@@ -20,10 +20,8 @@ import {
   type StoreDeclaration,
 } from "../store";
 import type { MockupSpecModule } from "./model";
-import {
-  type MockupModuleComponent,
-  readModuleComponents,
-} from "./module-components";
+import type { MockupModuleComponent } from "./module-component";
+import { readModuleComponents } from "./module-components";
 import {
   DMS_PACKAGE,
   type ProjectKind,
