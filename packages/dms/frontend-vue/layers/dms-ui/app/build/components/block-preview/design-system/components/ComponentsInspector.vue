@@ -6,13 +6,11 @@ import type { ProjectCompositions } from "../../../../composables/block-preview/
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import type { ComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import {
-  cardById,
   cardUsages,
   CANVAS_LANES,
-  COMPONENT_CARDS,
-  usersOf,
-  type ComponentCard,
+  type CanvasCards,
 } from "../../../../utils/designComposition";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import type { RegistryVariant } from "../../../../utils/designRegistry";
 import {
   designRungs,
@@ -55,6 +53,8 @@ import VariantTiles from "./VariantTiles.vue";
  * draw the project's design and follow the Tuner.
  */
 const props = defineProps<{
+  /** The cards of the canvas, linked by what each is made of. */
+  cards: CanvasCards;
   /** Where the design system stands, which the inspector's foot says. */
   design: Pick<
     DesignSystem,
@@ -80,10 +80,12 @@ const emit = defineEmits<{
   ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
+const { processI18n } = useTranslation();
+const titleOf = useCardTitle();
 const K = "dms.mockup.design_system";
 
 const card = computed(() =>
-  props.selected ? cardById(props.selected.card) : undefined,
+  props.selected ? props.cards.byId(props.selected.card) : undefined,
 );
 const isAtom = computed(() => card.value?.lane === "atom");
 const composition = computed(() => {
@@ -132,11 +134,13 @@ watch(
 const parts = computed(
   () =>
     card.value?.parts.flatMap((id) => {
-      const part = cardById(id);
+      const part = props.cards.byId(id);
       return part ? [part] : [];
     }) ?? [],
 );
-const users = computed(() => (card.value ? usersOf(card.value.id) : []));
+const users = computed(() =>
+  card.value ? props.cards.usersOf(card.value.id) : [],
+);
 const places = computed((): AtomUsage[] => {
   if (target.value) {
     return rungUsages({
@@ -155,7 +159,7 @@ const subject = computed(() => {
 const lanes = computed(() =>
   CANVAS_LANES.filter((lane) => lane !== "project").map((lane) => ({
     lane,
-    count: COMPONENT_CARDS.filter((entry) => entry.lane === lane).length,
+    count: props.cards.list.filter((entry) => entry.lane === lane).length,
   })),
 );
 
@@ -195,10 +199,6 @@ watch(card, () => {
   emit("preview", undefined);
   if (body.value) body.value.scrollTop = 0;
 });
-
-function titleOf(entry: ComponentCard): string {
-  return t(`${K}.card_${entry.id}`);
-}
 </script>
 
 <template>
@@ -290,6 +290,35 @@ function titleOf(entry: ComponentCard): string {
           @preview="preview"
         />
         <template v-else>
+          <div
+            v-if="card.description || card.module"
+            class="flex flex-col gap-2 px-4 pt-4"
+            data-dms-components-inspector-about
+          >
+            <p v-if="card.description" class="text-toned text-sm">
+              {{ processI18n(card.description) }}
+            </p>
+            <div v-if="card.module" class="flex flex-wrap items-center gap-1.5">
+              <UBadge
+                color="neutral"
+                variant="soft"
+                size="sm"
+                icon="i-ph-puzzle-piece"
+                :label="processI18n(card.module.title)"
+                data-dms-components-inspector-module
+              />
+              <UBadge
+                v-if="card.isUntagged"
+                color="warning"
+                variant="soft"
+                size="sm"
+                :label="t(`${K}.untagged`)"
+              />
+            </div>
+            <p v-if="card.isUntagged" class="text-muted text-xs">
+              {{ t(`${K}.untagged_hint`) }}
+            </p>
+          </div>
           <ComponentLinksList
             v-if="parts.length"
             class="px-4 pt-4"

@@ -8,7 +8,6 @@ import {
 } from "../../utils/componentsCanvasWalk";
 import type { AtomMark } from "../../atoms/marker";
 import {
-  cardById,
   compositionOfCard,
   type CardFrame,
 } from "../../utils/designComposition";
@@ -208,7 +207,7 @@ function canvasKeys(
       return;
     }
     const [atom, variant, state] = spot.cell?.split(":") ?? [];
-    const family = cardById(spot.card)?.family;
+    const family = canvas.cards.value.byId(spot.card)?.family;
     const sample = family?.variants.find(
       (entry) => entry.atom === atom && entry.variant === variant,
     );
@@ -244,7 +243,7 @@ function canvasKeys(
   }
 
   function enter(selection: ComponentsSelection): void {
-    const card = cardById(selection.card);
+    const card = canvas.cards.value.byId(selection.card);
     if (selection.state || !hasCells(card)) {
       open(selectionCard(selection));
       return;

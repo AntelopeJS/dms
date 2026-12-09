@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { ComponentAnatomy } from "../../component-anatomy";
 
 /**
  * Asserts an options schema against the factory's own options type: a schema
@@ -229,8 +230,11 @@ export interface BlockDynamicSlots {
   labelKey?: string;
 }
 
-/** Palette metadata for a block type. */
-export interface BlockTypeMeta {
+/**
+ * Palette metadata for a block type, and its {@link ComponentAnatomy}: every
+ * built-in block type declares its `level` and `madeOf`.
+ */
+export interface BlockTypeMeta extends ComponentAnatomy {
   name: string;
   icon?: string;
   description?: string;

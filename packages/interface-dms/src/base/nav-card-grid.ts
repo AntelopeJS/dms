@@ -187,5 +187,7 @@ RegisterBlockType({
     icon: NAV_CARD_GRID_ICON,
     description: "Grid of cards linking to other pages, with their state.",
     group: "content",
+    level: "organism",
+    madeOf: ["card", "badge", "status"],
   },
 });

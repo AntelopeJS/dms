@@ -159,5 +159,7 @@ RegisterBlockType({
     description:
       "Shows its children, or one empty state when a route says there is nothing.",
     group: "layout",
+    level: "molecule",
+    madeOf: ["EmptyState"],
   },
 });

@@ -83,6 +83,8 @@ for (const block of CHART_BLOCKS) {
       icon: meta.icon,
       description: `Chart rendered as ${block.chartType}.`,
       group: "visualization",
+      level: "molecule",
+      madeOf: ["card"],
     },
   });
 }

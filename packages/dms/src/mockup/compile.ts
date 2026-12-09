@@ -3,6 +3,7 @@ import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
+import type { MockupModuleComponent } from "./module-component";
 import { compileEntry, type SpecPage, type SpecScope } from "./compile-pages";
 import {
   compileNode,
@@ -132,6 +133,8 @@ export interface CompiledSpec {
   settings?: MockupSettings;
   /** The pages the installed modules own, read from the registries. */
   modulePages?: RegisteredPage[];
+  /** The custom components the project's modules register. */
+  moduleComponents?: MockupModuleComponent[];
   /** The catalog modules the mockup lacks: neither run by the project nor listed by the spec. */
   absentModules?: string[];
   pages: MockupPageState[];

@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSSRApp, defineComponent, h, reactive, ref } from "vue";
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  reactive,
+  ref,
+  shallowRef,
+} from "vue";
 import { renderToString } from "vue/server-renderer";
 import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
 import { useMockupRoutePage } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupRoutePage";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+
+const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 
 type Query = Record<string, string>;
 
@@ -29,6 +40,7 @@ async function renderWith(key: string) {
           const canvas = useComponentsCanvas({
             name: "shop",
             mode: page.mode,
+            cards: shallowRef(CARDS),
             component: page.component,
           });
           return () =>

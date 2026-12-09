@@ -225,5 +225,7 @@ RegisterBlockType({
     icon: "i-ph-trend-up",
     description: "Single headline figure with its variation.",
     group: "visualization",
+    level: "molecule",
+    madeOf: ["card"],
   },
 });

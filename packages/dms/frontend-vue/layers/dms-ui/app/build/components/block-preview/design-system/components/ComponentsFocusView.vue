@@ -37,9 +37,10 @@ import type {
   GraphNode,
 } from "../../../../utils/componentsGraph";
 import {
-  cardById,
   compositionOfCard,
+  type CanvasCards,
 } from "../../../../utils/designComposition";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import type {
   RegistryVariant,
   SampleState,
@@ -61,6 +62,7 @@ import ReachTint from "./ReachTint.vue";
  */
 const props = defineProps<{
   graph: ComponentsGraph;
+  cards: CanvasCards;
   compositions: readonly ProjectComposition[];
   /** What a hovered "Apply to" choice reaches, by canvas card. */
   reach: ReadonlyMap<string, CardReach> | undefined;
@@ -108,14 +110,17 @@ const heading = (at: number) =>
         ? `${K}.used_by`
         : `${K}.focus_users_further`,
   );
-const card = computed(() => cardById(center.value));
+const titleOf = useCardTitle();
+const card = computed(() => props.cards.byId(center.value));
 const composition = computed(() => {
   const name = compositionOfCard(center.value);
   return props.compositions.find((entry) => entry.name === name);
 });
 
-const label = (entry: GraphNode) =>
-  cardById(entry.id) ? t(`${K}.card_${entry.id}`) : entry.label;
+const label = (entry: GraphNode) => {
+  const found = props.cards.byId(entry.id);
+  return found ? titleOf(found) : entry.label;
+};
 const KIND_ICON: Record<GraphNode["kind"], string> = {
   atom: "i-ph-atom",
   molecule: "i-ph-hexagon",

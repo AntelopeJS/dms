@@ -146,5 +146,7 @@ RegisterBlockType({
     icon: CODE_BLOCK_ICON,
     description: "Read-only code with highlighting and a copy button.",
     group: "content",
+    level: "molecule",
+    madeOf: ["button"],
   },
 });

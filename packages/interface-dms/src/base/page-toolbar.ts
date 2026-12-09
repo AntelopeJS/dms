@@ -324,6 +324,8 @@ RegisterBlockType({
     description:
       "Context bar of a page: its scope, the last update, live mode and period.",
     group: "data",
+    level: "organism",
+    madeOf: ["button", "LiveToggle", "PeriodSelector"],
   },
   initialChildren: toolbarControls(undefined, undefined).map(
     ({ id, type, options }) => ({ id, type, options }),

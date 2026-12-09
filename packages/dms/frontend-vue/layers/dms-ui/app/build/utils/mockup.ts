@@ -13,6 +13,12 @@ import {
   type PreviewPageLayout,
 } from "./previewPageLayout";
 import { isMockupEntities, type MockupEntityState } from "./mockupEntities";
+import { isSidebar, type MockupSidebar } from "./mockupSidebar";
+import {
+  isModuleComponent,
+  type MockupModuleComponent,
+  withValidAnatomyOfModuleComponents,
+} from "./mockupModuleComponents";
 import {
   isMockupModules,
   isPagePlace,
@@ -52,6 +58,8 @@ export type {
   MockupPagePlace,
 } from "./mockupModules";
 export { isMockupModules, providesTenancy } from "./mockupModules";
+export type { MockupModuleComponent } from "./mockupModuleComponents";
+export type { MockupSidebar, MockupSidebarWidget } from "./mockupSidebar";
 export type {
   MockupEntityField,
   MockupEntityState,
@@ -151,22 +159,6 @@ export interface MockupPageState {
   paths: Record<string, string>;
 }
 
-/** A sketch the sidebar draws among its widgets in every page of the mockup. */
-export interface MockupSidebarWidget {
-  id: string;
-  title?: string;
-  /** Checked markup: empty when the spec's was refused. */
-  html: string;
-  css?: string;
-  /** Frame height in CSS pixels. */
-  height: number;
-}
-
-/** What the mockup adds to the sidebar beside its pages. */
-export interface MockupSidebar {
-  widgets: MockupSidebarWidget[];
-}
-
 export interface MockupState {
   name: string;
   title?: string;
@@ -194,6 +186,8 @@ export interface MockupState {
   settings?: MockupSettings;
   /** The pages the installed modules own outside the settings, as the real dashboard serves them: the viewer draws them read-only. Absent when no installed module owns one. */
   modulePages?: MockupRegisteredPage[];
+  /** The custom components the installed modules register, which the Components canvas draws a card each of; absent when no installed module registers one. */
+  moduleComponents?: MockupModuleComponent[];
   /** The ids of the catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. Absent when there is none. */
   absentModules?: string[];
   pages: MockupPageState[];
@@ -395,29 +389,6 @@ export function isPageState(
   );
 }
 
-function isSidebarWidget(
-  value: Parameters<typeof isObject>[0],
-): value is MockupSidebarWidget {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isOptionalString(value.title) &&
-    isString(value.html) &&
-    isOptionalString(value.css) &&
-    isNumber(value.height)
-  );
-}
-
-function isSidebar(
-  value: Parameters<typeof isObject>[0],
-): value is MockupSidebar {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.widgets) &&
-    value.widgets.every(isSidebarWidget)
-  );
-}
-
 /** Whether the parts of a state a spec may leave out are each absent or well-formed. */
 function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
   return (
@@ -428,6 +399,7 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
     (value.tenants === undefined || isMockupTenants(value.tenants)) &&
     (value.settings === undefined || isMockupSettings(value.settings)) &&
     isOptionalList(value.modulePages, isRegisteredPage) &&
+    isOptionalList(value.moduleComponents, isModuleComponent) &&
     isOptionalList(value.absentModules, isString)
   );
 }
@@ -464,7 +436,8 @@ function isMockupState(
 export function parseMockupState(
   value: Parameters<typeof isObject>[0],
 ): MockupState | undefined {
-  return isMockupState(value) ? value : undefined;
+  const state = withValidAnatomyOfModuleComponents(value);
+  return isMockupState(state) ? state : undefined;
 }
 
 function isSource(

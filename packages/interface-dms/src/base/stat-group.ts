@@ -198,5 +198,7 @@ RegisterBlockType({
     description:
       "Several figures or states at a glance, joined in one card or as cards.",
     group: "visualization",
+    level: "molecule",
+    madeOf: ["card"],
   },
 });

@@ -46,6 +46,8 @@ const tiers = [
     "api-base-url.ts",
     "invitee-display-name.ts",
     "tones.ts",
+    "component-anatomy.ts",
+    "component-placement.ts",
     "watch-actions.ts",
     "export-status.ts",
     "invite-extension-payloads.ts",

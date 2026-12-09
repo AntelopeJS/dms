@@ -2,7 +2,8 @@ import { type AtomMark, atomMarks, markedAtoms } from "../../atoms/marker";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import { canvasAtomOf } from "../../utils/canvasAtoms";
 import { type CardReach, unitReach } from "../../utils/canvasReach";
-import { cardById, compositionOfCard } from "../../utils/designComposition";
+import { compositionOfCard } from "../../utils/designComposition";
+import { REGISTRY_FAMILIES } from "../../utils/designRegistry";
 import { type AtomName, atomKey } from "../../utils/designComponents";
 
 /** Whether a change would reach an atom's variant: the predicate a hovered "Apply to" choice is. */
@@ -46,9 +47,9 @@ export const rectIn = (node: HTMLElement, root: HTMLElement): PreviewRect => ({
   height: node.offsetHeight,
 });
 
-function unitVariant(card: string, unit: HTMLElement) {
+function unitVariant(unit: HTMLElement) {
   const key = unit.dataset.dmsWorkshopRow ?? unit.dataset.dmsDesignVariant;
-  return cardById(card)?.family?.variants.find(
+  return REGISTRY_FAMILIES.flatMap((family) => family.variants).find(
     (entry) => atomKey(entry.atom, entry.variant) === key,
   );
 }
@@ -76,7 +77,6 @@ function unitsReach(
 }
 
 function reachIn(card: HTMLElement, test: ReachTest): CardFound {
-  const id = card.dataset.dmsComponentCard ?? "";
   const body = card.querySelector<HTMLElement>(
     "[data-dms-component-card-body]",
   );
@@ -84,7 +84,7 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   const variants = [...card.querySelectorAll<HTMLElement>(VARIANT_UNITS)];
   if (variants.length) {
     return unitsReach(body, variants, (unit) => {
-      const sample = unitVariant(id, unit);
+      const sample = unitVariant(unit);
       return !!sample && test(sample.atom, sample.variant);
     });
   }

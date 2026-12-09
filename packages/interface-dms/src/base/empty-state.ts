@@ -169,5 +169,7 @@ RegisterBlockType({
     icon: EMPTY_STATE_ICON,
     description: "Says why there is nothing here, and what to do next.",
     group: "content",
+    level: "molecule",
+    madeOf: ["card", "button"],
   },
 });

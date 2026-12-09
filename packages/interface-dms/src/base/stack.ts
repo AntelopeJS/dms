@@ -326,6 +326,8 @@ RegisterBlockType({
     icon: "i-ph-columns",
     description: "Lays its children out in a row.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });
 
@@ -339,6 +341,8 @@ RegisterBlockType({
     icon: "i-ph-rows",
     description: "Lays its children out in a column.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });
 
@@ -351,5 +355,7 @@ RegisterBlockType({
     icon: "i-ph-arrow-line-right",
     description: "Flexible gap that pushes stack children apart.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });

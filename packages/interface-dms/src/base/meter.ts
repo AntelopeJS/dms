@@ -243,5 +243,7 @@ RegisterBlockType({
     icon: DEFAULT_ICON,
     description: "An x-of-y bar for seats, quotas and coverage.",
     group: "visualization",
+    level: "molecule",
+    madeOf: ["card", "button"],
   },
 });

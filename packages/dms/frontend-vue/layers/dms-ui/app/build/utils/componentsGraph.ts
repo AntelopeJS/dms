@@ -1,8 +1,7 @@
 import {
-  COMPONENT_CARDS,
   cardUsages,
   compositionCardId,
-  usersOf,
+  type CanvasCards,
   type ComponentCard,
 } from "./designComposition";
 import type { AtomUsage, CompositionPlace } from "./mockupAtomUsage";
@@ -45,18 +44,12 @@ const KIND_ORDER: readonly GraphNodeKind[] = [
   "mockup",
 ];
 
-const CARD_OF_SOURCE: ReadonlyMap<string, string> = new Map(
-  COMPONENT_CARDS.flatMap((card) =>
-    card.lane === "project" ? [] : [[card.source, card.id] as const],
-  ),
-);
-
-function blocksAbove(card: ComponentCard): Set<string> {
+function blocksAbove(cards: CanvasCards, card: ComponentCard): Set<string> {
   const blocks = new Set<string>();
-  const queue = usersOf(card.id);
+  const queue = cards.usersOf(card.id);
   for (let user = queue.shift(); user; user = queue.shift()) {
     for (const block of user.blocks) blocks.add(block);
-    queue.push(...usersOf(user.id));
+    queue.push(...cards.usersOf(user.id));
   }
   return blocks;
 }
@@ -70,6 +63,7 @@ function blocksAbove(card: ComponentCard): Set<string> {
  * highest card it renders, not to the parts drawn inside it.
  */
 export function componentsGraph(options: {
+  cards: CanvasCards;
   compositions: readonly ProjectComposition[];
   placesOf: (name: string) => readonly CompositionPlace[];
   usages: readonly AtomUsage[];
@@ -89,14 +83,15 @@ export function componentsGraph(options: {
   const page = (id: string, title: string) =>
     add({ id: `page:${id}`, kind: "page", label: title });
 
-  for (const card of COMPONENT_CARDS) {
+  const registry = options.cards.list.filter((card) => card.lane !== "project");
+  const cardOfSource = new Map(registry.map((card) => [card.source, card.id]));
+  for (const card of registry) {
     if (card.lane === "project") continue;
     add({ id: card.id, kind: card.lane, label: card.id });
   }
-  for (const card of COMPONENT_CARDS) {
-    if (card.lane === "project") continue;
+  for (const card of registry) {
     for (const part of card.parts) link(part, card.id);
-    const above = blocksAbove(card);
+    const above = blocksAbove(options.cards, card);
     for (const usage of cardUsages(card, options.usages)) {
       if (usage.kind !== "mockup") continue;
       if (usage.blockType && above.has(usage.blockType)) continue;
@@ -110,7 +105,7 @@ export function componentsGraph(options: {
       label: composition.name,
     });
     for (const atom of composition.atoms) {
-      const card = CARD_OF_SOURCE.get(atom);
+      const card = cardOfSource.get(atom);
       link(
         card ??
           add({ id: `registry:${atom}`, kind: "registry-atom", label: atom }),

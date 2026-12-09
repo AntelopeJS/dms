@@ -1,9 +1,8 @@
-import { computed, ref, shallowRef, type Ref } from "vue";
+import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import {
-  cardById,
-  cardOfAtom,
   compositionCardId,
   compositionOfCard,
+  type CanvasCards,
   type CardFrame,
   type ComponentCard,
 } from "../../utils/designComposition";
@@ -52,6 +51,10 @@ export function selectionOfCard(id: string): ComponentsSelection {
 
 /** The Components mode's canvas: where its cards sit, its camera, and what is selected. */
 export interface ComponentsCanvas extends CanvasCamera {
+  /** The cards the canvas draws, read from the block registry and the installed modules. */
+  cards: Readonly<Ref<CanvasCards>>;
+  /** The module whose components alone the canvas and the outline show, none for every card. */
+  module: Ref<string | undefined>;
   /** Whether the Components mode shows: the canvas stays mounted while another mode does. */
   isOpen: Readonly<Ref<boolean>>;
   /** Each card's frame, as the canvas measured it. */
@@ -83,9 +86,12 @@ export function componentKey(selection: ComponentsSelection): string {
 }
 
 /** The selection a `?component=` names, on the rest cell of its variant; none for a card the canvas has not, and no variant for an atom its card does not draw. */
-export function selectionOfKey(key: string): ComponentsSelection | undefined {
+export function selectionOfKey(
+  key: string,
+  cards: CanvasCards,
+): ComponentsSelection | undefined {
   const [id = "", named] = key.split("/");
-  const card = cardById(id);
+  const card = cards.byId(id);
   if (!card) return undefined;
   if (card.id === COMPOSITIONS_CARD) {
     return named && COMPONENT_NAME_PATTERN.test(named)
@@ -102,9 +108,9 @@ export function selectionOfKey(key: string): ComponentsSelection | undefined {
 /** The least zoom the canvas opens at: compositions drawn, not name tiles. */
 export const OPENING_ZOOM = 0.5;
 
-const isProjectCard = (frame: CardFrame): boolean =>
+const isProjectCard = (frame: CardFrame, cards: CanvasCards): boolean =>
   compositionOfCard(frame.id) !== undefined ||
-  cardById(frame.id)?.lane === "project";
+  cards.byId(frame.id)?.lane === "project";
 
 /**
  * Where the canvas opens in `room`: the first rows of the project's lane at
@@ -116,12 +122,13 @@ export function projectOpening(
   frames: readonly CardFrame[],
   room: ViewportRoom,
   padding: number,
+  cards: CanvasCards,
 ): PreviewRect | undefined {
-  const projectFrames = frames.filter(isProjectCard);
+  const projectFrames = frames.filter((frame) => isProjectCard(frame, cards));
   const project = framesBounds(projectFrames);
   if (!project) return undefined;
   const organisms = framesBounds(
-    frames.filter((frame) => cardById(frame.id)?.lane === "organism"),
+    frames.filter((frame) => cards.byId(frame.id)?.lane === "organism"),
   );
   const shown = {
     width: Math.max(1, room.width - padding * 2),
@@ -151,8 +158,9 @@ export const hasCells = (card: ComponentCard | undefined): boolean =>
 function settled(
   next: ComponentsSelection,
   current: ComponentsSelection | undefined,
+  cards: CanvasCards,
 ): ComponentsSelection {
-  const card = cardById(next.card);
+  const card = cards.byId(next.card);
   const kept = current?.card === next.card ? current.variant : undefined;
   const variant = hasCells(card)
     ? (next.variant ?? kept ?? card?.family?.variants[0])
@@ -177,6 +185,7 @@ function settled(
 export function useComponentsCanvas(options: {
   name: string;
   mode: Ref<MockupMode>;
+  cards: Readonly<Ref<CanvasCards>>;
   /** The selection kept in the URL, as {@link componentKey} names it. */
   component?: Ref<string | undefined>;
   /** The node Focus is on, kept in the URL. */
@@ -192,22 +201,30 @@ export function useComponentsCanvas(options: {
     frames,
     fitPadding: computed(() => FIT_PADDING_PX),
     revealPadding: FOCUS_PADDING_PX,
-    opening: (room) => projectOpening(frames.value, room, FIT_PADDING_PX),
+    opening: (room) =>
+      projectOpening(frames.value, room, FIT_PADDING_PX, options.cards.value),
   });
   const selected = ref<ComponentsSelection>();
   const owed = ref<ComponentsSelection>();
 
   function select(next: ComponentsSelection | undefined): void {
-    selected.value = next && settled(next, selected.value);
+    selected.value = next && settled(next, selected.value, options.cards.value);
     owed.value = selected.value;
     const key = selected.value && componentKey(selected.value);
     if (options.component && options.component.value !== key)
       options.component.value = key;
   }
 
-  const kept = options.component?.value;
-  const restored = kept === undefined ? undefined : selectionOfKey(kept);
-  if (restored) select(restored);
+  const restore = () => {
+    const kept = options.component?.value;
+    const restored =
+      kept === undefined || selected.value
+        ? undefined
+        : selectionOfKey(kept, options.cards.value);
+    if (restored) select(restored);
+  };
+  restore();
+  watch(options.cards, restore);
 
   return {
     ...camera,
@@ -220,13 +237,15 @@ export function useComponentsCanvas(options: {
         frames.value = next;
       }
     },
+    cards: options.cards,
+    module: ref<string>(),
     selected,
     owed,
     select,
     focusNode,
     land: (atom, variant) => {
-      const id = cardOfAtom(atom);
-      const card = id ? cardById(id) : undefined;
+      const id = options.cards.value.cardOfAtom(atom);
+      const card = id ? options.cards.value.byId(id) : undefined;
       if (!card) return;
       const sample = card.family?.variants.find(
         (entry) => entry.atom === atom && entry.variant === variant,

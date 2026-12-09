@@ -30,6 +30,7 @@ import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes"
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
@@ -76,6 +77,9 @@ beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, values?: Record<string, string | number>) =>
       values ? `${key} ${JSON.stringify(values)}` : key,
+  }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
   }));
 });
 
@@ -278,6 +282,7 @@ describe("a refused write in the Components mode", () => {
     const Inspector: Component = ComponentsInspector;
     await mount(() =>
       h(Inspector, {
+        cards: buildCanvasCards([], []),
         design,
         tuning: { settings: ref({}), catalog: () => ({}) },
         selected: undefined,

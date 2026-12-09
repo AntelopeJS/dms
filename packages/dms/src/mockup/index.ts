@@ -54,6 +54,8 @@ export * from "./manage";
 export * from "./live-page";
 export * from "./live-page-section";
 export * from "./model";
+export * from "./module-component";
+export * from "./module-components";
 export * from "./module-context";
 export * from "./module-install";
 export * from "./module-states";

@@ -20,7 +20,10 @@ import {
   type StoreDeclaration,
 } from "../store";
 import type { MockupSpecModule } from "./model";
+import type { MockupModuleComponent } from "./module-component";
+import { readModuleComponents } from "./module-components";
 import {
+  DMS_PACKAGE,
   type ProjectKind,
   readProjectKind,
   runningModuleIds,
@@ -59,6 +62,12 @@ export interface ModuleContext {
    * unless the loader was asked for them ({@link ModuleLoadOptions.withModulePages}).
    */
   modulePages?: ReadonlyMap<string, RegisteredPage>;
+  /**
+   * The custom components the project's modules register, each once. Absent
+   * unless the loader was asked for the module pages
+   * ({@link ModuleLoadOptions.withModulePages}).
+   */
+  moduleComponents?: readonly MockupModuleComponent[];
 }
 
 /**
@@ -94,7 +103,7 @@ export interface ModuleLoadOptions {
   targets?: readonly string[];
   /** Reads the real dashboard's settings as `settings`, which a mockup's state carries. */
   withSettings?: boolean;
-  /** Reads the pages the installed modules own as `modulePages`, which a mockup's state carries. */
+  /** Reads the pages the installed modules own as `modulePages`, and the custom components of the project's modules as `moduleComponents`, which a mockup's state carries. */
   withModulePages?: boolean;
   /** Reads the npm description of the catalog modules the spec lists or the project runs; without it none is read. */
   describe?: (
@@ -129,9 +138,6 @@ export async function describeWithinBudget(
   lookup.then(signalModulesChanged, () => undefined);
   return [...entries];
 }
-
-/** The npm package of the DMS itself. */
-const DMS_PACKAGE = "@antelopejs/dms";
 
 /**
  * The extensions of a page a spec extends that its reading keeps: those of the
@@ -201,8 +207,8 @@ export async function readModulePages(
  * a listed module need, are read when the spec lists a catalog module. The
  * pages of `targets` are read against the catalog and the runtime, to leave
  * the project's own extensions out of them. The real settings are read when
- * `withSettings` is set, and the pages the installed modules own when
- * `withModulePages` is.
+ * `withSettings` is set, and the pages the installed modules own and the
+ * custom components of the project's modules when `withModulePages` is.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
@@ -251,5 +257,9 @@ export async function loadModuleContext(
     ...(settings && { settings }),
   };
   if (!withModulePages) return context;
-  return { ...context, modulePages: await readModulePages(modules, context) };
+  return {
+    ...context,
+    modulePages: await readModulePages(modules, context),
+    moduleComponents: readModuleComponents(context.registry, runtime),
+  };
 }

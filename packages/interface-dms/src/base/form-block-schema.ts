@@ -306,5 +306,7 @@ RegisterBlockType({
     icon: "i-ph-note-pencil",
     description: "Field-by-field form that loads and submits its own values.",
     group: "data",
+    level: "organism",
+    madeOf: ["card", "input", "button"],
   },
 });

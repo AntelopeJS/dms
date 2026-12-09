@@ -7,8 +7,13 @@ import {
   onBeforeUnmount,
   type Ref,
   watch,
+  watchEffect,
 } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
+import {
+  buildCanvasCards,
+  type CanvasCards,
+} from "../../utils/designComposition";
 import type { DesignScheme } from "../../utils/designSystem";
 import type { MockupWidth } from "../../utils/mockup";
 import { selfContained } from "../../utils/schemeDeclarations";
@@ -173,7 +178,11 @@ function useWorkbenchMockup(
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
 /** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, and its start screen. */
-function useWorkbenchDesign(name: string, route: MockupRoutePage) {
+function useWorkbenchDesign(
+  name: string,
+  route: MockupRoutePage,
+  cards: Readonly<Ref<CanvasCards>>,
+) {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
   const design = useDesignSystem({
@@ -197,7 +206,13 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
   );
   const designStart = useDesignStart(design, $authFetch);
   const { mode, component, focus } = route;
-  const components = useComponentsCanvas({ name, mode, component, focus });
+  const components = useComponentsCanvas({
+    name,
+    mode,
+    cards,
+    component,
+    focus,
+  });
   return { mode, canvasScheme, design, designStart, components, canvasValues };
 }
 
@@ -444,10 +459,17 @@ function useWorkbenchCanvas(
  */
 export function useMockupWorkbench(options: WorkbenchOptions) {
   const route = useMockupRoutePage();
-  const studio = useWorkbenchDesign(options.name, route);
+  const cards = shallowRef(buildCanvasCards([], []));
+  const studio = useWorkbenchDesign(options.name, route, cards);
   const mockup = useWorkbenchMockup(options, route, () =>
     edits.editing.settle(),
   );
+  watchEffect(() => {
+    cards.value = buildCanvasCards(
+      mockup.catalog.blocks.value,
+      mockup.state.value?.moduleComponents ?? [],
+    );
+  });
   const edits = useWorkbenchEditing(options, mockup, studio);
   const canvas = useWorkbenchCanvas(mockup, edits, studio);
   const health = useDesignHealth({
