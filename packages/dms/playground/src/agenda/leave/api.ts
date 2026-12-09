@@ -104,7 +104,9 @@ export class AgendaLeaveController extends Controller(AGENDA_LEAVE_API) {
   }
 
   @Post("reset")
-  reset() {
+  reset(
+    @AuthUserWithPermission(PageAgendaLeave.agenda.editAction) _user: User,
+  ) {
     store.reset();
     return { reset: true };
   }

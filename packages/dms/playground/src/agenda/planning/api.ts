@@ -49,7 +49,9 @@ export class AgendaPlanningController extends Controller(AGENDA_PLANNING_API) {
   }
 
   @Post("reset")
-  reset() {
+  reset(
+    @AuthUserWithPermission(PageAgendaPlanning.agenda.editAction) _user: User,
+  ) {
     store.reset();
     return { reset: true };
   }

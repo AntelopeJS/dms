@@ -110,7 +110,9 @@ export class AgendaBookingsController extends Controller(AGENDA_BOOKINGS_API) {
   }
 
   @Post("reset")
-  async reset() {
+  async reset(
+    @AuthUserWithPermission(PageAgendaBookings.agenda.editAction) _user: User,
+  ) {
     store.reset();
     await PublishMessage(AGENDA_BOOKINGS_TOPIC, CHANGED);
     return { reset: true };

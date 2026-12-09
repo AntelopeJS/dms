@@ -96,7 +96,9 @@ export class AgendaRosterController extends Controller(AGENDA_ROSTER_API) {
   }
 
   @Post("reset")
-  reset() {
+  reset(
+    @AuthUserWithPermission(PageAgendaRoster.agenda.editAction) _user: User,
+  ) {
     store.reset();
     return { reset: true };
   }
