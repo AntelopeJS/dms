@@ -31,6 +31,7 @@ import type { DesignSystem } from "../../../../composables/block-preview/useDesi
 import DesignComposer from "../DesignComposer.vue";
 import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
+import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsEmpty from "./ComponentsEmpty.vue";
@@ -201,15 +202,10 @@ function titleOf(entry: ComponentCard): string {
 </script>
 
 <template>
-  <aside
-    class="relative isolate flex min-h-0 flex-col"
-    :aria-label="t(`${K}.components_inspector`)"
+  <div
+    class="relative isolate flex min-h-0 flex-1 flex-col"
     data-dms-components-inspector
   >
-    <div
-      class="bg-default border-default absolute inset-0 -z-10 border-s"
-      aria-hidden="true"
-    />
     <ComponentsSubject
       v-if="card && isAtom && variant"
       :card="card"
@@ -261,6 +257,7 @@ function titleOf(entry: ComponentCard): string {
         data-dms-components-inspector-close
         @click="emit('select', undefined)"
       />
+      <MockupDrawerToggle :label="t(`${K}.components_inspector_close`)" />
     </header>
     <div ref="body" class="min-h-0 flex-1 overflow-y-auto">
       <VariantTiles
@@ -343,5 +340,5 @@ function titleOf(entry: ComponentCard): string {
     <footer class="border-default flex items-center border-t px-4 py-2.5">
       <DesignWriteStatus :design="design" />
     </footer>
-  </aside>
+  </div>
 </template>

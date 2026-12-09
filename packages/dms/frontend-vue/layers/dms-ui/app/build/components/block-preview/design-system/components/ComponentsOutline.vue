@@ -3,15 +3,15 @@ import {
   computed,
   nextTick,
   onMounted,
-  onUpdated,
   reactive,
   ref,
   useTemplateRef,
 } from "vue";
 import {
-  OUTLINE_WIDTH,
-  useOutlineLayout,
-} from "../../../../composables/block-preview/useOutlineLayout";
+  DRAWERS,
+  useDrawerLayout,
+} from "../../../../composables/block-preview/useDrawerLayout";
+import { useOutlineLayout } from "../../../../composables/block-preview/useOutlineLayout";
 import {
   chipCounts,
   GROUP_FOLD_ABOVE,
@@ -29,6 +29,8 @@ import {
   COMPONENT_CARDS,
   type ComponentLevel,
 } from "../../../../utils/designComposition";
+import MockupDrawer from "../../MockupDrawer.vue";
+import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import OutlineRow from "./OutlineRow.vue";
 
 /**
@@ -39,27 +41,22 @@ import OutlineRow from "./OutlineRow.vue";
  * one section per level, each folding from its sticky header, the
  * compositions in groups by the first word of their name, a group of more
  * than {@link GROUP_FOLD_ABOVE} folded at first. The arrows walk it as a
- * tree; a click on a row selects its card, which the canvas flies to. Its
- * edge resizes it, and the folded sections and the width are kept in this
- * browser. Folded, it leaves a rail with a way to open it again.
+ * tree; a click on a row selects its card, which the canvas flies to. It
+ * sits in a {@link MockupDrawer}, and its folded sections are kept in this
+ * browser.
  */
 const props = defineProps<{
   compositions: readonly OutlineComposition[];
   /** The id of the card selected on the canvas. */
   selected: string | undefined;
 }>();
-const collapsed = defineModel<boolean>("collapsed", { default: false });
 const emit = defineEmits<{ select: [id: string]; focus: [id: string] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const LEVELS: readonly ComponentLevel[] = ["atom", "molecule", "organism"];
 const COMPOSITIONS = "compositions";
-const WIDTH_STEP = 16;
-const WIDTH_STEPS = new Map([
-  ["ArrowRight", WIDTH_STEP],
-  ["ArrowLeft", -WIDTH_STEP],
-]);
 
+const drawer = useDrawerLayout(DRAWERS.componentsOutline);
 const layout = useOutlineLayout();
 const text = ref("");
 const chip = ref<OutlineChip>("all");
@@ -164,7 +161,6 @@ function syncTabStop(): void {
 }
 
 onMounted(syncTabStop);
-onUpdated(syncTabStop);
 
 function noteFocus(event: FocusEvent): void {
   if (!(event.target instanceof HTMLElement)) return;
@@ -220,332 +216,268 @@ function onTreeKey(event: KeyboardEvent): void {
   else if (!handledBranchKey(event, current)) return;
   event.preventDefault();
 }
-
-function capture(edge: HTMLElement, pointerId: number): void {
-  try {
-    edge.setPointerCapture(pointerId);
-  } catch {
-    return;
-  }
-}
-
-function drag(event: PointerEvent): void {
-  const edge = event.currentTarget;
-  if (!(edge instanceof HTMLElement)) return;
-  capture(edge, event.pointerId);
-  const start = { x: event.clientX, width: layout.width.value };
-  const move = (next: PointerEvent) =>
-    layout.resize(start.width + next.clientX - start.x, false);
-  const stop = () => {
-    layout.resize(layout.width.value, true);
-    edge.removeEventListener("pointermove", move);
-    edge.removeEventListener("pointerup", stop);
-    edge.removeEventListener("pointercancel", stop);
-  };
-  edge.addEventListener("pointermove", move);
-  edge.addEventListener("pointerup", stop);
-  edge.addEventListener("pointercancel", stop);
-}
-
-function nudge(event: KeyboardEvent): void {
-  const step = WIDTH_STEPS.get(event.key);
-  if (step === undefined) return;
-  event.preventDefault();
-  layout.resize(layout.width.value + step, true);
-}
 </script>
 
 <template>
-  <aside
-    v-if="collapsed"
-    class="bg-default border-default flex w-10 flex-col items-center border-e py-3"
-    data-dms-chrome
-    data-dms-components-outline-rail
+  <MockupDrawer
+    side="left"
+    :layout="drawer"
+    :label="t(`${K}.outline`)"
+    :open-label="t(`${K}.outline_open`)"
+    :resize-label="t(`${K}.outline_resize`)"
+    @vue:updated="syncTabStop"
   >
-    <UButton
-      size="sm"
-      color="neutral"
-      variant="ghost"
-      icon="i-ph-sidebar-simple"
-      :aria-label="t(`${K}.outline_open`)"
-      data-dms-components-outline-open
-      @click="collapsed = false"
-    />
-  </aside>
-  <aside
-    v-else
-    ref="panel"
-    class="bg-default border-default relative flex min-h-0 flex-col border-e"
-    :style="{ width: `${layout.width.value}px` }"
-    :aria-label="t(`${K}.outline`)"
-    data-dms-chrome
-    data-dms-components-outline
-  >
-    <div class="flex flex-col gap-2 px-3 pt-3 pb-2">
-      <div class="flex min-w-0 items-center gap-1">
-        <UInput
-          v-model="text"
-          class="min-w-0 flex-1"
-          icon="i-ph-magnifying-glass"
-          size="sm"
-          :placeholder="t(`${K}.outline_search`)"
-          :ui="{ trailing: 'pe-1' }"
-          data-dms-outline-search
-        >
-          <template v-if="text" #trailing>
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="link"
-              icon="i-ph-x"
-              :aria-label="t(`${K}.outline_clear`)"
-              @click="clearSearch()"
-            />
-          </template>
-        </UInput>
-        <UDropdownMenu :items="filterMenu" :content="{ align: 'end' }">
-          <template #outline-filter-label="{ item }">
-            <span
-              class="flex min-w-0 flex-1 items-center gap-3"
-              :data-dms-outline-filter-item="item.value"
-            >
-              <span class="truncate">{{ item.label }}</span>
-              <span
-                v-if="item.count !== undefined"
-                class="text-muted ms-auto tabular-nums"
-              >
-                {{ item.count }}
-              </span>
-            </span>
-          </template>
-          <UButton
-            size="sm"
-            color="neutral"
-            :variant="chip === 'all' && sort === 'name' ? 'ghost' : 'soft'"
-            icon="i-ph-funnel-simple"
-            class="relative shrink-0"
-            :aria-label="t(`${K}.outline_filter`)"
-            data-dms-outline-filter
-          >
-            <span
-              v-if="chip !== 'all'"
-              class="bg-primary text-inverted text-3xs absolute -end-1 -top-1 min-w-4 rounded-full px-1 text-center leading-4 tabular-nums"
-            >
-              {{ counts[chip] }}
-            </span>
-          </UButton>
-        </UDropdownMenu>
-        <UButton
-          size="sm"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-sidebar-simple"
-          class="shrink-0"
-          :aria-label="t(`${K}.outline_close`)"
-          data-dms-components-outline-close
-          @click="collapsed = true"
-        />
-      </div>
-      <div
-        v-if="chip !== 'all' || sort !== 'name'"
-        class="flex min-w-0 flex-wrap gap-1"
-      >
-        <UButton
-          v-if="chip !== 'all'"
-          size="xs"
-          color="primary"
-          variant="soft"
-          trailing-icon="i-ph-x"
-          class="rounded-full"
-          :aria-label="t(`${K}.outline_remove_filter`)"
-          data-dms-outline-active-filter
-          @click="chip = 'all'"
-        >
-          {{ t(`${K}.outline_chip_${chip}`) }} · {{ counts[chip] }}
-        </UButton>
-        <UButton
-          v-if="sort !== 'name'"
-          size="xs"
-          color="neutral"
-          variant="soft"
-          trailing-icon="i-ph-x"
-          class="rounded-full"
-          data-dms-outline-active-sort
-          @click="sort = 'name'"
-        >
-          {{ t(`${K}.outline_sort_${sort}`) }}
-        </UButton>
-      </div>
-    </div>
-
     <div
-      ref="tree"
-      class="min-h-0 flex-1 overflow-y-auto px-2 pb-3 outline-none"
-      role="tree"
-      :aria-label="t(`${K}.outline_list`)"
-      @focusin="noteFocus"
-      @keydown="onTreeKey"
+      ref="panel"
+      class="flex min-h-0 flex-1 flex-col"
+      data-dms-components-outline
     >
-      <div
-        v-if="isEmpty"
-        class="flex flex-col items-center gap-2 px-4 py-10 text-center"
-        data-dms-outline-empty
-      >
-        <UIcon name="i-ph-magnifying-glass" class="text-dimmed size-6" />
-        <p class="text-muted text-sm">
-          {{ t(`${K}.outline_no_match`, { text: text.trim() }) }}
-        </p>
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="soft"
-          data-dms-outline-clear
-          @click="clearSearch()"
+      <div class="flex flex-col gap-2 px-3 pt-3 pb-2">
+        <div class="flex min-w-0 items-center gap-1">
+          <UInput
+            v-model="text"
+            class="min-w-0 flex-1"
+            icon="i-ph-magnifying-glass"
+            size="sm"
+            :placeholder="t(`${K}.outline_search`)"
+            :ui="{ trailing: 'pe-1' }"
+            data-dms-outline-search
+          >
+            <template v-if="text" #trailing>
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="link"
+                icon="i-ph-x"
+                :aria-label="t(`${K}.outline_clear`)"
+                @click="clearSearch()"
+              />
+            </template>
+          </UInput>
+          <UDropdownMenu :items="filterMenu" :content="{ align: 'end' }">
+            <template #outline-filter-label="{ item }">
+              <span
+                class="flex min-w-0 flex-1 items-center gap-3"
+                :data-dms-outline-filter-item="item.value"
+              >
+                <span class="truncate">{{ item.label }}</span>
+                <span
+                  v-if="item.count !== undefined"
+                  class="text-muted ms-auto tabular-nums"
+                >
+                  {{ item.count }}
+                </span>
+              </span>
+            </template>
+            <UButton
+              size="sm"
+              color="neutral"
+              :variant="chip === 'all' && sort === 'name' ? 'ghost' : 'soft'"
+              icon="i-ph-funnel-simple"
+              class="relative shrink-0"
+              :aria-label="t(`${K}.outline_filter`)"
+              data-dms-outline-filter
+            >
+              <span
+                v-if="chip !== 'all'"
+                class="bg-primary text-inverted text-3xs absolute -end-1 -top-1 min-w-4 rounded-full px-1 text-center leading-4 tabular-nums"
+              >
+                {{ counts[chip] }}
+              </span>
+            </UButton>
+          </UDropdownMenu>
+          <MockupDrawerToggle
+            :label="t(`${K}.outline_close`)"
+            data-dms-components-outline-close
+          />
+        </div>
+        <div
+          v-if="chip !== 'all' || sort !== 'name'"
+          class="flex min-w-0 flex-wrap gap-1"
         >
-          {{ t(`${K}.outline_clear`) }}
-        </UButton>
+          <UButton
+            v-if="chip !== 'all'"
+            size="xs"
+            color="primary"
+            variant="soft"
+            trailing-icon="i-ph-x"
+            class="rounded-full"
+            :aria-label="t(`${K}.outline_remove_filter`)"
+            data-dms-outline-active-filter
+            @click="chip = 'all'"
+          >
+            {{ t(`${K}.outline_chip_${chip}`) }} · {{ counts[chip] }}
+          </UButton>
+          <UButton
+            v-if="sort !== 'name'"
+            size="xs"
+            color="neutral"
+            variant="soft"
+            trailing-icon="i-ph-x"
+            class="rounded-full"
+            data-dms-outline-active-sort
+            @click="sort = 'name'"
+          >
+            {{ t(`${K}.outline_sort_${sort}`) }}
+          </UButton>
+        </div>
       </div>
 
-      <template v-else>
-        <section
-          v-for="tier in tiers"
-          :key="tier.key"
-          role="none"
-          data-dms-outline-branch
+      <div
+        ref="tree"
+        class="min-h-0 flex-1 overflow-y-auto px-2 pb-3 outline-none"
+        role="tree"
+        :aria-label="t(`${K}.outline_list`)"
+        @focusin="noteFocus"
+        @keydown="onTreeKey"
+      >
+        <div
+          v-if="isEmpty"
+          class="flex flex-col items-center gap-2 px-4 py-10 text-center"
+          data-dms-outline-empty
         >
-          <DmsRowButton
-            role="treeitem"
-            tabindex="-1"
-            class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
-            :aria-expanded="isSectionOpen(tier.key)"
-            aria-level="1"
-            :data-dms-outline-forced="isSearching || undefined"
-            data-dms-outline-row
-            :data-dms-outline-section="tier.key"
-            @click="toggleSection(tier.key)"
+          <UIcon name="i-ph-magnifying-glass" class="text-dimmed size-6" />
+          <p class="text-muted text-sm">
+            {{ t(`${K}.outline_no_match`, { text: text.trim() }) }}
+          </p>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            data-dms-outline-clear
+            @click="clearSearch()"
           >
-            <UIcon
-              name="i-ph-caret-right"
-              class="size-3.5 shrink-0 transition-transform"
-              :class="{ 'rotate-90': isSectionOpen(tier.key) }"
-            />
-            {{ t(`${K}.lane_${tier.key}`) }}
-            <span class="text-dimmed ms-auto font-normal tabular-nums">
-              {{ tier.items.length }}
-            </span>
-          </DmsRowButton>
-          <ul v-if="isSectionOpen(tier.key)" role="group" class="mb-1">
-            <OutlineRow
-              v-for="item in tier.items"
-              :id="item.id"
-              :key="item.id"
-              :level="2"
-              :label="item.label"
-              :icon="iconOf.get(item.id) ?? 'i-ph-square'"
-              :text="text"
-              :is-selected="selected === item.id"
-              @select="emit('select', $event)"
-              @focus="emit('focus', $event)"
-            />
-          </ul>
-        </section>
+            {{ t(`${K}.outline_clear`) }}
+          </UButton>
+        </div>
 
-        <section v-if="compositionCount" role="none" data-dms-outline-branch>
-          <DmsRowButton
-            role="treeitem"
-            tabindex="-1"
-            class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
-            :aria-expanded="isSectionOpen(COMPOSITIONS)"
-            aria-level="1"
-            :data-dms-outline-forced="isSearching || undefined"
-            data-dms-outline-row
-            :data-dms-outline-section="COMPOSITIONS"
-            @click="toggleSection(COMPOSITIONS)"
+        <template v-else>
+          <section
+            v-for="tier in tiers"
+            :key="tier.key"
+            role="none"
+            data-dms-outline-branch
           >
-            <UIcon
-              name="i-ph-caret-right"
-              class="size-3.5 shrink-0 transition-transform"
-              :class="{ 'rotate-90': isSectionOpen(COMPOSITIONS) }"
-            />
-            {{ t(`${K}.outline_compositions`) }}
-            <span class="text-dimmed ms-auto font-normal tabular-nums">
-              {{ compositionCount }}
-            </span>
-          </DmsRowButton>
-          <ul v-if="isSectionOpen(COMPOSITIONS)" role="group">
-            <li
-              v-for="group in groups"
-              :key="group.key"
-              role="none"
-              data-dms-outline-branch
+            <DmsRowButton
+              role="treeitem"
+              tabindex="-1"
+              class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
+              :aria-expanded="isSectionOpen(tier.key)"
+              aria-level="1"
+              :data-dms-outline-forced="isSearching || undefined"
+              data-dms-outline-row
+              :data-dms-outline-section="tier.key"
+              @click="toggleSection(tier.key)"
             >
-              <DmsRowButton
-                role="treeitem"
-                tabindex="-1"
-                class="text-toned hover:text-highlighted text-md h-8 gap-2 rounded-md px-2.5"
-                :aria-expanded="isGroupOpen(group.key, group.items.length)"
-                aria-level="2"
-                :data-dms-outline-forced="isGroupForced || undefined"
-                data-dms-outline-row
-                :data-dms-outline-group="group.key"
-                @click="toggleGroup(group.key, group.items.length)"
-              >
-                <UIcon
-                  name="i-ph-caret-right"
-                  class="text-muted size-3.5 shrink-0 transition-transform"
-                  :class="{
-                    'rotate-90': isGroupOpen(group.key, group.items.length),
-                  }"
-                />
-                <span class="min-w-0 flex-1 truncate">
-                  {{
-                    group.key === OTHER_GROUP
-                      ? t(`${K}.outline_other`)
-                      : group.key
-                  }}
-                </span>
-                <span class="text-dimmed text-2xs shrink-0 tabular-nums">
-                  {{ group.items.length }}
-                </span>
-              </DmsRowButton>
-              <ul
-                v-if="isGroupOpen(group.key, group.items.length)"
-                role="group"
-                class="border-default ms-4.25 border-s ps-1"
-              >
-                <OutlineRow
-                  v-for="item in group.items"
-                  :id="item.id"
-                  :key="item.id"
-                  :level="3"
-                  :label="item.label"
-                  icon="i-ph-stack"
-                  :text="text"
-                  :is-selected="selected === item.id"
-                  :used="item.used"
-                  :is-invalid="item.isInvalid"
-                  @select="emit('select', $event)"
-                  @focus="emit('focus', $event)"
-                />
-              </ul>
-            </li>
-          </ul>
-        </section>
-      </template>
-    </div>
+              <UIcon
+                name="i-ph-caret-right"
+                class="size-3.5 shrink-0 transition-transform"
+                :class="{ 'rotate-90': isSectionOpen(tier.key) }"
+              />
+              {{ t(`${K}.lane_${tier.key}`) }}
+              <span class="text-dimmed ms-auto font-normal tabular-nums">
+                {{ tier.items.length }}
+              </span>
+            </DmsRowButton>
+            <ul v-if="isSectionOpen(tier.key)" role="group" class="mb-1">
+              <OutlineRow
+                v-for="item in tier.items"
+                :id="item.id"
+                :key="item.id"
+                :level="2"
+                :label="item.label"
+                :icon="iconOf.get(item.id) ?? 'i-ph-square'"
+                :text="text"
+                :is-selected="selected === item.id"
+                @select="emit('select', $event)"
+                @focus="emit('focus', $event)"
+              />
+            </ul>
+          </section>
 
-    <div
-      class="hover:bg-primary/30 focus-visible:bg-primary/40 absolute inset-y-0 -end-1 z-20 w-2 cursor-col-resize outline-none"
-      role="separator"
-      aria-orientation="vertical"
-      :aria-label="t(`${K}.outline_resize`)"
-      :aria-valuenow="layout.width.value"
-      :aria-valuemin="OUTLINE_WIDTH.min"
-      :aria-valuemax="OUTLINE_WIDTH.max"
-      tabindex="0"
-      data-dms-outline-resize
-      @pointerdown="drag"
-      @keydown="nudge"
-    />
-  </aside>
+          <section v-if="compositionCount" role="none" data-dms-outline-branch>
+            <DmsRowButton
+              role="treeitem"
+              tabindex="-1"
+              class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
+              :aria-expanded="isSectionOpen(COMPOSITIONS)"
+              aria-level="1"
+              :data-dms-outline-forced="isSearching || undefined"
+              data-dms-outline-row
+              :data-dms-outline-section="COMPOSITIONS"
+              @click="toggleSection(COMPOSITIONS)"
+            >
+              <UIcon
+                name="i-ph-caret-right"
+                class="size-3.5 shrink-0 transition-transform"
+                :class="{ 'rotate-90': isSectionOpen(COMPOSITIONS) }"
+              />
+              {{ t(`${K}.outline_compositions`) }}
+              <span class="text-dimmed ms-auto font-normal tabular-nums">
+                {{ compositionCount }}
+              </span>
+            </DmsRowButton>
+            <ul v-if="isSectionOpen(COMPOSITIONS)" role="group">
+              <li
+                v-for="group in groups"
+                :key="group.key"
+                role="none"
+                data-dms-outline-branch
+              >
+                <DmsRowButton
+                  role="treeitem"
+                  tabindex="-1"
+                  class="text-toned hover:text-highlighted text-md h-8 gap-2 rounded-md px-2.5"
+                  :aria-expanded="isGroupOpen(group.key, group.items.length)"
+                  aria-level="2"
+                  :data-dms-outline-forced="isGroupForced || undefined"
+                  data-dms-outline-row
+                  :data-dms-outline-group="group.key"
+                  @click="toggleGroup(group.key, group.items.length)"
+                >
+                  <UIcon
+                    name="i-ph-caret-right"
+                    class="text-muted size-3.5 shrink-0 transition-transform"
+                    :class="{
+                      'rotate-90': isGroupOpen(group.key, group.items.length),
+                    }"
+                  />
+                  <span class="min-w-0 flex-1 truncate">
+                    {{
+                      group.key === OTHER_GROUP
+                        ? t(`${K}.outline_other`)
+                        : group.key
+                    }}
+                  </span>
+                  <span class="text-dimmed text-2xs shrink-0 tabular-nums">
+                    {{ group.items.length }}
+                  </span>
+                </DmsRowButton>
+                <ul
+                  v-if="isGroupOpen(group.key, group.items.length)"
+                  role="group"
+                  class="border-default ms-4.25 border-s ps-1"
+                >
+                  <OutlineRow
+                    v-for="item in group.items"
+                    :id="item.id"
+                    :key="item.id"
+                    :level="3"
+                    :label="item.label"
+                    icon="i-ph-stack"
+                    :text="text"
+                    :is-selected="selected === item.id"
+                    :used="item.used"
+                    :is-invalid="item.isInvalid"
+                    @select="emit('select', $event)"
+                    @focus="emit('focus', $event)"
+                  />
+                </ul>
+              </li>
+            </ul>
+          </section>
+        </template>
+      </div>
+    </div>
+  </MockupDrawer>
 </template>

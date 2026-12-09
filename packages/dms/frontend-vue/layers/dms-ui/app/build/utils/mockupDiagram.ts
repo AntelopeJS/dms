@@ -258,30 +258,97 @@ function sidesOf(
   return { leaving: "right", entering: "right" };
 }
 
+/** The column of `table` that relations point at, if it has one. */
+function keyOf(table: ExplorerTable): ExplorerColumn | undefined {
+  return table.columns.find((candidate) => candidate.role === "key");
+}
+
+/** How a table stands to the open one: the open table, a table a relation links to it, or one apart from it; the lit ones name the columns that carry such a relation. */
+export type TableFocus =
+  | { state: "open" | "linked"; columns: ReadonlySet<string> }
+  | { state: "faded" };
+
+/**
+ * The focus of each table, by name, when `open` names a table of `tables`:
+ * the open table, the tables a relation links to it (either way) with the
+ * columns that carry the relation, and the others faded. Empty when nothing
+ * is open or `open` names no table.
+ */
+export function focusOf(
+  tables: readonly ExplorerTable[],
+  open: string | undefined,
+): ReadonlyMap<string, TableFocus> {
+  if (!tables.some((candidate) => candidate.name === open)) return new Map();
+  const lit = new Map<string, Set<string>>();
+  const light = (table: ExplorerTable, column: string | undefined): void => {
+    const columns = lit.get(table.name) ?? new Set<string>();
+    if (column !== undefined) columns.add(column);
+    lit.set(table.name, columns);
+  };
+  for (const { source, column, target } of relationsOf(tables)) {
+    if (source.name !== open && target.name !== open) continue;
+    light(source, column.name);
+    light(target, keyOf(target)?.name);
+  }
+  return new Map(
+    tables.map((candidate): [string, TableFocus] => {
+      const columns = lit.get(candidate.name);
+      if (candidate.name === open) {
+        return [
+          candidate.name,
+          { state: "open", columns: columns ?? new Set() },
+        ];
+      }
+      return [
+        candidate.name,
+        columns === undefined
+          ? { state: "faded" }
+          : { state: "linked", columns },
+      ];
+    }),
+  );
+}
+
+/** How a relation's edge stands to the open table: attached to it, or apart from it. */
+export type RelationFocus = "active" | "faded";
+
 /**
  * The edge of each relation column whose target is a table: from the
  * column's own row, on the side facing the target, to the target's key row,
- * or to the node when it has no key, labelled with the column's name.
+ * or to the node when it has no key, labelled with the column's name. With
+ * a table `open`, each edge's `data.focus` says whether it is attached to it.
  */
 export function relationEdges(
   tables: readonly ExplorerTable[],
   positions: Readonly<TablePositions>,
+  open?: string,
 ): Edge[] {
+  const focus = focusOf(tables, open);
   return relationsOf(tables).map(({ source, column, target }) => {
     const { leaving, entering } = sidesOf(
       positionOf(positions, source.name),
       positionOf(positions, target.name),
     );
-    const key = target.columns.find((candidate) => candidate.role === "key");
+    const attached = source.name === open || target.name === open;
     return {
       id: `${source.name}.${column.name}`,
       source: source.name,
       target: target.name,
       sourceHandle: handleId(column.name, leaving, "source"),
-      targetHandle: handleId(key?.name ?? NODE_HANDLE, entering, "target"),
+      targetHandle: handleId(
+        keyOf(target)?.name ?? NODE_HANDLE,
+        entering,
+        "target",
+      ),
       type: RELATION_EDGE_TYPE,
       label: column.name,
       markerEnd: { type: MarkerType.ArrowClosed },
+      data: {
+        focus:
+          focus.size === 0
+            ? undefined
+            : ((attached ? "active" : "faded") satisfies RelationFocus),
+      },
     };
   });
 }

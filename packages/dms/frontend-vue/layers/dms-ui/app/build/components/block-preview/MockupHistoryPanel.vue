@@ -7,6 +7,7 @@ import type {
   MockupVersionAuthor,
   MockupVersionListEntry,
 } from "../../utils/mockupVersions";
+import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
  * The right-hand panel of a mockup's versions, newest first and grouped by
@@ -76,11 +77,7 @@ function pageCounts(version: MockupVersionListEntry) {
 </script>
 
 <template>
-  <aside
-    class="border-default bg-default flex min-h-0 flex-col border-s"
-    :aria-label="t('dms.mockup.history')"
-    data-dms-mockup-history-panel
-  >
+  <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-history-panel>
     <header class="border-default flex items-center gap-2 border-b px-3 py-2">
       <h2 class="text-highlighted flex-1 text-sm font-semibold">
         {{ t("dms.mockup.history") }}
@@ -93,6 +90,10 @@ function pageCounts(version: MockupVersionListEntry) {
         :aria-label="t('dms.mockup.history_close')"
         data-dms-mockup-history-close
         @click="emit('close')"
+      />
+      <MockupDrawerToggle
+        :label="t('dms.mockup.history_hide')"
+        data-dms-mockup-panel-close="right"
       />
     </header>
     <p
@@ -119,7 +120,7 @@ function pageCounts(version: MockupVersionListEntry) {
       >
         <h3
           v-if="day.title"
-          class="text-muted mt-3 mb-1.5 text-2xs tracking-wide uppercase"
+          class="text-muted text-2xs mt-3 mb-1.5 tracking-wide uppercase"
         >
           {{ day.title }}
         </h3>
@@ -196,7 +197,7 @@ function pageCounts(version: MockupVersionListEntry) {
                 {{ version.summary }}
               </p>
               <p
-                class="text-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 text-2xs"
+                class="text-muted text-2xs mt-0.5 flex flex-wrap items-center gap-x-1.5"
               >
                 <span>
                   {{ t("dms.mockup.history_version", { number: version.seq }) }}
@@ -242,7 +243,7 @@ function pageCounts(version: MockupVersionListEntry) {
               </p>
               <p
                 v-if="pageCounts(version).length"
-                class="mt-0.5 flex flex-wrap gap-x-2 text-2xs"
+                class="text-2xs mt-0.5 flex flex-wrap gap-x-2"
                 data-dms-mockup-version-counts
               >
                 <span
@@ -295,5 +296,5 @@ function pageCounts(version: MockupVersionListEntry) {
         </ul>
       </section>
     </div>
-  </aside>
+  </div>
 </template>

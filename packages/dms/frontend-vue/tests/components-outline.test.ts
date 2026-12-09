@@ -1,19 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createApp,
-  defineComponent,
-  h,
-  nextTick,
-  ref,
-  type App,
-  type Ref,
-} from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import ComponentsQuickJump from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentsQuickJump";
-import {
-  OUTLINE_FOLD_STORAGE_KEY,
-  useOutlineFold,
-} from "../layers/dms-ui/app/entries/composables/block-preview/useOutlineFold";
 import { useQuickJumpKey } from "../layers/dms-ui/app/entries/composables/block-preview/useQuickJumpKey";
 import {
   chipCounts,
@@ -116,66 +104,6 @@ describe("the outline's compositions", () => {
       { id: "c", label: "other" },
     ];
     expect(jumpResults(items, "order").map(({ id }) => id)).toEqual(["b", "a"]);
-  });
-});
-
-describe("the outline's fold", () => {
-  it("is kept in this browser for every mockup, and reads as open when the storage cannot be read (fails when a reload or another mockup opens it again)", async () => {
-    localStorage.removeItem(OUTLINE_FOLD_STORAGE_KEY);
-    let fold: Ref<boolean> | undefined;
-    await mount(() =>
-      h(
-        defineComponent({
-          setup() {
-            fold = useOutlineFold();
-            return () => h("div");
-          },
-        }),
-      ),
-    );
-    expect(fold?.value).toBe(false);
-    if (fold) fold.value = true;
-    await nextTick();
-    expect(localStorage.getItem(OUTLINE_FOLD_STORAGE_KEY)).toBe("true");
-    app?.unmount();
-
-    const again = ref<boolean>();
-    await mount(() =>
-      h(
-        defineComponent({
-          setup() {
-            const isFolded = useOutlineFold();
-            return () => {
-              again.value = isFolded.value;
-              return h("div");
-            };
-          },
-        }),
-      ),
-    );
-    await nextTick();
-    expect(again.value).toBe(true);
-    app?.unmount();
-
-    const refused = vi
-      .spyOn(Storage.prototype, "getItem")
-      .mockImplementation(() => {
-        throw new Error("storage refused");
-      });
-    let blocked: Ref<boolean> | undefined;
-    await mount(() =>
-      h(
-        defineComponent({
-          setup() {
-            blocked = useOutlineFold();
-            return () => h("div");
-          },
-        }),
-      ),
-    );
-    expect(blocked?.value).toBe(false);
-    refused.mockRestore();
-    localStorage.removeItem(OUTLINE_FOLD_STORAGE_KEY);
   });
 });
 

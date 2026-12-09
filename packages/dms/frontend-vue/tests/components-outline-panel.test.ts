@@ -332,9 +332,9 @@ describe("the outline under a search", () => {
 describe("the outline's width", () => {
   it("is resized from its edge by the arrows between 220 and 360 pixels and remembered in this browser (fails when the width resets or leaves its bounds)", async () => {
     let root = await mount();
-    const panel = () => find(root, "[data-dms-components-outline]");
+    const panel = () => find(root, "[data-dms-drawer]");
     expect(panel().style.width).toBe("256px");
-    const edge = find(root, "[data-dms-outline-resize]");
+    const edge = find(root, "[data-dms-drawer-resize]");
     edge.focus();
     for (let step = 0; step < 10; step += 1) await press("ArrowRight");
     expect(panel().style.width).toBe("360px");
@@ -342,7 +342,7 @@ describe("the outline's width", () => {
 
     root = await mount();
     expect(panel().style.width).toBe("360px");
-    find(root, "[data-dms-outline-resize]").focus();
+    find(root, "[data-dms-drawer-resize]").focus();
     for (let step = 0; step < 20; step += 1) await press("ArrowLeft");
     expect(panel().style.width).toBe("220px");
   });
@@ -416,21 +416,17 @@ describe("the outline as a tree (verifier v3)", () => {
 
   it("ends a drag of its edge on pointercancel (fails when a cancelled drag keeps resizing)", async () => {
     const root = await mount();
-    const edge = find(root, "[data-dms-outline-resize]");
+    const edge = find(root, "[data-dms-drawer-resize]");
     const at = (type: string, clientX: number) =>
       edge.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true }));
     at("pointerdown", 100);
     at("pointermove", 140);
     await nextTick();
-    expect(find(root, "[data-dms-components-outline]").style.width).toBe(
-      "296px",
-    );
+    expect(find(root, "[data-dms-drawer]").style.width).toBe("296px");
     at("pointercancel", 140);
     at("pointermove", 200);
     await nextTick();
-    expect(find(root, "[data-dms-components-outline]").style.width).toBe(
-      "296px",
-    );
+    expect(find(root, "[data-dms-drawer]").style.width).toBe("296px");
     expect(localStorage.getItem(WIDTH_KEY)).toBe("296");
   });
 
