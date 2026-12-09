@@ -13,6 +13,7 @@ import {
   WriteStream,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import {
   annotationDraftSchema,
@@ -62,6 +63,7 @@ import { registerPageCaptureRoutes } from "./page-capture-routes";
 import { PageCaptureStore, pageCaptureCacheDir } from "./page-captures";
 import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
+import { addBuiltPages } from "./seed-pages";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -144,6 +146,17 @@ async function followMockup(
     unsubscribe();
     leave();
   };
+}
+
+/** Starts adding to `name` the built pages its spec lacks, without waiting for it; a failure is logged. */
+function startAddingBuiltPages(engine: MockupEngine, name: MockupName): void {
+  addBuiltPages(engine.store.mockupsDir, name, engine.builtPages).catch(
+    (error: unknown) =>
+      Logging.Warn(
+        `[DMS] mockup "${name}": the built pages were not added`,
+        error,
+      ),
+  );
 }
 
 function write(out: PassThrough, payload: string): void {
@@ -244,6 +257,9 @@ export function registerMockupRoutes(engine: MockupEngine) {
      * caller's realtime session (`feed` in the body, the session in
      * `x-realtime-session`), which rides the connection the browser's tabs
      * share. `viewer` in the body names the viewer as `?viewer=` does.
+     * Opening a mockup this way then adds the built pages its spec lacks
+     * ({@link addBuiltPages}); the feed's first frames do not wait for it,
+     * and what it writes reaches the feed as a patch.
      */
     @Post(":name/events/feed")
     async eventsFeed(
@@ -265,7 +281,9 @@ export function registerMockupRoutes(engine: MockupEngine) {
         (event) => target.send(event.event, event.data),
       );
       if (!stop) throw notFound("mockup");
-      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
+      const ok = attachSessionFeed(target.sessionId, target.feed, stop);
+      if (ok) startAddingBuiltPages(engine, name);
+      return { ok };
     }
   }
   registerCreatedRoute(engine);
