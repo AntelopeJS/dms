@@ -38,7 +38,10 @@ Drawn.props = ["composition"];
 </script>
 
 <template>
-  <div class="dms-project-grid grid items-start gap-x-16 gap-y-24" data-dms-project-grid>
+  <div
+    class="dms-project-grid grid items-start gap-x-16 gap-y-24"
+    data-dms-project-grid
+  >
     <article
       v-for="composition in props.compositions"
       :key="composition.name"

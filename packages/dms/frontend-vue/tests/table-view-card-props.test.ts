@@ -148,10 +148,8 @@ describe("cards display with a custom card", () => {
     app = createApp({ render: () => h(CardsDisplay, { context }) });
     app.component("UAlert", {
       props: { title: String },
-      setup:
-        (props: { title?: string }) =>
-        () =>
-          h("p", { "data-dms-preview-issue": "" }, props.title),
+      setup: (props: { title?: string }) => () =>
+        h("p", { "data-dms-preview-issue": "" }, props.title),
     });
     const container = document.createElement("div");
     app.mount(container);

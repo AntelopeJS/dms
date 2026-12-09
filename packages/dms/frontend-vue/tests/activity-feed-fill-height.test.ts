@@ -67,9 +67,7 @@ it("filling its cell, scrolls the entries in a focusable region sized to nothing
   expect(area).toMatch(/\boverflow-y-auto\b/);
   expect(area).toMatch(/\bh-full\b/);
 
-  expect(area).toContain(
-    "[@container_style(--dms-grid-tracks:1)]:max-h-96",
-  );
+  expect(area).toContain("[@container_style(--dms-grid-tracks:1)]:max-h-96");
   expect(area).toContain(
     "[@container_style(--dms-grid-tracks:1)]:contain-none",
   );

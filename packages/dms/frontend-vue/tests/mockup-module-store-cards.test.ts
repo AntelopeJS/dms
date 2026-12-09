@@ -161,9 +161,7 @@ describe("the module store's cards of the project's modules and the mockup's", (
     expect(
       card("fleet")?.querySelector("[data-dms-mockup-store-install]"),
     ).toBeNull();
-    expect(card("depot")?.textContent).toContain(
-      "dms.mockup.store_to_install",
-    );
+    expect(card("depot")?.textContent).toContain("dms.mockup.store_to_install");
   });
 
   it("reads a custom module only when its installed is a boolean (fails when the guard accepts a custom module with no installed, or one whose installed is a string)", () => {

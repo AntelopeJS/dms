@@ -129,7 +129,7 @@ function nudge(event: KeyboardEvent): void {
           <UIcon :name="icon" class="size-4" />
         </span>
         <span
-          class="[writing-mode:vertical-rl] text-xs font-semibold tracking-wide whitespace-nowrap"
+          class="text-xs font-semibold tracking-wide whitespace-nowrap [writing-mode:vertical-rl]"
           data-dms-drawer-rail-label
         >
           {{ shortLabel }}

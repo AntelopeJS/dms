@@ -88,10 +88,8 @@ it("draws an issue in place of an internal component a column names (fails when 
   });
   app.component("UAlert", {
     props: { title: String },
-    setup:
-      (props: { title?: string }) =>
-      () =>
-        Vue.h("p", { "data-dms-preview-issue": "" }, props.title),
+    setup: (props: { title?: string }) => () =>
+      Vue.h("p", { "data-dms-preview-issue": "" }, props.title),
   });
   app.mount(host);
   await Vue.nextTick();

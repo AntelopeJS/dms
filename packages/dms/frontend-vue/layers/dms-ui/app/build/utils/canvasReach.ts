@@ -27,7 +27,8 @@ const EDGE_TOLERANCE_PX = 1;
 
 const LINE_GAP_PX = 8;
 
-const isSame = (a: number, b: number): boolean => Math.abs(a - b) <= EDGE_TOLERANCE_PX;
+const isSame = (a: number, b: number): boolean =>
+  Math.abs(a - b) <= EDGE_TOLERANCE_PX;
 
 const continuesLine = (band: PreviewRect, next: PreviewRect): boolean =>
   isSame(band.y, next.y) &&

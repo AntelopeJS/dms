@@ -80,7 +80,10 @@ describe("side panel host while its component loads", () => {
     app = createApp({ render: () => h(SidePanelHost) }).use(createHead());
     registerShellUi(app);
     app.component("UDashboardPanel", Panel);
-    app.component("SlowSidePanel", defineAsyncComponent(() => loading));
+    app.component(
+      "SlowSidePanel",
+      defineAsyncComponent(() => loading),
+    );
     app.mount(host);
 
     useSidePanel("slow").open();
