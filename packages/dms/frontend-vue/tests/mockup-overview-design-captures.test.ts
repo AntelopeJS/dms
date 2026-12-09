@@ -8,7 +8,8 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { defined } from "./helpers/defined";
-import { fakeFingerprint, merged } from "./helpers/mockup-design-backend";
+import { merged } from "./helpers/mockup-design-backend";
+import { fakeFingerprint } from "./helpers/mockup-design-fingerprint";
 import {
   flush,
   VIEWER_LOCALE,

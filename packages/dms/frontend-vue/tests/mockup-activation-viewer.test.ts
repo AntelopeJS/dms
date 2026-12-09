@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FIRST_DESIGN } from "./helpers/mockup-design-backend";
+import { FIRST_DESIGN } from "./helpers/mockup-design-fingerprint";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,

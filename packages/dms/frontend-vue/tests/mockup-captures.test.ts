@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { computed, ref } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
-import { FIRST_DESIGN } from "./helpers/mockup-design-backend";
+import { FIRST_DESIGN } from "./helpers/mockup-design-fingerprint";
 import {
   captureKey,
   claimCaptureUpload,
