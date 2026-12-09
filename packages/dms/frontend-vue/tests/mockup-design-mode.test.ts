@@ -197,9 +197,7 @@ describe("the Design system mode", () => {
 
     expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aa");
     expect(chip?.getAttribute("trailing-icon")).toBe("i-ph-caret-up");
-    const hint = chip
-      ?.closest("[data-tooltip]")
-      ?.getAttribute("data-tooltip");
+    const hint = chip?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
     expect(hint).toMatch(/^dms\.mockup\.design_system\.chip_hint /);
     expect(chip?.getAttribute("aria-label")).toBe(hint);
   });
@@ -385,7 +383,9 @@ describe("a seed colour applied in the Design system mode", () => {
     expect(runtime.design.document.tokens.dark).toEqual(before.tokens.dark);
     expect(seedOnDisk("primary")).toBe("#0a7fc0");
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(
+      '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]',
+    )?.click();
     await settle();
     expect(runtime.design.writes).toHaveLength(2);
     expect(runtime.design.document).toEqual(before);
