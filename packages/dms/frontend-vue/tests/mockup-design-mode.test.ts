@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import {
-  fakeDesign,
-  rolesOf,
-  SCHEME_SURFACES,
-} from "./helpers/mockup-design-backend";
+import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
 import {
   flush,
   mockupState,
@@ -394,6 +390,25 @@ describe("a seed colour applied in the Design system mode", () => {
   });
 
   it("draws the dialog's labels with the inks of the scheme it shows, light on dark in dark (fails when the labels keep the editor's ink on the dark canvas)", async () => {
+    const color = (hex: string) => ({ $type: "color", $value: { hex } });
+    const dark = { bg: "#16191c", ink: "#f4f6f7" };
+    const ui = {
+      bg: color(dark.bg),
+      "text-highlighted": color(dark.ink),
+      "text-muted": color("#a3abb3"),
+    };
+    viewer.unmount();
+    vi.unstubAllGlobals();
+    runtime = stubMockupRuntime({
+      design: fakeDesign({
+        theme: {},
+        tokens: { base: {}, light: {}, dark: { ui } },
+      }),
+    });
+    viewer = await mountViewer({ UColorPicker });
+    await viewer.publish("state", mockupState());
+    await viewer.say({ type: "ready" });
+    await settle();
     await openDesign();
     await typeColor("[data-dms-design-seed]", "#0a7fc0");
     find("[data-dms-design-seed-apply]")?.click();
@@ -406,12 +421,8 @@ describe("a seed colour applied in the Design system mode", () => {
 
     const preview = find('[data-dms-design-seed-preview="dark"]');
     const label = find('[data-dms-design-seed-row="primary"] p');
-    expect(preview?.style.background).toBe(
-      rgb(SCHEME_SURFACES.dark["--ui-bg"]),
-    );
-    expect(label?.style.color).toBe(
-      rgb(SCHEME_SURFACES.dark["--ui-text-highlighted"]),
-    );
+    expect(preview?.style.background).toBe(rgb(dark.bg));
+    expect(label?.style.color).toBe(rgb(dark.ink));
   });
 
   it("writes nothing when the dialog is cancelled (fails when closing the dialog applies the seed)", async () => {
