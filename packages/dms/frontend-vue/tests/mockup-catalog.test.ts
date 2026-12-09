@@ -172,6 +172,35 @@ describe("the catalog", () => {
     expect(parseBlockCatalog({ items: [] })).toBeUndefined();
   });
 
+  it("reads the level and the madeOf of a block type (fails when the anatomy of a card is cut away on the way in)", () => {
+    const [block] =
+      parseBlockCatalog({
+        blocks: [
+          {
+            ...KPI,
+            meta: { ...KPI.meta, level: "molecule", madeOf: ["card"] },
+          },
+        ],
+      }) ?? [];
+
+    expect(block?.meta.level).toBe("molecule");
+    expect(block?.meta.madeOf).toEqual(["card"]);
+  });
+
+  it("keeps the card of a block whose level or madeOf is malformed, minus that field (fails when one wrong field drops the whole block from the canvas)", () => {
+    const parsed = parseBlockCatalog({
+      blocks: [
+        {
+          ...KPI,
+          meta: { ...KPI.meta, level: "galaxy", madeOf: ["card", 3] },
+        },
+      ],
+    });
+
+    expect(parsed?.map((block) => block.type)).toEqual(["KpiCard"]);
+    expect(parsed?.[0]?.meta).toEqual(KPI.meta);
+  });
+
   it("keeps the element shape of a list option as the backend sends it, and drops a block whose nested property is malformed (fails when the items and properties are cut away, or a bad one is let through)", () => {
     const cell = {
       type: "object",

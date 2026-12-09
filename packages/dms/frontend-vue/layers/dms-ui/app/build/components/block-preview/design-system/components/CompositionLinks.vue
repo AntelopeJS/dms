@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import {
-  COMPOSITION_LINKS,
   linkPath,
   type CardFrame,
   type CompositionLink,
@@ -16,6 +15,8 @@ import {
  */
 const props = defineProps<{
   frames: readonly CardFrame[];
+  /** Every composition link of the canvas, part to whole. */
+  links: readonly CompositionLink[];
   /** The links of the chain in focus; none while no card is. */
   lit: ReadonlySet<CompositionLink> | undefined;
 }>();
@@ -24,7 +25,7 @@ const rects = computed(
   () => new Map(props.frames.map((frame) => [frame.id, frame.rect])),
 );
 const paths = computed(() =>
-  COMPOSITION_LINKS.flatMap((link) => {
+  props.links.flatMap((link) => {
     const part = rects.value.get(link.part);
     const whole = rects.value.get(link.whole);
     if (!part || !whole) return [];

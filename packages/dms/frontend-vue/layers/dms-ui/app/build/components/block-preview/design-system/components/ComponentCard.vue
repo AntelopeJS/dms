@@ -7,7 +7,8 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import AtomVariants from "./AtomVariants.vue";
-import CompositionSample from "./CompositionSample.vue";
+import ComponentCardAbout from "./ComponentCardAbout.vue";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import ProjectCardBody from "./ProjectCardBody.vue";
 import CanvasNameTile from "./CanvasNameTile.vue";
 import ReachTint from "./ReachTint.vue";
@@ -48,13 +49,14 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
-const WIDTH: Record<ComponentCard["lane"], string> = {
+const WIDTH: Record<ComponentCard["kind"], string> = {
   atom: "w-160",
-  molecule: "w-108",
-  organism: "w-160",
+  block: "w-108",
+  module: "w-108",
   project: "w-96",
 };
-const title = computed(() => t(`${K}.card_${props.card.id}`));
+const titleOf = useCardTitle();
+const title = computed(() => titleOf(props.card));
 const isAtom = computed(
   () => props.card.lane === "atom" && !!props.card.family,
 );
@@ -63,7 +65,7 @@ const isAtom = computed(
 <template>
   <article
     class="dms-component-card relative rounded-2xl transition-opacity duration-200"
-    :class="[WIDTH[card.lane], { 'opacity-40': isDimmed }]"
+    :class="[WIDTH[card.kind], { 'opacity-40': isDimmed }]"
     :data-dms-component-card="card.id"
     :data-selected="isSelected || undefined"
     :data-linked="isLinked || undefined"
@@ -114,7 +116,7 @@ const isAtom = computed(
         @pick="(sample, state) => emit('select', { variant: sample, state })"
       />
       <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-      <CompositionSample v-else :id="card.id" />
+      <ComponentCardAbout v-else :card="card" />
       <CanvasNameTile :name="title" />
       <ReachTint v-if="reach" :reach="reach" />
     </div>

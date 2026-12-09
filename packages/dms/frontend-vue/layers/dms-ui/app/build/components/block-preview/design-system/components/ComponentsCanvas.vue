@@ -16,7 +16,7 @@ import type { ComponentsCanvas } from "../../../../composables/block-preview/use
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import {
-  COMPONENT_CARDS,
+  cardsOfModule,
   type ComponentCard as Card,
   type CompositionChain,
 } from "../../../../utils/designComposition";
@@ -68,12 +68,22 @@ const reachTint = computed(() => ({
 }));
 
 const COLUMN_GAP = 200;
-const COLUMN_WIDTH = [40 * 16, 27 * 16, 40 * 16, (5 * 34 + 4 * 4) * 16];
-const COLUMNS: readonly (readonly Card["lane"][])[] = [
-  ["atom"],
-  ["molecule"],
-  ["organism"],
-  ["project"],
+/** The width of one column of cards in each lane; a long lane takes several. */
+const LANE_WIDTH: Record<Card["lane"], number> = {
+  atom: 40 * 16,
+  molecule: 27 * 16,
+  organism: 27 * 16,
+  project: (5 * 34 + 4 * 4) * 16,
+};
+/** How many cards a column of a lane holds before the lane starts another. */
+const LANE_ROWS = 8;
+/** The room between two columns of one lane. */
+const LANE_COLUMN_GAP = 64;
+const LANES: readonly Card["lane"][] = [
+  "atom",
+  "molecule",
+  "organism",
+  "project",
 ];
 /** Below this zoom every card shows its name tile in place of its components and its label. */
 const TILE_ZOOM = 0.35;
@@ -91,19 +101,32 @@ const marks = computed(
 const isTile = computed(() => props.canvas.camera.value.zoom < TILE_ZOOM);
 const usedOf = (composition: ProjectComposition): number =>
   project?.usedOf(composition) ?? 0;
-const columns = computed(() =>
-  COLUMNS.map((laneIds, index) => ({
-    width: COLUMN_WIDTH[index] ?? 0,
-    left: COLUMN_WIDTH.slice(0, index).reduce(
-      (sum, width) => sum + width + COLUMN_GAP,
-      0,
-    ),
-    lanes: laneIds.map((lane) => ({
-      lane,
-      cards: COMPONENT_CARDS.filter((card) => card.lane === lane),
-    })),
-  })),
+const shown = computed(() =>
+  cardsOfModule(props.canvas.cards.value, props.canvas.module.value),
 );
+const columns = computed(() => {
+  const lanes = LANES.map((lane) => {
+    const cards = props.canvas.cards.value.list.filter(
+      (card) =>
+        card.lane === lane && (!shown.value || shown.value.has(card.id)),
+    );
+    const across =
+      lane === "project" ? 1 : Math.max(1, Math.ceil(cards.length / LANE_ROWS));
+    const rows = Math.max(1, Math.ceil(cards.length / across));
+    const chunks = Array.from({ length: across }, (_, at) =>
+      cards.slice(at * rows, (at + 1) * rows),
+    );
+    const width = across * LANE_WIDTH[lane] + (across - 1) * LANE_COLUMN_GAP;
+    return { lane, cards, chunks, width };
+  });
+  return lanes.map((entry, index) => ({
+    width: entry.width,
+    left: lanes
+      .slice(0, index)
+      .reduce((sum, lane) => sum + lane.width + COLUMN_GAP, 0),
+    lanes: [entry],
+  }));
+});
 
 const viewport = useTemplateRef<HTMLElement>("viewport");
 const world = useTemplateRef<HTMLElement>("world");
@@ -227,6 +250,7 @@ function isDimmed(card: Card): boolean {
     >
       <CompositionLinks
         :frames="canvas.frames.value"
+        :links="canvas.cards.value.links"
         :lit="reached ? undefined : chain?.links"
       />
       <div
@@ -239,10 +263,17 @@ function isDimmed(card: Card): boolean {
         <section
           v-for="entry in column.lanes"
           :key="entry.lane"
-          class="relative flex flex-col gap-32"
+          class="relative flex items-start"
+          :style="{ columnGap: `${LANE_COLUMN_GAP}px` }"
           :data-dms-components-lane="entry.lane"
         >
-          <template v-for="card in entry.cards" :key="card.id">
+          <div
+            v-for="(chunk, at) in entry.chunks"
+            :key="at"
+            class="flex flex-col gap-32"
+            :style="{ width: `${LANE_WIDTH[entry.lane]}px` }"
+          >
+          <template v-for="card in chunk" :key="card.id">
             <ProjectCompositionGrid
               v-if="card.id === 'compositions' && compositions.length"
               :compositions="compositions"
@@ -271,6 +302,7 @@ function isDimmed(card: Card): boolean {
               @hover="hovered = $event ? card.id : undefined"
             />
           </template>
+          </div>
           <h2
             class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 overflow-hidden text-sm font-semibold"
             :style="{

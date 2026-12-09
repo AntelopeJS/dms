@@ -38,13 +38,11 @@ import {
   usedElsewhere,
 } from "../../../../utils/projectCompositions";
 import {
-  cardById,
   cardUsages,
-  COMPONENT_CARDS,
-  compositionChain,
   compositionOfCard,
   type ComponentCard,
 } from "../../../../utils/designComposition";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import {
   type AtomUsage,
   type AgentRequest,
@@ -119,6 +117,7 @@ const elsewhereOf = (name: string) => {
 };
 const toast = useToast();
 const { t } = useI18n();
+const titleOf = useCardTitle();
 const usedOf = (composition: ProjectComposition): number =>
   placesOf(composition.name).length +
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
@@ -128,16 +127,10 @@ const outlineCompositions = computed(() =>
   compositions.list.value.map((entry) => outlineComposition(entry, usedOf)),
 );
 const jumpItems = computed(() => [
-  ...COMPONENT_CARDS.flatMap((card) =>
+  ...canvas.cards.value.list.flatMap((card) =>
     card.lane === "project"
       ? []
-      : [
-          {
-            id: card.id,
-            label: t(`dms.mockup.design_system.card_${card.id}`),
-            kind: card.lane,
-          },
-        ],
+      : [{ id: card.id, label: titleOf(card), kind: card.lane }],
   ),
   ...outlineCompositions.value.map((entry) => ({
     ...entry,
@@ -189,11 +182,12 @@ const focused = computed(
   () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
 );
 const chain = computed(() =>
-  focused.value ? compositionChain(focused.value) : undefined,
+  focused.value ? canvas.cards.value.chain(focused.value) : undefined,
 );
 
 const graph = computed(() =>
   componentsGraph({
+    cards: canvas.cards.value,
     compositions: compositions.list.value,
     placesOf,
     usages: usages.value,
@@ -205,7 +199,7 @@ const focusNode = computed(() => {
   return id !== undefined && graph.value.node(id) ? id : undefined;
 });
 const isCanvasCard = (id: string) =>
-  !!cardById(id) || compositionOfCard(id) !== undefined;
+  !!canvas.cards.value.byId(id) || compositionOfCard(id) !== undefined;
 watch(
   focusNode,
   (id) => {
@@ -268,6 +262,8 @@ async function ask(request: AgentRequest): Promise<void> {
     data-dms-components-mode
   >
     <ComponentsOutline
+      v-model:module="canvas.module.value"
+      :cards="canvas.cards.value"
       :compositions="outlineCompositions"
       :selected="selectedCard"
       @select="selectCard"
@@ -285,6 +281,7 @@ async function ask(request: AgentRequest): Promise<void> {
         ref="focusView"
         :center="focusNode"
         :graph="graph"
+        :cards="canvas.cards.value"
         :compositions="compositions.list.value"
         :reach="reach ? reached : undefined"
         :variant="selectedVariant"
@@ -315,6 +312,7 @@ async function ask(request: AgentRequest): Promise<void> {
       :resize-label="t('dms.mockup.panel_resize')"
     >
       <ComponentsInspector
+        :cards="canvas.cards.value"
         :design="design"
         :tuning="tuning"
         :selected="canvas.selected.value"
