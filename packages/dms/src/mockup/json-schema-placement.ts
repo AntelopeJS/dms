@@ -42,6 +42,6 @@ export const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
     type: "string",
     minLength: 1,
     description:
-      "Needs `extends`. The version of the extended page's built source the extension was last in sync with: the viewer records it, and offers Sync from build once the built page moves past it. Leave it out when you write an extension.",
+      "Needs `extends`. The version of the extended page's built source the extension was last in sync with: recorded when the extension is written, and moved by Sync from build. The viewer warns once the built page moves past it. Leave it out when you write an extension.",
   },
 };

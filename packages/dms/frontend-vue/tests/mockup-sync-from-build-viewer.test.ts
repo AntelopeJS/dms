@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { createApp } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import type { MockupBuiltRelation } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
 import {
   flush,
   mockupPage,
@@ -10,48 +12,90 @@ import {
 } from "./helpers/mockup-runtime";
 import { mountOverviewViewer } from "./helpers/mockup-overview";
 
-interface FromPageAnswer {
-  url?: string;
-  stale?: boolean;
-  digest?: string;
-}
-
-const FROM_PAGE = "/api/mockup/from-page";
-const SYNC_EXTENSION = "/api/mockup/sync-extension";
-const BADGE = "[data-dms-mockup-out-of-sync]";
+const SYNC_ROUTE = "/api/mockup/sync-from-build";
 const SYNC = "[data-dms-mockup-sync-build]";
+const DIFFERS = "[data-dms-mockup-built-pill] [data-dms-mockup-built-differs]";
 const OVERVIEW_SYNC = (id: string) =>
   `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-overview-sync]`;
-const sentViewerSchema = z.object({ viewer: z.string().uuid() });
-const pages = (version = "v1") => [
-  mockupPage({ id: "home", title: "Home", livePage: { ref: "home", version } }),
-  mockupPage({
-    id: "stock",
-    title: "Stock",
-    livePage: { ref: "stock", version: "v1" },
-  }),
+const OVERVIEW_DIFFERS = (id: string) =>
+  `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-built-differs]`;
+const sentSchema = z.object({
+  mockup: z.string(),
+  page: z.string(),
+  viewer: z.string().uuid(),
+});
+
+/** How a page stands against the built page it copies, in sync by default. */
+function copyOf(
+  overrides: Partial<MockupBuiltRelation> = {},
+): MockupBuiltRelation {
+  return {
+    kind: "copy",
+    ref: "/",
+    recorded: "v1",
+    current: "v1",
+    builtChanged: false,
+    editedLocally: false,
+    localBlocks: [],
+    ...overrides,
+  };
+}
+
+/** Antony's Home: copied from the built page, extended in the mockup, its built file unchanged. */
+const EXTENDED_HOME = copyOf({
+  editedLocally: true,
+  localBlocks: [{ pointer: "/pages/0/tree/1", type: "KpiCard", id: "promo" }],
+});
+
+const pages = () => [
+  mockupPage({ id: "home", title: "Home", built: EXTENDED_HOME }),
+  mockupPage({ id: "stock", title: "Stock", built: copyOf({ ref: "/stock" }) }),
   mockupPage({ id: "notes", title: "Notes" }),
+  mockupPage({
+    id: "orders-plus",
+    title: "Orders plus",
+    place: { kind: "extension", target: "shop.orders", menu: "app" },
+    built: {
+      kind: "extension",
+      ref: "/shop/orders",
+      recorded: "v1",
+      current: "v2",
+      builtChanged: true,
+      editedLocally: true,
+      localBlocks: [{ pointer: "/pages/3/tree/0", type: "KpiCard" }],
+    },
+  }),
+  mockupPage({
+    id: "moved",
+    title: "Moved",
+    built: copyOf({ ref: "/moved", current: "v2", builtChanged: true }),
+  }),
+  mockupPage({
+    id: "gone",
+    title: "Gone",
+    built: copyOf({
+      ref: "/gone",
+      unreadable: {
+        reason: "builder_off",
+        message: "the builder is off, so the built page cannot be read",
+      },
+    }),
+  }),
 ];
 
 let viewer: MountedViewer | undefined;
 let runtime: MockupRuntime;
-/** The requests to the from-page route, and the answer each one waits for. */
+/** The requests to the sync route, and the answer each one waits for. */
 let posts: {
   body: unknown;
-  answer: (value: FromPageAnswer | Error) => void;
+  answer: (value: { url: string } | Error) => void;
 }[];
 
-async function mount(
-  query: Record<string, string>,
-  outOfSync: string[] = ["home"],
-  shown = pages(),
-): Promise<MountedViewer> {
-  ({ viewer, runtime } = await mountOverviewViewer(3, [], query, shown));
-  runtime.outOfSync.push(...outOfSync);
-  await showTabAgain();
+async function mount(query: Record<string, string>): Promise<MountedViewer> {
+  ({ viewer, runtime } = await mountOverviewViewer(6, [], query, pages()));
   posts = [];
   runtime.intercept((url, init) => {
-    if (url !== FROM_PAGE && url !== SYNC_EXTENSION) return undefined;
+    if (url !== SYNC_ROUTE) return undefined;
     return new Promise<object>((resolve, reject) => {
       posts.push({
         body: init?.body,
@@ -64,22 +108,12 @@ async function mount(
   return viewer;
 }
 
-/** Hides the tab and shows it again, as the developer does coming back from the built page in another tab. */
-async function showTabAgain(): Promise<void> {
-  for (const state of ["hidden", "visible"]) {
-    Object.defineProperty(document, "visibilityState", {
-      value: state,
-      configurable: true,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-    await flush();
-  }
-}
-
 const find = (selector: string) =>
   viewer?.host.querySelector<HTMLElement>(selector) ?? null;
-const badge = () => find(BADGE);
 const button = () => find(SYNC);
+/** The reason Sync from build gives in its tooltip on the button `selector` finds. */
+const reasonOf = (selector: string) =>
+  find(selector)?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
 
 async function clickWhenShown(selector: string): Promise<void> {
   await vi.waitFor(() => expect(find(selector)).not.toBeNull());
@@ -92,43 +126,71 @@ async function click(selector = SYNC): Promise<void> {
   await flush();
 }
 
+/** The text the confirmation dialog draws in its body. */
+function confirmBodyText(index = 0): string {
+  const body = runtime.confirms.asked[index]?.body;
+  const host = document.createElement("div");
+  const app = createApp({ render: () => body?.() });
+  app.mount(host);
+  const text = host.textContent ?? "";
+  app.unmount();
+  return text;
+}
+
 afterEach(() => {
   viewer?.unmount();
   viewer = undefined;
   vi.unstubAllGlobals();
 });
 
-describe("the out-of-sync badge over the canvas", () => {
-  it("shows over an open page the backend lists out of sync, and on no other linked page, on the Overview or in the top bar (fails when it shows for every linked page, on the Overview, or Sync from build stays in the top bar)", async () => {
+describe("Sync from build over the canvas", () => {
+  it("offers the action on Home copied from the built page and extended in the mockup while its built file is unchanged, warning that the mockup changed it (fails when the action waits for the built page to change)", async () => {
     await mount({ name: "demo", page: "home" });
-    expect(badge()?.textContent).toContain("dms.mockup.out_of_sync_badge");
-    expect(button()?.textContent?.trim()).toBe("dms.mockup.resync_action");
-    expect(find("[data-dms-mockup-topbar] " + SYNC)).toBeNull();
 
-    viewer?.unmount();
-    await mount({ name: "demo", page: "stock" });
-    expect(badge()).toBeNull();
-
-    viewer?.unmount();
-    await mount({ name: "demo", page: "home" }, []);
-    expect(badge()).toBeNull();
-
-    viewer?.unmount();
-    await mount({ name: "demo" });
-    expect(badge()).toBeNull();
+    expect(button()?.textContent?.trim()).toBe("dms.mockup.resync");
+    expect(button()?.hasAttribute("disabled")).toBe(false);
+    expect(find(DIFFERS)?.getAttribute("data-dms-mockup-built-differs")).toBe(
+      "built_cause_edited",
+    );
+    expect(find(DIFFERS)?.getAttribute("title")).toBe(
+      "dms.mockup.built_cause_edited",
+    );
   });
 
-  it("reads again which pages are out of sync once a page's link moves (fails when the badge stays after a sync recorded the built page's new version)", async () => {
-    await mount({ name: "demo", page: "home" });
-    expect(badge()).not.toBeNull();
+  it("offers it on every page related to a built page, warning only on one that differs and saying why, and on no other page (fails when a page in sync loses the action, or one that differs shows no cause)", async () => {
+    const shown = async (page: string) => {
+      viewer?.unmount();
+      await mount({ name: "demo", page });
+      return {
+        action: button() !== null,
+        cause: find(DIFFERS)?.getAttribute("data-dms-mockup-built-differs"),
+      };
+    };
 
-    runtime.outOfSync.length = 0;
-    await viewer?.publish("state", mockupState({ pages: pages("v2") }));
-
-    await vi.waitFor(() => expect(badge()).toBeNull());
+    expect(await shown("stock")).toEqual({ action: true, cause: undefined });
+    expect(await shown("moved")).toEqual({
+      action: true,
+      cause: "built_cause_built",
+    });
+    expect(await shown("orders-plus")).toEqual({
+      action: true,
+      cause: "built_cause_both",
+    });
+    expect(await shown("notes")).toEqual({ action: false, cause: undefined });
   });
 
-  it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would convert into the current spec instead of the version on screen)", async () => {
+  it("shows the action disabled, the reason in its tooltip, while the built page cannot be read (fails when the action disappears instead)", async () => {
+    await mount({ name: "demo", page: "gone" });
+
+    expect(button()?.hasAttribute("disabled")).toBe(true);
+    expect(reasonOf(SYNC)).toBe("dms.mockup.resync_blocked_builder_off");
+    await click();
+    expect(runtime.confirms.asked).toEqual([]);
+  });
+});
+
+describe("Sync from build over the canvas, run", () => {
+  it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would overwrite the current spec instead of the version on screen)", async () => {
     await mount({ name: "demo", page: "home" });
     const past = mockupState({ revision: 0, pages: pages() });
     const version = (seq: number, summary: string) => ({
@@ -153,7 +215,7 @@ describe("the out-of-sync badge over the canvas", () => {
           })
         : undefined;
     });
-    expect(badge()).not.toBeNull();
+    expect(button()).not.toBeNull();
 
     await clickWhenShown("[data-dms-mockup-history]");
     await clickWhenShown('[data-dms-mockup-version-preview="1"]');
@@ -161,10 +223,10 @@ describe("the out-of-sync badge over the canvas", () => {
     await vi.waitFor(() =>
       expect(find("[data-dms-mockup-version-banner]")).not.toBeNull(),
     );
-    expect(badge()).toBeNull();
+    expect(button()).toBeNull();
   });
 
-  it("asks to confirm and posts nothing when the developer cancels (fails on overwriting the mockup page without a confirmation)", async () => {
+  it("asks to confirm, listing the blocks of the mockup the sync loses, and posts nothing when the developer cancels (fails on overwriting the page without a confirmation, or one that hides what is lost)", async () => {
     await mount({ name: "demo", page: "home" });
     runtime.confirms.answer = false;
 
@@ -174,79 +236,96 @@ describe("the out-of-sync badge over the canvas", () => {
     expect(runtime.confirms.asked[0]?.title).toContain(
       "dms.mockup.resync_confirm_title",
     );
+    expect(confirmBodyText()).toContain("dms.mockup.resync_lost_blocks");
+    expect(confirmBodyText()).toContain("KpiCard · promo");
     expect(posts).toEqual([]);
   });
 
-  it("once confirmed, posts the page's reference, the mockup and the first answer's digest with replace, and a second click while it runs posts nothing more (fails on posting the path, replacing without the digest or without the session's viewer, or running twice at once)", async () => {
+  it("once confirmed, posts the mockup, the page and the session's viewer to the one sync route, and a second click while it runs posts nothing more (fails on picking a route by the page's fields, syncing without the viewer, or running twice at once)", async () => {
     await mount({ name: "demo", page: "home" });
 
     await click();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]?.body).toEqual({ pageRef: "home", mockup: "demo" });
-    posts[0]?.answer({ url: "/mockup?name=demo", stale: true, digest: "d1" });
-    await vi.waitFor(() => expect(posts).toHaveLength(2));
-    const { viewer: sentViewer } = sentViewerSchema.parse(posts[1]?.body);
-    expect(posts[1]?.body).toEqual({
-      pageRef: "home",
+    expect(sentSchema.parse(posts[0]?.body)).toMatchObject({
       mockup: "demo",
-      replace: true,
-      digest: "d1",
-      viewer: sentViewer,
+      page: "home",
     });
     expect(button()?.hasAttribute("disabled")).toBe(true);
 
     await click();
-    expect(posts).toHaveLength(2);
+    expect(posts).toHaveLength(1);
 
-    posts[1]?.answer({ url: "/mockup?name=demo&page=home" });
+    posts[0]?.answer({ url: "/mockup?name=demo&page=home" });
     await vi.waitFor(() =>
       expect(button()?.hasAttribute("disabled")).toBe(false),
     );
     expect(runtime.pushes).toEqual([]);
-    expect(runtime.toasts).toEqual([]);
   });
 
-  it("presents the refusal of a held block as the sync's error and lets the next click run (fails when a 409 is swallowed, or the button stays disabled after a failure)", async () => {
+  it("syncs an extension through the same route and dialog (fails when an extension is synced another way)", async () => {
+    await mount({ name: "demo", page: "orders-plus" });
+
+    await click();
+
+    expect(confirmBodyText()).toContain("KpiCard");
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(sentSchema.parse(posts[0]?.body).page).toBe("orders-plus");
+  });
+
+  it("keeps the refusal of a held block in the dialog and lets the next click run (fails when a 409 is swallowed, or the button stays disabled after a failure)", async () => {
     await mount({ name: "demo", page: "home" });
 
     await click();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    posts[0]?.answer({ url: "/mockup?name=demo", stale: true, digest: "d1" });
-    await vi.waitFor(() => expect(posts).toHaveLength(2));
-    posts[1]?.answer(Object.assign(new Error("held"), { status: 409 }));
-    await vi.waitFor(() => expect(runtime.toasts).toHaveLength(1));
+    posts[0]?.answer(Object.assign(new Error("held"), { status: 409 }));
+    await vi.waitFor(() => expect(runtime.confirms.failures).toHaveLength(1));
 
-    expect(runtime.toasts[0]).toMatchObject({
-      color: "error",
-      fallbackKey: "dms.mockup.resync_failed",
-    });
+    expect(runtime.confirms.failures[0]?.message).toBe(
+      "dms.mockup.resync_failed",
+    );
     await vi.waitFor(() =>
       expect(button()?.hasAttribute("disabled")).toBe(false),
     );
     await click();
-    await vi.waitFor(() => expect(posts).toHaveLength(3));
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
   });
 });
 
 describe("Sync from build in the Overview", () => {
-  it("shows under Open on a picked page the backend lists out of sync, and on no other picked page (fails when it shows on every linked page, or never)", async () => {
+  it("shows under Open on Home copied and extended in the mockup, with the warning on its title, and on no page related to no built page (fails when the Overview offers it only once the built page changed)", async () => {
     await mount({ name: "demo" });
-
-    await click('[data-dms-mockup-overview-frame="stock"]');
-    expect(
-      find(
-        '[data-dms-mockup-overview-frame="stock"] [data-dms-mockup-overview-open]',
-      ),
-    ).not.toBeNull();
-    expect(find(OVERVIEW_SYNC("stock"))).toBeNull();
 
     await click('[data-dms-mockup-overview-frame="home"]');
     expect(find(OVERVIEW_SYNC("home"))?.textContent?.trim()).toBe(
       "dms.mockup.resync",
     );
+    expect(
+      find(OVERVIEW_DIFFERS("home"))?.getAttribute(
+        "data-dms-mockup-built-differs",
+      ),
+    ).toBe("built_cause_edited");
+
+    await click('[data-dms-mockup-overview-frame="notes"]');
+    expect(
+      find(
+        '[data-dms-mockup-overview-frame="notes"] [data-dms-mockup-overview-open]',
+      ),
+    ).not.toBeNull();
+    expect(find(OVERVIEW_SYNC("notes"))).toBeNull();
   });
 
-  it("converts the picked page once confirmed, and opens nothing (fails on syncing another page, skipping the confirmation, or navigating to the page)", async () => {
+  it("shows it disabled, with the reason, on a page whose built page cannot be read (fails when it disappears)", async () => {
+    await mount({ name: "demo" });
+
+    await click('[data-dms-mockup-overview-frame="gone"]');
+
+    expect(find(OVERVIEW_SYNC("gone"))?.hasAttribute("disabled")).toBe(true);
+    expect(reasonOf(OVERVIEW_SYNC("gone"))).toBe(
+      "dms.mockup.resync_blocked_builder_off",
+    );
+  });
+
+  it("syncs the picked page once confirmed, and opens nothing (fails on syncing another page, skipping the confirmation, or navigating to the page)", async () => {
     await mount({ name: "demo" });
     await click('[data-dms-mockup-overview-frame="home"]');
 
@@ -254,48 +333,7 @@ describe("Sync from build in the Overview", () => {
 
     expect(runtime.confirms.asked).toHaveLength(1);
     await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]?.body).toEqual({ pageRef: "home", mockup: "demo" });
+    expect(sentSchema.parse(posts[0]?.body).page).toBe("home");
     expect(runtime.pushes).toEqual([]);
-  });
-});
-
-describe("Sync from build on an extension of a built page", () => {
-  const extension = () => [
-    mockupPage({
-      id: "orders-plus",
-      title: "Orders plus",
-      place: { kind: "extension", target: "shop.orders", menu: "app" },
-      sourceVersion: "v1",
-    }),
-    mockupPage({ id: "notes", title: "Notes" }),
-    mockupPage({ id: "stock", title: "Stock" }),
-  ];
-
-  it("shows over an extension the backend lists out of sync and, once confirmed, syncs it by its page id without converting it (fails when an extension never shows the badge, or a sync posts the from-page route that converts the page over its extension)", async () => {
-    await mount(
-      { name: "demo", page: "orders-plus" },
-      ["orders-plus"],
-      extension(),
-    );
-    expect(badge()).not.toBeNull();
-
-    await click();
-
-    expect(runtime.confirms.asked[0]?.description).toContain(
-      "dms.mockup.resync_extension_description",
-    );
-    await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]?.body).toEqual({ mockup: "demo", page: "orders-plus" });
-    posts[0]?.answer({});
-    await vi.waitFor(() =>
-      expect(button()?.hasAttribute("disabled")).toBe(false),
-    );
-    expect(posts).toHaveLength(1);
-  });
-
-  it("shows no badge on an extension the backend does not list (fails when every extension shows it)", async () => {
-    await mount({ name: "demo", page: "orders-plus" }, [], extension());
-
-    expect(badge()).toBeNull();
   });
 });

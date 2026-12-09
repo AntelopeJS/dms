@@ -55,7 +55,6 @@ type NavigationPage = Pick<
   | "menu"
   | "parent"
   | "place"
-  | "livePage"
 >;
 
 /**
@@ -66,10 +65,10 @@ type NavigationPage = Pick<
  * a mockup with no converted page, which is built whole.
  */
 export function pagesToBuild(
-  pages: readonly Pick<MockupPageState, "title" | "livePage" | "generated">[],
+  pages: readonly Pick<MockupPageState, "title" | "built" | "generated">[],
 ): string[] | undefined {
   const own = pages.filter((page) => page.generated !== true);
-  if (own.length < 2 || !own.some((page) => page.livePage !== undefined)) {
+  if (own.length < 2 || !own.some((page) => page.built?.kind === "copy")) {
     return undefined;
   }
   return own.map((page) => `"${page.title}"`);

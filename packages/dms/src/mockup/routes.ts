@@ -44,7 +44,6 @@ import { registerPresenceRoutes } from "./presence-routes";
 import { annotationIdSchema } from "./model";
 import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
-import { addBuiltPages } from "./seed-pages";
 import { registerHistoryRoutes } from "./history-routes";
 import type {
   MockupCreated,
@@ -70,7 +69,7 @@ const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
 const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 
-/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save or an open adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, the built pages a save adds to a mockup, the images the Overview drew of their pages, and the design system the editor tunes. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
@@ -197,17 +196,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return state;
     }
 
-    @Get(":name/out-of-sync")
-    async outOfSync(
-      @Parameter("name") rawName: string,
-    ): Promise<{ pages: string[] }> {
-      await this.assertOwner();
-      const pages = await store.outOfSync(nameOf(rawName));
-      if (!pages) throw notFound("mockup");
-      return { pages };
-    }
-
-    /** The mockup's changes as server-sent events, once the engine's `builtPages` the spec lacks are added to it (see {@link addBuiltPages}). */
+    /** The mockup's changes as server-sent events. Being a read, it never writes `spec.json`. */
     @Get(":name/events")
     async events(
       @Parameter("name") rawName: string,
@@ -231,7 +220,6 @@ export function registerMockupRoutes(engine: MockupEngine) {
       context.rawRequest.once("close", drop);
       out.on("close", drop);
       out.on("error", drop);
-      await addBuiltPages(store.mockupsDir, name, engine.builtPages);
       const exists = await store.state(name);
       if (!exists) {
         context.rawRequest.off("close", drop);
@@ -283,7 +271,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerFixtureRoutes(store);
-  registerSpecRoutes(store.mockupsDir, engine.presence);
+  registerSpecRoutes(store.mockupsDir, engine.presence, store.buildReader);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
   registerManageRoutes(store.mockupsDir, engine.captures, engine.pages);
@@ -291,7 +279,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerDesignDraftRoutes(engine.design);
   registerCaptureRoutes(store);
   registerPageCaptureRoutes(store, engine.captures);
-  registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
+  registerFromPageRoute(
+    store.mockupsDir,
+    engine.presence,
+    engine.pages,
+    store.readsBuild,
+  );
   return MockupController;
 }
 

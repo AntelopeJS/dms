@@ -3,7 +3,11 @@ import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
-import type { PageReader } from "./built-sync";
+import {
+  BuilderReads,
+  builtRelations,
+  type PageReader,
+} from "./built-relation";
 import { firstPageDrawing } from "./capture-drawing";
 import { compileSpecWithModules } from "./compile-modules";
 import {
@@ -47,7 +51,6 @@ import {
   listMockups,
   type MockupListing,
   type MockupSummary,
-  outOfSyncOf,
 } from "./store-list";
 import { type Entry, lastGood, withFixtureRoutes } from "./store-entry";
 import { userText } from "./warning-text";
@@ -108,8 +111,9 @@ export class MockupStore {
   private stopModules: (() => void) | undefined;
 
   /**
-   * Without `livePages`, as when the builder is off, no built page reads as
-   * changed. `clock` anchors the dates a `$generate` fixture makes up.
+   * Without `livePages`, as when the builder is off, every page related to a
+   * built page reads as `builder_off`. `clock` anchors the dates a
+   * `$generate` fixture makes up.
    */
   constructor(
     readonly mockupsDir: string,
@@ -146,9 +150,9 @@ export class MockupStore {
     return this.livePages !== undefined;
   }
 
-  /** The pages of `name` that differ from their live page: see {@link outOfSyncOf}. */
-  outOfSync(name: MockupName): Promise<string[] | undefined> {
-    return outOfSyncOf(this.listing(), name);
+  /** What the mockups read of the built pages; undefined while the builder is off. */
+  get buildReader(): PageReader | undefined {
+    return this.livePages;
   }
 
   private listing(): MockupListing {
@@ -320,24 +324,40 @@ export class MockupStore {
     const now = this.clock();
     const day = startOfDay(now);
     const version = modulesVersion();
-    const entry: Entry = read.ok
-      ? withFixtureRoutes(name, {
-          revision,
-          textHash,
-          day,
-          registryVersion: version,
-          firstPageDrawing: firstPageDrawing(text)?.drawing,
-          ...(await compileSpecWithModules(
-            name,
-            read.spec,
-            now,
-            this.loadModules,
-            await projectDefinitions(this.mockupsDir),
-          )),
-          batches: new Map(),
-        })
-      : lastGood(previous, revision, read.issues, textHash, day);
-    return this.keep(name, entry);
+    if (!read.ok) {
+      return this.keep(
+        name,
+        lastGood(previous, revision, read.issues, textHash, day),
+      );
+    }
+    const compiled = await compileSpecWithModules(
+      name,
+      read.spec,
+      now,
+      this.loadModules,
+      await projectDefinitions(this.mockupsDir),
+    );
+    const relations = await builtRelations(
+      name,
+      read.spec,
+      this.livePages && new BuilderReads(this.livePages, this.mockupsDir),
+    );
+    return this.keep(
+      name,
+      withFixtureRoutes(name, {
+        revision,
+        textHash,
+        day,
+        registryVersion: version,
+        firstPageDrawing: firstPageDrawing(text)?.drawing,
+        ...compiled,
+        pages: compiled.pages.map((page) => {
+          const built = relations.get(page.id);
+          return built ? { ...page, built } : page;
+        }),
+        batches: new Map(),
+      }),
+    );
   }
 
   /** The revision for a load that starts now: above every revision the mockup was read at, so loads that overlap never share one. */

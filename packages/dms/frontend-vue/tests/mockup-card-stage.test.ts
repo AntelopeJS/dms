@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { MockupSummary } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupRelatedPage } from "../layers/dms-ui/app/entries/utils/mockupBuilt";
 import {
   badgeOf,
   isMockupName,
@@ -8,9 +9,28 @@ import {
 
 const UPDATED = "2026-11-13T10:00:00.000Z";
 
+/** A page of the mockup related to a built page, `kind` of it, whose built page `changed` or not. */
+function related(
+  id: string,
+  changed: boolean,
+  kind: "copy" | "extension" = "copy",
+): MockupRelatedPage {
+  return {
+    id,
+    title: id,
+    built: {
+      kind,
+      ref: `/${id}`,
+      builtChanged: changed,
+      editedLocally: false,
+      localBlocks: [],
+    },
+  };
+}
+
 function builtInto(
   pages: number,
-  built: Array<{ changed: boolean }>,
+  built: Array<{ changed: boolean; kind?: "copy" | "extension" }>,
 ): MockupSummary {
   return {
     name: "desk",
@@ -19,11 +39,13 @@ function builtInto(
     updatedAt: UPDATED,
     status: "built",
     builtAt: UPDATED,
-    builtPages: built.map(({ changed }, index) => ({
+    builtPages: built.map((_page, index) => ({
       path: `/page-${index}`,
       title: `Page ${index}`,
-      changed,
     })),
+    relatedPages: built.map(({ changed, kind }, index) =>
+      related(`page-${index}`, changed, kind),
+    ),
   };
 }
 
@@ -47,6 +69,14 @@ it("reads the stage from the built pages against the spec's pages, and a changed
   expect(stageOf(builtInto(5, [unchanged, { changed: true }]))).toEqual({
     kind: "out-of-sync",
   });
+});
+
+it("reads a mockup out of sync once the built page an extension of it extends changed, as once a copied one did (fails when the badge ignores extensions)", () => {
+  expect(
+    stageOf(
+      builtInto(2, [{ changed: false }, { changed: true, kind: "extension" }]),
+    ),
+  ).toEqual({ kind: "out-of-sync" });
 });
 
 it("gives each stage its own colour and the progress its counts (fails on a progress badge with no counts for its text, or two stages coloured alike)", () => {

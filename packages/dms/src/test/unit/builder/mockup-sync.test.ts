@@ -60,14 +60,23 @@ async function writeSpec(name: string, spec: MockupSpec): Promise<void> {
   await writeFile(join(mockups, name, "spec.json"), JSON.stringify(spec));
 }
 
-async function builtPages(name: string) {
+/** Each page of mockup `name` related to a built page, as its card on the Mockups page lists it. */
+async function relatedPages(name: string) {
   const summary = (await store.list()).find((entry) => entry.name === name);
-  if (summary?.status !== "built") throw new Error(`${name} is not built`);
-  return summary.builtPages.map(({ path, pageId, changed }) => ({
-    path,
-    pageId,
-    changed,
+  if (!summary) throw new Error(`${name} is not listed`);
+  return summary.relatedPages.map(({ id, built }) => ({
+    id,
+    builtChanged: built.builtChanged,
+    editedLocally: built.editedLocally,
   }));
+}
+
+/** The ids of the pages of mockup `name` whose built page changed since, as the viewer reads them. */
+async function builtChangedOf(name: string) {
+  const state = await store.state(mockupNameSchema.parse(name));
+  return state?.pages.flatMap((page) =>
+    page.built?.builtChanged ? [page.id] : [],
+  );
 }
 
 function retitle(file: string, title: string): void {
@@ -101,7 +110,7 @@ async function createShop(): Promise<void> {
   }
 }
 
-describe("[unit] mockup out of sync against the builder, over one built mockup of two pages each linked to the live page it was built into, and one hand-drawn built mockup linked to none", () => {
+describe("[unit] mockup pages against the real builder, over one built mockup of two pages each linked to the live page it was built into, and one hand-drawn built mockup linked to none", () => {
   before(async function () {
     this.timeout(120_000);
     await createShop();
@@ -145,14 +154,14 @@ describe("[unit] mockup out of sync against the builder, over one built mockup o
     await rm(mockups, { recursive: true, force: true });
   });
 
-  it("keeps a built mockup in sync when its page file is touched but its content is not (fails a check on file times)", async function () {
+  it("keeps a mockup page converted from the real builder in sync with it, untouched or when its page file is touched but its content is not (fails a check on file times, or a conversion that is not stable)", async function () {
     this.timeout(OP_TIMEOUT);
     const later = new Date(Date.now() + 60_000);
     await utimes(join(app.root, "src", ORDERS.file), later, later);
 
-    expect(await builtPages(BUILT)).to.deep.equal([
-      { path: ORDERS.ref, pageId: "shop-orders", changed: false },
-      { path: STOCK.ref, pageId: "shop-stock", changed: false },
+    expect(await relatedPages(BUILT)).to.deep.equal([
+      { id: "shop-orders", builtChanged: false, editedLocally: false },
+      { id: "shop-stock", builtChanged: false, editedLocally: false },
     ]);
   });
 
@@ -160,9 +169,10 @@ describe("[unit] mockup out of sync against the builder, over one built mockup o
     this.timeout(OP_TIMEOUT);
     retitle(ORDERS.file, "Orders, edited");
     retitle(STOCK.file, "Stock, edited");
-    expect((await builtPages(BUILT)).map((page) => page.changed)).to.deep.equal(
-      [true, true],
-    );
+    expect(await relatedPages(BUILT)).to.deep.equal([
+      { id: "shop-orders", builtChanged: true, editedLocally: false },
+      { id: "shop-stock", builtChanged: true, editedLocally: false },
+    ]);
 
     const opened = await editPageAsMockup(
       mockups,
@@ -189,36 +199,33 @@ describe("[unit] mockup out of sync against the builder, over one built mockup o
       outcome: "replaced",
       mockup: BUILT,
     });
-    expect(await builtPages(BUILT)).to.deep.equal([
-      { path: ORDERS.ref, pageId: "shop-orders", changed: false },
-      { path: STOCK.ref, pageId: "shop-stock", changed: true },
+    expect(await relatedPages(BUILT)).to.deep.equal([
+      { id: "shop-orders", builtChanged: false, editedLocally: false },
+      { id: "shop-stock", builtChanged: true, editedLocally: false },
     ]);
     expect(
       (await store.list()).map((entry) => entry.name).sort(),
     ).to.deep.equal([HAND, BUILT].sort());
   });
 
-  it("lists the pages of one mockup whose live page changed, and none of a mockup linked to none (fails when every linked page is listed, or a hand-drawn page is)", async function () {
+  it("reads the built page's change on the one page of a mockup whose live page changed, and none on a mockup linked to none (fails when every linked page reads changed, or a hand-drawn page does)", async function () {
     this.timeout(OP_TIMEOUT);
-    expect(await store.outOfSync(BUILT)).to.deep.equal([]);
+    expect(await builtChangedOf(BUILT)).to.deep.equal([]);
 
     retitle(STOCK.file, "Stock, edited");
+    store.close();
+    store = new MockupStore(mockups, BUILDER);
 
-    expect(await store.outOfSync(BUILT)).to.deep.equal(["shop-stock"]);
-    expect(await store.outOfSync(HAND)).to.deep.equal([]);
-    expect(await store.outOfSync(mockupNameSchema.parse("missing"))).to.equal(
-      undefined,
-    );
+    expect(await builtChangedOf(BUILT)).to.deep.equal(["shop-stock"]);
+    expect(await builtChangedOf(HAND)).to.deep.equal([]);
+    expect(await builtChangedOf("missing")).to.equal(undefined);
   });
 
-  it("never marks a built page no spec page is linked to, and refuses to update that mockup from the page (fails a fallback that makes a second mockup)", async function () {
+  it("relates no page of a mockup linked to none, and refuses to update that mockup from the page (fails a fallback that makes a second mockup)", async function () {
     this.timeout(OP_TIMEOUT);
     retitle(ORDERS.file, "Orders, edited");
 
-    expect(await builtPages(HAND)).to.deep.equal([
-      { path: ORDERS.ref, pageId: undefined, changed: false },
-      { path: STOCK.ref, pageId: undefined, changed: false },
-    ]);
+    expect(await relatedPages(HAND)).to.deep.equal([]);
     const answer = await editPageAsMockup(
       mockups,
       { pageRef: ORDERS.ref },

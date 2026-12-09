@@ -3,7 +3,7 @@ import type {
   CategorySummary,
   PageSummary,
 } from "@antelopejs/interface-dms-builder";
-import { fullIdOf } from "./built-sync";
+import { builtPageLinks, fullIdOf } from "./built-relation";
 import { openOracle } from "./compile";
 import { collectControllers, convertPage } from "./from-page";
 import { freePageId, type LivePages, readResources } from "./live-page";
@@ -237,10 +237,13 @@ async function addMissingPages(
     pages.listPages(),
     pages.listCategories(),
   ]);
+  const links = [...builtPageLinks(spec).values()];
   const copied = new Set(
-    spec.pages.flatMap(({ livePage }) => livePage?.ref ?? []),
+    links.flatMap((link) => (link.kind === "copy" ? [link.ref] : [])),
   );
-  const extended = new Set(spec.pages.flatMap((page) => page.extends ?? []));
+  const extended = new Set(
+    links.flatMap((link) => (link.kind === "extension" ? [link.target] : [])),
+  );
   const missing = new Set(
     listed
       .filter(

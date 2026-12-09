@@ -43,10 +43,10 @@ import DesignStartModal from "./design-system/start/DesignStartModal.vue";
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
- * `mockup_export_pdf` does. A page that differs from its built page shows
- * Sync from build under Open in the Overview, and a badge over the canvas
- * while it is open; either converts that page from the built page again,
- * once confirmed (`useMockupSyncFromBuild`).
+ * `mockup_export_pdf` does. A page that copies or extends a built page shows
+ * Sync from build under Open in the Overview, and over the canvas while it
+ * is open, with a warning when the page differs from it; either overwrites
+ * that page with the built page once confirmed (`useMockupSyncFromBuild`).
  * The workbench draws the top bar and, under it, the view of the current
  * mode: Pages, described above, or Design system, the project's design
  * system drawn on a board and tuned from its inspector. The top bar counts
