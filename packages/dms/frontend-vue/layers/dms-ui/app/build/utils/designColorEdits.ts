@@ -37,7 +37,7 @@ function paletteGroup(palette: string): string {
 const DMS_EXTENSION = "com.antelopejs.dms";
 
 /** The steps of a role's palette edited by hand, each as `#rrggbb`. */
-export type RoleShades = Partial<Record<PaletteStep, string>>;
+type RoleShades = Partial<Record<PaletteStep, string>>;
 
 /**
  * What the editor made a role's own palette from: the colour as typed, or

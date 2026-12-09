@@ -111,7 +111,7 @@ export function colorHex(text: string): string | undefined {
 }
 
 /** `text` as `#rrggbb` in lower case, or undefined when it is not a hex colour. */
-export function fullHex(text: string | undefined): string | undefined {
+function fullHex(text: string | undefined): string | undefined {
   const hex = colorHex(text ?? "")
     ?.slice(1)
     .toLowerCase();

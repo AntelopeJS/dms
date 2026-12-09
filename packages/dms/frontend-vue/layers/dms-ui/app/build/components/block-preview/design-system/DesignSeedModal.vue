@@ -70,9 +70,7 @@ const rows = computed(() => {
     };
   });
 });
-const canvas = computed(
-  () => snapshot.value?.values[shown.value]["--ui-bg"] ?? undefined,
-);
+const canvas = computed(() => snapshot.value?.values[shown.value]["--ui-bg"]);
 
 async function apply(): Promise<void> {
   const made = change.value;
