@@ -7,7 +7,7 @@
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/dms": "workspace:*",
     "@antelopejs/dms-frontend": "~0.11.19",
-    "@antelopejs/tooling-configs": "0.11.1-next.575.gc53f63d",
+    "@antelopejs/tooling-configs": "~0.11.1",
     "@playwright/test": "~1.65.0",
     "dependency-cruiser": "^18.7.0",
     "fast-check": "^4.10.2",
