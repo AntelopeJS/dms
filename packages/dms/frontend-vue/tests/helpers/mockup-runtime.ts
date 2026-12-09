@@ -470,13 +470,6 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
-/** Lets the viewer settle once a part it loads on demand (a mode, the database explorer) loaded and drew. */
-export async function flushLoaded(): Promise<void> {
-  await flush();
-  await vi.dynamicImportSettled();
-  await flush();
-}
-
 /** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */
 const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
   h("div", { ...attrs, "data-group": "" }, slots.default?.());

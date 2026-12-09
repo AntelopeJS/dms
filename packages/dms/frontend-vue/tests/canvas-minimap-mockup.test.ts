@@ -15,10 +15,10 @@ import {
 } from "./helpers/mockup-overview";
 import {
   flush,
-  flushLoaded,
   mockupState,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 
 let viewer: MountedViewer;
 

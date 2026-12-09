@@ -4,7 +4,6 @@ import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/
 import { defined } from "./helpers/defined";
 import {
   flush,
-  flushLoaded,
   mockupPage,
   mockupSpec,
   mockupState,
@@ -14,6 +13,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import type { MockupSettings } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 

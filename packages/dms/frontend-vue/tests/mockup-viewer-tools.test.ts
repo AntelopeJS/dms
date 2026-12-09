@@ -6,13 +6,13 @@ import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcu
 import { defined } from "./helpers/defined";
 import {
   flush,
-  flushLoaded,
   mockupSpec,
   mockupState,
   mountViewer,
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 import { CUSTOMERS } from "./helpers/mockup-entities";
 import {
   mountOverviewViewer,
