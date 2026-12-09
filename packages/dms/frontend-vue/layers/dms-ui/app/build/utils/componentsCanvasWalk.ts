@@ -97,8 +97,8 @@ export function walk(options: {
 }
 
 /**
- * The Components canvas's keys, as its hint and the shortcuts sheet list
- * them; each id names `dms.mockup.design_system.keys_<id>`.
+ * The Components canvas's keys, as the shortcuts sheet lists them; each id
+ * names `dms.mockup.design_system.keys_<id>`.
  */
 export const COMPONENTS_CANVAS_KEYS = [
   { id: "walk", keys: ["←", "↑", "↓", "→"] },

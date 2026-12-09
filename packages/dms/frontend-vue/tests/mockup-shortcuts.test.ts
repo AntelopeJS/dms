@@ -498,7 +498,7 @@ describe("tooltips with the keys", () => {
     ).toBe('["C"]');
   });
 
-  it("gives every button of the top bar and the canvas toolbar a tooltip, with no badge where it has no shortcut", () => {
+  it("gives every button of the top bar and the canvas toolbar a tooltip, the way back to the diagram showing Escape, with no badge where it has no shortcut (fails when a button has no tooltip or the way back loses its key)", () => {
     const buttons = [
       ...viewer.host.querySelectorAll<HTMLElement>(
         '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu]), [data-dms-canvas-toolbar] button',
@@ -511,8 +511,8 @@ describe("tooltips with the keys", () => {
     const back = viewer.host
       .querySelector("[data-dms-mockup-back]")
       ?.closest("[data-tooltip]");
-    expect(back?.getAttribute("data-tooltip")).toBe("dms.mockup.back_hint");
-    expect(back?.getAttribute("data-tooltip-kbds")).toBe("[]");
+    expect(back?.getAttribute("data-tooltip")).toBe("dms.mockup.close_page");
+    expect(back?.getAttribute("data-tooltip-kbds")).toBe('["Esc"]');
   });
 
   it("shows the key of each action of the block toolbar (fails when the toolbar has no hint)", async () => {

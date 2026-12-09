@@ -188,6 +188,18 @@ describe("the Design system mode", () => {
     );
   });
 
+  it("draws the chip as the Aa mark and its caret alone, named by its tooltip's text (fails when the project's name stays printed in the chip, or the button has no accessible name once the text is gone)", () => {
+    const chip = find("[data-dms-design-chip]");
+
+    expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aa");
+    expect(chip?.getAttribute("trailing-icon")).toBe("i-ph-caret-up");
+    const hint = chip
+      ?.closest("[data-tooltip]")
+      ?.getAttribute("data-tooltip");
+    expect(hint).toMatch(/^dms\.mockup\.design_system\.chip_hint /);
+    expect(chip?.getAttribute("aria-label")).toBe(hint);
+  });
+
   it("marks the chip's popover, which it teleports out of the editor, as its chrome (fails when the project's heading font reaches the popover's title)", async () => {
     find("[data-dms-design-chip]")?.click();
     await settle();

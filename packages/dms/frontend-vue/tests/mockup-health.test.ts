@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+import { ENTITIES } from "./helpers/mockup-database";
+import { healthItem, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { defined } from "./helpers/defined";
 import { fakeDesign } from "./helpers/mockup-design-backend";
-import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   flush,
@@ -56,11 +59,23 @@ const WHITE_ON_PRIMARY_LIGHT = {
 async function mount(
   design = fakeDesign(),
   issues: MockupState["issues"] = [],
+  query?: Record<string, string>,
 ): Promise<void> {
   const spec = mockupSpec();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent: vi.fn() }));
+  vi.stubGlobal("useWatch", () => ({ state: ref({}) }));
   runtime = stubMockupRuntime({
     design,
     spec: { ...spec, pages: [...spec.pages, CUSTOMERS] },
+    ...(query && { query }),
   });
   viewer = await mountViewer();
   await viewer.publish(
@@ -76,6 +91,7 @@ async function mount(
         }),
       ],
       issues,
+      entities: ENTITIES,
       warnings: [
         {
           path: "/pages/1/tree/1/options/html",
@@ -95,40 +111,161 @@ async function openHealth(): Promise<void> {
   await settle();
 }
 
+/** The Health panels the user can see: a mode that is not shown keeps its own drawer mounted, hidden. */
+const shownPanels = () =>
+  findAll("[data-dms-mockup-health-panel]").filter(
+    (panel) =>
+      panel.closest<HTMLElement>("[data-dms-mockup-mode-view]")?.style
+        .display !== "none",
+  );
+
+async function openTab(label: string): Promise<void> {
+  find(
+    `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${label}"]`,
+  )?.click();
+  await settle();
+}
+
 afterEach(() => {
   viewer.unmount();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe("the Health badge and panel", () => {
-  it("marks the panel it teleports out of the workbench as editor chrome (fails when the attributes stay on the slideover, which draws no element of its own)", async () => {
+describe("the Health menu entry and panel", () => {
+  it("opens in the right-hand drawer, where the Inspector was, and not in a dialog over the page (fails when the panel stays a slideover teleported out of the drawer)", async () => {
+    await mount();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
+
+    await openHealth();
+
+    const panel = defined(find("[data-dms-mockup-health-panel]"));
+    expect(panel.closest('[data-dms-drawer="right"]')).not.toBeNull();
+    expect(find('[role="dialog"]')).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+  });
+
+  it("closes from its ✕ and gives the Inspector back, and the menu entry toggles it (fails when the ✕ or the entry cannot close it, or the Inspector does not come back)", async () => {
     await mount();
     await openHealth();
 
-    const panel = find('[role="dialog"]');
-    expect(panel?.hasAttribute("data-dms-chrome")).toBe(true);
-    expect(panel?.hasAttribute("data-dms-mockup-health-panel")).toBe(true);
+    find("[data-dms-mockup-health-close]")?.click();
+    await settle();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
+
+    await openHealth();
+    await openHealth();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
   });
 
-  it("stops short of the assistant's folded bar, so the bar covers none of the panel (fails when the panel keeps the window's right edge under the bar)", async () => {
-    const { remove } = mountFoldedRail();
-    try {
-      await mount();
+  it("scrolls its list in the drawer, apart from its header (fails when the rows grow the drawer past the window instead of scrolling)", async () => {
+    await mount();
+    await openHealth();
+
+    const list = defined(
+      find("[data-dms-health-finding]")?.closest(".overflow-y-auto"),
+    );
+    expect(list.closest("[data-dms-mockup-health-panel]")).not.toBeNull();
+    expect(find("[data-dms-mockup-health-panel] header")?.contains(list)).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    ["the Diagram with a page open", undefined, "view_pages", "pages"],
+    ["the Diagram's Overview", { name: "demo" }, "view_pages", "pages"],
+    ["the Database", undefined, "view_database", "pages"],
+    ["Components", undefined, "mode_components", "components"],
+    ["the Design system", undefined, "mode_design", "design"],
+  ] as const)(
+    "opens from the menu in the right-hand drawer of %s (fails when a tab keeps Health out of its drawer)",
+    async (_name, query, tab, view) => {
+      await mount(fakeDesign(), [], query);
+      await openTab(tab);
+
       await openHealth();
-      const panel = find("[data-dms-mockup-health-panel]");
-      expect(panel?.style.getPropertyValue("--dms-side-rail-width")).toBe(
-        `${FOLD_RAIL_WIDTH}px`,
-      );
-      expect(panel?.className).toContain(
-        "right-[var(--dms-side-rail-width,0px)]",
-      );
-    } finally {
-      remove();
-    }
+
+      const [panel, ...others] = shownPanels();
+      expect(others).toEqual([]);
+      expect(panel?.closest('[data-dms-drawer="right"]')).not.toBeNull();
+      expect(
+        panel?.closest(`[data-dms-mockup-mode-view="${view}"]`),
+      ).not.toBeNull();
+      expect(findAll('[role="dialog"]')).toEqual([]);
+
+      find("[data-dms-mockup-health-close]")?.click();
+      await settle();
+      expect(shownPanels()).toEqual([]);
+    },
+  );
+});
+
+describe("the Health panel and the history", () => {
+  it("replaces the history and gives the Inspector back once closed, and opening the history closes it (fails when both fill the drawer, or the history stays open behind Health)", async () => {
+    await mount();
+    runtime.intercept((url) =>
+      url.endsWith("/history") ? Promise.resolve({ versions: [] }) : undefined,
+    );
+    defined(menuItem(viewer.host, MENU_ITEM.history)).click();
+    await settle();
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+
+    await openHealth();
+
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+
+    defined(menuItem(viewer.host, MENU_ITEM.history)).click();
+    await settle();
+
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+
+    await openHealth();
+    find("[data-dms-mockup-health-close]")?.click();
+    await settle();
+
+    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
   });
 
-  it("turns red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {
+  it("drops a version being previewed when Health takes the drawer (fails when Health closes the history with a raw assignment that keeps its preview)", async () => {
+    await mount();
+    const at = new Date().toISOString();
+    const older = { seq: 1, by: "ai", comments: 0, summary: "a", at };
+    runtime.intercept((url) => {
+      if (url.endsWith("/history")) {
+        return Promise.resolve({
+          versions: [{ ...older, seq: 2, by: "you", summary: "b" }, older],
+        });
+      }
+      if (url.endsWith("/history/1")) {
+        return Promise.resolve({
+          ...older,
+          spec: {},
+          state: mockupState({ revision: 0 }),
+          annotations: [],
+        });
+      }
+      return undefined;
+    });
+    defined(menuItem(viewer.host, MENU_ITEM.history)).click();
+    await settle();
+    find('[data-dms-mockup-version-preview="1"]')?.click();
+    await settle();
+    expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
+
+    await openHealth();
+
+    expect(find("[data-dms-mockup-version-banner]")).toBeNull();
+  });
+});
+
+describe("the Health findings", () => {
+  it("turns the menu entry red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {
     await mount(fakeDesign(), [
       {
         path: "/pages/0/title",
@@ -138,10 +275,14 @@ describe("the Health badge and panel", () => {
       },
     ]);
 
-    const badge = find("[data-dms-mockup-health]");
-    expect(badge?.getAttribute("color")).toBe("error");
-    expect(badge?.getAttribute("icon")).toBe("i-ph-x-circle");
-    expect(badge?.textContent).toContain("dms.mockup.health.count 2");
+    const entry = find("[data-dms-mockup-health]");
+    expect(entry?.getAttribute("data-menu-icon")).toBe("i-ph-x-circle");
+    expect(entry?.getAttribute("data-menu-item")).toBe(healthItem(2));
+    expect(
+      find("[data-dms-mockup-more]")
+        ?.closest("[data-tooltip]")
+        ?.firstElementChild?.getAttribute("data-dms-mockup-health-tone"),
+    ).toBe("error");
   });
 
   it("counts the spec's warning, lists it, and Go to opens its page with its block selected (fails when the count, the list or the go-to is wrong)", async () => {

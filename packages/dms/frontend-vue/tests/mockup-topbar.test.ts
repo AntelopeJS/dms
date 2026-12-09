@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import { defined } from "./helpers/defined";
-import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
+import { healthItem, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import {
   flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
+  type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { ENTITIES } from "./helpers/mockup-database";
 import { mountOverviewViewer } from "./helpers/mockup-overview";
+import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 
 let viewer: MountedViewer;
+let runtime: MockupRuntime;
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
@@ -31,23 +36,65 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the top bar", () => {
-  async function mountBuilder(): Promise<void> {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await viewer.publish("state", mockupState());
-    await viewer.say({ type: "ready" });
-  }
+const WARNING: MockupState["warnings"][number] = {
+  path: "/pages/0/tree/0/options/to",
+  message: 'KpiCard does not know the key "to"',
+  title: 'KpiCard does not know the key "to"',
+  hint: "Remove the key",
+};
 
-  it("holds the way back and the title on the left, the Pages / Database / Components / Design system switch in the middle, and Preview, Export PDF, Build it and the menu on the right, with no undo, redo or comment (fails when a control stays in its old place or the switch is not centered)", async () => {
+const ISSUE: MockupState["issues"][number] = {
+  path: "",
+  message: "Unreadable JSON",
+  title: "The spec is not valid JSON",
+  hint: "Fix the syntax of the file",
+};
+
+/** The controls of the bar itself: its buttons, links and tabs, not the items of its menus, which the dropdown stub draws beside their triggers. */
+const controlsOf = (bar: Element) =>
+  [
+    ...bar.querySelectorAll(
+      "button:not([role^='menuitem']):not([role='radio']), a",
+    ),
+  ].flatMap((control) =>
+    control
+      .getAttributeNames()
+      .filter((name) => name.startsWith("data-dms-mockup-"))
+      .slice(0, 1),
+  );
+
+async function mountBuilder(
+  state: Partial<MockupState> = {},
+  query?: Record<string, string>,
+): Promise<void> {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent: vi.fn() }));
+  vi.stubGlobal("useWatch", () => ({ state: ref({}) }));
+  runtime = stubMockupRuntime(query ? { query } : {});
+  viewer = await mountViewer();
+  await viewer.publish("state", mockupState({ entities: ENTITIES, ...state }));
+  await viewer.say({ type: "ready" });
+}
+const tab = (value: string) =>
+  defined(
+    find(`[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${value}"]`),
+  );
+
+describe("the top bar", () => {
+  it("holds the way back, the title, the view tabs, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
 
     expect(left?.querySelector("[data-dms-mockup-back]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-title-menu]")).not.toBeNull();
-    expect(left?.querySelector("[data-dms-mockup-health]")).not.toBeNull();
-    expect(left?.querySelector("[data-dms-mockup-issue-count]")).toBeNull();
     expect(middle?.hasAttribute("data-dms-mockup-view")).toBe(true);
     expect(
       [...(middle?.querySelectorAll('[role="radio"]') ?? [])].map((segment) =>
@@ -59,36 +106,54 @@ describe("the top bar", () => {
       "dms.mockup.mode_components",
       "dms.mockup.mode_design",
     ]);
+    expect(controlsOf(right ?? bar)).toEqual([
+      "data-dms-mockup-preview-toggle",
+      "data-dms-mockup-build",
+      "data-dms-mockup-build-menu",
+      "data-dms-mockup-more",
+    ]);
     for (const control of [
-      "preview-toggle",
+      "health",
       "export-pdf",
       "own-agent-toggle",
-      "build",
-      "build-menu",
-      "more",
+      "undo",
+      "redo",
+      "comment",
     ]) {
       expect(
-        right?.querySelector(`[data-dms-mockup-${control}]`),
-        control,
-      ).not.toBeNull();
-    }
-    for (const control of ["undo", "redo", "comment"]) {
-      expect(
-        bar.querySelector(`[data-dms-mockup-${control}]`),
+        bar.querySelector(
+          `[data-dms-mockup-${control}]:not([role^="menuitem"])`,
+        ),
         control,
       ).toBeNull();
     }
+    expect(bar.querySelector("[data-dms-mockup-issue-count]")).toBeNull();
   });
 
-  it("lists History, the design edits switch, the two widths and the shortcuts in the menu on a page, and no Real data or panel item (fails when an item is missing, or the Real data or a panel item comes back)", async () => {
+  it("shows no Preview on a bar without a page open, which holds the same controls otherwise (fails when Preview shows on the Overview)", async () => {
+    await mountBuilder({}, { name: "demo" });
+    const bar = defined(find("[data-dms-mockup-topbar]"));
+
+    expect(bar.querySelector("[data-dms-mockup-preview-toggle]")).toBeNull();
+    expect(controlsOf(bar.children[2] ?? bar)).toEqual([
+      "data-dms-mockup-build",
+      "data-dms-mockup-build-menu",
+      "data-dms-mockup-more",
+    ]);
+  });
+
+  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths and the design edits switch, in the menu on a page (fails when an item is missing or out of its group)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
+      healthItem(0),
       MENU_ITEM.history,
-      MENU_ITEM.designEdits,
+      MENU_ITEM.exportPdf,
+      MENU_ITEM.ownAgent,
+      MENU_ITEM.shortcuts,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
-      MENU_ITEM.shortcuts,
+      MENU_ITEM.designEdits,
     ]);
   });
 
@@ -122,15 +187,226 @@ describe("the top bar", () => {
   });
 });
 
+describe("the top bar: the Health entry", () => {
+  it("toggles Health from the menu and marks the more button soft while it is open (fails when the item only opens, or the button does not follow Health)", async () => {
+    await mountBuilder();
+    const more = () => defined(find("[data-dms-mockup-more]"));
+    expect(more().getAttribute("variant")).toBe("ghost");
+
+    defined(find("[data-dms-mockup-health]")).click();
+    await flush();
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+    expect(more().getAttribute("variant")).toBe("soft");
+
+    defined(find("[data-dms-mockup-health]")).click();
+    await flush();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+    expect(more().getAttribute("variant")).toBe("ghost");
+  });
+
+  it("gives the Health item the icon of the worst finding: the check at zero, the warning for warnings, the cross for an error (fails when the icon ignores the severity)", async () => {
+    await mountBuilder();
+    const icon = () =>
+      find("[data-dms-mockup-health]")?.getAttribute("data-menu-icon");
+    expect(icon()).toBe("i-ph-check-circle");
+
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 2, warnings: [WARNING] }),
+    );
+    expect(icon()).toBe("i-ph-warning");
+
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 3, warnings: [WARNING], issues: [ISSUE] }),
+    );
+    expect(icon()).toBe("i-ph-x-circle");
+
+    await viewer.publish("state", mockupState({ revision: 4 }));
+    expect(icon()).toBe("i-ph-check-circle");
+  });
+});
+
+describe("the top bar: the count on the more button", () => {
+  const chip = () =>
+    find("[data-dms-mockup-more]")?.closest("[data-tooltip]")
+      ?.firstElementChild;
+
+  it("shows no count at zero, whatever the chip's colour (fails when a clean mockup keeps a number or a green badge)", async () => {
+    await mountBuilder();
+
+    expect(chip()?.hasAttribute("data-dms-mockup-health-count")).toBe(false);
+    expect(chip()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
+    expect(chip()?.hasAttribute("data-chip")).toBe(false);
+    expect(chip()?.hasAttribute("data-chip-text")).toBe(false);
+    expect(find("[data-dms-mockup-more]")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.more",
+    );
+  });
+
+  it("shows the count in the warning tone for warnings alone (fails when a warning paints the chip red or hides it)", async () => {
+    await mountBuilder({
+      warnings: [WARNING, { ...WARNING, path: "/pages/1" }],
+    });
+
+    expect(chip()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
+    expect(chip()?.getAttribute("data-chip-text")).toBe("2");
+    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
+    expect(chip()?.getAttribute("data-chip")).toBe("warning");
+    expect(find("[data-dms-mockup-more]")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.more_health 2",
+    );
+  });
+
+  it("shows the count in the error tone as soon as one finding is an error (fails when the errors are counted without turning the chip red)", async () => {
+    await mountBuilder({ warnings: [WARNING], issues: [ISSUE] });
+
+    expect(chip()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
+    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
+    expect(chip()?.getAttribute("data-chip")).toBe("error");
+  });
+});
+
+describe("the top bar: the PDF export", () => {
+  it("swaps the dots of the more button for a spinner while the PDF prints, keeps it clickable, disables the menu item, and announces the PDF once it is saved (fails when the button is disabled by a loading state, shows no busy state, or saves without a toast)", async () => {
+    await mountBuilder();
+    let started: () => void = () => undefined;
+    runtime.intercept((url, init) => {
+      if (init?.method === "POST" && url.endsWith("/export")) {
+        return new Promise((resolve) => {
+          started = () => resolve({ ok: true, id: "job-1" });
+        });
+      }
+      if (url.endsWith("/export/job-1")) {
+        return Promise.resolve({ status: "done" });
+      }
+      return undefined;
+    });
+    Object.assign(runtime.authFetch, {
+      raw: vi.fn(() =>
+        Promise.resolve({ _data: new Blob(["%PDF"]), headers: new Headers() }),
+      ),
+    });
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pdf");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      () => undefined,
+    );
+    const more = () => defined(find("[data-dms-mockup-more]"));
+    expect(more().getAttribute("icon")).toBe("i-ph-dots-three-bold");
+    expect(more().hasAttribute("aria-busy")).toBe(false);
+
+    defined(find("[data-dms-mockup-export-pdf]")).click();
+    await flush();
+
+    expect(more().getAttribute("icon")).toBe("i-ph-circle-notch");
+    expect(more().getAttribute("aria-busy")).toBe("true");
+    expect(more().hasAttribute("disabled")).toBe(false);
+    expect(find("[data-dms-mockup-export-pdf]")?.hasAttribute("disabled")).toBe(
+      true,
+    );
+    expect(runtime.toasts).toEqual([]);
+
+    started();
+    for (let round = 0; round < 6; round += 1) await flush();
+
+    expect(more().getAttribute("icon")).toBe("i-ph-dots-three-bold");
+    expect(more().hasAttribute("aria-busy")).toBe(false);
+    expect(runtime.toasts).toEqual([
+      { color: "success", title: "dms.mockup.export_pdf_done" },
+    ]);
+  });
+});
+
+describe("the top bar: the way back", () => {
+  const back = () => defined(find("[data-dms-mockup-back]"));
+
+  it("reads Diagram and closes the page without leaving the editor while a page is open, with the Escape tooltip (fails when it still links to the mockups, or its label stays Mockups)", async () => {
+    await mountBuilder();
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("diagram");
+    expect(back().textContent?.trim()).toBe("dms.mockup.back_diagram");
+    expect(back().hasAttribute("to")).toBe(false);
+    expect(back().closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+      "dms.mockup.close_page",
+    );
+    expect(
+      back().closest("[data-tooltip]")?.getAttribute("data-tooltip-kbds"),
+    ).toBe('["Esc"]');
+    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+
+    back().click();
+    await flush();
+
+    expect(find("[data-dms-mockup-close-page]")).toBeNull();
+    expect(runtime.pushes).toEqual([{ name: "demo" }]);
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+  });
+
+  it("links to the mockups on the Overview (fails when the Overview closes a page that is not open)", async () => {
+    await mountBuilder({}, { name: "demo" });
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(back().getAttribute("to")).toBe("/mockups");
+    expect(back().textContent?.trim()).toBe("dms.mockup.back");
+  });
+
+  it.each(["view_database", "mode_components", "mode_design"])(
+    "links to the mockups from the %s tab, though a page is open behind it (fails when another tab's back button closes the hidden page)",
+    async (view) => {
+      await mountBuilder();
+
+      tab(view).click();
+      await flush();
+
+      expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+      expect(back().getAttribute("to")).toBe("/mockups");
+      expect(runtime.pushes).toEqual([]);
+    },
+  );
+});
+
+describe("the top bar: picking the Diagram tab again", () => {
+  it("closes the open page, back to the diagram (fails when the tab does nothing for the item already selected)", async () => {
+    await mountBuilder();
+    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+
+    tab("view_pages").click();
+    await flush();
+
+    expect(find("[data-dms-mockup-close-page]")).toBeNull();
+    expect(runtime.pushes).toEqual([{ name: "demo" }]);
+  });
+
+  it("closes nothing on the Overview, and not from another tab (fails when the reselect closes a page from the Components tab)", async () => {
+    await mountBuilder();
+    tab("mode_components").click();
+    await flush();
+    tab("mode_components").click();
+    await flush();
+
+    expect(runtime.pushes).toEqual([]);
+
+    tab("view_pages").click();
+    await flush();
+
+    expect(runtime.pushes).toEqual([]);
+    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+  });
+});
+
 describe("the top bar over the Overview", () => {
   it("has no Preview and no width, since no page is on screen to preview, size or edit (fails when the Overview offers a page's tools)", async () => {
     ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(items()).toEqual([
+      healthItem(0),
       MENU_ITEM.history,
-      MENU_ITEM.designEdits,
+      MENU_ITEM.exportPdf,
+      MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
+      MENU_ITEM.designEdits,
     ]);
   });
 });

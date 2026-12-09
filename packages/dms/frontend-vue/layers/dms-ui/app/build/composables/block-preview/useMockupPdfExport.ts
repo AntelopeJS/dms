@@ -43,6 +43,8 @@ interface PdfExportOptions {
   onRefused: (message: string) => void;
   /** Called when a request failed: the browser could not reach the backend, or the job is gone. */
   onFailure: (error: Error) => void;
+  /** Called once, after the PDF was downloaded; never for a refusal or a failure. */
+  onDone: () => void;
   /** Waits between two reads of the job's progress. */
   wait?: (ms: number) => Promise<void>;
 }
@@ -102,6 +104,7 @@ export function useMockupPdfExport(options: PdfExportOptions) {
     }
     if (outcome?.status === "done") {
       await options.fetch.download(`${jobUrl}/pdf`, `${options.name}.pdf`);
+      options.onDone();
     }
   }
 

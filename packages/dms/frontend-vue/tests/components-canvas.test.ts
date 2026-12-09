@@ -381,7 +381,18 @@ describe("a dark canvas", () => {
 });
 
 describe("the shortcuts sheet", () => {
-  it("lists the Components canvas's keys, the ones its hint shows, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
+  it("is the one place that lists the canvas's keys: the inspector with nothing selected names none of them (fails when the empty inspector draws its own list of keys again)", async () => {
+    await press("Escape");
+    await press("Escape");
+
+    const empty = find("[data-dms-components-empty]");
+    expect(empty?.textContent).toContain(
+      "dms.mockup.design_system.inspector_empty_title",
+    );
+    expect(empty?.textContent).not.toContain("dms.mockup.design_system.keys_");
+  });
+
+  it("lists the Components canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),
     );

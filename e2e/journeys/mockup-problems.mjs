@@ -30,28 +30,24 @@ function problemsSpec() {
 }
 
 /**
- * What each row of the Problems menu draws: its text lines and how many lines each one wraps to.
+ * What each error row of the Health panel draws: its text lines, and whether each one stays inside the row.
  *
  * @param {import("playwright-core").Page} page
  */
-function problemRows(page) {
+function healthRows(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('[data-dms-mockup-problem="error"]')].map((row) => {
-      const leaves = [...row.querySelectorAll("*")].filter((element) => element.children.length === 0 && (element.textContent ?? "").trim() !== "");
-      return leaves.map((leaf) => {
-        const style = getComputedStyle(leaf);
-        const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.5;
-        return { text: (leaf.textContent ?? "").trim(), lines: Math.round(leaf.getBoundingClientRect().height / lineHeight) };
-      });
+    [...document.querySelectorAll('[data-dms-mockup-health-panel] [data-dms-health-finding="spec-issue"]')].map((row) => {
+      const leaves = [...row.querySelectorAll("p")].filter((element) => (element.textContent ?? "").trim() !== "");
+      return leaves.map((leaf) => ({ text: (leaf.textContent ?? "").trim(), fits: leaf.scrollWidth <= leaf.clientWidth && leaf.getBoundingClientRect().right <= row.getBoundingClientRect().right }));
     }),
   );
 }
 
-/** The Problems menu of an error-holding mockup. */
+/** The Health panel of an error-holding mockup. */
 export const journeys = [
   {
-    id: "mockup-problems-rows-stay-on-one-line",
-    title: "the Problems menu lists an error from an unknown module, an unknown block type and an invalid value, each on one line with a short title and hint",
+    id: "mockup-problems-rows-wrap-in-the-health-panel",
+    title: "the Health panel lists an error from an unknown module, an unknown block type and an invalid value, each row readable and wrapped inside the drawer",
     entryPoint: `/mockup?name=${MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
@@ -64,11 +60,12 @@ export const journeys = [
       await page.setViewportSize(VIEWPORT);
       await admin.goto(`/mockup?name=${MOCKUP}`);
       await page.locator("[data-dms-mockup-more]").click();
-      await page.locator('[data-dms-mockup-problem="error"]').first().waitFor({ timeout: MENU_TIMEOUT_MS });
-      const rows = await problemRows(page);
-      await ctx.verify("every error row is one short line", [
+      await page.locator("[data-dms-mockup-health]").click();
+      await page.locator('[data-dms-mockup-health-panel] [data-dms-health-finding="spec-issue"]').first().waitFor({ timeout: MENU_TIMEOUT_MS });
+      const rows = await healthRows(page);
+      await ctx.verify("every error row is readable and stays inside its drawer", [
         ctx.equal("the error rows", rows.length, ERRORS),
-        ...rows.flatMap((row, index) => row.map(({ text, lines }) => ctx.holds(`row ${index + 1} draws "${text}" on one line`, lines <= 1, `${lines} lines`))),
+        ...rows.flatMap((row, index) => row.map(({ text, fits }) => ctx.holds(`row ${index + 1} draws "${text}" inside the drawer`, fits, "overflows the row"))),
       ]);
     },
   },

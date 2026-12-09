@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { ULink } from "./helpers/mockup-ui-stand-ins";
-import { reactive } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OWN_AGENT_DISMISSED_KEY } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOwnAgent";
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import {
   annotation,
   flush,
@@ -14,8 +13,9 @@ import {
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
 
-const PANEL = "[data-dms-mockup-own-agent]";
-const TOGGLE = "[data-dms-mockup-own-agent-toggle]";
+const MODAL = '[role="dialog"]';
+const PANEL = `${MODAL} [data-dms-mockup-own-agent-panel]`;
+const ITEM = "[data-dms-mockup-own-agent-open]";
 const COPY_MENU_ITEM = '[data-menu-item="dms.mockup.agent_copy_prompt"]';
 
 let viewer: MountedViewer;
@@ -36,10 +36,8 @@ const promptText = (kind: string) =>
 async function open(
   options: ViewerOptions = {},
   query?: Record<string, string>,
-  isDismissed = false,
 ): Promise<void> {
   runtime = stubMockupRuntime(query ? { query } : {});
-  if (isDismissed) sessionStorage.setItem(OWN_AGENT_DISMISSED_KEY, "true");
   viewer = await mountViewer({ ULink }, options);
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
@@ -47,7 +45,6 @@ async function open(
 }
 
 beforeEach(() => {
-  sessionStorage.clear();
   writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText },
@@ -60,88 +57,66 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the top bar button", () => {
-  it("is there with an assistant and without one, before Build it (fails on a button only shown when no assistant runs, or one drawn after Build it)", async () => {
+describe("the menu entry", () => {
+  it("opens the modal on the entry, with an assistant and without one, and closes it again (fails on an entry that only exists when no assistant runs, or one that opens nothing)", async () => {
     for (const assistant of [
       undefined,
       { isAvailable: true, startConversation: vi.fn() },
     ]) {
       await open({ assistant });
+      expect(find(MODAL)).toBeNull();
 
-      const toggle = find(TOGGLE);
-      const build = find("[data-dms-mockup-build]");
-      if (!toggle || !build) throw new TypeError("no top bar button");
-      expect(
-        toggle.compareDocumentPosition(build) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      await click(ITEM);
+      expect(find(PANEL)).not.toBeNull();
+
+      [...viewer.host.querySelectorAll<HTMLElement>(`${MODAL} button`)]
+        .at(-1)
+        ?.click();
+      await flush();
+      expect(find(MODAL)).toBeNull();
       viewer.unmount();
       vi.unstubAllGlobals();
     }
     await open();
   });
 
-  it("opens and hides the panel when an assistant runs, and says which (fails on a button that does nothing, or one that does not report its state)", async () => {
-    await open({ assistant: { isAvailable: true } });
-    expect(find(PANEL)).toBeNull();
-    expect(find(TOGGLE)?.getAttribute("aria-pressed")).toBe("false");
+  it("sits in the menu's second group, after Export PDF and before the shortcuts, and no button of the bar opens it (fails when the entry moves, or a bar button comes back)", async () => {
+    await open();
 
-    await click(TOGGLE);
-    expect(find(PANEL)).not.toBeNull();
-    expect(find(TOGGLE)?.getAttribute("aria-pressed")).toBe("true");
-
-    await click(TOGGLE);
-    expect(find(PANEL)).toBeNull();
+    const labels = [...viewer.host.querySelectorAll("[data-menu-item]")].map(
+      (item) => item.getAttribute("data-menu-item"),
+    );
+    expect(labels.indexOf(MENU_ITEM.ownAgent)).toBe(
+      labels.indexOf(MENU_ITEM.exportPdf) + 1,
+    );
+    expect(labels.indexOf(MENU_ITEM.ownAgent)).toBe(
+      labels.indexOf(MENU_ITEM.shortcuts) - 1,
+    );
+    expect(
+      find("[data-dms-mockup-topbar] [data-dms-mockup-own-agent-toggle]"),
+    ).toBeNull();
+    expect(menuItem(viewer.host, MENU_ITEM.ownAgent)).not.toBeNull();
   });
 });
 
-describe("the panel", () => {
-  it("is open by default without an assistant, and not with one (fails on a panel that waits to be asked when there is no assistant, or one that crowds a viewer that has its own)", async () => {
+describe("the modal", () => {
+  it("opens by itself on no mockup, with or without an assistant, and the page holds no strip (fails on a panel that opens by default without an assistant, or a strip under the top bar)", async () => {
+    for (const assistant of [undefined, { isAvailable: true }]) {
+      await open({ assistant });
+
+      expect(find(MODAL)).toBeNull();
+      expect(find(PANEL)).toBeNull();
+      expect(find("[data-dms-mockup-own-agent]")).toBeNull();
+      expect(find("[data-dms-mockup-own-agent-dismiss]")).toBeNull();
+      viewer.unmount();
+      vi.unstubAllGlobals();
+    }
     await open();
-    expect(find(PANEL)).not.toBeNull();
-    viewer.unmount();
-    vi.unstubAllGlobals();
-
-    await open({ assistant: { isAvailable: true } });
-    expect(find(PANEL)).toBeNull();
-  });
-
-  it("remembers, for the browser session, that it was hidden (fails on a hide that is not stored, so the panel comes back on the next mockup or after a reload)", async () => {
-    await open();
-
-    await click("[data-dms-mockup-own-agent-dismiss]");
-
-    expect(find(PANEL)).toBeNull();
-    expect(sessionStorage.getItem(OWN_AGENT_DISMISSED_KEY)).toBe("true");
-  });
-
-  it("does not open by default once it was hidden in the session, and still opens when asked (fails on a default that ignores the hide, or a button that cannot bring it back)", async () => {
-    await open({}, undefined, true);
-
-    expect(find(PANEL)).toBeNull();
-    await click(TOGGLE);
-    expect(find(PANEL)).not.toBeNull();
-  });
-
-  it("closes a panel that only opened by default when an assistant starts, and keeps one the developer opened (fails on an assistant that starts beside a panel it makes useless, or a panel taken from the developer who asked for it)", async () => {
-    const assistant = reactive({ isAvailable: false });
-    await open({ assistant });
-    expect(find(PANEL)).not.toBeNull();
-
-    assistant.isAvailable = true;
-    await flush();
-    expect(find(PANEL)).toBeNull();
-
-    assistant.isAvailable = false;
-    await click(TOGGLE);
-    expect(find(PANEL)).not.toBeNull();
-    assistant.isAvailable = true;
-    await flush();
-    expect(find(PANEL)).not.toBeNull();
   });
 
   it("lists the install commands of Claude Code and Codex, each copyable, and the install guide (fails on a command that is not copied exactly as shown, or a missing agent)", async () => {
     await open();
+    await click(ITEM);
 
     expect(
       find('[data-dms-mockup-own-agent-install="claude"]')?.textContent,
@@ -166,8 +141,9 @@ describe("the panel", () => {
     );
   });
 
-  it("lists a prompt to copy for this mockup: modify, build, resolve, and resolve this page (fails on a prompt that names no mockup, or a page prompt the Overview offers)", async () => {
+  it("lists the prompts of this mockup to copy, not the general ones: modify, build, resolve, and resolve this page (fails on a prompt that names no mockup, a general create prompt, or a page prompt the Overview offers)", async () => {
     await open();
+    await click(ITEM);
 
     expect(promptText("modify")).toBe(
       "/antelopejs:dms-mockup dms.mockup.prompt_modify dms.mockup.prompt_mockup demo,<dms.mockup.agent_change>",
@@ -181,10 +157,15 @@ describe("the panel", () => {
     expect(promptText("resolve-page")).toContain(
       "dms.mockup.prompt_resolve_comments_page",
     );
+    expect(find('[data-dms-mockup-own-agent-prompt="create"]')).toBeNull();
+    expect(find(PANEL)?.textContent).not.toContain(
+      "dms.mockup.agent_prompts_general",
+    );
     viewer.unmount();
     vi.unstubAllGlobals();
 
     await open({}, { name: "demo" });
+    await click(ITEM);
     expect(find('[data-dms-mockup-own-agent-prompt="build"]')).not.toBeNull();
     expect(
       find('[data-dms-mockup-own-agent-prompt="resolve-page"]'),
@@ -193,6 +174,7 @@ describe("the panel", () => {
 
   it("copies the prompt it shows, and says it asks to run the agent in the project's folder (fails on a copy of another text, or the missing instruction)", async () => {
     await open();
+    await click(ITEM);
 
     find(
       '[data-dms-mockup-own-agent-prompt="build"] [data-dms-mockup-own-agent-copy]',
@@ -218,7 +200,7 @@ describe("the arrow menus", () => {
 
   it("copies, from Build it, the prompt the panel shows for building, and asks no assistant (fails on a menu that copies another text, or one that hands the assistant a build)", async () => {
     await open({ assistant: { isAvailable: true } });
-    await click(TOGGLE);
+    await click(ITEM);
 
     await click(`[data-dms-mockup-topbar] ${COPY_MENU_ITEM}`);
 
@@ -235,7 +217,7 @@ describe("the arrow menus", () => {
     await viewer.publish("annotations", {
       annotations: [annotation({ id: "a1" })],
     });
-    await click(TOGGLE);
+    await click(ITEM);
 
     await click(`[data-dms-mockup-resolve-bar] ${COPY_MENU_ITEM}`);
 

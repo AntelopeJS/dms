@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { COMPONENTS_CANVAS_KEYS } from "../../../../utils/componentsCanvasWalk";
-
 /**
  * The Components inspector before a card is selected: what the canvas holds,
- * how composition works here, and the gestures and keys that move around it.
+ * and how composition works here.
  */
 const props = defineProps<{
   /** How many cards each lane holds. */
@@ -37,23 +35,5 @@ const K = "dms.mockup.design_system";
         </span>
       </li>
     </ul>
-    <div
-      class="border-default flex flex-col gap-2 border-t pt-4"
-      data-dms-components-keys
-    >
-      <p class="text-muted text-xs">{{ t(`${K}.keys_click`) }}</p>
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="item in COMPONENTS_CANVAS_KEYS"
-          :key="item.id"
-          class="text-muted flex items-center gap-2.5 text-xs"
-        >
-          <span class="flex shrink-0 gap-0.5">
-            <UKbd v-for="key in item.keys" :key="key" :value="key" />
-          </span>
-          {{ t(`${K}.keys_${item.id}`) }}
-        </li>
-      </ul>
-    </div>
   </section>
 </template>

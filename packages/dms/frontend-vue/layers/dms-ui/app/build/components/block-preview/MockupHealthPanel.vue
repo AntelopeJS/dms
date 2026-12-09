@@ -1,13 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import {
-  sidePanelWidthStyle,
-  useActiveSidePanel,
-} from "../../composables/layout/sidePanelState";
-import {
-  SIDE_RAIL_WIDTH_VARIABLE,
-  useSideRailWidth,
-} from "../../composables/layout/useSideRailWidth";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import {
   AA_CONTRAST,
@@ -16,32 +8,17 @@ import {
   healthKey,
   healthPlace,
 } from "../../utils/designHealth";
+import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
- * The Health panel (D42): every finding, errors first, each with its kind,
- * what it reads, and "Go to" where it has a place. Alerts, never blocking.
+ * The Health panel (D42), the body of the right-hand drawer while Health is
+ * open: every finding, errors first, each with its kind, what it reads, and
+ * "Go to" where it has a place. Alerts, never blocking.
  */
 const props = defineProps<{ health: DesignHealth }>();
 const { t } = useI18n();
 const K = "dms.mockup.health";
 const { findings, count, isOpen, goTo } = props.health;
-/** The panel stops short of the assistant's folded bar and of a docked side panel, as the editor's frame does, so neither covers its right edge. */
-const ROOM_CLASS =
-  "right-[var(--dms-side-rail-width,0px)] lg:right-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]";
-const { panel, width } = useActiveSidePanel();
-const railWidth = useSideRailWidth();
-/** Its room, empty while there is neither a docked panel nor a rail, so the panel keeps its own layout; it sits in the body, outside the frame whose variables would reach it. */
-const room = computed(() => {
-  const hasRail = railWidth.value > 0;
-  const hasRoom = hasRail || !!panel.value;
-  const style: Record<string, string> = {};
-  if (panel.value) Object.assign(style, sidePanelWidthStyle(width.value));
-  if (hasRail) style[SIDE_RAIL_WIDTH_VARIABLE] = `${railWidth.value}px`;
-  return {
-    class: hasRoom ? ROOM_CLASS : undefined,
-    style: hasRoom ? style : undefined,
-  };
-});
 const rows = computed(() =>
   findings.value.map((finding, index) => ({
     finding,
@@ -102,68 +79,77 @@ function message(finding: HealthFinding): string {
 </script>
 
 <template>
-  <USlideover
-    v-model:open="isOpen"
-    :title="t(`${K}.title`, { count })"
-    :description="t(`${K}.description`)"
-    :ui="{ content: ['max-w-md', room.class] }"
-    :content="{
-      'data-dms-mockup-health-panel': '',
-      'data-dms-chrome': '',
-      style: room.style,
-    }"
-  >
-    <template #body>
-      <p v-if="!findings.length" class="text-muted text-sm">
-        {{ t(`${K}.none`) }}
-      </p>
-      <ul v-else class="flex flex-col gap-2">
-        <li
-          v-for="{ finding, key, place } in rows"
-          :key="key"
-          class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
-          :data-dms-health-finding="finding.kind"
-          :data-dms-health-severity="finding.severity"
-          :data-dms-health-role="
-            finding.kind === 'contrast' ? finding.role : undefined
-          "
-          :data-dms-health-pair="
-            finding.kind === 'contrast' ? finding.pair : undefined
-          "
-        >
-          <UIcon
-            :name="SEVERITY_ICON[finding.severity]"
-            class="mt-0.5 size-4 shrink-0"
-            :class="SEVERITY_CLASS[finding.severity]"
+  <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-health-panel>
+    <header class="border-default flex items-center gap-2 border-b px-3 py-2">
+      <h2 class="text-highlighted flex-1 text-sm font-semibold">
+        {{ t(`${K}.title`, { count }) }}
+      </h2>
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        icon="i-ph-x"
+        :aria-label="t(`${K}.close`)"
+        data-dms-mockup-health-close
+        @click="isOpen = false"
+      />
+      <MockupDrawerToggle
+        :label="t(`${K}.hide`)"
+        data-dms-mockup-panel-close="right"
+      />
+    </header>
+    <p class="text-muted px-3 py-2 text-xs">{{ t(`${K}.description`) }}</p>
+    <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+    <p v-if="!findings.length" class="text-muted text-sm">
+      {{ t(`${K}.none`) }}
+    </p>
+    <ul v-else class="flex flex-col gap-2">
+      <li
+        v-for="{ finding, key, place } in rows"
+        :key="key"
+        class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
+        :data-dms-health-finding="finding.kind"
+        :data-dms-health-severity="finding.severity"
+        :data-dms-health-role="
+          finding.kind === 'contrast' ? finding.role : undefined
+        "
+        :data-dms-health-pair="
+          finding.kind === 'contrast' ? finding.pair : undefined
+        "
+      >
+        <UIcon
+          :name="SEVERITY_ICON[finding.severity]"
+          class="mt-0.5 size-4 shrink-0"
+          :class="SEVERITY_CLASS[finding.severity]"
+        />
+        <div class="min-w-0 flex-1">
+          <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
+            {{ kindLabel(finding) }}
+          </p>
+          <p class="text-default mt-0.5 text-sm break-words">
+            {{ message(finding) }}
+          </p>
+          <p
+            v-if="finding.kind === 'spec-warning' && finding.fix"
+            class="text-muted mt-0.5 text-xs break-words"
+            data-dms-health-fix
+          >
+            {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
+          </p>
+          <UButton
+            v-if="place"
+            class="-ms-2 mt-1"
+            size="xs"
+            color="neutral"
+            variant="link"
+            trailing-icon="i-ph-arrow-right"
+            :label="t(`${K}.go_to`)"
+            data-dms-health-go
+            @click="goTo(place)"
           />
-          <div class="min-w-0 flex-1">
-            <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
-              {{ kindLabel(finding) }}
-            </p>
-            <p class="text-default mt-0.5 text-sm break-words">
-              {{ message(finding) }}
-            </p>
-            <p
-              v-if="finding.kind === 'spec-warning' && finding.fix"
-              class="text-muted mt-0.5 text-xs break-words"
-              data-dms-health-fix
-            >
-              {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
-            </p>
-            <UButton
-              v-if="place"
-              class="-ms-2 mt-1"
-              size="xs"
-              color="neutral"
-              variant="link"
-              trailing-icon="i-ph-arrow-right"
-              :label="t(`${K}.go_to`)"
-              data-dms-health-go
-              @click="goTo(place)"
-            />
-          </div>
-        </li>
-      </ul>
-    </template>
-  </USlideover>
+        </div>
+      </li>
+    </ul>
+    </div>
+  </div>
 </template>

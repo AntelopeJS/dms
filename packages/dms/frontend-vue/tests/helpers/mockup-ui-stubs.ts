@@ -149,7 +149,9 @@ UTooltip.props = ["text", "kbds"];
 /** The `data-*` keys of an item, which Nuxt UI puts on the item it draws, as the viewer's menus set them. */
 const PASSED_ATTRIBUTES = [
   "data-dms-mockup-history",
-  "data-dms-mockup-problem",
+  "data-dms-mockup-health",
+  "data-dms-mockup-export-pdf",
+  "data-dms-mockup-own-agent-open",
   "data-dms-mockup-shortcuts-open",
   "data-dms-mockup-title-edit",
 ] as const;
@@ -159,6 +161,7 @@ interface MenuItem extends Partial<
   Record<(typeof PASSED_ATTRIBUTES)[number], string>
 > {
   label?: string;
+  icon?: string;
   badge?: string;
   slot?: string;
   ui?: { label?: string };
@@ -218,6 +221,7 @@ export const UDropdownMenu: FunctionalComponent<{
                 item.type === "checkbox" ? !!item.checked : undefined,
               disabled: item.disabled,
               "data-menu-item": item.label,
+              "data-menu-icon": item.icon,
               "data-menu-description": item.description,
               "data-menu-kbds": JSON.stringify(item.kbds ?? []),
               onClick: async (event: Event) => {
@@ -243,17 +247,22 @@ export const UDropdownMenu: FunctionalComponent<{
 };
 UDropdownMenu.props = ["items", "content"];
 
-/** Stands in for Nuxt UI's chip: it draws what it wraps, and the colour of the dot it shows, none while `show` is off. */
-const UChip: FunctionalComponent<{ show?: boolean; color?: string }> = (
-  props,
-  { slots },
-) =>
+/** Stands in for Nuxt UI's chip: it draws what it wraps, and the colour and text of the badge it shows, none while `show` is off. */
+const UChip: FunctionalComponent<{
+  show?: boolean;
+  color?: string;
+  text?: string | number;
+}> = (props, { slots, attrs }) =>
   h(
     "span",
-    { "data-chip": props.show ? (props.color ?? "") : undefined },
+    {
+      ...attrs,
+      "data-chip": props.show ? (props.color ?? "") : undefined,
+      "data-chip-text": props.show ? props.text : undefined,
+    },
     slots.default?.(),
   );
-UChip.props = ["show", "color"];
+UChip.props = ["show", "color", "text"];
 
 /** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open, with the `data-*` keys of its `content` props on the content, as Nuxt UI binds them to the content element. */
 const UPopover: FunctionalComponent<{

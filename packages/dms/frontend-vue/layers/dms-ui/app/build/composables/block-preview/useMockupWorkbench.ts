@@ -90,6 +90,7 @@ function useWorkbenchMockup(
   const replacing = ref<string>();
   const converting = ref<string>();
   const showsShortcuts = ref(false);
+  const showsAgent = ref(false);
 
   const spec = editor.spec;
   const {
@@ -153,6 +154,7 @@ function useWorkbenchMockup(
     replacing,
     converting,
     showsShortcuts,
+    showsAgent,
     spec,
     openPage,
     closePage,
@@ -319,24 +321,6 @@ function useWorkbenchLayout(
   return { ...grid, navigation, sections };
 }
 
-/** What the compiler reports on the spec, which the top bar's menu lists, and what leads to the block a problem is about. */
-function useWorkbenchProblems(
-  mockup: WorkbenchMockup,
-  selection: WorkbenchEditing["editing"]["selection"],
-  focusWarning: ReturnType<typeof useMockupPageFrame>["focusWarning"],
-) {
-  return useMockupPanelReveal({
-    panels: mockup.panels,
-    selection,
-    issues: mockup.issues,
-    warnings: mockup.warnings,
-    spec: mockup.spec,
-    catalog: mockup.catalog.byType,
-    focusWarning,
-    closeDatabase: mockup.database.close,
-  });
-}
-
 function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   edits: WorkbenchEditing,
@@ -432,11 +416,7 @@ function useWorkbenchCanvas(
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });
 
-  const { problems, focusProblem } = useWorkbenchProblems(
-    mockup,
-    editing.selection,
-    frame.focusWarning,
-  );
+  useMockupPanelReveal({ panels: mockup.panels, selection: editing.selection });
   return {
     pins,
     viewerTool,
@@ -451,12 +431,17 @@ function useWorkbenchCanvas(
     /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
     previewVariables,
     showsRight: layout.showsRight,
-    problems,
-    focusProblem,
   };
 }
 
-/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system and its health, and what the Pages mode edits and draws. */
+/**
+ * Everything the mockup editor's top bar and modes read: the mockup's session
+ * and spec, the current mode, the project's design system and its health, and
+ * what the Pages mode edits and draws. The right drawer has one slot, so
+ * opening Health closes the history and opening the history closes Health.
+ * `isPageOpen` tells whether a page of the spec is on screen: not the
+ * Overview, the DB explorer, nor another mode than Pages.
+ */
 export function useMockupWorkbench(options: WorkbenchOptions) {
   const route = useMockupRoutePage();
   const studio = useWorkbenchDesign(options.name, route);
@@ -477,11 +462,25 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       canvas.frame.focusWarning({ path: pointer });
     },
   });
+  watch(health.isOpen, (isOpen) => {
+    if (isOpen && mockup.history.isOpen.value) mockup.history.close();
+  });
+  watch(mockup.history.isOpen, (isOpen) => {
+    if (isOpen) health.isOpen.value = false;
+  });
+  const isPageOpen = computed(
+    () =>
+      studio.mode.value === "pages" &&
+      !mockup.isOverview.value &&
+      !mockup.database.isOpen.value &&
+      mockup.pages.value.length > 0,
+  );
   return {
     ...studio,
     ...mockup,
     ...edits,
     health,
+    isPageOpen,
     ...canvas,
   };
 }
