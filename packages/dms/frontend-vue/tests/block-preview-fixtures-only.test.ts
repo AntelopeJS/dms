@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
+import { fixturesOnlyPolicy } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
 /** What a block's value could name that is not the site's own API: another host, another path of this one. */
@@ -161,6 +162,29 @@ describe("a preview drawn on fixtures", () => {
         draftFileUrl("/", "demo", "brand/logo.svg"),
       ),
     ).toBe(true);
+  });
+
+  it("loads the draft's logo and faces and the dashboard's assets under the app's base, as the development server serves them there (fails when the policy allows them at the origin's root only, which shows an uploaded logo as its alt text in the page frame)", () => {
+    const base = "/admin/";
+    const policy = fixturesOnlyPolicy(window.location, base);
+    expect(
+      admits(
+        sourcesOf(policy, "img-src"),
+        draftFileUrl(base, "demo", "brand/default-light-1a2b3c4d.svg"),
+      ),
+    ).toBe(true);
+    expect(
+      admits(
+        sourcesOf(policy, "style-src"),
+        draftFileUrl(base, "demo", "faces.css"),
+      ),
+    ).toBe(true);
+    expect(
+      admits(sourcesOf(policy, "font-src"), "/admin/_nuxt/geist.woff2"),
+    ).toBe(true);
+    expect(
+      admits(sourcesOf(policy, "img-src"), "/admin/uploads/photo.png"),
+    ).toBe(false);
   });
 
   it("puts no policy on a preview that reads live routes, such as a docs or Real data one", () => {

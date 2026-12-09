@@ -4,16 +4,21 @@ import {
   type DesignDocument,
 } from "../layers/dms-ui/app/entries/utils/designSystem";
 import {
+  cardRadius,
   documentPatch,
   mergeDiff,
   patchOf,
+  RADIUS_PRESETS,
+  snapped,
 } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
   contrastRatio,
   densityChoice,
+  densityPercent,
   fontFamily,
   onFill,
   radiusChoice,
+  radiusPx,
 } from "../layers/dms-ui/app/entries/utils/designSystemView";
 
 const rem = (value: number) => ({
@@ -71,14 +76,41 @@ describe("the patch that undoes a write", () => {
 });
 
 describe("the patch of a change", () => {
-  it("gives the radius back to the DMS default on medium, and sets both radii otherwise (fails when medium pins a value)", () => {
-    expect(patchOf({ kind: "radius", choice: "medium" })).toEqual({
+  it("gives the radius back to the DMS default at the medium value, and sets both radii otherwise (fails when medium pins a value)", () => {
+    expect(patchOf({ kind: "radius", px: RADIUS_PRESETS.medium.ui })).toEqual({
       tokens: { base: { ui: { radius: null }, dms: { "radius-card": null } } },
     });
-    expect(patchOf({ kind: "radius", choice: "large" })).toEqual({
+    expect(patchOf({ kind: "radius", px: 8 })).toEqual({
       tokens: {
         base: { ui: { radius: rem(0.5) }, dms: { "radius-card": rem(1.25) } },
       },
+    });
+    expect(patchOf({ kind: "radius", px: 0 })).toEqual({
+      tokens: {
+        base: { ui: { radius: rem(0) }, dms: { "radius-card": rem(0) } },
+      },
+    });
+  });
+
+  it("writes a radius between presets as px over 16 in rem, with the card from the line through the presets (fails when the card keeps a preset's value)", () => {
+    expect(patchOf({ kind: "radius", px: 4 }).tokens?.base).toEqual({
+      ui: { radius: rem(0.25) },
+      dms: { "radius-card": rem(10.57 / 16) },
+    });
+  });
+
+  it("writes the density as 0.25 rem times its percent, and nothing at 100 % (fails when regular pins a spacing)", () => {
+    expect(patchOf({ kind: "density", percent: 100 })).toEqual({
+      tokens: { base: { spacing: null } },
+    });
+    expect(patchOf({ kind: "density", percent: 88 })).toEqual({
+      tokens: { base: { spacing: rem(0.22) } },
+    });
+    expect(patchOf({ kind: "density", percent: 120 })).toEqual({
+      tokens: { base: { spacing: rem(0.3) } },
+    });
+    expect(patchOf({ kind: "density", percent: 82 })).toEqual({
+      tokens: { base: { spacing: rem(0.205) } },
     });
   });
 
@@ -95,12 +127,52 @@ describe("the patch of a change", () => {
   });
 
   it("removes the whole logo with the light one, and the dark one alone (fails when removing light leaves a dark logo with no light)", () => {
-    expect(patchOf({ kind: "logo", mode: "light", upload: null })).toEqual({
-      theme: { brand: { logo: { default: null } } },
-    });
-    expect(patchOf({ kind: "logo", mode: "dark", upload: null })).toEqual({
-      theme: { brand: { logo: { default: { dark: null } } } },
-    });
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "default", mode: "dark", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { default: { dark: null } } } } });
+  });
+
+  it("removes the logo of the slot it names and leaves the others (fails when every removal clears the full logo)", () => {
+    expect(
+      patchOf({ kind: "logo", slot: "collapsed", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { collapsed: null } } } });
+    expect(
+      patchOf({ kind: "logo", slot: "email", mode: "light", upload: null }),
+    ).toEqual({ theme: { brand: { logo: { email: null } } } });
+  });
+});
+
+describe("the radius and density a slider snaps to", () => {
+  const radii = [0, 3, RADIUS_PRESETS.medium.ui, 8];
+
+  it("lands 5 px on Medium and leaves 4 px alone, since only a distance under one step snaps (fails when every value snaps or none does)", () => {
+    expect(snapped(5, radii, 1)).toBe(RADIUS_PRESETS.medium.ui);
+    expect(snapped(6, radii, 1)).toBe(RADIUS_PRESETS.medium.ui);
+    expect(snapped(4, radii, 1)).toBe(4);
+    expect(snapped(3.4, radii, 1)).toBe(3);
+  });
+
+  it("takes the nearest preset when two lie within one step (fails when the first one in the list wins)", () => {
+    expect(snapped(92, [88, 100], 20)).toBe(88);
+    expect(snapped(97, [88, 100], 20)).toBe(100);
+    expect(snapped(110, [88, 100, 120], 2)).toBe(110);
+  });
+});
+
+describe("the card radius that goes with a radius", () => {
+  it("passes through every preset's pair (fails when a preset's card is rounded off the line)", () => {
+    for (const { ui, card } of Object.values(RADIUS_PRESETS)) {
+      expect(cardRadius(ui)).toBeCloseTo(card, 6);
+    }
+  });
+
+  it("is a straight line between two presets and keeps Large's ratio above it (fails when it stays at 20 px or bends)", () => {
+    expect(cardRadius(1.5)).toBeCloseTo(4, 6);
+    expect(cardRadius(10)).toBeCloseTo(25, 6);
+    expect(cardRadius(12)).toBeCloseTo(30, 6);
   });
 });
 
@@ -111,7 +183,27 @@ describe("what the inspector reads of the design", () => {
       "small",
     );
     expect(radiusChoice(document({ ui: { radius: rem(0.3) } }))).toBe("custom");
+    expect(radiusChoice(document({ ui: { radius: rem(0.5) } }))).toBe("large");
+    expect(densityChoice(document())).toBe("regular");
     expect(densityChoice(document({ spacing: rem(0.3) }))).toBe("comfortable");
+    expect(densityChoice(document({ spacing: rem(0.22) }))).toBe("compact");
+    expect(densityChoice(document({ spacing: rem(0.27) }))).toBe("custom");
+  });
+
+  it("reads the stored radius and density back as the numbers the sliders show (fails when the default reads as zero)", () => {
+    expect(radiusPx(document())).toBeCloseTo(5.33, 2);
+    expect(radiusPx(document({ ui: { radius: rem(0.3125) } }))).toBe(5);
+    expect(densityPercent(document())).toBe(100);
+    expect(densityPercent(document({ spacing: rem(0.205) }))).toBeCloseTo(82);
+  });
+
+  it("reads a hand-set 5.33 px as Medium and 5 px as custom (fails when the match is exact to the last digit, or loose by a whole pixel)", () => {
+    expect(radiusChoice(document({ ui: { radius: rem(5.33 / 16) } }))).toBe(
+      "medium",
+    );
+    expect(radiusChoice(document({ ui: { radius: rem(5 / 16) } }))).toBe(
+      "custom",
+    );
   });
 
   it("measures the contrast of a role's ink on its fill (fails when the ratio is not WCAG's)", () => {

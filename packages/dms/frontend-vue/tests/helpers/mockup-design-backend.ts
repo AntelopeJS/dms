@@ -31,6 +31,16 @@ export const writeBody = z.object({
   vision: z.string().nullable().optional(),
   expectedVersion: z.string().optional(),
   color: z.string().optional(),
+  uploads: z
+    .array(
+      z.object({
+        slot: z.string(),
+        mode: z.string(),
+        contentType: z.string(),
+        base64Content: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 /** One write, preview or palette request the editor sent the design routes, its body as parsed. */
@@ -271,6 +281,38 @@ export function fakeComponentsCss(document: DesignDocument): string {
     : `/* components ${JSON.stringify(components)} */`;
 }
 
+/** The `theme.json` patch the builder derives from the logo files a write sends: each one lands in `brand/<slot>-<mode>-<hash>.<extension>`. */
+function uploadedLogos(body: DesignWrite): DesignJsonObject {
+  const logo = new Map<string, Record<string, string>>();
+  for (const { slot, mode, contentType, base64Content } of body.uploads ?? []) {
+    const extension = contentType.split("/")[1]?.split("+")[0] ?? "bin";
+    logo.set(slot, {
+      ...logo.get(slot),
+      [mode]: `brand/${slot}-${mode}-${base64Content.length}.${extension}`,
+    });
+  }
+  return logo.size === 0 ? {} : { brand: { logo: Object.fromEntries(logo) } };
+}
+
+/** Why the builder refuses the logo files a write sends: a dark file for a slot with no light one, which `brand.logo` cannot hold. */
+export function refusedLogos(
+  document: DesignDocument,
+  body: DesignWrite,
+): { code: string; detail: string } | undefined {
+  const result = merged(document, body);
+  const logo = group.safeParse(group.safeParse(result.theme.brand).data?.logo);
+  for (const [slot, files] of Object.entries(logo.success ? logo.data : {})) {
+    const named = group.safeParse(files);
+    if (named.success && named.data.dark && !named.data.light) {
+      return {
+        code: "invalid",
+        detail: `/logos/${slot}/light: the ${slot} logo has a dark file and no light one`,
+      };
+    }
+  }
+  return undefined;
+}
+
 export function merged(
   document: DesignDocument,
   body: DesignWrite,
@@ -280,7 +322,10 @@ export function merged(
   return {
     ...rest,
     ...(written !== null && written !== undefined && { vision: written }),
-    theme: mergeGroup(document.theme, body.theme),
+    theme: mergeGroup(
+      mergeGroup(document.theme, body.theme),
+      uploadedLogos(body),
+    ),
     tokens: {
       base: mergeGroup(document.tokens.base, body.tokens?.base),
       light: mergeGroup(document.tokens.light, body.tokens?.light),
@@ -465,6 +510,8 @@ export function fakeDesign(
       if (body.expectedVersion !== `v${design.version}`) {
         return { ok: false, error: { code: "stale" } };
       }
+      const unsaved = refusedLogos(design.document, body);
+      if (unsaved !== undefined) return { ok: false, error: unsaved };
       design.document = merged(design.document, body);
       design.version += 1;
       return { ok: true, data: { version: `v${design.version}` } };

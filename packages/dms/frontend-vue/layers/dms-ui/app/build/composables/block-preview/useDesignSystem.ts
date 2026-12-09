@@ -27,6 +27,7 @@ import {
 } from "../../utils/designSystem";
 import {
   type DesignChange,
+  type DesignLogoSlot,
   type DesignPatch,
   documentHolds,
   documentPatch,
@@ -63,8 +64,8 @@ type DesignEntry = PatchEntry | DraftEntry;
 
 export interface DesignSystemOptions {
   authFetch: AuthFetch;
-  /** The served URL of the project's logo in each scheme, to send back when a logo change is undone. */
-  logoUrl: (scheme: DesignScheme) => string | undefined;
+  /** The served URL of the project's logo of each slot in each scheme, to send back when a logo change is undone. */
+  logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined;
   /** The mockup the editor edits, whose draft it reads and writes while the edits are drafts. */
   mockup: string;
   /** The app's base URL, under which the development server serves the drafts' files. */
@@ -130,6 +131,12 @@ async function exportedFiles(
   if (answer?.ok) return answer.data;
   fail(answer ? refusalText(answer.error) : "the export failed");
   return undefined;
+}
+
+/** Where the logo of a slot in a scheme is served: the draft's while a draft stands, else the project's. */
+function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
+  return (slot: DesignLogoSlot, scheme: DesignScheme) =>
+    target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
 }
 
 /**
@@ -455,8 +462,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status.value = "writing";
     const logo = undone
       ? undefined
-      : await logoBefore(change, before, (mode) =>
-          target.logoUrl(mode, options.logoUrl(mode)),
+      : await logoBefore(change, before, (slot, mode) =>
+          target.logoUrl(slot, mode, options.logoUrl(slot, mode)),
         );
     const action = designAction(change, undone);
     if (!(await send(patch, query, { action, version }))) return;
@@ -508,6 +515,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     shown: draft.shown,
     shownCss: draft.shownCss,
     previewVariables: draft.previewVariables,
+    logoUrl: servedLogo(options, target),
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,

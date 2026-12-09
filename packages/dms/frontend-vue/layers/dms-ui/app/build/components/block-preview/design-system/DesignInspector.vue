@@ -3,23 +3,26 @@ import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import {
   DESIGN_ROLES,
-  DESIGN_SCHEMES,
   type DesignRole,
   type DesignScheme,
   type DesignValues,
 } from "../../../utils/designSystem";
-import { logoUpload } from "../../../utils/designLogoUploads";
-import type { DesignChange } from "../../../utils/designSystemEdits";
+import type { LogoTile } from "../../../utils/designLogos";
+import { logoChange } from "../../../utils/designLogoUploads";
+import type {
+  DesignChange,
+  DesignLogoSlot,
+} from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
   brandName,
-  densityChoice,
+  defaultFontFamily,
+  densityPercent,
   designPalettes,
   fontFamily,
   hasOwnFont,
   neutralPalettes,
-  ownLogo,
-  radiusChoice,
+  radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import MockupDrawerToggle from "../MockupDrawerToggle.vue";
@@ -36,17 +39,17 @@ import type { DesignStart } from "../../../utils/designImport";
 
 /**
  * The Design system inspector, at two levels. Simple opens on the logo, then
- * the canvas's scheme, the seed colour, the roles, the neutral, the fonts,
- * radius and density, and the brand vision; Advanced lists every public
- * variable. Each change is written to `design/` at once: there is no Save.
- * The header offers the starting points. The footer says what was written
- * last, or why a write failed, and exports the design system.
+ * the seed colour, the roles, the neutral, the fonts, radius and density, and
+ * the brand vision; Advanced lists every public variable. Each change is
+ * written to `design/` at once: there is no Save. The header offers the
+ * starting points. The footer says what was written last, or why a write
+ * failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
-  /** The logo the dashboard draws in each scheme. */
-  logos: Partial<Record<DesignScheme, string>>;
-  /** Every variable the design draws in each scheme, which the logo slots draw their background with. */
+  /** Every tile of the logo section: the logo each draws, its own or the one it follows. */
+  logos: readonly LogoTile[];
+  /** Every variable the design draws in each scheme, which the logo tiles draw their background with. */
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
@@ -74,10 +77,6 @@ const tokens = computed(() =>
     ? advancedTokens(snapshot.value, shown.value)
     : [],
 );
-const own = computed(() => ({
-  light: ownLogo(document.value, "light") !== undefined,
-  dark: ownLogo(document.value, "dark") !== undefined,
-}));
 const vision = ref("");
 watch(
   () => document.value?.vision,
@@ -90,22 +89,10 @@ const levelModel = computed({
   set: (value: string | number | undefined) =>
     (level.value = value === "advanced" ? "advanced" : "simple"),
 });
-const schemeModel = computed({
-  get: () => scheme.value,
-  set: (value: string | number | undefined) =>
-    (scheme.value = value === "dark" ? "dark" : "light"),
-});
 const levels = computed(() =>
   (["simple", "advanced"] as const).map((value) => ({
     value,
     label: t(`${K}.level_${value}`),
-  })),
-);
-const schemes = computed(() =>
-  DESIGN_SCHEMES.map((value) => ({
-    value,
-    icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`${K}.scheme_${value}`),
   })),
 );
 
@@ -118,8 +105,12 @@ function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
 
-async function setLogo(mode: DesignScheme, file: File | null): Promise<void> {
-  apply({ kind: "logo", mode, upload: file && (await logoUpload(file, mode)) });
+async function setLogo(
+  slot: DesignLogoSlot,
+  mode: DesignScheme,
+  file: File | null,
+): Promise<void> {
+  apply(await logoChange(slot, mode, file));
 }
 
 function commitVision(): void {
@@ -195,23 +186,11 @@ function commitVision(): void {
       />
       <div v-else-if="shown" class="flex flex-col gap-5">
         <DesignLogo
-          :shown="logos"
-          :own="own"
+          :tiles="logos"
           :values="canvasValues ?? shown"
           :disabled="isLocked"
           @set="setLogo"
         />
-        <section>
-          <h3 :class="LABEL">{{ t(`${K}.canvas_scheme`) }}</h3>
-          <DmsSegmentedControl
-            v-model="schemeModel"
-            :items="schemes"
-            size="sm"
-            block
-            :aria-label="t(`${K}.canvas_scheme`)"
-            data-dms-design-scheme
-          />
-        </section>
         <section>
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>
           <DesignSeedField
@@ -279,19 +258,19 @@ function commitVision(): void {
             :key="font"
             :font="font"
             :family="fontFamily(shown, font)"
+            :default-family="defaultFontFamily(font, shown)"
             :is-own="hasOwnFont(document, font)"
             :hosted-fonts="snapshot?.hostedFonts ?? []"
             :disabled="isLocked"
             @pick="apply({ kind: 'font', slot: font, stack: $event })"
           />
-          <p class="text-dimmed text-xs">{{ t(`${K}.fonts_hint`) }}</p>
         </section>
         <DesignRadiusDensity
-          :radius="radiusChoice(document)"
-          :density="densityChoice(document)"
+          :radius-px="radiusPx(document)"
+          :density-percent="densityPercent(document)"
           :disabled="isLocked"
-          @radius="apply({ kind: 'radius', choice: $event })"
-          @density="apply({ kind: 'density', choice: $event })"
+          @preview="design.preview([$event])"
+          @commit="apply"
         />
         <section data-dms-design-vision-field>
           <h3 :class="LABEL">{{ t(`${K}.vision`) }}</h3>

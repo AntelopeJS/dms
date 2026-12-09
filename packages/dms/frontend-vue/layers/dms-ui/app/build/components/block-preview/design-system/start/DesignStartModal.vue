@@ -2,7 +2,6 @@
 import { computed, ref } from "vue";
 import type { DesignStartFlow } from "../../../../composables/block-preview/useDesignStart";
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
-import { useProjectLogos } from "../../../../composables/block-preview/useProjectLogos";
 import { useSchemeDeclarations } from "../../../../composables/block-preview/useSchemeDeclarations";
 import {
   choiceOf,
@@ -45,9 +44,7 @@ const { flow, design } = props;
 const { start, analysis, after, status, problem, side } = flow;
 const { snapshot } = design;
 const boardScheme = ref<DesignScheme>(props.scheme);
-const current = computed(() => snapshot.value?.document);
 const declarations = useSchemeDeclarations(() => flow.isOpen.value);
-const logos = useProjectLogos(current);
 
 const key = computed(() =>
   start.value ? startId(start.value).replace(/-/g, "_") : "",
@@ -225,7 +222,6 @@ const summary = computed(() => {
                 :scheme="boardScheme"
                 :name="brandName(board.document) ?? t(`${K}.name`)"
                 :vision="board.document?.vision"
-                :logo="logos[boardScheme]"
                 :roles="board.colors"
                 :radius="radiusChoice(board.document)"
                 :density="densityChoice(board.document)"

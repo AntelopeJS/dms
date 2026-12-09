@@ -5,13 +5,15 @@ import {
   type DesignSnapshot,
   draftFileUrl,
 } from "../../utils/designSystem";
+import { logoTiles, previewLogos } from "../../utils/designLogos";
+import type { DesignLogoSlot } from "../../utils/designSystemEdits";
 import { ownLogo } from "../../utils/designSystemView";
 
 /**
  * Where the editor of `mockup` reads and writes the design system: every
  * read names the mockup, so it reads the mockup's draft when one stands,
  * and a write names it while the project's edits are drafts. While a draft
- * stands, its fonts and logo are drawn from where the development server
+ * stands, its fonts and logos are drawn from where the development server
  * serves the draft under the app's `base`.
  */
 export function useDesignTarget(
@@ -21,9 +23,12 @@ export function useDesignTarget(
 ) {
   const readQuery = `?mockup=${encodeURIComponent(mockup)}`;
   const isDraft = computed(() => snapshot.value?.edits === "draft");
-  const draftLogo = (scheme: DesignScheme): string | undefined => {
+  const draftLogo = (
+    slot: DesignLogoSlot,
+    scheme: DesignScheme,
+  ): string | undefined => {
     const file = snapshot.value?.draft
-      ? ownLogo(snapshot.value.document, scheme)
+      ? ownLogo(snapshot.value.document, slot, scheme)
       : undefined;
     return file && draftFileUrl(base, mockup, file);
   };
@@ -31,9 +36,13 @@ export function useDesignTarget(
     const current = snapshot.value;
     if (!current?.draft) return undefined;
     const faces = `${draftFileUrl(base, mockup, "faces.css")}?v=${current.version}`;
-    const light = draftLogo("light");
-    if (!light) return { faces };
-    return { faces, logo: { light, dark: draftLogo("dark") ?? light } };
+    const logo = previewLogos(
+      logoTiles(
+        (slot, scheme) => ownLogo(current.document, slot, scheme) !== undefined,
+        draftLogo,
+      ),
+    );
+    return logo ? { faces, logo } : { faces };
   });
   return {
     readQuery,
@@ -41,9 +50,12 @@ export function useDesignTarget(
     writeQuery: () => (isDraft.value ? readQuery : ""),
     isDraft,
     assets,
-    /** Where the logo of `scheme` is served: the draft's while a draft stands, else `project`. */
-    logoUrl: (scheme: DesignScheme, project: string | undefined) =>
-      snapshot.value?.draft ? draftLogo(scheme) : project,
+    /** Where the logo of `slot` in `scheme` is served: the draft's while a draft stands, else `project`. */
+    logoUrl: (
+      slot: DesignLogoSlot,
+      scheme: DesignScheme,
+      project: string | undefined,
+    ) => (snapshot.value?.draft ? draftLogo(slot, scheme) : project),
   };
 }
 
