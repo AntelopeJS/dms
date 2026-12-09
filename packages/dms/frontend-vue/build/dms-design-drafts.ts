@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { extname, join } from "node:path";
 import { type DesignSource, readDesign } from "@antelopejs/dms-design";
-import type { Connect } from "vite";
+import { type Connect, normalizePath } from "vite";
 import { fontFaces } from "./dms-design-faces.ts";
 
 /** Where the development server serves a mockup's draft of the design system: its `faces.css`, and its logo and font files. */
@@ -137,4 +137,53 @@ export function serveDesignDrafts(
     );
     response.end(answer.body);
   };
+}
+
+const DRAFT_CHANGED = "dms:design-draft-changed";
+const DRAFT_FILE = /^mockups\/([a-z0-9][a-z0-9-]{0,63})\/design-draft\/./u;
+
+/** The part of a Vite environment that {@link reportDraftChange} sends through. */
+interface DraftEnvironment {
+  readonly name: string;
+  readonly hot: {
+    send(message: {
+      type: "custom";
+      event: string;
+      data: { mockup: string };
+    }): void;
+  };
+}
+
+/**
+ * Sends `dms:design-draft-changed` with the mockup's name to the dashboard
+ * when `file` is a file of a mockup's design draft, written by any process,
+ * and answers whether it is one.
+ */
+export function reportDraftChange(
+  environment: DraftEnvironment,
+  projectRoot: string,
+  file: string,
+): boolean {
+  const projectPath = normalizePath(projectRoot);
+  const path = normalizePath(file);
+  if (!path.startsWith(`${projectPath}/`)) return false;
+  const mockup = DRAFT_FILE.exec(path.slice(projectPath.length + 1))?.[1];
+  if (mockup === undefined) return false;
+  if (environment.name === "client") {
+    environment.hot.send({
+      type: "custom",
+      event: DRAFT_CHANGED,
+      data: { mockup },
+    });
+  }
+  return true;
+}
+
+/** Has `watcher` watch the project's `mockups/` folder, when it exists, so a write to a draft reaches {@link reportDraftChange}. */
+export function watchDrafts(
+  watcher: { add(path: string): void },
+  projectRoot: string,
+): void {
+  const mockups = join(projectRoot, MOCKUPS_DIRECTORY);
+  if (existsSync(mockups)) watcher.add(mockups);
 }

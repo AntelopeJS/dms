@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { designApplied } from "../layers/dms-ui/app/entries/utils/designRevision";
+import {
+  designApplied,
+  designDraftChanged,
+} from "../layers/dms-ui/app/entries/utils/designRevision";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,
@@ -288,5 +291,43 @@ describe("the captures of the Overview once the design system changes", () => {
 
     for (const page of inView) expect(markerOf(page)).toBeNull();
     for (const page of offScreen) expect(markerOf(page)).not.toBeNull();
+  });
+});
+
+describe("the captures of the Overview once a draft changes outside the editor", () => {
+  it("re-reads the mockup's draft written outside the editor, as the assistant's design_update does, and captures the pages again under new keys, marking each old image until then; another mockup's draft leaves the editor as it is (fails when the editor reloads only on a change to design/, so it keeps its draft and its keys)", async () => {
+    const pages = overviewPages(2);
+    await openBoard(pages);
+    runtime.design.drafts = true;
+    await captureLive("before");
+    await vi.waitFor(() =>
+      expect(runtime.pageCaptures.uploads).toHaveLength(2),
+    );
+    const before = runtime.pageCaptures.uploads.map(({ body }) => body.key);
+    expect(markerOf("p1")).toBeNull();
+
+    runtime.design.version += 1;
+    designDraftChanged("other");
+    await afterPreviewWait();
+    expect(markerOf("p1")).toBeNull();
+
+    designDraftChanged("demo");
+    await afterPreviewWait();
+    expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
+    expect(markerOf("p1")?.textContent).toContain("dms.mockup.overview_stale");
+    await captureLive("after");
+
+    await vi.waitFor(() =>
+      expect(runtime.pageCaptures.uploads).toHaveLength(4),
+    );
+    const after = runtime.pageCaptures.uploads
+      .slice(2)
+      .map(({ body }) => body.key);
+    expect(after).toHaveLength(2);
+    after.forEach((key, index) => expect(key).not.toBe(before[index]));
+    await vi.waitFor(() =>
+      expect(runtime.captureUploads.at(-1)?.design).toBe(fakeFingerprint(2)),
+    );
+    expect(markerOf("p1")).toBeNull();
   });
 });
