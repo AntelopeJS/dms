@@ -15,6 +15,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./mockup-runtime";
+import { flushLoaded } from "./mockup-viewer-parts";
 
 export const PAGES = [
   mockupPage(),
@@ -83,6 +84,7 @@ export const text = (selector: string) => find(selector)?.textContent?.trim();
 export async function click(selector: string): Promise<void> {
   find(selector)?.click();
   await flush();
+  await flushLoaded();
 }
 
 /** A double-click as a browser sends it: two clicks, then the double-click. */

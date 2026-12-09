@@ -57,6 +57,7 @@ import {
   type FakeRequest,
 } from "./mockup-notes-backend";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
+import { loadViewerParts } from "./mockup-viewer-parts";
 import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
 import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
@@ -490,6 +491,7 @@ export async function createViewerApp(
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const { default: MockupLayout } =
     await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
+  await loadViewerParts();
   const app = createApp(
     options.inLayout
       ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }
