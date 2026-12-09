@@ -263,16 +263,32 @@ export function fakeValues(document: DesignDocument): DesignValues {
   return {
     light: {
       ...values,
+      ...SCHEME_SURFACES.light,
       ...Object.fromEntries(ownInks(base)),
       ...Object.fromEntries(ownInks(lightTokens)),
     },
     dark: {
       ...values,
+      ...SCHEME_SURFACES.dark,
       ...Object.fromEntries(ownInks(base)),
       ...Object.fromEntries(ownInks(darkTokens)),
     },
   };
 }
+
+/** The canvas and the inks of each scheme, light on dark in dark, so a test can tell which scheme drew a label. */
+export const SCHEME_SURFACES = {
+  light: {
+    "--ui-bg": "#ffffff",
+    "--ui-text-highlighted": "#0f1214",
+    "--ui-text-muted": "#5b636b",
+  },
+  dark: {
+    "--ui-bg": "#16191c",
+    "--ui-text-highlighted": "#f4f6f7",
+    "--ui-text-muted": "#a3abb3",
+  },
+} as const;
 
 /** The surface rules a document compiles to here: its atom settings, named so a test can tell which design they hold. */
 export function fakeComponentsCss(document: DesignDocument): string {

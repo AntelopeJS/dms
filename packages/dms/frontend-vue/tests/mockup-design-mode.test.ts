@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
+import {
+  fakeDesign,
+  rolesOf,
+  SCHEME_SURFACES,
+} from "./helpers/mockup-design-backend";
 import {
   flush,
   mockupState,
@@ -45,6 +49,14 @@ async function press(
   window.dispatchEvent(event);
   await settle();
   return event.defaultPrevented;
+}
+
+/** `#rrggbb` as jsdom serializes a style colour. */
+function rgb(hex: string): string {
+  const [red, green, blue] = [1, 3, 5].map((at) =>
+    Number.parseInt(hex.slice(at, at + 2), 16),
+  );
+  return `rgb(${red}, ${green}, ${blue})`;
 }
 
 function colorField(scope: string): HTMLInputElement {
@@ -379,6 +391,27 @@ describe("a seed colour applied in the Design system mode", () => {
     await settle();
     expect(runtime.design.writes).toHaveLength(2);
     expect(runtime.design.document).toEqual(before);
+  });
+
+  it("draws the dialog's labels with the inks of the scheme it shows, light on dark in dark (fails when the labels keep the editor's ink on the dark canvas)", async () => {
+    await openDesign();
+    await typeColor("[data-dms-design-seed]", "#0a7fc0");
+    find("[data-dms-design-seed-apply]")?.click();
+    await settle();
+
+    find(
+      '[data-dms-design-seed-scheme] [aria-label="dms.mockup.design_system.scheme_dark"]',
+    )?.click();
+    await settle();
+
+    const preview = find('[data-dms-design-seed-preview="dark"]');
+    const label = find('[data-dms-design-seed-row="primary"] p');
+    expect(preview?.style.background).toBe(
+      rgb(SCHEME_SURFACES.dark["--ui-bg"]),
+    );
+    expect(label?.style.color).toBe(
+      rgb(SCHEME_SURFACES.dark["--ui-text-highlighted"]),
+    );
   });
 
   it("writes nothing when the dialog is cancelled (fails when closing the dialog applies the seed)", async () => {

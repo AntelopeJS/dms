@@ -20,7 +20,6 @@ const palette = computed(() => props.change.palette ?? t(`${K}.neutral_dms`));
   <UModal
     :open="true"
     :title="t(`${K}.preset_confirm_title`)"
-    :description="t(`${K}.preset_confirm_description`, { role, palette })"
     :content="{ 'data-dms-chrome': '' }"
     @update:open="(open: boolean) => open || emit('cancel')"
   >
