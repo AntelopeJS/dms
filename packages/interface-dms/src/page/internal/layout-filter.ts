@@ -13,7 +13,7 @@ import type {
 } from "../../component";
 import { childComponentClientId } from "./component-target";
 import { type PageRecordStatus, withPageRecord } from "./page-record";
-import { serveTargetBlock } from "./target-blocks";
+import { serveConfirmBlock, serveTargetBlock } from "./embedded-blocks";
 import {
   holdsPermissionGate,
   isPermissionGated,
@@ -35,6 +35,7 @@ async function serveHeaderButton(
     requiresRecord: _requiresRecord,
     availability,
     opens,
+    confirmBlock,
     ...served
   } = button;
   if (
@@ -43,15 +44,27 @@ async function serveHeaderButton(
   ) {
     return undefined;
   }
-  if (opens && served.target) {
+  if (opens || confirmBlock) {
     if (pagePermissionId === undefined) return undefined;
-    served.target = await serveTargetBlock(
-      opens,
-      served.target,
-      await permissions(),
-      pagePermissionId,
-      context,
-    );
+    const held = await permissions();
+    if (served.target) {
+      served.target = await serveTargetBlock(
+        opens,
+        served.target,
+        held,
+        pagePermissionId,
+        context,
+      );
+    }
+    if (served.confirm) {
+      served.confirm = await serveConfirmBlock(
+        confirmBlock,
+        served.confirm,
+        held,
+        pagePermissionId,
+        context,
+      );
+    }
   }
   return applyButtonAvailability(availability, served, context);
 }
@@ -75,13 +88,14 @@ export function declaredLayoutOptions<T>(
  * names an action of the page, relative to `pagePermissionId` — and those
  * whose `availability` refuses the request are disabled with its reason, or
  * left out when it hides them. The block a drawer, modal or side panel button
- * opens is filtered for the caller (`serveTargetBlock`); without a
- * `pagePermissionId` such a button is left out, as one naming an action is.
+ * opens, and the block its confirmation draws, are filtered for the caller
+ * (`serveEmbeddedBlock`); without a `pagePermissionId` such a button is left
+ * out, as one naming an action is.
  * The buttons acting on the page's record take
  * its fields, or are left out without it (`context.record`, which
  * `readPageRecord` read); the layout's `record` loader is not served.
- * `loadPermissions` is only called when a button declares a permission or
- * opens a block. When
+ * `loadPermissions` is only called when a button declares a permission,
+ * opens a block or confirms with one. When
  * one declares an `availability`, or the layout reads a record, the layout
  * says which page query it was served for (`headerActionsQuery`,
  * `headerActionsParams`), so the header asks again for another. A layout

@@ -15,6 +15,7 @@ import {
 } from "./factory-helpers";
 import { registerTableViewCustomTopics } from "./realtime";
 import { serializeEmptyStates } from "./footer";
+import { serveTableViewEmbeds } from "./embedded-blocks";
 import {
   resolveCustomButtons,
   resolveCustomRowActions,
@@ -304,14 +305,21 @@ export function configureSourceTable<
       registerTableViewCustomTopics(parentInfo.fullId, options.realtimeTopic);
     })
     .onFilter(async (permissions, served, permissionId, context) => {
+      const embedded = await serveTableViewEmbeds(
+        options,
+        served,
+        permissions,
+        permissionId,
+        context,
+      );
       const resolved = {
-        ...served,
+        ...embedded,
         rowActions: {
-          ...served.rowActions,
+          ...embedded.rowActions,
           custom: await resolveCustomRowActions(
             permissions,
             declaredCustomRowActions,
-            served.rowActions?.custom,
+            embedded.rowActions?.custom,
             permissionId,
             context,
           ),
@@ -319,14 +327,14 @@ export function configureSourceTable<
         customButtons: await resolveCustomButtons(
           permissions,
           declaredCustomButtons,
-          served.customButtons,
+          embedded.customButtons,
           permissionId,
           context,
         ),
         tabs: await resolveTableViewTabs(
           permissions,
           declaredTabs,
-          served.tabs,
+          embedded.tabs,
           permissionId,
         ),
       };

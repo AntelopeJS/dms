@@ -5,7 +5,7 @@ import {
 } from "../component";
 import type { ActionTargetSerialized } from "../component-options/action-target";
 import { holdsPermissionGate } from "../internal/permission-gate";
-import { serveTargetBlock } from "../page/internal/target-blocks";
+import { serveTargetBlock } from "../page/internal/embedded-blocks";
 import type { PermissionGate } from "../permission-gate";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
