@@ -98,7 +98,10 @@ export class AgendaBookingsController extends Controller(AGENDA_BOOKINGS_API) {
   }
 
   @Post("check-in")
-  async checkIn(@Context() ctx: RequestContext) {
+  async checkIn(
+    @Context() ctx: RequestContext,
+    @AuthUserWithPermission(PageAgendaBookings.agenda.editAction) _user: User,
+  ) {
     const booking = store.find(actionId(ctx.url.searchParams));
     if (!booking) throw missing("This booking no longer exists.");
     store.put(checkedIn(booking));

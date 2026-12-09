@@ -105,7 +105,10 @@ export class AgendaBoxedController extends Controller(AGENDA_BOXED_API) {
   }
 
   @Post("done")
-  done(@Context() ctx: RequestContext) {
+  done(
+    @Context() ctx: RequestContext,
+    @AuthUserWithPermission(PageAgendaBoxed.agenda.editAction) _user: User,
+  ) {
     const event = store.find(actionId(ctx.url.searchParams));
     if (!event) throw missing(GONE);
     store.put(markedDone(event));
@@ -113,7 +116,10 @@ export class AgendaBoxedController extends Controller(AGENDA_BOXED_API) {
   }
 
   @Post("duplicate")
-  duplicate(@Context() ctx: RequestContext) {
+  duplicate(
+    @Context() ctx: RequestContext,
+    @AuthUserWithPermission(PageAgendaBoxed.agenda.editAction) _user: User,
+  ) {
     const event = store.find(actionId(ctx.url.searchParams));
     if (!event) throw missing(GONE);
     const copy = store.put(nextWeek(event, store.nextId()));
