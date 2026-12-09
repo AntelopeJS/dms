@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useCopyFeedback } from "../../composables/clipboard/useCopyFeedback";
+import type { MockupFallback } from "../../composables/block-preview/useMockupHandoff";
 
 /**
  * Shows a request no assistant claimed, for the developer to copy into the
- * AI tool they use. Open while `prompt` is set.
+ * AI tool they use, with its note on what to add there. Open while `prompt`
+ * is set.
  */
-const prompt = defineModel<string | undefined>("prompt", { required: true });
+const prompt = defineModel<MockupFallback | undefined>("prompt", {
+  required: true,
+});
 
 const { t } = useI18n();
 const { copyText, isCopied, iconOf } = useCopyFeedback();
@@ -28,10 +32,17 @@ const isOpen = computed({
   >
     <template #body>
       <p
+        v-if="prompt?.note"
+        class="text-default mb-3 text-sm"
+        data-dms-mockup-prompt-note
+      >
+        {{ prompt.note }}
+      </p>
+      <p
         class="border-default bg-elevated text-default rounded-md border p-3 font-mono text-sm break-words whitespace-pre-wrap"
         data-dms-mockup-prompt
       >
-        {{ prompt }}
+        {{ prompt?.prompt }}
       </p>
     </template>
     <template #footer>
@@ -42,7 +53,7 @@ const isOpen = computed({
         <UButton
           :icon="iconOf(true)"
           data-dms-mockup-copy-prompt
-          @click="prompt && copyText(prompt, true)"
+          @click="prompt && copyText(prompt.prompt, true)"
         >
           {{ isCopied(true) ? t("dms.mockup.copied") : t("dms.mockup.copy") }}
         </UButton>

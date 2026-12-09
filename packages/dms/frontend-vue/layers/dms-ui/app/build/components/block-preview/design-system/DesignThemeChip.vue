@@ -22,6 +22,7 @@ const emit = defineEmits<{
   open: [];
   scheme: [scheme: DesignScheme];
   start: [start: DesignStart];
+  logo: [];
 }>();
 const { t } = useI18n();
 
@@ -59,6 +60,11 @@ function applySeed(hex: string): void {
 function pickStart(start: DesignStart): void {
   isOpen.value = false;
   emit("start", start);
+}
+
+function pickLogo(): void {
+  isOpen.value = false;
+  emit("logo");
 }
 </script>
 
@@ -126,7 +132,11 @@ function pickStart(start: DesignStart): void {
           <p class="text-muted px-2 text-xs font-medium">
             {{ t("dms.mockup.design_system.starts_title") }}
           </p>
-          <DesignStartList :disabled="!isEditable" @pick="pickStart" />
+          <DesignStartList
+            :disabled="!isEditable"
+            @logo="pickLogo"
+            @pick="pickStart"
+          />
         </section>
         <UButton
           color="neutral"

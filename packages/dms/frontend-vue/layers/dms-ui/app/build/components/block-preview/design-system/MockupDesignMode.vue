@@ -170,6 +170,7 @@ function closeNotice(): void {
         :design="design"
         :logos="logos"
         @start="workbench.designStart.open"
+        @logo="workbench.designFromLogo"
       />
     </MockupRightDrawer>
   </div>

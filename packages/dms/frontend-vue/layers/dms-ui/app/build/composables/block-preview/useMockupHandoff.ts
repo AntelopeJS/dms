@@ -27,10 +27,16 @@ export interface HandoffMockup {
   title?: string;
 }
 
+/** What the copy modal shows: the prompt the developer copies, and a line on what to add to it in their own AI tool. */
+export interface MockupFallback {
+  prompt: string;
+  note?: string;
+}
+
 /** The request the developer copies when no assistant claimed it. */
 export interface MockupHandoff {
-  /** The text the copy modal shows; undefined while it is closed. */
-  fallback: Ref<string | undefined>;
+  /** What the copy modal shows; undefined while it is closed. */
+  fallback: Ref<MockupFallback | undefined>;
   /** Whether the last request went unclaimed: no assistant listens here. */
   isUnclaimed: Ref<boolean>;
   request: (request: MockupHandoffRequest) => void;
@@ -54,7 +60,7 @@ export function useMockupHandoff(options: {
   title: () => string;
   command: (mockup: HandoffMockup, request: MockupCommand) => string;
 }): MockupHandoff {
-  const fallback = shallowRef<string>();
+  const fallback = shallowRef<MockupFallback>();
   const isUnclaimed = ref(false);
 
   function named(): HandoffMockup {
@@ -95,10 +101,12 @@ export function useMockupHandoff(options: {
     const mockup = named();
     isUnclaimed.value = !claimed(next, mockup);
     if (!isUnclaimed.value) return;
-    fallback.value =
-      next.source === "build" || next.source === "resolve-comments"
-        ? options.command(mockup, next)
-        : next.prompt;
+    fallback.value = {
+      prompt:
+        next.source === "build" || next.source === "resolve-comments"
+          ? options.command(mockup, next)
+          : next.prompt,
+    };
   }
 
   return {
