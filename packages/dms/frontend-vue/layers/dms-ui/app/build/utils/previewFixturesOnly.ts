@@ -40,24 +40,25 @@ export const MOCKUP_ROUTES = "/api/mockup/";
  */
 export const SITE_API_ROUTES = ["/api/", "/dms/"];
 
-/** The preview page itself, which a development reload fetches again. */
-const PREVIEW_ROUTE = "/dms-preview";
+/** The preview page itself, which a development reload fetches again; the app serves it under its `base`. */
+const PREVIEW_ROUTE = "dms-preview";
 
 /**
- * Where the dashboard's own scripts, styles, fonts and images are served:
- * `/assets/` and `/images/` built, the others in development, the fonts and
- * logos of a mockup's design draft (`/@dms-design/`) among them.
+ * Where the dashboard's own scripts, styles, fonts and images are served,
+ * under the app's `base`: `assets/` and `images/` built, the others in
+ * development, the fonts and logos of a mockup's design draft
+ * (`@dms-design/`) among them.
  */
 const ASSET_PATHS = [
-  "/assets/",
-  "/images/",
-  "/_nuxt/",
-  "/frontend-modules/",
-  "/node_modules/",
-  "/@fs/",
-  "/@id/",
-  "/@vite/",
-  "/@dms-design/",
+  "assets/",
+  "images/",
+  "_nuxt/",
+  "frontend-modules/",
+  "node_modules/",
+  "@fs/",
+  "@id/",
+  "@vite/",
+  "@dms-design/",
 ];
 
 /** Content a URL can carry itself, with no request. */
@@ -70,7 +71,8 @@ export type PolicyLocation = Pick<Location, "origin" | "host" | "protocol">;
  * The Content Security Policy of a preview drawn on fixtures. Every kind of
  * load (images, media, styles and the URLs they import, fonts, prefetches,
  * workers) reaches the mockup's routes, the dashboard's own and its assets
- * only, so no value a block holds can make the frame load a live resource,
+ * under the app's `base` only, so no value a block holds can make the frame
+ * load a live resource,
  * whatever block or data type draws it. Connections also reach the site's own
  * API ({@link SITE_API_ROUTES}), always, so the document does not depend on
  * which pages a mockup draws: the real blocks of a registered page read their
@@ -82,26 +84,31 @@ export type PolicyLocation = Pick<Location, "origin" | "host" | "protocol">;
  * frame loads block code after the policy is set, and no value a block draws
  * becomes a script.
  */
-export function fixturesOnlyPolicy(location: PolicyLocation): string {
+export function fixturesOnlyPolicy(
+  location: PolicyLocation,
+  base: string,
+): string {
   const at = (paths: readonly string[]) =>
     paths.map((path) => `${location.origin}${path}`).join(" ");
+  const assets = ASSET_PATHS.map((path) => `${base}${path}`);
   const socket = location.protocol === "https:" ? "wss:" : "ws:";
-  const loads = `${INLINE} ${at([MOCKUP_ROUTES, ...ASSET_PATHS])}`;
+  const loads = `${INLINE} ${at([MOCKUP_ROUTES, ...assets])}`;
   return [
     `default-src ${loads}`,
     `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:`,
     `worker-src ${loads}`,
     `style-src 'unsafe-inline' ${loads}`,
-    `connect-src ${at([...SITE_API_ROUTES, PREVIEW_ROUTE, ...ASSET_PATHS])} ${socket}//${location.host}`,
+    `connect-src ${at([...SITE_API_ROUTES, `${base}${PREVIEW_ROUTE}`, ...assets])} ${socket}//${location.host}`,
     "frame-src 'none'",
     "object-src 'none'",
   ].join("; ");
 }
 
 /**
- * Puts {@link fixturesOnlyPolicy} on the document. The browser enforces it
- * on every request made after, and it lasts as long as the document: the
- * page that embeds the preview loads another document to read live routes.
+ * Puts {@link fixturesOnlyPolicy} on the document, for the app's `base`. The
+ * browser enforces it on every request made after, and it lasts as long as
+ * the document: the page that embeds the preview loads another document to
+ * read live routes.
  */
 export function applyFixturesOnlyPolicy(
   document: Document,
@@ -109,6 +116,6 @@ export function applyFixturesOnlyPolicy(
 ): void {
   const meta = document.createElement("meta");
   meta.httpEquiv = "Content-Security-Policy";
-  meta.content = fixturesOnlyPolicy(location);
+  meta.content = fixturesOnlyPolicy(location, import.meta.env.BASE_URL);
   document.head.prepend(meta);
 }
