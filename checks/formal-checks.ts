@@ -177,7 +177,7 @@ export const formal: FormalCheck[] = [
   {
     name: "formal-block-writes-judge-request-targets",
     covers: [
-      "packages/dms/src/mcp/tools/builder-request-targets.ts",
+      "packages/dms/src/implementations/dms-builder/engine/request-targets.ts",
       "packages/dms/src/mcp/tools/builder-pages.ts",
       "packages/dms/src/mcp/tools/builder-compose.ts",
       "packages/dms/src/mcp/tools/mockup-apply-to-page.ts",
