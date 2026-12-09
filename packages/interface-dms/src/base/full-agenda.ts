@@ -4,7 +4,9 @@ import {
   type ComponentFilterContext,
 } from "../component";
 import type { ActionTargetSerialized } from "../component-options/action-target";
+import { holdsPermissionGate } from "../internal/permission-gate";
 import { serveTargetBlock } from "../page/internal/target-blocks";
+import type { PermissionGate } from "../permission-gate";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { blockRealtimeTopicOption } from "./display";
@@ -55,19 +57,37 @@ export * from "./full-agenda-types";
 const FULL_AGENDA_COMPONENT_NAME = "dms-full-agenda-block";
 const DEFAULT_ICON = "i-ph-calendar-dots";
 
-/** An action on an event, as a page declares it: its target is the target a page writes. */
-export interface AgendaEventAction extends Omit<
-  AgendaEventActionSerialized,
-  "target"
-> {
+/**
+ * An action on an event, as a page declares it: its target is the target a
+ * page writes.
+ *
+ * `permission` and `permissionId` gate it like a custom row action: a string
+ * names one of the agenda's actions (e.g. `"edit"`), an `Action` any
+ * component's, and `permissionId` is an absolute id that wins over
+ * `permission`. The action is stripped for a caller without it.
+ *
+ * It only hides the action: the route its target calls must check the
+ * permission itself.
+ */
+export interface AgendaEventAction
+  extends Omit<AgendaEventActionSerialized, "target">, PermissionGate {
   target: ActionTarget;
 }
 
-/** A button of the toolbar, as a page declares it: its target is the target a page writes. */
-export interface AgendaToolbarAction extends Omit<
-  AgendaToolbarActionSerialized,
-  "target"
-> {
+/**
+ * A button of the toolbar, as a page declares it: its target is the target a
+ * page writes.
+ *
+ * `permission` and `permissionId` gate it like a custom row action: a string
+ * names one of the agenda's actions (e.g. `"edit"`), an `Action` any
+ * component's, and `permissionId` is an absolute id that wins over
+ * `permission`. The button is stripped for a caller without it.
+ *
+ * It only hides the button: the route its target calls must check the
+ * permission itself.
+ */
+export interface AgendaToolbarAction
+  extends Omit<AgendaToolbarActionSerialized, "target">, PermissionGate {
   target: ActionTarget;
 }
 
@@ -100,34 +120,51 @@ export class FullAgendaBuilder extends ComponentBuilder<FullAgendaPropsSerialize
 }
 
 /**
- * The agenda's options as one request is served them: the block each event or
- * toolbar action's drawer, modal or side panel opens is filtered for the
+ * The agenda's options as one request is served them: an event or toolbar
+ * action whose permission the caller lacks is dropped, and the block each
+ * remaining action's drawer, modal or side panel opens is filtered for the
  * caller at the agenda's position (`serveTargetBlock`).
  */
-async function serveActionTargets(
+async function serveActions(
   declared: Pick<FullAgendaProps, "eventActions" | "toolbarActions">,
   served: FullAgendaPropsSerialized,
   permissions: Set<string>,
   permissionId: string,
   context: ComponentFilterContext,
 ): Promise<FullAgendaPropsSerialized> {
-  const serve = <Served extends { target: ActionTargetSerialized }>(
-    declaredActions: readonly { target: ActionTarget }[] | undefined,
+  const serve = async <Served extends { target: ActionTargetSerialized }>(
+    declaredActions:
+      | readonly (PermissionGate & { target: ActionTarget })[]
+      | undefined,
     actions: Served[] | undefined,
-  ) =>
-    actions &&
-    Promise.all(
-      actions.map(async (action, index) => ({
-        ...action,
-        target: await serveTargetBlock(
-          targetBlock(declaredActions?.[index]?.target),
-          action.target,
-          permissions,
-          permissionId,
-          context,
-        ),
-      })),
+  ) => {
+    if (!actions) return undefined;
+    const offered = await Promise.all(
+      actions.map(async (action, index) => {
+        const declaredAction = declaredActions?.[index];
+        if (
+          !(await holdsPermissionGate(
+            permissions,
+            declaredAction,
+            permissionId,
+          ))
+        ) {
+          return undefined;
+        }
+        return {
+          ...action,
+          target: await serveTargetBlock(
+            targetBlock(declaredAction?.target),
+            action.target,
+            permissions,
+            permissionId,
+            context,
+          ),
+        };
+      }),
     );
+    return offered.filter((action) => action !== undefined);
+  };
   const [eventActions, toolbarActions] = await Promise.all([
     serve(declared.eventActions, served.eventActions),
     serve(declared.toolbarActions, served.toolbarActions),
@@ -139,6 +176,13 @@ async function serveActionTargets(
   };
 }
 
+/** An action as the layout serves it: its target serialized and its gate left out. */
+function serializeAction<
+  Action extends PermissionGate & { target: ActionTarget },
+>({ permission: _permission, permissionId: _permissionId, ...action }: Action) {
+  return { ...action, target: serializeActionTarget(action.target) };
+}
+
 /**
  * A calendar of events by month, week, day, list or year, or per resource in
  * columns or on a timeline, moved and resized by dragging, with a sidebar
@@ -147,7 +191,8 @@ async function serveActionTargets(
  * at once through `saveUrl`, or kept until the user saves with
  * `saveMode: "staged"`, with a review of the changes when `review` is on.
  * Only a caller holding the block's `edit` action is served `saveUrl`, and
- * the save route guards itself with `editAction`. The agenda fills a full
+ * the save route guards itself with `editAction`. An event or toolbar action
+ * naming a `permission` is offered only to a caller holding it. The agenda fills a full
  * page, sits in a boxed page, in a grid column or in a modal, and adapts to
  * the width it is given. `options` is optional so a page under construction
  * may write the bare call `FullAgenda()`.
@@ -170,16 +215,10 @@ export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
   const serialized: FullAgendaPropsSerialized = {
     ...rest,
     ...(eventActions && {
-      eventActions: eventActions.map((action) => ({
-        ...action,
-        target: serializeActionTarget(action.target),
-      })),
+      eventActions: eventActions.map(serializeAction),
     }),
     ...(toolbarActions && {
-      toolbarActions: toolbarActions.map((action) => ({
-        ...action,
-        target: serializeActionTarget(action.target),
-      })),
+      toolbarActions: toolbarActions.map(serializeAction),
     }),
   };
   return attachRealtimeTopicsHook(
@@ -188,7 +227,7 @@ export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
       .meta({ name: "Full agenda", icon: DEFAULT_ICON })
       .onFilter(withholdSaveUrlWithoutEdit)
       .onFilter((permissions, served, permissionId, context) =>
-        serveActionTargets(
+        serveActions(
           { eventActions, toolbarActions },
           served,
           permissions,
