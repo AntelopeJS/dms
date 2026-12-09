@@ -290,7 +290,9 @@ test.describe("the block popover of the mockup builder", () => {
       frame,
       frame.locator("[data-dms-preview-frozen-layer]").first(),
     );
-    await expect(frame.getByText(FROZEN_TOAST)).toBeVisible();
+    await expect(
+      frame.locator("[data-slot=title]").filter({ hasText: FROZEN_TOAST }),
+    ).toBeVisible();
   });
 
   test("shows for the first block of a page with no header, flush with the canvas top (fails when the toolbar is drawn above the block, out of the canvas)", async ({
