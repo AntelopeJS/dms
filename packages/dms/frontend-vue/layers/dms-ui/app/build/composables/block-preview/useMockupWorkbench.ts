@@ -378,9 +378,13 @@ function useWorkbenchCanvas(
   });
   const viewerTool = useMockupViewerTool({
     isPlacing: pins.isPlacing,
-    isActive: computed(
-      () => studio.mode.value === "pages" && !database.isOpen.value,
-    ),
+    isActive: computed(() => {
+      if (studio.mode.value === "pages") return !database.isOpen.value;
+      if (studio.mode.value === "components") {
+        return studio.components.focusNode.value === undefined;
+      }
+      return true;
+    }),
   });
   const { isPreviewing, mode: toolMode } = useMockupToolModes({
     name: mockup.name,
