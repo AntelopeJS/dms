@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.0.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-design-v0.0.1...dms-design-v0.0.2)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Edit every logo slot, font default, radius and density from the design system panel ([#1676](https://github.com/AntelopeJS/dms/pull/1676))
+- **dms-ui:** Rework the colour section of the Design system panel ([#1684](https://github.com/AntelopeJS/dms/pull/1684))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.1
 
 ### 🚀 Enhancements
