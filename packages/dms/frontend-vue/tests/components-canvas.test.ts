@@ -23,6 +23,8 @@ let isMounted = false;
 let design: FakeDesign;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
+/** The undo button of the toolbar over the components canvas, which the other tabs have their own of. */
+const UNDO = '[data-dms-mockup-mode-view="components"] [data-dms-canvas-undo]';
 
 async function settle(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
@@ -131,7 +133,7 @@ describe("tuning through Apply to", () => {
       components: { button: { neutral: { radius: "full" } } },
     });
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
     expect(design.document.theme).toEqual({});
   });
@@ -180,13 +182,12 @@ describe("a drag of a control", () => {
       components: { button: { "neutral-outline": { radius: "full" } } },
     });
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
     expect(design.document.theme).toEqual({});
     expect(
-      find("[data-dms-mockup-undo]")?.hasAttribute("disabled") ||
-        find("[data-dms-mockup-undo]")?.getAttribute("aria-disabled") ===
-          "true",
+      find(UNDO)?.hasAttribute("disabled") ||
+        find(UNDO)?.getAttribute("aria-disabled") === "true",
     ).toBe(true);
   });
 
@@ -321,7 +322,7 @@ describe("a drag on the spacing pad", () => {
     expect(written).toContain('"padY"');
     expect(design.document.theme).toEqual(design.writes[0]?.theme);
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
     expect(design.document.theme).toEqual({});
   });

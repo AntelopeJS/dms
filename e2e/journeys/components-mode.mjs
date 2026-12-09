@@ -157,9 +157,8 @@ export const journeys = [
         await tab.page.locator("[data-dms-tuner-rung=role]").hover();
         await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
         const marks = await reachMarks(tab.page);
-        await ctx.verify("hovering the role choice tints the neutral rows and halos the neutral buttons of the molecules", [
+        await ctx.verify("hovering the role choice tints the neutral rows of the Buttons card", [
           ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 1),
-          ctx.holds("a halo in the search toolbar", (marks.search_toolbar?.pad ?? 0) > 0, JSON.stringify(marks)),
         ]);
 
         await tab.page.locator("[data-dms-tuner-rung=role]").click();
@@ -176,7 +175,7 @@ export const journeys = [
           );
         await ctx.verify("the corner of every neutral button is written to design/theme.json", [ctx.holds("the radius control is marked as set", written, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), "full")]);
 
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        await tab.page.locator("[data-dms-canvas-undo]:visible").click();
         const undone = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") === null, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(

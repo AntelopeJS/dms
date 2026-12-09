@@ -75,7 +75,7 @@ export const journeys = [
           ctx.equal("the draft folder", existsSync(draft), false),
         ]);
 
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        await tab.page.locator("[data-dms-canvas-undo]:visible").click();
         const restored = await eventually(tab.page, () => document.querySelector("[data-dms-design-draft-chip]") !== null);
         await ctx.verify("undo takes the apply back: design/ as it was, the draft again", [
           ctx.holds("the chip is back", restored, "chip"),

@@ -16,7 +16,7 @@ import {
   type PreviewInboundMessage,
   type PreviewItemRect,
   type PreviewOutboundMessage,
-  type PreviewTextMessage,
+  type PreviewOpenMessage,
   type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
 import type { PreviewAtom } from "../../utils/previewAtom";
@@ -39,8 +39,8 @@ interface PreviewFrameOptions {
     renderId?: number,
     items?: PreviewItemRect[],
   ) => void;
-  /** A text of a block was double-clicked, while inspecting. */
-  onText?: (text: PreviewTextMessage) => void;
+  /** A block was double-clicked, on a text of it or not, while inspecting. */
+  onOpen?: (message: PreviewOpenMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
   onNavigate?: (id: string, record?: string) => void;
   /** The preview's workspace switcher picked a tenant, by its id. */
@@ -49,6 +49,8 @@ interface PreviewFrameOptions {
   onModules?: () => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
+  /** A click met a built block the preview draws read-only. */
+  onFrozen?: () => void;
   /** The preview's sidebar changed its sections. */
   onSectionEdit?: (edit: MockupSectionEdit) => void;
   /** Ctrl or ⌘ and the wheel, or a pinch, turned over the preview. */
@@ -195,8 +197,8 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       if (message.type === "layout")
         options.onLayout?.(message.blocks, message.renderId, message.items);
     },
-    text: (message) => {
-      if (message.type === "text") options.onText?.(message);
+    open: (message) => {
+      if (message.type === "open") options.onOpen?.(message);
     },
     navigate: (message) => {
       if (message.type === "navigate") {
@@ -208,6 +210,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     modules: () => options.onModules?.(),
     escape: () => options.onEscape?.(),
+    frozen: () => options.onFrozen?.(),
     "section-edit": (message) => {
       if (message.type === "section-edit")
         options.onSectionEdit?.(message.edit);

@@ -130,4 +130,28 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card", "button"],
   },
+  sample: {
+    options: {
+      title: "Subscription",
+      description: "Pro plan, billed monthly",
+      footer: "Renews on 1 Jan 2027",
+    },
+    children: [
+      {
+        type: "KeyValueList",
+        options: {
+          card: false,
+          items: [
+            { label: "Seats", value: "12" },
+            {
+              label: "Status",
+              value: "Active",
+              type: "status",
+              tone: "success",
+            },
+          ],
+        },
+      },
+    ],
+  },
 });

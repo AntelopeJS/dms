@@ -23,9 +23,9 @@ export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
  * version of it, read-only; every page of either side by side, in the
  * overview; a page as the dashboard runs it, in Preview, where a click
  * reaches the page unless the Comment tool is armed; the DB explorer over the
- * canvas, where no key reaches the page behind it; or the project's design
- * system, in the Design system mode, where only the history, the sheet and the
- * canvas scheme act.
+ * canvas, where no key reaches the page behind it; or the canvas of the
+ * Components or the Design system mode, where only the tools, the history,
+ * the sheet, the zoom and the canvas scheme act.
  */
 export type MockupView =
   | "current"
@@ -39,6 +39,11 @@ export type MockupView =
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
 const OVERVIEW_VIEWS: readonly MockupView[] = ["overview", "overview_version"];
 const EVERY_VIEW: readonly MockupView[] = [...PAGE_VIEWS, ...OVERVIEW_VIEWS];
+const CANVAS_VIEWS: readonly MockupView[] = [
+  ...EVERY_VIEW,
+  "preview",
+  "design",
+];
 
 /**
  * A shortcut of the viewer: the combinations that fire it, the first one being
@@ -62,12 +67,12 @@ export const MOCKUP_SHORTCUTS = {
   pointer_tool: {
     group: "tools",
     combos: CANVAS_KEYS.pointer_tool,
-    views: [...EVERY_VIEW, "preview"],
+    views: CANVAS_VIEWS,
   },
   hand_tool: {
     group: "tools",
     combos: CANVAS_KEYS.hand_tool,
-    views: [...EVERY_VIEW, "preview"],
+    views: CANVAS_VIEWS,
   },
   left_panel: {
     group: "panels",
@@ -126,12 +131,12 @@ export const MOCKUP_SHORTCUTS = {
   fit_all: {
     group: "overview",
     combos: CANVAS_KEYS.fit_all,
-    views: [...EVERY_VIEW, "preview"],
+    views: CANVAS_VIEWS,
   },
   reset_zoom: {
     group: "overview",
     combos: CANVAS_KEYS.reset_zoom,
-    views: [...EVERY_VIEW, "preview"],
+    views: CANVAS_VIEWS,
   },
   preview: {
     group: "preview",
@@ -146,7 +151,12 @@ export const MOCKUP_SHORTCUTS = {
   canvas_scheme: {
     group: "canvas",
     combos: [{ key: "d", shift: true }],
-    views: [...EVERY_VIEW, "design"],
+    views: [...EVERY_VIEW, "design", "database"],
+  },
+  database_back: {
+    group: "panels",
+    combos: [{ key: "escape" }],
+    views: ["database"],
   },
   close_database: {
     group: "panels",

@@ -309,4 +309,23 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", "input", "button"],
   },
+  sample: {
+    options: {
+      title: "Contact",
+      fetchUrl: "fixture:record",
+      submitLabel: "Save",
+      fields: [
+        { id: "name", label: "Name", type: "string" },
+        { id: "email", label: "Email", type: "string" },
+        { id: "plan", label: "Plan", type: "string" },
+      ],
+    },
+    fixtures: {
+      record: {
+        name: "Camille Durand",
+        email: "camille@atelier-brun.example",
+        plan: "Pro",
+      },
+    },
+  },
 });

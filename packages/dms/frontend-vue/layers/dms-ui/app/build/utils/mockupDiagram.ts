@@ -309,6 +309,22 @@ export function focusOf(
   );
 }
 
+/**
+ * The tables an isolation on `isolated` leaves: that table and the tables a
+ * relation links to it either way, in `tables`' order. Every table when
+ * `isolated` is undefined or names no table.
+ */
+export function isolatedTables(
+  tables: readonly ExplorerTable[],
+  isolated: string | undefined,
+): readonly ExplorerTable[] {
+  const focus = focusOf(tables, isolated);
+  if (focus.size === 0) return tables;
+  return tables.filter(
+    (candidate) => focus.get(candidate.name)?.state !== "faded",
+  );
+}
+
 /** How a relation's edge stands to the open table: attached to it, or apart from it. */
 export type RelationFocus = "active" | "faded";
 

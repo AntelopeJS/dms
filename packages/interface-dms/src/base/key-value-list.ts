@@ -200,4 +200,15 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card", "status", "button"],
   },
+  sample: {
+    options: {
+      title: "Subscription",
+      card: true,
+      items: [
+        { label: "Plan", value: "Pro" },
+        { label: "Status", value: "Active", type: "status", tone: "success" },
+        { label: "Renews", value: "1 Jan 2027" },
+      ],
+    },
+  },
 });

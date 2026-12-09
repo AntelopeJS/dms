@@ -16,6 +16,7 @@ import type { MockupPanels } from "./useMockupPanels";
 import type { MockupPins } from "./useMockupPins";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import type { MockupVersions } from "./useMockupVersions";
+import type { CanvasZoom } from "./useCanvasCamera";
 import type { MockupViewerTool } from "./useMockupViewerTool";
 
 interface ViewerShortcutsOptions {
@@ -39,10 +40,19 @@ interface ViewerShortcutsOptions {
   /** The design system the Design system mode edits, which has its own history. */
   design: Pick<DesignSystem, "undo" | "redo">;
   canvasScheme: Ref<DesignScheme>;
+  /** Steps back from the explorer's isolated or selected table; false when there is none. */
+  stepBackDatabase: () => boolean;
   /** Closes the DB explorer, back to the canvas. */
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
   page: () => CanvasZoomControls;
+  /** The Components mode's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
+  components: Pick<CanvasZoom, "fitAll" | "reset"> & {
+    focusNode: Readonly<Ref<string | undefined>>;
+    focusCamera: Pick<CanvasZoom, "fitAll" | "reset">;
+  };
+  /** The Design system mode's camera, which fit and reset act on in that mode. */
+  designCanvas: Pick<CanvasZoom, "fitAll" | "reset">;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -60,15 +70,24 @@ function always(act: () => void): () => boolean {
   };
 }
 
+/** Brings every page of the Overview back while one is isolated: true when it did. */
+function showsEveryPage(overview: MockupOverview): boolean {
+  if (overview.isolated.value === undefined) return false;
+  overview.isolate(undefined);
+  return true;
+}
+
 /**
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
  * reports. Outside the Pages mode, undo and redo take back the design
- * system's writes, and no key reaches the hidden page. Escape steps back from
+ * system's writes, the tools and the zoom keys act on that mode's canvas, and
+ * no key reaches the hidden page. Escape steps back from
  * the innermost thing going on: an armed block, the comment tool, a pin, a
- * selected item (its block stays selected), the selection, and in Preview, the
- * comment tool or a pin before Preview itself. The actions on a block, moving,
+ * selected item (its block stays selected), the selection, an isolated page
+ * of the Overview, and in Preview, the comment tool or a pin before Preview
+ * itself. The actions on a block, moving,
  * duplicating, removing and stepping to a neighbour, wait while one of its
  * items is selected: what the canvas outlines is the item.
  *
@@ -82,6 +101,24 @@ export function useMockupViewerShortcuts(
   const { editor, editing, pins, panels, history, overview } = options;
 
   const isPages = computed(() => options.mode.value === "pages");
+
+  function zoomed(): Pick<CanvasZoom, "fitAll" | "reset"> {
+    switch (options.mode.value) {
+      case "components":
+        return options.components.focusNode.value === undefined
+          ? options.components
+          : options.components.focusCamera;
+      case "design":
+        return options.designCanvas;
+      default:
+        return options.isOverview.value ? overview : pageZoom();
+    }
+  }
+
+  function pageZoom(): Pick<CanvasZoom, "fitAll" | "reset"> {
+    const { fit, reset } = options.page();
+    return { fitAll: fit, reset };
+  }
 
   function undo(): void {
     if (!isPages.value) return void options.design.undo();
@@ -106,7 +143,7 @@ export function useMockupViewerShortcuts(
     }
     const hasSelection = editing.selection.value !== undefined;
     editing.selection.value = undefined;
-    return hasSelection;
+    return hasSelection || showsEveryPage(overview);
   }
 
   function onSelection(act: () => void): () => boolean {
@@ -139,12 +176,8 @@ export function useMockupViewerShortcuts(
     redo: always(redo),
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
-    fit_all: always(() =>
-      options.isOverview.value ? overview.fitAll() : options.page().fit(),
-    ),
-    reset_zoom: always(() =>
-      options.isOverview.value ? overview.reset() : options.page().reset(),
-    ),
+    fit_all: always(() => zoomed().fitAll()),
+    reset_zoom: always(() => zoomed().reset()),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),
@@ -154,6 +187,7 @@ export function useMockupViewerShortcuts(
         (options.canvasScheme.value =
           options.canvasScheme.value === "dark" ? "light" : "dark"),
     ),
+    database_back: options.stepBackDatabase,
     close_database: always(options.closeDatabase),
   };
 

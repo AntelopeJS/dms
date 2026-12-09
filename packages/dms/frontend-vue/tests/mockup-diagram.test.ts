@@ -3,6 +3,7 @@ import { Position } from "@vue-flow/core";
 import {
   arcPath,
   focusOf,
+  isolatedTables,
   layOutTables,
   positionOf,
   relationEdges,
@@ -449,5 +450,50 @@ describe("the arc of a relation's edge", () => {
 
     expect(loop.path).toBe("M232,100 C292,100 292,52 232,52");
     expect(loop.labelX).toBe(277);
+  });
+});
+
+describe("the tables an isolation leaves", () => {
+  const customers = table("customers");
+  const orders = table("orders", { customerId: "customers" });
+  const invoices = table("invoices", { orderId: "orders" });
+  const payments = table("payments", { invoiceId: "invoices" });
+  const lonely = table("lonely");
+  const tables = [payments, invoices, customers, orders, lonely];
+  const namesOf = (shown: readonly ExplorerTable[]) =>
+    shown.map((candidate) => candidate.name);
+
+  it("keeps the table and the tables a relation links to it either way, in the tables' order, and drops a two-hop table (fails when only the outgoing or only the incoming side stays, a two-hop table stays, or the order changes)", () => {
+    expect(namesOf(isolatedTables(tables, "orders"))).toEqual([
+      "invoices",
+      "customers",
+      "orders",
+    ]);
+    expect(namesOf(isolatedTables(tables, "lonely"))).toEqual(["lonely"]);
+  });
+
+  it("keeps every table for no isolated table or an unknown one (fails when an unknown name empties the diagram)", () => {
+    expect(isolatedTables(tables, undefined)).toEqual(tables);
+    expect(isolatedTables(tables, "ghosts")).toEqual(tables);
+  });
+
+  it("lays out and draws only the isolated tables, with no edge to a hidden table (fails when a hidden table keeps a position or an edge dangles to it)", () => {
+    const shown = isolatedTables(tables, "orders");
+    const positions = layOutTables(shown);
+
+    expect(Object.keys(positions).sort()).toEqual([
+      "customers",
+      "invoices",
+      "orders",
+    ]);
+    expect(
+      relationEdges(shown, positions, "orders").map((edge) => [
+        edge.source,
+        edge.target,
+      ]),
+    ).toEqual([
+      ["invoices", "orders"],
+      ["orders", "customers"],
+    ]);
   });
 });

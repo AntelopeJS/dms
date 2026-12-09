@@ -18,6 +18,7 @@ import {
 } from "../../../components/flow-canvas/canvasCamera";
 import {
   fitCamera,
+  fitWidth,
   framesBounds,
   revealCamera,
   type OverviewFrame,
@@ -53,6 +54,8 @@ export interface CanvasCamera extends CanvasZoom {
   zoomBy: (factor: number, client?: ClientPoint) => void;
   /** Pans the least that shows the frame `id`. */
   reveal: (id: string) => void;
+  /** Pans the least that shows a rect of the canvas, with the reveal's room around it. */
+  revealRect: (rect: PreviewRect) => void;
   /** Eases to the frame `id` alone, as large as it fits, never past 100%. */
   focus: (id: string) => void;
   /** Eases to a rect of the canvas, as large as it fits clear of what floats over it with the reveal's room around it, never past `maxZoom`; false while the viewport has no size. */
@@ -75,6 +78,12 @@ interface CanvasCameraOptions {
   revealPadding: number;
   /** What the camera shows when the canvas first opens, never past 100%, in place of every frame; none shows every frame. */
   opening?: (room: ViewportRoom) => PreviewRect | undefined;
+  /** The least zoom of the camera, which no wheel, pinch, button or fit goes under; the zoom that fits every frame while it is lower than the canvases' least, none by default. */
+  minZoom?: number;
+  /** How a fit shows the frames: all of them as large as they fit, or their width from the top; all of them by default. */
+  fitBy?: "all" | "width";
+  /** What a fit shows, in place of the frames' bounds; the frames still tell when to fit again. None while it cannot tell yet. */
+  fitView?: (room: ViewportRoom) => CanvasView | undefined;
 }
 
 function between(
@@ -171,6 +180,19 @@ export function useCanvasViewport() {
 
 export type CanvasViewport = ReturnType<typeof useCanvasViewport>;
 
+/** The camera and the two flags that follow it, kept by mockup and by canvas outside the viewer. */
+function useKeptCamera(options: CanvasCameraOptions) {
+  const key = (name: string) =>
+    `dms.mockup.${options.canvas}.${name}:${options.mockup}`;
+  return {
+    ...useCamera(
+      useDmsState<CanvasView>(key("camera"), () => ({ x: 0, y: 0, zoom: 1 })),
+    ),
+    isFitted: useDmsState<boolean>(key("fitted"), () => true),
+    isOpening: useDmsState<boolean>(key("opening"), () => true),
+  };
+}
+
 /**
  * The camera and what moves it. It starts with every frame fitted, and
  * fitting them again keeps them fitted, the camera following their bounds as
@@ -185,20 +207,7 @@ export function useCanvasCamera(
   viewport: CanvasViewport = useCanvasViewport(),
 ): CanvasCamera & { viewport: CanvasViewport } {
   const { frames, isOpen, fitPadding, revealPadding } = options;
-  const { camera, jump, ease } = useCamera(
-    useDmsState<CanvasView>(
-      `dms.mockup.${options.canvas}.camera:${options.mockup}`,
-      () => ({ x: 0, y: 0, zoom: 1 }),
-    ),
-  );
-  const isFitted = useDmsState<boolean>(
-    `dms.mockup.${options.canvas}.fitted:${options.mockup}`,
-    () => true,
-  );
-  const isOpening = useDmsState<boolean>(
-    `dms.mockup.${options.canvas}.opening:${options.mockup}`,
-    () => true,
-  );
+  const { camera, jump, ease, isFitted, isOpening } = useKeptCamera(options);
   const isMoving = ref(false);
   const rest = useTimeoutFn(
     () => {
@@ -209,9 +218,14 @@ export function useCanvasCamera(
   );
 
   function fitted(): CanvasView | undefined {
+    if (!viewport.hasSize.value) return undefined;
+    if (options.fitView) return options.fitView(viewport.room());
     const bounds = framesBounds(frames.value);
-    if (!bounds || !viewport.hasSize.value) return undefined;
-    return fitCamera(bounds, viewport.room(), fitPadding.value);
+    const fitting = options.fitBy === "width" ? fitWidth : fitCamera;
+    return (
+      bounds &&
+      fitting(bounds, viewport.room(), fitPadding.value, 1, options.minZoom)
+    );
   }
 
   function opened(): CanvasView | undefined {
@@ -219,7 +233,13 @@ export function useCanvasCamera(
       ? options.opening?.(viewport.room())
       : undefined;
     if (!rect || !viewport.hasSize.value) return undefined;
-    return fitCamera(rect, viewport.room(), fitPadding.value, 1);
+    return fitCamera(
+      rect,
+      viewport.room(),
+      fitPadding.value,
+      1,
+      options.minZoom,
+    );
   }
 
   watch([isOpen, viewport.hasSize, () => framesBounds(frames.value)], () => {
@@ -244,12 +264,28 @@ export function useCanvasCamera(
 
   function fit(rect: PreviewRect, maxZoom?: number): boolean {
     if (!viewport.hasSize.value) return false;
-    moved(fitCamera(rect, viewport.room(), revealPadding, maxZoom), true);
+    moved(
+      fitCamera(rect, viewport.room(), revealPadding, maxZoom, options.minZoom),
+      true,
+    );
     return true;
   }
 
+  function revealRect(rect: PreviewRect): void {
+    if (!viewport.hasSize.value) return;
+    const next = revealCamera(
+      camera.value,
+      rect,
+      viewport.room(),
+      revealPadding,
+    );
+    if (next.x !== camera.value.x || next.y !== camera.value.y) {
+      moved(next, true);
+    }
+  }
+
   const zoomed = (zoom: number, at: ViewportPoint): CanvasView =>
-    zoomAt(camera.value, zoom, at, zoomFloor(fitted()));
+    zoomAt(camera.value, zoom, at, options.minZoom ?? zoomFloor(fitted()));
 
   return {
     camera,
@@ -275,24 +311,15 @@ export function useCanvasCamera(
     },
     fitAll: () => {
       const next = fitted();
-      if (!next) return;
-      ease(next);
       isFitted.value = true;
       isOpening.value = false;
+      if (next) ease(next);
     },
     reveal: (id) => {
       const frame = frameOf(id);
-      if (!frame) return;
-      const next = revealCamera(
-        camera.value,
-        frame.rect,
-        viewport.room(),
-        revealPadding,
-      );
-      if (next.x !== camera.value.x || next.y !== camera.value.y) {
-        moved(next, true);
-      }
+      if (frame) revealRect(frame.rect);
     },
+    revealRect,
     focus: (id) => {
       const frame = frameOf(id);
       if (frame) fit(frame.rect);

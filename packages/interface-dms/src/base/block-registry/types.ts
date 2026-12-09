@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { ComponentAnatomy } from "../../component-anatomy";
+import type { JsonValue } from "../../json";
 
 /**
  * Asserts an options schema against the factory's own options type: a schema
@@ -244,6 +245,26 @@ export interface BlockTypeMeta extends ComponentAnatomy {
 
 export type BlockTypeGroup = "layout" | "content" | "data" | "visualization";
 
+/**
+ * What a block type is drawn with in the mockup's Components tab: its options
+ * over the defaults, its children, and the fixtures its options name as
+ * `fixture:<key>`, as in a mockup spec.
+ */
+export interface BlockSample {
+  options?: { [key: string]: JsonValue };
+  children?: BlockSampleChild[];
+  fixtures?: { [key: string]: JsonValue };
+}
+
+/** One child of a {@link BlockSample}, written as a mockup node. */
+export interface BlockSampleChild {
+  type: string;
+  id?: string;
+  slot?: string;
+  options?: { [key: string]: JsonValue };
+  children?: BlockSampleChild[];
+}
+
 /** A block type as declared next to its factory. */
 export interface BlockTypeDefinition {
   /** Factory export name — the catalog key, e.g. `KpiCard`. */
@@ -283,6 +304,13 @@ export interface BlockTypeDefinition {
    * rather than keeping its own copy of those defaults.
    */
   initialChildren?: BlockInitialChild[];
+  /**
+   * What the mockup's Components tab draws the block with: options over its defaults,
+   * its children, and the fixtures its options name as "fixture:<key>", as in a mockup spec.
+   * `null` for a block that draws nothing on its own, such as `Spacer`: its card shows no preview.
+   * Absent, the card draws the block with its defaults.
+   */
+  sample?: BlockSample | null;
 }
 
 /** One child a new block starts with (see `BlockTypeDefinition.initialChildren`). */

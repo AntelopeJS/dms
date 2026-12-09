@@ -31,6 +31,16 @@ export interface PreviewZoomMessage {
   y: number;
 }
 
+/** Iframe → parent: a click met a built block the page frame draws read-only; the parent says so outside the frame, where the user looks. */
+export interface PreviewFrozenMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "frozen";
+}
+
+export function previewFrozenMessage(): PreviewFrozenMessage {
+  return { channel: PREVIEW_CHANNEL, type: "frozen" };
+}
+
 export function previewPressMessage(button: number): PreviewPressMessage {
   return { channel: PREVIEW_CHANNEL, type: "press", button };
 }

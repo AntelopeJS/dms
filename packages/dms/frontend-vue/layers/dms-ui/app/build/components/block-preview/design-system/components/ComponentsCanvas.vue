@@ -5,15 +5,19 @@ import {
   inject,
   nextTick,
   onMounted,
+  provide,
   toRef,
   useTemplateRef,
   watch,
 } from "vue";
-import { useCanvasGestures } from "../../../../composables/block-preview/useCanvasGestures";
+import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
+import { createMountQueue } from "../../../../utils/mountQueue";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ComponentsCanvas } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
+import { SPACE_PANS_ATTRIBUTE } from "../../../../composables/block-preview/useMockupViewerTool";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import {
   cardsOfModule,
@@ -26,14 +30,17 @@ import type {
 } from "../../../../utils/designRegistry";
 import { atomKey } from "../../../../utils/designComponents";
 import { compositionMarks } from "../../../../utils/compositionMarks";
+import { isPanPress } from "../../../../../components/flow-canvas/useCanvasInput";
+import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
+import MockupCanvas from "../../MockupCanvas.vue";
 import ComponentCard from "./ComponentCard.vue";
 import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
 import CompositionLinks from "./CompositionLinks.vue";
 
 /**
- * The Components mode's canvas, the Overview's camera and gestures: a lane
+ * The Components mode's canvas, drawn on the mockup's (`MockupCanvas`): a lane
  * per level, atoms, molecules, organisms, then the project's own, each card
  * at its natural size. A click selects what it lands on and the camera fits
  * it: a card, or the row of the variant whose sample was clicked. The arrows
@@ -53,8 +60,12 @@ const props = defineProps<{
   pagesOf: (card: Card) => number;
   /** What a hovered "Apply to" choice would change, else none. */
   reach: ReachTest | undefined;
-  /** Focus shows over the canvas: the canvas takes no gesture meanwhile, Space included. */
+  /** The viewer's tool: a left drag pans while its Hand is chosen or Space is held. */
+  tool: CanvasTool;
+  /** Focus shows over the canvas: the canvas takes no input meanwhile. */
   isCovered: boolean;
+  /** What the block cards draw their live previews with. */
+  samples: ComponentSamples;
 }>();
 const hovered = defineModel<string | undefined>("hovered");
 /** How many elements a hovered "Apply to" choice would change are off screen. */
@@ -67,12 +78,14 @@ const reachTint = computed(() => ({
   "--dms-reach-tint": surface.binding.value.class.dark ? "16%" : "20%",
 }));
 
+/** The cards are drawn to look at: Space over their buttons holds the Hand. */
+const SPACE_PANS = { [SPACE_PANS_ATTRIBUTE]: "" };
 const COLUMN_GAP = 200;
 /** The width of one column of cards in each lane; a long lane takes several. */
 const LANE_WIDTH: Record<Card["lane"], number> = {
   atom: 40 * 16,
   molecule: 27 * 16,
-  organism: 27 * 16,
+  organism: 40 * 16,
   project: (5 * 34 + 4 * 4) * 16,
 };
 /** How many cards a column of a lane holds before the lane starts another. */
@@ -128,7 +141,16 @@ const columns = computed(() => {
   }));
 });
 
-const viewport = useTemplateRef<HTMLElement>("viewport");
+const mockupCanvas =
+  useTemplateRef<InstanceType<typeof MockupCanvas>>("mockupCanvas");
+const viewport = computed(() => mockupCanvas.value?.viewport ?? null);
+provide(COMPONENT_PREVIEWS, {
+  sampleOf: (type) => props.samples.byType.value.get(type),
+  blockTypes: props.samples.blockTypes,
+  root: viewport,
+  isTile,
+  queue: createMountQueue(),
+});
 const world = useTemplateRef<HTMLElement>("world");
 const focus = useComponentsFocus({
   canvas: props.canvas,
@@ -137,21 +159,6 @@ const focus = useComponentsFocus({
   marksOf: (name) => marks.value.get(name) ?? [],
   open: (card) => emit("focus", card, false),
 });
-const {
-  isSpaceHeld,
-  panning,
-  startPan,
-  onPointerMove,
-  stopPanning,
-  onKeydown,
-} = useCanvasGestures({
-  viewport,
-  world,
-  camera: props.canvas,
-  isOpen: computed(() => props.canvas.isOpen.value && !props.isCovered),
-  takesFocus: false,
-});
-
 const selected = computed(() => props.canvas.selected.value);
 const selectedVariant = computed(() =>
   selected.value?.variant
@@ -189,13 +196,9 @@ function select(
   props.canvas.select({ card: card.id, ...pick });
 }
 
-function onKey(event: KeyboardEvent): void {
-  if (!focus.onKey(event)) onKeydown(event);
-}
-
 function onPointerDown(event: PointerEvent): void {
   focusByPointer(viewport.value);
-  if (startPan(event)) return;
+  if (isPanPress(event, props.tool)) return;
   if (event.target === viewport.value || event.target === world.value) {
     props.canvas.select(undefined);
   }
@@ -223,30 +226,30 @@ function isDimmed(card: Card): boolean {
 </script>
 
 <template>
-  <div
-    ref="viewport"
-    tabindex="0"
-    role="region"
-    class="bg-muted absolute inset-0 touch-none overflow-clip outline-none select-none"
-    :aria-label="t(`${K}.canvas_label`)"
+  <MockupCanvas
+    ref="mockupCanvas"
+    class="absolute inset-0"
+    :camera="canvas"
+    :tool="tool"
+    :label="t(`${K}.canvas_label`)"
+    :is-open="canvas.isOpen.value && !isCovered"
+    :claims-key="focus.onKey"
+    :takes-focus="false"
     :class="surface.binding.value.class"
     :style="surface.binding.value.style"
     data-dms-components-viewport
     data-dms-design-components
     @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
-    @pointerup="stopPanning"
-    @pointercancel="stopPanning"
-    @keydown="onKey"
     @dblclick="onDoubleClick"
   >
     <div
       ref="world"
-      class="dms-components-world absolute top-0 left-0 origin-top-left"
+      class="dms-components-world absolute top-0 left-0"
       :data-tile="isTile || undefined"
       :style="reachTint"
       data-dms-components-world
       data-dms-design-surface
+      v-bind="SPACE_PANS"
     >
       <CompositionLinks
         :frames="canvas.frames.value"
@@ -326,12 +329,7 @@ function isDimmed(card: Card): boolean {
         </section>
       </div>
     </div>
-    <div
-      v-if="isSpaceHeld || panning"
-      class="absolute inset-0 z-40"
-      :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
-    />
-  </div>
+  </MockupCanvas>
 </template>
 
 <style scoped>
@@ -349,10 +347,6 @@ function isDimmed(card: Card): boolean {
     var(--ui-bg)
   );
   color: var(--ui-primary);
-}
-
-.dms-components-world {
-  --dms-line: calc(1px / var(--dms-zoom, 1));
 }
 
 .dms-components-column {

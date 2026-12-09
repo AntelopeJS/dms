@@ -186,7 +186,7 @@ export const journeys = [
         const written = await status(tab.page, "Written");
         await ctx.verify("picking a palette for a role writes it to design/theme.json", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
 
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        await tab.page.locator("[data-dms-canvas-undo]:visible").click();
         const undone = await status(tab.page, "Undone");
         await ctx.verify("undo takes the role back", [ctx.holds("the status says undone", undone, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), undefined)]);
 

@@ -162,4 +162,5 @@ RegisterBlockType({
     level: "organism",
     madeOf: [],
   },
+  sample: null,
 });

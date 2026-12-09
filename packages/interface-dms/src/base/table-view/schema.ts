@@ -7,9 +7,6 @@ import {
   RegisterBlockType,
   ui,
 } from "../block-registry";
-import type { ColorValue } from "../types";
-import { toneEnum } from "../internal/display";
-import { TONES } from "../types/tone";
 import type { CustomButton } from "../types/custom-button";
 import type { TableViewGuards } from "../types/guards";
 import type { RowActionRule } from "../types/row-action";
@@ -22,7 +19,6 @@ import {
   type RouteParamFilter,
   type TableViewQuickFilter,
   type TableViewOptions,
-  type TableViewTab,
 } from "./options";
 import {
   cardSchema,
@@ -35,53 +31,8 @@ import { groupedSchema } from "./internal/grouped-schema";
 import { inlineEditSchema } from "./internal/inline-edit-schema";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { rowActionsSchema } from "./internal/row-actions-schema";
-
-const tabFilterSchema = z.object({
-  accessorKey: ui(z.string(), {
-    label: "Field",
-    widget: "field",
-    fieldAspect: "filterable",
-  }),
-  value: z.string().optional(),
-  mode: z.string(),
-});
-
-const tabSchema = z.object({
-  id: z.string(),
-  label: z.string(),
-  filter: ui(
-    tabFilterSchema
-      .optional()
-      .describe("Filter on one column. A tab with a link filters nothing."),
-    { label: "Filter" },
-  ),
-  icon: ui(z.string().optional(), { widget: "icon" }),
-  textColor: ui(narrowString<ColorValue>().optional(), { widget: "color" }),
-  iconColor: ui(narrowString<ColorValue>().optional(), { widget: "color" }),
-  to: ui(opaqueOption<TableViewTab["to"]>().optional(), {
-    label: "Link to",
-    widget: "url",
-  }),
-  permission: ui(
-    z.string().optional().describe("An action of this table, by name."),
-    { label: "Action", advanced: true },
-  ),
-  permissionId: ui(z.string().optional(), {
-    label: "Permission",
-    widget: "permission",
-  }),
-  countFrom: ui(opaqueOption<TableViewTab["countFrom"]>().optional(), {
-    label: "Count from",
-    hidden: true,
-  }),
-  navBadge: ui(
-    z
-      .union([z.boolean(), z.object({ tone: toneEnum(TONES).optional() })])
-      .optional()
-      .describe("`true`, or `{ tone }` to draw the badge in a tone."),
-    { label: "Navigation badge", widget: "switch" },
-  ),
-}) satisfies BlockOptionsFor<TableViewTab>;
+import { TABLE_VIEW_SAMPLE } from "./internal/sample";
+import { tabFilterSchema, tabSchema } from "./internal/tab-schema";
 
 const quickFilterSchema = z.object({
   field: ui(z.string(), {
@@ -418,4 +369,5 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", "input", "button", "tabs", "table", "status", "badge"],
   },
+  sample: TABLE_VIEW_SAMPLE,
 });

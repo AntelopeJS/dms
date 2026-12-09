@@ -94,7 +94,9 @@ const {
   mode,
   session,
   health,
+  viewerTool,
 } = props.workbench;
+const samples = props.workbench.componentSamples;
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
@@ -339,6 +341,8 @@ async function ask(request: AgentRequest): Promise<void> {
         :reach="reach ? reached : undefined"
         :variant="selectedVariant"
         :by-pointer="isFocusByPointer"
+        :camera="canvas.focusCamera"
+        :tool="viewerTool"
         @update:center="canvas.focusNode.value = $event"
         @pick="(card, pick) => canvas.select({ card, ...pick })"
         @exit="leaveFocus"
@@ -352,16 +356,20 @@ async function ask(request: AgentRequest): Promise<void> {
         :focused="focused"
         :pages-of="pagesOf"
         :reach="reach"
+        :tool="viewerTool"
         :is-covered="focusNode !== undefined"
+        :samples="samples"
         @focus="openFocus"
       />
-      <MockupCanvasTools :workbench="workbench" />
+      <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
       :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"
       :open-label="t('dms.mockup.design_system.components_inspector_open')"
+      icon="i-ph-sliders-horizontal"
+      :short-label="t('dms.mockup.inspector')"
     >
       <ComponentsInspector
         :cards="canvas.cards.value"

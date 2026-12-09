@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.26.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.0...v0.26.1)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Share one resizable MockupDrawer across the mockup editor's side panels ([#1674](https://github.com/AntelopeJS/dms/pull/1674))
+- **dms-ui:** Light up the tables linked to the open one in the mockup diagram ([#1679](https://github.com/AntelopeJS/dms/pull/1679))
+- **dms-ui:** Edit every logo slot, font default, radius and density from the design system panel ([#1676](https://github.com/AntelopeJS/dms/pull/1676))
+- **dms-ui:** Fold the mockup top bar's extras into its menu and the right drawer ([#1685](https://github.com/AntelopeJS/dms/pull/1685))
+- **dms-ui:** Rework the colour section of the Design system panel ([#1684](https://github.com/AntelopeJS/dms/pull/1684))
+- **dms-ui:** Start a mockup's design system from a logo ([#1681](https://github.com/AntelopeJS/dms/pull/1681))
+- **dms-ui:** Draw the Composants tab from the block registry and module components ([#1675](https://github.com/AntelopeJS/dms/pull/1675))
+- **dms-ui:** Convert a sketch from the Composants tab and show it as a component to compose ([#1678](https://github.com/AntelopeJS/dms/pull/1678))
+- **dms-ui:** Draw each Composants card with its real block on sample data ([#1692](https://github.com/AntelopeJS/dms/pull/1692))
+- **dms-ui:** Draw the three mockup tabs on one canvas with the full toolbar ([#1688](https://github.com/AntelopeJS/dms/pull/1688))
+- **dms-ui:** Fold each side drawer to a full-height band with its icon, name and shortcut ([#1699](https://github.com/AntelopeJS/dms/pull/1699))
+- **dms-ui:** Give Composants' Focus view its own pan-and-zoom camera on the shared toolbar ([#1703](https://github.com/AntelopeJS/dms/pull/1703))
+- **dms-ui:** Isolate a page and the pages its arrows reach on the mockup Diagramme ([#1700](https://github.com/AntelopeJS/dms/pull/1700))
+- **dms-ui:** Isolate a table and follow the canvas scheme in the mockup's database tab ([#1701](https://github.com/AntelopeJS/dms/pull/1701))
+
+### 🩹 Fixes
+
+- Pin dms-frontend to the stable 0.11.19 release ([#1665](https://github.com/AntelopeJS/dms/pull/1665))
+- **dms-ui:** Keep the canvas dot grid at a constant density as it zooms out ([#1677](https://github.com/AntelopeJS/dms/pull/1677))
+- **dms:** Freeze built blocks in the mockup page frame, and fix its menus and comment card ([#1683](https://github.com/AntelopeJS/dms/pull/1683))
+- **mockup:** Offer Sync from build on every page related to a built page ([#1682](https://github.com/AntelopeJS/dms/pull/1682))
+- **dms:** Show the real refusal reason and accept sections with children when converting to a reusable component ([#1689](https://github.com/AntelopeJS/dms/pull/1689))
+- **dms-ui:** Draw the seed dialog's labels in its scheme, and keep role names whole ([#1691](https://github.com/AntelopeJS/dms/pull/1691))
+- **mockup:** Add the built pages a mockup lacks when the viewer opens it ([#1694](https://github.com/AntelopeJS/dms/pull/1694))
+- **dms-ui:** Name the page and block path of each spec finding in the Health panel ([#1695](https://github.com/AntelopeJS/dms/pull/1695))
+- **dms:** Recapture mockup pages after a design system change ([#1672](https://github.com/AntelopeJS/dms/pull/1672))
+- **dms:** Reload an open mockup editor when its design draft changes outside it ([#1697](https://github.com/AntelopeJS/dms/pull/1697))
+- **docs:** Close the startup dialog in the onboarding capture and retake the mockup comment card ([#1698](https://github.com/AntelopeJS/dms/pull/1698))
+- **dms-ui:** Show the block popover for every block kind and open the inspector on a double-click ([#1704](https://github.com/AntelopeJS/dms/pull/1704))
+- **dms-layout:** Translate the section title of a mockup page frame ([#1705](https://github.com/AntelopeJS/dms/pull/1705))
+- **dms-ui:** Show a built block's read-only notice in the editor, not at the foot of the page frame ([#1706](https://github.com/AntelopeJS/dms/pull/1706))
+- **mockup:** Take the viewer's own first-open write of the built pages in without the changed-on-disk notice ([#1707](https://github.com/AntelopeJS/dms/pull/1707))
+
+### 📖 Documentation
+
+- Use the dms template in the quickstart ([#1702](https://github.com/AntelopeJS/dms/pull/1702))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.26.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.10...v0.26.0)
@@ -1371,7 +1418,7 @@
 
 ### 📖 Documentation
 
-- **dms:** Start the quickstart with the dms-starter template ([#782](https://github.com/AntelopeJS/dms/pull/782))
+- **dms:** Start the quickstart with the dms template ([#782](https://github.com/AntelopeJS/dms/pull/782))
 
 ### ❤️ Contributors
 

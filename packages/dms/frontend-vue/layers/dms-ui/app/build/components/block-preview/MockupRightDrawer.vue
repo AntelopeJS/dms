@@ -2,6 +2,7 @@
 import { computed, watch, type VNode } from "vue";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import type { DrawerLayout } from "../../composables/block-preview/useDrawerLayout";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import MockupDrawer from "./MockupDrawer.vue";
 import MockupHealthPanel from "./MockupHealthPanel.vue";
 
@@ -18,24 +19,38 @@ const props = defineProps<{
   label: string;
   /** What the rail's button is named, while Health is closed. */
   openLabel: string;
+  /** The icon of the rail's tile, while Health is closed. */
+  icon: string;
+  /** The name written vertically on the rail, while Health is closed. */
+  shortLabel: string;
+  /** The shortcut shown in the rail's tooltip. */
+  shortcut?: MockupShortcutId;
 }>();
 defineSlots<{
   /** The mode's own panel. */
   default: () => VNode[];
-  /** The rail's content, given the name of its open button; the open button by default. */
-  rail?: (props: { openLabel: string }) => VNode[];
 }>();
 
 const { t } = useI18n();
 const isHealthOpen = computed(() => props.health.isOpen.value);
 const names = computed(() => {
   if (!isHealthOpen.value) {
-    return { label: props.label, openLabel: props.openLabel };
+    return {
+      label: props.label,
+      openLabel: props.openLabel,
+      icon: props.icon,
+      shortLabel: props.shortLabel,
+    };
   }
   const title = t("dms.mockup.health.title", {
     count: props.health.count.value,
   });
-  return { label: title, openLabel: title };
+  return {
+    label: title,
+    openLabel: title,
+    icon: "i-ph-heartbeat",
+    shortLabel: title,
+  };
 });
 
 const { collapsed } = props.layout;
@@ -54,11 +69,11 @@ watch(
     :layout="layout"
     :label="names.label"
     :open-label="names.openLabel"
+    :icon="names.icon"
+    :short-label="names.shortLabel"
+    :shortcut="shortcut"
     :resize-label="t('dms.mockup.panel_resize')"
   >
-    <template v-if="$slots.rail" #rail>
-      <slot name="rail" :open-label="names.openLabel" />
-    </template>
     <MockupHealthPanel v-if="isHealthOpen" :health="health" />
     <slot v-else />
   </MockupDrawer>

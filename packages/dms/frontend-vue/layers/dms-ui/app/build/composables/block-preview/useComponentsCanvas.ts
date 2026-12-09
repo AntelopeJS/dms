@@ -7,7 +7,8 @@ import {
   type ComponentCard,
 } from "../../utils/designComposition";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
-import { framesBounds } from "../../utils/mockupOverview";
+import { framesBounds, type OverviewFrame } from "../../utils/mockupOverview";
+import { focusFit } from "../../utils/componentsFocus";
 import type { RegistryVariant, SampleState } from "../../utils/designRegistry";
 import type { AtomName } from "../../utils/designComponents";
 import { COMPONENT_NAME_PATTERN } from "../../utils/mockupComponents";
@@ -49,6 +50,14 @@ export function selectionOfCard(id: string): ComponentsSelection {
     : { card: COMPOSITIONS_CARD, composition };
 }
 
+/** The camera of Focus, the Components mode's second view: a canvas of its own, fitted to the node in focus and its links. */
+export interface FocusCamera extends CanvasCamera {
+  /** Whether Focus shows: the Components mode is on screen and a node is in focus. */
+  isOpen: Readonly<Ref<boolean>>;
+  /** Records where Focus measured the node in focus and each column, as {@link focusFit} reads them. */
+  place: (frames: readonly OverviewFrame[]) => void;
+}
+
 /** The Components mode's canvas: where its cards sit, its camera, and what is selected. */
 export interface ComponentsCanvas extends CanvasCamera {
   /** The cards the canvas draws, read from the block registry and the installed modules. */
@@ -74,6 +83,8 @@ export interface ComponentsCanvas extends CanvasCamera {
   land: (atom: AtomName, variant: string) => void;
   /** The node Focus is on, none in the Overview. */
   focusNode: Ref<string | undefined>;
+  /** The camera of the Focus view, which the toolbar drives while Focus is on. */
+  focusCamera: FocusCamera;
 }
 
 const VARIANT_NAME = /^[\w?-]{1,80}$/;
@@ -204,6 +215,19 @@ export function useComponentsCanvas(options: {
     opening: (room) =>
       projectOpening(frames.value, room, FIT_PADDING_PX, options.cards.value),
   });
+  const focusFrames = shallowRef<readonly OverviewFrame[]>([]);
+  const isFocusOpen = computed(
+    () => isOpen.value && focusNode.value !== undefined,
+  );
+  const focusCamera = useCanvasCamera({
+    mockup: options.name,
+    canvas: "components-focus",
+    isOpen: isFocusOpen,
+    frames: focusFrames,
+    fitPadding: computed(() => FOCUS_PADDING_PX),
+    revealPadding: FOCUS_PADDING_PX,
+    fitView: (room) => focusFit(focusFrames.value, room, FOCUS_PADDING_PX),
+  });
   const selected = ref<ComponentsSelection>();
   const owed = ref<ComponentsSelection>();
 
@@ -243,6 +267,15 @@ export function useComponentsCanvas(options: {
     owed,
     select,
     focusNode,
+    focusCamera: {
+      ...focusCamera,
+      isOpen: isFocusOpen,
+      place: (next) => {
+        if (JSON.stringify(next) !== JSON.stringify(focusFrames.value)) {
+          focusFrames.value = next;
+        }
+      },
+    },
     land: (atom, variant) => {
       const id = options.cards.value.cardOfAtom(atom);
       const card = id ? options.cards.value.byId(id) : undefined;

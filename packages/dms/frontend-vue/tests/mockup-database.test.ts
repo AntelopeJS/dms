@@ -40,6 +40,7 @@ import { flush, mockupState } from "./helpers/mockup-runtime";
 const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
 
 const DRAWER = "[data-dms-mockup-database-drawer]";
+const SELECTION = "[data-dms-mockup-database-selection]";
 const COLUMN = "[data-dms-mockup-database-drawer-column]";
 const ROW = "[data-dms-mockup-database-drawer-row]";
 const ROWS_TAB = "[data-dms-mockup-database-drawer-tabs] [data-value=rows]";
@@ -243,6 +244,11 @@ describe("the DB explorer's table drawer", () => {
     await press("Escape");
 
     expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+
+    await press("Escape");
+
+    expect(find(SELECTION)).toBeNull();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
 
     await press("Escape");

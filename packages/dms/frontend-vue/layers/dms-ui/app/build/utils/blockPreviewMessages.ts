@@ -61,14 +61,18 @@ import {
 import {
   parsePressMessage,
   parseZoomMessage,
+  previewFrozenMessage,
+  type PreviewFrozenMessage,
   type PreviewPressMessage,
   type PreviewZoomMessage,
 } from "./blockPreviewPointer";
 import {
   isDismissMessage,
   isHelloMessage,
+  isMeasureMessage,
   type PreviewDismissMessage,
   type PreviewHelloMessage,
+  type PreviewMeasureMessage,
 } from "./blockPreviewSignals";
 
 export * from "./blockPreviewChannel";
@@ -164,6 +168,7 @@ export type PreviewInboundMessage =
   | PreviewDismissMessage
   | PreviewCaptureRequestMessage
   | PreviewHelloMessage
+  | PreviewMeasureMessage
   | PreviewVariablesMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
@@ -229,14 +234,19 @@ export interface PreviewLayoutMessage {
   renderId?: number;
 }
 
-/** Iframe → parent, while inspecting: a text of a block was double-clicked. */
-export interface PreviewTextMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "text";
-  path: string;
-  text: string;
+/** A text a block draws: what it says, where it sits and its type. */
+export interface PreviewText {
+  value: string;
   rect: PreviewRect;
   font: PreviewFont;
+}
+
+/** Iframe → parent, while inspecting: a block was double-clicked, on a text of it when `text` is set. */
+export interface PreviewOpenMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "open";
+  path: string;
+  text?: PreviewText;
 }
 
 /** Iframe → parent, while inspecting: the page header was clicked, which picks the page itself. */
@@ -287,12 +297,13 @@ export type PreviewOutboundMessage =
   | PreviewErrorMessage
   | PreviewSelectMessage
   | PreviewLayoutMessage
-  | PreviewTextMessage
+  | PreviewOpenMessage
   | PreviewSelectPageMessage
   | PreviewNavigateMessage
   | PreviewTenantMessage
   | PreviewModulesMessage
   | PreviewEscapeMessage
+  | PreviewFrozenMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage
   | PreviewZoomMessage
@@ -380,6 +391,7 @@ export function parsePreviewMessage(
     isDismissMessage(data) ||
     isCaptureRequestMessage(data) ||
     isHelloMessage(data) ||
+    isMeasureMessage(data) ||
     isVariablesMessage(data)
     ? data
     : undefined;
@@ -441,10 +453,25 @@ export function previewLayoutMessage(
   };
 }
 
-export function previewTextMessage(
-  text: Omit<PreviewTextMessage, "channel" | "type">,
-): PreviewTextMessage {
-  return { channel: PREVIEW_CHANNEL, type: "text", ...text };
+export function previewOpenMessage(
+  path: string,
+  text?: PreviewText,
+): PreviewOpenMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "open",
+    path,
+    ...(text !== undefined && { text }),
+  };
+}
+
+function parsePreviewText(value: JsonValue | undefined): PreviewText | undefined {
+  if (!isObjectValue(value)) return undefined;
+  const rect = parseRect(value.rect);
+  const font = parseFont(value.font);
+  return isString(value.value) && rect && font
+    ? { value: value.value, rect, font }
+    : undefined;
 }
 
 export function previewSelectPageMessage(): PreviewSelectPageMessage {
@@ -505,8 +532,6 @@ interface PostedFields {
   blocks?: JsonValue;
   items?: JsonValue;
   text?: JsonValue;
-  rect?: JsonValue;
-  font?: JsonValue;
   id?: JsonValue;
   record?: JsonValue;
   button?: JsonValue;
@@ -552,12 +577,11 @@ const OUTBOUND_PARSERS: Record<
     }
     return previewLayoutMessage(parsed, renderId, boxes);
   },
-  text: ({ path, text, rect, font }) => {
-    const box = parseRect(rect);
-    const style = parseFont(font);
-    return isString(path) && isString(text) && box && style
-      ? previewTextMessage({ path, text, rect: box, font: style })
-      : undefined;
+  open: ({ path, text }) => {
+    if (!isString(path)) return undefined;
+    if (text === undefined) return previewOpenMessage(path);
+    const parsed = parsePreviewText(text);
+    return parsed && previewOpenMessage(path, parsed);
   },
   "select-page": () => previewSelectPageMessage(),
   navigate: ({ id, record }) =>
@@ -567,6 +591,7 @@ const OUTBOUND_PARSERS: Record<
   tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
   modules: () => previewModulesMessage(),
   escape: () => previewEscapeMessage(),
+  frozen: () => previewFrozenMessage(),
   "section-edit": ({ edit }) => {
     const parsed = parseSectionEdit(edit);
     return parsed ? previewSectionEditMessage(parsed) : undefined;

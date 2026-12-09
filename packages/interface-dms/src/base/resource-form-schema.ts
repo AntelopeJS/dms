@@ -107,4 +107,22 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["Form"],
   },
+  sample: {
+    options: {
+      mode: "edit",
+      fetchUrl: "fixture:record",
+      fields: [
+        { id: "name", label: "Name", type: "string" },
+        { id: "email", label: "Email", type: "string" },
+        { id: "plan", label: "Plan", type: "string" },
+      ],
+    },
+    fixtures: {
+      record: {
+        name: "Camille Durand",
+        email: "camille@atelier-brun.example",
+        plan: "Pro",
+      },
+    },
+  },
 });

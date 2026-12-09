@@ -19,7 +19,7 @@ the **ajs-cli** skill; full walkthrough: `docs/02.building/01.project-setup.md`.
 
 Use [template-dms](https://github.com/AntelopeJS/template-dms) for a new project: the DMS, the
 Builder and the AI assistant with no sample data, run with Docker Compose:
-`npx @antelopejs/core project init <dir> --template dms-starter` (needs Git on `PATH`).
+`npx @antelopejs/core project init <dir> --template dms` (needs Git on `PATH`).
 Follow `docs/01.getting-started/03.quickstart.md` through first-admin setup (the onboarding
 address with the setup token that the `dms` log prints) before adding pages. Use
 [template-dms-demo](https://github.com/AntelopeJS/template-dms-demo) (`--template dms-demo`)

@@ -36,6 +36,14 @@ export interface MockupDatabase {
   view: Ref<ExplorerView>;
   /** The table the explorer has open, by name. */
   table: Ref<string | undefined>;
+  /** The table whose neighbourhood alone the diagram shows. */
+  isolated: Ref<string | undefined>;
+  /**
+   * Steps back from the diagram's focus, for Escape: clears the isolation,
+   * else the selected table. False when the diagram has neither, or the Data
+   * view is on.
+   */
+  stepBack: () => boolean;
   /** The tables of the spec's entities. */
   tables: Readonly<Ref<ExplorerTable[]>>;
   /** The rows of each table of the spec's entities, by table name. */
@@ -51,7 +59,9 @@ export interface MockupDatabase {
 /**
  * The state of the DB explorer: whether it is open, the view and the table it
  * is on. It closes when the state on screen no longer has entities, and the
- * open table is dropped when the entities no longer include it.
+ * open and the isolated tables are dropped when the entities no longer include
+ * them. The isolation lives here because the diagram unmounts on the switch to
+ * the data, and it ends with the explorer.
  */
 export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   const entities = computed(() => options.shown.value?.entities ?? []);
@@ -62,16 +72,19 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   });
 
   const table = ref<string>();
+  const isolated = ref<string>();
+  watch(isOpen, () => {
+    isolated.value = undefined;
+  });
   const view = ref<ExplorerView>("diagram");
   const tables = computed(() => entitiesTables(entities.value));
   const rows = computed(() => entitiesRows(entities.value));
   watch(tables, (now) => {
-    const open = table.value;
-    if (
-      open !== undefined &&
-      !now.some((candidate) => candidate.name === open)
-    ) {
-      table.value = undefined;
+    const has = (name: string | undefined) =>
+      now.some((candidate) => candidate.name === name);
+    if (table.value !== undefined && !has(table.value)) table.value = undefined;
+    if (isolated.value !== undefined && !has(isolated.value)) {
+      isolated.value = undefined;
     }
   });
 
@@ -88,6 +101,17 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     }));
   });
 
+  function stepBack(): boolean {
+    if (view.value !== "diagram") return false;
+    if (isolated.value !== undefined) {
+      isolated.value = undefined;
+      return true;
+    }
+    if (table.value === undefined) return false;
+    table.value = undefined;
+    return true;
+  }
+
   function close(): void {
     isOpen.value = false;
   }
@@ -101,6 +125,8 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     close,
     view,
     table,
+    isolated,
+    stepBack,
     tables,
     rows,
     entity,

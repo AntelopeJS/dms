@@ -111,6 +111,8 @@ export interface OverviewSection<Label> {
 export interface OverviewSectionLabel<Label> {
   label: Label;
   y: number;
+  /** The pages laid out under it. */
+  pages: string[];
 }
 
 export interface OverviewLayout<Label> {
@@ -138,7 +140,11 @@ export function layoutSections<Label>(
       rect: { ...frame.rect, y: frame.rect.y + top },
     }));
     if (section.label !== undefined)
-      labels.push({ label: section.label, y: top });
+      labels.push({
+        label: section.label,
+        y: top,
+        pages: laid.map((frame) => frame.id),
+      });
     frames.push(...laid);
     const bounds = framesBounds(laid);
     top = (bounds ? bounds.y + bounds.height : top) + ROW_GAP;
@@ -180,21 +186,48 @@ export function outsideView(
  * The camera that shows the whole of `bounds` inside the room, `padding`
  * pixels off each of its edges, centred, never past `maxZoom` (100% unless
  * said), so a single small page is drawn at its real size. It goes below the
- * canvases' least zoom when the pages fit only there.
+ * canvases' least zoom when the pages fit only there, unless `minZoom` holds
+ * it there: `bounds` then overflows the room.
  */
 export function fitCamera(
   bounds: PreviewRect,
   room: ViewportRoom,
   padding: number,
   maxZoom = 1,
+  minZoom = 0,
 ): CanvasView {
   const { x = 0, y = 0 } = room;
   const width = Math.max(1, room.width - padding * 2);
   const height = Math.max(1, room.height - padding * 2);
-  const zoom = Math.min(width / bounds.width, height / bounds.height, maxZoom);
+  const zoom = Math.max(
+    minZoom,
+    Math.min(width / bounds.width, height / bounds.height, maxZoom),
+  );
   return {
     x: x + room.width / 2 - (bounds.x + bounds.width / 2) * zoom,
     y: y + room.height / 2 - (bounds.y + bounds.height / 2) * zoom,
+    zoom,
+  };
+}
+
+/**
+ * The camera that shows the whole width of `bounds` inside the room,
+ * `padding` pixels off each side, from its top down: centred sideways, never
+ * past `maxZoom` nor under `minZoom`, whatever its height.
+ */
+export function fitWidth(
+  bounds: PreviewRect,
+  room: ViewportRoom,
+  padding: number,
+  maxZoom = 1,
+  minZoom = 0,
+): CanvasView {
+  const { x = 0, y = 0 } = room;
+  const width = Math.max(1, room.width - padding * 2);
+  const zoom = Math.max(minZoom, Math.min(width / bounds.width, maxZoom));
+  return {
+    x: x + room.width / 2 - (bounds.x + bounds.width / 2) * zoom,
+    y: y + padding - bounds.y * zoom,
     zoom,
   };
 }

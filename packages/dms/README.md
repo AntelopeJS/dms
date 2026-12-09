@@ -80,7 +80,7 @@ export class SalesPage extends PageController("sales", {
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/core`                          | `~1.25.0` | `1.25.3`    |
-| `@antelopejs/dms-design`                    | `~0.0.1`  | `0.0.1`     |
+| `@antelopejs/dms-design`                    | `~0.0.2`  | `0.0.2`     |
 | `@antelopejs/dms-eslint-plugin`             | `~0.0.1`  | `0.0.1`     |
 | `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
 | `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
@@ -89,9 +89,9 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
 | `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
-| `@antelopejs/interface-dms`                 | `~0.18.0` | `0.18.0`    |
+| `@antelopejs/interface-dms`                 | `~0.18.1` | `0.18.1`    |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
-| `@antelopejs/interface-dms-builder`         | `~0.6.7`  | `0.6.7`     |
+| `@antelopejs/interface-dms-builder`         | `~0.6.8`  | `0.6.8`     |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
 | `@antelopejs/interface-redis`               | `~0.0.9`  | `0.0.12`    |

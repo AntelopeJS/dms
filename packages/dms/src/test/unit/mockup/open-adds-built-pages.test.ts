@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { get } from "node:http";
 import { join } from "node:path";
 import type {
@@ -85,6 +85,11 @@ async function eventually(condition: () => boolean): Promise<boolean> {
   }
   return condition();
 }
+
+/** The part of `GET :name/spec` that names who wrote the file. */
+const SpecAnswer = z.object({
+  writtenBy: z.object({ name: z.string() }).optional(),
+});
 
 const FeedFrame = z.object({ type: z.string() });
 
@@ -215,5 +220,20 @@ describe("[unit] mockup routes: opening a mockup adds the built pages its spec l
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
     expect(await readFile(specPath, "utf8")).to.equal(before);
+  });
+
+  const writerOnDisk = async (): Promise<{ name: string } | undefined> =>
+    SpecAnswer.parse((await owner.get(`${BASE}/desk/spec`)).data).writtenBy;
+
+  it("names the opening viewer as the writer of the built pages it added, so its editor shows no notice of a file changed on disk (fails when the viewer's own first-open write reads as an outside change)", async () => {
+    expect(await writerOnDisk())
+      .to.be.an("object")
+      .with.property("name");
+  });
+
+  it("names no writer once spec.json is changed from outside, so the editor still shows the notice (fails when every write of the file counts as the viewer's own)", async () => {
+    await writeFile(specPath, AI_SPEC);
+
+    expect(await writerOnDisk()).to.equal(undefined);
   });
 });

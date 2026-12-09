@@ -246,4 +246,16 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card", "button"],
   },
+  sample: {
+    options: {
+      label: "Storage",
+      value: 68,
+      max: 100,
+      format: "percent",
+      hint: "68 GB of 100 GB used",
+      warnAt: 80,
+      errorAt: 95,
+      card: true,
+    },
+  },
 });

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.8
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.7...interface-dms-builder-v0.6.8)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Rework the colour section of the Design system panel ([#1684](https://github.com/AntelopeJS/dms/pull/1684))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.7
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.6...interface-dms-builder-v0.6.7)

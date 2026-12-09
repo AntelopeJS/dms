@@ -574,6 +574,21 @@ export function resolvePreviewTree(
   );
 }
 
+/** The layout path of every real block of a registered page in `tree`, as {@link resolvePreviewTree} names its nodes. */
+export function livePaths(tree: PreviewTree): Set<string> {
+  const paths = new Set<string>();
+  const visit = (node: PreviewChildNode, path: string): void => {
+    if (node.live) paths.add(path);
+    node.children?.forEach((child, index) =>
+      visit(child, `${path}.${child.id ?? String(index)}`),
+    );
+  };
+  (Array.isArray(tree) ? tree : [tree]).forEach((root, index) =>
+    visit(root, `${PREVIEW_ROOT_ID_PREFIX}${index}`),
+  );
+  return paths;
+}
+
 /** Every issue of a resolved tree, depth first. */
 export function collectPreviewIssues(
   nodes: PreviewResolvedNode[],

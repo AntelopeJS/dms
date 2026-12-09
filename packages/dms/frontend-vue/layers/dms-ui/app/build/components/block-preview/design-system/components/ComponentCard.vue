@@ -8,6 +8,7 @@ import type {
 } from "../../../../utils/designRegistry";
 import AtomVariants from "./AtomVariants.vue";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
+import ComponentCardPreview from "./ComponentCardPreview.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import ProjectCardBody from "./ProjectCardBody.vue";
 import CanvasNameTile from "./CanvasNameTile.vue";
@@ -55,6 +56,12 @@ const WIDTH: Record<ComponentCard["kind"], string> = {
   module: "w-108",
   project: "w-96",
 };
+/** An organism's preview draws a section of a page: its card is as wide as an atom's. */
+const width = computed(() =>
+  props.card.kind === "block" && props.card.lane === "organism"
+    ? "w-160"
+    : WIDTH[props.card.kind],
+);
 const titleOf = useCardTitle();
 const title = computed(() => titleOf(props.card));
 const isAtom = computed(
@@ -65,7 +72,7 @@ const isAtom = computed(
 <template>
   <article
     class="dms-component-card relative rounded-2xl transition-opacity duration-200"
-    :class="[WIDTH[card.kind], { 'opacity-40': isDimmed }]"
+    :class="[width, { 'opacity-40': isDimmed }]"
     :data-dms-component-card="card.id"
     :data-selected="isSelected || undefined"
     :data-linked="isLinked || undefined"
@@ -116,6 +123,7 @@ const isAtom = computed(
         @pick="(sample, state) => emit('select', { variant: sample, state })"
       />
       <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+      <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
       <ComponentCardAbout v-else :card="card" />
       <CanvasNameTile :name="title" />
       <ReachTint v-if="reach" :reach="reach" />

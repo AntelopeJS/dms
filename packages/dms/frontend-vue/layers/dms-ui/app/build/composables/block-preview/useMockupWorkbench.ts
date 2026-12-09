@@ -31,7 +31,7 @@ import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
 import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
-import { useMockupPanelReveal } from "./useMockupPanelReveal";
+import { inspectorReveal } from "./useMockupPanelReveal";
 import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
 import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
@@ -46,6 +46,8 @@ import { useMockupViewerActivation } from "./useMockupViewerActivation";
 import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useComponentsCanvas } from "./useComponentsCanvas";
+import { useComponentSamples } from "./useComponentSamples";
+import { useDesignCanvas } from "./useDesignCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
@@ -177,7 +179,7 @@ function useWorkbenchMockup(
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, and its start screen. */
+/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, its start screen, and the cameras of the Components and Design system modes, which outlive a switch of mode. */
 function useWorkbenchDesign(
   name: string,
   route: MockupRoutePage,
@@ -213,7 +215,18 @@ function useWorkbenchDesign(
     component,
     focus,
   });
-  return { mode, canvasScheme, design, designStart, components, canvasValues };
+  const componentSamples = useComponentSamples(components.isOpen);
+  const designCanvas = useDesignCanvas({ name, mode });
+  return {
+    mode,
+    canvasScheme,
+    design,
+    designStart,
+    components,
+    componentSamples,
+    designCanvas,
+    canvasValues,
+  };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
@@ -222,6 +235,7 @@ function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
   { design, canvasScheme }: WorkbenchDesign,
+  showInspector: () => boolean,
 ) {
   const { state, editor, requestedPage } = mockup;
   const selection = ref<string>();
@@ -247,6 +261,7 @@ function useWorkbenchEditing(
     revision: computed(() => state.value?.revision),
     selection,
     onSelect: () => mockup.panels.reveal("right"),
+    onOpen: showInspector,
     isHeld: locks.isHeld,
     holders: locks.holders,
   });
@@ -368,9 +383,13 @@ function useWorkbenchCanvas(
   });
   const viewerTool = useMockupViewerTool({
     isPlacing: pins.isPlacing,
-    isActive: computed(
-      () => studio.mode.value === "pages" && !database.isOpen.value,
-    ),
+    isActive: computed(() => {
+      if (studio.mode.value === "pages") return !database.isOpen.value;
+      return true;
+    }),
+  });
+  watch([studio.mode, database.isOpen], () => {
+    if (overview.isolated.value !== undefined) overview.isolate(undefined);
   });
   const { isPreviewing, mode: toolMode } = useMockupToolModes({
     name: mockup.name,
@@ -397,6 +416,7 @@ function useWorkbenchCanvas(
     showsShortcuts: mockup.showsShortcuts,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
+    stepBackDatabase: database.stepBack,
     closeDatabase: database.close,
     page: () => frame.pageCamera,
     ...studio,
@@ -433,7 +453,6 @@ function useWorkbenchCanvas(
       shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
   });
 
-  useMockupPanelReveal({ panels: mockup.panels, selection: editing.selection });
   return {
     pins,
     viewerTool,
@@ -472,8 +491,6 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       mockup.state.value?.moduleComponents ?? [],
     );
   });
-  const edits = useWorkbenchEditing(options, mockup, studio);
-  const canvas = useWorkbenchCanvas(mockup, edits, studio);
   const health = useDesignHealth({
     design: studio.design,
     canvasValues: studio.canvasValues,
@@ -488,6 +505,9 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
       canvas.frame.focusWarning({ path: pointer });
     },
   });
+  const showInspector = inspectorReveal({ ...mockup, health });
+  const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
+  const canvas = useWorkbenchCanvas(mockup, edits, studio);
   watch(health.isOpen, (isOpen) => {
     if (isOpen && mockup.history.isOpen.value) mockup.history.close();
   });

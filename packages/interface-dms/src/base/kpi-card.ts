@@ -228,4 +228,15 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card"],
   },
+  sample: {
+    options: {
+      title: "Revenue",
+      icon: "i-ph-currency-eur",
+      staticValue: 48210,
+      staticDelta: 12.4,
+      valueFormat: "currency",
+      currencyCode: "EUR",
+      staticSparkline: [32, 38, 35, 44, 41, 49, 52],
+    },
+  },
 });

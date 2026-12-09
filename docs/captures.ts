@@ -35,9 +35,12 @@ export default defineScenes([
       },
       { action: "wait", selector: 'button:has-text("Open the dashboard")' },
       { action: "click", selector: 'button:has-text("Open the dashboard")' },
-      { action: "wait", selector: 'button:has-text("Skip for now")' },
+      { action: "wait", selector: 'label:has-text("Don\'t show on startup")' },
       { action: "click", selector: 'label:has-text("Don\'t show on startup")' },
-      { action: "click", selector: 'button:has-text("Skip for now")' },
+      {
+        action: "click",
+        selector: '[role="dialog"] button[aria-label="Close"]',
+      },
     ],
   },
   {

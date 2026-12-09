@@ -34,6 +34,10 @@ const fold = (side: Side) =>
 const reopen = (side: Side) =>
   find(`[data-dms-mockup-panel-open="${side}"]`)?.click();
 
+const bandName = (side: Side) =>
+  find(`[data-dms-drawer-rail="${side}"] [data-dms-drawer-rail-label]`)
+    ?.textContent;
+
 function press(key: string): Promise<void> {
   window.dispatchEvent(new KeyboardEvent("keydown", { key }));
   return flush();
@@ -105,6 +109,8 @@ describe("side drawers of the viewer", () => {
     expect(button("right")?.getAttribute("aria-label")).toBe(
       "dms.mockup.inspector_open",
     );
+    expect(bandName("left")).toBe("dms.mockup.edit_panel_short");
+    expect(bandName("right")).toBe("dms.mockup.inspector");
   });
 
   it("hands the focus to the button that takes the place of the one clicked, since it unmounts (fails when the focus drops to the page body)", async () => {
@@ -195,6 +201,7 @@ describe("where the drawers show", () => {
     expect(
       find('[data-dms-mockup-panel-open="right"]')?.getAttribute("aria-label"),
     ).toBe("dms.mockup.history_open");
+    expect(bandName("right")).toBe("dms.mockup.history");
 
     reopen("right");
     await flush();
@@ -204,27 +211,113 @@ describe("where the drawers show", () => {
     expect(shown().right).toBe(true);
   });
 
-  it("reopens the inspector when a block is selected on the page, and again when the block already selected is picked once more (fails when a folded inspector stays folded on a selection)", async () => {
-    await mountReady();
-    fold("right");
-    await flush();
-    expect(shown().right).toBe(false);
-
-    await defined(viewer).say({ type: "select", path: "block-0" });
-    expect(shown().right).toBe(true);
-
-    fold("right");
-    await flush();
-    expect(shown().right).toBe(false);
-
-    await defined(viewer).say({ type: "select", path: "block-0" });
-    expect(shown().right).toBe(true);
-  });
-
   it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const root = find("[data-dms-docks-side-panel]");
     expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
+  });
+});
+
+describe("the inspector a click or a double-click on the page brings", () => {
+  const FONT = {
+    family: "Geist",
+    size: "14px",
+    weight: "600",
+    lineHeight: "20px",
+    letterSpacing: "normal",
+    color: "rgb(0, 0, 0)",
+    align: "start",
+  };
+  const TITLE = {
+    value: "Revenue",
+    rect: { x: 8, y: 48, width: 120, height: 20 },
+    font: FONT,
+  };
+  const laidOut = (y: number) =>
+    defined(viewer).say({
+      type: "layout",
+      blocks: [{ path: "block-0", rect: { x: 0, y, width: 400, height: 100 } }],
+    });
+  const inlineText = () => find("[data-dms-mockup-inline-text]");
+  const measured = () =>
+    defined(viewer).posted.filter((message) => message.type === "measure");
+
+  async function foldedOnBlock(): Promise<void> {
+    await mountReady();
+    fold("right");
+    await flush();
+    await defined(viewer).say({ type: "select", path: "block-0" });
+    await laidOut(40);
+  }
+
+  it("keeps a folded inspector folded when a block is clicked, once or again, and selects it all the same (fails when a click on the page reopens the inspector)", async () => {
+    await foldedOnBlock();
+    expect(shown().right).toBe(false);
+    expect(find("[data-dms-mockup-selection]")).not.toBeNull();
+
+    await defined(viewer).say({ type: "select", path: "block-0" });
+    expect(shown().right).toBe(false);
+  });
+
+  it("opens a folded inspector on a double-click on a block where no text is (fails when only a double-clicked text opens it)", async () => {
+    await foldedOnBlock();
+
+    await defined(viewer).say({ type: "open", path: "block-0" });
+
+    expect(shown().right).toBe(true);
+    expect(inlineText()).toBeNull();
+  });
+
+  it("opens the inspector first and edits the double-clicked text once the page reports its layout, on the box its block moved to (fails when the field opens before the layout, or where the block was)", async () => {
+    await foldedOnBlock();
+
+    await defined(viewer).say({ type: "open", path: "block-0", text: TITLE });
+    expect(shown().right).toBe(true);
+    expect(inlineText()).toBeNull();
+    expect(measured()).toHaveLength(1);
+
+    await laidOut(100);
+    expect(inlineText()?.style.top).toBe("108px");
+    expect(inlineText()?.style.left).toBe("8px");
+  });
+
+  it("edits a double-clicked text at once while the inspector shows, with nothing to wait for (fails when it waits for a layout no change brings)", async () => {
+    await mountReady();
+    await defined(viewer).say({ type: "select", path: "block-0" });
+    await laidOut(40);
+
+    await defined(viewer).say({ type: "open", path: "block-0", text: TITLE });
+
+    expect(inlineText()?.style.top).toBe("48px");
+    expect(measured()).toEqual([]);
+  });
+
+  it("hands the right drawer from the history or Health to the inspector on a double-click (fails when either keeps the drawer)", async () => {
+    await mountReady();
+    for (const opener of ["[data-dms-mockup-history]", "[data-dms-mockup-health]"]) {
+      find(opener)?.click();
+      await flush();
+      expect(shown().right).toBe(false);
+
+      await defined(viewer).say({ type: "open", path: "block-0" });
+
+      expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+      expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+      expect(shown().right).toBe(true);
+    }
+  });
+
+  it("still opens a folded inspector on a pick in the Layers list (fails when the Layers pick leaves it folded)", async () => {
+    await mountReady();
+    fold("right");
+    await flush();
+
+    find("[data-dms-mockup-panel-tab=layers]")?.click();
+    await flush();
+    find('[data-dms-mockup-layer="/pages/0/tree/0"]')?.click();
+    await flush();
+
+    expect(shown().right).toBe(true);
   });
 });

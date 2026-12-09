@@ -311,4 +311,30 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["card", "badge", "button"],
   },
+  sample: {
+    options: {
+      title: "Recent activity",
+      card: true,
+      items: [
+        {
+          title: "Invoice 1042 paid",
+          icon: "i-ph-check-circle",
+          tone: "success",
+          time: "2 min ago",
+        },
+        {
+          title: "New member joined the team",
+          icon: "i-ph-user-plus",
+          tone: "primary",
+          time: "1 h ago",
+        },
+        {
+          title: "Payment failed for Acme",
+          icon: "i-ph-warning",
+          tone: "error",
+          time: "Yesterday",
+        },
+      ],
+    },
+  },
 });

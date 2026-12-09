@@ -117,8 +117,30 @@ export const journeys = [
           ctx.holds("its pages are one step further", far.includes("page:home") && far.includes("page:orders"), JSON.stringify(far)),
         ]);
 
+        const scaleOf = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("[data-dms-focus-stage] [data-dms-canvas-world]")).transform).a);
+        const framed = await scaleOf();
+        await page.locator("[data-dms-canvas-zoom-in]").click();
+        await page.waitForTimeout(600);
+        const drawn = await page.evaluate(() => {
+          const nodes = [...document.querySelectorAll("[data-dms-focus-stage] [data-dms-focus-node]")].map((node) => node.getBoundingClientRect());
+          const paths = [...document.querySelectorAll("[data-dms-focus-stage] svg path")].map((path) => path.getBoundingClientRect());
+          const world = document.querySelector("[data-dms-focus-stage] [data-dms-canvas-world]");
+          return {
+            scale: new DOMMatrix(getComputedStyle(world).transform).a,
+            paths: paths.length,
+            left: Math.min(...nodes.map((rect) => rect.left)),
+            right: Math.max(...nodes.map((rect) => rect.right)),
+            reach: paths.every((rect) => rect.left >= Math.min(...nodes.map((node) => node.left)) - 2 && rect.right <= Math.max(...nodes.map((node) => node.right)) + 2),
+          };
+        });
+        await ctx.verify("zooming Focus with the toolbar scales the cards and their links together", [
+          ctx.holds("the world is zoomed in past the framing", drawn.scale > framed, `${framed} -> ${drawn.scale}`),
+          ctx.holds("links are drawn", drawn.paths > 0, String(drawn.paths)),
+          ctx.holds("every link stays between the outer edges of the cards", drawn.reach, `${drawn.left}..${drawn.right}`),
+        ]);
+
         await page.reload();
-        await ctx.verify("a reload restores Focus on the same node", [ctx.equal("node in focus", await center(page), "statuses")]);
+        await ctx.verify("a reload restores Focus on the same node",[ctx.equal("node in focus", await center(page), "statuses")]);
 
         await page.locator("[data-dms-focus-stage]").focus();
         await press(page, "Escape");
@@ -129,14 +151,14 @@ export const journeys = [
           ctx.equal("URL", focusQuery(page), null),
         ]);
 
-        await page.locator('[data-dms-component-card="table_view"]').dispatchEvent("click");
+        await page.locator('[data-dms-component-card="block:PageToolbar"]').dispatchEvent("click");
         await page.waitForTimeout(800);
         await page.locator("[data-dms-components-viewport]").focus();
         await press(page, "Enter");
         const parts = await column(page, -1);
         await ctx.verify("Enter opens Focus on the selected organism, its molecules before its atoms", [
-          ctx.equal("node in focus", await center(page), "table_view"),
-          ctx.equal("first part", parts[0], "search_toolbar"),
+          ctx.equal("node in focus", await center(page), "block:PageToolbar"),
+          ctx.equal("first part", parts[0], "block:LiveToggle"),
         ]);
       } finally {
         rmSync(join(root, "mockups", mockup), { recursive: true, force: true });
