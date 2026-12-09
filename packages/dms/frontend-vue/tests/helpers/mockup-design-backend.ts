@@ -198,12 +198,19 @@ const ownInk = z.object({
   ui: z.record(z.string(), z.object({ $value: z.object({ hex: z.string() }) })),
 });
 
+/** The canvas and the inks a document's own tokens give a scheme, besides the inks on each role. */
+const SCHEME_INKS: ReadonlySet<string> = new Set([
+  "bg",
+  "text-highlighted",
+  "text-muted",
+]);
+
 function ownInks(tokens: DesignJsonObject): Map<string, string> {
   const own = ownInk.safeParse(tokens);
   if (!own.success) return new Map();
   return new Map(
     Object.entries(own.data.ui)
-      .filter(([name]) => name.startsWith("on-"))
+      .filter(([name]) => name.startsWith("on-") || SCHEME_INKS.has(name))
       .map(([name, token]) => [`--ui-${name}`, token.$value.hex]),
   );
 }
