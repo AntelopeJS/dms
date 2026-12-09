@@ -546,5 +546,15 @@ RegisterBlockType({
     description:
       "A calendar by month, week, day, list, year, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
     group: "data",
+    level: "organism",
+    madeOf: [
+      "card",
+      "segmented",
+      "button",
+      "badge",
+      "input",
+      "status",
+      "table",
+    ],
   },
 });

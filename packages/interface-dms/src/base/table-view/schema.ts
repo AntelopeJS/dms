@@ -18,23 +18,23 @@ import {
   DEFAULT_ROW_ID_FIELD,
   type FormContainer,
   MAX_TABLE_PAGE_SIZE,
-  type KanbanOptions,
   type QueryParamFilter,
   type RouteParamFilter,
-  type TableViewCardOptions,
-  type TableViewDisplayOption,
-  type TableViewExpandableComponent,
-  type TableViewExpandableOptions,
   type TableViewQuickFilter,
   type TableViewOptions,
   type TableViewTab,
 } from "./options";
+import {
+  cardSchema,
+  displayIdOption,
+  displaySchema,
+  expandableSchema,
+  kanbanSchema,
+} from "./internal/display-schemas";
 import { groupedSchema } from "./internal/grouped-schema";
 import { inlineEditSchema } from "./internal/inline-edit-schema";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { rowActionsSchema } from "./internal/row-actions-schema";
-
-const DEFAULT_KANBAN_COLUMN_MAX_HEIGHT = "60vh";
 
 const tabFilterSchema = z.object({
   accessorKey: ui(z.string(), {
@@ -157,108 +157,6 @@ const queryParamFilterSchema = paramFilterSchema.extend({
   visible: z.boolean().optional(),
   label: z.string().optional(),
 }) satisfies BlockOptionsFor<QueryParamFilter>;
-
-const kanbanSchema = z.object({
-  groupByField: ui(
-    z.string().describe("Field the cards are grouped into columns by."),
-    { label: "Group by", widget: "field", fieldAspect: "filterable" },
-  ),
-  draggable: ui(z.boolean().default(true), {
-    label: "Drag between columns",
-    widget: "switch",
-  }),
-  columnMaxHeight: z.string().default(DEFAULT_KANBAN_COLUMN_MAX_HEIGHT),
-}) satisfies BlockOptionsFor<KanbanOptions>;
-
-const cardSchema = z.object({
-  fields: ui(z.array(z.string()).optional(), {
-    label: "Card fields",
-    widget: "field",
-    fieldAspect: "listable",
-  }),
-  component: ui(opaqueOption<TableViewCardOptions["component"]>().optional(), {
-    label: "Card component",
-    hidden: true,
-  }),
-}) satisfies BlockOptionsFor<TableViewCardOptions>;
-
-const displaySchema = z.object({
-  id: z.string(),
-  options: z.record(z.string(), z.unknown()).optional(),
-  component: ui(
-    opaqueOption<TableViewDisplayOption["component"]>().optional(),
-    { hidden: true },
-  ),
-  selfManagedData: z.boolean().optional(),
-  capabilities: z
-    .object({
-      columnManagement: z.boolean().optional(),
-      filters: z.boolean().optional(),
-      search: z.boolean().optional(),
-      sorting: z.boolean().optional(),
-      tabs: z.boolean().optional(),
-      header: z.boolean().optional(),
-    })
-    .optional(),
-}) satisfies BlockOptionsFor<TableViewDisplayOption>;
-
-const expandableFieldSchema = z.union([
-  ui(z.string(), {
-    widget: "field",
-    fieldAspect: "listable",
-  }),
-  z.object({
-    key: ui(z.string(), { widget: "field", fieldAspect: "listable" }),
-    label: z.string().optional(),
-    fullWidth: ui(z.boolean().optional(), {
-      label: "Full width",
-      widget: "switch",
-    }),
-    hideEmpty: ui(z.boolean().optional(), {
-      label: "Hide when empty",
-      widget: "switch",
-    }),
-  }),
-]);
-
-const expandableBehaviorOptions = {
-  defaultExpanded: ui(z.enum(["none", "first", "all"]).default("none"), {
-    label: "Open on arrival",
-    widget: "segmented",
-  }),
-  single: ui(z.boolean().optional(), {
-    label: "One row at a time",
-    widget: "switch",
-  }),
-  lazyLoad: ui(z.boolean().optional(), {
-    label: "Load the row on open",
-    widget: "switch",
-  }),
-};
-
-const expandableSchema = z.union([
-  z.object({
-    fields: ui(z.array(expandableFieldSchema), { label: "Detail fields" }),
-    fieldsLabel: ui(z.string().optional(), { label: "Fields heading" }),
-    ...expandableBehaviorOptions,
-  }),
-  z.object({
-    component: ui(opaqueOption<TableViewExpandableComponent["component"]>(), {
-      label: "Detail component",
-      hidden: true,
-    }),
-    ...expandableBehaviorOptions,
-  }),
-]) satisfies BlockOptionsFor<TableViewExpandableOptions>;
-
-/** An option naming one of the displays offered. */
-const displayIdOption = (label: string, description?: string) =>
-  ui(
-    description
-      ? z.string().optional().describe(description)
-      : z.string().optional(),
-    { label, group: "advanced" },
-  );
 
 /** The options `TableView` accepts, after its controller argument. */
 export const TableViewSchema = z.object({

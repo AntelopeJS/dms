@@ -140,5 +140,7 @@ RegisterBlockType({
     description:
       "An editable grid over a module's own routes: records, quantities by size and store, a weekly roster.",
     group: "data",
+    level: "organism",
+    madeOf: ["TableView", "input", "button"],
   },
 });
