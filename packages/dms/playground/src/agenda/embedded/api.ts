@@ -26,6 +26,7 @@ import {
   AGENDA_EMBEDDED_API,
   PageAgendaEmbedded,
   bookingsAgenda,
+  roomScheduleModal,
 } from "./page";
 
 function overlaps(event: AgendaEvent, other: AgendaEvent): boolean {
@@ -84,6 +85,15 @@ export class AgendaEmbeddedController extends Controller(AGENDA_EMBEDDED_API) {
   save(
     @JSONBody() body: unknown,
     @AuthUserWithPermission(bookingsAgenda.editAction) _user: User,
+  ): AgendaSaveResponse {
+    return store.save(readAgendaSaveRequest(body));
+  }
+
+  /** The save of the modal and drawer agendas, which share the page's `edit`. */
+  @Post("header-save")
+  saveFromHeader(
+    @JSONBody() body: unknown,
+    @AuthUserWithPermission(roomScheduleModal.editAction) _user: User,
   ): AgendaSaveResponse {
     return store.save(readAgendaSaveRequest(body));
   }

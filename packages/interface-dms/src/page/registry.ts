@@ -7,6 +7,7 @@ import {
 } from "../component";
 import type { PageLayoutHandler } from "./types";
 import {
+  headerTargetPositions,
   pageLayoutHandlers,
   pageMetadataByFullId,
   permissionMap,
@@ -14,7 +15,8 @@ import {
 import { metadataOwner } from "./internal/metadata-owner";
 import { pickerSearchUrls as pickerSearchUrlsOf } from "./internal/picker-targets";
 
-getPermissionIdRef.get = (component: Component) => permissionMap.get(component);
+getPermissionIdRef.get = (component: Component) =>
+  permissionMap.get(component) ?? headerTargetPositions.get(component);
 
 /** Resolve every live page position of a reusable component. */
 export function GetComponentPermissionIds(component: Component): string[] {

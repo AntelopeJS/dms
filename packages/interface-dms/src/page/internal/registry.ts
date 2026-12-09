@@ -19,6 +19,14 @@ import type {
 /** @internal */
 export const permissionMap = new Map<Component | ControllerClass, string>();
 
+/**
+ * The position of each block a header button opens that no page mounts: the
+ * page of the first header to open it. A position in `permissionMap` wins.
+ *
+ * @internal
+ */
+export const headerTargetPositions = new Map<Component, string>();
+
 /** @internal */
 export const pageLayoutHandlers = new Map<string, PageLayoutHandler>();
 

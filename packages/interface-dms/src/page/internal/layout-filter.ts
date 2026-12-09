@@ -57,6 +57,19 @@ async function serveHeaderButton(
 }
 
 /**
+ * The options of a page layout as it was declared, its header buttons with
+ * the blocks they open.
+ *
+ * @internal
+ */
+export function declaredLayoutOptions<T>(
+  layout: ComponentInfo<T> | undefined,
+): DefaultLayoutSerializedOptions | undefined {
+  // SAFETY: The options are DefaultLayoutSerializedOptions exactly when the page's layout is one DefaultLayout, FormPageLayout or SettingsLayout built, EmptyLayout's options (their one shared key, fillHeight, has the declared type), or a custom ComponentInfo given to PageController or a category whose options hold each key DefaultLayoutSerializedOptions declares with its declared type. A custom layout whose options use one of those keys otherwise is read as if it were one.
+  return layout?.options as DefaultLayoutSerializedOptions | undefined;
+}
+
+/**
  * The page layout (the frame around the components) as one caller may see it:
  * the header buttons whose gate the caller fails are left out — a `permission`
  * names an action of the page, relative to `pagePermissionId` — and those
@@ -84,8 +97,7 @@ export async function filterLayoutHeaderActions<T>(
   pagePermissionId: string | undefined,
   recordStatus?: PageRecordStatus,
 ): Promise<ComponentInfo<T> | undefined> {
-  // SAFETY: The options are DefaultLayoutSerializedOptions exactly when the page's layout is one DefaultLayout, FormPageLayout or SettingsLayout built, EmptyLayout's options (their one shared key, fillHeight, has the declared type), or a custom ComponentInfo given to PageController or a category whose options hold each key DefaultLayoutSerializedOptions declares with its declared type. A custom layout whose options use one of those keys otherwise is read as if it were one.
-  const options = layout?.options as DefaultLayoutSerializedOptions | undefined;
+  const options = declaredLayoutOptions(layout);
   if (!layout || !options) return layout;
   const { record: _record, headerActions: buttons = [], ...frame } = options;
   const declaresRecord = recordStatus !== undefined;
