@@ -18,7 +18,7 @@ import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 const props = defineProps<{ health: DesignHealth }>();
 const { t } = useI18n();
 const K = "dms.mockup.health";
-const { findings, count, isOpen, goTo } = props.health;
+const { findings, count, isOpen, goTo, where } = props.health;
 const rows = computed(() =>
   findings.value.map((finding, index) => ({
     finding,
@@ -54,7 +54,8 @@ function message(finding: HealthFinding): string {
     return t(`${K}.design_problem`, { message: finding.message });
   }
   if (finding.kind !== "contrast") {
-    return `${(finding.block ?? finding.path) || "/"} · ${finding.message}`;
+    const place = where(finding);
+    return place ? `${place} · ${finding.message}` : finding.message;
   }
   const values = {
     ratio: finding.ratio,
