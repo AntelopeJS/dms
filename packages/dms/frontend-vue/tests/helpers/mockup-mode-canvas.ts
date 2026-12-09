@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { CameraReading } from "./canvas-input";
 import { defined } from "./defined";
 import type { DesignDocument } from "../../layers/dms-ui/app/entries/utils/designSystem";
+import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { fakeDesign, type FakeDesign } from "./mockup-design-backend";
 import {
   flush,
@@ -22,6 +23,11 @@ export const BOARD_SIZE = { width: 1088, height: 1600 };
 export const ROLE_CARD = {
   primary: { left: 24, top: 1450, width: 240, height: 120 },
 } as const;
+
+/** The box of Focus's middle column and its node in the world's own pixels, taller than the canvas so that a fit zooms out: the columns sit {@link FOCUS_GAP} apart. */
+export const FOCUS_COLUMN = { left: 600, top: 100, width: 224, height: 1200 };
+
+export const FOCUS_GAP = 300;
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
@@ -51,6 +57,13 @@ type Layout = { left: number; top: number; width: number; height: number };
 function layoutOf(element: HTMLElement): Layout | undefined {
   if (element.hasAttribute("data-dms-design-frame")) {
     return { left: 0, top: 0, ...BOARD_SIZE };
+  }
+  if (element.dataset.dmsFocusColumn !== undefined) {
+    const at = Number(element.dataset.dmsFocusColumn);
+    return { ...FOCUS_COLUMN, left: FOCUS_COLUMN.left + at * FOCUS_GAP };
+  }
+  if (element.hasAttribute("data-dms-focus-center")) {
+    return FOCUS_COLUMN;
   }
   const role = element.dataset.dmsDesignRoleCard;
   return role === "primary" ? ROLE_CARD.primary : undefined;
@@ -95,6 +108,10 @@ export interface MountedTab {
   canvas: HTMLElement;
   /** Where the canvas looks from, as its world's transform says. */
   camera: () => CameraReading;
+  /** Where Focus's canvas looks from, while Focus is open. */
+  focusCamera: () => CameraReading;
+  /** Opens Focus on the card `id` of the Components tab, and has the browser report its sizes. */
+  openFocus: (id: string) => Promise<void>;
   find: (selector: string) => HTMLElement | null;
   findAll: (selector: string) => HTMLElement[];
   /** Has the browser report every size again, as it does once the canvas is drawn, the canvas at `size`. */
@@ -109,6 +126,12 @@ const CANVAS_SELECTOR: Record<CanvasTab, string> = {
   design: "[data-dms-design-canvas]",
 };
 
+const FOCUS_STAGE = "[data-dms-focus-stage]";
+
+async function settle(): Promise<void> {
+  for (let round = 0; round < 5; round += 1) await flush();
+}
+
 const CAMERA = /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/;
 
 /**
@@ -119,11 +142,13 @@ const CAMERA = /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/;
 export async function mountTab(
   tab: CanvasTab,
   document?: DesignDocument,
+  blocks?: MockupBlockType[],
 ): Promise<MountedTab> {
   sizeCallbacks.length = 0;
   const design = fakeDesign(document);
-  stubMockupRuntime({ design });
+  stubMockupRuntime({ design, ...(blocks && { blocks }) });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.stubGlobal("CSS", { escape: String });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
     addEventListener: () => undefined,
@@ -159,16 +184,30 @@ export async function mountTab(
   const canvas = defined(find(CANVAS_SELECTOR[tab]));
   canvas.getBoundingClientRect = () =>
     new DOMRect(0, 0, CANVAS_SIZE.width, CANVAS_SIZE.height);
+  const cameraOf = (selector: string): CameraReading => {
+    const style = find(`${selector} [data-dms-canvas-world]`)?.style.transform;
+    const [, x, y, zoom] = CAMERA.exec(style ?? "") ?? [];
+    return { x: Number(x), y: Number(y), zoom: Number(zoom) };
+  };
+  async function openFocus(id: string): Promise<void> {
+    find(`[data-dms-component-card="${id}"]`)?.click();
+    await settle();
+    canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await settle();
+    const stage = defined(find(FOCUS_STAGE));
+    stage.getBoundingClientRect = () =>
+      new DOMRect(0, 0, CANVAS_SIZE.width, CANVAS_SIZE.height);
+    await measure();
+  }
   return {
     viewer,
     design,
     canvas,
-    camera: () => {
-      const style = find(`${CANVAS_SELECTOR[tab]} [data-dms-canvas-world]`)
-        ?.style.transform;
-      const [, x, y, zoom] = CAMERA.exec(style ?? "") ?? [];
-      return { x: Number(x), y: Number(y), zoom: Number(zoom) };
-    },
+    camera: () => cameraOf(CANVAS_SELECTOR[tab]),
+    focusCamera: () => cameraOf(FOCUS_STAGE),
+    openFocus,
     find,
     findAll,
     measure,

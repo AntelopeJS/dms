@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { dotGridStyle } from "../layers/dms-ui/app/entries/utils/dotGrid";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import { flush } from "./helpers/mockup-runtime";
 import {
   BOARD_SIZE,
@@ -85,6 +86,27 @@ describe("the toolbar of each tab", () => {
       expect(toolbar?.querySelector(COMMENT)).toBeNull();
     },
   );
+
+  it("gives Components' Focus view the Components toolbar's controls, its own fit label and no comment tool or design chip (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
+    tab = await mountTab("components", undefined, CANVAS_BLOCKS);
+    await tab.openFocus("block:SearchToolbar");
+    const toolbar = toolbarOf(tab, "components");
+
+    expect(tab.find("[data-dms-focus-stage]")).not.toBeNull();
+    for (const selector of SHARED_CONTROLS) {
+      expect(toolbar?.querySelector(selector), selector).not.toBeNull();
+    }
+    expect(toolbar?.querySelector(COMMENT)).toBeNull();
+    expect(toolbar?.querySelector("[data-dms-design-chip]")).toBeNull();
+    expect(toolbar?.getAttribute("data-dms-mockup-zoom-scope")).toBe(
+      "components-focus",
+    );
+    expect(
+      toolbar
+        ?.querySelector("[data-dms-canvas-fit]")
+        ?.getAttribute("aria-label"),
+    ).toBe("dms.mockup.components_focus_fit");
+  });
 
   it("keeps the comment tool on Pages (fails when the comment tool leaves Pages with the other tabs)", async () => {
     tab = await mountTab("components");

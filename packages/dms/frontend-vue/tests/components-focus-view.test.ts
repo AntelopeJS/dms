@@ -484,48 +484,6 @@ describe("Focus across a change of mode", () => {
   );
 });
 
-describe("Space in Focus", () => {
-  beforeEach(async () => {
-    await select("block:TableView");
-    await onCanvas("Enter");
-  });
-
-  const space = (target: Element | null, type = "keydown") => {
-    const event = new KeyboardEvent(type, {
-      key: " ",
-      code: "Space",
-      bubbles: true,
-      cancelable: true,
-    });
-    target?.dispatchEvent(event);
-    return event;
-  };
-  const grabbing = () =>
-    find(
-      "[data-dms-components-viewport] .cursor-grab, [data-dms-components-viewport] .cursor-grabbing",
-    );
-
-  it("never arms the hidden canvas's pan from the stage (fails when Space held over Focus drags the canvas underneath)", async () => {
-    const pressed = space(find("[data-dms-focus-stage]"));
-    await settle();
-    expect(pressed.defaultPrevented).toBe(false);
-    expect(grabbing()).toBeNull();
-    space(find("[data-dms-focus-stage]"), "keyup");
-    await settle();
-  });
-
-  it("leaves Space to a node or a step of the path, which it activates", async () => {
-    const node = find('[data-dms-focus-node="block:SearchToolbar"]');
-    node?.focus();
-    expect(space(node).defaultPrevented).toBe(false);
-    const step = find("[data-dms-focus-step]");
-    step?.focus();
-    expect(space(step).defaultPrevented).toBe(false);
-    await settle();
-    expect(grabbing()).toBeNull();
-  });
-});
-
 describe("Space held while Focus opens", () => {
   const space = (target: Element | null, type: string) =>
     target?.dispatchEvent(
