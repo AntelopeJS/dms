@@ -45,13 +45,16 @@ function mockupRouteIds(): number[] {
  * for the enclosing suite, signs a platform owner up, and removes the routes
  * and the files after the suite. `clock` replaces the time the viewers' locks
  * run out by, `pages` the live pages a conversion reads, and `design` the
- * builder's design operations.
+ * builder's design operations. With `readsBuild`, the store reads `pages`
+ * as the build, as it does while the builder is on, so opening a mockup
+ * adds them.
  */
 export function serveMockupRoutes(
   spec: string,
   clock?: PresenceClock,
   pages?: LivePages,
   design?: DesignOperations,
+  readsBuild = false,
 ): () => ServedMockups {
   let served: ServedMockups | undefined;
 
@@ -63,7 +66,10 @@ export function serveMockupRoutes(
     const dir = await mkdtemp(join(tmpdir(), "dms-mockup-routes-"));
     await mkdir(join(dir, "mockups", "desk"), { recursive: true });
     await writeFile(join(dir, "mockups", "desk", "spec.json"), spec);
-    const store = new MockupStore(join(dir, "mockups"));
+    const store = new MockupStore(
+      join(dir, "mockups"),
+      readsBuild ? pages : undefined,
+    );
     const engine = createMockupEngine(
       store,
       new PresenceBoard(store, clock),
