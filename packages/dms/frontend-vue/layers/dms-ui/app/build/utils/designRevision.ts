@@ -1,4 +1,4 @@
-import { readonly, ref } from "vue";
+import { reactive, readonly, ref } from "vue";
 import { onDesignApplied } from "./sketch";
 
 const revision = ref(0);
@@ -8,7 +8,25 @@ export function designApplied(): void {
   revision.value += 1;
 }
 
-if (import.meta.hot) onDesignApplied(import.meta.hot, designApplied);
+const draftRevisions = reactive(new Map<string, number>());
+
+/** Counts a change to the design draft of `mockup`, as the development server reports it: a write from another tab, the assistant or a file edit. */
+export function designDraftChanged(mockup: string): void {
+  draftRevisions.set(mockup, (draftRevisions.get(mockup) ?? 0) + 1);
+}
+
+if (import.meta.hot) {
+  onDesignApplied(import.meta.hot, designApplied);
+  import.meta.hot.on(
+    "dms:design-draft-changed",
+    ({ mockup }: { mockup: string }) => designDraftChanged(mockup),
+  );
+}
+
+/** How many changes to the design draft of `mockup` the development server reported since the dashboard loaded; reactive. */
+export function designDraftRevision(mockup: string): number {
+  return draftRevisions.get(mockup) ?? 0;
+}
 
 /**
  * How many changes to the project's `design/` the dashboard has applied

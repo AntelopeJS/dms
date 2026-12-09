@@ -32,7 +32,10 @@ import {
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
-import { designRevision } from "../../utils/designRevision";
+import {
+  designDraftRevision,
+  designRevision,
+} from "../../utils/designRevision";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
 import {
@@ -281,7 +284,8 @@ function startChange(
 /**
  * The design the editor reads, and where it stands: `load` reads it over
  * `target`, the mockup's draft while one stands, and again whenever the
- * dashboard applies a change to `design/`, made here or not, before `drawn`
+ * dashboard applies a change to `design/`, or the development server reports
+ * one to the mockup's draft, made here or not, before `drawn`
  * settles on it; `fail` says why a read or a write stopped.
  */
 function useDesignReads(
@@ -318,6 +322,10 @@ function useDesignReads(
   }
 
   watch(designRevision, () => load().finally(drawn.settle));
+  watch(
+    () => designDraftRevision(options.mockup),
+    () => load().finally(drawn.settle),
+  );
   return { status, problem, fail, load };
 }
 

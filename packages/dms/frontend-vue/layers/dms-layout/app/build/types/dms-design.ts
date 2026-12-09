@@ -75,3 +75,9 @@ export interface DmsDesignChange {
   /** The file, relative to `design/`, with `/` separators. */
   readonly file: string;
 }
+
+/** What the development server sends with `dms:design-draft-changed`, after a file of a mockup's design draft changed. */
+export interface DmsDesignDraftChange {
+  /** The name of the mockup whose `mockups/<name>/design-draft/` changed. */
+  readonly mockup: string;
+}

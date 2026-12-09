@@ -31,7 +31,11 @@ import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
 import { refuseLinksOut, servedFile } from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 import { fontFaces } from "./dms-design-faces.ts";
-import { serveDesignDrafts } from "./dms-design-drafts.ts";
+import {
+  reportDraftChange,
+  serveDesignDrafts,
+  watchDrafts,
+} from "./dms-design-drafts.ts";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
 
@@ -453,6 +457,9 @@ function serveDesignFiles(
  *   changes.
  * - The development server keeps watching `design/` once it is deleted, so a
  *   `design/` created again updates the outputs.
+ * - On a change to a file of a mockup's design draft
+ *   (`mockups/<name>/design-draft/`), made by any process, the development
+ *   server sends `dms:design-draft-changed` with the mockup's name.
  * - On a change to a file of `design/`, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
@@ -533,6 +540,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     closeWatcher: folder.close,
     configureServer(server) {
       server.watcher.add(directory);
+      watchDrafts(server.watcher, projectRoot);
       server.watcher.on("unlinkDir", (path) => {
         if (normalizePath(path) === designPath) server.watcher.add(directory);
       });
@@ -556,6 +564,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         compiled = undefined;
     },
     hotUpdate({ file, timestamp, modules }) {
+      if (reportDraftChange(this.environment, projectRoot, file)) return;
       const changedFile = designFile(designPath, file);
       if (changedFile === undefined) return undefined;
       if (compiledAt !== timestamp) {

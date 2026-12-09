@@ -121,7 +121,9 @@ const publicVocabulary = z.strictObject({
 const hmrMessage = z.object({
   type: z.string(),
   event: z.string().optional(),
-  data: z.object({ file: z.string() }).optional(),
+  data: z
+    .object({ file: z.string().optional(), mockup: z.string().optional() })
+    .optional(),
   updates: z.array(z.object({ path: z.string() })).optional(),
 });
 type HmrMessage = z.infer<typeof hmrMessage>;
