@@ -11,11 +11,14 @@ import {
 } from "@antelopejs/interface-api";
 import {
   type ColorValue,
+  generateNeutralPalette,
   generatePalette,
+  hexColor,
   HOSTED_FONTS,
   PALETTE_STEPS,
   type PaletteStep,
   parseCssColor,
+  secondaryColor,
 } from "@antelopejs/dms-design";
 import {
   ApplyDesignDraft,
@@ -91,12 +94,28 @@ const paletteInput = z.strictObject({
       }
       return color;
     }),
+  derive: z.enum(["secondary", "neutral"]).optional(),
 });
 
-/** A palette made from one color, as DTCG color tokens of `color.<name>.<step>`. */
+/** What the palette of each `derive` is made from, and how. */
+const DERIVED = {
+  plain: { source: (color: ColorValue) => color, palette: generatePalette },
+  secondary: { source: secondaryColor, palette: generatePalette },
+  neutral: {
+    source: (color: ColorValue) => color,
+    palette: generateNeutralPalette,
+  },
+} as const;
+
+/**
+ * A palette made from one color, as DTCG color tokens of
+ * `color.<name>.<step>`, and the color it was made from as `#rrggbb`: the
+ * seed's hue turned for a secondary, the color given otherwise.
+ */
 export interface DesignPaletteAnswer {
   anchor: PaletteStep;
   tokens: Record<string, { $type: "color"; $value: ColorValue }>;
+  hex: string;
 }
 
 /**
@@ -333,15 +352,17 @@ export function registerDesignRoutes(
     async palette(@RawBody() body: Buffer): Promise<DesignPaletteAnswer> {
       await this.assertOwner();
       if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
-      const { color } = parsed(paletteInput, body);
-      const palette = generatePalette(color);
+      const { color, derive = "plain" } = parsed(paletteInput, body);
+      const made = DERIVED[derive];
+      const source = made.source(color);
+      const palette = made.palette(source);
       const tokens = Object.fromEntries(
         PALETTE_STEPS.map((step) => [
           step,
           { $type: "color" as const, $value: palette.steps[step] },
         ]),
       );
-      return { anchor: palette.anchor, tokens };
+      return { anchor: palette.anchor, tokens, hex: hexColor(source) };
     }
   }
   return MockupDesignController;

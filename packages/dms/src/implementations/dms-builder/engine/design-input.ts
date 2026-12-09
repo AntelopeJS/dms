@@ -1,4 +1,4 @@
-import { type Role, ROLES } from "@antelopejs/dms-design";
+import { PALETTE_STEPS, type Role, ROLES } from "@antelopejs/dms-design";
 import type {
   DesignJson,
   DesignUpdate,
@@ -27,6 +27,46 @@ const LOGO_MODES = z
   .strictObject({ light: LOGO_PATH, dark: LOGO_PATH })
   .nullable()
   .optional();
+
+const SEED_HEX = z
+  .string()
+  .regex(/^#(?:[\da-f]{3}|[\da-f]{6})$/iu)
+  .nullable()
+  .optional();
+
+const ROLE_SEED = z
+  .strictObject({
+    color: SEED_HEX,
+    palette: PALETTE,
+    shades: z
+      .partialRecord(
+        z.enum(PALETTE_STEPS),
+        z
+          .string()
+          .regex(/^#[\da-f]{6}$/iu)
+          .nullable(),
+      )
+      .nullable()
+      .optional(),
+  })
+  .nullable()
+  .optional();
+
+const SEEDS = z
+  .strictObject({
+    primary: ROLE_SEED,
+    secondary: ROLE_SEED,
+    success: ROLE_SEED,
+    info: ROLE_SEED,
+    warning: ROLE_SEED,
+    error: ROLE_SEED,
+    neutral: ROLE_SEED,
+  } satisfies Record<Role, typeof ROLE_SEED>)
+  .nullable()
+  .optional()
+  .describe(
+    "What the editor made each role's palette from, editor metadata the compile ignores: `{ color }`, the hex as the person typed it, from which the palette was generated, or `{ palette, shades }`, a copy of the named palette; `shades` holds the steps edited by hand. `null` removes a role's seed.",
+  );
 
 const THEME_PATCH = z
   .strictObject({
@@ -71,6 +111,15 @@ const THEME_PATCH = z
       .describe(
         'The role each DMS input role follows, such as `{ "assistant": "secondary" }`; `null` gives it back to its default.',
       ),
+    $extensions: z
+      .strictObject({
+        "com.antelopejs.dms": z
+          .strictObject({ seeds: SEEDS })
+          .nullable()
+          .optional(),
+      })
+      .nullable()
+      .optional(),
     components: DESIGN_OBJECT.nullable()
       .optional()
       .describe(

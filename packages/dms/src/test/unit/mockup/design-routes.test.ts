@@ -86,9 +86,13 @@ const paletteAnswer = z.object({
     z.string(),
     z.object({
       $type: z.literal("color"),
-      $value: z.object({ hex: z.string().optional() }),
+      $value: z.object({
+        hex: z.string().optional(),
+        components: z.array(z.union([z.number(), z.literal("none")])),
+      }),
     }),
   ),
+  hex: z.string(),
 });
 
 describe("[unit] mockup design routes", function () {
@@ -230,6 +234,50 @@ describe("[unit] mockup design routes", function () {
     });
 
     expect(answer.status).to.equal(400);
+  });
+});
+
+describe("[unit] mockup design palette route", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, pages: [] }),
+    undefined,
+    undefined,
+    ENGINE_DESIGN,
+  );
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("derives a secondary from the seed's hue turned, and says which colour it made it from (fails when the secondary is the seed's own palette)", async () => {
+    const answer = await served().owner.post(`${MOCKUP_DESIGN_API}/palette`, {
+      color: "#ff00ff",
+      derive: "secondary",
+    });
+
+    const { tokens, hex } = paletteAnswer.parse(answer.data);
+    expect(hex).to.match(/^#[\da-f]{6}$/);
+    expect(hex).to.not.equal("#ff00ff");
+    expect(
+      Object.values(tokens).map(({ $value }) => $value.hex),
+    ).to.not.include("#ff00ff");
+  });
+
+  it("caps the chroma of every step of a neutral made from a saturated colour (fails when a neutral keeps the colour's chroma)", async () => {
+    const answer = await served().owner.post(`${MOCKUP_DESIGN_API}/palette`, {
+      color: "#ff00ff",
+      derive: "neutral",
+    });
+
+    const { tokens } = paletteAnswer.parse(answer.data);
+    for (const { $value } of Object.values(tokens)) {
+      expect($value.components[1]).to.be.at.most(0.03);
+    }
   });
 });
 
