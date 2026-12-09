@@ -332,6 +332,10 @@ export const journeys = [
       await mouseClick(viewer, menus.last());
       const items = frame.locator('[role="menu"] [role="menuitem"]');
       await items.last().waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS });
+      const insideSidebar = await frame.evaluate(() => document.querySelector('[role="menu"]')?.closest("[data-dms-preview-navigation]") != null);
+      await ctx.verify("the section menu is drawn over the sidebar, not inside its isolated stacking", [
+        ctx.holds("the menu sits outside the sidebar's own stacking, so the New section button cannot paint over it", !insideSidebar, "the menu is inside the sidebar"),
+      ]);
       const overlap = await frame.evaluate(() => {
         const entries = document.querySelectorAll('[role="menu"] [role="menuitem"]');
         const item = entries[entries.length - 1]?.getBoundingClientRect();
