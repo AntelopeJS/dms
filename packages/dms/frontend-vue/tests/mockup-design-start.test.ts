@@ -215,7 +215,9 @@ describe("an import from the design system chip", () => {
       '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     )?.click();
     await settle();
-    find("[data-dms-mockup-undo]")?.click();
+    find(
+      '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]',
+    )?.click();
     await settle();
 
     expect(runtime.design.writes).toHaveLength(2);

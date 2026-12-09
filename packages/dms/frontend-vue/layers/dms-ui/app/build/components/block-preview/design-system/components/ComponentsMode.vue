@@ -359,7 +359,7 @@ async function ask(request: AgentRequest): Promise<void> {
         :samples="samples"
         @focus="openFocus"
       />
-      <MockupCanvasTools :workbench="workbench" />
+      <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
       :health="health"

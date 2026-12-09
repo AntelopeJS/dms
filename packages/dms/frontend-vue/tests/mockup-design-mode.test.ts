@@ -251,7 +251,9 @@ describe("a change made in the Design system mode", () => {
       find('[data-dms-design-role-card="secondary"]')?.textContent,
     ).toContain("rose");
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(
+      '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]',
+    )?.click();
     await settle();
     expect(runtime.design.writes.at(-1)).toMatchObject({
       expectedVersion: "v2",

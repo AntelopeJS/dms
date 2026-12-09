@@ -185,7 +185,7 @@ function closeNotice(): void {
           </div>
         </template>
       </MockupCanvas>
-      <MockupCanvasTools :workbench="workbench" />
+      <MockupCanvasTools :workbench="workbench" view="design" />
     </div>
     <MockupRightDrawer
       :health="health"

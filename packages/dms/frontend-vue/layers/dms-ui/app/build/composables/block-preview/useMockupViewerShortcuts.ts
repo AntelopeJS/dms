@@ -16,6 +16,7 @@ import type { MockupPanels } from "./useMockupPanels";
 import type { MockupPins } from "./useMockupPins";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import type { MockupVersions } from "./useMockupVersions";
+import type { CanvasZoom } from "./useCanvasCamera";
 import type { MockupViewerTool } from "./useMockupViewerTool";
 
 interface ViewerShortcutsOptions {
@@ -43,6 +44,10 @@ interface ViewerShortcutsOptions {
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
   page: () => CanvasZoomControls;
+  /** The Components mode's camera, which fit and reset act on in that mode. */
+  components: Pick<CanvasZoom, "fitAll" | "reset">;
+  /** The Design system mode's camera, which fit and reset act on in that mode. */
+  designCanvas: Pick<CanvasZoom, "fitAll" | "reset">;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -65,7 +70,8 @@ function always(act: () => void): () => boolean {
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
  * reports. Outside the Pages mode, undo and redo take back the design
- * system's writes, and no key reaches the hidden page. Escape steps back from
+ * system's writes, the tools and the zoom keys act on that mode's canvas, and
+ * no key reaches the hidden page. Escape steps back from
  * the innermost thing going on: an armed block, the comment tool, a pin, a
  * selected item (its block stays selected), the selection, and in Preview, the
  * comment tool or a pin before Preview itself. The actions on a block, moving,
@@ -82,6 +88,22 @@ export function useMockupViewerShortcuts(
   const { editor, editing, pins, panels, history, overview } = options;
 
   const isPages = computed(() => options.mode.value === "pages");
+
+  function zoomed(): Pick<CanvasZoom, "fitAll" | "reset"> {
+    switch (options.mode.value) {
+      case "components":
+        return options.components;
+      case "design":
+        return options.designCanvas;
+      default:
+        return options.isOverview.value ? overview : pageZoom();
+    }
+  }
+
+  function pageZoom(): Pick<CanvasZoom, "fitAll" | "reset"> {
+    const { fit, reset } = options.page();
+    return { fitAll: fit, reset };
+  }
 
   function undo(): void {
     if (!isPages.value) return void options.design.undo();
@@ -139,12 +161,8 @@ export function useMockupViewerShortcuts(
     redo: always(redo),
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
-    fit_all: always(() =>
-      options.isOverview.value ? overview.fitAll() : options.page().fit(),
-    ),
-    reset_zoom: always(() =>
-      options.isOverview.value ? overview.reset() : options.page().reset(),
-    ),
+    fit_all: always(() => zoomed().fitAll()),
+    reset_zoom: always(() => zoomed().reset()),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),

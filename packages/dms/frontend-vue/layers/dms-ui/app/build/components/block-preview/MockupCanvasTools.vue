@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { CanvasToolName } from "../../../components/flow-canvas/useCanvasTool";
 import { sharedCamera } from "../../composables/block-preview/mockupCanvasCameras";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import type { MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import DesignThemeChip from "./design-system/DesignThemeChip.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
@@ -13,29 +14,34 @@ interface CanvasTool {
   label: string;
   shortcut?: MockupShortcutId;
   isPressed?: boolean;
-  isDisabled?: boolean;
   /** The attribute tests and the e2e journeys find the tool by. */
   marker: Record<string, string>;
   run: () => void;
 }
 
 /**
- * The canvas's tools, in a toolbar floating at the bottom of the canvas it
- * belongs to. In Pages it is the shared canvas toolbar: the Select and Hand
- * tools, undo and redo, then the view's own controls, the comment tool, light
- * or dark for the canvas alone (Shift+D) and the design system chip, then the
- * zoom out, its level, which resets to 100%, and in, and fit, of the
- * Overview's camera while it shows and of the page's zoom otherwise. Select,
- * Hand and Comment are one exclusive set: choosing Select or Hand disarms
- * Comment, and the Hand shows as chosen while Space is held. The toolbar sits
- * beside the canvases, not in them, so it holds the browser's page zoom
- * itself: a pinch over it zooms nothing. In the other modes, which have no
- * camera, it holds the mode's undo and redo and the canvas scheme. The
- * page's width is in the top bar's menu. It shows in Preview too, where the
- * comment tool still drops a pin, and hides in Pages over the empty state and
- * while the DB explorer covers the canvas.
+ * The canvas's tools, in the shared canvas toolbar floating at the bottom of
+ * the canvas of the tab `view` it belongs to: the Select and Hand tools,
+ * undo and redo, then the tab's own controls in the toolbar's slot, then the
+ * zoom out, its level, which resets to 100%, and in, and fit, of that tab's
+ * camera: the Overview's while it shows and the page's otherwise in Pages,
+ * the Components canvas's, the Design system canvas's. Every tab has light or
+ * dark for the canvas alone (Shift+D); Pages adds the comment tool before it
+ * and the design system chip after. Undo and redo walk the spec's history in
+ * Pages and the design system's in the other tabs. Select, Hand and Comment
+ * are one exclusive set: choosing Select or Hand disarms Comment, and the
+ * Hand shows as chosen while Space is held. The toolbar sits beside the
+ * canvases, not in them, so it holds the browser's page zoom itself: a pinch
+ * over it zooms nothing. The page's width is in the top bar's menu. It shows
+ * in Preview too, where the comment tool still drops a pin, and hides in
+ * Pages over the empty state and while the DB explorer covers the canvas, and
+ * while another tab shows.
  */
-const props = defineProps<{ workbench: MockupWorkbench }>();
+const props = defineProps<{
+  workbench: MockupWorkbench;
+  /** The tab whose canvas the toolbar floats over. */
+  view: MockupMode;
+}>();
 const { t } = useI18n();
 const {
   mode,
@@ -47,15 +53,19 @@ const {
   isOverview,
   database,
   overview,
+  components,
+  designCanvas,
   isEmpty,
   viewerTool,
 } = props.workbench;
 const { isPlacing } = props.workbench.pins;
 const { pageCamera } = props.workbench.frame;
 
-const isPages = computed(() => mode.value === "pages");
+const isPages = computed(() => props.view === "pages");
 const isShown = computed(
-  () => !isPages.value || (!isEmpty.value && !database.isOpen.value),
+  () =>
+    mode.value === props.view &&
+    (!isPages.value || (!isEmpty.value && !database.isOpen.value)),
 );
 
 const canUndo = computed(() =>
@@ -64,29 +74,6 @@ const canUndo = computed(() =>
 const canRedo = computed(() =>
   isPages.value ? editor.canRedo.value && canEdit.value : design.canRedo.value,
 );
-
-function historyTools(): CanvasTool[] {
-  return [
-    {
-      id: "undo",
-      icon: "i-ph-arrow-counter-clockwise",
-      label: t("dms.mockup.undo"),
-      shortcut: "undo",
-      isDisabled: !canUndo.value,
-      marker: { "data-dms-mockup-undo": "" },
-      run: shortcuts.undo,
-    },
-    {
-      id: "redo",
-      icon: "i-ph-arrow-clockwise",
-      label: t("dms.mockup.redo"),
-      shortcut: "redo",
-      isDisabled: !canRedo.value,
-      marker: { "data-dms-mockup-redo": "" },
-      run: shortcuts.redo,
-    },
-  ];
-}
 
 function commentTool(): CanvasTool {
   return {
@@ -115,17 +102,40 @@ function schemeTool(): CanvasTool {
   };
 }
 
-/** The tools beside the history in the mode's own bar, and the ones the shared toolbar's slot holds on a page. */
-const groups = computed(() => [historyTools(), [schemeTool()]]);
-const slotGroups = computed(() => [[commentTool()], [schemeTool()]]);
+/** The tools the shared toolbar's slot holds, in groups. */
+const slotGroups = computed(() =>
+  isPages.value ? [[commentTool()], [schemeTool()]] : [[schemeTool()]],
+);
 
 const overviewControls = sharedCamera(overview);
-const camera = computed(() =>
-  isOverview.value ? overviewControls : pageCamera,
-);
-const fitLabel = computed(() =>
-  t(isOverview.value ? "dms.mockup.overview_fit" : "dms.mockup.page_fit"),
-);
+const componentsControls = sharedCamera(components);
+const designControls = sharedCamera(designCanvas);
+
+/** What the toolbar's zoom drives, what its fit is called and what scopes it, of the tab. */
+const zoom = computed(() => {
+  switch (props.view) {
+    case "components":
+      return {
+        camera: componentsControls,
+        fit: t("dms.mockup.components_fit"),
+        scope: "components",
+      };
+    case "design":
+      return {
+        camera: designControls,
+        fit: t("dms.mockup.design_fit"),
+        scope: "design",
+      };
+    default:
+      return isOverview.value
+        ? {
+            camera: overviewControls,
+            fit: t("dms.mockup.overview_fit"),
+            scope: "overview",
+          }
+        : { camera: pageCamera, fit: t("dms.mockup.page_fit"), scope: "page" };
+  }
+});
 
 /** The toolbar reports no tool while Comment is armed, and the viewer's `choose` disarms Comment. */
 function choose(next: CanvasToolName | undefined): void {
@@ -140,15 +150,14 @@ function choose(next: CanvasToolName | undefined): void {
     data-dms-canvas-tools
   >
     <DmsCanvasToolbar
-      v-if="isPages"
       class="pointer-events-auto"
-      :camera="camera"
-      :tool="isPlacing ? undefined : viewerTool.tool.value"
+      :camera="zoom.camera"
+      :tool="isPages && isPlacing ? undefined : viewerTool.tool.value"
       :is-hand="viewerTool.isHand.value"
       :can-undo="canUndo"
       :can-redo="canRedo"
-      :fit-label="fitLabel"
-      :data-dms-mockup-zoom-scope="isOverview ? 'overview' : 'page'"
+      :fit-label="zoom.fit"
+      :data-dms-mockup-zoom-scope="zoom.scope"
       data-dms-mockup-viewer-toolbar
       data-dms-canvas-cover
       @update:tool="choose"
@@ -184,6 +193,7 @@ function choose(next: CanvasToolName | undefined): void {
         </MockupShortcutTip>
       </template>
       <DesignThemeChip
+        v-if="isPages"
         :design="design"
         :scheme="canvasScheme"
         @open="mode = 'design'"
@@ -192,41 +202,5 @@ function choose(next: CanvasToolName | undefined): void {
         @logo="workbench.designFromLogo"
       />
     </DmsCanvasToolbar>
-    <div
-      v-else
-      class="border-default bg-default pointer-events-auto flex items-center gap-1 rounded-xl border p-1 shadow-lg"
-      role="toolbar"
-      :aria-label="t('dms.mockup.canvas_tools')"
-      data-dms-canvas-toolbar
-      data-dms-mockup-viewer-toolbar
-      data-dms-canvas-cover
-    >
-      <template v-for="(group, index) in groups" :key="index">
-        <span
-          v-if="index > 0"
-          class="mx-0.5 h-5 w-px shrink-0 bg-(--ui-border)"
-          aria-hidden="true"
-        />
-        <MockupShortcutTip
-          v-for="tool in group"
-          :key="tool.id"
-          :label="tool.label"
-          :shortcut="tool.shortcut"
-        >
-          <UButton
-            size="md"
-            color="neutral"
-            :variant="tool.isPressed ? 'soft' : 'ghost'"
-            :icon="tool.icon"
-            :disabled="tool.isDisabled"
-            :aria-label="tool.label"
-            :aria-pressed="tool.isPressed"
-            class="size-8 justify-center"
-            v-bind="tool.marker"
-            @click="tool.run"
-          />
-        </MockupShortcutTip>
-      </template>
-    </div>
   </div>
 </template>
