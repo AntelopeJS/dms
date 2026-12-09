@@ -82,7 +82,18 @@ const PAGES = [
     title: "Extension",
     extends: BUILT_PAGE,
     before: NESTED_ANCHOR,
-    tree: [kpi("Nested spec block")],
+    tree: [
+      kpi("Nested spec block"),
+      {
+        type: "sketch",
+        options: {
+          caption: "Tall sketch",
+          height: 2400,
+          html: '<div class="tall">Tall sketch</div>',
+          css: ".tall{height:2400px;padding:24px}",
+        },
+      },
+    ],
   },
   {
     id: "top",
@@ -217,22 +228,30 @@ async function expectPopoverReachable(page: Page): Promise<void> {
   expect(state.isTopmost, "nothing paints over the handle").toBe(true);
 }
 
+async function writeSpec({
+  adminPage,
+  dms,
+}: {
+  adminPage: Page;
+  dms: { state: { runPlayground?: string; playground: string } };
+}): Promise<void> {
+  await adminPage.setViewportSize(VIEWPORT);
+  const folder = join(
+    dms.state.runPlayground ?? dms.state.playground,
+    "mockups",
+    MOCKUP,
+  );
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    join(folder, "spec.json"),
+    JSON.stringify({ version: 1, title: "Block popover", pages: PAGES }),
+  );
+}
+
 test.use({ dmsOptions: { backend: "dev" } });
 
 test.describe("the block popover of the mockup builder", () => {
-  test.beforeEach(async ({ adminPage, dms }) => {
-    await adminPage.setViewportSize(VIEWPORT);
-    const folder = join(
-      dms.state.runPlayground ?? dms.state.playground,
-      "mockups",
-      MOCKUP,
-    );
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(
-      join(folder, "spec.json"),
-      JSON.stringify({ version: 1, title: "Block popover", pages: PAGES }),
-    );
-  });
+  test.beforeEach(writeSpec);
 
   test("shows for a root block below other blocks (fails when the popover is dropped for a root block)", async ({
     adminPage,
@@ -291,7 +310,7 @@ test.describe("the block popover of the mockup builder", () => {
       frame.locator("[data-dms-preview-frozen-layer]").first(),
     );
     await expect(
-      frame.locator("[data-slot=title]").filter({ hasText: FROZEN_TOAST }),
+      adminPage.locator("[data-slot=title]").filter({ hasText: FROZEN_TOAST }),
     ).toBeVisible();
   });
 
@@ -319,4 +338,55 @@ test.describe("the block popover of the mockup builder", () => {
     );
     await expectPopoverReachable(adminPage);
   });
+});
+
+test.describe("the read-only notice of a built block in the mockup builder", () => {
+  test.beforeEach(writeSpec);
+
+  for (const preview of [false, true]) {
+    test(`shows the read-only notice inside the visible canvas for a built block of an extended page taller than the canvas, ${preview ? "in Preview" : "in edit mode"}, scrolled or not (fails when the notice is drawn at the foot of the page frame, out of view)`, async ({
+      adminPage,
+    }) => {
+      const frame = await openPage(adminPage, "extension", "Nested spec block");
+      if (preview) {
+        await adminPage.locator("[data-dms-mockup-preview-toggle]").click();
+      }
+      const layer = frame.locator("[data-dms-preview-frozen-layer]").first();
+      const canvas = adminPage.locator(CANVAS);
+      const notice = adminPage
+        .locator("[data-slot=title]")
+        .filter({ hasText: FROZEN_TOAST });
+      for (const top of [0, 1200]) {
+        await canvas.evaluate((node, y) => node.scrollTo({ top: y }), top);
+        await adminPage.waitForTimeout(POLL_MS);
+        const frameBox = await frame
+          .frameElement()
+          .then((e) => e.boundingBox());
+        const view = await canvas.boundingBox();
+        if (!frameBox || !view) throw new Error("no frame or canvas box");
+        expect(
+          frameBox.y + frameBox.height,
+          "the page is taller than the canvas",
+        ).toBeGreaterThan(view.y + view.height);
+        await layer.scrollIntoViewIfNeeded();
+        await clickAt(adminPage, frame, layer);
+        await expect(notice).toHaveCount(1);
+        await expect(notice).toBeVisible();
+        const box = await notice.boundingBox();
+        const viewport = adminPage.viewportSize();
+        if (!box || !viewport) throw new Error("no notice box");
+        expect(
+          box.y + box.height,
+          "the notice ends in the viewport",
+        ).toBeLessThanOrEqual(viewport.height);
+        expect(
+          box.y,
+          "the notice starts in the viewport",
+        ).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        await expect(notice).toBeHidden({ timeout: FRAME_TIMEOUT_MS });
+      }
+    });
+  }
 });

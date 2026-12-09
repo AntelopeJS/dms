@@ -49,6 +49,8 @@ interface PreviewFrameOptions {
   onModules?: () => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
+  /** A click met a built block the preview draws read-only. */
+  onFrozen?: () => void;
   /** The preview's sidebar changed its sections. */
   onSectionEdit?: (edit: MockupSectionEdit) => void;
   /** Ctrl or ⌘ and the wheel, or a pinch, turned over the preview. */
@@ -208,6 +210,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     modules: () => options.onModules?.(),
     escape: () => options.onEscape?.(),
+    frozen: () => options.onFrozen?.(),
     "section-edit": (message) => {
       if (message.type === "section-edit")
         options.onSectionEdit?.(message.edit);

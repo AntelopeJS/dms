@@ -20,7 +20,10 @@ import {
   type PreviewBlockTypes,
   type PreviewOutboundMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { FROZEN_TOAST_ID } from "../layers/dms-ui/app/entries/composables/block-preview/useFrozenNotice";
+import {
+  FROZEN_TOAST_ID,
+  useFrozenNotice,
+} from "../layers/dms-ui/app/entries/composables/block-preview/useFrozenNotice";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
@@ -219,14 +222,8 @@ describe("a built block in the viewer's page frame", () => {
     click(find("[data-dms-preview-frozen-layer]"));
     click(find("[data-dms-preview-frozen-layer]"));
 
-    expect(toastAdd).toHaveBeenCalledTimes(2);
-    for (const [toast] of toastAdd.mock.calls) {
-      expect(toast).toMatchObject({
-        id: FROZEN_TOAST_ID,
-        color: "neutral",
-        title: "dms.block_preview.frozen_toast",
-      });
-    }
+    expect(posted("frozen")).toHaveLength(2);
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(reached).not.toHaveBeenCalled();
   });
 
@@ -248,6 +245,31 @@ describe("a built block in the viewer's page frame", () => {
   });
 });
 
+describe("the notice of a built block", () => {
+  it("is a neutral toast under a fixed id when the preview has no embedding page, and a message to the editor when framed (fails when a framed preview draws the toast at the foot of its own tall frame, or an unframed one is silent)", () => {
+    Object.defineProperty(window, "parent", {
+      value: window,
+      configurable: true,
+    });
+    useFrozenNotice()();
+    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(toastAdd.mock.calls[0]?.[0]).toMatchObject({
+      id: FROZEN_TOAST_ID,
+      color: "neutral",
+      title: "dms.block_preview.frozen_toast",
+    });
+    expect(posted("frozen")).toEqual([]);
+
+    Object.defineProperty(window, "parent", {
+      value: parentWindow,
+      configurable: true,
+    });
+    useFrozenNotice()();
+    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(posted("frozen")).toHaveLength(1);
+  });
+});
+
 describe("a built block picked while inspecting", () => {
   it("shows the notice on a click on the built block's frozen layer, and selects nothing (fails when the click picks the built block, or passes silently)", async () => {
     await mountPreview([BUILT, MOCKED]);
@@ -255,8 +277,7 @@ describe("a built block picked while inspecting", () => {
 
     click(find("[data-dms-preview-frozen-layer]"));
 
-    expect(toastAdd).toHaveBeenCalledTimes(1);
-    expect(toastAdd.mock.calls[0]?.[0]).toMatchObject({ id: FROZEN_TOAST_ID });
+    expect(posted("frozen")).toHaveLength(1);
     expect(posted("select")).toEqual([]);
     expect(posted("select-page")).toEqual([]);
     expect(reached).not.toHaveBeenCalled();
@@ -276,7 +297,7 @@ describe("a built block picked while inspecting", () => {
     expect(posted("open")).toMatchObject([
       { path: "block-0.mine", text: { value: "Mocked" } },
     ]);
-    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(posted("frozen")).toHaveLength(1);
     expect(reached).not.toHaveBeenCalled();
   });
 
@@ -309,7 +330,7 @@ describe("a built block picked while inspecting", () => {
     click(find("[data-dms-preview-frozen-layer]"), { ctrlKey: true });
     click(find("[data-dms-preview-frozen-layer]"), { metaKey: true });
 
-    expect(toastAdd).toHaveBeenCalledTimes(2);
+    expect(posted("frozen")).toHaveLength(2);
     expect(posted("select")).toEqual([]);
     expect(posted("select-page")).toEqual([]);
     expect(posted("navigate")).toEqual([]);
