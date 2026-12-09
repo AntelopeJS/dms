@@ -75,6 +75,7 @@ const {
   panels,
   previewVariables,
   canvasScheme,
+  canvasValues,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
@@ -242,8 +243,10 @@ function tune(): void {
       />
       <MockupDatabase
         v-if="database.isOpen.value"
+        v-model:scheme="canvasScheme"
         class="absolute inset-0 z-40"
         :database="database"
+        :values="canvasValues"
       />
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome

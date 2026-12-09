@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupDatabase } from "../../composables/block-preview/useMockupDatabase";
+import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import type { ExplorerView } from "../../utils/mockupSchema";
 import MockupDatabaseData from "./MockupDatabaseData.vue";
 import MockupDatabaseDiagram from "./MockupDatabaseDiagram.vue";
@@ -9,12 +10,19 @@ import MockupDatabaseDiagram from "./MockupDatabaseDiagram.vue";
  * The DB explorer, over the canvas: the mockup's data model as an ERD and a
  * data browser, both drawn here under a Diagram/Data switch. It reads the
  * spec's entities. Above the data of an entity, a bar counts its rows and
- * links to the pages that use it.
+ * links to the pages that use it. It draws in the canvas scheme the mockup's
+ * other canvases share, with the design system's `values` for it, so both
+ * views follow it under a dark dashboard too.
  */
-const props = defineProps<{ database: MockupDatabase }>();
+const props = defineProps<{
+  database: MockupDatabase;
+  /** The design system's values for each scheme, which the surface applies. */
+  values: DesignValues | undefined;
+}>();
+const scheme = defineModel<DesignScheme>("scheme", { required: true });
 
 const { t } = useI18n();
-const { view, table } = props.database;
+const { view, table, isolated } = props.database;
 
 const viewItems = computed(() => [
   {
@@ -33,6 +41,8 @@ const viewItems = computed(() => [
 <template>
   <section
     class="bg-default flex min-h-0 flex-col"
+    :class="{ dark: scheme === 'dark' }"
+    :style="values?.[scheme] ?? {}"
     :aria-label="t('dms.mockup.database')"
     data-dms-mockup-database
   >
@@ -57,6 +67,8 @@ const viewItems = computed(() => [
     <MockupDatabaseDiagram
       v-else-if="view === 'diagram'"
       v-model:table="table"
+      v-model:isolated="isolated"
+      v-model:scheme="scheme"
       :tables="database.tables.value"
       :rows="database.rows.value"
     />
