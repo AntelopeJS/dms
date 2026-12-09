@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { INPUT_ROLE, INPUT_ROLE_RULE, ROLES, type Role } from "./axes";
 import { componentsSchema } from "./components";
+import {
+  DMS_EXTENSION,
+  dmsEnvelopeExtensionSchema,
+  paletteNameSchema as palette,
+} from "./dms-extension";
 import { resolvePath } from "./relative-path";
 
 /** The file that makes a directory a design system: the envelope around the DTCG tokens. */
@@ -41,13 +46,6 @@ const lightAndDark = z.strictObject({
 
 const oneLine = z.string().regex(/^[^\n\r]+$/u, "must be one non-empty line");
 
-const palette = z
-  .string()
-  .regex(
-    /^[a-z][\da-z-]*$/u,
-    "a palette name holds lowercase letters, digits and - and starts with a letter",
-  );
-
 export const envelopeSchema = z.strictObject({
   $schema: z.string().optional(),
   brand: z
@@ -83,7 +81,10 @@ export const envelopeSchema = z.strictObject({
     .record(z.string().regex(INPUT_ROLE, INPUT_ROLE_RULE), z.enum(ROLES))
     .optional(),
   components: componentsSchema.optional(),
-  $extensions: z.record(z.string(), z.json()).optional(),
+  $extensions: z
+    .object({ [DMS_EXTENSION]: dmsEnvelopeExtensionSchema.optional() })
+    .catchall(z.json())
+    .optional(),
 });
 
 /**

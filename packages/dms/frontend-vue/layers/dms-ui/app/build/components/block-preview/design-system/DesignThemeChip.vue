@@ -5,7 +5,8 @@ import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
 import { brandName } from "../../../utils/designSystemView";
 import MockupShortcutTip from "../MockupShortcutTip.vue";
 import type { DesignStart } from "../../../utils/designImport";
-import DesignSeedField from "./DesignSeedField.vue";
+import DesignSeedApply from "./DesignSeedApply.vue";
+import DesignSeedModal from "./DesignSeedModal.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 
 /**
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const isOpen = ref(false);
+const seedHex = ref<string>();
 const { snapshot, shown, isEditable } = props.design;
 const name = computed(
   () =>
@@ -47,6 +49,11 @@ const schemeModel = computed({
 function openDesign(): void {
   isOpen.value = false;
   emit("open");
+}
+
+function applySeed(hex: string): void {
+  isOpen.value = false;
+  seedHex.value = hex;
 }
 
 function pickStart(start: DesignStart): void {
@@ -109,11 +116,10 @@ function pickStart(start: DesignStart): void {
           <p class="text-muted text-xs font-medium">
             {{ t("dms.mockup.design_system.every_page") }}
           </p>
-          <DesignSeedField
-            :value="primary"
+          <DesignSeedApply
+            :design="design"
             :disabled="!isEditable"
-            @preview="design.previewSeed"
-            @commit="design.applySeed"
+            @apply="applySeed"
           />
         </section>
         <section class="-mx-2 flex flex-col gap-1">
@@ -134,4 +140,11 @@ function pickStart(start: DesignStart): void {
       </div>
     </template>
   </UPopover>
+  <DesignSeedModal
+    v-if="seedHex"
+    :design="design"
+    :hex="seedHex"
+    :scheme="scheme"
+    @close="seedHex = undefined"
+  />
 </template>

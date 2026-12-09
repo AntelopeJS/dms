@@ -14,6 +14,8 @@ import {
   type DesignDocument,
   type DesignEdits,
   type DesignExportFiles,
+  type DesignPaletteTokens,
+  type DesignRole,
   type DesignScheme,
   type DesignSnapshot,
   type DesignValues,
@@ -34,6 +36,7 @@ import {
   isEmptyPatch,
   mergedPatch,
   patchOf,
+  prunedPatch,
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
@@ -46,6 +49,47 @@ import {
 import { type DesignTarget, useDesignTarget } from "./useDesignTarget";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
+
+/** How the palette route makes a palette from a colour: as is, as the secondary a seed derives, or as a neutral, its chroma capped. */
+type PaletteDerive = "secondary" | "neutral";
+
+async function paletteOf(
+  options: DesignSystemOptions,
+  hex: string,
+  derive?: PaletteDerive,
+): Promise<DesignPaletteTokens | undefined> {
+  return parsePalette(
+    await options
+      .authFetch(`${DESIGN_API}/palette`, {
+        method: "POST",
+        body: { color: hex, derive },
+      })
+      .catch(() => undefined),
+  );
+}
+
+/** The change that makes the own palette of `role` from `hex`, a neutral's chroma capped, or undefined when the dev server makes no palette of it. */
+async function roleColorChange(
+  options: DesignSystemOptions,
+  role: DesignRole,
+  hex: string,
+): Promise<DesignChange | undefined> {
+  const derive = role === "neutral" ? "neutral" : undefined;
+  const palette = await paletteOf(options, hex, derive);
+  return palette && { kind: "role-color", role, hex, palette };
+}
+
+/** The change that makes primary from `hex` and secondary from its hue turned, or undefined when the dev server makes no palette of it. */
+async function seedChange(
+  options: DesignSystemOptions,
+  hex: string,
+): Promise<DesignChange | undefined> {
+  const [primary, secondary] = await Promise.all([
+    paletteOf(options, hex),
+    paletteOf(options, hex, "secondary"),
+  ]);
+  return primary && secondary && { kind: "seed", hex, primary, secondary };
+}
 
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
@@ -140,8 +184,8 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
 }
 
 /**
- * What a change being made draws, before it is written: `previewSeed` and
- * `preview` ask the dev server for the compile, the latest drag step only,
+ * What a change being made draws, before it is written: `preview` asks the
+ * dev server for the compile, the latest drag step only,
  * and `previewVariables` is what the page previews need over their
  * stylesheet to draw it, in both schemes, until `dms:design-changed` says
  * the stylesheet holds the written design. `shownCss` is the rules of the
@@ -179,25 +223,6 @@ function useDesignDraft(
     },
   );
 
-  async function paletteOf(hex: string) {
-    return parsePalette(
-      await options.authFetch(`${DESIGN_API}/palette`, {
-        method: "POST",
-        body: { color: hex },
-      }),
-    );
-  }
-
-  function previewSeed(hex: string): Promise<void> {
-    const asked = generation;
-    return previewOne(async () => {
-      const palette = await paletteOf(hex);
-      return (
-        palette && { patch: patchOf({ kind: "seed", hex, palette }), asked }
-      );
-    });
-  }
-
   function preview(changes: readonly DesignChange[]): Promise<void> {
     const asked = generation;
     const patch = changes
@@ -222,8 +247,6 @@ function useDesignDraft(
     shown,
     shownCss,
     previewVariables,
-    paletteOf,
-    previewSeed,
     /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
     preview,
     /** Drops what a change being made drew, and any preview still on its way. */
@@ -500,8 +523,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
   });
 
   async function record(change: DesignChange, gesture?: string): Promise<void> {
-    const patch = patchOf(change);
     const document = snapshot.value?.document;
+    const patch = prunedPatch(document, patchOf(change));
     if (document && documentHolds(document, patch)) return;
     const entry = await write(change, patch, false);
     if (entry) history.done({ ...entry, gesture });
@@ -520,7 +543,6 @@ export function useDesignSystem(options: DesignSystemOptions) {
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     load,
-    previewSeed: draft.previewSeed,
     preview: draft.preview,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
     showDraft: draft.show,
@@ -534,12 +556,13 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
     applyInGesture: (change: DesignChange, gesture: string) =>
       queued(() => record(change, gesture)),
-    /** Writes a seed colour: the palette it makes, and the primary role on it. */
-    applySeed: (hex: string) =>
+    /** The change a seed colour makes, primary and secondary, to show before it is applied. */
+    seedChange: (hex: string) => seedChange(options, hex),
+    /** Writes the own palette of `role` made from the colour typed, with the colour as typed. */
+    applyRoleColor: (role: DesignRole, hex: string) =>
       queued(async () => {
-        const palette = await draft.paletteOf(hex);
-        if (palette) await record({ kind: "seed", hex, palette });
-        else fail(`${hex} is not a colour`);
+        const change = await roleColorChange(options, role, hex);
+        await (change ? record(change) : fail(`${hex} is not a colour`));
       }),
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>

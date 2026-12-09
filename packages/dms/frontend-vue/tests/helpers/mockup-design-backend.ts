@@ -41,6 +41,7 @@ export const writeBody = z.object({
       }),
     )
     .optional(),
+  derive: z.string().optional(),
 });
 
 /** One write, preview or palette request the editor sent the design routes, its body as parsed. */
@@ -464,13 +465,18 @@ export function fakeDesign(
       }
       const body = writeBody.parse(init?.body ?? {});
       if (url === `${DESIGN_API}/palette`) {
-        const color = body.color ?? "#000000";
+        const given = body.color ?? "#000000";
+        const color =
+          body.derive === "secondary"
+            ? `#${given.slice(3, 7)}${given.slice(1, 3)}`
+            : given;
         const token = (hex: string) => ({
           $type: "color",
           $value: { colorSpace: "srgb", components: [0, 0, 0], hex },
         });
         return {
           anchor: FAKE_SEED_ANCHOR,
+          hex: color,
           tokens: Object.fromEntries(
             STEPS.map((step) => [
               step,

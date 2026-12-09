@@ -89,10 +89,15 @@ export {
 export { importTailwind } from "./import/tailwind";
 export { importTokensStudio } from "./import/tokens-studio";
 export {
+  generateNeutralPalette,
   generatePalette,
   type GeneratedPalette,
+  hexColor,
+  NEUTRAL_MAX_CHROMA,
   PALETTE_STEPS,
   type PaletteStep,
+  SECONDARY_HUE_SHIFT,
+  secondaryColor,
 } from "./palette";
 export {
   type DesignReader,

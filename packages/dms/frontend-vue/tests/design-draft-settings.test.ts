@@ -62,6 +62,7 @@ const ids = (changes: readonly string[], draft?: DesignDocument) =>
 
 const SEED_PALETTE = {
   anchor: "500" as const,
+  hex: "#0a7fc0",
   tokens: Object.fromEntries(
     PALETTE_STEPS.map((step) => [
       step,
@@ -77,25 +78,25 @@ describe("the settings a mockup's draft changes: palettes, fonts and choices", (
   it("counts the Neutral palette as one setting, whatever the 37 values it rewrites (fails when the chip counts values)", () => {
     const pointers = changed({ kind: "neutral", palette: "olive" });
 
-    expect(pointers).toHaveLength(37);
+    expect(pointers).toHaveLength(38);
     expect(ids(pointers, document({ neutral: "olive" }))).toEqual([
-      ["neutral", 37],
+      ["neutral", 38],
     ]);
   });
 
-  it("counts a seed colour as one setting: its 11 steps and the primary role it points at the seed palette", () => {
+  it("counts a seed colour as the seed and the secondary: each role, its seed and its 11 steps (fails when the secondary it derives counts as Advanced)", () => {
     const pointers = changed({
       kind: "seed",
       hex: "#0a7fc0",
-      palette: SEED_PALETTE,
+      primary: SEED_PALETTE,
+      secondary: { ...SEED_PALETTE, hex: "#0ac07f" },
     });
+    const draft = document({ primary: "seed", secondary: "seed-secondary" });
 
-    expect(pointers).toHaveLength(12);
-    expect(ids(pointers, document({ primary: "seed" }))).toEqual([
-      ["seed", 12],
-    ]);
-    expect(ids(pointers.slice(0, 11), document({ primary: "seed" }))).toEqual([
-      ["seed", 11],
+    expect(pointers).toHaveLength(30);
+    expect(ids(pointers, draft)).toEqual([
+      ["seed", 15],
+      ["role:secondary", 15],
     ]);
   });
 
@@ -107,7 +108,7 @@ describe("the settings a mockup's draft changes: palettes, fonts and choices", (
     });
 
     expect(ids(pointers, document({ primary: "violet" }))).toEqual([
-      ["role:primary", 1],
+      ["role:primary", 2],
     ]);
     expect(settingOf("/theme/roles/secondary", undefined)).toEqual({
       kind: "role",
@@ -209,7 +210,7 @@ describe("the settings a mockup's draft changes: logos, atoms, what no control w
     ];
 
     expect(ids(pointers, document({ neutral: "olive" }))).toEqual([
-      ["neutral", 37],
+      ["neutral", 38],
       ["font:heading", 2],
       ["font:sans", 1],
       ["density", 1],
@@ -232,7 +233,7 @@ describe("the settings a mockup's draft changes: logos, atoms, what no control w
     ];
 
     expect(ids(pointers, document({ neutral: "olive" }))).toEqual([
-      ["neutral", 37],
+      ["neutral", 38],
       ["density", 1],
       ["vision", 1],
       ["atom:card:*", 1],

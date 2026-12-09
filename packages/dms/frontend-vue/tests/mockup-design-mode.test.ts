@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
-import { FAKE_SEED_ANCHOR, fakeDesign } from "./helpers/mockup-design-backend";
+import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
 import {
   flush,
   mockupState,
@@ -48,55 +47,52 @@ async function press(
   return event.defaultPrevented;
 }
 
-function seedPicker(): HTMLInputElement {
-  const picker = find("[data-dms-design-seed-color]");
-  if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
-  return picker;
+function colorField(scope: string): HTMLInputElement {
+  const field = find(`${scope} input[data-dms-design-color-hex]`);
+  if (!(field instanceof HTMLInputElement))
+    throw new Error(`no colour field in ${scope}`);
+  return field;
 }
 
-async function dragSeed(...steps: string[]): Promise<void> {
-  const picker = seedPicker();
-  for (const hex of steps) {
-    picker.value = hex;
-    picker.dispatchEvent(new Event("input"));
-    await settle();
-  }
-  window.dispatchEvent(new Event("pointerup"));
+async function typeColor(scope: string, text: string): Promise<void> {
+  const field = colorField(scope);
+  field.value = text;
+  field.dispatchEvent(new Event("input"));
+  await settle();
+  field.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+  );
   await settle();
 }
 
-function seedHex(): string {
-  const field = find(
-    "[data-dms-design-seed-hex] input, input[data-dms-design-seed-hex]",
-  );
-  if (!(field instanceof HTMLInputElement)) throw new Error("no seed hex");
-  return field.value;
-}
-
-const seedTokens = z.object({
-  color: z.object({
-    seed: z.record(
-      z.string(),
-      z.object({ $value: z.object({ hex: z.string() }) }),
-    ),
+const seedsOnDisk = z.object({
+  $extensions: z.object({
+    "com.antelopejs.dms": z.object({
+      seeds: z.record(z.string(), z.object({ color: z.string() })),
+    }),
   }),
 });
 
-function seedOnDisk(): string | undefined {
-  const base = seedTokens.safeParse(runtime.design.document.tokens.base);
-  return base.success
-    ? base.data.color.seed[FAKE_SEED_ANCHOR]?.$value.hex
-    : undefined;
+function seedOnDisk(role: string): string | undefined {
+  const theme = seedsOnDisk.safeParse(runtime.design.document.theme);
+  if (!theme.success) return undefined;
+  const { seeds } = theme.data.$extensions["com.antelopejs.dms"];
+  return new Map(Object.entries(seeds)).get(role)?.color;
 }
 
-function boardPrimary(): string | undefined {
-  return find("[data-dms-design-board]")?.style.getPropertyValue(
-    `--ui-color-primary-${FAKE_SEED_ANCHOR}`,
-  );
+async function remount(): Promise<void> {
+  viewer.unmount();
+  vi.unstubAllGlobals();
+  runtime = stubMockupRuntime({ design: runtime.design });
+  viewer = await mountViewer({ UColorPicker });
+  await viewer.publish("state", mockupState());
+  await viewer.say({ type: "ready" });
+  await settle();
+  await openDesign();
 }
 
 async function pickPalette(role: string, palette: string): Promise<void> {
-  find(`[data-dms-design-role-row="${role}"] button`)?.click();
+  find(`[data-dms-design-role-row="${role}"] button[aria-expanded]`)?.click();
   await settle();
   find(
     `[data-dms-design-role-row="${role}"] [data-dms-design-palette="${palette}"]`,
@@ -340,101 +336,170 @@ describe("the heading font picked in the Design system mode", () => {
   });
 });
 
-describe("a seed colour picked in the Design system mode", () => {
-  it("draws a seed colour being dragged in the previews, in both schemes, before it writes it (fails when a drag writes design/ or reaches only light)", async () => {
+describe("a seed colour applied in the Design system mode", () => {
+  it("writes nothing while the seed is typed, and Apply shows the colours it changes before it writes them (fails when the seed writes on its own)", async () => {
     await openDesign();
-    viewer.posted.length = 0;
-    const picker = find("[data-dms-design-seed-color]");
-    if (!(picker instanceof HTMLInputElement))
-      throw new Error("no seed picker");
+    await typeColor("[data-dms-design-seed]", "#0a7fc0");
 
-    picker.value = "#ff2056";
-    picker.dispatchEvent(new Event("input"));
-    await settle();
-    await new Promise((resolve) =>
-      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
-    );
+    expect(runtime.design.writes).toEqual([]);
+    find("[data-dms-design-seed-apply]")?.click();
     await settle();
 
     expect(runtime.design.writes).toEqual([]);
-    const sent = viewer.posted.filter(
-      (message) => message.type === "variables",
-    );
-    expect(sent.at(-1)).toMatchObject({
-      variables: {
-        light: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#ff2056" },
-        dark: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#ff2056" },
-      },
-    });
+    expect(
+      findAll("[data-dms-design-seed-row]").map((row) =>
+        row.getAttribute("data-dms-design-seed-row"),
+      ),
+    ).toEqual(["primary", "secondary"]);
   });
 
-  it("writes the colour a drag lets go on, though the drag already draws it (fails when the release is compared with the drawn draft)", async () => {
+  it("writes primary and secondary in one write that one undo takes back, and leaves the other roles and the neutral as they were (fails when the seed reaches another role or takes two entries)", async () => {
     await openDesign();
-    await dragSeed("#0ea5e9", "#0a7fc0");
-
-    expect(runtime.design.writes).toHaveLength(1);
-    expect(runtime.design.document.theme).toMatchObject({
-      roles: { primary: "seed" },
-    });
-    expect(seedOnDisk()).toBe("#0a7fc0");
-  });
-
-  it("writes the colour a drag lets go on when it is the step the field shows (fails when the release is compared with step 500 and not the seed)", async () => {
-    await openDesign();
-    await dragSeed("#0ea5e9", "#7c3aed");
-    const shown = seedHex();
-    expect(shown).not.toBe("#7c3aed");
-
-    await dragSeed("#0ea5e9", shown);
-
-    expect(runtime.design.writes).toHaveLength(2);
-    expect(seedOnDisk()).toBe(shown);
-    expect(boardPrimary()).toBe(shown);
-  });
-
-  it("writes nothing for a drag let go on the seed design/ holds, and draws design/ again (fails when the drag stays drawn)", async () => {
-    await openDesign();
-    await dragSeed("#0ea5e9", "#7c3aed");
-
-    await dragSeed("#0ea5e9", "#7c3aed");
-
-    expect(runtime.design.writes).toHaveLength(1);
-    expect(boardPrimary()).toBe("#7c3aed");
-    expect(find("[data-dms-design-status]")?.textContent).not.toMatch(/fail/i);
-  });
-
-  it("posts a drag's variables to the previews at most once per wait, and its last step at the end (fails when every step redraws the frames)", async () => {
-    await openDesign();
-    viewer.posted.length = 0;
-    const picker = find("[data-dms-design-seed-color]");
-    if (!(picker instanceof HTMLInputElement))
-      throw new Error("no seed picker");
-
-    for (const hex of [
-      "#100000",
-      "#200000",
-      "#300000",
-      "#400000",
-      "#500000",
-      "#600000",
-    ]) {
-      picker.value = hex;
-      picker.dispatchEvent(new Event("input"));
-      await settle();
-    }
-    await new Promise((resolve) =>
-      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
-    );
+    const before = structuredClone(runtime.design.document);
+    const rolesBefore = rolesOf(before);
+    await typeColor("[data-dms-design-seed]", "#0a7fc0");
+    find("[data-dms-design-seed-apply]")?.click();
     await settle();
 
-    const sent = viewer.posted.filter(
-      (message) => message.type === "variables",
+    find("[data-dms-design-seed-confirm]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    const roles = rolesOf(runtime.design.document);
+    expect(roles.get("primary")).toBe("seed");
+    expect(roles.get("secondary")).toBe("seed-secondary");
+    for (const role of ["success", "info", "warning", "error", "neutral"]) {
+      expect(roles.get(role)).toBe(rolesBefore.get(role));
+    }
+    expect(runtime.design.document.tokens.light).toEqual(before.tokens.light);
+    expect(runtime.design.document.tokens.dark).toEqual(before.tokens.dark);
+    expect(seedOnDisk("primary")).toBe("#0a7fc0");
+
+    find("[data-dms-mockup-undo]")?.click();
+    await settle();
+    expect(runtime.design.writes).toHaveLength(2);
+    expect(runtime.design.document).toEqual(before);
+  });
+
+  it("writes nothing when the dialog is cancelled (fails when closing the dialog applies the seed)", async () => {
+    await openDesign();
+    await typeColor("[data-dms-design-seed]", "#0a7fc0");
+    find("[data-dms-design-seed-apply]")?.click();
+    await settle();
+
+    find("[data-dms-design-seed-cancel]")?.click();
+    await settle();
+
+    expect(find("[data-dms-design-seed-modal]")).toBeNull();
+    expect(runtime.design.writes).toEqual([]);
+  });
+});
+
+describe("a role's colour in the Design system mode", () => {
+  it("makes only primary's own palette from primary's colour, and shows the colour back as typed once the design is read again (fails when the field shows the palette's 500 step)", async () => {
+    await openDesign();
+
+    await typeColor('[data-dms-design-role-color="primary"]', "#E11D48");
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]?.theme).toMatchObject({
+      roles: { primary: "seed" },
+    });
+    expect(Object.keys(runtime.design.writes[0]?.theme?.roles ?? {})).toEqual([
+      "primary",
+    ]);
+    expect(seedOnDisk("primary")).toBe("#E11D48");
+
+    await remount();
+    expect(colorField('[data-dms-design-role-color="primary"]').value).toBe(
+      "#E11D48",
     );
-    expect(sent.length).toBeLessThan(3);
-    expect(sent.at(-1)).toMatchObject({
-      variables: {
-        light: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#600000" },
+  });
+});
+
+describe("a shade edited by hand in the Design system mode", () => {
+  const edited = (role: string) =>
+    findAll(
+      `[data-dms-design-shades="${role}"] [data-dms-design-shade-edited]`,
+    ).map((chip) => chip.getAttribute("data-dms-design-shade"));
+
+  async function editShade(role: string, step: string, hex: string) {
+    find(
+      `[data-dms-design-shades="${role}"] [data-dms-design-shade="${step}"]`,
+    )?.click();
+    await settle();
+    await typeColor(`[data-dms-design-shades="${role}"]`, hex);
+  }
+
+  it("copies the neutral's palette into its own, sets the one step and marks it with a dot, which Reset takes away (fails when a shade edit leaves no mark or edits the named palette)", async () => {
+    await openDesign();
+
+    await editShade("neutral", "300", "#aabbcc");
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(rolesOf(runtime.design.document).get("neutral")).toBe(
+      "seed-neutral",
+    );
+    expect(edited("neutral")).toEqual(["300"]);
+
+    find(
+      '[data-dms-design-shades="neutral"] [data-dms-design-shades-reset]',
+    )?.click();
+    await settle();
+    expect(runtime.design.writes).toHaveLength(2);
+    expect(edited("neutral")).toEqual([]);
+  });
+
+  it("asks before a preset replaces shades edited by hand, and writes nothing when the shades are kept (fails when a preset drops hand edits unasked)", async () => {
+    await openDesign();
+    find('[data-dms-design-role-row="primary"] button[aria-expanded]')?.click();
+    await settle();
+    await editShade("primary", "700", "#123456");
+    expect(edited("primary")).toEqual(["700"]);
+
+    find(
+      '[data-dms-design-role-row="primary"] [data-dms-design-palette="rose"]',
+    )?.click();
+    await settle();
+    expect(find("[data-dms-design-preset-confirm]")).not.toBeNull();
+    find("[data-dms-design-preset-cancel]")?.click();
+    await settle();
+    expect(runtime.design.writes).toHaveLength(1);
+
+    find(
+      '[data-dms-design-role-row="primary"] [data-dms-design-palette="rose"]',
+    )?.click();
+    await settle();
+    find("[data-dms-design-preset-replace]")?.click();
+    await settle();
+    expect(runtime.design.writes).toHaveLength(2);
+    expect(rolesOf(runtime.design.document).get("primary")).toBe("rose");
+    expect(edited("primary")).toEqual([]);
+  });
+});
+
+describe("the neutral tiles of the Design system mode", () => {
+  it("applies Tailwind's true grey with 'neutral' and gives the surfaces back to the DMS default with 'DMS' (fails when 'neutral' is a reset)", async () => {
+    await openDesign();
+
+    find('[data-dms-design-neutral-choice="neutral"]')?.click();
+    await settle();
+    expect(runtime.design.writes.at(-1)).toMatchObject({
+      theme: { roles: { neutral: "neutral" } },
+      tokens: {
+        light: {
+          ui: {
+            "bg-muted": { $type: "color", $value: "{color.old-neutral.50}" },
+          },
+        },
       },
+    });
+
+    find('[data-dms-design-neutral-choice="dms"]')?.click();
+    await settle();
+    expect(runtime.design.writes.at(-1)).toMatchObject({
+      theme: { roles: { neutral: null } },
+      tokens: { light: { ui: { "bg-muted": null } } },
     });
   });
 });

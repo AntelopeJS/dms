@@ -52,7 +52,7 @@ export const journeys = [
         await tab.page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Design system" }).click();
         await tab.page.waitForSelector("[data-dms-design-board]", { timeout: MODE_TIMEOUT_MS });
 
-        await tab.page.locator('[data-dms-design-role-row="secondary"] button').first().click();
+        await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-expanded]').click();
         await tab.page.locator('[data-dms-design-role-row="secondary"] [data-dms-design-palette="rose"]').click();
         const kept = await eventually(tab.page, () => document.querySelector("[data-dms-design-status]")?.textContent?.trim().startsWith("Kept in this mockup's draft") === true);
         await ctx.verify(
