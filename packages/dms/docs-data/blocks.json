@@ -9792,7 +9792,17 @@
         "name": "Full agenda",
         "icon": "i-ph-calendar-dots",
         "description": "A calendar by month, week, day, list, year, resource or timeline, edited by dragging and saved at once or on demand, with a sidebar and event details.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "segmented",
+          "button",
+          "badge",
+          "input",
+          "status",
+          "table"
+        ]
       },
       "config": {
         "title": {
@@ -13561,7 +13571,13 @@
         "name": "Matrix",
         "icon": "i-ph-grid-nine",
         "description": "An editable grid over a module's own routes: records, quantities by size and store, a weekly roster.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "TableView",
+          "input",
+          "button"
+        ]
       },
       "config": {
         "fetchUrl": {
