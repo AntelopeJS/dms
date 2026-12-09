@@ -126,6 +126,22 @@ export function overviewArrows(
 }
 
 /**
+ * What isolating `page` keeps on the Overview: the page and the pages at the
+ * other end of its arrows, whichever way they run.
+ */
+export function isolatedPages(
+  arrows: readonly OverviewArrow[],
+  page: string,
+): ReadonlySet<string> {
+  const kept = new Set([page]);
+  for (const arrow of arrows) {
+    if (arrow.from === page) kept.add(arrow.to);
+    if (arrow.to === page) kept.add(arrow.from);
+  }
+  return kept;
+}
+
+/**
  * How the Overview draws an arrow: `focused` when it touches the page in
  * focus, hovered or picked, `dimmed` when another page is in focus, else
  * `plain`.

@@ -39,6 +39,11 @@ import {
   overviewSections,
 } from "../../utils/mockupOverviewSections";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
+import {
+  isolatedPages,
+  overviewArrows,
+  type OverviewArrow,
+} from "../../utils/mockupOverviewArrows";
 import { pageForest } from "../../utils/mockupPageTree";
 import { useCanvasCamera, type CanvasCamera } from "./useCanvasCamera";
 import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
@@ -87,9 +92,16 @@ interface OverviewOptions {
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. Live frames neither change page nor are captured while its camera is moving. */
 export interface MockupOverview extends CanvasCamera {
+  /** The frames on the canvas: every page's, or while a page is isolated, its own and those of the pages its arrows reach, each where it is laid out among every page. */
   frames: ComputedRef<OverviewFrame[]>;
-  /** The label above each section's frames; none for a mockup without sections. */
+  /** The label above each section's frames on the canvas; none for a mockup without sections, nor for a section whose pages are all hidden. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
+  /** The arrows between the frames on the canvas. */
+  arrows: ComputedRef<OverviewArrow[]>;
+  /** The page isolated with the pages its arrows reach, while one is: it is dropped when the Overview closes. */
+  isolated: ComputedRef<string | undefined>;
+  /** Isolates `page` with the pages its arrows reach, or with none brings every page back, and fits the camera on what shows. */
+  isolate: (page: string | undefined) => void;
   /**
    * The page each live slot draws. A slot is one iframe, kept across the
    * pages it draws; a page without a slot shows its capture, or a placeholder
@@ -204,6 +216,7 @@ function usePageReports(options: OverviewOptions) {
   return {
     frames,
     labels,
+    arrows: computed(() => overviewArrows(frames.value, pages.value)),
     canvases,
     report,
     drawnOf: (page: string): CapturedLayout => ({
@@ -220,11 +233,34 @@ function usePageReports(options: OverviewOptions) {
  * once and captured as an image, which its frame keeps showing whenever the
  * page is not live; the heights and block layouts the live frames report
  * outlive them too, so a frame keeps its size, and its pins their blocks,
- * once its iframe draws another page.
+ * once its iframe draws another page. Isolating a page hides every page its
+ * arrows do not reach, and the frames left stay where every page's layout
+ * put them.
  */
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
-  const { frames, labels, canvases, report, drawnOf } = usePageReports(options);
+  const laidOut = usePageReports(options);
+  const { canvases, report, drawnOf } = laidOut;
+  const isolatedPage = ref<string>();
+  const kept = computed(() => {
+    const page = isolatedPage.value;
+    return page !== undefined &&
+      laidOut.frames.value.some((frame) => frame.id === page)
+      ? isolatedPages(laidOut.arrows.value, page)
+      : undefined;
+  });
+  const isKept = (page: string) => kept.value?.has(page) ?? true;
+  const frames = computed(() =>
+    laidOut.frames.value.filter((frame) => isKept(frame.id)),
+  );
+  const labels = computed(() =>
+    laidOut.labels.value.filter((entry) => entry.pages.some(isKept)),
+  );
+  const arrows = computed(() =>
+    laidOut.arrows.value.filter(
+      (arrow) => isKept(arrow.from) && isKept(arrow.to),
+    ),
+  );
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,
   );
@@ -238,7 +274,9 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   });
   const picked = ref<string>();
   watch(isOpen, (isShown) => {
-    if (!isShown) picked.value = undefined;
+    if (isShown) return;
+    picked.value = undefined;
+    isolatedPage.value = undefined;
   });
   const captured = useOverviewCaptures(options, drawnOf);
   const { slots, background, booted } = useLiveSlots(
@@ -252,19 +290,27 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   return {
     frames,
     labels,
+    arrows,
     camera,
     slots,
     picked,
     pick: (page) => {
       picked.value = page;
     },
+    isolated: computed(() =>
+      kept.value === undefined ? undefined : isolatedPage.value,
+    ),
+    isolate: (page) => {
+      isolatedPage.value = page;
+      moves.fitAll();
+    },
     isMoving,
     isOpen,
     isSettled: computed(
       () =>
         captured.isSettled.value &&
-        frames.value.length > 0 &&
-        frames.value.every(({ id }) => {
+        laidOut.frames.value.length > 0 &&
+        laidOut.frames.value.every(({ id }) => {
           const key = captured.keys.value.get(id);
           return key === undefined || !captured.needsCapture(id, key);
         }),
