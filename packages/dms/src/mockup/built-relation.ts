@@ -15,57 +15,18 @@ import type {
 } from "./model";
 import { leadOf, placePages } from "./places";
 import { projectDefinitions } from "./source";
+import type {
+  BuiltPageUnreadable,
+  MockupBuiltLink,
+  MockupBuiltRelation,
+  MockupLocalBlock,
+} from "./state";
 
 /** What the mockups read of the builder: its pages, a page's structure, and the resources a page's blocks are bound to. */
 export type PageReader = Pick<
   LivePages,
   "listPages" | "pageStructure" | "resourceStructure"
 >;
-
-/** Why the built page of a mockup page cannot be read now, so the page cannot be synced from it. */
-export interface BuiltPageUnreadable {
-  /** `builder_off`: the builder does not run; `not_found`: it has no such page; `unreadable`: it cannot read the page's file. */
-  reason: "builder_off" | "not_found" | "unreadable";
-  message: string;
-}
-
-/** A block of a mockup page that its built page does not hold as it is: syncing the page loses it. */
-export interface MockupLocalBlock {
-  /** The node's JSON pointer in `spec.json`. */
-  pointer: string;
-  type?: string;
-  id?: string;
-}
-
-/** How a mockup page stands against the page the app has built. */
-export type MockupBuiltRelation =
-  | { kind: "none" }
-  | {
-      /** `copy`: the page copies a built page (`livePage`); `extension`: it adds blocks to one (`extends`). */
-      kind: "copy" | "extension";
-      /** The built page's builder ref; absent when the builder lists no page the extension names. */
-      ref?: string;
-      /** The built page's version the mockup records: `livePage.version`, or the extension's `sourceVersion`. */
-      recorded?: string;
-      /** The built page's version now; absent while it cannot be read. */
-      current?: string;
-      /** The built page moved past the recorded version. */
-      builtChanged: boolean;
-      /**
-       * The mockup changed or extended the page: it holds a block the built
-       * page lacks, or, while the built page did not change, differs from it
-       * in any block, title, icon or description. Once the built page
-       * changed, a block both hold differently counts as the build's change.
-       */
-      editedLocally: boolean;
-      /** The blocks the mockup added or changed, which a sync loses, in spec order. */
-      localBlocks: MockupLocalBlock[];
-      /** Set while the built page cannot be read: the page cannot be synced then. */
-      unreadable?: BuiltPageUnreadable;
-    };
-
-/** A related page's relation: the kinds a sync applies to. */
-export type MockupBuiltLink = Exclude<MockupBuiltRelation, { kind: "none" }>;
 
 const NONE: MockupBuiltRelation = { kind: "none" };
 const BUILDER_OFF: BuiltPageUnreadable = {

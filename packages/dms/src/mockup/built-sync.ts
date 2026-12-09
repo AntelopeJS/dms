@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   BuilderReads,
   builtRelationOf,
-  type MockupBuiltLink,
   type PageReader,
 } from "./built-relation";
 import {
@@ -15,6 +14,7 @@ import {
   isJsonObject,
   type Json,
   type JsonObject,
+  type MockupBuiltLink,
   type MockupIssue,
   type MockupName,
   specSchema,

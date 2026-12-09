@@ -5,7 +5,6 @@ import { listAnnotations } from "./annotations";
 import {
   BuilderReads,
   builtRelations,
-  type MockupBuiltLink,
   type PageReader,
 } from "./built-relation";
 import { currentCaptureUpdatedAt } from "./capture";
@@ -16,6 +15,7 @@ import {
   SPEC_FILE,
 } from "./files";
 import {
+  type MockupBuiltLink,
   type MockupName,
   type MockupSource,
   parseMockupName,
