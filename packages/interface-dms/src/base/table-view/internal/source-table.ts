@@ -313,6 +313,7 @@ export function configureSourceTable<
             declaredCustomRowActions,
             served.rowActions?.custom,
             permissionId,
+            context,
           ),
         },
         customButtons: await resolveCustomButtons(

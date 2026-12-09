@@ -62,6 +62,7 @@ export async function filterTableViewOptions<T extends object>(
       declaredCustomRowActions,
       options.rowActions?.custom,
       permissionId,
+      context,
     ),
     controllerRules: meta.controllerRowActionRules,
   });
