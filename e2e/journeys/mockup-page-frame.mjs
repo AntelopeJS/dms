@@ -14,7 +14,7 @@ const TOAST_TIMEOUT_MS = 15_000;
 /** How long the frame is left to react to a click or a key before its requests are read. */
 const REACT_MS = 1_500;
 const FROZEN_TOAST = /Preview: real content, interactions disabled|Aperçu : contenu réel, interactions désactivées/;
-const THEME_ENTRY = /^(Theme|Thème)/;
+const THEME_ENTRY = /^(Interface theme|Thème de l'interface)$/;
 const LANGUAGE_ENTRY = /^(Language|Langue)/;
 const SETTINGS_ENTRY = /^(Settings|Paramètres)/;
 /** The button of a table that opens its options popover, which a mocked table on fixtures still answers. */
@@ -286,7 +286,7 @@ export const journeys = [
       const theme = frame.getByRole("menuitem", { name: THEME_ENTRY }).first();
       const language = frame.getByRole("menuitem", { name: LANGUAGE_ENTRY }).first();
       const isDisabled = async (/** @type {Locator} */ item) =>
-        (await item.getAttribute("aria-disabled")) === "true" || (await item.getAttribute("data-disabled")) !== null;
+        (await item.getAttribute("aria-disabled", { timeout: FRAME_TIMEOUT_MS })) === "true" || (await item.getAttribute("data-disabled", { timeout: FRAME_TIMEOUT_MS })) !== null;
       await ctx.verify("the menu greys Theme out and keeps Language active", [
         ctx.holds("Theme is disabled", await isDisabled(theme), await theme.evaluate((element) => element.outerHTML).catch(() => "no Theme entry")),
         ctx.holds("Language is enabled", !(await isDisabled(language)), await language.evaluate((element) => element.outerHTML).catch(() => "no Language entry")),
