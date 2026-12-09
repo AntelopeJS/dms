@@ -130,19 +130,21 @@ async function openPagesMode(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
 }
 
-/** Writes the seed colour `hex` in the Design system mode's hex field, as Enter commits it. */
+/** Writes the seed colour `hex` in the Design system mode: typed in the seed field, applied, and confirmed in the dialog that shows the colours it changes. */
 async function writeSeed(hex: string): Promise<void> {
   await openDesignMode();
-  const field = find(
-    "[data-dms-design-seed-hex] input, input[data-dms-design-seed-hex]",
-  );
+  const field = find("[data-dms-design-seed] input[data-dms-design-color-hex]");
   if (!(field instanceof HTMLInputElement)) throw new Error("no seed field");
   field.value = hex;
   field.dispatchEvent(new Event("input"));
-  await flush();
+  for (let round = 0; round < 5; round += 1) await flush();
   field.dispatchEvent(
     new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
   );
+  for (let round = 0; round < 5; round += 1) await flush();
+  find("[data-dms-design-seed-apply]")?.click();
+  for (let round = 0; round < 5; round += 1) await flush();
+  find("[data-dms-design-seed-confirm]")?.click();
   for (let round = 0; round < 5; round += 1) await flush();
   await openPagesMode();
 }
