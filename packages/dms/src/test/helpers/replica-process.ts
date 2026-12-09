@@ -19,7 +19,7 @@ const INSTALLED_POSTGRES = join(
   "node_modules/@antelopejs/postgres",
 );
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
-const SECRET = "replica-test-secret";
+const SECRET = "r".repeat(32);
 const READY_POLL_MS = 250;
 
 /** The lease timing a replica runs on, short enough for a test to outlast. */

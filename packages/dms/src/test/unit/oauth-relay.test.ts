@@ -39,6 +39,8 @@ describe("[unit] oauth relay", () => {
   });
 
   it("never derives the raw instance secret", () => {
-    expect(deriveOAuthRelaySecret()).to.not.contain("test-jwt-secret");
+    expect(deriveOAuthRelaySecret()).to.not.contain(
+      "test-jwt-secret-of-at-least-32-bytes",
+    );
   });
 });
