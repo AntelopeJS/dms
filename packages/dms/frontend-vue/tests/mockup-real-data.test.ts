@@ -20,7 +20,15 @@ const SAMPLE_TREE = [
 
 const CONVERTED = mockupPage({
   tree: SAMPLE_TREE,
-  livePage: { ref: "/orders", version: "v1" },
+  built: {
+    kind: "copy",
+    ref: "/orders",
+    recorded: "v1",
+    current: "v1",
+    builtChanged: false,
+    editedLocally: false,
+    localBlocks: [],
+  },
 });
 
 let viewer: MountedViewer;
@@ -55,7 +63,7 @@ describe("Real data", () => {
   });
 
   it("draws the fixtures of a page with live routes the developer did not convert (fails when a page with routes draws them)", async () => {
-    const { livePage: _livePage, ...wired } = CONVERTED;
+    const { built: _built, ...wired } = CONVERTED;
     await open(wired);
 
     expect(lastTree()).toEqual(SAMPLE_TREE);
