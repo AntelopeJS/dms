@@ -3,6 +3,11 @@ import type {
   ConfigRecord,
   ConfigValue,
 } from "#dms-ui/app/entries/utils/atoms";
+import {
+  LOGO_TILES,
+  type LogoTileKey,
+  logoSource,
+} from "#dms-ui/app/entries/utils/designLogos";
 import type {
   DmsBrandingLogo,
   DmsLogoSources,
@@ -56,10 +61,39 @@ export function designUi(
   return Object.fromEntries(themes);
 }
 
+type DesignLogoFiles = NonNullable<DmsDesign["brand"]["logo"]>;
+
+/** The files of a design's logos by tile, which the fallback chains read through. */
+function logoFile(logo: DesignLogoFiles, key: LogoTileKey): string | undefined {
+  const { slot, mode } = LOGO_TILES[key];
+  return logo[slot]?.[mode];
+}
+
+/** The logo a sidebar slot draws in both schemes: the file of each tile or of the nearest of its fallbacks, none when the design names nothing for the slot. */
+function sidebarLogo(
+  logo: DesignLogoFiles,
+  light: LogoTileKey,
+  dark: LogoTileKey,
+): DmsLogoSources | undefined {
+  const has = (key: LogoTileKey) => logoFile(logo, key) !== undefined;
+  const fileOf = (key: LogoTileKey | undefined) => key && logoFile(logo, key);
+  const lightFile = fileOf(logoSource(light, has));
+  if (lightFile === undefined) {
+    return undefined;
+  }
+  return { light: lightFile, dark: fileOf(logoSource(dark, has)) ?? lightFile };
+}
+
 function withDarkFallback({ light, dark }: DmsDesignLogo): DmsLogoSources {
   return { light, dark: dark ?? light };
 }
 
+/**
+ * The branding logos of a design over the DMS's: the full logo the design
+ * names, else the DMS's; the folded sidebar's logo the design names, else the
+ * full logo the design names, else the DMS's. The dark logo of each falls back
+ * along the chains of `LOGO_TILES`, which the Design system mode draws too.
+ */
 export function designBrandingLogo(
   { name, logo }: DmsDesign["brand"],
   dms: DmsBrandingLogo,
@@ -69,10 +103,9 @@ export function designBrandingLogo(
   }
   const branding: DmsBrandingLogo = {
     ...dms,
-    default: logo.default ? withDarkFallback(logo.default) : dms.default,
-    collapsed: logo.collapsed
-      ? withDarkFallback(logo.collapsed)
-      : dms.collapsed,
+    default: sidebarLogo(logo, "default.light", "default.dark") ?? dms.default,
+    collapsed:
+      sidebarLogo(logo, "collapsed.light", "collapsed.dark") ?? dms.collapsed,
   };
   if (logo.favicon) {
     branding.favicon = withDarkFallback(logo.favicon);

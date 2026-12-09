@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { HealthFocus } from "../../../composables/block-preview/useDesignHealth";
 import { type HealthFinding, roleFindings } from "../../../utils/designHealth";
+import type { LogoTile } from "../../../utils/designLogos";
 import {
   DESIGN_ROLES,
   type DesignRole,
@@ -10,9 +11,11 @@ import {
 } from "../../../utils/designSystem";
 import type {
   DensityChoice,
+  DesignLogoSlot,
   RadiusChoice,
 } from "../../../utils/designSystemEdits";
 import { fontFamily, visionText } from "../../../utils/designSystemView";
+import DesignLogoTile from "./DesignLogoTile.vue";
 import DesignRoleCard from "./DesignRoleCard.vue";
 import DesignSamples from "./DesignSamples.vue";
 import DesignScaleCard from "./DesignScaleCard.vue";
@@ -23,7 +26,10 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
 
 /**
  * The design system on one board, in the canvas's scheme: the brand and its
- * vision, the colour roles, the type, the shape, and real atoms drawn in it.
+ * vision, the four logos of the sidebar, the colour roles, the type, the
+ * shape, and real atoms drawn in it. Each logo sits on its own scheme's
+ * background whatever the canvas's, and a click on one picks the file that
+ * replaces it.
  * The board carries every variable of the design in its scheme on itself,
  * so a light board in a dark editor reads light values, and a change being
  * made draws here before it is written. A role whose text reads below AA in
@@ -37,7 +43,10 @@ const props = defineProps<{
   scheme: DesignScheme;
   name: string;
   vision: string | undefined;
-  logo: string | undefined;
+  /** The tiles of the logo section; the board draws the sidebar's four, and none without them. */
+  logos?: readonly LogoTile[];
+  /** Whether the logos cannot be changed now: the design is not loaded or a write is under way. */
+  isLogoLocked?: boolean;
   roles: Partial<Record<DesignRole, string>>;
   radius: RadiusChoice | "custom";
   density: DensityChoice | "custom";
@@ -46,10 +55,16 @@ const props = defineProps<{
   /** The role card a "Go to" of the Health panel brings into view. */
   focus: HealthFocus | undefined;
 }>();
-const emit = defineEmits<{ health: [] }>();
+const emit = defineEmits<{
+  health: [];
+  logo: [slot: DesignLogoSlot, mode: DesignScheme, file: File | null];
+}>();
 const { t } = useI18n();
 
 const variables = computed(() => props.drawn[props.scheme]);
+const sidebarLogos = computed(() =>
+  (props.logos ?? []).filter((tile) => tile.slot !== "email"),
+);
 const radiusAndDensity = computed(() =>
   [
     t(`dms.mockup.design_system.radius_${props.radius}`),
@@ -70,27 +85,14 @@ const radiusAndDensity = computed(() =>
       class="flex min-h-9 items-center gap-3"
       data-dms-design-group="brand"
     >
-      <template v-if="logo">
-        <img
-          :src="logo"
-          :alt="name"
-          class="h-9 max-w-48 shrink-0 object-contain object-left"
-          data-dms-design-board-logo
-        />
-        <span class="bg-accented h-6 w-px shrink-0" aria-hidden="true" />
-      </template>
       <span
-        v-else
         class="bg-elevated text-toned flex size-9 shrink-0 items-center justify-center rounded-xl"
         aria-hidden="true"
       >
         <UIcon name="i-ph-palette" class="size-5" />
       </span>
       <div class="flex min-w-0 flex-col">
-        <h2
-          class="text-highlighted truncate text-base font-semibold"
-          :class="{ 'sr-only': logo }"
-        >
+        <h2 class="text-highlighted truncate text-base font-semibold">
           {{ name }}
         </h2>
         <p class="text-muted truncate text-xs">
@@ -105,6 +107,26 @@ const radiusAndDensity = computed(() =>
         {{ visionText(vision) }}
       </p>
     </header>
+    <section
+      v-if="logos"
+      class="flex flex-col gap-2"
+      data-dms-design-group="logos"
+    >
+      <h3 class="text-muted text-xs font-medium">
+        {{ t("dms.mockup.design_system.logos") }}
+      </h3>
+      <div class="grid grid-cols-2 gap-4 @2xl:grid-cols-4">
+        <DesignLogoTile
+          v-for="tile in sidebarLogos"
+          :key="tile.key"
+          :tile="tile"
+          :values="drawn"
+          :disabled="isLogoLocked ?? false"
+          is-large
+          @set="emit('logo', tile.slot, tile.mode, $event)"
+        />
+      </div>
+    </section>
     <div
       class="grid grid-cols-2 gap-4 @2xl:grid-cols-3 @4xl:grid-cols-4"
       data-dms-design-group="colours"

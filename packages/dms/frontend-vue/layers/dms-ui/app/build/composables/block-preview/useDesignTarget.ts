@@ -5,6 +5,7 @@ import {
   type DesignSnapshot,
   draftFileUrl,
 } from "../../utils/designSystem";
+import { logoTiles, previewLogos } from "../../utils/designLogos";
 import type { DesignLogoSlot } from "../../utils/designSystemEdits";
 import { ownLogo } from "../../utils/designSystemView";
 
@@ -12,7 +13,7 @@ import { ownLogo } from "../../utils/designSystemView";
  * Where the editor of `mockup` reads and writes the design system: every
  * read names the mockup, so it reads the mockup's draft when one stands,
  * and a write names it while the project's edits are drafts. While a draft
- * stands, its fonts and logo are drawn from where the development server
+ * stands, its fonts and logos are drawn from where the development server
  * serves the draft under the app's `base`.
  */
 export function useDesignTarget(
@@ -35,12 +36,13 @@ export function useDesignTarget(
     const current = snapshot.value;
     if (!current?.draft) return undefined;
     const faces = `${draftFileUrl(base, mockup, "faces.css")}?v=${current.version}`;
-    const light = draftLogo("default", "light");
-    if (!light) return { faces };
-    return {
-      faces,
-      logo: { light, dark: draftLogo("default", "dark") ?? light },
-    };
+    const logo = previewLogos(
+      logoTiles(
+        (slot, scheme) => ownLogo(current.document, slot, scheme) !== undefined,
+        draftLogo,
+      ),
+    );
+    return logo ? { faces, logo } : { faces };
   });
   return {
     readQuery,
