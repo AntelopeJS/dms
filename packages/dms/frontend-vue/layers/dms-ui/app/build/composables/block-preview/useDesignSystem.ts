@@ -5,7 +5,6 @@ import {
   changedValues,
   DESIGN_API,
   type DesignDocument,
-  type DesignEdits,
   type DesignExportFiles,
   type DesignPaletteTokens,
   type DesignRole,
@@ -35,12 +34,12 @@ import { designAction } from "../../utils/designSystemLabels";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
 import { designRevision } from "../../utils/designRevision";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
+import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
 import {
-  type DraftActions,
-  type DraftEntry,
-  type LastWrite,
-  useDraftActions,
-} from "./useDesignDraftActions";
+  historyMoves,
+  type PatchEntry,
+  useDesignHistory,
+} from "./useDesignHistory";
 import { type DesignTarget, useDesignTarget } from "./useDesignTarget";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -88,18 +87,6 @@ async function seedChange(
 
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
-
-/** A write the history can take back: the change, what made it, and what undoes it. */
-interface PatchEntry {
-  change: DesignChange;
-  forward: DesignPatch;
-  inverse: DesignPatch;
-  gesture?: string;
-  /** Where it was written: the write query of `design/` or of the mockup's draft, the only target it is replayed into. */
-  target: string;
-}
-
-type DesignEntry = PatchEntry | DraftEntry;
 
 export interface DesignSystemOptions {
   authFetch: AuthFetch;
@@ -281,14 +268,6 @@ function useDesignDraft(
   };
 }
 
-function joinedEntry(first: PatchEntry, next: PatchEntry): PatchEntry {
-  return {
-    ...next,
-    forward: mergedPatch(first.forward, next.forward),
-    inverse: mergedPatch(next.inverse, first.inverse),
-  };
-}
-
 /** The change that writes `document` in place of the design `now` holds; with nothing held, it changes nothing. */
 function startChange(
   now: DesignSnapshot | undefined,
@@ -297,100 +276,6 @@ function startChange(
 ): DesignChange {
   const patch = now?.document ? documentPatch(now.document, document) : {};
   return { kind: "start", start, patch };
-}
-
-/** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
-export type DesignHistory = ReturnType<typeof useDesignHistory>;
-
-/** The history, emptied whenever `edits` says the editor writes elsewhere: Direct to Draft or back. */
-function useDesignHistory(edits: () => DesignEdits | undefined) {
-  const undoStack = shallowRef<readonly DesignEntry[]>([]);
-  const redoStack = shallowRef<readonly DesignEntry[]>([]);
-  watch(edits, (now, before) => {
-    if (before === undefined || now === before) return;
-    undoStack.value = [];
-    redoStack.value = [];
-  });
-  return {
-    canUndo: computed(() => undoStack.value.length > 0),
-    canRedo: computed(() => redoStack.value.length > 0),
-    lastUndo: () => undoStack.value.at(-1),
-    lastRedo: () => redoStack.value.at(-1),
-    done: (entry: DesignEntry) => {
-      const last = undoStack.value.at(-1);
-      const joins =
-        last !== undefined &&
-        "change" in last &&
-        "change" in entry &&
-        entry.gesture !== undefined &&
-        last.gesture === entry.gesture &&
-        last.target === entry.target;
-      undoStack.value = joins
-        ? [...undoStack.value.slice(0, -1), joinedEntry(last, entry)]
-        : [...undoStack.value, entry];
-      redoStack.value = [];
-    },
-    undone: (entry: DesignEntry) => {
-      undoStack.value = undoStack.value.slice(0, -1);
-      redoStack.value = [...redoStack.value, entry];
-    },
-    redone: (entry: DesignEntry) => {
-      redoStack.value = redoStack.value.slice(0, -1);
-      undoStack.value = [...undoStack.value, entry];
-    },
-    clear: () => {
-      undoStack.value = [];
-      redoStack.value = [];
-    },
-  };
-}
-
-/**
- * Undo and redo of the design history: a change written back or again, the
- * draft restored or applied or discarded again. An entry is replayed only
- * into the target it was written to: when the editor now writes elsewhere,
- * the history is stale and is dropped; when the target moves while the
- * replay is in flight, it is not recorded.
- */
-function historyMoves(
-  history: DesignHistory,
-  write: (
-    change: DesignChange,
-    patch: DesignPatch,
-    undone: boolean,
-  ) => Promise<PatchEntry | undefined>,
-  drafts: DraftActions,
-  queued: (task: () => Promise<void>) => Promise<void>,
-  writeQuery: () => string,
-) {
-  const current = (entry: DesignEntry | undefined) => {
-    if (entry !== undefined && entry.target !== writeQuery()) history.clear();
-    return entry?.target === writeQuery() ? entry : undefined;
-  };
-  return {
-    undo: () =>
-      queued(async () => {
-        const entry = current(history.lastUndo());
-        if (!entry) return;
-        const taken =
-          "draft" in entry
-            ? await drafts.draftEntry(entry, true)
-            : await write(entry.change, entry.inverse, true);
-        if (taken && entry.target === writeQuery()) history.undone(entry);
-      }),
-    redo: () =>
-      queued(async () => {
-        const entry = current(history.lastRedo());
-        if (!entry) return;
-        if ("draft" in entry) {
-          const taken = await drafts.draftEntry(entry, false);
-          if (taken && entry.target === writeQuery()) history.redone(entry);
-          return;
-        }
-        const written = await write(entry.change, entry.forward, false);
-        if (written) history.redone({ ...entry, inverse: written.inverse });
-      }),
-  };
 }
 
 /**
