@@ -231,12 +231,13 @@ describe("the top bar: the count on the more button", () => {
   const chip = () =>
     find("[data-dms-mockup-more]")?.closest("[data-tooltip]")
       ?.firstElementChild;
+  const more = () => find("[data-dms-mockup-more]");
 
   it("shows no count at zero, whatever the chip's colour (fails when a clean mockup keeps a number or a green badge)", async () => {
     await mountBuilder();
 
-    expect(chip()?.hasAttribute("data-dms-mockup-health-count")).toBe(false);
-    expect(chip()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
+    expect(more()?.hasAttribute("data-dms-mockup-health-count")).toBe(false);
+    expect(more()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
     expect(chip()?.hasAttribute("data-chip")).toBe(false);
     expect(chip()?.hasAttribute("data-chip-text")).toBe(false);
     expect(find("[data-dms-mockup-more]")?.getAttribute("aria-label")).toBe(
@@ -249,9 +250,9 @@ describe("the top bar: the count on the more button", () => {
       warnings: [WARNING, { ...WARNING, path: "/pages/1" }],
     });
 
-    expect(chip()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
+    expect(more()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
     expect(chip()?.getAttribute("data-chip-text")).toBe("2");
-    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
     expect(chip()?.getAttribute("data-chip")).toBe("warning");
     expect(find("[data-dms-mockup-more]")?.getAttribute("aria-label")).toBe(
       "dms.mockup.more_health 2",
@@ -261,8 +262,8 @@ describe("the top bar: the count on the more button", () => {
   it("shows the count in the error tone as soon as one finding is an error (fails when the errors are counted without turning the chip red)", async () => {
     await mountBuilder({ warnings: [WARNING], issues: [ISSUE] });
 
-    expect(chip()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
-    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
+    expect(more()?.getAttribute("data-dms-mockup-health-count")).toBe("2");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
     expect(chip()?.getAttribute("data-chip")).toBe("error");
   });
 });

@@ -323,10 +323,8 @@ describe("the health of the top bar", () => {
       viewer?.host
         .querySelector(`[data-dms-mockup-${kind}]`)
         ?.textContent?.trim();
-    const chip = () =>
-      viewer?.host
-        .querySelector("[data-dms-mockup-more]")
-        ?.closest("[data-tooltip]")?.firstElementChild;
+    const more = () => viewer?.host.querySelector("[data-dms-mockup-more]");
+    const chip = () => more()?.closest("[data-tooltip]")?.firstElementChild;
     const icon = () =>
       viewer?.host
         .querySelector("[data-dms-mockup-health]")
@@ -345,7 +343,7 @@ describe("the health of the top bar", () => {
     expect(count("health")).toContain("2");
     expect(count("warning-count")).toBeUndefined();
     expect(icon()).toBe("i-ph-warning");
-    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("warning");
     expect(chip()?.getAttribute("data-chip-text")).toBe("2");
 
     await viewer.publish(
@@ -357,13 +355,13 @@ describe("the health of the top bar", () => {
       }),
     );
     expect(icon()).toBe("i-ph-x-circle");
-    expect(chip()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
+    expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
     expect(count("health")).toContain("0");
     expect(count("warning-count")).toBeUndefined();
     expect(icon()).toBe("i-ph-check-circle");
-    expect(chip()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
+    expect(more()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);
     expect(chip()?.hasAttribute("data-chip")).toBe(false);
     expect(viewer.host.querySelector("[data-menu-label]")).toBeNull();
     expect(viewer.host.querySelector("[data-dms-mockup-problems]")).toBeNull();

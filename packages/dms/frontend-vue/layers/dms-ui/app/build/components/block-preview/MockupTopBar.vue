@@ -81,9 +81,9 @@ const healthTone = computed<"error" | "warning" | undefined>(() => {
   }
   return findings.value.length ? "warning" : undefined;
 });
-/** The chip's own size, wide enough for a count of two digits at a legible type size. */
+/** The chip's own size, wide enough for a count of two digits at a legible type size; it sits on the button's corner, off its dots and its click point. */
 const CHIP_UI = {
-  base: "h-4 min-w-4 w-auto px-1 text-2xs font-semibold",
+  base: "h-4 min-w-4 w-auto px-1 text-2xs font-semibold -translate-y-1/4 translate-x-1/4",
 } as const;
 const moreLabel = computed(() =>
   health.count.value > 0
@@ -316,14 +316,7 @@ function onReselect(value: string | number): void {
           :text="health.count.value"
           :color="healthTone ?? 'warning'"
           size="md"
-          inset
           :ui="CHIP_UI"
-          :data-dms-mockup-health-count="
-            health.count.value > 0 ? health.count.value : undefined
-          "
-          :data-dms-mockup-health-tone="
-            health.count.value > 0 ? (healthTone ?? 'warning') : undefined
-          "
         >
           <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
             <UButton
@@ -344,6 +337,12 @@ function onReselect(value: string | number): void {
               "
               :aria-label="moreLabel"
               :aria-busy="pdf.isExporting.value || undefined"
+              :data-dms-mockup-health-count="
+                health.count.value > 0 ? health.count.value : undefined
+              "
+              :data-dms-mockup-health-tone="
+                health.count.value > 0 ? (healthTone ?? 'warning') : undefined
+              "
               data-dms-mockup-more
             />
           </UDropdownMenu>
