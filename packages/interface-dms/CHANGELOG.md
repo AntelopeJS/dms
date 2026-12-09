@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.18.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.18.0...interface-v0.18.1)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Draw the Composants tab from the block registry and module components ([#1675](https://github.com/AntelopeJS/dms/pull/1675))
+- **dms-ui:** Draw each Composants card with its real block on sample data ([#1692](https://github.com/AntelopeJS/dms/pull/1692))
+
+### 📖 Documentation
+
+- Use the dms template in the quickstart ([#1702](https://github.com/AntelopeJS/dms/pull/1702))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.18.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.7...interface-v0.18.0)
