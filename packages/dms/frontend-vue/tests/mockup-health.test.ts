@@ -308,6 +308,25 @@ describe("the Health findings", () => {
     ).toContain("Sketch");
   });
 
+  it("names the page and the block path of a spec error and a spec warning in words, not by JSON pointer (fails when a row shows /pages/0/... or leaves out the page name)", async () => {
+    await mount(fakeDesign(), [
+      {
+        path: "/pages/0/tree/0/options/title",
+        message: "Required",
+        title: 'Wrong kind of value for "title"',
+        hint: "Write the kind of value it takes",
+      },
+    ]);
+
+    await openHealth();
+
+    const text = (kind: string) =>
+      find(`[data-dms-health-finding="${kind}"]`)?.textContent ?? "";
+    expect(text("spec-issue")).toContain("Orders › Revenue · Required");
+    expect(text("spec-warning")).toContain("Customers › Sketch · #c47a3d");
+    expect(text("spec-issue") + text("spec-warning")).not.toContain("/pages/");
+  });
+
   it("reports white the project sets on the primary fill, at normal and at increased contrast, counted once, with the contrast the compiler would reach, and marks the primary card (fails when a manual override goes unreported, a context goes unnamed or the badge counts each context)", async () => {
     const design = fakeDesign(WHITE_ON_PRIMARY_LIGHT);
     await mount(design);

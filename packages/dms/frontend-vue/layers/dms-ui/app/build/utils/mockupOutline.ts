@@ -7,6 +7,7 @@ import {
   nodeAt,
   nodePointer,
   parseNodePointer,
+  warnedNode,
   type MockupSpecDocument,
   type MockupSpecNode,
 } from "./mockupSpec";
@@ -93,4 +94,24 @@ export function breadcrumb(
     return node ? [authoredId(node) ?? nodeLabel(node, catalog)] : [];
   });
   return page ? [page.title, ...ancestors] : ancestors;
+}
+
+const PATH_SEPARATOR = " › ";
+
+/** The page and the blocks a spec pointer sits in, as `Orders › Stats › Revenue`; empty when it is on no page. */
+export function pointerPlaceName(
+  pointer: string,
+  spec: MockupSpecDocument | undefined,
+  catalog: ReadonlyMap<string, MockupBlockType>,
+): string {
+  const warned = warnedNode(pointer);
+  const page = warned ? spec?.pages[warned.page] : undefined;
+  if (!warned || !spec || !page) return "";
+  const blocks = (warned.node ? ancestorPointers(warned.node) : []).map(
+    (ancestor) => {
+      const node = nodeAt(spec, ancestor);
+      return node ? nodeLabel(node, catalog) : "";
+    },
+  );
+  return [page.title, ...blocks].filter(Boolean).join(PATH_SEPARATOR);
 }
