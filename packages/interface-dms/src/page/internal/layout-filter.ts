@@ -13,6 +13,7 @@ import type {
 } from "../../component";
 import { childComponentClientId } from "./component-target";
 import { type PageRecordStatus, withPageRecord } from "./page-record";
+import { serveTargetBlock } from "./target-blocks";
 import {
   holdsPermissionGate,
   isPermissionGated,
@@ -33,6 +34,7 @@ async function serveHeaderButton(
     permissionId: _permissionId,
     requiresRecord: _requiresRecord,
     availability,
+    opens,
     ...served
   } = button;
   if (
@@ -40,6 +42,16 @@ async function serveHeaderButton(
     !(await holdsPermissionGate(await permissions(), button, pagePermissionId))
   ) {
     return undefined;
+  }
+  if (opens && served.target) {
+    if (pagePermissionId === undefined) return undefined;
+    served.target = await serveTargetBlock(
+      opens,
+      served.target,
+      await permissions(),
+      pagePermissionId,
+      context,
+    );
   }
   return applyButtonAvailability(availability, served, context);
 }
@@ -49,10 +61,14 @@ async function serveHeaderButton(
  * the header buttons whose gate the caller fails are left out — a `permission`
  * names an action of the page, relative to `pagePermissionId` — and those
  * whose `availability` refuses the request are disabled with its reason, or
- * left out when it hides them. The buttons acting on the page's record take
+ * left out when it hides them. The block a drawer, modal or side panel button
+ * opens is filtered for the caller (`serveTargetBlock`); without a
+ * `pagePermissionId` such a button is left out, as one naming an action is.
+ * The buttons acting on the page's record take
  * its fields, or are left out without it (`context.record`, which
  * `readPageRecord` read); the layout's `record` loader is not served.
- * `loadPermissions` is only called when a button declares a permission. When
+ * `loadPermissions` is only called when a button declares a permission or
+ * opens a block. When
  * one declares an `availability`, or the layout reads a record, the layout
  * says which page query it was served for (`headerActionsQuery`,
  * `headerActionsParams`), so the header asks again for another. A layout

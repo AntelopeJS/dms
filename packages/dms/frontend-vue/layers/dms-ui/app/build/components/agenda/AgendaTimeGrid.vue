@@ -166,7 +166,7 @@ watch(() => [metrics.value.hourHeight, metrics.value.dayStart], scrollToStart, {
             </span>
           </div>
           <div
-            class="pointer-events-none absolute inset-y-0 end-0 z-[1]"
+            class="pointer-events-none absolute inset-y-0 end-0 z-10"
             :style="{
               ...linesStyle,
               insetInlineStart: `${GRID_GUTTER_WIDTH}px`,

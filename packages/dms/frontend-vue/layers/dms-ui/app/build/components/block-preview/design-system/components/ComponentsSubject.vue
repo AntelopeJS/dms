@@ -2,6 +2,7 @@
 import type { ComponentCard } from "../../../../utils/designComposition";
 import type { RegistryVariant } from "../../../../utils/designRegistry";
 import { variantLabel } from "../../../../utils/designComponents";
+import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 
 /**
  * The head of an atom's inspector, which stays while its body scrolls: the
@@ -40,5 +41,6 @@ const K = "dms.mockup.design_system";
       data-dms-components-inspector-close
       @click="emit('close')"
     />
+    <MockupDrawerToggle :label="t(`${K}.components_inspector_close`)" />
   </header>
 </template>

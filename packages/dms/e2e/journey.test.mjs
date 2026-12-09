@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { hasProc, isSameProcess } from "./identity.mjs";
 import { JourneyContext } from "./journey.mjs";
-import { runJourney } from "./journey-run.mjs";
+import { judgeJourney, runJourney } from "./journey-run.mjs";
 import { assertForwardedRun } from "./backend.mjs";
 import { loadJourneys } from "./journey-load.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
@@ -174,6 +180,33 @@ await test("a journey that pins a dev backend and no standby in a production run
     [await commandOf(answer.pid), answer.live],
     ["dev", [answer.pid]],
   );
+});
+
+await test("a journey during which the dashboard logs a failed server render fails, naming the log; a judge that skips the log passes it, and one that reads the whole log fails the journey after it", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "dms-e2e-journey-ssr-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const log = join(dir, "frontend.log");
+  const state = {
+    dir,
+    evidence: join(dir, "evidence"),
+    processes: [{ name: "frontend", log }],
+  };
+  const journey = { id: "a", title: "t", entryPoint: "e" };
+  const failing = new JourneyContext(state, "feat", "a", undefined, undefined);
+  appendFileSync(
+    log,
+    "DMS SSR render failed; falling back to client rendering Error: boom\n",
+  );
+  const failed = await judgeJourney(failing, journey);
+  assert.equal(failed.status, "FAIL");
+  assert.match(
+    failed.error ?? "",
+    /fell back to client rendering; see .*frontend\.log:\nDMS SSR render failed.*boom/,
+  );
+  const next = new JourneyContext(state, "feat", "b", undefined, undefined);
+  appendFileSync(log, "GET /settings 200\n");
+  const passed = await judgeJourney(next, { ...journey, id: "b" });
+  assert.deepEqual([passed.status, passed.error], ["PASS", null]);
 });
 
 await test("a run whose backend holds the API port itself is refused", (t) => {

@@ -27,7 +27,7 @@ export default antelopeNuxtConfig().append(dms.configs.recommended);
 
 `configs.recommended` is an array of two config objects, one for `.vue` and script files and one for `.css` files, which the plugin reads with its own `dms/css` language. `.append` takes the array. In a plain config, spread it: `...dms.configs.recommended`.
 
-The rules are `dms/no-raw-control`, `dms/no-undo-class`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius`, `dms/no-raw-shadow`, `dms/no-off-scale-spacing` and `dms/no-unknown-variable`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how a layer pays its existing debt down.
+The rules are `dms/no-raw-control`, `dms/no-undo-class`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius`, `dms/no-raw-shadow`, `dms/no-off-scale-spacing`, `dms/no-arbitrary-layer` and `dms/no-unknown-variable`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how a layer pays its existing debt down.
 
 ## Variables
 

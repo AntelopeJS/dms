@@ -1,5 +1,8 @@
 import { applyButtonAvailability } from "../../internal/button-availability";
 import type { ComponentFilterContext } from "../../../component";
+import type { ActionTarget } from "../../../component-options/action-target";
+import { serveTargetBlock } from "../../../page/internal/target-blocks";
+import { targetBlock } from "../../types/internal/action-target";
 import { holdsPermissionGate } from "../../../internal/permission-gate";
 import type { PermissionGate } from "../../../permission-gate";
 import { HasPermission } from "../../../permissions";
@@ -179,7 +182,9 @@ export function adaptRowActions({
 /**
  * The custom buttons served to one request: those whose permission the caller
  * lacks are stripped, and those whose `availability` refuses the request are
- * disabled with its reason, or stripped when it hides them.
+ * disabled with its reason, or stripped when it hides them. The block a
+ * button's drawer, modal or side panel opens is filtered for the caller
+ * (`serveTargetBlock`).
  *
  * @internal
  */
@@ -201,9 +206,16 @@ export async function resolveCustomButtons(
     ) {
       continue;
     }
+    const target = await serveTargetBlock(
+      targetBlock(declared?.target),
+      serialized.target,
+      permissions,
+      componentPermissionId,
+      context,
+    );
     const served = await applyButtonAvailability(
       declared?.availability,
-      serialized,
+      { ...serialized, target },
       context,
     );
     if (served) kept.push(served);
@@ -213,28 +225,35 @@ export async function resolveCustomButtons(
 
 /**
  * The custom row actions served to one request: those whose `permission` the
- * caller lacks are stripped, like custom buttons.
+ * caller lacks are stripped, and the block a target opens is filtered for the
+ * caller, like custom buttons.
  *
  * @internal
  */
 export async function resolveCustomRowActions(
   permissions: Set<string>,
-  declaredActions: PermissionGate[] | undefined,
+  declaredActions: (PermissionGate & { target?: ActionTarget })[] | undefined,
   serializedActions: CustomRowActionSerialized[] | undefined,
   componentPermissionId: string,
+  context: ComponentFilterContext,
 ): Promise<CustomRowActionSerialized[] | undefined> {
   if (!declaredActions || !serializedActions) return serializedActions;
   const kept: CustomRowActionSerialized[] = [];
   for (const [index, serialized] of serializedActions.entries()) {
+    const declared = declaredActions[index];
     if (
-      await holdsPermissionGate(
-        permissions,
-        declaredActions[index],
-        componentPermissionId,
-      )
+      !(await holdsPermissionGate(permissions, declared, componentPermissionId))
     ) {
-      kept.push(serialized);
+      continue;
     }
+    const target = await serveTargetBlock(
+      targetBlock(declared?.target),
+      serialized.target,
+      permissions,
+      componentPermissionId,
+      context,
+    );
+    kept.push({ ...serialized, target });
   }
   return kept;
 }

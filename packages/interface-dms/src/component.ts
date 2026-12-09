@@ -433,7 +433,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   private _watches: WatchAction[] = [];
   private _childWatches = new Map<string, WatchAction[]>();
   private _watchFilter?: WatchFilter;
-  private _userOnFilter?: ComponentFilter<T>;
+  private readonly _filters: ComponentFilter<T>[] = [];
   private _optionTransforms: Array<
     (options: T | undefined) => MaybePromise<T | undefined>
   > = [];
@@ -528,7 +528,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   }
 
   onFilter(callback: ComponentFilter<T>): this {
-    this._userOnFilter = callback;
+    this._filters.push(callback);
     this.installFilterChain();
     return this;
   }
@@ -573,7 +573,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   private installFilterChain(): void {
     this._onFilter = createFilterChain(
       this,
-      () => this._userOnFilter,
+      this._filters,
       (permissions, options, permissionId) =>
         this.applyWatchFilters(permissions, options, permissionId),
     );

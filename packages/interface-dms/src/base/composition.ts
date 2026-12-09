@@ -1,4 +1,4 @@
-import { ComponentBuilder, type ComponentFilter } from "../component";
+import { ComponentBuilder } from "../component";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import {
@@ -105,24 +105,6 @@ async function drawnUse(
 }
 
 /**
- * The builder of a Composition that uses a named composition: it draws the
- * definition on each request, before any filter the page adds, which reads
- * the drawn tree.
- */
-class UsesBuilder extends ComponentBuilder<CompositionOptions> {
-  constructor() {
-    super(COMPOSITION_COMPONENT_NAME);
-    super.onFilter((_permissions, options) => drawnUse(options));
-  }
-
-  override onFilter(callback: ComponentFilter<CompositionOptions>): this {
-    return super.onFilter(async (permissions, options, permissionId, context) =>
-      callback(permissions, await drawnUse(options), permissionId, context),
-    );
-  }
-}
-
-/**
  * Composition - a tree of the dashboard's atoms, drawn by one component
  *
  * Lays out cards, stacks, labels, pills, figures and meters as data, for a
@@ -157,13 +139,14 @@ class UsesBuilder extends ComponentBuilder<CompositionOptions> {
 export function Composition(
   options: CompositionOptions,
 ): ComponentBuilder<CompositionOptions> {
-  const builder =
-    options.uses === undefined
-      ? new ComponentBuilder<CompositionOptions>(COMPOSITION_COMPONENT_NAME)
-      : new UsesBuilder();
-  return builder
+  const builder = new ComponentBuilder<CompositionOptions>(
+    COMPOSITION_COMPONENT_NAME,
+  )
     .options(options)
     .meta({ name: "Composition", icon: DEFAULT_ICON });
+  return options.uses === undefined
+    ? builder
+    : builder.onFilter((_permissions, served) => drawnUse(served));
 }
 
 RegisterBlockType({

@@ -317,10 +317,15 @@ function stubConfirm(): MockupRuntime["confirms"] {
   return confirms;
 }
 
+function clearBrowserStorage(): void {
+  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
+  if (typeof localStorage !== "undefined") localStorage.clear();
+}
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeMockupFeed.instances = [];
-  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
+  clearBrowserStorage();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
   const file: MockupRuntime["file"] = {

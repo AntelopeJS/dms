@@ -21,7 +21,7 @@ const { t } = useI18n();
     <!-- v2 .au-stage: in dark only, a cyan glow centred behind the card. -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute top-[150px] left-1/2 -z-10 h-140 w-180 max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
+      class="pointer-events-none absolute top-37.5 left-1/2 -z-10 h-140 w-180 max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
     />
 
     <template v-if="!props.hideBrand">

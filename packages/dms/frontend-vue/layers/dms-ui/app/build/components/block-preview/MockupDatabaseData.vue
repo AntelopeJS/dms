@@ -196,7 +196,7 @@ function cellClass(column: ExplorerColumn): string {
               data-dms-mockup-database-row
             >
               <td
-                class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono tabular-nums"
+                class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-0 border-r border-b px-1 py-1 text-right font-mono tabular-nums"
               >
                 {{ index }}
               </td>

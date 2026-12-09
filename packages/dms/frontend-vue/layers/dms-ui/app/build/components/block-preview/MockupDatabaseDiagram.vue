@@ -3,6 +3,7 @@ import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
 import { computed, markRaw, onBeforeUnmount, provide, watch } from "vue";
 import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
 import {
+  focusOf,
   layOutTables,
   positionOf,
   relationEdges,
@@ -15,15 +16,18 @@ import type { ExplorerTable } from "../../utils/mockupSchema";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
 import MockupDatabaseTableDrawer from "./MockupDatabaseTableDrawer.vue";
 import MockupDatabaseTableNode, {
-  OPEN_TABLE,
+  TABLE_FOCUS,
 } from "./MockupDatabaseTableNode.vue";
 
 /**
  * The tables as an ERD: a node per table, laid out with the tables that
  * point at one left of the one they point at, and an arc per relation. A
- * click on a table opens it, a click on the canvas closes it, a double-click
- * on a table opens its columns and rows in a drawer, and the legend names the
- * two icons that mark a column's role. The drawer closes with the diagram.
+ * click on a table opens it: it is lit in the primary colour, the tables a
+ * relation links to it stay lit with their linking columns tinted, the others
+ * fade, and the arcs attached to it turn primary and thicker while the rest
+ * fade. A click on the canvas closes it, a double-click on a table opens its
+ * columns and rows in a drawer, and the legend names the two icons that mark
+ * a column's role. The drawer closes with the diagram.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
@@ -41,7 +45,10 @@ const EDGE_TYPES = {
   [RELATION_EDGE_TYPE]: markRaw(MockupDatabaseRelationEdge),
 };
 
-provide(OPEN_TABLE, table);
+provide(
+  TABLE_FOCUS,
+  computed(() => focusOf(props.tables, table.value)),
+);
 
 const positions = computed(() => layOutTables(props.tables));
 const nodes = computed(() =>
@@ -52,7 +59,9 @@ const nodes = computed(() =>
     data: { table: candidate },
   })),
 );
-const edges = computed(() => relationEdges(props.tables, positions.value));
+const edges = computed(() =>
+  relationEdges(props.tables, positions.value, table.value),
+);
 
 /** Fits every table on the canvas, never above 100%, so a small schema opens at its true size. */
 function fit({ fitView }: VueFlowStore): void {

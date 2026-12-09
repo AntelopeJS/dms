@@ -16,6 +16,7 @@ import {
   recordedRequest,
 } from "./session.mjs";
 import { restartBackend } from "./backend.mjs";
+import { frontendLogMark } from "./ssr-fallback.mjs";
 import { Tab } from "./tab.mjs";
 import { timed } from "./timing.mjs";
 
@@ -127,6 +128,7 @@ export class JourneyContext {
     /** @type {JourneyEnd} */
     this.end = { error: null, abortedAt: null };
     this.startedAt = new Date().toISOString();
+    this.frontendLog = frontendLogMark(state);
     this.equal = equal;
     this.status = status;
     this.holds = holds;

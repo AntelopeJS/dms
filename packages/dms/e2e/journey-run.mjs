@@ -8,6 +8,7 @@ import { onboard } from "./session.mjs";
 import { ensureMail } from "./stack.mjs";
 import { freshDatabase } from "./backend.mjs";
 import { journeySuffix } from "./run-state.mjs";
+import { ssrFallbackSince } from "./ssr-fallback.mjs";
 import { recordTiming, stopwatch, timed } from "./timing.mjs";
 
 /**
@@ -134,9 +135,18 @@ export async function openJourney(state, feature, journey, config, browser) {
 }
 
 /**
+ * @param {import("./journey.mjs").JourneyEnd} end How a journey ended
+ * @param {string} error An error to add to it
+ */
+function addError(end, error) {
+  end.error = end.error === null ? error : `${end.error}\n${error}`;
+}
+
+/**
  * Closes a journey's browser contexts, starting the run's mongod again when
  * the journey left it stopped, then judges the steps it recorded and how it
- * ended against its known failures.
+ * ended against its known failures. A server render the dashboard failed
+ * during the journey, and left to the browser, fails it.
  *
  * @param {JourneyContext} context The journey's context
  * @param {Pick<Journey, "id" | "title" | "entryPoint" | "knownFailures">} journey The journey
@@ -146,10 +156,13 @@ export async function judgeJourney(context, journey) {
   try {
     await context.close();
   } catch (failure) {
-    const closing = `closing the journey failed: ${String(failure?.stack ?? failure)}`;
-    const { error } = context.end;
-    context.end.error = error === null ? closing : `${error}\n${closing}`;
+    addError(
+      context.end,
+      `closing the journey failed: ${String(failure?.stack ?? failure)}`,
+    );
   }
+  const fallback = ssrFallbackSince(context.frontendLog);
+  if (fallback !== null) addError(context.end, fallback);
   const judged = judge(context.steps, context.end, journey.knownFailures ?? {});
   return {
     feature: context.feature,
