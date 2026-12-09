@@ -262,6 +262,8 @@ function onTreeKey(event: KeyboardEvent): void {
     :layout="drawer"
     :label="t(`${K}.outline`)"
     :open-label="t(`${K}.outline_open`)"
+    icon="i-ph-list-bullets"
+    :short-label="t(`${K}.outline`)"
     :resize-label="t(`${K}.outline_resize`)"
     @vue:updated="syncTabStop"
   >

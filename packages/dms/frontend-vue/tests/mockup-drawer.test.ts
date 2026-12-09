@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, type App } from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import MockupDrawer from "../layers/dms-ui/app/entries/components/block-preview/MockupDrawer";
 import MockupDrawerToggle from "../layers/dms-ui/app/entries/components/block-preview/MockupDrawerToggle";
 import {
@@ -8,7 +8,23 @@ import {
   type DrawerSide,
   useDrawerLayout,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useDrawerLayout";
-import { UButton } from "./helpers/mockup-runtime";
+import { UButton, UIcon } from "./helpers/mockup-runtime";
+
+/** Stands in for Nuxt UI's tooltip: its text and keys as attributes on a wrapper. */
+const UTooltip = defineComponent({
+  props: { text: String, kbds: Array<string> },
+  setup(props, { slots }) {
+    return () =>
+      h(
+        "span",
+        {
+          "data-tip": props.text,
+          "data-tip-kbds": (props.kbds ?? []).join(" "),
+        },
+        slots.default?.(),
+      );
+  },
+});
 
 const DRAWER_OF: Record<DrawerSide, (typeof DRAWERS)[keyof typeof DRAWERS]> = {
   left: DRAWERS.pagesLeft,
@@ -36,6 +52,9 @@ async function mount(side: DrawerSide): Promise<HTMLElement> {
               layout,
               label: "panel",
               openLabel: "open",
+              icon: "i-ph-pencil-simple",
+              shortLabel: "Edition",
+              shortcut: side === "left" ? "left_panel" : "right_panel",
               resizeLabel: "resize",
             },
             {
@@ -49,6 +68,8 @@ async function mount(side: DrawerSide): Promise<HTMLElement> {
     }),
   );
   app.component("UButton", UButton);
+  app.component("UIcon", UIcon);
+  app.component("UTooltip", UTooltip);
   app.mount(root);
   await nextTick();
   await nextTick();
@@ -77,6 +98,11 @@ function pointer(edge: HTMLElement, type: string, clientX: number): void {
 
 beforeEach(() => {
   localStorage.clear();
+  vi.stubGlobal("useDmsState", (_key: string, init: () => string) =>
+    ref(init()),
+  );
+  vi.stubGlobal("useDmsCookie", () => ref("other"));
+  vi.stubGlobal("isDmsHydrating", () => false);
 });
 
 afterEach(() => {
@@ -84,6 +110,7 @@ afterEach(() => {
   app = undefined;
   host?.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("a drawer's width", () => {
@@ -152,6 +179,31 @@ describe("a drawer's fold", () => {
     expect(document.activeElement).toBe(
       find(root, "[data-dms-drawer] [data-dms-drawer-toggle]"),
     );
+  });
+
+  it("folds to one button that fills the rail, names the drawer vertically and tips its shortcut (fails when only a small icon at the top of the rail opens it, or the rail has no tooltip)", async () => {
+    const root = await mount("left");
+    find(root, "[data-dms-drawer-toggle]").click();
+    await nextTick();
+    await nextTick();
+    const rail = find(root, '[data-dms-drawer-rail="left"]');
+    const buttons = rail.querySelectorAll("button");
+    expect(buttons).toHaveLength(1);
+    const band = buttons[0];
+    if (!band) throw new Error("no band");
+    expect(band.className).toContain("flex-1");
+    expect(band.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      band.querySelector("[data-dms-drawer-rail-label]")?.textContent,
+    ).toBe("Edition");
+    const tip = find(rail, "[data-tip]");
+    expect(tip.dataset.tip).toBe("open");
+    expect(tip.dataset.tipKbds).toBe("[");
+
+    band.querySelector<HTMLElement>("[data-dms-drawer-rail-label]")?.click();
+    await nextTick();
+    await nextTick();
+    expect(root.querySelector("[data-content]")).not.toBeNull();
   });
 
   it("keeps the fold and the width in this browser, under the drawer's own keys (fails when a reload opens a folded drawer, resets its width, or another drawer reads them)", async () => {

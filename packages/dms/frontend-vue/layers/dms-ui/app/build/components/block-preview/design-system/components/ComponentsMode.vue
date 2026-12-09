@@ -366,6 +366,8 @@ async function ask(request: AgentRequest): Promise<void> {
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"
       :open-label="t('dms.mockup.design_system.components_inspector_open')"
+      icon="i-ph-sliders-horizontal"
+      :short-label="t('dms.mockup.inspector')"
     >
       <ComponentsInspector
         :cards="canvas.cards.value"

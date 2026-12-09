@@ -192,6 +192,8 @@ function closeNotice(): void {
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.inspector')"
       :open-label="t('dms.mockup.design_system.inspector_open')"
+      icon="i-ph-sliders-horizontal"
+      :short-label="t('dms.mockup.inspector')"
     >
       <DesignInspector
         v-model:scheme="canvasScheme"
