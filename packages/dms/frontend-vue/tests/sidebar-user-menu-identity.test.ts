@@ -198,43 +198,8 @@ it.each(ACCOUNT_MENU_ENTRIES.map((entry) => [entry.to]))(
 );
 
 describe("the theme and language of a mockup's user menu", () => {
-  it("change the preview alone and write none of the user's settings (fails when a pick in a mockup stores the color mode or the profile's language)", async () => {
-    const preview = {
-      colorMode: ref<"light" | "dark" | "system">("light"),
-      setColorMode: vi.fn(),
-      setLocale: vi.fn(),
-    };
-    previewPreferences.value = preview;
-    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
-    mount();
-    await nextTick();
-
-    expect(
-      choice(
-        "page.settings.appearance.theme_title",
-        "page.settings.appearance.light",
-      ).checked,
-    ).toBe(true);
-    defined(
-      choice(
-        "page.settings.appearance.theme_title",
-        "page.settings.appearance.dark",
-      ).onSelect,
-    )();
-    defined(choice("page.settings.overview.language", "Français").onSelect)();
-
-    expect(preview.setColorMode).toHaveBeenCalledWith("dark");
-    expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
-    expect(storedColorMode.value).toBe("system");
-    expect(changeLanguage).not.toHaveBeenCalled();
-  });
-
-  it("act in a mockup's frame and change the frame alone (fails when the frame's menu draws them inert, or a pick there reaches the user's settings)", async () => {
-    const preview = {
-      colorMode: ref<"light" | "dark" | "system">("light"),
-      setColorMode: vi.fn(),
-      setLocale: vi.fn(),
-    };
+  it("greys the theme out and keeps the language acting on the frame alone, outside any pick of the user's settings (fails when the frame's Theme stays enabled, or a Language pick there reaches the user's settings)", async () => {
+    const preview = { setLocale: vi.fn() };
     previewPreferences.value = preview;
     user.value = { name: "Ada", email: "ada@example.test", avatar: null };
     mount({ preview: true });
@@ -250,17 +215,11 @@ describe("the theme and language of a mockup's user menu", () => {
         .flat()
         .find((item) => item.label === "page.settings.overview.language"),
     );
-    expect(theme.disabled).toBeUndefined();
+    expect(theme.disabled).toBe(true);
+    expect(theme.children).toBeDefined();
     expect(language.disabled).toBeUndefined();
-    defined(
-      choice(
-        "page.settings.appearance.theme_title",
-        "page.settings.appearance.dark",
-      ).onSelect,
-    )();
     defined(choice("page.settings.overview.language", "Français").onSelect)();
 
-    expect(preview.setColorMode).toHaveBeenCalledWith("dark");
     expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
     expect(storedColorMode.value).toBe("system");
     expect(changeLanguage).not.toHaveBeenCalled();
@@ -269,6 +228,20 @@ describe("the theme and language of a mockup's user menu", () => {
     await nextTick();
     defined(choice("page.settings.overview.language", "Français").onSelect)();
     expect(changeLanguage).not.toHaveBeenCalled();
+  });
+
+  it("greys the theme out once the frame published its preferences, even when the menu was not told it is a preview (fails when only the preview prop disables it)", async () => {
+    previewPreferences.value = { setLocale: vi.fn() };
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount();
+    await nextTick();
+
+    const theme = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.appearance.theme_title"),
+    );
+    expect(theme.disabled).toBe(true);
   });
 
   it("store the user's settings outside a mockup (fails when the dashboard's own menu stops saving them)", async () => {

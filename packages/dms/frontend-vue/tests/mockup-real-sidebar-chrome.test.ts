@@ -101,7 +101,6 @@ describe("the dashboard's sidebar around a mockup", () => {
       "Orders",
       "menu.modules",
       "Viewer",
-      "page.settings.appearance.theme_title",
       "page.settings.overview.language",
     ]);
     expect(find("aside")?.hasAttribute("data-dms-preview-navigation")).toBe(
@@ -264,24 +263,22 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
   const item = (label: string) =>
     host.querySelector<HTMLButtonElement>(`[data-menu-item="${label}"]`);
 
-  it("lets only the Settings entry, the theme and the language act, Settings asking the viewer to open the real settings root, and draws every other entry disabled (fails when Settings is inert, another entry acts, or Settings opens a page of the dashboard instead)", async () => {
+  it("lets only the Settings entry and the language act, Settings asking the viewer to open the real settings root, and draws every other entry, the theme included, disabled (fails when Settings is inert, another entry acts, the theme can be picked in the frame, or Settings opens a page of the dashboard instead)", async () => {
     await mountMenu(true);
 
     expect(item("menu.section.settings")?.disabled).toBe(false);
     expect(
-      ["menu.profile", "menu.switch_account"].map(
-        (label) => item(label)?.disabled,
-      ),
-    ).toEqual([true, true]);
+      [
+        "menu.profile",
+        "menu.switch_account",
+        "page.settings.appearance.theme_title",
+      ].map((label) => item(label)?.disabled),
+    ).toEqual([true, true, true]);
     expect(
       [...host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
         .filter((entry) => !entry.disabled)
         .map((entry) => entry.textContent),
-    ).toEqual([
-      "menu.section.settings",
-      "page.settings.appearance.theme_title",
-      "page.settings.overview.language",
-    ]);
+    ).toEqual(["menu.section.settings", "page.settings.overview.language"]);
 
     expect(item("menu.section.settings")?.dataset.to).toBeUndefined();
     item("menu.section.settings")?.click();

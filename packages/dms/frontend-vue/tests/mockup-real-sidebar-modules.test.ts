@@ -124,7 +124,6 @@ describe("the dashboard's sidebar around a mockup with modules", () => {
       "menu.back",
       "menu.modules 2",
       "Viewer",
-      "page.settings.appearance.theme_title",
       "page.settings.overview.language",
     ]);
     find("[data-dms-preview-back]")?.click();
