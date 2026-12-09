@@ -129,14 +129,14 @@ export const journeys = [
           ctx.equal("URL", focusQuery(page), null),
         ]);
 
-        await page.locator('[data-dms-component-card="table_view"]').dispatchEvent("click");
+        await page.locator('[data-dms-component-card="block:PageToolbar"]').dispatchEvent("click");
         await page.waitForTimeout(800);
         await page.locator("[data-dms-components-viewport]").focus();
         await press(page, "Enter");
         const parts = await column(page, -1);
         await ctx.verify("Enter opens Focus on the selected organism, its molecules before its atoms", [
-          ctx.equal("node in focus", await center(page), "table_view"),
-          ctx.equal("first part", parts[0], "search_toolbar"),
+          ctx.equal("node in focus", await center(page), "block:PageToolbar"),
+          ctx.equal("first part", parts[0], "block:LiveToggle"),
         ]);
       } finally {
         rmSync(join(root, "mockups", mockup), { recursive: true, force: true });
