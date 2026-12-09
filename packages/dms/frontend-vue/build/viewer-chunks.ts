@@ -69,6 +69,13 @@ type SurfaceChunk = (typeof SURFACES)[number]["chunk"];
 
 const SURFACE_CHUNKS = new Set<string>(SURFACES.map(({ chunk }) => chunk));
 
+/**
+ * The SFC export helper every component imports. Left to Rolldown it lands in
+ * the chunk of one component, and each page that draws any component then
+ * loads that component's script and stylesheet with it.
+ */
+const EXPORT_HELPER = /plugin-vue:export-helper/;
+
 const QUERY_OR_HASH = /[?#].*$/;
 
 /** Every module `roots` import statically, directly or not, the roots included. */
@@ -178,6 +185,11 @@ export function viewerChunks(): VitePlugin {
             output: {
               codeSplitting: {
                 groups: [
+                  {
+                    name: "vue-export-helper",
+                    test: EXPORT_HELPER,
+                    priority: 2,
+                  },
                   {
                     name: (id: string, graph: ModuleGraph) => {
                       chunks ??= surfaceChunks(candidates, graph);
