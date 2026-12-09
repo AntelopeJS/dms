@@ -237,14 +237,16 @@ describe("the frames drawn live", () => {
   };
   const wanted = (
     camera: { x: number; y: number; zoom: number },
-    options: { picked?: string; stale?: string[] } = {},
+    options: { picked?: string; stale?: string[]; outdated?: string[] } = {},
   ) =>
     wantedLivePages({
       frames,
       camera,
       viewport: VIEWPORT,
       picked: options.picked,
-      needsCapture: (id) => options.stale?.includes(id) ?? false,
+      needsCapture: (id) =>
+        [...(options.stale ?? []), ...(options.outdated ?? [])].includes(id),
+      hasImage: (id) => options.outdated?.includes(id) ?? false,
     });
 
   it("wants the frames in view, nearest the middle first, and no frame that is out of view (fails when every frame of the mockup loads or the order ignores the middle)", () => {
@@ -282,6 +284,14 @@ describe("the frames drawn live", () => {
       "p3",
       "p5",
     ]);
+  });
+
+  it("wants a page whose image is out of date only while its frame is on the screen, zoomed in or out, and a page with no image wherever it is (fails when a change every page draws, such as the design's, recaptures the whole mockup at once)", () => {
+    expect(
+      wanted(centredOn(3, 0.5), { outdated: ["p4", "p8"], stale: ["p1"] }),
+    ).toEqual(["p4", "p3", "p5", "p1"]);
+    const zoom = (LIVE_FRAME_MIN_SCREEN_WIDTH - 1) / OVERVIEW_FRAME_WIDTH;
+    expect(wanted(centredOn(3, zoom), { outdated: ["p4"] })).toEqual(["p4"]);
   });
 
   it("wants, after the pages in view, every page that needs an image, nearest first (fails when a far page is never drawn to be captured)", () => {

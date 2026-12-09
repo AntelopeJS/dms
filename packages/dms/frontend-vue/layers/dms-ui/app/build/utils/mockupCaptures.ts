@@ -92,31 +92,42 @@ export function shownCapture(
   );
 }
 
+/**
+ * What a page is drawn with of the design system: the fingerprint of the
+ * design the dashboard's stylesheet holds, and the CSS variables a frame
+ * draws over it, which a design not written yet, or a mockup's draft, changes.
+ */
+export interface DrawnDesign {
+  fingerprint: string;
+  variables: PreviewVariables;
+}
+
 /** The sidebar's menu, left out of a page's key: it lists every page, so one page changing would recapture them all. */
 const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 6;
+const CAPTURE_VERSION = 7;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
  * it, of the sidebar's sketches and workspace switcher, from `sidebar`, of the
  * route of its fixture batch, which holds the digest of the rows it draws, of
  * the language it is drawn in: its own, else `locale`, the viewer's, which the
- * frame follows when the page names none, and of the CSS variables it is drawn
- * with. `scheme` is the canvas's, which a page that names no theme is drawn in.
+ * frame follows when the page names none, and of the design it is drawn with,
+ * `design`. `scheme` is the canvas's, which a page that names no theme is
+ * drawn in.
  *
  * The sidebar's menu is left out, so a change to another page, or to the
  * pages' order or titles, keeps this page's key. A change to the page, its
- * theme or locale, its fixtures, the sketches, the tenant, the variables or
- * the scheme gives a new key; so does the viewer's language for a page that
- * names none. The key is short, and made of letters, digits and dashes, so the
+ * theme or locale, its fixtures, the sketches, the tenant, the design, written
+ * or not, or the scheme gives a new key; so does the viewer's language for a
+ * page that names none. The key is short, and made of letters, digits and dashes, so the
  * server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(
   page: MockupPageState,
   locale: string,
-  variables: PreviewVariables,
+  design: DrawnDesign,
   scheme: SketchScheme,
   sidebar: MockupSidebarExtras = {},
 ): string {
@@ -130,7 +141,8 @@ export function captureKey(
         { ...NO_MENU, ...sidebarExtras(sidebar) },
         scheme,
       ),
-      variables,
+      design.fingerprint,
+      design.variables,
     ]),
   )}`;
 }

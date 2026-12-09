@@ -197,7 +197,7 @@ const src = computed(() => mockupPreviewPath("overview"));
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 
 let isBehind = false;
-/** The variables the key was last read with: a key that moved with them alone draws nothing again, since the frame takes them by message. */
+/** The variables the key was last read with: a key that moved with them alone, the design's fingerprint staying as it was, draws nothing again, since the frame takes them by message; the page it drew is then the page of the new key. */
 let postedVariables = props.variables;
 
 /** Hands the preview its page now, or once the Overview is on screen again if it is not: a hidden Overview draws nothing. */
@@ -268,15 +268,24 @@ watch(
     () => props.drawing.key,
     () => props.drawing.scheme,
     navigation,
+    () => props.drawing.design,
   ],
-  ([page, , scheme, shown], [lastPage, , lastScheme, lastShown]) => {
+  (
+    [page, , scheme, shown, design],
+    [lastPage, , lastScheme, lastShown, lastDesign],
+  ) => {
     const isVariablesOnly =
       props.variables !== postedVariables &&
       page === lastPage &&
       scheme === lastScheme &&
-      shown === lastShown;
+      shown === lastShown &&
+      design === lastDesign;
     postedVariables = props.variables;
     if (!isVariablesOnly) syncWhenActive();
+    else if (drawn.value) {
+      drawn.value = { ...drawn.value, key: props.drawing.key };
+      if (asked) asked = { ...asked, key: props.drawing.key };
+    }
   },
 );
 watch(

@@ -8,7 +8,9 @@ import {
   type MockupState,
 } from "../../utils/mockup";
 import {
+  captureOf,
   claimCaptureUpload,
+  type DrawnDesign,
   findCapture,
   mockupCaptures,
   otherScheme,
@@ -38,6 +40,8 @@ export interface OverviewCaptureOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   /** The CSS variables the live frames draw with, which a capture is current for. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** What the frames draw of the written design: the fingerprint a capture is current for, and the variables drawn over the stylesheet; undefined until the design is read, while no capture is current or asked for. */
+  design: Readonly<Ref<DrawnDesign | undefined>>;
   /** The canvas's scheme, which a capture is current for. */
   scheme: Readonly<Ref<PreviewTheme>>;
 }
@@ -47,7 +51,7 @@ export interface OverviewCaptureOptions {
  * one per color scheme of the dashboard, so that switching scheme shows the
  * images of the other at once: while nothing is left to capture in the
  * scheme the dashboard is in, {@link OverviewCaptures.prefetch} lists the
- * pages with no image yet in the other. Kept by mockup, outside the viewer, which the dashboard builds again on a
+ * pages with no image at all in the other. Kept by mockup, outside the viewer, which the dashboard builds again on a
  * step of the browser's history, so a viewer built again finds them, with
  * the height and blocks each page had when it was captured. A capture is
  * current while its key is the page's own, which leaves out the sidebar's menu, so
@@ -58,13 +62,14 @@ export interface OverviewCaptureOptions {
  * them all at once, so a page whose key they hold is not drawn live, and each
  * capture a live frame takes is sent to it. The capture of the first page,
  * once current and drawn from fixtures, is also sent to the server with the
- * drawing it shows, which keeps it beside the spec for the cards of the
- * Mockups page, and refuses it when the spec changed since. The same capture
- * is sent again when the drawing moves without its key. A drawing of real
- * rows is never sent, since a capture is kept on disk and `mockups/` is
- * committed and read by the AI, nor is one drawn with CSS variables the
- * editor has not written yet, nor the drawing of a past version, which
- * would replace the capture of the page it was before. A newer capture
+ * drawing it shows and the fingerprint of the design it was drawn with, which
+ * keeps it beside the spec for the cards of the Mockups page, and refuses it
+ * when the spec or the design changed since. The same capture is sent again
+ * when the drawing moves without its key. A drawing of real rows is never
+ * sent, since a capture is kept on disk and `mockups/` is committed and read
+ * by the AI, nor is one drawn with a design the editor has not written yet,
+ * nor the drawing of a past version, which would replace the capture of the
+ * page it was before. No page is captured before the design is read. A newer capture
  * cancels the send of an older first-page one, a failed send is dropped, and
  * a send outlives the Overview. The captures the live state no longer calls
  * for are released ({@link useMockupCaptureRelease}). A page that names its
@@ -81,31 +86,49 @@ export function useOverviewCaptures(
   let upload: AbortController | undefined;
   const failures = useCaptureFailures(options.isOpen);
   const { scheme, keys, otherKeys } = useCaptureKeys(options);
-  const isPreviewOnly = () => Object.keys(options.variables.value).length > 0;
+  const isPreviewOnly = () => {
+    const written = options.design.value;
+    return (
+      !written ||
+      JSON.stringify(options.variables.value) !==
+        JSON.stringify(written.variables)
+    );
+  };
   function needsCapture(page: string, key: string): boolean {
     return !findCapture(captures.value, page, key) && !failures.has(page, key);
   }
   const prefetch = computed(() =>
     options.pages.value.flatMap(({ id }) => {
       const key = otherKeys.value.get(id);
-      return key !== undefined && needsCapture(id, key) ? [id] : [];
+      const hasImage = captureOf(captures.value, id, otherScheme(scheme.value));
+      return key !== undefined && !hasImage && needsCapture(id, key)
+        ? [id]
+        : [];
     }),
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
     const drawing = options.state.value?.firstPageDrawing;
-    if (!first || !drawing || options.isReadOnly.value || isPreviewOnly()) {
+    const design = options.design.value?.fingerprint;
+    if (!first || !drawing || !design || options.isReadOnly.value) {
       return undefined;
     }
+    if (isPreviewOnly()) return undefined;
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && findCapture(captures.value, page, key)
-      ? { page, key, drawing }
+      ? { page, key, drawing, design }
       : undefined;
   });
-  function send(page: string, key: string, drawing: string): void {
+  function send(first: {
+    page: string;
+    key: string;
+    drawing: string;
+    design: string;
+  }): void {
+    const { page, key, drawing, design } = first;
     const url = findCapture(captures.value, page, key)?.url;
-    const claim = JSON.stringify([key, drawing]);
+    const claim = JSON.stringify([key, drawing, design]);
     if (!url || !claimCaptureUpload(options.name, page, claim)) return;
     upload?.abort();
     const current = new AbortController();
@@ -115,7 +138,7 @@ export function useOverviewCaptures(
       .then((image) =>
         $authFetch(mockupEndpoint(options.name, MOCKUP_CAPTURE_SUFFIX), {
           method: "PUT",
-          query: { page, drawing },
+          query: { page, drawing, design },
           body: image,
           signal: current.signal,
         }),
@@ -125,17 +148,19 @@ export function useOverviewCaptures(
   watch(
     () => {
       const first = firstCapture.value;
-      return first && JSON.stringify([first.page, first.key, first.drawing]);
+      return first && JSON.stringify(first);
     },
     () => {
       const first = firstCapture.value;
-      if (first) send(first.page, first.key, first.drawing);
+      if (first) send(first);
     },
     { immediate: true },
   );
   return {
     captures,
     failed: failures.failed,
+    /** The canvas's scheme, which {@link keys} are of. */
+    scheme,
     keys,
     /** The key each page draws from in the scheme the dashboard is not in; none for a page that draws the same in both. */
     otherKeys,

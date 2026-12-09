@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIRST_DESIGN } from "./helpers/mockup-design-fingerprint";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   captureKey,
@@ -58,7 +59,7 @@ function held(
   key?: string,
 ): StoredPageCapture {
   return {
-    key: key ?? captureKey(defined(page), VIEWER_LOCALE, {}, "light"),
+    key: key ?? captureKey(defined(page), VIEWER_LOCALE, FIRST_DESIGN, "light"),
     src: SRC,
     height: 900,
     blocks: LAYOUT,

@@ -4,6 +4,7 @@ import type {
   CanvasView,
   ViewportSize,
 } from "../../../components/flow-canvas/canvasCamera";
+import { shownCapture } from "../../utils/mockupCaptures";
 import {
   assignSlots,
   wantedLivePages,
@@ -30,7 +31,8 @@ interface LiveSlotPages {
 /**
  * The pages drawn live while the overview is open: the picked page, the
  * frames in view while a frame is wide enough to be worth it, and the pages
- * with no current image, in that order, each holding a slot, at most
+ * with no image, or an out-of-date one on the screen
+ * ({@link wantedLivePages}), in that order, each holding a slot, at most
  * {@link LIVE_FRAMES}. The iframes of the overview share the window's main
  * thread, so the pool grows by one iframe at a time, once every iframe it
  * has booted: the page nearest the middle draws first, and the canvas keeps
@@ -44,7 +46,7 @@ interface LiveSlotPages {
  * slots stay as they are too, iframes booted and all, so coming back to the
  * overview draws no boot; they follow the camera again once it opens.
  *
- * Once no page needs an image in the scheme the dashboard is in, and the
+ * Once no page above needs an image in the scheme the dashboard is in, and the
  * camera rests, and the tab is not hidden, the slots the pages above leave free
  * draw the pages with no image in the other scheme, hidden, and capture them
  * ({@link OverviewCaptures.prefetch}), so that switching the scheme shows
@@ -83,20 +85,21 @@ export function useLiveSlots(
       if (!isOpen.value) return;
       if (!viewport.hasSize.value || isMoving.value) return;
       if (!captured.isSettled.value) return;
+      const needsCapture = (id: string) => {
+        const key = captured.keys.value.get(id);
+        return key !== undefined && captured.needsCapture(id, key);
+      };
       const wanted = wantedLivePages({
         frames: frames.value,
         camera: camera.value,
         viewport: viewport.size.value,
         picked: picked.value,
-        needsCapture: (id) => {
-          const key = captured.keys.value.get(id);
-          return key !== undefined && captured.needsCapture(id, key);
-        },
+        needsCapture,
+        hasImage: (id) =>
+          shownCapture(captured.captures.value, id, captured.scheme.value) !==
+          undefined,
       });
-      const isIdle = !frames.value.some(({ id }) => {
-        const key = captured.keys.value.get(id);
-        return key !== undefined && captured.needsCapture(id, key);
-      });
+      const isIdle = !wanted.some(needsCapture);
       const framed = new Set(frames.value.map(({ id }) => id));
       const prefetched =
         isIdle && visibility.value !== "hidden"

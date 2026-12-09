@@ -209,6 +209,22 @@ const live = computed(
       ),
     ),
 );
+/** The pages whose frame shows an image drawn from another key than the page's own: each carries a marker until it is captured again. */
+const stale = computed(() => {
+  const keys = props.overview.captureKeys.value;
+  return new Set(
+    props.overview.frames.value.flatMap(({ id }) => {
+      const key = keys.get(id);
+      const image = shownCapture(
+        props.overview.captures.value,
+        id,
+        props.scheme,
+        key,
+      );
+      return key !== undefined && image && image.key !== key ? [id] : [];
+    }),
+  );
+});
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
 const raised = computed(
   () =>
@@ -355,6 +371,7 @@ onBeforeUnmount(() => {
             :parent-title="parentTitle(frame.id)"
             :open-comments="pins.openByPage.value.get(frame.id)"
             :built="built.get(frame.id)"
+            :is-stale="stale.has(frame.id)"
           />
         </div>
         <MockupOverviewFrameImage

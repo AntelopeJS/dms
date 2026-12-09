@@ -16,6 +16,9 @@ import {
   REFUSED_ROUTES,
 } from "../../helpers/relative-routes";
 
+/** The design the listing reads: these tests keep no capture, so any fingerprint does. */
+const noCaptureDesign = async () => "design";
+
 const NAME = mockupNameSchema.parse("desk");
 
 function specObject(title: string) {
@@ -73,7 +76,7 @@ describe("[unit] mockup list order and comments", () => {
       at("2025-12-01T00:00:00Z"),
     );
 
-    const listed = await store.list();
+    const listed = await store.list(noCaptureDesign);
 
     expect(listed.map((summary) => summary.name)).to.deep.equal([
       "new",
@@ -105,7 +108,7 @@ describe("[unit] mockup list order and comments", () => {
     await writeFile(join(root, "quiet", "spec.json"), spec("Quiet"));
 
     const counts = Object.fromEntries(
-      (await store.list()).map((summary) => [
+      (await store.list(noCaptureDesign)).map((summary) => [
         summary.name,
         summary.openComments,
       ]),
@@ -117,7 +120,7 @@ describe("[unit] mockup list order and comments", () => {
   it("still lists a mockup whose annotations file is not readable", async () => {
     await writeFile(join(root, NAME, "annotations.json"), "{ not json");
 
-    const listed = await store.list();
+    const listed = await store.list(noCaptureDesign);
 
     expect(listed).to.have.length(1);
     expect(listed[0].openComments).to.equal(0);
@@ -144,7 +147,7 @@ describe("[unit] mockup list status and source", () => {
       }),
     );
 
-    const [summary] = await store.list();
+    const [summary] = await store.list(noCaptureDesign);
 
     expect(summary).to.not.have.property("title");
     expect(summary).to.deep.include({
@@ -183,7 +186,7 @@ describe("[unit] mockup list status and source", () => {
       );
     }
 
-    const listed = (await store.list()).filter((summary) =>
+    const listed = (await store.list(noCaptureDesign)).filter((summary) =>
       names.includes(summary.name),
     );
 
@@ -201,8 +204,8 @@ describe("[unit] mockup list status and source", () => {
       '{ "version": 1, "pages": [',
     );
 
-    expect(await store.list()).to.have.length(1);
-    expect((await store.list())[0]).to.deep.include({
+    expect(await store.list(noCaptureDesign)).to.have.length(1);
+    expect((await store.list(noCaptureDesign))[0]).to.deep.include({
       pages: 0,
       status: "draft",
     });

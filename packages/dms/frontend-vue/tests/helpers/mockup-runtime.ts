@@ -56,6 +56,7 @@ import {
   answerAnnotations,
   type FakeRequest,
 } from "./mockup-notes-backend";
+import { type CaptureUpload, uploadOf } from "./mockup-capture-upload";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
 import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
@@ -184,13 +185,6 @@ interface RuntimeOptions {
   captures?: FakePageCapturesOptions;
 }
 
-/** One `PUT` of the stored image of a mockup's first page. */
-export interface CaptureUpload {
-  page: string | undefined;
-  drawing: string | undefined;
-  image: unknown;
-}
-
 /** What the viewer raised: a toast it added, or a failure it presented. */
 type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
@@ -244,14 +238,6 @@ type RequestInterceptor = (
 
 /** The language {@link stubMockupRuntime} shows the dashboard in. */
 export const VIEWER_LOCALE = "en-GB";
-
-function uploadOf(init: FakeRequest): CaptureUpload {
-  return {
-    page: init.query?.page,
-    drawing: init.query?.drawing,
-    image: init.body,
-  };
-}
 
 const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";

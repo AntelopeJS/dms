@@ -8,8 +8,9 @@ import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 /**
  * The title row over a frame of the Overview: the page's icon, the page it is
  * a sub-page of, its title and layout, the page it extends, whether it
- * differs from its built page, whether the sidebar hides it, and how many
- * comments on it are open.
+ * differs from its built page, whether the sidebar hides it, how many
+ * comments on it are open, and whether the image the frame shows is out of
+ * date.
  */
 const props = defineProps<{
   page?: MockupPageState;
@@ -20,6 +21,8 @@ const props = defineProps<{
   openComments?: number;
   /** How the page stands against the built page it copies or extends. */
   built?: MockupBuiltRelation;
+  /** Whether the frame shows an image of the page drawn before a change, until it is captured again. */
+  isStale?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -76,6 +79,14 @@ const extendedTarget = computed(() =>
     >
       <UIcon name="i-ph-chat-circle-dots-fill" class="size-3" />
       {{ openComments }}
+    </span>
+    <span
+      v-if="isStale"
+      class="bg-elevated text-muted text-3xs flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-semibold"
+      :data-dms-mockup-overview-stale="page?.id"
+    >
+      <UIcon name="i-ph-arrows-clockwise" class="size-3" />
+      {{ t("dms.mockup.overview_stale") }}
     </span>
   </div>
 </template>

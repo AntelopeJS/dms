@@ -10,11 +10,8 @@ import {
 } from "../../utils/designSystem";
 import { draftSettings } from "../../utils/designDraftSettings";
 import type { DesignChange } from "../../utils/designSystemEdits";
-import type {
-  DesignHistory,
-  DesignStatus,
-  DesignSystemOptions,
-} from "./useDesignSystem";
+import type { DesignHistory } from "./useDesignHistory";
+import type { DesignStatus, DesignSystemOptions } from "./useDesignSystem";
 import type { DesignTarget } from "./useDesignTarget";
 
 /** What a mockup's draft can go through as a whole: applied to `design/`, discarded, or the last of those taken back. */

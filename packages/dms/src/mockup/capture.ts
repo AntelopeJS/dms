@@ -28,7 +28,16 @@ const CAPTURE_FORMATS: readonly CaptureFormat[] = [
   { extension: "png", contentType: "image/png", matches: isPng },
 ];
 
-const recordSchema = z.object({ page: z.string(), drawing: z.string() });
+const recordSchema = z.object({
+  page: z.string(),
+  drawing: z.string(),
+  design: z.string(),
+});
+
+/** What the image of a mockup shows: its first page, drawn with the design whose fingerprint `design` is. */
+export interface CaptureShows extends FirstPageDrawing {
+  design: string;
+}
 
 /** The image a mockup keeps of its first page. */
 export interface StoredCapture {
@@ -57,7 +66,7 @@ function recordFile(mockupsDir: string, name: MockupName): string {
 async function readRecord(
   mockupsDir: string,
   name: MockupName,
-): Promise<FirstPageDrawing | undefined> {
+): Promise<CaptureShows | undefined> {
   try {
     const text = await readFile(recordFile(mockupsDir, name), "utf8");
     const record = recordSchema.safeParse(JSON.parse(text));
@@ -101,13 +110,15 @@ export async function captureUpdatedAt(
 
 /**
  * When the mockup's image was written, or undefined when it has none or no
- * longer shows the first page of `spec`, the text of its `spec.json`: an
- * image no upload recorded counts as not showing it.
+ * longer shows the first page of `spec`, the text of its `spec.json`, drawn
+ * with the design whose fingerprint is `design`: an image no upload recorded
+ * counts as not showing it.
  */
 export async function currentCaptureUpdatedAt(
   mockupsDir: string,
   name: MockupName,
   spec: string,
+  design: string,
 ): Promise<Date | undefined> {
   const [shown, current] = await Promise.all([
     readRecord(mockupsDir, name),
@@ -118,7 +129,8 @@ export async function currentCaptureUpdatedAt(
     shown &&
     drawn &&
     shown.page === drawn.page &&
-    shown.drawing === drawn.drawing;
+    shown.drawing === drawn.drawing &&
+    shown.design === design;
   return matches ? current : undefined;
 }
 
@@ -156,7 +168,7 @@ export async function writeCapture(
   mockupsDir: string,
   name: MockupName,
   bytes: Buffer,
-  shown: FirstPageDrawing,
+  shown: CaptureShows,
 ): Promise<boolean> {
   const format = CAPTURE_FORMATS.find(({ matches }) => matches(bytes));
   if (!format) return false;

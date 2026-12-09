@@ -128,6 +128,7 @@ const answerSchema = z.object({
     hostedFonts: z.array(z.string()),
     componentsCss: z.string(),
     projectDirectory: z.string().optional(),
+    fingerprint: z.string(),
     project: z
       .object({
         values: schemeValues,
@@ -200,6 +201,8 @@ export interface DesignSnapshot {
   projectDocument: DesignDocument | undefined;
   /** The project's `design/` directory, which names the project. */
   projectDirectory: string | undefined;
+  /** What the mockup's pages are drawn with of the design system: `design/`, the mockup's draft, their logo and font files. A capture drawn with another fingerprint shows another design. */
+  fingerprint: string;
 }
 
 export type DesignAnswer<T> =
@@ -219,6 +222,7 @@ export function parseDesignAnswer(
     componentsCss,
     project,
     projectDirectory,
+    fingerprint,
   } = parsed.data.data;
   return {
     ok: true,
@@ -236,6 +240,7 @@ export function parseDesignAnswer(
       hostedFonts,
       componentsCss,
       projectDirectory,
+      fingerprint,
       edits: design.edits ?? "direct",
       draft: design.draft?.exists ? design.draft : undefined,
       projectValues: project && {

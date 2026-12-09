@@ -867,6 +867,7 @@
         "lock_not_found": "Lock not found",
         "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
         "capture_drawing_missing": "Give the digest of the drawing the image shows in the drawing query",
+        "capture_design_missing": "Give the fingerprint of the design the image was drawn with in the design query",
         "capture_not_found": "This mockup has no captured image",
         "composition_not_found": "This named composition does not exist",
         "component_exists": "A reusable component already has this name",
