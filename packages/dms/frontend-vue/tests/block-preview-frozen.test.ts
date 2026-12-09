@@ -20,7 +20,7 @@ import {
   type PreviewBlockTypes,
   type PreviewOutboundMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { FROZEN_TOAST_ID } from "../layers/dms-ui/app/build/composables/block-preview/useFrozenNotice";
+import { FROZEN_TOAST_ID } from "../layers/dms-ui/app/entries/composables/block-preview/useFrozenNotice";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
