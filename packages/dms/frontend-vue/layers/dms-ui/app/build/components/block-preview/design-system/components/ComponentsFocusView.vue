@@ -12,24 +12,25 @@ import {
   type FunctionalComponent,
 } from "vue";
 import { rectIn } from "../../../../composables/block-preview/componentsReach";
+import type { FocusCamera } from "../../../../composables/block-preview/useComponentsCanvas";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
+import type { OverviewFrame } from "../../../../utils/mockupOverview";
 import { drawComposition } from "../../../../composition/drawComposition";
-import { detach } from "../../../../composables/detach";
 import type { CardReach } from "../../../../utils/canvasReach";
 import {
   focusCenter,
-  focusFrame,
-  focusFrameSpans,
+  focusColumnFrame,
   focusKey,
   focusLinkPath,
   focusLinks,
   focusOn,
   focusSides,
+  FOCUS_CENTER_FRAME,
   FOCUS_DEPTHS,
   travel,
   visit,
   type FocusDepth,
-  type FocusFrame,
   type FocusPlace,
 } from "../../../../utils/componentsFocus";
 import type {
@@ -48,17 +49,22 @@ import type {
 import { isFieldKey } from "../../../../../components/flow-canvas/canvasKeys";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
+import MockupCanvas from "../../MockupCanvas.vue";
 import ComponentCard from "./ComponentCard.vue";
 import ReachTint from "./ReachTint.vue";
 
 /**
  * Focus, the Components mode's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
- * right, a column per step up to the depth chosen, each link drawn. Left and
- * Right follow a link, Up and Down go through the column the node was picked
- * in, Alt with Left or Right walks the path, which the bar shows with back and
- * forward, and Escape returns to the Overview. What a hovered "Apply to"
- * choice reaches is tinted as on the Overview.
+ * right, a column per step up to the depth chosen, each link drawn. It is drawn
+ * on a pannable, zoomable canvas of its own (`MockupCanvas`, with the
+ * `camera` the toolbar drives), which frames the node and its nearest columns
+ * as it opens and when the node or the depth changes, and which a fit frames
+ * again. Left and Right follow a link, Up and Down go through the column the
+ * node was picked in, Alt with Left or Right walks the path, which the bar
+ * shows with back and forward, and Escape returns to the Overview; a key
+ * Focus does not take falls to the canvas, whose arrows pan. What a hovered
+ * "Apply to" choice reaches is tinted as on the Overview.
  */
 const props = defineProps<{
   graph: ComponentsGraph;
@@ -70,6 +76,10 @@ const props = defineProps<{
   variant: string | undefined;
   /** Focus was opened with the pointer: its stage takes the keyboard with no ring. */
   byPointer: boolean;
+  /** The camera of the Focus canvas, which the toolbar drives while Focus is on. */
+  camera: FocusCamera;
+  /** The viewer's tool: a left drag pans while its Hand is chosen or Space is held. */
+  tool: CanvasTool;
 }>();
 const center = defineModel<string>("center", { required: true });
 const emit = defineEmits<{
@@ -145,16 +155,21 @@ function step(at: number): void {
   place.value = travel(place.value, at) ?? place.value;
 }
 
-function onKey(event: KeyboardEvent): void {
-  if (isFieldKey(event.target) || event.metaKey || event.ctrlKey) return;
+const taken = new WeakSet<KeyboardEvent>();
+
+function onKey(event: KeyboardEvent): boolean {
+  if (taken.has(event)) return true;
+  if (isFieldKey(event.target) || event.metaKey || event.ctrlKey) return false;
   if (event.key === "Escape") emit("exit");
   else {
     const next = focusKey(props.graph, place.value, event);
-    if (!next) return;
+    if (!next) return false;
     place.value = next;
     showKeyboard();
   }
+  taken.add(event);
   event.preventDefault();
+  return true;
 }
 
 function showKeyboard(): void {
@@ -169,7 +184,9 @@ function showKeyboard(): void {
   focusStage();
 }
 
-const stage = useTemplateRef<HTMLElement>("stage");
+const canvasView =
+  useTemplateRef<InstanceType<typeof MockupCanvas>>("canvasView");
+const stage = computed(() => canvasView.value?.viewport ?? null);
 const content = useTemplateRef<HTMLElement>("content");
 const links = shallowRef<string[]>([]);
 
@@ -203,58 +220,35 @@ function drawLinks(): void {
   links.value = paths;
 }
 
-const FRAME_PADDING_PX = 48;
-const frame = shallowRef<FocusFrame>({ zoom: 1, x: 0, y: 0 });
-const laid = shallowRef({ width: 0, height: 0, viewHeight: 0 });
-
-function measureFrame(
-  view: HTMLElement,
-  root: HTMLElement,
-): FocusFrame | undefined {
-  const middle = root.querySelector<HTMLElement>("[data-dms-focus-center]");
-  if (!middle) return undefined;
-  const node = rectIn(middle, root);
-  const columns = [
-    ...root.querySelectorAll<HTMLElement>("[data-dms-focus-column]"),
-  ].map((column) => ({
-    at: Number(column.dataset.dmsFocusColumn),
-    rect: rectIn(column, root),
-  }));
-  return focusFrame(
-    node,
-    focusFrameSpans(columns),
-    { width: view.clientWidth, height: view.clientHeight },
-    FRAME_PADDING_PX,
-  );
+function measureFrames(): OverviewFrame[] {
+  const root = content.value;
+  const middle = root?.querySelector<HTMLElement>("[data-dms-focus-center]");
+  if (!root || !middle) return [];
+  return [
+    { id: FOCUS_CENTER_FRAME, rect: rectIn(middle, root) },
+    ...[...root.querySelectorAll<HTMLElement>("[data-dms-focus-column]")].map(
+      (column) => ({
+        id: focusColumnFrame(Number(column.dataset.dmsFocusColumn)),
+        rect: rectIn(column, root),
+      }),
+    ),
+  ];
 }
 
-async function frameView(): Promise<void> {
-  const view = stage.value;
-  const root = content.value;
-  const first = view && root && measureFrame(view, root);
-  if (!view || !root || !first) return;
-  laid.value = { ...laid.value, viewHeight: view.clientHeight / first.zoom };
-  frame.value = first;
-  await nextTick();
-  const settled = measureFrame(view, root) ?? first;
-  frame.value = settled;
-  laid.value = {
-    ...laid.value,
-    width: root.offsetWidth,
-    height: root.offsetHeight,
-  };
-  await nextTick();
-  view.scrollLeft = settled.x * settled.zoom - view.clientWidth / 2;
-  view.scrollTop = settled.y * settled.zoom - view.clientHeight / 2;
+function lay(): void {
+  drawLinks();
+  props.camera.place(measureFrames());
 }
 
 watch([center, depth, () => props.graph], async () => {
   await nextTick();
-  drawLinks();
-  await frameView();
+  lay();
 });
-useResizeObserver(content, drawLinks);
-useResizeObserver(stage, () => detach(frameView()));
+watch([center, depth], async () => {
+  await nextTick();
+  props.camera.fitAll();
+});
+useResizeObserver(content, lay);
 function focusStage(byPointer = false): void {
   if (byPointer) focusByPointer(stage.value);
   else stage.value?.focus({ preventScroll: true });
@@ -289,8 +283,8 @@ watch([center, depth], async () => {
 onMounted(async () => {
   await nextTick();
   focusStage(props.byPointer);
-  drawLinks();
-  detach(frameView());
+  lay();
+  props.camera.fitAll();
 });
 
 const Drawn: FunctionalComponent<{ entry: ProjectComposition }> = ({
@@ -389,140 +383,127 @@ Drawn.props = ["entry"];
         @click="emit('exit')"
       />
     </nav>
-    <div
-      ref="stage"
-      tabindex="0"
-      class="focus-visible:ring-primary bg-muted @container relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-inset"
+    <MockupCanvas
+      ref="canvasView"
+      class="focus-visible:ring-primary relative min-h-0 flex-1 focus-visible:ring-2 focus-visible:ring-inset"
+      :camera="camera"
+      :tool="tool"
+      :label="t(`${K}.focus_canvas_label`)"
+      :is-open="true"
+      :claims-key="onKey"
+      :takes-focus="false"
       :class="surface.binding.value.class"
       :style="surface.binding.value.style"
       data-dms-focus-stage
       data-dms-design-surface
     >
       <div
-        class="relative"
-        :style="{
-          width: `${laid.width * frame.zoom}px`,
-          height: `${laid.height * frame.zoom}px`,
-        }"
+        ref="content"
+        class="relative flex w-max items-center gap-24 p-16"
+        data-dms-focus-content
       >
-        <div
-          ref="content"
-          class="absolute top-0 left-0 flex w-max origin-top-left items-center gap-24 px-[50cqw] py-16"
-          :style="{
-            transform: `scale(${frame.zoom})`,
-            minHeight: `${laid.viewHeight}px`,
-          }"
-          :data-dms-focus-zoom="frame.zoom"
+        <svg
+          class="pointer-events-none absolute inset-0 size-full overflow-visible"
+          aria-hidden="true"
         >
-          <svg
-            class="pointer-events-none absolute inset-0 size-full overflow-visible"
-            aria-hidden="true"
+          <path
+            v-for="(path, index) in links"
+            :key="index"
+            :d="path"
+            fill="none"
+            stroke="var(--ui-primary)"
+            stroke-opacity="0.5"
+            stroke-width="1.5"
+          />
+        </svg>
+        <template v-for="column in columns" :key="column.at">
+          <section
+            v-if="column.at === 0"
+            class="flex shrink-0 flex-col items-center"
+            data-dms-focus-column="0"
           >
-            <path
-              v-for="(path, index) in links"
-              :key="index"
-              :d="path"
-              fill="none"
-              stroke="var(--ui-primary)"
-              stroke-opacity="0.5"
-              stroke-width="1.5"
-            />
-          </svg>
-          <template v-for="column in columns" :key="column.at">
-            <section
-              v-if="column.at === 0"
-              class="flex shrink-0 flex-col items-center"
-              data-dms-focus-column="0"
-            >
-              <div
-                :data-dms-focus-node="center"
-                :data-dms-focus-center="center"
+            <div :data-dms-focus-node="center" :data-dms-focus-center="center">
+              <ComponentCard
+                v-if="card"
+                :card="card"
+                :pages="0"
+                :variant="variant"
+                :focused-cell="undefined"
+                :is-selected="true"
+                :reach="reach?.get(center)"
+                :is-linked="false"
+                :is-dimmed="false"
+                @select="$event && emit('pick', center, $event)"
+              />
+              <article
+                v-else-if="composition"
+                class="w-136"
+                :aria-label="composition.name"
               >
-                <ComponentCard
-                  v-if="card"
-                  :card="card"
-                  :pages="0"
-                  :variant="variant"
-                  :focused-cell="undefined"
-                  :is-selected="true"
-                  :reach="reach?.get(center)"
-                  :is-linked="false"
-                  :is-dimmed="false"
-                  @select="$event && emit('pick', center, $event)"
-                />
-                <article
-                  v-else-if="composition"
-                  class="w-136"
-                  :aria-label="composition.name"
-                >
-                  <p class="text-highlighted pb-2 text-xs font-medium">
-                    {{ composition.name }}
-                  </p>
-                  <div
-                    class="bg-default text-default ring-primary relative isolate min-h-48 overflow-hidden rounded-lg p-5 shadow-sm ring-2"
-                  >
-                    <div class="pointer-events-none">
-                      <Drawn :entry="composition" />
-                    </div>
-                    <ReachTint
-                      v-if="reach?.get(center)"
-                      :reach="reach.get(center)!"
-                    />
-                  </div>
-                </article>
+                <p class="text-highlighted pb-2 text-xs font-medium">
+                  {{ composition.name }}
+                </p>
                 <div
-                  v-else-if="node"
-                  class="bg-default ring-primary flex items-center gap-3 rounded-lg px-5 py-4 ring-2"
+                  class="bg-default text-default ring-primary relative isolate min-h-48 overflow-hidden rounded-lg p-5 shadow-sm ring-2"
                 >
-                  <UIcon
-                    :name="KIND_ICON[node.kind]"
-                    class="text-muted size-5"
+                  <div class="pointer-events-none">
+                    <Drawn :entry="composition" />
+                  </div>
+                  <ReachTint
+                    v-if="reach?.get(center)"
+                    :reach="reach.get(center)!"
                   />
-                  <span class="flex flex-col">
-                    <span class="text-highlighted text-sm font-medium">
-                      {{ label(node) }}
-                    </span>
-                    <span class="text-muted text-xs">
-                      {{ t(`${K}.focus_kind_${node.kind}`) }}
-                    </span>
-                  </span>
                 </div>
-              </div>
-            </section>
-            <section
-              v-else
-              class="flex w-56 shrink-0 flex-col gap-2"
-              :data-dms-focus-column="column.at"
-            >
-              <h3 class="text-muted px-1 text-xs font-medium">
-                {{ heading(column.at) }}
-              </h3>
-              <DmsRowButton
-                v-for="entry in column.nodes"
-                :key="entry.id"
-                class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
-                :data-reached="reach?.has(entry.id) || undefined"
-                :data-dms-focus-node="entry.id"
-                @click="go(entry.id, column.nodes)"
+              </article>
+              <div
+                v-else-if="node"
+                class="bg-default ring-primary flex items-center gap-3 rounded-lg px-5 py-4 ring-2"
               >
-                <UIcon
-                  :name="KIND_ICON[entry.kind]"
-                  class="text-muted size-4 shrink-0"
-                />
-                <span class="flex min-w-0 flex-col">
-                  <span class="text-highlighted truncate font-medium">
-                    {{ label(entry) }}
+                <UIcon :name="KIND_ICON[node.kind]" class="text-muted size-5" />
+                <span class="flex flex-col">
+                  <span class="text-highlighted text-sm font-medium">
+                    {{ label(node) }}
                   </span>
-                  <span class="text-muted truncate">
-                    {{ t(`${K}.focus_kind_${entry.kind}`) }}
+                  <span class="text-muted text-xs">
+                    {{ t(`${K}.focus_kind_${node.kind}`) }}
                   </span>
                 </span>
-              </DmsRowButton>
-            </section>
-          </template>
-        </div>
+              </div>
+            </div>
+          </section>
+          <section
+            v-else
+            class="flex w-56 shrink-0 flex-col gap-2"
+            :data-dms-focus-column="column.at"
+          >
+            <h3 class="text-muted px-1 text-xs font-medium">
+              {{ heading(column.at) }}
+            </h3>
+            <DmsRowButton
+              v-for="entry in column.nodes"
+              :key="entry.id"
+              class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
+              :data-reached="reach?.has(entry.id) || undefined"
+              :data-dms-focus-node="entry.id"
+              @click="go(entry.id, column.nodes)"
+            >
+              <UIcon
+                :name="KIND_ICON[entry.kind]"
+                class="text-muted size-4 shrink-0"
+              />
+              <span class="flex min-w-0 flex-col">
+                <span class="text-highlighted truncate font-medium">
+                  {{ label(entry) }}
+                </span>
+                <span class="text-muted truncate">
+                  {{ t(`${K}.focus_kind_${entry.kind}`) }}
+                </span>
+              </span>
+            </DmsRowButton>
+          </section>
+        </template>
       </div>
-    </div>
+    </MockupCanvas>
   </div>
 </template>
 

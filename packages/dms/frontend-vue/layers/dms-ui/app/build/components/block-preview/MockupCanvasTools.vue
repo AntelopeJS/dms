@@ -25,7 +25,8 @@ interface CanvasTool {
  * undo and redo, then the tab's own controls in the toolbar's slot, then the
  * zoom out, its level, which resets to 100%, and in, and fit, of that tab's
  * camera: the Overview's while it shows and the page's otherwise in Pages,
- * the Components canvas's, the Design system canvas's. Every tab has light or
+ * the Components canvas's, or Focus's own while Components' Focus view is
+ * open, the Design system canvas's. Every tab has light or
  * dark for the canvas alone (Shift+D); Pages adds the comment tool before it
  * and the design system chip after. Undo and redo walk the spec's history in
  * Pages and the design system's in the other tabs. Select, Hand and Comment
@@ -109,17 +110,24 @@ const slotGroups = computed(() =>
 
 const overviewControls = sharedCamera(overview);
 const componentsControls = sharedCamera(components);
+const focusControls = sharedCamera(components.focusCamera);
 const designControls = sharedCamera(designCanvas);
 
 /** What the toolbar's zoom drives, what its fit is called and what scopes it, of the tab. */
 const zoom = computed(() => {
   switch (props.view) {
     case "components":
-      return {
-        camera: componentsControls,
-        fit: t("dms.mockup.components_fit"),
-        scope: "components",
-      };
+      return components.focusNode.value === undefined
+        ? {
+            camera: componentsControls,
+            fit: t("dms.mockup.components_fit"),
+            scope: "components",
+          }
+        : {
+            camera: focusControls,
+            fit: t("dms.mockup.components_focus_fit"),
+            scope: "components-focus",
+          };
     case "design":
       return {
         camera: designControls,
