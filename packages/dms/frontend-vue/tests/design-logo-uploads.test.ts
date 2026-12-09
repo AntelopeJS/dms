@@ -3,7 +3,7 @@ import type { DesignDocument } from "../layers/dms-ui/app/entries/utils/designSy
 import {
   logoBefore,
   logoChange,
-} from "../layers/dms-ui/app/build/utils/designLogoUploads";
+} from "../layers/dms-ui/app/entries/utils/designLogoUploads";
 
 const document = (
   logo: Record<string, Record<string, string>>,
