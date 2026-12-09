@@ -395,3 +395,81 @@ describe("[unit] Convert to reusable component: POST /api/mockup-components", ()
     }
   });
 });
+
+describe("[unit] Convert to reusable component: the sections it takes, and why it refuses one", () => {
+  const served = serveMockupRoutes(ROUTE_SPEC);
+
+  it("converts a section that carries children and a component name, and keeps both on the node it answers (fails when the node schema refuses the keys a spec node has)", async () => {
+    const children = [{ type: "KpiCard", options: { label: "Members" } }];
+    const answers = await Promise.all(
+      [
+        {
+          component: "framed-club",
+          node: {
+            type: "Composition",
+            componentName: "dms-composition",
+            options: { tree: INLINE },
+            children,
+          },
+        },
+        {
+          component: "framed-banner",
+          node: {
+            type: "sketch",
+            componentName: "dms-sketch",
+            options: { html: HTML },
+            children,
+          },
+        },
+      ].map((body) => served().owner.post(CONVERT, body)),
+    );
+
+    expect(
+      answers.map(({ status, data }) => [
+        status,
+        answerSchema.parse(data).node,
+      ]),
+    ).to.deep.equal([
+      [
+        200,
+        {
+          type: "Composition",
+          componentName: "dms-composition",
+          options: { uses: "framed-club" },
+          children,
+        },
+      ],
+      [
+        200,
+        {
+          type: "sketch",
+          componentName: "dms-sketch",
+          options: {
+            html: HTML,
+            component: {
+              name: "framed-banner",
+              sketch: sketchFingerprint({ html: HTML }),
+            },
+          },
+          children,
+        },
+      ],
+    ]);
+  });
+
+  it("answers a refused section with a translatable refusal that carries why (fails when the reason is lost or answered as a raw message)", async () => {
+    const response = await served().owner.post(CONVERT, {
+      component: "scripted",
+      node: { type: "Composition", options: { tree: { component: "script" } } },
+    });
+
+    const refusal = z
+      .object({
+        message: z.literal("$dms.refusals.mockup.convert_invalid"),
+        params: z.object({ reason: z.string().min(1) }),
+      })
+      .parse(response.data);
+    expect(response.status).to.equal(400);
+    expect(refusal.params.reason).to.include("script");
+  });
+});

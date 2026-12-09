@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { fetchStatus } from "../../utils/fetchStatus";
 import { isObjectValue } from "../../utils/json";
 import {
   COMPONENT_NAME_PATTERN,
@@ -19,7 +18,8 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
  * Converts the custom section at `pointer` into a reusable component under
  * the name the developer gives, the component's own for a custom zone linked
  * already: the server writes the component, and the node it answers is
- * handed back to be put in place as any edit.
+ * handed back to be put in place as any edit. A refusal shows the reason the
+ * server gave.
  */
 const props = defineProps<{ spec: MockupSpecDocument }>();
 /** The spec's `pointer` of the section to convert: the dialog is open while it is set. */
@@ -28,10 +28,9 @@ const emit = defineEmits<{
   converted: [pointer: string, node: MockupSpecNode];
 }>();
 
-const HTTP_CONFLICT = 409;
-
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
+const { resolveError } = useApiErrorPresenter();
 const name = ref("");
 const error = ref<string>();
 const isSending = ref(false);
@@ -62,10 +61,9 @@ async function convert(): Promise<void> {
     pointer.value = undefined;
     emit("converted", at, converted);
   } catch (cause) {
-    error.value =
-      fetchStatus(cause) === HTTP_CONFLICT
-        ? t("dms.refusals.mockup.component_exists")
-        : t("dms.mockup.convert_failed");
+    error.value = resolveError(cause, {
+      fallbackKey: "dms.mockup.convert_failed",
+    })?.message;
   } finally {
     isSending.value = false;
   }
