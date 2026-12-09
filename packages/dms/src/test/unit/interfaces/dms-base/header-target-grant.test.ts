@@ -62,6 +62,8 @@ const MATRIX_OPTIONS = {
 
 const scheduleAgenda = FullAgenda(AGENDA_OPTIONS);
 const stockMatrix = Matrix(MATRIX_OPTIONS);
+const listedMatrix = Matrix(MATRIX_OPTIONS);
+const disposedAgenda = FullAgenda(AGENDA_OPTIONS);
 
 class AgendaHeaderPage extends PageController(
   "header-target-agenda",
@@ -104,7 +106,7 @@ class ListedPage extends PageController(
       {
         id: "open",
         label: "Stock",
-        target: { type: "drawer", component: Matrix(MATRIX_OPTIONS) },
+        target: { type: "drawer", component: listedMatrix },
       },
     ],
   }),
@@ -114,6 +116,20 @@ class ListedPage extends PageController(
     columns: MATRIX_OPTIONS.columns,
   });
 }
+
+class DisposedPage extends PageController(
+  "header-target-disposed",
+  { displayName: "Header target disposed", category: pagesCategory },
+  DefaultLayout({
+    headerActions: [
+      {
+        id: "open",
+        label: "Schedule",
+        target: { type: "modal", component: disposedAgenda },
+      },
+    ],
+  }),
+) {}
 
 const Saving = z.object({ saveUrl: z.string().optional() });
 
@@ -257,7 +273,7 @@ async function guardedSave(
 }
 
 describe("[unit] interfaces/dms-base — header target grant", () => {
-  const pages = [AgendaHeaderPage, MatrixHeaderPage, ListedPage];
+  const pages = [AgendaHeaderPage, MatrixHeaderPage, ListedPage, DisposedPage];
 
   before(async () => {
     ImplementInterface(permissionsInterface, permissionsImpl);
@@ -320,12 +336,27 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
     });
   }
 
-  it("keeps the entry of a page's component whose key a header block's action also takes (fails when the action's registration overwrites the component's)", async () => {
-    const list = findNode(
-      await loadRoleEditorTree(),
-      "pages.header-target-listed.list",
-    );
+  it("gives no position to a header block whose action shares its id with a component of the page, so it takes none of that component's grant (fails when the block's actions register over the component or resolve to its id)", async () => {
+    const tree = await loadRoleEditorTree();
 
-    expect(list?.label).to.equal(LISTED_PAGE_TITLE);
+    expect(findNode(tree, "pages.header-target-listed.list")?.label).to.equal(
+      LISTED_PAGE_TITLE,
+    );
+    expect(findNode(tree, "pages.header-target-listed.edit")).to.equal(
+      undefined,
+    );
+    expect(listedMatrix.editAction.permissionId).to.equal(undefined);
+  });
+
+  it("releases the position and the grants of a header block when its page goes away (fails when the page's teardown leaves either behind)", async () => {
+    const editPermission = "pages.header-target-disposed.edit";
+    expect(disposedAgenda.editAction.permissionId).to.equal(editPermission);
+
+    GetMetadata(DisposedPage, PageMetadata).Dispose();
+
+    expect(disposedAgenda.editAction.permissionId).to.equal(undefined);
+    expect(await permissionsInterface.GetPermission(editPermission)).to.equal(
+      undefined,
+    );
   });
 });

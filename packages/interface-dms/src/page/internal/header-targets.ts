@@ -1,25 +1,42 @@
+import { Logging } from "@antelopejs/interface-core/logging";
 import type { Component } from "../../component";
 import {
   type Permission,
   RegisterPermission,
   UnregisterPermission,
 } from "../../permissions";
+import type { ComponentNodeMap } from "../layout-filter";
 import type { PageMetadata } from "../metadata";
 import { getDeclaredComponentChildren } from "./component-target";
 import { declaredLayoutOptions } from "./layout-filter";
 import { metadataOwner } from "./metadata-owner";
 import { headerTargetPositions, permissionMap } from "./registry";
 
+/**
+ * A block's action whose id is also a component of the page would take that
+ * component's grant, so the block takes no position: its actions resolve to
+ * none and refuse every route, as before the page claimed anything.
+ */
 function claimBlock(
   block: Component,
   pagePermissionId: string,
+  positions: ComponentNodeMap,
   claimed: Component[],
 ): void {
   if (permissionMap.has(block) || headerTargetPositions.has(block)) return;
+  const taken = Object.keys(block.actions).find((id) =>
+    positions.has(`${pagePermissionId}.${id}`),
+  );
+  if (taken !== undefined) {
+    Logging.Error(
+      `[dms] "${pagePermissionId}.${taken}" is both a component of the page and an action of a block its header opens; the block and what it nests take no position, so their actions grant nothing. Rename one of them.`,
+    );
+    return;
+  }
   headerTargetPositions.set(block, pagePermissionId);
   claimed.push(block);
   for (const child of getDeclaredComponentChildren(block)) {
-    claimBlock(child.component, pagePermissionId, claimed);
+    claimBlock(child.component, pagePermissionId, positions, claimed);
   }
 }
 
@@ -28,32 +45,38 @@ function claimBlock(
  * blocks they nest, where `serveTargetBlock` serves them, unless a page
  * mounts them or another page's header opened them first. Their actions
  * resolve there, so a route guards itself with one (`editAction`), and the
- * roles editor lists each under the page. An action whose id a component of
- * the page holds is not registered over it.
+ * roles editor lists each under the page. The claim lasts as long as this
+ * registration of the page: a page that mounts the block later takes it over.
  *
  * @internal
  */
 export function claimHeaderTargets(page: PageMetadata): void {
   const owner = metadataOwner(page);
-  const pagePermissionId = owner.pagePermissionId;
-  const buttons = declaredLayoutOptions(page.layout)?.headerActions ?? [];
   const claimed: Component[] = [];
-  for (const button of buttons) {
-    if (button.opens) claimBlock(button.opens, pagePermissionId, claimed);
-  }
-  const actions = new Map<string, Permission>();
-  for (const permission of claimed.flatMap((block) => owner.actions(block))) {
-    if (!owner.componentMap.has(permission.id) && !actions.has(permission.id))
-      actions.set(permission.id, permission);
-  }
-  const registers = owner.registersPermissions();
-  if (registers) {
-    for (const permission of actions.values())
-      RegisterPermission(permission.id, permission);
-  }
+  const registered: string[] = [];
   owner.registration.track(() => {
     for (const block of claimed) headerTargetPositions.delete(block);
-    if (!registers || !owner.ownsPermissions()) return;
-    for (const id of actions.keys()) UnregisterPermission(id);
+    if (!owner.ownsPermissions()) return;
+    for (const id of registered) UnregisterPermission(id);
   });
+  const buttons = declaredLayoutOptions(page.layout)?.headerActions ?? [];
+  for (const button of buttons) {
+    if (!button.opens) continue;
+    claimBlock(
+      button.opens,
+      owner.pagePermissionId,
+      owner.componentMap,
+      claimed,
+    );
+  }
+  if (!owner.registersPermissions()) return;
+  const actions = new Map<string, Permission>(
+    claimed
+      .flatMap((block) => owner.actions(block))
+      .map((permission) => [permission.id, permission]),
+  );
+  for (const permission of actions.values()) {
+    RegisterPermission(permission.id, permission);
+    registered.push(permission.id);
+  }
 }
