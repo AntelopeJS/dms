@@ -26,7 +26,7 @@ const props = defineProps<{
   selected?: {
     rect: PreviewRect;
     label: string;
-    item?: { rect: PreviewRect; label: string };
+    item?: PreviewRect;
   };
   canMoveUp: boolean;
   canMoveDown: boolean;
@@ -249,7 +249,7 @@ function settle(commit: boolean): void {
         v-if="selected.item"
         v-show="!isDragging"
         class="outline-primary pointer-events-none absolute rounded-md outline-2"
-        :style="box(selected.item.rect)"
+        :style="box(selected.item)"
         data-dms-mockup-item-selection
       />
       <div

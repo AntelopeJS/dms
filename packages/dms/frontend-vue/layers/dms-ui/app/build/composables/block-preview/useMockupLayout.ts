@@ -14,16 +14,15 @@ import type {
 } from "../../utils/blockPreviewMessages";
 import { sameBlockItem, type BlockItemAddress } from "../../utils/blockItems";
 import { layoutPathFor, type MockupPageState } from "../../utils/mockup";
-import { itemAt, itemLabel } from "../../utils/mockupItems";
+import { itemAt } from "../../utils/mockupItems";
 import type { MockupSpecNode } from "../../utils/mockupSpec";
-import type { MockupCatalog } from "./useMockupCatalog";
 
 /** Where the selected block is drawn, which its toolbar sits on, and the selected item of its static items, which is outlined in the block's place. */
 export interface MockupSelectedBox {
   rect: PreviewRect;
   /** The block's type, which its toolbar names. */
   label: string;
-  item?: { rect: PreviewRect; label: string };
+  item?: PreviewRect;
 }
 
 interface LayoutOptions {
@@ -33,7 +32,6 @@ interface LayoutOptions {
   revision: ComputedRef<number | undefined>;
   selection: Ref<string | undefined>;
   selectedNode: ComputedRef<MockupSpecNode | undefined>;
-  catalog: MockupCatalog;
 }
 
 /** What the preview drew, and what is selected in it. */
@@ -63,7 +61,7 @@ function boxOf(
   options: LayoutOptions,
   drawn: DrawnBoxes,
 ): MockupSelectedBox | undefined {
-  const { page, selection, selectedNode, catalog } = options;
+  const { page, selection, selectedNode } = options;
   const node = selectedNode.value;
   const path =
     page.value && selection.value
@@ -77,10 +75,7 @@ function boxOf(
   const box = drawn.items.find(
     (entry) => entry.path === path && sameBlockItem(entry, item),
   );
-  const block = catalog.byType.value.get(node.type ?? "");
-  return (
-    box && { rect, label, item: { rect: box.rect, label: itemLabel(block, item) } }
-  );
+  return box && { rect, label, item: box.rect };
 }
 
 /**

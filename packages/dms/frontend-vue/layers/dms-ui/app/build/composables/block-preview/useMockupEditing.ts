@@ -489,7 +489,6 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     revision: options.revision,
     selection,
     selectedNode,
-    catalog,
   });
   const { rects, markMoved } = layout;
   const dragging = useDragging(core, rects);
