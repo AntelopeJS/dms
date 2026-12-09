@@ -70,6 +70,20 @@ const previewAnswer = z.object({
   }),
 });
 
+const seededTheme = z.object({
+  data: z.object({
+    design: z.object({
+      document: z.object({
+        theme: z.object({
+          $extensions: z.object({
+            "com.antelopejs.dms": z.object({ seeds: z.unknown() }),
+          }),
+        }),
+      }),
+    }),
+  }),
+});
+
 const refusal = z.object({
   ok: z.literal(false),
   error: z.object({ code: z.string() }),
@@ -266,6 +280,36 @@ describe("[unit] mockup design palette route", function () {
     expect(
       Object.values(tokens).map(({ $value }) => $value.hex),
     ).to.not.include("#ff00ff");
+  });
+
+  it("keeps the colour a role was made from as typed, and refuses a seed that is both a colour and a palette (fails when the write drops or rewrites the colour typed)", async () => {
+    const { owner } = served();
+    const seeds = {
+      primary: { color: "#E11D48", palette: null, shades: null },
+    };
+
+    const written = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Make primary from #E11D48",
+      theme: { $extensions: { "com.antelopejs.dms": { seeds } } },
+    });
+    const both = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Make primary from two things",
+      theme: {
+        $extensions: {
+          "com.antelopejs.dms": {
+            seeds: { info: { color: "#0ea5e9", palette: "sky" } },
+          },
+        },
+      },
+    });
+
+    expect(written.data).to.include({ ok: true });
+    expect(refusal.parse(both.data).error.code).to.equal("invalid_config");
+    const theme = seededTheme.parse((await owner.get(MOCKUP_DESIGN_API)).data)
+      .data.design.document.theme;
+    expect(theme.$extensions["com.antelopejs.dms"].seeds).to.deep.equal({
+      primary: { color: "#E11D48" },
+    });
   });
 
   it("caps the chroma of every step of a neutral made from a saturated colour (fails when a neutral keeps the colour's chroma)", async () => {
