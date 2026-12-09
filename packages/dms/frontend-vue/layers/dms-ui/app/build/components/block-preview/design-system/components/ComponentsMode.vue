@@ -43,7 +43,6 @@ import {
   type ComponentCard,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
-import { useComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
 import {
   type AtomUsage,
   type AgentRequest,
@@ -88,7 +87,7 @@ const {
   session,
   health,
 } = props.workbench;
-const samples = useComponentSamples(canvas.isOpen);
+const samples = props.workbench.componentSamples;
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
