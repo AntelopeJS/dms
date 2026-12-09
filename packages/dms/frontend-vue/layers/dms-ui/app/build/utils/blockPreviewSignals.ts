@@ -20,6 +20,16 @@ export interface PreviewDismissMessage {
   type: "dismiss";
 }
 
+/**
+ * Parent → iframe, while inspecting: report where each block sits now, even
+ * when nothing moved, so the parent can wait for the layout after a change of
+ * its own that may resize the frame.
+ */
+export interface PreviewMeasureMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "measure";
+}
+
 export function isHelloMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewHelloMessage {
@@ -38,6 +48,20 @@ export function isDismissMessage(
     value.channel === PREVIEW_CHANNEL &&
     value.type === "dismiss"
   );
+}
+
+export function isMeasureMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewMeasureMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "measure"
+  );
+}
+
+export function previewMeasureMessage(): PreviewMeasureMessage {
+  return { channel: PREVIEW_CHANNEL, type: "measure" };
 }
 
 export function previewHelloMessage(): PreviewHelloMessage {

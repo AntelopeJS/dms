@@ -1,5 +1,6 @@
 import {
   computed,
+  nextTick,
   shallowRef,
   watch,
   type Ref,
@@ -7,14 +8,18 @@ import {
   type WatchSource,
 } from "vue";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
+import { detach } from "../detach";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
 import type { PreviewAtom } from "../../utils/previewAtom";
 import {
   previewInspectMessage,
+  previewMeasureMessage,
   previewMinHeightMessage,
   previewVariablesMessage,
   type PreviewNavigation,
+  type PreviewInboundMessage,
+  type PreviewOpenMessage,
   type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type { PreviewTheme } from "../../utils/blockPreview";
@@ -122,6 +127,16 @@ function watchDrawnInputs(
   );
 }
 
+/** Opens the block double-clicked on the page, and has the page measure itself once the inspector that came into view is drawn, when a text waits for that layout. */
+function openBlock(
+  editing: MockupEditing,
+  message: PreviewOpenMessage,
+  post: (message: PreviewInboundMessage) => void,
+): void {
+  if (!editing.openBlock(message)) return;
+  detach(nextTick(() => post(previewMeasureMessage())));
+}
+
 /**
  * The page view's frame: the preview iframe the page view binds as its
  * `preview` element, drawn at the size the canvas and the zoom give it, which
@@ -187,7 +202,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onSelectPage: deselect,
     onLayout: (blocks, _renderId, items) =>
       options.editing.setLayout(blocks, items),
-    onText: (message) => options.editing.openText(message),
+    onOpen: (message) => openBlock(options.editing, message, bridge.post),
     onNavigate: (id, linked) =>
       options.openPage(
         id,

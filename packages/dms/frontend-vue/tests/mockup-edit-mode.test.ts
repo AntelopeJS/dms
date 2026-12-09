@@ -192,11 +192,9 @@ describe("edit mode", () => {
     };
     const rect = { x: 8, y: 48, width: 120, height: 20 };
     await viewer.say({
-      type: "text",
+      type: "open",
       path: "block-1",
-      text: "Orders",
-      rect,
-      font,
+      text: { value: "Orders", rect, font },
     });
     const input = find("[data-dms-mockup-inline-text]");
     if (!(input instanceof HTMLInputElement))
@@ -208,11 +206,9 @@ describe("edit mode", () => {
     expect(titles(await written())).toEqual(["Revenue", "Sales"]);
 
     await viewer.say({
-      type: "text",
+      type: "open",
       path: "block-0",
-      text: "Revenue",
-      rect,
-      font,
+      text: { value: "Revenue", rect, font },
     });
     const again = find("[data-dms-mockup-inline-text]");
     if (!(again instanceof HTMLInputElement))
@@ -345,11 +341,9 @@ describe("a write still pending", () => {
 describe("a change from outside while the editor is open", () => {
   it("closes the text being edited in place without writing it (fails when the typed text lands on the AI's file)", async () => {
     await viewer.say({
-      type: "text",
+      type: "open",
       path: "block-1",
-      text: "Orders",
-      rect: { x: 8, y: 48, width: 120, height: 20 },
-      font: FONT,
+      text: { value: "Orders", rect: { x: 8, y: 48, width: 120, height: 20 }, font: FONT },
     });
     const input = find("[data-dms-mockup-inline-text]");
     if (!(input instanceof HTMLInputElement))

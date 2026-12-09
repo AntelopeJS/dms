@@ -1,4 +1,5 @@
 import {
+  computed,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -8,6 +9,7 @@ import {
   type ShallowRef,
 } from "vue";
 import {
+  livePaths,
   PREVIEW_THEMES,
   type PreviewState,
   type PreviewTheme,
@@ -24,7 +26,7 @@ import {
   previewResizeMessage,
   previewSelectMessage,
   previewSelectPageMessage,
-  previewTextMessage,
+  previewOpenMessage,
   type PreviewInboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
@@ -282,14 +284,16 @@ function createPageHold(options: EmbedOptions, scope: Readonly<Ref<string>>) {
   };
 }
 
-function postText(path: string, element: Element): void {
+function postOpen(path: string, text?: Element): void {
   postToParent(
-    previewTextMessage({
+    previewOpenMessage(
       path,
-      text: element.textContent?.trim() ?? "",
-      rect: documentRect(element),
-      font: fontOf(element),
-    }),
+      text && {
+        value: text.textContent?.trim() ?? "",
+        rect: documentRect(text),
+        font: fontOf(text),
+      },
+    ),
   );
 }
 
@@ -359,13 +363,37 @@ function layoutReporter(
   };
 }
 
+/** Picks the blocks of `tree` while inspecting and posts what is picked or opened; a built block of it is picked by none. */
+function useEmbedInspector(options: {
+  inspecting: Readonly<Ref<boolean>>;
+  tree: Readonly<Ref<PreviewTree | undefined>>;
+  onFollow: (event: MouseEvent) => boolean;
+  onFrozen: (() => void) | undefined;
+}): void {
+  const { tree } = options;
+  const built = computed(() =>
+    tree.value ? livePaths(tree.value) : new Set<string>(),
+  );
+  useBlockInspector({
+    enabled: options.inspecting,
+    onSelect: (path, atom, item) =>
+      postToParent(previewSelectMessage(path, atom, item)),
+    onSelectPage: () => postToParent(previewSelectPageMessage()),
+    onOpen: postOpen,
+    isBuilt: (path) => built.value.has(path),
+    onFollow: options.onFollow,
+    onFrozen: options.onFrozen,
+  });
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme, the locale and the CSS variables a
  * `variables` message hands it, and reports `ready`, each height change and
  * errors back to it. While inspecting, or always for the mockup viewer's page
- * frame, it also reports where each block sits; while inspecting, the text a
- * double-click lands on. A language the preview's user menu picks
+ * frame, it also reports where each block sits, at once on a `measure`
+ * message; while inspecting, the block a double-click lands on and the text
+ * under it. A language the preview's user menu picks
  * ({@link previewPreferences}) wins over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
@@ -396,12 +424,9 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
 
   usePickedLocale(theme, locale, options.setLocale);
   const links = usePreviewLinks({ inspecting, post: postToParent });
-  useBlockInspector({
-    enabled: inspecting,
-    onSelect: (path, atom, item) =>
-      postToParent(previewSelectMessage(path, atom, item)),
-    onSelectPage: () => postToParent(previewSelectPageMessage()),
-    onText: postText,
+  useEmbedInspector({
+    inspecting,
+    tree,
     onFollow: links.followAnchor,
     onFrozen: options.onFrozen,
   });
@@ -441,6 +466,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       if (message.type === "capture") answerCapture(options, message.id);
     },
     hello: () => postToParent(previewReadyMessage()),
+    measure: () => reportLayout(true),
     variables: (sent) => {
       if (sent.type === "variables") applyVariables(sent.variables, options);
     },

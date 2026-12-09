@@ -206,10 +206,12 @@ const fieldKeys = () =>
   [...viewer.host.querySelectorAll("[data-dms-mockup-field]")].map((field) =>
     field.getAttribute("data-dms-mockup-field"),
   );
-const outline = () => {
-  const style = find("[data-dms-mockup-selection]")?.style;
+const boxOf = (selector: string) => {
+  const style = find(selector)?.style;
   return style && [style.left, style.top, style.width, style.height];
 };
+const outline = () => boxOf("[data-dms-mockup-selection]");
+const itemOutline = () => boxOf("[data-dms-mockup-item-selection]");
 
 async function pick(
   path: string,
@@ -324,15 +326,39 @@ describe("picking an item of a list block", () => {
 });
 
 describe("the overlay of a picked item", () => {
-  it("outlines the item, not the block, and offers no block toolbar (fails when the outline stays on the block, or the toolbar's remove sits over an item)", async () => {
+  it("outlines the item, keeps the block's dashed outline and its toolbar on the block's box, named after the block (fails when the item hides the block's toolbar, or the toolbar sits on the item)", async () => {
     await pick("block-0");
     expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
-    expect(find("[data-dms-mockup-toolbar]")).not.toBeNull();
+    expect(itemOutline()).toBeUndefined();
+    expect(find("[data-dms-mockup-selection]")?.className).not.toContain(
+      "outline-dashed",
+    );
 
     await pick("block-0", { option: "items", index: 1 });
 
-    expect(outline()).toEqual(["140px", "40px", "130px", "100px"]);
-    expect(find("[data-dms-mockup-toolbar]")).toBeNull();
+    expect(itemOutline()).toEqual(["140px", "40px", "130px", "100px"]);
+    expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+    expect(find("[data-dms-mockup-selection]")?.className).toContain(
+      "outline-dashed",
+    );
+    const toolbar = find("[data-dms-mockup-toolbar]");
+    expect(toolbar?.style.left).toBe("0px");
+    expect(toolbar?.textContent).toContain("StatGroup");
+    expect(find("[data-dms-mockup-drag-handle]")).not.toBeNull();
+    expect(
+      find("[data-dms-mockup-remove]")?.getAttribute("aria-label"),
+    ).toBe("dms.mockup.remove_block");
+  });
+
+  it("removes the whole block from the toolbar while one of its items is picked (fails when the toolbar acts on the item)", async () => {
+    await pick("block-0", { option: "items", index: 1 });
+
+    find("[data-dms-mockup-remove]")?.click();
+
+    expect((await written()).pages[0]?.tree.map((node) => node.id)).toEqual([
+      "facts",
+      "linked",
+    ]);
   });
 });
 
@@ -343,6 +369,7 @@ describe("stepping back from a picked item", () => {
 
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+    expect(itemOutline()).toBeUndefined();
     expect(find("[data-dms-mockup-toolbar]")).not.toBeNull();
   });
 
@@ -352,6 +379,7 @@ describe("stepping back from a picked item", () => {
     await press("Escape");
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+    expect(itemOutline()).toBeUndefined();
 
     await press("Escape");
     expect(find("[data-dms-mockup-selection]")).toBeNull();
@@ -367,6 +395,7 @@ describe("stepping back from a picked item", () => {
 
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+    expect(itemOutline()).toBeUndefined();
   });
 
   it("drops the item with the block when another block is picked (fails when the item stays in the next block's inspector)", async () => {
@@ -381,18 +410,20 @@ describe("stepping back from a picked item", () => {
     await pick("block-0", { option: "items", index: 1 });
 
     await viewer.say({
-      type: "text",
+      type: "open",
       path: "block-1",
-      text: "Facts",
-      rect: { x: 0, y: 160, width: 50, height: 20 },
-      font: {
-        family: "Geist",
-        size: "14px",
-        weight: "600",
-        lineHeight: "20px",
-        letterSpacing: "normal",
-        color: "rgb(0, 0, 0)",
-        align: "start",
+      text: {
+        value: "Facts",
+        rect: { x: 0, y: 160, width: 50, height: 20 },
+        font: {
+          family: "Geist",
+          size: "14px",
+          weight: "600",
+          lineHeight: "20px",
+          letterSpacing: "normal",
+          color: "rgb(0, 0, 0)",
+          align: "start",
+        },
       },
     });
 
@@ -424,6 +455,7 @@ describe("stepping back from a picked item", () => {
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(fieldKeys()).toEqual(["label"]);
     expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+    expect(itemOutline()).toBeUndefined();
   });
 
   it("selects the block on a click of its row in the Layers panel (fails when the row of the block whose item is picked leaves the item picked)", async () => {

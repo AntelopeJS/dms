@@ -19,10 +19,9 @@ export const INSPECT_TARGET_ATTRIBUTE = "data-dms-inspect-target";
 
 /**
  * Pointer events a block would act on. While inspecting they stop at the
- * window, before the page: `click` selects, `dblclick` reports the text under
- * the pointer, the rest is swallowed so a press, a menu trigger or a drag
- * handle does nothing. The sidebar and the module store a mockup draws keep
- * their clicks.
+ * window, before the page: `click` selects, `dblclick` opens the block, the
+ * rest is swallowed so a press, a menu trigger or a drag handle does nothing.
+ * The sidebar and the module store a mockup draws keep their clicks.
  */
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -42,11 +41,13 @@ interface InspectorOptions {
   onSelect: (path: string, atom?: CanvasAtom, item?: BlockItemAddress) => void;
   /** Called when a click landed on the page and in no block: its header, or the empty space around its blocks. */
   onSelectPage?: () => void;
-  /** Called with the layout path and the element of a text double-clicked in a block. */
-  onText?: (path: string, element: Element) => void;
+  /** Called with the layout path of a block double-clicked, and the element of the text the pointer is on when it is on one. */
+  onOpen?: (path: string, text?: Element) => void;
+  /** Whether the layout path names a built block, which a click does not pick. */
+  isBuilt?: (path: string) => boolean;
   /** Called with a Ctrl or ⌘ click: true when it followed a link, which then picks nothing. */
   onFollow?: (event: MouseEvent) => boolean;
-  /** Called with a Ctrl or ⌘ click on a block drawn read-only: it follows no link and picks nothing. */
+  /** Called with a click on a built block, or a Ctrl or ⌘ click on a block drawn read-only: it follows no link and picks nothing. */
   onFrozen?: () => void;
 }
 
@@ -85,17 +86,37 @@ function isInNavigation(target: EventTarget | null): boolean {
 const FROZEN_BLOCK = "[data-dms-preview-frozen]";
 const FROZEN_CONTENT = "[data-dms-preview-frozen-content]";
 
+/** The inert content under the frozen layer `target` is, which no anchor holds; undefined for any other target. */
+function frozenContentUnder(target: EventTarget | null): Element | undefined {
+  if (!(target instanceof Element)) return undefined;
+  const content = target.closest(FROZEN_BLOCK)?.querySelector(FROZEN_CONTENT);
+  return content && !content.contains(target) ? content : undefined;
+}
+
+function holds(element: Element, x: number, y: number): boolean {
+  const box = element.getBoundingClientRect();
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
 /**
- * The block's own element in place of a target on its frozen layer, which
- * sits beside the block's elements and no anchor holds; any other target as
- * it is.
+ * The element of the content under a frozen layer the pointer of `event` is
+ * on, as hit-testing would find it were the content not inert: the last, in
+ * document order, whose box holds the pointer. The content's first element
+ * when none does. Any other target as it is.
  */
-function throughFrozenLayer(target: EventTarget | null): EventTarget | null {
-  if (!(target instanceof Element)) return target;
-  const frozen = target.closest(FROZEN_BLOCK);
-  const content = frozen?.querySelector(FROZEN_CONTENT);
-  if (!content || content.contains(target)) return target;
-  return content.firstElementChild ?? target;
+function throughFrozenLayer(event: Event): EventTarget | null {
+  const content = frozenContentUnder(event.target);
+  if (!content || !(event instanceof MouseEvent)) return event.target;
+  const under = [...content.querySelectorAll("*")]
+    .filter((element) => holds(element, event.clientX, event.clientY))
+    .at(-1);
+  return under ?? content.firstElementChild ?? event.target;
+}
+
+function textAt(target: EventTarget | null): Element | undefined {
+  return target instanceof Element && target.textContent?.trim()
+    ? target
+    : undefined;
 }
 
 function isFrozen(target: EventTarget | null): boolean {
@@ -140,7 +161,9 @@ function sameElements(left: Element[], right: Element[]): boolean {
  * in its block's place;
  * a Ctrl or ⌘ click on a link follows it instead. A click on the page that
  * lands on no block, its header or the empty space around its blocks, picks the
- * page.
+ * page. Over a built block drawn read-only, the block of the spec drawn inside
+ * it under the pointer is outlined and picked as any other; a click on the
+ * built block itself picks nothing and tells it is read-only.
  * A block is found through the anchors `RecursiveComponent` registers by layout
  * path, so nothing is added to the rendered blocks and nothing runs until the
  * pointer moves.
@@ -164,14 +187,26 @@ export function useBlockInspector(options: InspectorOptions): void {
       outline([header]);
       return;
     }
-    const target = throughFrozenLayer(event.target);
+    const target = throughFrozenLayer(event);
     const path = blockAnchorAt(target, PREVIEW_ROOT_ID_PREFIX);
-    if (!path) {
+    if (!path || options.isBuilt?.(path)) {
       outline([]);
       return;
     }
     const item = blockItemAt(target, path);
     outline(item ? [item.element] : blockAnchorElements(path));
+  }
+
+  let moved: Event | undefined;
+  let frame: number | undefined;
+
+  function onPointerMove(event: Event): void {
+    if (!frozenContentUnder(event.target)) return;
+    moved = event;
+    frame ??= window.requestAnimationFrame(() => {
+      frame = undefined;
+      if (moved) onPointerOver(moved);
+    });
   }
 
   function onPointerLeave(): void {
@@ -187,10 +222,14 @@ export function useBlockInspector(options: InspectorOptions): void {
       return;
     }
     if (isFollowClick(event) && options.onFollow?.(event)) return;
-    const target = throughFrozenLayer(event.target);
+    const target = throughFrozenLayer(event);
     const path = blockAnchorAt(target, PREVIEW_ROOT_ID_PREFIX);
     if (!path) {
       if (event.type === "click") options.onSelectPage?.();
+      return;
+    }
+    if (options.isBuilt?.(path)) {
+      if (event.type === "click") options.onFrozen?.();
       return;
     }
     if (event.type === "click") {
@@ -201,14 +240,7 @@ export function useBlockInspector(options: InspectorOptions): void {
         item && { option: item.option, index: item.index },
       );
     }
-    const { target: pressed } = event;
-    if (
-      event.type === "dblclick" &&
-      pressed instanceof Element &&
-      pressed.textContent?.trim()
-    ) {
-      options.onText?.(path, pressed);
-    }
+    if (event.type === "dblclick") options.onOpen?.(path, textAt(target));
   }
 
   function start(): void {
@@ -216,6 +248,7 @@ export function useBlockInspector(options: InspectorOptions): void {
       window.addEventListener(type, onSwallowed, true);
     }
     window.addEventListener("pointerover", onPointerOver, true);
+    window.addEventListener("pointermove", onPointerMove, true);
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
   }
 
@@ -224,6 +257,9 @@ export function useBlockInspector(options: InspectorOptions): void {
       window.removeEventListener(type, onSwallowed, true);
     }
     window.removeEventListener("pointerover", onPointerOver, true);
+    window.removeEventListener("pointermove", onPointerMove, true);
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    frame = undefined;
     document.documentElement.removeEventListener(
       "pointerleave",
       onPointerLeave,

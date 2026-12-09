@@ -51,6 +51,12 @@ const TOOLBAR_WIDTH = 170;
 /** What the toolbar lays out to when its label is long: wider than the canvas. */
 const WIDE_TOOLBAR_WIDTH = 290;
 let toolbarWidth = TOOLBAR_WIDTH;
+const TOOLBAR_HEIGHT = 28;
+/** The band at the canvas's top its chrome draws over, and the gap between the toolbar and the box it sits on. */
+const CHROME_BAND = 56;
+const GAP = 4;
+/** Where the overlay's layer starts on screen, below the canvas's top at 0: 24px down before any scroll. */
+let layerTop = 24;
 
 /** A resize observer that reports the size of what it observes as it starts, as the browser does. */
 class ObserveOnce {
@@ -75,6 +81,19 @@ beforeEach(async () => {
       return this.hasAttribute("data-dms-mockup-overlay") ? LAYER_WIDTH : 0;
     },
   });
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.hasAttribute("data-dms-mockup-toolbar") ? TOOLBAR_HEIGHT : 0;
+    },
+  });
+  layerTop = 24;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const top = this.hasAttribute("data-dms-mockup-overlay") ? layerTop : 0;
+      return new DOMRect(0, top, CANVAS_WIDTH, 600);
+    },
+  );
   stubMockupRuntime({ spec: SPEC, blocks: [KPI_TYPE] });
   vi.stubGlobal("ResizeObserver", ObserveOnce);
   viewer = await mountViewer();
@@ -85,19 +104,31 @@ beforeEach(async () => {
 afterEach(() => {
   viewer.unmount();
   Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth");
+  Reflect.deleteProperty(HTMLElement.prototype, "offsetHeight");
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-/** The left of the toolbar of the block selected at `x`, as the editor draws it over a page 400px wide. */
-async function toolbarOver(x: number): Promise<HTMLElement | null> {
+/** The toolbar of the block selected at `x`, and at `y` with `height`, as the editor draws it. */
+async function toolbarOver(
+  x: number,
+  { y = 600, height = 60 } = {},
+): Promise<HTMLElement | null> {
   await viewer.say({ type: "select", path: "block-0" });
   await viewer.say({
     type: "layout",
-    blocks: [{ path: "block-0", rect: { x, y: 100, width: 100, height: 60 } }],
+    blocks: [{ path: "block-0", rect: { x, y, width: 100, height } }],
   });
   await flush();
   return viewer.host.querySelector<HTMLElement>("[data-dms-mockup-toolbar]");
 }
+
+/** The first line of the layer, in the page's pixels, that shows below the canvas's chrome. */
+const visibleTop = () => (CHROME_BAND - layerTop) / SCALE;
+const placement = (toolbar: HTMLElement | null) => ({
+  top: Number.parseFloat(toolbar?.style.top ?? "NaN"),
+  isAbove: toolbar?.style.transform.includes("translateY(-100%)") ?? false,
+});
 
 async function toolbarLeft(x: number): Promise<number> {
   const toolbar = await toolbarOver(x);
@@ -123,5 +154,44 @@ describe("the toolbar of the selected block", () => {
 
     expect(toolbar?.style.maxWidth).toBe(`${CANVAS_WIDTH}px`);
     expect(toolbar?.style.left).toBe("0px");
+  });
+});
+
+describe("where the toolbar of the selected block sits", () => {
+  it("sits above the block when the canvas shows room for it there (fails when every toolbar moves inside its block)", async () => {
+    const toolbar = await toolbarOver(0, { y: 1000 });
+
+    expect(placement(toolbar)).toEqual({ top: 1000 - GAP, isAbove: true });
+  });
+
+  it("moves inside the top edge of a block flush with the top of the page, below the canvas's chrome (fails when it stays above, clipped by the canvas or under its chrome)", async () => {
+    const toolbar = await toolbarOver(0, { y: 0, height: 2000 });
+
+    expect(placement(toolbar)).toEqual({
+      top: visibleTop() + GAP,
+      isAbove: false,
+    });
+  });
+
+  it("stays pinned in view while a tall block's top is scrolled out, following the scroll, and never past the block's bottom (fails when it leaves with the block's top)", async () => {
+    layerTop = -3000;
+    const toolbar = await toolbarOver(0, { y: 2000, height: 40000 });
+    expect(placement(toolbar)).toEqual({
+      top: visibleTop() + GAP,
+      isAbove: false,
+    });
+
+    layerTop = -5000;
+    viewer.host
+      .querySelector("[data-dms-mockup-canvas]")
+      ?.dispatchEvent(new Event("scroll"));
+    await flush();
+    expect(placement(toolbar).top).toBeCloseTo(visibleTop() + GAP, 5);
+
+    const short = await toolbarOver(0, { y: 2000, height: 200 });
+    expect(placement(short).top).toBeCloseTo(
+      2000 + 200 - TOOLBAR_HEIGHT / SCALE - GAP,
+      5,
+    );
   });
 });

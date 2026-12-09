@@ -18,12 +18,12 @@ import { itemAt, itemLabel } from "../../utils/mockupItems";
 import type { MockupSpecNode } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
 
-/** What the overlay outlines: the selected block, or the item of it that is selected. */
+/** Where the selected block is drawn, which its toolbar sits on, and the selected item of its static items, which is outlined in the block's place. */
 export interface MockupSelectedBox {
   rect: PreviewRect;
+  /** The block's type, which its toolbar names. */
   label: string;
-  /** The box is an item's: the block's actions do not apply to what it outlines. */
-  isItem?: boolean;
+  item?: { rect: PreviewRect; label: string };
 }
 
 interface LayoutOptions {
@@ -69,22 +69,18 @@ function boxOf(
     page.value && selection.value
       ? layoutPathFor(page.value, selection.value)
       : undefined;
-  if (!node) return undefined;
-  if (drawn.item) {
-    const box = drawn.items.find(
-      (entry) => entry.path === path && sameBlockItem(entry, drawn.item),
-    );
-    const block = catalog.byType.value.get(node.type ?? "");
-    return (
-      box && {
-        rect: box.rect,
-        label: itemLabel(block, drawn.item),
-        isItem: true,
-      }
-    );
-  }
   const rect = drawn.blocks.find((block) => block.path === path)?.rect;
-  return rect && { rect, label: node.type ?? node.componentName ?? "" };
+  if (!node || !rect) return undefined;
+  const label = node.type ?? node.componentName ?? "";
+  const { item } = drawn;
+  if (!item) return { rect, label };
+  const box = drawn.items.find(
+    (entry) => entry.path === path && sameBlockItem(entry, item),
+  );
+  const block = catalog.byType.value.get(node.type ?? "");
+  return (
+    box && { rect, label, item: { rect: box.rect, label: itemLabel(block, item) } }
+  );
 }
 
 /**

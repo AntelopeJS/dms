@@ -11,6 +11,8 @@ const props = defineProps<{
   scale: number;
   /** The label of the Tune action on the selected block's toolbar, when its atom can be tuned. */
   tune?: string;
+  /** The element the preview scrolls in. */
+  viewport?: HTMLElement | null;
 }>();
 const emit = defineEmits<{ tune: [] }>();
 
@@ -45,6 +47,7 @@ const {
     :text="text"
     :scale="scale"
     :tune="tune"
+    :viewport="viewport"
     @tune="emit('tune')"
     @move-up="moveBy(-1)"
     @move-down="moveBy(1)"
