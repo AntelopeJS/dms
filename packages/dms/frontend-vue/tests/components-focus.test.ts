@@ -5,8 +5,11 @@ import {
 } from "../layers/dms-ui/app/entries/utils/componentsGraph";
 import {
   focusCenter,
+  focusColumnFrame,
+  focusFit,
   focusFrame,
   focusFrameSpans,
+  FOCUS_CENTER_FRAME,
   focusKey,
   focusLinkPath,
   focusLinks,
@@ -292,6 +295,57 @@ describe("the Focus frame", () => {
       x: 300,
       y: 500,
     });
+  });
+});
+
+describe("the Focus fit", () => {
+  const PADDING = 48;
+  const node = { x: 1000, y: 200, width: 544, height: 300 };
+  const parts = { x: 700, y: 100, width: 224, height: 500 };
+  const middle = { x: 1000, y: 100, width: 544, height: 500 };
+  const users = { x: 1700, y: 100, width: 224, height: 500 };
+  const frames = [
+    { id: FOCUS_CENTER_FRAME, rect: node },
+    { id: focusColumnFrame(-1), rect: parts },
+    { id: focusColumnFrame(0), rect: middle },
+    { id: focusColumnFrame(1), rect: users },
+  ];
+
+  it("puts what Focus frames in the middle of a room at the frame's zoom (fails when the camera keeps the frame's point at the room's corner, or ignores the room's offset)", () => {
+    const room = { x: 10, y: 20, width: 1400, height: 800 };
+    const fit = focusFit(frames, room, PADDING);
+    const frame = focusFrame(
+      node,
+      focusFrameSpans([
+        { at: -1, rect: parts },
+        { at: 0, rect: middle },
+        { at: 1, rect: users },
+      ]),
+      room,
+      PADDING,
+    );
+
+    expect(fit).toEqual({
+      zoom: frame.zoom,
+      x: 10 + 700 - frame.x * frame.zoom,
+      y: 20 + 400 - frame.y * frame.zoom,
+    });
+    expect(fit?.zoom).toBe(1);
+  });
+
+  it("zooms out to the room's size and never in past 100% (fails when a large room magnifies the content)", () => {
+    const small = focusFit(frames, { width: 900, height: 800 }, PADDING);
+    const large = focusFit(frames, { width: 4000, height: 3000 }, PADDING);
+
+    expect(small?.zoom).toBeCloseTo((900 - PADDING * 2) / 1224, 5);
+    expect(large?.zoom).toBe(1);
+  });
+
+  it("is none until the node in focus is measured (fails when it frames a camera out of columns alone)", () => {
+    const room = { width: 1400, height: 800 };
+
+    expect(focusFit([], room, PADDING)).toBeUndefined();
+    expect(focusFit(frames.slice(1), room, PADDING)).toBeUndefined();
   });
 });
 

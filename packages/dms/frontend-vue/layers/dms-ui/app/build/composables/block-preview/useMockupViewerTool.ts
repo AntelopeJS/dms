@@ -22,7 +22,7 @@ const isDrawnContent = (target: EventTarget | null): boolean =>
 interface ViewerToolOptions {
   /** Whether the Comment tool is armed: arming it puts the tool back to Select, and choosing a tool disarms it. */
   isPlacing: Ref<boolean>;
-  /** Whether holding Space turns the Hand on: never under the DB explorer, nor under Components' Focus view. */
+  /** Whether holding Space turns the Hand on: never under the DB explorer. */
   isActive: Readonly<Ref<boolean>>;
 }
 

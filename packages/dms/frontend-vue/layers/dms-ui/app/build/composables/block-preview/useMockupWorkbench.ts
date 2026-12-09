@@ -383,9 +383,6 @@ function useWorkbenchCanvas(
     isPlacing: pins.isPlacing,
     isActive: computed(() => {
       if (studio.mode.value === "pages") return !database.isOpen.value;
-      if (studio.mode.value === "components") {
-        return studio.components.focusNode.value === undefined;
-      }
       return true;
     }),
   });
