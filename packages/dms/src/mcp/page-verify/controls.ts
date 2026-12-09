@@ -7,8 +7,9 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 const HARMLESS_WRITES = [/\/api\/realtime\//, /\/api\/_auth\//];
 /**
  * The paths, whole, of the routes that attach a mockup's events to the
- * realtime session the viewer follows them on, which write nothing: a
- * mockup's (its name a slug) and the created mockups'.
+ * realtime session the viewer follows them on, which change no data: a
+ * mockup's (its name a slug), which may add the built pages to its spec as
+ * opening it does, and the created mockups'.
  */
 const MOCKUP_FEED_PATH =
   /^\/api\/mockup\/(?:[a-z0-9][a-z0-9-]{0,63}\/events|events\/created)\/feed$/;
