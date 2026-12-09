@@ -16,9 +16,10 @@ const BLOCKS = 3;
  * The request budget of a cold-cache entry of the viewer: the page, its preview frame, their code and their data, 118
  * on a production build once the viewer's own code is one chunk. A file the page and its frame both fetch counts once:
  * the frame fetches a chunk again while the page's fetch of it is still in flight, which happens or not with how many
- * connections the browser has free.
+ * connections the browser has free. One of them is the chunk of the canvas modules the viewer and the flow canvas of its
+ * database diagram both load (the dot grid, the canvas keys), which the bundler keeps apart from the viewer's own chunk.
  */
-const COLD_ENTRY_MAX_REQUESTS = 125;
+const COLD_ENTRY_MAX_REQUESTS = 126;
 /** How many cold entries, each in a new browser context, and warm entries after the last one, the viewer journey times. */
 const COLD_ENTRIES = 3;
 const WARM_ENTRIES = 5;
