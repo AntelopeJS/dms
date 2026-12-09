@@ -279,9 +279,9 @@ describe("the Health findings", () => {
     expect(entry?.getAttribute("data-menu-icon")).toBe("i-ph-x-circle");
     expect(entry?.getAttribute("data-menu-item")).toBe(healthItem(2));
     expect(
-      find("[data-dms-mockup-more]")
-        ?.closest("[data-tooltip]")
-        ?.firstElementChild?.getAttribute("data-dms-mockup-health-tone"),
+      find("[data-dms-mockup-more]")?.getAttribute(
+        "data-dms-mockup-health-tone",
+      ),
     ).toBe("error");
   });
 
