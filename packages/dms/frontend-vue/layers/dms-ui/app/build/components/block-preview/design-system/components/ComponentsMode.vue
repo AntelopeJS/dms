@@ -95,6 +95,7 @@ const {
   session,
   health,
 } = props.workbench;
+const samples = props.workbench.componentSamples;
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
@@ -353,6 +354,7 @@ async function ask(request: AgentRequest): Promise<void> {
         :pages-of="pagesOf"
         :reach="reach"
         :is-covered="focusNode !== undefined"
+        :samples="samples"
         @focus="openFocus"
       />
       <MockupCanvasTools :workbench="workbench" />

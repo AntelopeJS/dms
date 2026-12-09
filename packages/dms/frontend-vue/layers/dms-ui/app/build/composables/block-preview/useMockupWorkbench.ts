@@ -46,6 +46,7 @@ import { useMockupViewerActivation } from "./useMockupViewerActivation";
 import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useComponentsCanvas } from "./useComponentsCanvas";
+import { useComponentSamples } from "./useComponentSamples";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
@@ -213,7 +214,16 @@ function useWorkbenchDesign(
     component,
     focus,
   });
-  return { mode, canvasScheme, design, designStart, components, canvasValues };
+  const componentSamples = useComponentSamples(components.isOpen);
+  return {
+    mode,
+    canvasScheme,
+    design,
+    designStart,
+    components,
+    componentSamples,
+    canvasValues,
+  };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;

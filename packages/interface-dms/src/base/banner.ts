@@ -224,4 +224,12 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["button"],
   },
+  sample: {
+    options: {
+      title: "Your trial ends in 3 days",
+      description: "Add a payment method to keep your projects.",
+      tone: "warning",
+      actions: [{ label: "Add payment method", to: "#" }],
+    },
+  },
 });

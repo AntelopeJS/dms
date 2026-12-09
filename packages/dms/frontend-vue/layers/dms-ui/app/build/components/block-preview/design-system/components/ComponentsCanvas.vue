@@ -5,10 +5,14 @@ import {
   inject,
   nextTick,
   onMounted,
+  provide,
   toRef,
   useTemplateRef,
   watch,
 } from "vue";
+import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
+import { createMountQueue } from "../../../../utils/mountQueue";
 import { useCanvasGestures } from "../../../../composables/block-preview/useCanvasGestures";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
@@ -55,6 +59,8 @@ const props = defineProps<{
   reach: ReachTest | undefined;
   /** Focus shows over the canvas: the canvas takes no gesture meanwhile, Space included. */
   isCovered: boolean;
+  /** What the block cards draw their live previews with. */
+  samples: ComponentSamples;
 }>();
 const hovered = defineModel<string | undefined>("hovered");
 /** How many elements a hovered "Apply to" choice would change are off screen. */
@@ -72,7 +78,7 @@ const COLUMN_GAP = 200;
 const LANE_WIDTH: Record<Card["lane"], number> = {
   atom: 40 * 16,
   molecule: 27 * 16,
-  organism: 27 * 16,
+  organism: 40 * 16,
   project: (5 * 34 + 4 * 4) * 16,
 };
 /** How many cards a column of a lane holds before the lane starts another. */
@@ -129,6 +135,13 @@ const columns = computed(() => {
 });
 
 const viewport = useTemplateRef<HTMLElement>("viewport");
+provide(COMPONENT_PREVIEWS, {
+  sampleOf: (type) => props.samples.byType.value.get(type),
+  blockTypes: props.samples.blockTypes,
+  root: viewport,
+  isTile,
+  queue: createMountQueue(),
+});
 const world = useTemplateRef<HTMLElement>("world");
 const focus = useComponentsFocus({
   canvas: props.canvas,

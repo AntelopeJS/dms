@@ -139,6 +139,7 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
+  sample: null,
 });
 
 RegisterBlockType({
@@ -154,4 +155,5 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
+  sample: null,
 });

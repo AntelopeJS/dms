@@ -17,6 +17,32 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Recent activity",
+          "card": true,
+          "items": [
+            {
+              "title": "Invoice 1042 paid",
+              "icon": "i-ph-check-circle",
+              "tone": "success",
+              "time": "2 min ago"
+            },
+            {
+              "title": "New member joined the team",
+              "icon": "i-ph-user-plus",
+              "tone": "primary",
+              "time": "1 h ago"
+            },
+            {
+              "title": "Payment failed for Acme",
+              "icon": "i-ph-warning",
+              "tone": "error",
+              "time": "Yesterday"
+            }
+          ]
+        }
+      },
       "config": {
         "title": {
           "type": "string",
@@ -931,6 +957,19 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Your trial ends in 3 days",
+          "description": "Add a payment method to keep your projects.",
+          "tone": "warning",
+          "actions": [
+            {
+              "label": "Add payment method",
+              "to": "#"
+            }
+          ]
+        }
+      },
       "config": {
         "title": {
           "type": "union",
@@ -1554,6 +1593,33 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Subscription",
+          "description": "Pro plan, billed monthly",
+          "footer": "Renews on 1 Jan 2027"
+        },
+        "children": [
+          {
+            "type": "KeyValueList",
+            "options": {
+              "card": false,
+              "items": [
+                {
+                  "label": "Seats",
+                  "value": "12"
+                },
+                {
+                  "label": "Status",
+                  "value": "Active",
+                  "type": "status",
+                  "tone": "success"
+                }
+              ]
+            }
+          }
+        ]
+      },
       "config": {
         "title": {
           "type": "string",
@@ -1711,6 +1777,64 @@
     {
       "type": "ChartArea",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Visits and signups",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "Visits",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": 320
+                },
+                {
+                  "x": "Tue",
+                  "y": 410
+                },
+                {
+                  "x": "Wed",
+                  "y": 380
+                },
+                {
+                  "x": "Thu",
+                  "y": 520
+                },
+                {
+                  "x": "Fri",
+                  "y": 480
+                }
+              ]
+            },
+            {
+              "name": "Signups",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": 40
+                },
+                {
+                  "x": "Tue",
+                  "y": 65
+                },
+                {
+                  "x": "Wed",
+                  "y": 52
+                },
+                {
+                  "x": "Thu",
+                  "y": 88
+                },
+                {
+                  "x": "Fri",
+                  "y": 76
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "area"
       },
@@ -2254,6 +2378,56 @@
     {
       "type": "ChartBar",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Sales by city",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "2025",
+              "data": [
+                {
+                  "x": "Paris",
+                  "y": 420
+                },
+                {
+                  "x": "Lyon",
+                  "y": 280
+                },
+                {
+                  "x": "Nantes",
+                  "y": 190
+                },
+                {
+                  "x": "Lille",
+                  "y": 150
+                }
+              ]
+            },
+            {
+              "name": "2026",
+              "data": [
+                {
+                  "x": "Paris",
+                  "y": 510
+                },
+                {
+                  "x": "Lyon",
+                  "y": 330
+                },
+                {
+                  "x": "Nantes",
+                  "y": 240
+                },
+                {
+                  "x": "Lille",
+                  "y": 170
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "bar"
       },
@@ -2819,6 +2993,64 @@
     {
       "type": "ChartCandlestick",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "ACME share price",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "ACME",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": [
+                    100,
+                    108,
+                    97,
+                    105
+                  ]
+                },
+                {
+                  "x": "Tue",
+                  "y": [
+                    105,
+                    111,
+                    103,
+                    109
+                  ]
+                },
+                {
+                  "x": "Wed",
+                  "y": [
+                    109,
+                    112,
+                    101,
+                    103
+                  ]
+                },
+                {
+                  "x": "Thu",
+                  "y": [
+                    103,
+                    107,
+                    99,
+                    106
+                  ]
+                },
+                {
+                  "x": "Fri",
+                  "y": [
+                    106,
+                    115,
+                    105,
+                    113
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "candlestick"
       },
@@ -3362,6 +3594,66 @@
           "ChartCandlestick"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Revenue",
+          "icon": "i-ph-chart-line-up",
+          "fetchUrl": "fixture:revenue",
+          "valueFormat": "currency",
+          "currencyCode": "EUR",
+          "showDelta": false
+        },
+        "children": [
+          {
+            "id": "chart",
+            "type": "ChartArea",
+            "options": {
+              "xaxisType": "datetime",
+              "smooth": true
+            }
+          }
+        ],
+        "fixtures": {
+          "revenue": {
+            "value": 48210,
+            "series": [
+              {
+                "name": "Revenue",
+                "data": [
+                  {
+                    "x": "2026-01-05T00:00:00.000Z",
+                    "y": 5800
+                  },
+                  {
+                    "x": "2026-01-06T00:00:00.000Z",
+                    "y": 6400
+                  },
+                  {
+                    "x": "2026-01-07T00:00:00.000Z",
+                    "y": 6100
+                  },
+                  {
+                    "x": "2026-01-08T00:00:00.000Z",
+                    "y": 7200
+                  },
+                  {
+                    "x": "2026-01-09T00:00:00.000Z",
+                    "y": 6850
+                  },
+                  {
+                    "x": "2026-01-10T00:00:00.000Z",
+                    "y": 7460
+                  },
+                  {
+                    "x": "2026-01-11T00:00:00.000Z",
+                    "y": 8400
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
       "config": {
         "title": {
           "type": "string",
@@ -3583,6 +3875,56 @@
     {
       "type": "ChartColumn",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Revenue and costs",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "Revenue",
+              "data": [
+                {
+                  "x": "Jan",
+                  "y": 30
+                },
+                {
+                  "x": "Feb",
+                  "y": 36
+                },
+                {
+                  "x": "Mar",
+                  "y": 41
+                },
+                {
+                  "x": "Apr",
+                  "y": 48
+                }
+              ]
+            },
+            {
+              "name": "Costs",
+              "data": [
+                {
+                  "x": "Jan",
+                  "y": 22
+                },
+                {
+                  "x": "Feb",
+                  "y": 25
+                },
+                {
+                  "x": "Mar",
+                  "y": 27
+                },
+                {
+                  "x": "Apr",
+                  "y": 29
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "column"
       },
@@ -4134,6 +4476,26 @@
     {
       "type": "ChartDonut",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Traffic sources",
+          "centralLabel": "Visits",
+          "staticDataset": [
+            {
+              "label": "Direct",
+              "value": 46
+            },
+            {
+              "label": "Search",
+              "value": 31
+            },
+            {
+              "label": "Referral",
+              "value": 23
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "donut"
       },
@@ -4401,6 +4763,76 @@
     {
       "type": "ChartHeatmap",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Orders by hour",
+          "staticDataset": [
+            {
+              "name": "Mon",
+              "data": [
+                {
+                  "x": "9h",
+                  "y": 4
+                },
+                {
+                  "x": "12h",
+                  "y": 12
+                },
+                {
+                  "x": "15h",
+                  "y": 9
+                },
+                {
+                  "x": "18h",
+                  "y": 6
+                }
+              ]
+            },
+            {
+              "name": "Tue",
+              "data": [
+                {
+                  "x": "9h",
+                  "y": 5
+                },
+                {
+                  "x": "12h",
+                  "y": 14
+                },
+                {
+                  "x": "15h",
+                  "y": 11
+                },
+                {
+                  "x": "18h",
+                  "y": 8
+                }
+              ]
+            },
+            {
+              "name": "Wed",
+              "data": [
+                {
+                  "x": "9h",
+                  "y": 3
+                },
+                {
+                  "x": "12h",
+                  "y": 10
+                },
+                {
+                  "x": "15h",
+                  "y": 13
+                },
+                {
+                  "x": "18h",
+                  "y": 7
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "heatmap"
       },
@@ -4787,6 +5219,64 @@
     {
       "type": "ChartLine",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Orders this week",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "Orders",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": 12
+                },
+                {
+                  "x": "Tue",
+                  "y": 18
+                },
+                {
+                  "x": "Wed",
+                  "y": 15
+                },
+                {
+                  "x": "Thu",
+                  "y": 24
+                },
+                {
+                  "x": "Fri",
+                  "y": 21
+                }
+              ]
+            },
+            {
+              "name": "Returns",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": 2
+                },
+                {
+                  "x": "Tue",
+                  "y": 3
+                },
+                {
+                  "x": "Wed",
+                  "y": 2
+                },
+                {
+                  "x": "Thu",
+                  "y": 4
+                },
+                {
+                  "x": "Fri",
+                  "y": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "line"
       },
@@ -5318,6 +5808,66 @@
     {
       "type": "ChartMixed",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Revenue and margin",
+          "xaxisType": "category",
+          "seriesDefs": [
+            {
+              "name": "Revenue",
+              "type": "column"
+            },
+            {
+              "name": "Margin",
+              "type": "line"
+            }
+          ],
+          "staticDataset": [
+            {
+              "name": "Revenue",
+              "data": [
+                {
+                  "x": "Jan",
+                  "y": 30
+                },
+                {
+                  "x": "Feb",
+                  "y": 36
+                },
+                {
+                  "x": "Mar",
+                  "y": 41
+                },
+                {
+                  "x": "Apr",
+                  "y": 48
+                }
+              ]
+            },
+            {
+              "name": "Margin",
+              "data": [
+                {
+                  "x": "Jan",
+                  "y": 24
+                },
+                {
+                  "x": "Feb",
+                  "y": 27
+                },
+                {
+                  "x": "Mar",
+                  "y": 31
+                },
+                {
+                  "x": "Apr",
+                  "y": 34
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "mixed"
       },
@@ -5868,6 +6418,25 @@
     {
       "type": "ChartPie",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Plans",
+          "staticDataset": [
+            {
+              "label": "Starter",
+              "value": 52
+            },
+            {
+              "label": "Pro",
+              "value": 33
+            },
+            {
+              "label": "Team",
+              "value": 15
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "pie"
       },
@@ -6107,6 +6676,63 @@
     {
       "type": "ChartRadar",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Team skills",
+          "staticDataset": [
+            {
+              "name": "Team A",
+              "data": [
+                {
+                  "x": "Speed",
+                  "y": 80
+                },
+                {
+                  "x": "Power",
+                  "y": 65
+                },
+                {
+                  "x": "Range",
+                  "y": 90
+                },
+                {
+                  "x": "Reliability",
+                  "y": 70
+                },
+                {
+                  "x": "Cost",
+                  "y": 55
+                }
+              ]
+            },
+            {
+              "name": "Team B",
+              "data": [
+                {
+                  "x": "Speed",
+                  "y": 60
+                },
+                {
+                  "x": "Power",
+                  "y": 85
+                },
+                {
+                  "x": "Range",
+                  "y": 70
+                },
+                {
+                  "x": "Reliability",
+                  "y": 80
+                },
+                {
+                  "x": "Cost",
+                  "y": 75
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "radar"
       },
@@ -6640,6 +7266,25 @@
     {
       "type": "ChartRadialBar",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Quota used",
+          "staticDataset": [
+            {
+              "label": "Storage",
+              "value": 72
+            },
+            {
+              "label": "Bandwidth",
+              "value": 54
+            },
+            {
+              "label": "Seats",
+              "value": 88
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "radialBar"
       },
@@ -6898,6 +7543,94 @@
     {
       "type": "ChartRangeArea",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Temperature range",
+          "xaxisType": "category",
+          "staticDataset": [
+            {
+              "name": "This week",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": [
+                    12,
+                    19
+                  ]
+                },
+                {
+                  "x": "Tue",
+                  "y": [
+                    11,
+                    18
+                  ]
+                },
+                {
+                  "x": "Wed",
+                  "y": [
+                    13,
+                    21
+                  ]
+                },
+                {
+                  "x": "Thu",
+                  "y": [
+                    14,
+                    24
+                  ]
+                },
+                {
+                  "x": "Fri",
+                  "y": [
+                    12,
+                    20
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Last week",
+              "data": [
+                {
+                  "x": "Mon",
+                  "y": [
+                    10,
+                    16
+                  ]
+                },
+                {
+                  "x": "Tue",
+                  "y": [
+                    9,
+                    15
+                  ]
+                },
+                {
+                  "x": "Wed",
+                  "y": [
+                    11,
+                    17
+                  ]
+                },
+                {
+                  "x": "Thu",
+                  "y": [
+                    12,
+                    19
+                  ]
+                },
+                {
+                  "x": "Fri",
+                  "y": [
+                    10,
+                    16
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "rangeArea"
       },
@@ -7431,6 +8164,64 @@
     {
       "type": "ChartScatter",
       "componentName": "dms-chart-block",
+      "sample": {
+        "options": {
+          "title": "Order size and delivery time",
+          "xaxisType": "numeric",
+          "staticDataset": [
+            {
+              "name": "Parcels",
+              "data": [
+                {
+                  "x": 1,
+                  "y": 2.1
+                },
+                {
+                  "x": 2,
+                  "y": 3.4
+                },
+                {
+                  "x": 3,
+                  "y": 3.1
+                },
+                {
+                  "x": 4,
+                  "y": 4.8
+                },
+                {
+                  "x": 5,
+                  "y": 5.2
+                }
+              ]
+            },
+            {
+              "name": "Pallets",
+              "data": [
+                {
+                  "x": 2,
+                  "y": 5.5
+                },
+                {
+                  "x": 3,
+                  "y": 6.1
+                },
+                {
+                  "x": 4,
+                  "y": 7.4
+                },
+                {
+                  "x": 5,
+                  "y": 8.2
+                },
+                {
+                  "x": 6,
+                  "y": 9
+                }
+              ]
+            }
+          ]
+        }
+      },
       "fixedOptions": {
         "type": "scatter"
       },
@@ -7982,6 +8773,13 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Install",
+          "language": "shell",
+          "code": "pnpm add @antelopejs/dms"
+        }
+      },
       "config": {
         "title": {
           "type": "union",
@@ -8293,6 +9091,7 @@
         "level": "organism",
         "madeOf": []
       },
+      "sample": null,
       "config": {
         "tree": {
           "type": "object",
@@ -8663,6 +9462,19 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "No invoices yet",
+          "description": "Invoices appear here after your first billing cycle.",
+          "icon": "i-ph-receipt",
+          "actions": [
+            {
+              "label": "Create invoice",
+              "to": "#"
+            }
+          ]
+        }
+      },
       "config": {
         "title": {
           "type": "string",
@@ -8914,6 +9726,21 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": {
+        "options": {
+          "label": "Email address",
+          "description": "Receipts are sent here.",
+          "required": true
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Field control"
+            }
+          }
+        ]
+      },
       "config": {
         "label": {
           "type": "string",
@@ -8991,6 +9818,37 @@
           "input",
           "button"
         ]
+      },
+      "sample": {
+        "options": {
+          "title": "Contact",
+          "fetchUrl": "fixture:record",
+          "submitLabel": "Save",
+          "fields": [
+            {
+              "id": "name",
+              "label": "Name",
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "label": "Email",
+              "type": "string"
+            },
+            {
+              "id": "plan",
+              "label": "Plan",
+              "type": "string"
+            }
+          ]
+        },
+        "fixtures": {
+          "record": {
+            "name": "Camille Durand",
+            "email": "camille@atelier-brun.example",
+            "plan": "Pro"
+          }
+        }
       },
       "config": {
         "title": {
@@ -9800,6 +10658,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": null,
       "config": {
         "gap": {
           "type": "string",
@@ -9844,6 +10703,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": null,
       "config": {},
       "defaults": {},
       "childMeta": {
@@ -9878,6 +10738,7 @@
           "EmptyState"
         ]
       },
+      "sample": null,
       "config": {
         "fetchUrl": {
           "type": "string",
@@ -10227,6 +11088,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": null,
       "config": {
         "alignment": {
           "type": "string",
@@ -10324,6 +11186,28 @@
           "status",
           "button"
         ]
+      },
+      "sample": {
+        "options": {
+          "title": "Subscription",
+          "card": true,
+          "items": [
+            {
+              "label": "Plan",
+              "value": "Pro"
+            },
+            {
+              "label": "Status",
+              "value": "Active",
+              "type": "status",
+              "tone": "success"
+            },
+            {
+              "label": "Renews",
+              "value": "1 Jan 2027"
+            }
+          ]
+        }
       },
       "config": {
         "title": {
@@ -10737,6 +11621,25 @@
           "card"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Revenue",
+          "icon": "i-ph-currency-eur",
+          "staticValue": 48210,
+          "staticDelta": 12.4,
+          "valueFormat": "currency",
+          "currencyCode": "EUR",
+          "staticSparkline": [
+            32,
+            38,
+            35,
+            44,
+            41,
+            49,
+            52
+          ]
+        }
+      },
       "config": {
         "title": {
           "type": "string",
@@ -11081,6 +11984,18 @@
           "card",
           "button"
         ]
+      },
+      "sample": {
+        "options": {
+          "label": "Storage",
+          "value": 68,
+          "max": 100,
+          "format": "percent",
+          "hint": "68 GB of 100 GB used",
+          "warnAt": 80,
+          "errorAt": 95,
+          "card": true
+        }
       },
       "config": {
         "label": {
@@ -11841,6 +12756,33 @@
           "badge",
           "status"
         ]
+      },
+      "sample": {
+        "options": {
+          "title": "Settings",
+          "items": [
+            {
+              "title": "Billing",
+              "description": "Plan, invoices and payment methods",
+              "icon": "i-ph-credit-card",
+              "to": "#"
+            },
+            {
+              "title": "Team",
+              "description": "Members and roles",
+              "icon": "i-ph-users",
+              "to": "#"
+            },
+            {
+              "title": "Security",
+              "description": "Sign-in and two-factor",
+              "icon": "i-ph-shield-check",
+              "to": "#",
+              "state": "Enabled",
+              "stateTone": "success"
+            }
+          ]
+        }
       },
       "config": {
         "title": {
@@ -12826,6 +13768,36 @@
           "Form"
         ]
       },
+      "sample": {
+        "options": {
+          "mode": "edit",
+          "fetchUrl": "fixture:record",
+          "fields": [
+            {
+              "id": "name",
+              "label": "Name",
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "label": "Email",
+              "type": "string"
+            },
+            {
+              "id": "plan",
+              "label": "Plan",
+              "type": "string"
+            }
+          ]
+        },
+        "fixtures": {
+          "record": {
+            "name": "Camille Durand",
+            "email": "camille@atelier-brun.example",
+            "plan": "Pro"
+          }
+        }
+      },
       "config": {
         "mode": {
           "type": "string",
@@ -12966,6 +13938,20 @@
           "card"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Notifications",
+          "description": "Choose what we email you."
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Section content"
+            }
+          }
+        ]
+      },
       "config": {
         "title": {
           "type": "string",
@@ -13030,6 +14016,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": null,
       "config": {
         "minSize": {
           "type": "string",
@@ -13085,6 +14072,32 @@
         "madeOf": [
           "card"
         ]
+      },
+      "sample": {
+        "options": {
+          "items": [
+            {
+              "eyebrow": "Orders",
+              "value": 312,
+              "icon": "i-ph-shopping-cart",
+              "detail": "4.1% up this week",
+              "detailTone": "success"
+            },
+            {
+              "eyebrow": "Customers",
+              "value": 1204,
+              "icon": "i-ph-users",
+              "detail": "38 new"
+            },
+            {
+              "eyebrow": "Refunds",
+              "value": "1.8%",
+              "icon": "i-ph-arrow-counter-clockwise",
+              "detail": "0.3% down",
+              "detailTone": "success"
+            }
+          ]
+        }
       },
       "config": {
         "items": {
@@ -13493,6 +14506,36 @@
           "tabs"
         ]
       },
+      "sample": {
+        "options": {
+          "items": [
+            {
+              "label": "Overview",
+              "slot": "overview"
+            },
+            {
+              "label": "Activity",
+              "slot": "activity"
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Overview panel"
+            },
+            "slot": "overview"
+          },
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Activity panel"
+            },
+            "slot": "activity"
+          }
+        ]
+      },
       "config": {
         "badgesUrl": {
           "type": "string",
@@ -13813,6 +14856,91 @@
           "status",
           "badge"
         ]
+      },
+      "sample": {
+        "options": {
+          "caption": "Latest orders",
+          "fetchUrl": "fixture:rows",
+          "rowIdKey": "_id",
+          "columns": {
+            "customer": {
+              "name": "Customer",
+              "type": "string",
+              "order": 1
+            },
+            "total": {
+              "name": "Total",
+              "type": "number",
+              "order": 2,
+              "display": {
+                "kind": "price",
+                "currency": "EUR"
+              }
+            },
+            "status": {
+              "name": "Status",
+              "type": "string",
+              "order": 3,
+              "display": {
+                "kind": "badge",
+                "items": [
+                  {
+                    "value": "paid",
+                    "label": "Paid",
+                    "tone": "success"
+                  },
+                  {
+                    "value": "pending",
+                    "label": "Pending",
+                    "tone": "warning"
+                  },
+                  {
+                    "value": "refunded",
+                    "label": "Refunded",
+                    "tone": "neutral"
+                  }
+                ]
+              }
+            },
+            "placedAt": {
+              "name": "Placed",
+              "type": "date",
+              "order": 4
+            }
+          }
+        },
+        "fixtures": {
+          "rows": [
+            {
+              "_id": "o1",
+              "customer": "Atelier Brun",
+              "total": 1240,
+              "status": "paid",
+              "placedAt": "2026-01-05T09:12:00.000Z"
+            },
+            {
+              "_id": "o2",
+              "customer": "Maison Lefevre",
+              "total": 2015,
+              "status": "pending",
+              "placedAt": "2026-01-06T14:40:00.000Z"
+            },
+            {
+              "_id": "o3",
+              "customer": "Studio Nord",
+              "total": 480,
+              "status": "paid",
+              "placedAt": "2026-01-07T11:05:00.000Z"
+            },
+            {
+              "_id": "o4",
+              "customer": "Cafe Rivage",
+              "total": 96,
+              "status": "refunded",
+              "placedAt": "2026-01-08T16:30:00.000Z"
+            }
+          ]
+        }
       },
       "config": {
         "caption": {
@@ -15390,6 +16518,34 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "title": "Top plans",
+          "valueFormat": "currency",
+          "currencyCode": "EUR",
+          "showBar": true,
+          "staticItems": [
+            {
+              "id": 1,
+              "title": "Pro",
+              "value": 128400,
+              "delta": 8.2
+            },
+            {
+              "id": 2,
+              "title": "Team",
+              "value": 86200,
+              "delta": 3.1
+            },
+            {
+              "id": 3,
+              "title": "Starter",
+              "value": 34100,
+              "delta": -2.4
+            }
+          ]
+        }
+      },
       "config": {
         "title": {
           "type": "string",
@@ -15924,6 +17080,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": null,
       "config": {
         "alignment": {
           "type": "string",

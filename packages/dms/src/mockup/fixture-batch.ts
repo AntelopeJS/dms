@@ -127,7 +127,7 @@ function batchKeyOf(
 
 /** The fixture `key` of page `pageId`, or undefined when it holds none; as `tenant` sees it when one is given. */
 export function fixtureOf(
-  source: BatchSource,
+  source: Pick<BatchSource, "fixtures" | "tenantFixtures">,
   pageId: string,
   key: string,
   tenant?: string,
@@ -159,6 +159,36 @@ function answerOf(
   return { body, digest, etag: `"${digest}"`, version };
 }
 
+/** The fixtures a page's tree names, and which of them a tenant sees only its own rows of. */
+interface BatchRead {
+  batch: FixtureBatch;
+  /** Each tenant-scoped fixture, as `<page>/<key>`. */
+  scoped: string[];
+}
+
+/**
+ * The fixtures `page`'s tree names, as {@link FixtureBatch} keeps them, as
+ * `tenant` sees them when one is given.
+ */
+export function readBatch(
+  route: PagesRoute,
+  source: Pick<BatchSource, "fixtures" | "tenantFixtures">,
+  page: Pick<MockupPageState, "tree">,
+  tenant?: string,
+): BatchRead {
+  const batch: FixtureBatch = {};
+  const scoped: string[] = [];
+  for (const ref of fixtureRefsOf(route, [page.tree])) {
+    const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
+    if (fixture === undefined) continue;
+    batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;
+    if (source.tenantFixtures.get(ref.pageId)?.has(ref.key) === true) {
+      scoped.push(`${ref.pageId}/${ref.key}`);
+    }
+  }
+  return { batch, scoped };
+}
+
 /**
  * The batch of `page`, as `tenant` sees it when one is given: every fixture
  * its trees name. Built once per page and tenant for as long as `source`
@@ -173,16 +203,7 @@ export function batchOf(
   const cacheKey = JSON.stringify([tenant, page.id]);
   const cached = source.batches.get(cacheKey);
   if (cached) return cached;
-  const batch: FixtureBatch = {};
-  const scoped: string[] = [];
-  for (const ref of fixtureRefsOf(route, [page.tree])) {
-    const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
-    if (fixture === undefined) continue;
-    batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;
-    if (source.tenantFixtures.get(ref.pageId)?.has(ref.key) === true) {
-      scoped.push(`${ref.pageId}/${ref.key}`);
-    }
-  }
+  const { batch, scoped } = readBatch(route, source, page, tenant);
   const answer = answerOf(batch, scoped);
   source.batches.set(cacheKey, answer);
   return answer;

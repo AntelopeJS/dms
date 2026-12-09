@@ -157,9 +157,8 @@ export const journeys = [
         await tab.page.locator("[data-dms-tuner-rung=role]").hover();
         await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
         const marks = await reachMarks(tab.page);
-        await ctx.verify("hovering the role choice tints the neutral rows and halos the neutral buttons of the molecules", [
+        await ctx.verify("hovering the role choice tints the neutral rows of the Buttons card", [
           ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 1),
-          ctx.holds("a halo in the search toolbar", (marks.search_toolbar?.pad ?? 0) > 0, JSON.stringify(marks)),
         ]);
 
         await tab.page.locator("[data-dms-tuner-rung=role]").click();

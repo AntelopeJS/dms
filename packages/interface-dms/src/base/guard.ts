@@ -162,4 +162,5 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["EmptyState"],
   },
+  sample: null,
 });

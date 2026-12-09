@@ -172,4 +172,12 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["card", "button"],
   },
+  sample: {
+    options: {
+      title: "No invoices yet",
+      description: "Invoices appear here after your first billing cycle.",
+      icon: "i-ph-receipt",
+      actions: [{ label: "Create invoice", to: "#" }],
+    },
+  },
 });
