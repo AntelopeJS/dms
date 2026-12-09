@@ -414,6 +414,7 @@ function useWorkbenchCanvas(
     showsShortcuts: mockup.showsShortcuts,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
+    stepBackDatabase: database.stepBack,
     closeDatabase: database.close,
     page: () => frame.pageCamera,
     ...studio,

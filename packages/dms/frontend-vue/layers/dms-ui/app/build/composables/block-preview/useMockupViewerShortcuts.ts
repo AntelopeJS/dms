@@ -40,6 +40,8 @@ interface ViewerShortcutsOptions {
   /** The design system the Design system mode edits, which has its own history. */
   design: Pick<DesignSystem, "undo" | "redo">;
   canvasScheme: Ref<DesignScheme>;
+  /** Steps back from the explorer's isolated or selected table; false when there is none. */
+  stepBackDatabase: () => boolean;
   /** Closes the DB explorer, back to the canvas. */
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
@@ -172,6 +174,7 @@ export function useMockupViewerShortcuts(
         (options.canvasScheme.value =
           options.canvasScheme.value === "dark" ? "light" : "dark"),
     ),
+    database_back: options.stepBackDatabase,
     close_database: always(options.closeDatabase),
   };
 

@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
-import { computed, markRaw, onBeforeUnmount, provide, watch } from "vue";
+import {
+  computed,
+  markRaw,
+  nextTick,
+  onBeforeUnmount,
+  provide,
+  watch,
+} from "vue";
 import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   focusOf,
+  isolatedTables,
   layOutTables,
   positionOf,
   relationEdges,
@@ -11,10 +19,12 @@ import {
   TABLE_NODE_TYPE,
 } from "../../utils/mockupDiagram";
 import type { DrawerInstance } from "../../../composables/containers/types";
+import type { DesignScheme } from "../../utils/designSystem";
 import type { JsonObject } from "../../utils/json";
 import type { ExplorerTable } from "../../utils/mockupSchema";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
 import MockupDatabaseTableDrawer from "./MockupDatabaseTableDrawer.vue";
+import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupDatabaseTableNode, {
   TABLE_FOCUS,
 } from "./MockupDatabaseTableNode.vue";
@@ -27,7 +37,12 @@ import MockupDatabaseTableNode, {
  * fade, and the arcs attached to it turn primary and thicker while the rest
  * fade. A click on the canvas closes it, a double-click on a table opens its
  * columns and rows in a drawer, and the legend names the two icons that mark
- * a column's role. The drawer closes with the diagram.
+ * a column's role. A pill at the top names the table that is open, or the one
+ * the diagram is isolated on: it offers to inspect the open table, as a
+ * double-click does, and to isolate it, which removes the tables apart from it
+ * from the canvas, the minimap and the arcs, until it shows all the tables
+ * again. The toolbar holds the canvas scheme button, which writes the scheme
+ * every mockup canvas shares. The drawer closes with the diagram.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
@@ -36,6 +51,11 @@ const props = defineProps<{
 }>();
 
 const table = defineModel<string | undefined>("table", { required: true });
+/** The table whose neighbourhood alone the diagram draws. */
+const isolated = defineModel<string | undefined>("isolated", {
+  required: true,
+});
+const scheme = defineModel<DesignScheme>("scheme", { required: true });
 
 const { t } = useI18n();
 const { open: openDrawer } = useDrawer();
@@ -45,14 +65,23 @@ const EDGE_TYPES = {
   [RELATION_EDGE_TYPE]: markRaw(MockupDatabaseRelationEdge),
 };
 
-provide(
-  TABLE_FOCUS,
-  computed(() => focusOf(props.tables, table.value)),
+const shown = computed(() => isolatedTables(props.tables, isolated.value));
+const schemeLabel = computed(() =>
+  t(
+    scheme.value === "dark"
+      ? "dms.mockup.canvas_to_light"
+      : "dms.mockup.canvas_to_dark",
+  ),
 );
 
-const positions = computed(() => layOutTables(props.tables));
+provide(
+  TABLE_FOCUS,
+  computed(() => focusOf(shown.value, table.value)),
+);
+
+const positions = computed(() => layOutTables(shown.value));
 const nodes = computed(() =>
-  props.tables.map((candidate): Node => ({
+  shown.value.map((candidate): Node => ({
     id: candidate.name,
     type: TABLE_NODE_TYPE,
     position: positionOf(positions.value, candidate.name) ?? { x: 0, y: 0 },
@@ -60,12 +89,45 @@ const nodes = computed(() =>
   })),
 );
 const edges = computed(() =>
-  relationEdges(props.tables, positions.value, table.value),
+  relationEdges(shown.value, positions.value, table.value),
 );
 
+let flow: VueFlowStore | undefined;
+let isFitPending = false;
+
 /** Fits every table on the canvas, never above 100%, so a small schema opens at its true size. */
-function fit({ fitView }: VueFlowStore): void {
-  void fitView(FLOW_FIT_OPTIONS);
+function fit(): void {
+  void flow?.fitView(FLOW_FIT_OPTIONS);
+}
+
+function onPaneReady(store: VueFlowStore): void {
+  flow = store;
+  fit();
+}
+
+/** Fits once the nodes are measured: Vue Flow's fit skips the ones that are not, and a node that comes back is unmeasured until its next frame. */
+function fitWhenMeasured(): void {
+  if (!flow?.areNodesInitialized.value) return;
+  isFitPending = false;
+  fit();
+}
+
+watch(
+  () => shown.value.map((candidate) => candidate.name).join("\n"),
+  async () => {
+    isFitPending = true;
+    await nextTick();
+    if (isFitPending) fitWhenMeasured();
+  },
+);
+
+function onNodesInitialized(): void {
+  if (isFitPending) fitWhenMeasured();
+}
+
+/** Isolates the open table, or shows every table again while one is isolated. */
+function toggleIsolation(): void {
+  isolated.value = isolated.value === undefined ? table.value : undefined;
 }
 
 function open({ node }: NodeMouseEvent): void {
@@ -132,11 +194,67 @@ onBeforeUnmount(() => inspected?.drawer.close());
         :fit-view-on-init="false"
         :nodes-connectable="false"
         :elements-selectable="false"
-        @pane-ready="fit"
+        @pane-ready="onPaneReady"
+        @nodes-initialized="onNodesInitialized"
         @node-click="open"
         @node-double-click="({ node }: NodeMouseEvent) => inspect(node.id)"
         @pane-click="table = undefined"
       >
+        <template #top-center>
+          <div
+            v-if="table !== undefined || isolated !== undefined"
+            class="border-default bg-elevated/90 text-default mt-12 flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm shadow-sm"
+            role="group"
+            :aria-label="t('dms.mockup.database_selection')"
+            data-dms-mockup-database-selection
+          >
+            <UIcon name="i-ph-table" class="text-primary size-4" />
+            <span class="font-mono text-xs">{{ table ?? isolated }}</span>
+            <span class="bg-accented mx-1 h-4 w-px" aria-hidden="true" />
+            <UButton
+              v-if="table !== undefined"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-ph-sidebar-simple"
+              :label="t('dms.mockup.database_inspect')"
+              data-dms-mockup-database-inspect
+              @click="inspect(table)"
+            />
+            <UButton
+              size="xs"
+              color="neutral"
+              :variant="isolated === undefined ? 'ghost' : 'soft'"
+              icon="i-ph-crosshair"
+              :label="
+                t(
+                  isolated === undefined
+                    ? 'dms.mockup.database_isolate'
+                    : 'dms.mockup.database_show_all',
+                )
+              "
+              :aria-pressed="isolated !== undefined"
+              :data-dms-mockup-database-isolate="
+                isolated === undefined ? 'off' : 'on'
+              "
+              @click="toggleIsolation"
+            />
+          </div>
+        </template>
+        <template #toolbar>
+          <MockupShortcutTip :label="schemeLabel" shortcut="canvas_scheme">
+            <UButton
+              size="sm"
+              color="neutral"
+              :variant="scheme === 'dark' ? 'soft' : 'ghost'"
+              :icon="scheme === 'dark' ? 'i-ph-moon' : 'i-ph-sun'"
+              :aria-label="schemeLabel"
+              :aria-pressed="scheme === 'dark'"
+              :data-dms-canvas-scheme="scheme"
+              @click="scheme = scheme === 'dark' ? 'light' : 'dark'"
+            />
+          </MockupShortcutTip>
+        </template>
         <template #bottom-left>
           <div
             class="border-default bg-elevated/90 text-muted text-2xs flex gap-3 rounded-md border px-2.5 py-1.5 font-mono font-medium"

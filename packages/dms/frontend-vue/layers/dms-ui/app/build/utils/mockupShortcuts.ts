@@ -151,7 +151,12 @@ export const MOCKUP_SHORTCUTS = {
   canvas_scheme: {
     group: "canvas",
     combos: [{ key: "d", shift: true }],
-    views: [...EVERY_VIEW, "design"],
+    views: [...EVERY_VIEW, "design", "database"],
+  },
+  database_back: {
+    group: "panels",
+    combos: [{ key: "escape" }],
+    views: ["database"],
   },
   close_database: {
     group: "panels",

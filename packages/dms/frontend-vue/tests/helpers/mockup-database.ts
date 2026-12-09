@@ -97,9 +97,17 @@ export async function doubleClick(selector: string): Promise<void> {
 }
 
 /** Presses a key on the page, as the browser does: from the body, up through the document to the window. */
-export async function press(key: string): Promise<void> {
+export async function press(
+  key: string,
+  init: KeyboardEventInit = {},
+): Promise<void> {
   document.body.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    new KeyboardEvent("keydown", {
+      ...init,
+      key,
+      bubbles: true,
+      cancelable: true,
+    }),
   );
   await flush();
 }
