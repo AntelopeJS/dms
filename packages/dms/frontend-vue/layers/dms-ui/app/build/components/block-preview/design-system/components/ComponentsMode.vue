@@ -88,7 +88,7 @@ const {
   session,
   health,
 } = props.workbench;
-const samples = useComponentSamples(props.workbench.$authFetch);
+const samples = useComponentSamples(canvas.isOpen);
 const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
