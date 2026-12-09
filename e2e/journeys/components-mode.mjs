@@ -175,7 +175,7 @@ export const journeys = [
           );
         await ctx.verify("the corner of every neutral button is written to design/theme.json", [ctx.holds("the radius control is marked as set", written, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), "full")]);
 
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        await tab.page.locator("[data-dms-canvas-undo]:visible").click();
         const undone = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") === null, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(

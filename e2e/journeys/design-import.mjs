@@ -75,7 +75,7 @@ export const journeys = [
         const written = await status(tab.page, "Written");
         await ctx.verify("Apply writes the import to design/ in one entry", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.primary", primaryOnDisk(root), "primary")]);
 
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        await tab.page.locator("[data-dms-canvas-undo]:visible").click();
         const undone = await status(tab.page, "Undone");
         await ctx.verify("one undo takes the whole import back", [ctx.holds("the status says undone", undone, "status"), ctx.equal("roles.primary", primaryOnDisk(root), undefined)]);
       } finally {

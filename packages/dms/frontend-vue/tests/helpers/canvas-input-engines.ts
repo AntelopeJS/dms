@@ -23,6 +23,7 @@ import { useCanvasTool } from "../../layers/dms-ui/app/components/flow-canvas/us
 import { LINE_PX, type Box, type CanvasHarness } from "./canvas-input";
 import { defined } from "./defined";
 import { flush, stubMockupRuntime } from "./mockup-runtime";
+import { CANVAS_SIZE, mountTab, type CanvasTab } from "./mockup-mode-canvas";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 import {
   mountOverviewViewer,
@@ -31,10 +32,7 @@ import {
 } from "./mockup-overview";
 
 /** Where the chrome of a canvas is: the shared toolbar and minimap, and Vue Flow's own minimap. */
-const CHROME = [
-  "[data-dms-canvas-chrome]",
-  ".vue-flow__minimap",
-].join(", ");
+const CHROME = ["[data-dms-canvas-chrome]", ".vue-flow__minimap"].join(", ");
 
 /** The toolbar and the minimap inside `host`. */
 function chromeOf(host: HTMLElement): HTMLElement[] {
@@ -109,6 +107,42 @@ export async function mountOverviewCanvas(): Promise<MountedCanvas> {
     },
   };
 }
+
+/** The zoom the Design system's canvas keeps: no input takes it under 25%. */
+const DESIGN_BOUNDS = { min: 0.25, max: 2 } as const;
+
+async function mountTabCanvas(
+  tab: CanvasTab,
+  name: string,
+  bounds: { min: number; max: number },
+): Promise<MountedCanvas> {
+  const mounted = await mountTab(tab);
+  const box = { left: 0, top: 0, ...CANVAS_SIZE };
+  return {
+    harness: {
+      name,
+      box,
+      bounds,
+      chrome: () => chromeOf(mounted.viewer.host),
+      wheel: async (init, target = mounted.canvas) => {
+        const event = wheelEvent(init);
+        target.dispatchEvent(event);
+        await flush();
+        return event;
+      },
+      camera: mounted.camera,
+      unmount: mounted.unmount,
+    },
+  };
+}
+
+/** The Components tab's canvas of cards, read through the transform of its world. */
+export const mountComponentsCanvas = (): Promise<MountedCanvas> =>
+  mountTabCanvas("components", "components", ZOOM_BOUNDS);
+
+/** The Design system tab's canvas, whose zoom floor is 25%. */
+export const mountDesignCanvas = (): Promise<MountedCanvas> =>
+  mountTabCanvas("design", "design system", DESIGN_BOUNDS);
 
 /** The canvas of the page's frame in its box on the screen, and the padding around the frame. */
 const PAGE_BOX: Box = {

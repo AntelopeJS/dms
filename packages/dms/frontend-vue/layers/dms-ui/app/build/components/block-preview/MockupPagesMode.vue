@@ -260,7 +260,7 @@ function tune(): void {
         @resolve="resolveComments"
         @copy-prompt="copy('resolve-comments')"
       />
-      <MockupCanvasTools :workbench="workbench" />
+      <MockupCanvasTools :workbench="workbench" view="pages" />
     </div>
     <MockupRightDrawer
       v-if="showsRight || health.isOpen.value"

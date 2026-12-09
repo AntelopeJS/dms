@@ -94,6 +94,7 @@ const {
   mode,
   session,
   health,
+  viewerTool,
 } = props.workbench;
 const samples = props.workbench.componentSamples;
 const tuning = useComponentsDesign(design);
@@ -353,11 +354,12 @@ async function ask(request: AgentRequest): Promise<void> {
         :focused="focused"
         :pages-of="pagesOf"
         :reach="reach"
+        :tool="viewerTool"
         :is-covered="focusNode !== undefined"
         :samples="samples"
         @focus="openFocus"
       />
-      <MockupCanvasTools :workbench="workbench" />
+      <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
       :health="health"

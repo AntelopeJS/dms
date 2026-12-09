@@ -23,6 +23,8 @@ let design: FakeDraftDesign;
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
+/** The undo button of the toolbar over the design canvas, which the other tabs have their own of. */
+const UNDO = '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]';
 
 async function settle(): Promise<void> {
   for (let round = 0; round < 6; round += 1) await flush();
@@ -110,7 +112,7 @@ describe("the Design system mode in Draft mode", () => {
     });
     expect(design.draft).toBeUndefined();
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
     expect(design.calls).toContain(
       "POST /api/mockup-design/draft/restore?mockup=demo",
@@ -184,7 +186,7 @@ describe("the Design system mode in Draft mode", () => {
     await settle();
     expect(design.draft).toBeUndefined();
 
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
     expect(design.draft?.theme).toMatchObject({ roles: { primary: "violet" } });
   });
@@ -379,7 +381,7 @@ describe("the Direct switch in the top bar's menu", () => {
     await settle();
     expect(design.edits).toBe("draft");
     const before = design.calls.length;
-    find("[data-dms-mockup-undo]")?.click();
+    find(UNDO)?.click();
     await settle();
 
     expect(
