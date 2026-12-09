@@ -10,8 +10,8 @@ import {
 import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
+import { FakeMockupFeed } from "./mockup-feed-backend";
 import {
-  FakeMockupFeed,
   flush,
   mockupPage,
   mockupState,
