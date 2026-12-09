@@ -31,6 +31,7 @@ import {
   type AgendaToolbar,
   type AgendaToolbarActionSerialized,
   type AgendaValueField,
+  type AgendaValueFieldKind,
   type AgendaView,
 } from "../full-agenda-types";
 import type { ActionTargetSerialized } from "../types/action-target";
@@ -271,6 +272,18 @@ const agendaFieldPlaceholder = () =>
     widget: "text",
   });
 
+/** The one kind each built-in field that holds a typed value accepts. */
+const BUILT_IN_HELD_KIND: ReadonlyMap<
+  string,
+  { kind: AgendaValueFieldKind; holds: string }
+> = new Map([
+  ["start", { kind: "datetime", holds: "a moment" }],
+  ["end", { kind: "datetime", holds: "a moment" }],
+  ["allDay", { kind: "boolean", holds: "a flag" }],
+  ["resourceIds", { kind: "select", holds: "a list of ids" }],
+  ["calendarId", { kind: "select", holds: "one id" }],
+]);
+
 const AgendaValueFieldSchema = z
   .object({
     id: agendaFieldId(),
@@ -287,12 +300,16 @@ const AgendaValueFieldSchema = z
     placeholder: agendaFieldPlaceholder(),
   })
   .superRefine((field, context) => {
-    const isMoment = field.id === "start" || field.id === "end";
-    if (!isMoment || field.kind === undefined || field.kind === "datetime")
+    const held = BUILT_IN_HELD_KIND.get(field.id);
+    if (
+      held === undefined ||
+      field.kind === undefined ||
+      field.kind === held.kind
+    )
       return;
     context.addIssue({
       code: "custom",
-      message: `The built-in \`${field.id}\` field holds a moment: its kind is \`datetime\`, not \`${field.kind}\`. Leave the kind out`,
+      message: `The built-in \`${field.id}\` field holds ${held.holds}: its kind is \`${held.kind}\`, not \`${field.kind}\`. Leave the kind out`,
       path: ["kind"],
     });
   }) satisfies BlockOptionsFor<AgendaValueField>;
