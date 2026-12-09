@@ -15,6 +15,10 @@ import type { ReachTest } from "../../../../composables/block-preview/components
 import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsages";
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import { useDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import {
+  DRAWERS,
+  useDrawerLayout,
+} from "../../../../composables/block-preview/useDrawerLayout";
 import { useForcedStates } from "../../../../composables/block-preview/useForcedStates";
 import {
   COMPOSITIONS_CARD,
@@ -25,7 +29,6 @@ import {
 import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGoTo";
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
-import { useOutlineFold } from "../../../../composables/block-preview/useOutlineFold";
 import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
 import { componentsGraph } from "../../../../utils/componentsGraph";
 import { outlineComposition } from "../../../../utils/componentsOutline";
@@ -51,6 +54,7 @@ import {
   requestNote,
 } from "../../../../utils/mockupAtomUsage";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
+import MockupDrawer from "../../MockupDrawer.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
@@ -118,8 +122,8 @@ const { t } = useI18n();
 const usedOf = (composition: ProjectComposition): number =>
   placesOf(composition.name).length +
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
-const isOutlineFolded = useOutlineFold();
 const isJumping = ref(false);
+const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
 const outlineCompositions = computed(() =>
   compositions.list.value.map((entry) => outlineComposition(entry, usedOf)),
 );
@@ -260,11 +264,10 @@ async function ask(request: AgentRequest): Promise<void> {
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_20rem]"
+    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto]"
     data-dms-components-mode
   >
     <ComponentsOutline
-      v-model:collapsed="isOutlineFolded"
       :compositions="outlineCompositions"
       :selected="selectedCard"
       @select="selectCard"
@@ -304,21 +307,29 @@ async function ask(request: AgentRequest): Promise<void> {
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
-    <ComponentsInspector
-      :design="design"
-      :tuning="tuning"
-      :selected="canvas.selected.value"
-      :usages="usages"
-      :offscreen="reach && !focusNode ? offscreen : 0"
-      :compositions="compositions"
-      :places-of="placesOf"
-      :elsewhere-of="elsewhereOf"
-      @select="select"
-      @preview="reach = $event"
-      @fit-reach="canvasView?.fitReach()"
-      @hover="linkHovered = $event"
-      @go-to="goTo($event)"
-      @ask="ask($event)"
-    />
+    <MockupDrawer
+      side="right"
+      :layout="inspectorDrawer"
+      :label="t('dms.mockup.design_system.components_inspector')"
+      :open-label="t('dms.mockup.design_system.components_inspector_open')"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
+      <ComponentsInspector
+        :design="design"
+        :tuning="tuning"
+        :selected="canvas.selected.value"
+        :usages="usages"
+        :offscreen="reach && !focusNode ? offscreen : 0"
+        :compositions="compositions"
+        :places-of="placesOf"
+        :elsewhere-of="elsewhereOf"
+        @select="select"
+        @preview="reach = $event"
+        @fit-reach="canvasView?.fitReach()"
+        @hover="linkHovered = $event"
+        @go-to="goTo($event)"
+        @ask="ask($event)"
+      />
+    </MockupDrawer>
   </div>
 </template>

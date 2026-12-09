@@ -25,6 +25,7 @@ import {
   radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
+import MockupDrawerToggle from "../MockupDrawerToggle.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
 import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
@@ -120,11 +121,7 @@ function commitVision(): void {
 </script>
 
 <template>
-  <aside
-    class="border-default bg-default flex min-h-0 flex-col border-s"
-    :aria-label="t(`${K}.inspector`)"
-    data-dms-design-inspector
-  >
+  <div class="flex min-h-0 flex-1 flex-col" data-dms-design-inspector>
     <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
       <div class="flex items-center gap-2">
         <UIcon name="i-ph-palette" class="text-muted size-4" />
@@ -165,6 +162,7 @@ function commitVision(): void {
             </div>
           </template>
         </UPopover>
+        <MockupDrawerToggle :label="t(`${K}.inspector_close`)" />
       </div>
       <div v-if="design.draftState.value" class="flex">
         <DesignDraftChip :design="design" :is-locked="isLocked" />
@@ -292,5 +290,5 @@ function commitVision(): void {
       <DesignWriteStatus :design="design" />
       <DesignExportMenu :design="design" />
     </footer>
-  </aside>
+  </div>
 </template>

@@ -63,6 +63,8 @@ interface PageFrameOptions {
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** A side panel's edge is being dragged: the frame keeps its height until the drag ends. */
+  isResizing: Readonly<Ref<boolean>>;
   /** The CSS variables the page is drawn with, over the stylesheet's. */
   variables: Readonly<Ref<PreviewVariables>>;
   /** Light or dark, the canvas's scheme, for a page that names none. */
@@ -206,6 +208,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     canvas: elements.canvas,
     width: options.width,
     reportedHeight: bridge.height,
+    isHeld: options.isResizing,
   });
   const { pageZoom, pageCamera, canvasBindings } = usePageCanvas(
     { canvas: elements.canvas, stage: elements.stage },

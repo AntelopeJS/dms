@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { computed, nextTick, provide, useTemplateRef, type VNode } from "vue";
+import {
+  DRAWER_CONTEXT,
+  type DrawerLayout,
+  type DrawerSide,
+} from "../../composables/block-preview/useDrawerLayout";
+import MockupDrawerToggle from "./MockupDrawerToggle.vue";
+
+/**
+ * A side panel of the mockup editor. Open, it draws its content at the width
+ * of its layout, and its inner edge resizes it by a drag or by the arrows.
+ * Folded, it leaves a rail with a button that opens it again. Any
+ * {@link MockupDrawerToggle} inside folds or opens it, and hands the focus to
+ * the toggle that takes its place.
+ */
+const props = defineProps<{
+  side: DrawerSide;
+  layout: DrawerLayout;
+  /** What the open drawer is named. */
+  label: string;
+  /** What the rail's button is named. */
+  openLabel: string;
+  /** What the resize edge is named. */
+  resizeLabel: string;
+}>();
+defineSlots<{
+  default: () => VNode[];
+  /** The rail's content, its open button by default. */
+  rail?: () => VNode[];
+}>();
+
+const WIDTH_STEP = 16;
+const root = useTemplateRef<HTMLElement>("root");
+const collapsed = computed(() => props.layout.collapsed.value);
+/** A drag or an arrow toward the canvas widens the drawer. */
+const outward = computed(() => (props.side === "left" ? 1 : -1));
+
+provide(DRAWER_CONTEXT, {
+  side: props.side,
+  collapsed,
+  async toggle() {
+    props.layout.toggle();
+    await nextTick();
+    root.value?.querySelector<HTMLElement>("[data-dms-drawer-toggle]")?.focus();
+  },
+});
+
+function capture(edge: HTMLElement, pointerId: number): void {
+  try {
+    edge.setPointerCapture(pointerId);
+  } catch {
+    return;
+  }
+}
+
+function drag(event: PointerEvent): void {
+  const edge = event.currentTarget;
+  if (!(edge instanceof HTMLElement)) return;
+  capture(edge, event.pointerId);
+  const { layout } = props;
+  const start = { x: event.clientX, width: layout.width.value };
+  const move = (next: PointerEvent) =>
+    layout.resize(
+      start.width + outward.value * (next.clientX - start.x),
+      false,
+    );
+  const stop = () => {
+    layout.resize(layout.width.value, true);
+    edge.removeEventListener("pointermove", move);
+    edge.removeEventListener("pointerup", stop);
+    edge.removeEventListener("pointercancel", stop);
+  };
+  edge.addEventListener("pointermove", move);
+  edge.addEventListener("pointerup", stop);
+  edge.addEventListener("pointercancel", stop);
+}
+
+function nudge(event: KeyboardEvent): void {
+  const toward = new Map([
+    ["ArrowRight", 1],
+    ["ArrowLeft", -1],
+  ]).get(event.key);
+  if (toward === undefined) return;
+  event.preventDefault();
+  props.layout.resize(
+    props.layout.width.value + toward * outward.value * WIDTH_STEP,
+    true,
+  );
+}
+</script>
+
+<template>
+  <aside
+    v-if="collapsed"
+    ref="root"
+    class="bg-default border-default flex w-10 shrink-0 flex-col items-center py-3"
+    :class="side === 'left' ? 'border-e' : 'border-s'"
+    data-dms-chrome
+    :data-dms-drawer-rail="side"
+  >
+    <slot name="rail">
+      <MockupDrawerToggle :label="openLabel" />
+    </slot>
+  </aside>
+  <aside
+    v-else
+    ref="root"
+    class="bg-default border-default relative flex min-h-0 shrink-0 flex-col"
+    :class="side === 'left' ? 'border-e' : 'border-s'"
+    :style="{ width: `${layout.width.value}px` }"
+    :aria-label="label"
+    data-dms-chrome
+    :data-dms-drawer="side"
+  >
+    <slot />
+    <div
+      class="hover:bg-primary/30 focus-visible:bg-primary/40 absolute inset-y-0 z-20 w-2 cursor-col-resize outline-none"
+      :class="side === 'left' ? '-end-1' : '-start-1'"
+      role="separator"
+      aria-orientation="vertical"
+      :aria-label="resizeLabel"
+      :aria-valuenow="layout.width.value"
+      :aria-valuemin="layout.bounds.min"
+      :aria-valuemax="layout.bounds.max"
+      tabindex="0"
+      data-dms-drawer-resize
+      @pointerdown="drag"
+      @keydown="nudge"
+    />
+  </aside>
+</template>

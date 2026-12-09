@@ -36,11 +36,6 @@ const viewItems = computed(() => [
     :aria-label="t('dms.mockup.database')"
     data-dms-mockup-database
   >
-    <header
-      class="border-default flex flex-wrap items-center gap-2 border-b px-3 py-2"
-    >
-      <UIcon name="i-ph-database" class="text-muted size-4 shrink-0" />
-    </header>
     <div
       class="border-default flex items-center border-b px-3 py-1.5"
       data-dms-mockup-database-view

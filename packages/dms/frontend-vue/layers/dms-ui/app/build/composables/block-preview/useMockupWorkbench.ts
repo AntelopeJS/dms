@@ -287,7 +287,6 @@ function useWorkbenchLayout(
   mockup: WorkbenchMockup,
   editing: WorkbenchEditing["editing"],
   isPreviewing: Readonly<Ref<boolean>>,
-  focusCanvas: () => void,
 ) {
   const grid = useMockupGridLayout({
     panels: mockup.panels,
@@ -298,7 +297,6 @@ function useWorkbenchLayout(
     isPreviewing,
     isVirtual: mockup.isVirtual,
     isHistoryOpen: mockup.history.isOpen,
-    focusCanvas,
   });
   const navigation = useMockupNavigation({
     title: mockup.title,
@@ -382,9 +380,7 @@ function useWorkbenchCanvas(
     focusCanvas: () => frame.focusCanvas(),
   });
 
-  const layout = useWorkbenchLayout(mockup, editing, isPreviewing, () =>
-    frame.focusCanvas(),
-  );
+  const layout = useWorkbenchLayout(mockup, editing, isPreviewing);
   const { canEdit, navigation, sections } = layout;
   const shortcuts = useMockupViewerShortcuts({
     editor: mockup.editor,
@@ -423,6 +419,7 @@ function useWorkbenchCanvas(
     navigation,
     isStoreOpen: mockup.isStoreOpen,
     isPreviewing,
+    isResizing: mockup.panels.isResizing,
     variables: previewVariables,
     scheme: studio.canvasScheme,
     openPage: mockup.openPage,
@@ -453,11 +450,7 @@ function useWorkbenchCanvas(
     frame,
     /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
     previewVariables,
-    showsLeft: layout.showsLeft,
-    showsInspector: layout.showsInspector,
-    gridClass: layout.gridClass,
-    handles: layout.handles,
-    setPanel: layout.setPanel,
+    showsRight: layout.showsRight,
     problems,
     focusProblem,
   };
