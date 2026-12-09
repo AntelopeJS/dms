@@ -13,7 +13,11 @@ import {
 } from "./helpers/mockup-runtime";
 import { ENTITIES } from "./helpers/mockup-database";
 import { mountOverviewViewer } from "./helpers/mockup-overview";
-import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
+import type {
+  MockupIssue,
+  MockupState,
+  MockupWarning,
+} from "../layers/dms-ui/app/entries/utils/mockup";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -36,14 +40,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WARNING: MockupState["warnings"][number] = {
+const WARNING: MockupWarning = {
   path: "/pages/0/tree/0/options/to",
   message: 'KpiCard does not know the key "to"',
   title: 'KpiCard does not know the key "to"',
   hint: "Remove the key",
 };
 
-const ISSUE: MockupState["issues"][number] = {
+const ISSUE: MockupIssue = {
   path: "",
   message: "Unreadable JSON",
   title: "The spec is not valid JSON",
