@@ -205,14 +205,14 @@ export const journeys = [
         await page.keyboard.press(key);
       }
       await page.waitForTimeout(REACT_MS);
-      const toast = frame.getByText(FROZEN_TOAST).first();
+      const toast = page.getByText(FROZEN_TOAST).first();
       const toastShown = await toast.isVisible().catch(() => false);
       const cursor = await layer.evaluate((element) => getComputedStyle(element).cursor);
       const inertContent = await frame.locator("[data-dms-preview-frozen-content]").first().getAttribute("inert");
       const focusInside = await frame.evaluate(() => document.activeElement?.closest("[data-dms-preview-frozen-content]") != null);
       await ctx.verify("a click and the keys on a built block reach no backend, and say why", [
         ctx.equal("the frame sent no write", writes, []),
-        ctx.holds("the toast shows in the frame", toastShown, FROZEN_TOAST.source),
+        ctx.holds("the toast shows in the viewer, outside the frame", toastShown, FROZEN_TOAST.source),
         ctx.holds("the badge is drawn", (await frame.locator("[data-dms-preview-frozen-badge]").count()) > 0, "no badge"),
         ctx.equal("the layer's cursor", cursor, "not-allowed"),
         ctx.holds("the block's content is inert", inertContent !== null, String(inertContent)),
@@ -223,7 +223,7 @@ export const journeys = [
       await setPreview(page, false);
       await frame.locator("[data-dms-inspecting]").first().waitFor({ timeout: FRAME_TIMEOUT_MS });
       await mouseClick(page, frame.locator("[data-dms-preview-frozen-layer]").first(), { modifier: "Control" });
-      const editToast = await frame
+      const editToast = await page
         .getByText(FROZEN_TOAST)
         .first()
         .waitFor({ state: "visible", timeout: TOAST_TIMEOUT_MS })
@@ -233,7 +233,7 @@ export const journeys = [
         );
       await page.waitForTimeout(REACT_MS);
       await ctx.verify("a Ctrl click on a built block, in edit mode, only shows the notice", [
-        ctx.holds("the toast shows in the frame", editToast, FROZEN_TOAST.source),
+        ctx.holds("the toast shows in the viewer, outside the frame", editToast, FROZEN_TOAST.source),
         ctx.equal("the frame sent no write", writes, []),
         ctx.equal("no block is selected", await page.locator("[data-dms-mockup-selection]").count(), 0),
       ]);

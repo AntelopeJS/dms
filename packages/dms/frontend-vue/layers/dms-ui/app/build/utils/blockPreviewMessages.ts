@@ -61,6 +61,8 @@ import {
 import {
   parsePressMessage,
   parseZoomMessage,
+  previewFrozenMessage,
+  type PreviewFrozenMessage,
   type PreviewPressMessage,
   type PreviewZoomMessage,
 } from "./blockPreviewPointer";
@@ -301,6 +303,7 @@ export type PreviewOutboundMessage =
   | PreviewTenantMessage
   | PreviewModulesMessage
   | PreviewEscapeMessage
+  | PreviewFrozenMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage
   | PreviewZoomMessage
@@ -588,6 +591,7 @@ const OUTBOUND_PARSERS: Record<
   tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
   modules: () => previewModulesMessage(),
   escape: () => previewEscapeMessage(),
+  frozen: () => previewFrozenMessage(),
   "section-edit": ({ edit }) => {
     const parsed = parseSectionEdit(edit);
     return parsed ? previewSectionEditMessage(parsed) : undefined;

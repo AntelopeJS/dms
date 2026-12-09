@@ -9,6 +9,7 @@ import {
 } from "vue";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
 import { detach } from "../detach";
+import { useFrozenToast } from "./useFrozenNotice";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
 import type { PreviewAtom } from "../../utils/previewAtom";
@@ -137,6 +138,17 @@ function openBlock(
   detach(nextTick(() => post(previewMeasureMessage())));
 }
 
+/** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
+function canvasClickHandler(
+  tool: CanvasTool,
+  deselect: () => void,
+): (event: MouseEvent) => void {
+  return (event) => {
+    if (event.target !== event.currentTarget || tool.isHand.value) return;
+    deselect();
+  };
+}
+
 /**
  * The page view's frame: the preview iframe the page view binds as its
  * `preview` element, drawn at the size the canvas and the zoom give it, which
@@ -151,7 +163,6 @@ function openBlock(
  * pan.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { tool } = options;
   const elements = {
     preview: shallowRef<HTMLIFrameElement | null>(null),
     canvas: shallowRef<HTMLElement | null>(null),
@@ -216,6 +227,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onTenant: options.onTenant,
     onModules: options.onModules,
     onEscape: options.onEscape,
+    onFrozen: useFrozenToast(),
     onSectionEdit: options.onSectionEdit,
     onZoom: (message) => pageZoom.zoomFromFrame(message),
   });
@@ -227,7 +239,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   });
   const { pageZoom, pageCamera, canvasBindings } = usePageCanvas(
     { canvas: elements.canvas, stage: elements.stage },
-    tool,
+    options.tool,
     size,
   );
 
@@ -268,10 +280,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
-    onCanvasClick: (event: MouseEvent): void => {
-      if (event.target !== event.currentTarget || tool.isHand.value) return;
-      deselect();
-    },
+    onCanvasClick: canvasClickHandler(options.tool, deselect),
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
     toFrame: (client: ClientPoint): PagePoint | undefined =>
