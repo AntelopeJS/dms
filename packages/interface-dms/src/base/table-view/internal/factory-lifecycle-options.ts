@@ -58,6 +58,7 @@ export function prepareTableViewSerialization<T extends ControllerClass>(
       declaredCustomRowActions,
       declaredTabs,
       declaredViews,
+      declaredEmbeds: options,
       meta: state.meta,
       hasNewEndpoint: !!GetMetadata(state.controller, DataAPIMeta).endpoints
         .new,

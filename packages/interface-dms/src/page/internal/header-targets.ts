@@ -58,12 +58,13 @@ function withDependenciesOf(
 }
 
 /**
- * Give the page's position to the blocks its header buttons open and the
- * blocks they nest, where `serveTargetBlock` serves them, unless a page
- * mounts them or another page's header opened them first. Their actions
- * resolve there, so a route guards itself with one (`editAction`), and the
- * roles editor lists each under the page. The claim lasts as long as this
- * registration of the page: a page that mounts the block later takes it over.
+ * Give the page's position to the blocks its header buttons open or their
+ * confirmations draw, and the blocks they nest, where `serveEmbeddedBlock`
+ * serves them, unless a page mounts them or another page's header opened them
+ * first. Their actions resolve there, so a route guards itself with one
+ * (`editAction`), and the roles editor lists each under the page. The claim
+ * lasts as long as this registration of the page: a page that mounts the
+ * block later takes it over.
  *
  * @internal
  */
@@ -78,13 +79,10 @@ export function claimHeaderTargets(page: PageMetadata): void {
   });
   const buttons = declaredLayoutOptions(page.layout)?.headerActions ?? [];
   for (const button of buttons) {
-    if (!button.opens) continue;
-    claimBlock(
-      button.opens,
-      owner.pagePermissionId,
-      owner.componentMap,
-      claimed,
-    );
+    for (const block of [button.opens, button.confirmBlock]) {
+      if (block)
+        claimBlock(block, owner.pagePermissionId, owner.componentMap, claimed);
+    }
   }
   if (!owner.registersPermissions()) return;
   const actions = new Map<string, Permission>();

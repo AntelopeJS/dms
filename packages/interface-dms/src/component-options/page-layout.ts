@@ -1,5 +1,8 @@
 import type { ComponentFilterContext, ComponentInfo } from "../component";
-import { serializeActionConfirm } from "./internal/confirm-dialog";
+import {
+  confirmBlock,
+  serializeActionConfirm,
+} from "./internal/confirm-dialog";
 import { serializeActionTarget, targetBlock } from "./internal/action-target";
 import type { CustomButton } from "./button";
 import type {
@@ -93,6 +96,8 @@ function declareHeaderButton(
   if (confirm) declared.confirm = serializeActionConfirm(confirm);
   const opens = targetBlock(target);
   if (opens) declared.opens = opens;
+  const draws = confirmBlock(confirm);
+  if (draws) declared.confirmBlock = draws;
   return declared;
 }
 

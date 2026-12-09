@@ -42,6 +42,8 @@ export interface PageHeaderButtonDeclared extends PageHeaderButtonSerialized {
   availability?: CustomButtonAvailability;
   /** The block its drawer, modal or side panel target opens, filtered per request. */
   opens?: Component;
+  /** The block its confirmation's dialog draws, filtered per request. */
+  confirmBlock?: Component;
 }
 
 /**
