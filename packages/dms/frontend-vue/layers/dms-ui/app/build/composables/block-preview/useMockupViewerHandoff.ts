@@ -67,12 +67,13 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
   }
 
   function buildRequest(): Extract<MockupHandoffRequest, { source: "build" }> {
-    const livePage = pagesToBuild(options.pages.value)
+    const built = pagesToBuild(options.pages.value)
       ? undefined
-      : options.currentPage.value?.livePage;
+      : options.currentPage.value?.built;
     return {
       source: "build",
-      ...(livePage && { target: { pageRef: livePage.ref } }),
+      ...(built?.kind === "copy" &&
+        built.ref !== undefined && { target: { pageRef: built.ref } }),
     };
   }
 

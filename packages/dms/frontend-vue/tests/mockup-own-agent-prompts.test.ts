@@ -100,7 +100,16 @@ it("names every page a mockup of an existing app builds, behind the build skill'
     { name: "demo" },
     { source: "build" },
     [
-      { title: "Orders", livePage: { ref: "/orders", version: "v1" } },
+      {
+        title: "Orders",
+        built: {
+          kind: "copy",
+          ref: "/orders",
+          builtChanged: false,
+          editedLocally: false,
+          localBlocks: [],
+        },
+      },
       { title: "Forecast" },
     ],
   );
