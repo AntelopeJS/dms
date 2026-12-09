@@ -455,6 +455,8 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     canvasValues: studio.canvasValues,
     issues: mockup.issues,
     warnings: mockup.warnings,
+    spec: mockup.spec,
+    catalog: mockup.catalog.byType,
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
     focusSpec: (pointer) => {
