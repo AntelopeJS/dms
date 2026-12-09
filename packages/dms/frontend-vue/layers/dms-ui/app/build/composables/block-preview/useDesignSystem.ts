@@ -237,10 +237,8 @@ function useDesignDraft(
   }
 
   return {
-    shown,
-    shownCss,
-    previewVariables,
-    writtenDesign,
+    /** What the previews and the design surfaces draw: the change being made over the design written. */
+    views: { shown, shownCss, previewVariables, writtenDesign },
     /** Takes the design read last as what the stylesheet holds, once it holds a change to `design/`. */
     settle: () => {
       const current = snapshot.value;
@@ -542,11 +540,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status,
     problem,
     last,
-    shown: draft.shown,
-    shownCss: draft.shownCss,
-    previewVariables: draft.previewVariables,
+    ...draft.views,
     logoUrl: servedLogo(options, target),
-    writtenDesign: draft.writtenDesign,
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
