@@ -46,8 +46,17 @@ export const bookingsAgenda = FullAgenda({
   height: "34rem",
 });
 
-const roomScheduleModal = FullAgenda({
+/**
+ * The bookings of the agendas the header opens. A block a header button opens
+ * takes the page's position, so they save under the page's `edit` grant.
+ */
+const HEADER_BOOKINGS = {
   ...BOOKINGS,
+  saveUrl: `${AGENDA_EMBEDDED_API}/header-save`,
+};
+
+export const roomScheduleModal = FullAgenda({
+  ...HEADER_BOOKINGS,
   views: ["week", "day"],
   sidebar: false,
   details: { container: "popover" },
@@ -55,7 +64,7 @@ const roomScheduleModal = FullAgenda({
 });
 
 const bookingsDrawer = FullAgenda({
-  ...BOOKINGS,
+  ...HEADER_BOOKINGS,
   views: [
     { id: "next", type: "list", duration: UPCOMING_DAYS, label: "Upcoming" },
     "day",
