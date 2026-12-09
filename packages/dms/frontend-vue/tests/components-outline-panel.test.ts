@@ -10,6 +10,10 @@ import {
   UIcon,
   UInput,
 } from "./helpers/mockup-runtime";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS, MODULE_COMPONENTS } from "./helpers/component-blocks";
+
+const CARDS = buildCanvasCards(CANVAS_BLOCKS, MODULE_COMPONENTS);
 
 const SECTIONS_KEY = "dms-components-outline-sections";
 const WIDTH_KEY = "dms-components-outline-width";
@@ -50,6 +54,8 @@ async function mount(
   selected?: string,
   onSelect = vi.fn(),
   onFocus = vi.fn(),
+  module?: string,
+  onModule = vi.fn(),
 ): Promise<HTMLElement> {
   app?.unmount();
   host?.remove();
@@ -59,6 +65,9 @@ async function mount(
   app = createApp({
     render: () =>
       h(ComponentsOutline, {
+        cards: CARDS,
+        module,
+        "onUpdate:module": onModule,
         compositions: COMPOSITIONS,
         selected,
         onSelect,
@@ -107,6 +116,9 @@ beforeEach(() => {
     t: (key: string, values?: Record<string, string | number>) =>
       values ? `${key} ${JSON.stringify(values)}` : key,
   }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
 });
 
 afterEach(() => {
@@ -123,7 +135,16 @@ describe("the outline's filter", () => {
     const menu = [...root.querySelectorAll("[data-dms-outline-filter-item]")];
     expect(
       menu.map((item) => item.getAttribute("data-dms-outline-filter-item")),
-    ).toEqual(["all", "used", "unused", "invalid", "name", "usage"]);
+    ).toEqual([
+      "all",
+      "used",
+      "unused",
+      "invalid",
+      "module:saas",
+      "module:mailing",
+      "name",
+      "usage",
+    ]);
     expect(root.querySelector("[data-dms-outline-active-filter]")).toBe(null);
 
     find(root, '[data-dms-outline-filter-item="invalid"]').click();
@@ -139,6 +160,22 @@ describe("the outline's filter", () => {
     await nextTick();
     expect(root.querySelector("[data-dms-outline-active-filter]")).toBe(null);
     expect(items(root)).toContain("composition:order-status-strip");
+  });
+
+  it("lists one module's components alone once its filter is on, names it in a chip, and switches to another module from the menu (fails when the filter shows other cards, or none)", async () => {
+    const onModule = vi.fn();
+    const root = await mount(undefined, vi.fn(), vi.fn(), "saas", onModule);
+
+    expect(items(root)).toEqual(["component:SeatQuotaBanner"]);
+    expect(
+      find(root, "[data-dms-outline-active-module]").textContent,
+    ).toContain("SaaS");
+    find(root, '[data-dms-outline-filter-item="module:mailing"]').click();
+    await nextTick();
+    expect(onModule).toHaveBeenCalledWith("mailing");
+    find(root, "[data-dms-outline-active-module]").click();
+    await nextTick();
+    expect(onModule).toHaveBeenLastCalledWith(undefined);
   });
 
   it("sorts the rows of each group by usage once asked, the most used first (fails when the sort is ignored)", async () => {

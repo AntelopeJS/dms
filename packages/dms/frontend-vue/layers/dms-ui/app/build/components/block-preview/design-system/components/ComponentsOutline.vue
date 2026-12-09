@@ -25,9 +25,9 @@ import {
   outlineTier,
   sortedRows,
 } from "../../../../utils/componentsOutline";
-import {
-  type CanvasCards,
-  type ComponentLevel,
+import type {
+  CanvasCards,
+  ComponentLevel,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import MockupDrawer from "../../MockupDrawer.vue";
@@ -91,12 +91,7 @@ const tiers = computed(() =>
   chip.value !== "all"
     ? []
     : LEVELS.flatMap((level) => {
-        const items = outlineTier(
-          shownCards.value,
-          level,
-          titleOf,
-          text.value,
-        );
+        const items = outlineTier(shownCards.value, level, titleOf, text.value);
         return items.length ? [{ key: level, items }] : [];
       }),
 );

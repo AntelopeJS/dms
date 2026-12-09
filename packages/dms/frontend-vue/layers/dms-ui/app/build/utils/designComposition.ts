@@ -224,10 +224,7 @@ export function buildCanvasCards(
   blocks: readonly MockupBlockType[],
   moduleComponents: readonly MockupModuleComponent[],
 ): CanvasCards {
-  const named = [
-    ...blocks.map(blockCard),
-    ...moduleComponents.map(moduleCard),
-  ];
+  const named = [...blocks.map(blockCard), ...moduleComponents.map(moduleCard)];
   const ids = new Set(named.map((card) => card.id));
   const resolve = (entry: string): string | undefined =>
     atomCardOf(entry) ??
@@ -255,7 +252,9 @@ export function buildCanvasCards(
     list.filter((card) => card.parts.includes(id));
   const modules = [
     ...new Map(
-      list.flatMap((card) => (card.module ? [[card.module.id, card.module]] : [])),
+      list.flatMap((card) =>
+        card.module ? [[card.module.id, card.module]] : [],
+      ),
     ).values(),
   ];
   return {

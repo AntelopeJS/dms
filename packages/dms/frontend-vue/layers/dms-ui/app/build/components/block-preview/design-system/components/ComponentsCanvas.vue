@@ -273,35 +273,35 @@ function isDimmed(card: Card): boolean {
             class="flex flex-col gap-32"
             :style="{ width: `${LANE_WIDTH[entry.lane]}px` }"
           >
-          <template v-for="card in chunk" :key="card.id">
-            <ProjectCompositionGrid
-              v-if="card.id === 'compositions' && compositions.length"
-              :compositions="compositions"
-              :reach="reached?.cards"
-              :selected="selected?.composition"
-              :used-of="usedOf"
-              @select="project?.select($event)"
-            />
-            <ComponentCard
-              v-else
-              :card="card"
-              :pages="pagesOf(card)"
-              :variant="selectedVariant"
-              :focused-cell="
-                selected?.card === card.id ? focus.focusedCell() : undefined
-              "
-              :is-selected="selected?.card === card.id"
-              :is-linked="
-                !reached &&
-                !!chain &&
-                (chain.below.has(card.id) || chain.above.has(card.id))
-              "
-              :reach="reached?.cards.get(card.id)"
-              :is-dimmed="isDimmed(card)"
-              @select="select(card, $event)"
-              @hover="hovered = $event ? card.id : undefined"
-            />
-          </template>
+            <template v-for="card in chunk" :key="card.id">
+              <ProjectCompositionGrid
+                v-if="card.id === 'compositions' && compositions.length"
+                :compositions="compositions"
+                :reach="reached?.cards"
+                :selected="selected?.composition"
+                :used-of="usedOf"
+                @select="project?.select($event)"
+              />
+              <ComponentCard
+                v-else
+                :card="card"
+                :pages="pagesOf(card)"
+                :variant="selectedVariant"
+                :focused-cell="
+                  selected?.card === card.id ? focus.focusedCell() : undefined
+                "
+                :is-selected="selected?.card === card.id"
+                :is-linked="
+                  !reached &&
+                  !!chain &&
+                  (chain.below.has(card.id) || chain.above.has(card.id))
+                "
+                :reach="reached?.cards.get(card.id)"
+                :is-dimmed="isDimmed(card)"
+                @select="select(card, $event)"
+                @hover="hovered = $event ? card.id : undefined"
+              />
+            </template>
           </div>
           <h2
             class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 overflow-hidden text-sm font-semibold"

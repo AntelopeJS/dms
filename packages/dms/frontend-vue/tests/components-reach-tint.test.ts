@@ -4,12 +4,14 @@ import { createApp, h, nextTick, ref, type App } from "vue";
 import ComponentCard from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentCard";
 import type { CardReach } from "../layers/dms-ui/app/entries/utils/canvasReach";
 import {
-  cardById,
+  buildCanvasCards,
   type ComponentCard as Card,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
+const cardById = buildCanvasCards(CANVAS_BLOCKS, []).byId;
 let app: App | undefined;
 let host: HTMLElement;
 const reach = ref<CardReach>();
@@ -55,6 +57,9 @@ beforeEach(() => {
     t: (key: string) => key,
     te: () => false,
   }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
 });
 
 afterEach(() => {
@@ -99,7 +104,7 @@ describe("what a hovered Apply to reaches, in a card", () => {
       kind: "pads",
       pads: [{ x: 300, y: 8, width: 60, height: 28, radius: "9999px" }],
     };
-    await mount(defined(cardById("search_toolbar")), false);
+    await mount(defined(cardById("block:SearchToolbar")), false);
 
     expect(marks()).toHaveLength(1);
     expect(body().contains(defined(marks()[0]))).toBe(true);

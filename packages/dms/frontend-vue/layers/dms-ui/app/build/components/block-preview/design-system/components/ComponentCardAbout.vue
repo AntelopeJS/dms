@@ -21,7 +21,10 @@ const K = "dms.mockup.design_system";
       <UIcon :name="props.card.icon" class="size-5" />
     </span>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-      <p v-if="props.card.description" class="text-muted text-xs leading-relaxed">
+      <p
+        v-if="props.card.description"
+        class="text-muted text-xs leading-relaxed"
+      >
         {{ processI18n(props.card.description) }}
       </p>
       <div

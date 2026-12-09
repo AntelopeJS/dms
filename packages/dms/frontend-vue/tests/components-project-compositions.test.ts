@@ -32,6 +32,10 @@ import {
 } from "../layers/dms-ui/app/entries/utils/projectCompositions";
 import { stubObservers } from "./helpers/fake-observers";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+
+const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 
 const BANNER: ProjectComposition = {
   name: "loyalty-banner",
@@ -315,8 +319,10 @@ describe("a selected composition in the URL", () => {
   it("names the composition after its card and reads it back; a name that is no composition name selects the card alone (fails when a reload loses the composition)", () => {
     const selection = { card: "compositions", composition: "loyalty-banner" };
     expect(componentKey(selection)).toBe("compositions/loyalty-banner");
-    expect(selectionOfKey("compositions/loyalty-banner")).toEqual(selection);
-    expect(selectionOfKey("compositions/../x")).toEqual({
+    expect(selectionOfKey("compositions/loyalty-banner", CARDS)).toEqual(
+      selection,
+    );
+    expect(selectionOfKey("compositions/../x", CARDS)).toEqual({
       card: "compositions",
     });
   });

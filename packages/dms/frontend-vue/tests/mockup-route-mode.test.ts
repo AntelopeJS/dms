@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextTick, reactive, ref } from "vue";
+import { nextTick, reactive, ref, shallowRef } from "vue";
 import {
   componentKey,
   selectionOfKey,
@@ -11,6 +11,10 @@ import {
   drawnModes,
   type MockupMode,
 } from "../layers/dms-ui/app/entries/utils/mockupModes";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+
+const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 
 type Query = Record<string, string>;
 
@@ -112,13 +116,13 @@ describe("the Components Focus in the URL", () => {
     const route = useMockupRoutePage();
     expect(route.focus.value).toBe("composition:loyalty-banner");
 
-    route.focus.value = "table_view";
+    route.focus.value = "block:TableView";
     route.focus.value = undefined;
 
     expect(navigations).toEqual([
       {
         how: "replace",
-        query: { name: "shop", mode: "components", focus: "table_view" },
+        query: { name: "shop", mode: "components", focus: "block:TableView" },
       },
       { how: "replace", query: { name: "shop", mode: "components" } },
     ]);
@@ -160,8 +164,13 @@ describe("the Components Focus in the URL", () => {
       ref(init()),
     );
     const mode = ref<MockupMode>("pages");
-    const focus = ref<string | undefined>("table_view");
-    const canvas = useComponentsCanvas({ name: "shop", mode, focus });
+    const focus = ref<string | undefined>("block:TableView");
+    const canvas = useComponentsCanvas({
+      name: "shop",
+      mode,
+      focus,
+      cards: shallowRef(CARDS),
+    });
 
     canvas.land("button", "neutral-ghost");
 
@@ -177,14 +186,18 @@ describe("the Components selection in the URL", () => {
     expect(componentKey({ card: "buttons", variant })).toBe(
       "buttons/button:neutral-ghost",
     );
-    expect(selectionOfKey("buttons/button:neutral-ghost")).toEqual({
+    expect(selectionOfKey("buttons/button:neutral-ghost", CARDS)).toEqual({
       card: "buttons",
       variant,
       state: "rest",
     });
-    expect(selectionOfKey("table_view")).toEqual({ card: "table_view" });
-    expect(selectionOfKey("nothing")).toBeUndefined();
-    expect(selectionOfKey("buttons/script:x")).toEqual({ card: "buttons" });
+    expect(selectionOfKey("block:TableView", CARDS)).toEqual({
+      card: "block:TableView",
+    });
+    expect(selectionOfKey("nothing", CARDS)).toBeUndefined();
+    expect(selectionOfKey("buttons/script:x", CARDS)).toEqual({
+      card: "buttons",
+    });
   });
 
   it("selects what the URL names when the canvas is made, and writes each selection back (fails when a reload loses the selected variant)", () => {
@@ -193,7 +206,12 @@ describe("the Components selection in the URL", () => {
     );
     const mode = ref<MockupMode>("components");
     const component = ref<string | undefined>("buttons/button:neutral-ghost");
-    const canvas = useComponentsCanvas({ name: "shop", mode, component });
+    const canvas = useComponentsCanvas({
+      name: "shop",
+      mode,
+      component,
+      cards: shallowRef(CARDS),
+    });
 
     expect(canvas.selected.value).toEqual({
       card: "buttons",
@@ -201,8 +219,8 @@ describe("the Components selection in the URL", () => {
       state: "rest",
     });
 
-    canvas.select({ card: "table_view" });
-    expect(component.value).toBe("table_view");
+    canvas.select({ card: "block:TableView" });
+    expect(component.value).toBe("block:TableView");
     canvas.select(undefined);
     expect(component.value).toBeUndefined();
   });

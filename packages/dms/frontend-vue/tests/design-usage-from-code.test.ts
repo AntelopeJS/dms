@@ -5,9 +5,10 @@ import {
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreviewMessages";
 import {
-  cardById,
+  buildCanvasCards,
   cardUsages,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import {
   designRungs,
   registryVariantOf,
@@ -78,7 +79,7 @@ describe("usages from the project's code", () => {
   });
 
   it("leaves code out of a composed card's places, which are blocks of the mockup (fails when a line of code counts as a page)", () => {
-    const table = cardById("table_view");
+    const table = buildCanvasCards(CANVAS_BLOCKS, []).byId("block:TableView");
     if (!table) throw new Error("no table view card");
 
     expect(cardUsages(table, [mockup("neutral-ghost"), code("x")])).toEqual([
