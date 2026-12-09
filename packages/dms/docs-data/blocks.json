@@ -9,7 +9,13 @@
         "name": "Activity feed",
         "icon": "i-ph-pulse",
         "description": "Recent events, grouped by day, from a list or a source.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "badge",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -919,7 +925,11 @@
         "name": "Banner",
         "icon": "i-ph-megaphone",
         "description": "Notice with a tone, link actions and a remembered dismiss, static or fetched.",
-        "group": "content"
+        "group": "content",
+        "level": "molecule",
+        "madeOf": [
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -1537,7 +1547,12 @@
         "name": "Card",
         "icon": "i-ph-square",
         "description": "Titled card; its children stack in the body.",
-        "group": "layout"
+        "group": "layout",
+        "level": "molecule",
+        "madeOf": [
+          "card",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -1703,7 +1718,11 @@
         "name": "Area Chart",
         "icon": "i-ph-chart-line-up",
         "description": "Chart rendered as area.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -2242,7 +2261,11 @@
         "name": "Bar Chart",
         "icon": "i-ph-chart-bar-horizontal",
         "description": "Chart rendered as bar.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -2803,7 +2826,11 @@
         "name": "Candlestick Chart",
         "icon": "i-ph-flag",
         "description": "Chart rendered as candlestick.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -3316,7 +3343,24 @@
         "name": "Chart card",
         "icon": "i-ph-chart-line",
         "description": "Framed chart with its headline value and comparison.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "ChartLine",
+          "ChartArea",
+          "ChartRangeArea",
+          "ChartBar",
+          "ChartColumn",
+          "ChartScatter",
+          "ChartDonut",
+          "ChartPie",
+          "ChartMixed",
+          "ChartRadar",
+          "ChartRadialBar",
+          "ChartHeatmap",
+          "ChartCandlestick"
+        ]
       },
       "config": {
         "title": {
@@ -3546,7 +3590,11 @@
         "name": "Column Chart",
         "icon": "i-ph-chart-bar",
         "description": "Chart rendered as column.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -4093,7 +4141,11 @@
         "name": "Donut Chart",
         "icon": "i-ph-chart-donut",
         "description": "Chart rendered as donut.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -4356,7 +4408,11 @@
         "name": "Heatmap",
         "icon": "i-ph-grid-nine",
         "description": "Chart rendered as heatmap.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -4738,7 +4794,11 @@
         "name": "Line Chart",
         "icon": "i-ph-chart-line",
         "description": "Chart rendered as line.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -5265,7 +5325,11 @@
         "name": "Mixed Chart",
         "icon": "i-ph-chart-line",
         "description": "Chart rendered as mixed.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -5811,7 +5875,11 @@
         "name": "Pie Chart",
         "icon": "i-ph-chart-pie-slice",
         "description": "Chart rendered as pie.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -6046,7 +6114,11 @@
         "name": "Radar Chart",
         "icon": "i-ph-polygon",
         "description": "Chart rendered as radar.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -6575,7 +6647,11 @@
         "name": "Radial Bar Chart",
         "icon": "i-ph-circle-half",
         "description": "Chart rendered as radialBar.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -6829,7 +6905,11 @@
         "name": "Range Area Chart",
         "icon": "i-ph-arrows-vertical",
         "description": "Chart rendered as rangeArea.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -7358,7 +7438,11 @@
         "name": "Scatter Chart",
         "icon": "i-ph-chart-scatter",
         "description": "Chart rendered as scatter.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -7892,7 +7976,11 @@
         "name": "Code",
         "icon": "i-ph-code",
         "description": "Read-only code with highlighting and a copy button.",
-        "group": "content"
+        "group": "content",
+        "level": "molecule",
+        "madeOf": [
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -8201,7 +8289,9 @@
         "name": "Composition",
         "icon": "i-ph-squares-four",
         "description": "Cards, stacks, labels, pills, figures and meters laid out as data.",
-        "group": "layout"
+        "group": "layout",
+        "level": "organism",
+        "madeOf": []
       },
       "config": {
         "tree": {
@@ -8566,7 +8656,12 @@
         "name": "Empty state",
         "icon": "i-ph-tray",
         "description": "Says why there is nothing here, and what to do next.",
-        "group": "content"
+        "group": "content",
+        "level": "molecule",
+        "madeOf": [
+          "card",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -8815,7 +8910,9 @@
         "name": "Field row",
         "icon": "i-ph-text-columns",
         "description": "Labelled row holding one block, inside a section.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "label": {
@@ -8887,7 +8984,13 @@
         "name": "Form",
         "icon": "i-ph-note-pencil",
         "description": "Field-by-field form that loads and submits its own values.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "input",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -12179,7 +12282,9 @@
         "name": "Grid",
         "icon": "i-ph-grid-four",
         "description": "Responsive grid container laid out in rows.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "gap": {
@@ -12221,7 +12326,9 @@
         "name": "Grid row",
         "icon": "i-ph-rows",
         "description": "Row of a grid; its children are the columns.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {},
       "defaults": {},
@@ -12251,7 +12358,11 @@
         "name": "Guard",
         "icon": "i-ph-shield-check",
         "description": "Shows its children, or one empty state when a route says there is nothing.",
-        "group": "layout"
+        "group": "layout",
+        "level": "molecule",
+        "madeOf": [
+          "EmptyState"
+        ]
       },
       "config": {
         "fetchUrl": {
@@ -12598,7 +12709,9 @@
         "name": "Horizontal stack",
         "icon": "i-ph-columns",
         "description": "Lays its children out in a row.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "alignment": {
@@ -12690,7 +12803,13 @@
         "name": "Key / value list",
         "icon": "i-ph-list-dashes",
         "description": "Label and value rows, each value drawn by its type.",
-        "group": "content"
+        "group": "content",
+        "level": "molecule",
+        "madeOf": [
+          "card",
+          "status",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -13098,7 +13217,11 @@
         "name": "KPI card",
         "icon": "i-ph-trend-up",
         "description": "Single headline figure with its variation.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -13350,7 +13473,12 @@
         "name": "Live toggle",
         "icon": "i-ph-broadcast",
         "description": "Live / Pause switch of a live page, with the time since its last update.",
-        "group": "data"
+        "group": "data",
+        "level": "molecule",
+        "madeOf": [
+          "segmented",
+          "button"
+        ]
       },
       "config": {
         "align": {
@@ -13654,7 +13782,12 @@
         "name": "Meter",
         "icon": "i-ph-gauge",
         "description": "An x-of-y bar for seats, quotas and coverage.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card",
+          "button"
+        ]
       },
       "config": {
         "label": {
@@ -14408,7 +14541,13 @@
         "name": "Navigation cards",
         "icon": "i-ph-cards",
         "description": "Grid of cards linking to other pages, with their state.",
-        "group": "content"
+        "group": "content",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "badge",
+          "status"
+        ]
       },
       "config": {
         "title": {
@@ -14884,7 +15023,13 @@
         "name": "Page toolbar",
         "icon": "i-ph-sliders-horizontal",
         "description": "Context bar of a page: its scope, the last update, live mode and period.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "button",
+          "LiveToggle",
+          "PeriodSelector"
+        ]
       },
       "initialChildren": [
         {
@@ -14967,7 +15112,12 @@
         "name": "Period selector",
         "icon": "i-ph-calendar",
         "description": "Date range picker driving the cards that share its scope.",
-        "group": "data"
+        "group": "data",
+        "level": "molecule",
+        "madeOf": [
+          "segmented",
+          "button"
+        ]
       },
       "config": {
         "id": {
@@ -15326,7 +15476,9 @@
         "name": "Placeholder",
         "icon": "i-ph-selection",
         "description": "Empty box standing in for content still to come.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "label": {
@@ -15375,7 +15527,11 @@
         "name": "Table form",
         "icon": "i-ph-note-pencil",
         "description": "Form over a table: creates, edits or shows one of its rows, with the fields the table declares.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "Form"
+        ]
       },
       "config": {
         "mode": {
@@ -15511,7 +15667,11 @@
         "name": "Section",
         "icon": "i-ph-rows",
         "description": "Titled card of settings rows, a form or a list.",
-        "group": "layout"
+        "group": "layout",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "title": {
@@ -15573,7 +15733,9 @@
         "name": "Spacer",
         "icon": "i-ph-arrow-line-right",
         "description": "Flexible gap that pushes stack children apart.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "minSize": {
@@ -15625,7 +15787,11 @@
         "name": "Stat group",
         "icon": "i-ph-squares-four",
         "description": "Several figures or states at a glance, joined in one card or as cards.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "molecule",
+        "madeOf": [
+          "card"
+        ]
       },
       "config": {
         "items": {
@@ -16028,7 +16194,11 @@
         "name": "Tabs",
         "icon": "i-ph-tabs",
         "description": "Tabbed container; each tab renders its own slot.",
-        "group": "layout"
+        "group": "layout",
+        "level": "molecule",
+        "madeOf": [
+          "tabs"
+        ]
       },
       "config": {
         "badgesUrl": {
@@ -16339,7 +16509,17 @@
         "name": "Table",
         "icon": "i-ph-table",
         "description": "Paginated table over a resource, with its forms and actions.",
-        "group": "data"
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "input",
+          "button",
+          "tabs",
+          "table",
+          "status",
+          "badge"
+        ]
       },
       "config": {
         "caption": {
@@ -17943,7 +18123,13 @@
         "name": "Top list",
         "icon": "i-ph-list-numbers",
         "description": "Ranked rows with their values and variations.",
-        "group": "visualization"
+        "group": "visualization",
+        "level": "organism",
+        "madeOf": [
+          "card",
+          "badge",
+          "button"
+        ]
       },
       "config": {
         "title": {
@@ -18475,7 +18661,9 @@
         "name": "Vertical stack",
         "icon": "i-ph-rows",
         "description": "Lays its children out in a column.",
-        "group": "layout"
+        "group": "layout",
+        "level": "atom",
+        "madeOf": []
       },
       "config": {
         "alignment": {

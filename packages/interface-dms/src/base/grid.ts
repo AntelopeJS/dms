@@ -136,6 +136,8 @@ RegisterBlockType({
     icon: "i-ph-grid-four",
     description: "Responsive grid container laid out in rows.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });
 
@@ -149,5 +151,7 @@ RegisterBlockType({
     icon: "i-ph-rows",
     description: "Row of a grid; its children are the columns.",
     group: "layout",
+    level: "atom",
+    madeOf: [],
   },
 });

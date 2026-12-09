@@ -357,5 +357,7 @@ RegisterBlockType({
     icon: "i-ph-calendar",
     description: "Date range picker driving the cards that share its scope.",
     group: "data",
+    level: "molecule",
+    madeOf: ["segmented", "button"],
   },
 });

@@ -88,7 +88,7 @@ A component's permission id is the page's **`fullId`** (category chain + page id
 the component key, then the action (e.g. `pages.recipes.submit-recipe.form.delete`), registered
 automatically when the page loads. The roles editor titles each one with the component's metadata: DMS blocks set
 their own, and a `CustomComponent` needs `.meta({ name, description, icon })` with `$` keys (see
-**antelopejs:dms-best-practices**). Users hold roles; roles hold granted permission ids; the
+**antelopejs:dms-best-practices**); its optional `level` and `madeOf` file it in the mockup's Components tab. Users hold roles; roles hold granted permission ids; the
 platform **owner** holds everything. **Module pages are special**: prefixed
 `modules.<moduleId>.…`, never grantable in the Roles tree, owner-only regardless of grants.
 

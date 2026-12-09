@@ -127,5 +127,7 @@ RegisterBlockType({
     icon: CARD_ICON,
     description: "Titled card; its children stack in the body.",
     group: "layout",
+    level: "molecule",
+    madeOf: ["card", "button"],
   },
 });

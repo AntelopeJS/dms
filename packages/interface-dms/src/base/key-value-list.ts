@@ -197,5 +197,7 @@ RegisterBlockType({
     icon: KEY_VALUE_LIST_ICON,
     description: "Label and value rows, each value drawn by its type.",
     group: "content",
+    level: "molecule",
+    madeOf: ["card", "status", "button"],
   },
 });

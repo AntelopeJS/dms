@@ -73,8 +73,8 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
         :aria-controls="panelId"
         @click="isOpen = !isOpen"
       >
-        <span class="text-default flex-1 truncate text-sm">{{ name }}</span>
-        <span class="text-muted truncate text-xs">{{ palette }}</span>
+        <span class="text-default flex-1 shrink-0 text-sm">{{ name }}</span>
+        <span class="text-muted min-w-0 truncate text-xs">{{ palette }}</span>
         <UIcon
           name="i-ph-caret-down"
           class="text-dimmed size-3.5 shrink-0 transition-transform"

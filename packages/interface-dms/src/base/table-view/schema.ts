@@ -517,5 +517,7 @@ RegisterBlockType({
     icon: "i-ph-table",
     description: "Paginated table over a resource, with its forms and actions.",
     group: "data",
+    level: "organism",
+    madeOf: ["card", "input", "button", "tabs", "table", "status", "badge"],
   },
 });

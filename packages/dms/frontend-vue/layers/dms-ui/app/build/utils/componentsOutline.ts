@@ -1,5 +1,5 @@
 import {
-  COMPONENT_CARDS,
+  type ComponentCard,
   type ComponentLevel,
   compositionCardId,
 } from "./designComposition";
@@ -57,14 +57,15 @@ export function passesChip(
 export const matchesText = (label: string, text: string): boolean =>
   label.toLowerCase().includes(text.trim().toLowerCase());
 
-/** The registry's cards of `level`, named by `titleOf`, whose name matches `text`. */
+/** The cards of `level` among `cards`, named by `titleOf`, whose name matches `text`. */
 export function outlineTier(
+  cards: readonly ComponentCard[],
   level: ComponentLevel,
-  titleOf: (id: string) => string,
+  titleOf: (card: ComponentCard) => string,
   text: string,
 ): OutlineItem[] {
-  return COMPONENT_CARDS.flatMap((card) => {
-    const label = titleOf(card.id);
+  return cards.flatMap((card) => {
+    const label = titleOf(card);
     return card.lane === level && matchesText(label, text)
       ? [{ id: card.id, label }]
       : [];

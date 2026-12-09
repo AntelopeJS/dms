@@ -3,6 +3,7 @@ import type { ComponentCard } from "../../../../utils/designComposition";
 import type { RegistryVariant } from "../../../../utils/designRegistry";
 import { variantLabel } from "../../../../utils/designComponents";
 import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 
 /**
  * The head of an atom's inspector, which stays while its body scrolls: the
@@ -12,6 +13,7 @@ import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 const props = defineProps<{ card: ComponentCard; variant: RegistryVariant }>();
 const emit = defineEmits<{ close: [] }>();
 const { t, te } = useI18n();
+const titleOf = useCardTitle();
 const K = "dms.mockup.design_system";
 </script>
 
@@ -22,7 +24,7 @@ const K = "dms.mockup.design_system";
   >
     <div class="flex min-w-0 flex-1 flex-col">
       <p class="text-muted truncate text-xs">
-        {{ t(`${K}.card_${props.card.id}`) }} ·
+        {{ titleOf(props.card) }} ·
         <span class="text-2xs font-mono">{{ props.card.source }}</span>
       </p>
       <h2

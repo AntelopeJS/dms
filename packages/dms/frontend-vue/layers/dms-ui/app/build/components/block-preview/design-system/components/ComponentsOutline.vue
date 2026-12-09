@@ -25,10 +25,11 @@ import {
   outlineTier,
   sortedRows,
 } from "../../../../utils/componentsOutline";
-import {
-  COMPONENT_CARDS,
-  type ComponentLevel,
+import type {
+  CanvasCards,
+  ComponentLevel,
 } from "../../../../utils/designComposition";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import MockupDrawer from "../../MockupDrawer.vue";
 import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import OutlineRow from "./OutlineRow.vue";
@@ -46,12 +47,17 @@ import OutlineRow from "./OutlineRow.vue";
  * browser.
  */
 const props = defineProps<{
+  /** The cards of the canvas. */
+  cards: CanvasCards;
   compositions: readonly OutlineComposition[];
   /** The id of the card selected on the canvas. */
   selected: string | undefined;
 }>();
 const emit = defineEmits<{ select: [id: string]; focus: [id: string] }>();
+/** The module whose components alone the outline and the canvas show. */
+const module = defineModel<string | undefined>("module");
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const K = "dms.mockup.design_system";
 const LEVELS: readonly ComponentLevel[] = ["atom", "molecule", "organism"];
 const COMPOSITIONS = "compositions";
@@ -66,23 +72,39 @@ const tree = useTemplateRef<HTMLElement>("tree");
 const panel = useTemplateRef<HTMLElement>("panel");
 const tabStop = ref<string>();
 
-const iconOf = new Map(COMPONENT_CARDS.map((card) => [card.id, card.icon]));
-const titleOf = (id: string) => t(`${K}.card_${id}`);
+const iconOf = computed(
+  () => new Map(props.cards.list.map((card) => [card.id, card.icon])),
+);
+const titleOf = useCardTitle();
+const moduleTitle = computed(() => {
+  const found = props.cards.modules.find((entry) => entry.id === module.value);
+  return found ? processI18n(found.title) : undefined;
+});
+const shownCards = computed(() =>
+  module.value === undefined
+    ? props.cards.list
+    : props.cards.list.filter((card) => card.module?.id === module.value),
+);
 const isSearching = computed(() => text.value.trim() !== "");
 const counts = computed(() => chipCounts(props.compositions, text.value));
 const tiers = computed(() =>
   chip.value !== "all"
     ? []
     : LEVELS.flatMap((level) => {
-        const items = outlineTier(level, titleOf, text.value);
+        const items = outlineTier(shownCards.value, level, titleOf, text.value);
         return items.length ? [{ key: level, items }] : [];
       }),
 );
 const groups = computed(() =>
-  outlineGroups(props.compositions, {
-    text: text.value,
-    chip: chip.value,
-  }).map((group) => ({ ...group, items: sortedRows(group.items, sort.value) })),
+  module.value !== undefined
+    ? []
+    : outlineGroups(props.compositions, {
+        text: text.value,
+        chip: chip.value,
+      }).map((group) => ({
+        ...group,
+        items: sortedRows(group.items, sort.value),
+      })),
 );
 const compositionCount = computed(() =>
   groups.value.reduce((sum, group) => sum + group.items.length, 0),
@@ -126,6 +148,22 @@ const filterMenu = computed(() => [
       onUpdateChecked: () => (chip.value = entry),
     })),
   ],
+  ...(props.cards.modules.length
+    ? [
+        [
+          { type: "label" as const, label: t(`${K}.outline_modules`) },
+          ...props.cards.modules.map((entry) => ({
+            label: processI18n(entry.title),
+            value: `module:${entry.id}`,
+            slot: "outline-filter" as const,
+            type: "checkbox" as const,
+            checked: module.value === entry.id,
+            onUpdateChecked: () =>
+              (module.value = module.value === entry.id ? undefined : entry.id),
+          })),
+        ],
+      ]
+    : []),
   OUTLINE_SORTS.map((entry) => ({
     label: t(`${K}.outline_sort_${entry}`),
     value: entry,
@@ -272,7 +310,11 @@ function onTreeKey(event: KeyboardEvent): void {
             <UButton
               size="sm"
               color="neutral"
-              :variant="chip === 'all' && sort === 'name' ? 'ghost' : 'soft'"
+              :variant="
+                chip === 'all' && sort === 'name' && module === undefined
+                  ? 'ghost'
+                  : 'soft'
+              "
               icon="i-ph-funnel-simple"
               class="relative shrink-0"
               :aria-label="t(`${K}.outline_filter`)"
@@ -292,9 +334,23 @@ function onTreeKey(event: KeyboardEvent): void {
           />
         </div>
         <div
-          v-if="chip !== 'all' || sort !== 'name'"
+          v-if="chip !== 'all' || sort !== 'name' || moduleTitle"
           class="flex min-w-0 flex-wrap gap-1"
         >
+          <UButton
+            v-if="moduleTitle"
+            size="xs"
+            color="primary"
+            variant="soft"
+            icon="i-ph-puzzle-piece"
+            trailing-icon="i-ph-x"
+            class="rounded-full"
+            :aria-label="t(`${K}.outline_remove_filter`)"
+            data-dms-outline-active-module
+            @click="module = undefined"
+          >
+            {{ moduleTitle }}
+          </UButton>
           <UButton
             v-if="chip !== 'all'"
             size="xs"

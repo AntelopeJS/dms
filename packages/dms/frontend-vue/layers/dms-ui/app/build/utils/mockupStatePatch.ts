@@ -37,6 +37,7 @@ const STATE_FIELDS = allFields([
   "connection",
   "settings",
   "modulePages",
+  "moduleComponents",
   "absentModules",
   "issues",
   "warnings",

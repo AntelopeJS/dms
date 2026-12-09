@@ -204,5 +204,7 @@ RegisterBlockType({
     icon: "i-ph-tabs",
     description: "Tabbed container; each tab renders its own slot.",
     group: "layout",
+    level: "molecule",
+    madeOf: ["tabs"],
   },
 });

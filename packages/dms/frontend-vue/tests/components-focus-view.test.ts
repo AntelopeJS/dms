@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import {
   flush,
   mockupState,
@@ -102,6 +103,7 @@ async function select(card: string): Promise<void> {
 
 async function openComponents(query?: Record<string, string>) {
   runtime = stubMockupRuntime({
+    blocks: CANVAS_BLOCKS,
     design: fakeDesign(),
     ...(query && { query }),
   });
@@ -132,18 +134,18 @@ afterEach(() => {
 
 describe("entering Focus", () => {
   it("opens on the selected card with Enter, its parts on the left and its users on the right, and keeps it in the URL (fails when Enter does nothing on an organism, or a reload loses Focus)", async () => {
-    await select("table_view");
+    await select("block:TableView");
     await onCanvas("Enter");
 
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
     expect(column(-1)).toEqual([
-      "search_toolbar",
+      "block:SearchToolbar",
       "tabs",
       "tables",
       "statuses",
       "buttons",
     ]);
-    expect(runtime.route.query.focus).toBe("table_view");
+    expect(runtime.route.query.focus).toBe("block:TableView");
   });
 
   it("opens on a card with a double click, a composition included (fails when a double click only selects)", async () => {
@@ -176,10 +178,10 @@ describe("entering Focus", () => {
     await settle();
     expect(center()).toBe("composition:tier-pill");
 
-    find('[data-dms-outline-item="kpi_row"]')?.click();
+    find('[data-dms-outline-item="block:KpiRow"]')?.click();
     await settle();
-    expect(center()).toBe("kpi_row");
-    expect(trail()).toEqual(["composition:tier-pill", "kpi_row"]);
+    expect(center()).toBe("block:KpiRow");
+    expect(trail()).toEqual(["composition:tier-pill", "block:KpiRow"]);
 
     await inFocus("Escape");
     window.dispatchEvent(
@@ -188,7 +190,7 @@ describe("entering Focus", () => {
     await settle();
     const field = find("[data-dms-quick-jump-input]");
     if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-    field.value = "card_table_view";
+    field.value = "Table view";
     field.dispatchEvent(new Event("input"));
     await settle();
     field.dispatchEvent(
@@ -199,11 +201,11 @@ describe("entering Focus", () => {
       }),
     );
     await settle();
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
   });
 
   it("keeps the keyboard in Focus through the quick jump: Escape gives it back to the stage, and a pick re-centres Focus with the keyboard on the stage (fails when a pick leaves the keyboard on the page or on the hidden canvas)", async () => {
-    await select("table_view");
+    await select("block:TableView");
     await onCanvas("Enter");
     const stage = () => find("[data-dms-focus-stage]");
     stage()?.focus();
@@ -226,18 +228,18 @@ describe("entering Focus", () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
     );
     await settle();
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
     expect(document.activeElement).toBe(stage());
 
     const field = await openJump();
-    field.value = "card_search_toolbar";
+    field.value = "Search toolbar";
     field.dispatchEvent(new Event("input"));
     await settle();
     field.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     await settle();
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
     expect(document.activeElement).toBe(stage());
   });
 
@@ -257,7 +259,7 @@ describe("entering Focus", () => {
 
 describe("the keys in Focus", () => {
   beforeEach(async () => {
-    await select("search_toolbar");
+    await select("block:SearchToolbar");
     await onCanvas("Enter");
   });
 
@@ -266,30 +268,30 @@ describe("the keys in Focus", () => {
     expect(center()).toBe("fields");
     await inFocus("ArrowDown");
     expect(center()).toBe("buttons");
-    expect(trail()).toEqual(["search_toolbar", "buttons"]);
+    expect(trail()).toEqual(["block:SearchToolbar", "buttons"]);
 
     await inFocus("ArrowRight");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
     await inFocus("ArrowRight");
-    expect(center()).toBe("table_view");
-    expect(trail()).toEqual(["search_toolbar", "table_view"]);
+    expect(center()).toBe("block:TableView");
+    expect(trail()).toEqual(["block:SearchToolbar", "block:TableView"]);
 
     await inFocus("ArrowLeft", { altKey: true });
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
     await inFocus("ArrowRight", { altKey: true });
-    expect(center()).toBe("table_view");
-    expect(selectedCard()).toBe("table_view");
-    expect(runtime.route.query.focus).toBe("table_view");
+    expect(center()).toBe("block:TableView");
+    expect(selectedCard()).toBe("block:TableView");
+    expect(runtime.route.query.focus).toBe("block:TableView");
   });
 
   it("goes back and forward with the path's buttons", async () => {
     await inFocus("ArrowRight");
     find("[data-dms-focus-back]")?.click();
     await settle();
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
     find("[data-dms-focus-forward]")?.click();
     await settle();
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
   });
 
   it("returns to the Overview with Escape, the node it was on selected (fails when Escape leaves the URL in Focus)", async () => {
@@ -297,7 +299,7 @@ describe("the keys in Focus", () => {
     await inFocus("Escape");
 
     expect(find("[data-dms-focus-view]")).toBeNull();
-    expect(selectedCard()).toBe("table_view");
+    expect(selectedCard()).toBe("block:TableView");
     expect(runtime.route.query.focus).toBeUndefined();
   });
 
@@ -307,36 +309,36 @@ describe("the keys in Focus", () => {
     );
     await settle();
     expect(column(1)).toEqual([
-      "kpi_card",
-      "form",
-      "chart_card",
+      "block:KpiCard",
+      "block:Form",
+      "block:ChartCard",
       "composition:tier-pill",
     ]);
     expect(column(2)).toEqual([]);
 
     find('[data-dms-focus-depth="2"]')?.click();
     await settle();
-    expect(column(2)).toEqual(["kpi_row", "mockup:crm"]);
+    expect(column(2)).toEqual(["block:KpiRow", "page:orders", "mockup:crm"]);
     expect(column(3)).toEqual([]);
 
     find('[data-dms-focus-depth="all"]')?.click();
     await settle();
-    expect(column(3)).toEqual(["page:orders"]);
+    expect(column(3)).toEqual(["block:Dashboard"]);
     expect(column(4)).toEqual([]);
   });
 });
 
 describe("the keyboard after each action in Focus", () => {
   beforeEach(async () => {
-    await select("table_view");
+    await select("block:TableView");
     await onCanvas("Enter");
   });
 
   it("follows a link with the arrows after a click on a node, which the re-render removes (fails when the keyboard falls to the page)", async () => {
     await useButton(
-      '[data-dms-focus-column="-1"] [data-dms-focus-node="search_toolbar"]',
+      '[data-dms-focus-column="-1"] [data-dms-focus-node="block:SearchToolbar"]',
     );
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("fields");
   });
@@ -344,33 +346,33 @@ describe("the keyboard after each action in Focus", () => {
   it("follows a link with the arrows after a click on a depth (fails when the bar's button swallows the arrows)", async () => {
     await useButton('[data-dms-focus-depth="2"]');
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
   });
 
   it("follows a link with the arrows after back and after a step of the path", async () => {
     await inFocus("ArrowLeft");
     await useButton("[data-dms-focus-back]");
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
 
     await useButton("[data-dms-focus-step]");
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
   });
 
   it("follows a link with the arrows after a pick in the quick jump, with Enter in Focus and with Shift+Enter from the Overview", async () => {
-    await jump("card_kpi_row");
-    expect(center()).toBe("kpi_row");
+    await jump("KPI row");
+    expect(center()).toBe("block:KpiRow");
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("period");
+    expect(center()).toBe("block:PeriodSelector");
 
     await inFocus("Escape");
-    await jump("card_table_view", { shiftKey: true });
-    expect(center()).toBe("table_view");
+    await jump("Table view", { shiftKey: true });
+    expect(center()).toBe("block:TableView");
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
   });
 
   describe("a mouse press on what cannot take the keyboard", () => {
@@ -410,7 +412,7 @@ describe("the keyboard after each action in Focus", () => {
         await pressMouseOn(target());
         expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
         await pressWhereFocused("ArrowLeft");
-        expect(center()).toBe("search_toolbar");
+        expect(center()).toBe("block:SearchToolbar");
       },
     );
   });
@@ -420,12 +422,13 @@ describe("the keyboard and the ring when Focus opens", () => {
   it("loads with Focus in the URL and the keyboard on its stage, so Left follows a link without a click (fails when the hidden canvas takes the keyboard on mount)", async () => {
     viewer.unmount();
     vi.unstubAllGlobals();
-    await openComponents({ name: "demo", page: "orders", focus: "table_view" });
+    const focus = "block:TableView";
+    await openComponents({ name: "demo", page: "orders", focus });
 
-    expect(center()).toBe("table_view");
+    expect(center()).toBe("block:TableView");
     expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("search_toolbar");
+    expect(center()).toBe("block:SearchToolbar");
   });
 
   it("asks for no focus ring when a pointer gives the canvas or the stage the keyboard (fails when a mouse entry leaves Focus ringed)", async () => {
@@ -434,7 +437,7 @@ describe("the keyboard and the ring when Focus opens", () => {
       new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
     );
     await settle();
-    find('[data-dms-component-card="table_view"]')?.dispatchEvent(
+    find('[data-dms-component-card="block:TableView"]')?.dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true }),
     );
     await settle();
@@ -461,7 +464,7 @@ describe("Focus across a change of mode", () => {
   it.each(["pages", "design"])(
     "gives the stage the keyboard back after a round trip through %s, so Left follows a link (fails when the mode switch keeps the keyboard)",
     async (mode) => {
-      await select("table_view");
+      await select("block:TableView");
       await onCanvas("Enter");
       const modeButton = (name: string) =>
         find(
@@ -473,17 +476,17 @@ describe("Focus across a change of mode", () => {
         await settle();
       }
 
-      expect(center()).toBe("table_view");
+      expect(center()).toBe("block:TableView");
       expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
       await pressWhereFocused("ArrowLeft");
-      expect(center()).toBe("search_toolbar");
+      expect(center()).toBe("block:SearchToolbar");
     },
   );
 });
 
 describe("Space in Focus", () => {
   beforeEach(async () => {
-    await select("table_view");
+    await select("block:TableView");
     await onCanvas("Enter");
   });
 
@@ -512,7 +515,7 @@ describe("Space in Focus", () => {
   });
 
   it("leaves Space to a node or a step of the path, which it activates", async () => {
-    const node = find('[data-dms-focus-node="search_toolbar"]');
+    const node = find('[data-dms-focus-node="block:SearchToolbar"]');
     node?.focus();
     expect(space(node).defaultPrevented).toBe(false);
     const step = find("[data-dms-focus-step]");
@@ -539,7 +542,7 @@ describe("Space held while Focus opens", () => {
     );
 
   it("drops the grab layer when Space is released over Focus, so Focus and then the Overview take clicks again (fails when the covered canvas ignores the keyup that ends its press)", async () => {
-    await select("table_view");
+    await select("block:TableView");
     space(find("[data-dms-components-viewport]"), "keydown");
     await settle();
     expect(grabLayer()).not.toBeNull();

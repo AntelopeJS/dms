@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ComponentCard } from "../../../../utils/designComposition";
+import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import type {
   AtomCatalogEntry,
   AtomName,
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ go: [card: string]; hover: [card?: string] }>();
 const { t } = useI18n();
+const titleOf = useCardTitle();
 const K = "dms.mockup.design_system";
 
 const REACH_ICON: Record<AtomReach, string> = {
@@ -60,7 +62,7 @@ const rows = computed(() =>
         </span>
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="text-highlighted truncate text-xs font-medium">
-            {{ t(`${K}.card_${card.id}`) }}
+            {{ titleOf(card) }}
           </span>
           <span class="text-muted text-2xs truncate">
             {{ t(`${K}.level_${card.lane}`) }}

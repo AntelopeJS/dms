@@ -294,5 +294,7 @@ RegisterBlockType({
     icon: DEFAULT_ICON,
     description: "Ranked rows with their values and variations.",
     group: "visualization",
+    level: "organism",
+    madeOf: ["card", "badge", "button"],
   },
 });

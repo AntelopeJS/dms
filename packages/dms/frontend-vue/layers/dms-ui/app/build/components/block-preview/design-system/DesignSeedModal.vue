@@ -70,7 +70,15 @@ const rows = computed(() => {
     };
   });
 });
-const canvas = computed(() => snapshot.value?.values[shown.value]["--ui-bg"]);
+/** The canvas and the inks of the scheme shown, which the preview draws its own labels with, not the editor's. */
+const drawn = computed(() => {
+  const values = snapshot.value?.values[shown.value];
+  return {
+    background: values?.["--ui-bg"],
+    ink: values?.["--ui-text-highlighted"],
+    muted: values?.["--ui-text-muted"],
+  };
+});
 
 async function apply(): Promise<void> {
   const made = change.value;
@@ -111,7 +119,7 @@ async function apply(): Promise<void> {
         <div
           v-else
           class="ring-default flex flex-col gap-4 rounded-lg p-4 ring-1"
-          :style="{ background: canvas }"
+          :style="{ background: drawn.background }"
           :data-dms-design-seed-preview="shown"
         >
           <div
@@ -120,7 +128,7 @@ async function apply(): Promise<void> {
             class="flex flex-col gap-1.5"
             :data-dms-design-seed-row="row.role"
           >
-            <p class="text-default text-xs font-medium">
+            <p class="text-xs font-medium" :style="{ color: drawn.ink }">
               {{ t(`${K}.role_${row.role}`) }}
             </p>
             <div
@@ -128,7 +136,10 @@ async function apply(): Promise<void> {
               :key="side"
               class="flex items-center gap-2"
             >
-              <span class="text-muted w-12 shrink-0 text-xs">
+              <span
+                class="w-12 shrink-0 text-xs"
+                :style="{ color: drawn.muted }"
+              >
                 {{ t(`${K}.seed_${side}`) }}
               </span>
               <span

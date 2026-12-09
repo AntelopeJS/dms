@@ -3,8 +3,8 @@ import { createI18n } from "vue-i18n";
 import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
 import { ATOM_CATALOG } from "../layers/dms-ui/app/entries/utils/designComponents";
 import {
+  buildCanvasCards,
   CANVAS_LANES,
-  COMPONENT_CARDS,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { REGISTRY_FAMILIES } from "../layers/dms-ui/app/entries/utils/designRegistry";
 import { DESIGN_ROLES } from "../layers/dms-ui/app/entries/utils/designSystem";
@@ -33,7 +33,12 @@ const KEYS: readonly string[] = [
     `${K}.tuner.of_role_${role}`,
     `${K}.role_${role}`,
   ]),
-  ...COMPONENT_CARDS.map((card) => `${K}.card_${card.id}`),
+  ...buildCanvasCards([], []).list.flatMap((card) =>
+    "key" in card.title ? [card.title.key] : [],
+  ),
+  `${K}.untagged`,
+  `${K}.untagged_hint`,
+  `${K}.outline_modules`,
   ...CANVAS_LANES.flatMap((lane) => [
     `${K}.lane_${lane}`,
     `${K}.level_${lane}`,

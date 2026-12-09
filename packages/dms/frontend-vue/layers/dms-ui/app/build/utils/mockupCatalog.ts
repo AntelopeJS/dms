@@ -5,6 +5,12 @@ import {
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import {
+  type ComponentLevel,
+  isComponentLevel,
+  isStringList,
+  validAnatomy,
+} from "./componentAnatomy";
+import {
   isJsonObject,
   isObjectValue,
   type JsonObject,
@@ -53,7 +59,16 @@ export interface MockupInitialChild {
 export interface MockupBlockType {
   type: string;
   componentName: string;
-  meta: { name: string; icon?: string; description?: string; group?: string };
+  meta: {
+    name: string;
+    icon?: string;
+    description?: string;
+    group?: string;
+    /** Where the block sits in the design system: the lane of its card. */
+    level?: ComponentLevel;
+    /** What the block is made of: design atoms by name, block types by catalog key, module components by component name. */
+    madeOf?: string[];
+  };
   container?: boolean;
   allowedChildren?: string[];
   config: Record<string, MockupOptionSchema>;
@@ -76,10 +91,6 @@ export type MockupCatalogGroup = (typeof MOCKUP_CATALOG_GROUPS)[number];
 export interface MockupCatalogSection {
   group: MockupCatalogGroup;
   blocks: MockupBlockType[];
-}
-
-function isStringList(value: JsonValue): value is string[] {
-  return Array.isArray(value) && value.every(isString);
 }
 
 function isOptionalOf<Value extends JsonValue>(
@@ -162,7 +173,9 @@ function isMeta(
     isString(value.name) &&
     isOptionalOf(value.icon, isString) &&
     isOptionalOf(value.description, isString) &&
-    isOptionalOf(value.group, isString)
+    isOptionalOf(value.group, isString) &&
+    (value.level === undefined || isComponentLevel(value.level)) &&
+    isOptionalOf(value.madeOf, isStringList)
   );
 }
 
@@ -181,12 +194,19 @@ function isBlockType(value: JsonValue): value is JsonObject & MockupBlockType {
   );
 }
 
+/** `entry` with the fields of its anatomy it writes wrongly left out, so a wrong `level` or `madeOf` costs the block its field and not its card. */
+function withValidAnatomy(entry: JsonValue): JsonValue {
+  if (!isObjectValue(entry) || !isObjectValue(entry.meta)) return entry;
+  const { level, madeOf, ...meta } = entry.meta;
+  return { ...entry, meta: { ...meta, ...validAnatomy({ level, madeOf }) } };
+}
+
 /** The block types of a catalog answer, those it describes wrongly left out; none when the answer is not a JSON object with a `blocks` list. */
 export function parseBlockCatalog(
   value: JsonWritable | undefined,
 ): MockupBlockType[] | undefined {
   if (!isJsonObject(value) || !Array.isArray(value.blocks)) return undefined;
-  return value.blocks.filter(isBlockType);
+  return value.blocks.map(withValidAnatomy).filter(isBlockType);
 }
 
 function sectionOf(block: MockupBlockType): MockupCatalogGroup {

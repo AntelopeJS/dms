@@ -221,5 +221,7 @@ RegisterBlockType({
     description:
       "Notice with a tone, link actions and a remembered dismiss, static or fetched.",
     group: "content",
+    level: "molecule",
+    madeOf: ["button"],
   },
 });

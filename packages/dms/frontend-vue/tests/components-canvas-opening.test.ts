@@ -17,6 +17,10 @@ import {
 } from "../layers/dms-ui/app/entries/utils/mockupOverview";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubObservers } from "./helpers/fake-observers";
+import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import { COMPONENT_BLOCKS } from "./helpers/component-blocks";
+
+const CARDS = buildCanvasCards(COMPONENT_BLOCKS, []);
 
 const ROOM = { width: 1000, height: 800 };
 const PADDING = 72;
@@ -115,7 +119,7 @@ describe("the opening view of the Components canvas", () => {
   });
   const frames = [
     card("buttons", 0, 0, 640),
-    card("table_view", 1900, 0, 640),
+    card("block:TableView", 1900, 0, 640),
     ...[0, 1, 2, 3, 4].map((column) =>
       card(`composition:c${column}`, 2740 + column * 608),
     ),
@@ -124,7 +128,7 @@ describe("the opening view of the Components canvas", () => {
 
   it("shows the first rows of the project's lane at half size or closer, with the organisms at its left edge when they fit (fails when it opens on name tiles or leaves the organisms out)", () => {
     const room = { width: 1024, height: 946 };
-    const rect = projectOpening(frames, room, PADDING);
+    const rect = projectOpening(frames, room, PADDING, CARDS);
     const zoom = rect && fitCamera(rect, room, PADDING, 1).zoom;
 
     expect(rect?.x).toBe(1900);
@@ -134,12 +138,14 @@ describe("the opening view of the Components canvas", () => {
 
   it("starts at the project's lane when the organisms do not fit beside its first column at that zoom (fails when it zooms out to show them)", () => {
     const room = { width: 600, height: 946 };
-    const rect = projectOpening(frames, room, PADDING);
+    const rect = projectOpening(frames, room, PADDING, CARDS);
 
     expect(rect?.x).toBe(2740);
     expect(
       rect && fitCamera(rect, room, PADDING, 1).zoom,
     ).toBeGreaterThanOrEqual(OPENING_ZOOM);
-    expect(projectOpening([card("buttons", 0)], room, PADDING)).toBe(undefined);
+    expect(projectOpening([card("buttons", 0)], room, PADDING, CARDS)).toBe(
+      undefined,
+    );
   });
 });

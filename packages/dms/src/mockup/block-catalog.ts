@@ -33,6 +33,14 @@ export function readCatalog(): Catalog {
   };
 }
 
+/** The registered block type whose Vue component is `componentName`, compared as the preview compares them. */
+export function descriptorOfComponent(
+  componentName: string,
+  catalog: Catalog,
+): BlockTypeDescriptor | undefined {
+  return catalog.byComponent.get(normalizeComponentName(componentName));
+}
+
 /** The registered block type a node draws, by its `type`, else its `componentName`. */
 export function descriptorOf(
   node: MockupNode,
@@ -40,5 +48,5 @@ export function descriptorOf(
 ): BlockTypeDescriptor | undefined {
   if (node.type !== undefined) return catalog.byType.get(node.type);
   if (node.componentName === undefined) return undefined;
-  return catalog.byComponent.get(normalizeComponentName(node.componentName));
+  return descriptorOfComponent(node.componentName, catalog);
 }

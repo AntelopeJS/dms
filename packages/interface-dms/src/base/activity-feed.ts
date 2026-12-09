@@ -308,5 +308,7 @@ RegisterBlockType({
     icon: DEFAULT_ICON,
     description: "Recent events, grouped by day, from a list or a source.",
     group: "data",
+    level: "organism",
+    madeOf: ["card", "badge", "button"],
   },
 });

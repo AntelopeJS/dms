@@ -47,6 +47,14 @@ async function press(
   return event.defaultPrevented;
 }
 
+/** `#rrggbb` as jsdom serializes a style colour. */
+function rgb(hex: string): string {
+  const [red, green, blue] = [1, 3, 5].map((at) =>
+    Number.parseInt(hex.slice(at, at + 2), 16),
+  );
+  return `rgb(${red}, ${green}, ${blue})`;
+}
+
 function colorField(scope: string): HTMLInputElement {
   const field = find(`${scope} input[data-dms-design-color-hex]`);
   if (!(field instanceof HTMLInputElement))
@@ -379,6 +387,42 @@ describe("a seed colour applied in the Design system mode", () => {
     await settle();
     expect(runtime.design.writes).toHaveLength(2);
     expect(runtime.design.document).toEqual(before);
+  });
+
+  it("draws the dialog's labels with the inks of the scheme it shows, light on dark in dark (fails when the labels keep the editor's ink on the dark canvas)", async () => {
+    const color = (hex: string) => ({ $type: "color", $value: { hex } });
+    const dark = { bg: "#16191c", ink: "#f4f6f7" };
+    const ui = {
+      bg: color(dark.bg),
+      "text-highlighted": color(dark.ink),
+      "text-muted": color("#a3abb3"),
+    };
+    viewer.unmount();
+    vi.unstubAllGlobals();
+    runtime = stubMockupRuntime({
+      design: fakeDesign({
+        theme: {},
+        tokens: { base: {}, light: {}, dark: { ui } },
+      }),
+    });
+    viewer = await mountViewer({ UColorPicker });
+    await viewer.publish("state", mockupState());
+    await viewer.say({ type: "ready" });
+    await settle();
+    await openDesign();
+    await typeColor("[data-dms-design-seed]", "#0a7fc0");
+    find("[data-dms-design-seed-apply]")?.click();
+    await settle();
+
+    find(
+      '[data-dms-design-seed-scheme] [aria-label="dms.mockup.design_system.scheme_dark"]',
+    )?.click();
+    await settle();
+
+    const preview = find('[data-dms-design-seed-preview="dark"]');
+    const label = find('[data-dms-design-seed-row="primary"] p');
+    expect(preview?.style.background).toBe(rgb(dark.bg));
+    expect(label?.style.color).toBe(rgb(dark.ink));
   });
 
   it("writes nothing when the dialog is cancelled (fails when closing the dialog applies the seed)", async () => {
