@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { ContrastFinding } from "../../../utils/designHealth";
 import {
   type DesignRole,
@@ -15,7 +8,6 @@ import {
   PALETTE_STEPS,
 } from "../../../utils/designSystem";
 import { contrastRatio, onFill } from "../../../utils/designSystemView";
-import { scrollWithin } from "../../../utils/scrollWithin";
 
 const FOCUS_MS = 1600;
 
@@ -24,7 +16,7 @@ const FOCUS_MS = 1600;
  * palette's eleven steps, and the "Aa" its solid buttons draw, ink on fill,
  * with their contrast. A role whose text reads below AA carries the Health
  * mark, its lowest contrast, which opens the Health panel; a "Go to" of the
- * panel brings the card into view and rings it.
+ * panel rings the card, which the canvas's camera moves to.
  */
 const props = defineProps<{
   role: DesignRole;
@@ -37,13 +29,10 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ health: [] }>();
 const { t } = useI18n();
-const card = useTemplateRef<HTMLElement>("card");
 const isFocused = ref(false);
 let unfocus: ReturnType<typeof setTimeout> | undefined;
 
-function bringIntoView(): void {
-  if (card.value)
-    scrollWithin(card.value, { block: "nearest", behavior: "smooth" });
+function ring(): void {
   isFocused.value = true;
   clearTimeout(unfocus);
   unfocus = setTimeout(() => (isFocused.value = false), FOCUS_MS);
@@ -52,11 +41,11 @@ function bringIntoView(): void {
 watch(
   () => props.focusedAt,
   (at) => {
-    if (at !== undefined) bringIntoView();
+    if (at !== undefined) ring();
   },
 );
 onMounted(() => {
-  if (props.focusedAt !== undefined) bringIntoView();
+  if (props.focusedAt !== undefined) ring();
 });
 onBeforeUnmount(() => clearTimeout(unfocus));
 
@@ -104,7 +93,6 @@ const labelText = computed(() =>
 
 <template>
   <div
-    ref="card"
     class="overflow-hidden rounded-[calc(var(--ui-radius)*3)] transition-shadow"
     :class="isFocused ? 'ring-inverted ring-2' : 'ring-default ring-1'"
     :data-dms-design-role-card="role"

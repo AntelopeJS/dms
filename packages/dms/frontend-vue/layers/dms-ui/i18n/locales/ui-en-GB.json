@@ -1264,6 +1264,7 @@
       "shortcut_canvas_scheme": "Switch the canvas between light and dark",
       "design_system": {
         "name": "Design system",
+        "board_canvas_label": "Design system canvas",
         "inspector": "Design system inspector",
         "inspector_open": "Show the design system inspector",
         "inspector_close": "Hide the design system inspector",

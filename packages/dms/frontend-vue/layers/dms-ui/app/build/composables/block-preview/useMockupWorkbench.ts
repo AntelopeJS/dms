@@ -47,6 +47,7 @@ import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useComponentsCanvas } from "./useComponentsCanvas";
 import { useComponentSamples } from "./useComponentSamples";
+import { useDesignCanvas } from "./useDesignCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
@@ -178,7 +179,7 @@ function useWorkbenchMockup(
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, and its start screen. */
+/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, its start screen, and the cameras of the Components and Design system modes, which outlive a switch of mode. */
 function useWorkbenchDesign(
   name: string,
   route: MockupRoutePage,
@@ -215,6 +216,7 @@ function useWorkbenchDesign(
     focus,
   });
   const componentSamples = useComponentSamples(components.isOpen);
+  const designCanvas = useDesignCanvas({ name, mode });
   return {
     mode,
     canvasScheme,
@@ -222,6 +224,7 @@ function useWorkbenchDesign(
     designStart,
     components,
     componentSamples,
+    designCanvas,
     canvasValues,
   };
 }

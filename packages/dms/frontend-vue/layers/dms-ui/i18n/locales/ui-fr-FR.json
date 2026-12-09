@@ -1264,6 +1264,7 @@
       "shortcut_canvas_scheme": "Passer le canevas en clair ou en sombre",
       "design_system": {
         "name": "Design system",
+        "board_canvas_label": "Canevas du design system",
         "inspector": "Inspecteur du design system",
         "inspector_open": "Afficher l’inspecteur du design system",
         "inspector_close": "Masquer l’inspecteur du design system",
