@@ -50,8 +50,14 @@ import {
   mockupAtomUsages,
   mockupSketches,
   requestNote,
+  withConvertedSketches,
 } from "../../../../utils/mockupAtomUsage";
+import {
+  layoutPathOf,
+  type MockupSpecNode,
+} from "../../../../utils/mockupSpec";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
+import MockupConvertModal from "../../MockupConvertModal.vue";
 import MockupRightDrawer from "../../MockupRightDrawer.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
@@ -76,7 +82,9 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * focus is the one selected, so the inspector follows it, and a card the
  * inspector, the outline or the quick jump selects is taken into focus.
  * Each time the mode shows, the keyboard goes to Focus when it is open, else
- * to the canvas.
+ * to the canvas. A sketch converts into a reusable component from here as in
+ * Pages; a sketch converted shows at once as a composition to compose, which
+ * the agent is asked to compose only on the person's request.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const {
@@ -102,7 +110,16 @@ const focusView =
 const isOpen = computed(() => mode.value === "components");
 const get = (url: string) => props.workbench.$authFetch<JsonValue>(url);
 const codeUsages = useCodeUsages(get, isOpen);
-const compositions = useProjectCompositions(get, isOpen);
+const listed = useProjectCompositions(get, isOpen);
+const compositions = {
+  list: computed(() =>
+    spec.value
+      ? withConvertedSketches(listed.list.value, spec.value)
+      : listed.list.value,
+  ),
+  read: listed.read,
+};
+const converting = ref<string>();
 const usages = computed((): readonly AtomUsage[] => [
   ...(spec.value ? mockupAtomUsages(spec.value) : []),
   ...codeUsages.value,
@@ -184,6 +201,10 @@ provide(COMPONENTS_PROJECT, {
     canvas.select({ card: COMPOSITIONS_CARD, composition }),
   sketches: computed(() => (spec.value ? mockupSketches(spec.value) : [])),
   goTo,
+  convert: (pointer) => {
+    converting.value = pointer;
+  },
+  compose,
 });
 const focused = computed(
   () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
@@ -249,6 +270,31 @@ function pagesOf(card: ComponentCard): number {
       usage.kind === "mockup" ? [usage.page] : [],
     ),
   ).size;
+}
+
+function compose(name: string): void {
+  const place = placesOf(name)[0];
+  const path = spec.value && place && layoutPathOf(spec.value, place.pointer);
+  if (!place || path === undefined) return;
+  props.workbench.handoff.request({
+    source: "custom-zone",
+    prompt: t("dms.mockup.prompt_compose_component", {
+      mockup: props.workbench.name,
+      page: place.pageTitle,
+      name,
+    }),
+    block: {
+      mockup: props.workbench.name,
+      page: place.page,
+      path,
+      type: "sketch",
+    },
+  });
+}
+
+function converted(pointer: string, node: MockupSpecNode): void {
+  props.workbench.editing.edit({ kind: "replaceNode", pointer, node });
+  listed.read().catch(() => undefined);
 }
 
 async function ask(request: AgentRequest): Promise<void> {
@@ -335,5 +381,11 @@ async function ask(request: AgentRequest): Promise<void> {
         @ask="ask($event)"
       />
     </MockupRightDrawer>
+    <MockupConvertModal
+      v-if="spec"
+      v-model:pointer="converting"
+      :spec="spec"
+      @converted="converted"
+    />
   </div>
 </template>

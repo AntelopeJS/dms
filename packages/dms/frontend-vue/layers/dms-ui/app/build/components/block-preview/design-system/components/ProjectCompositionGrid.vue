@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { h, type FunctionalComponent } from "vue";
+import { h, inject, type FunctionalComponent } from "vue";
 import { drawComposition } from "../../../../composition/drawComposition";
+import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { CardReach } from "../../../../utils/canvasReach";
 import { compositionCardId } from "../../../../utils/designComposition";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
@@ -11,7 +12,10 @@ import ReachTint from "./ReachTint.vue";
  * The project's named compositions on the Components canvas: a card each, its
  * composition drawn whole at natural size, in a grid of five columns ordered
  * as listed, each row as tall as its tallest card; its name tile takes the
- * place of its label while the canvas is zoomed out past the tile zoom.
+ * place of its label while the canvas is zoomed out past the tile zoom. One a
+ * sketch was converted into, which no file defines yet, is marked to compose,
+ * with a way to ask the agent to compose it when the open mockup has the
+ * sketch.
  */
 const props = defineProps<{
   compositions: readonly ProjectComposition[];
@@ -20,6 +24,9 @@ const props = defineProps<{
   usedOf: (composition: ProjectComposition) => number;
 }>();
 const emit = defineEmits<{ select: [name: string] }>();
+const project = inject(COMPONENTS_PROJECT, undefined);
+const { t } = useI18n();
+const K = "dms.mockup.design_system";
 
 const Drawn: FunctionalComponent<{ composition: ProjectComposition }> = ({
   composition,
@@ -69,12 +76,39 @@ Drawn.props = ["composition"];
         class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
         data-dms-component-card-body
       >
-        <div class="pointer-events-none" data-dms-project-composition-sample>
+        <div
+          v-if="composition.pending"
+          class="flex flex-col items-start gap-3"
+          data-dms-project-composition-pending
+        >
+          <UBadge color="warning" variant="subtle" size="sm">
+            {{ t(`${K}.to_compose`) }}
+          </UBadge>
+          <p class="text-muted text-sm">{{ t(`${K}.to_compose_hint`) }}</p>
+          <UButton
+            v-if="project?.placesOf(composition.name).length"
+            color="primary"
+            variant="soft"
+            size="sm"
+            icon="i-ph-sparkle"
+            data-dms-project-composition-compose
+            @click.stop="project.compose(composition.name)"
+          >
+            {{ t(`${K}.to_compose_ask`) }}
+          </UButton>
+        </div>
+        <div
+          v-else
+          class="pointer-events-none"
+          data-dms-project-composition-sample
+        >
           <Drawn :composition="composition" />
         </div>
         <CanvasNameTile
           :name="composition.name"
-          :tone="composition.invalid ? 'warning' : undefined"
+          :tone="
+            composition.invalid || composition.pending ? 'warning' : undefined
+          "
         />
         <ReachTint
           v-if="props.reach?.get(compositionCardId(composition.name))"
