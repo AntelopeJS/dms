@@ -148,14 +148,24 @@ async function followMockup(
   };
 }
 
-/** Starts adding to `name` the built pages its spec lacks, without waiting for it; a failure is logged. */
-function startAddingBuiltPages(engine: MockupEngine, name: MockupName): void {
-  addBuiltPages(engine.store.mockupsDir, name, engine.builtPages).catch(
-    (error: unknown) =>
-      Logging.Warn(
-        `[DMS] mockup "${name}": the built pages were not added`,
-        error,
-      ),
+/**
+ * Starts adding to `name` the built pages its spec lacks, without waiting for
+ * it; a failure is logged. The write is the opening viewer's own, so it is
+ * noted as written by `viewerName`: the editor takes it in without the notice
+ * of a file changed on disk.
+ */
+function startAddingBuiltPages(
+  engine: MockupEngine,
+  name: MockupName,
+  viewerName: string,
+): void {
+  addBuiltPages(engine.store.mockupsDir, name, engine.builtPages, (digest) =>
+    engine.presence.noteWrite(name, digest, viewerName),
+  ).catch((error: unknown) =>
+    Logging.Warn(
+      `[DMS] mockup "${name}": the built pages were not added`,
+      error,
+    ),
   );
 }
 
@@ -282,7 +292,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       );
       if (!stop) throw notFound("mockup");
       const ok = attachSessionFeed(target.sessionId, target.feed, stop);
-      if (ok) startAddingBuiltPages(engine, name);
+      if (ok) startAddingBuiltPages(engine, name, owner.name);
       return { ok };
     }
   }
