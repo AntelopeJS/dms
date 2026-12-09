@@ -39,6 +39,7 @@
     "checks:prepare": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build",
     "size": "antelopejs-check-size",
     "sync": "antelopejs-sync",
+    "postsync": "pnpm --dir packages/dms -s docs:skills",
     "sync:check": "antelopejs-sync --check",
     "format:check": "oxfmt --check . && pnpm --dir packages/dms/frontend-vue format:check",
     "deps": "depcruise packages --config .dependency-cruiser.cjs",
