@@ -178,8 +178,12 @@ async function serveActions(
 
 /** An action as the layout serves it: its target serialized and its gate left out. */
 function serializeAction<
-  Action extends PermissionGate & { target: ActionTarget },
->({ permission: _permission, permissionId: _permissionId, ...action }: Action) {
+  Declared extends PermissionGate & { target: ActionTarget },
+>({
+  permission: _permission,
+  permissionId: _permissionId,
+  ...action
+}: Declared) {
   return { ...action, target: serializeActionTarget(action.target) };
 }
 
@@ -192,9 +196,9 @@ function serializeAction<
  * `saveMode: "staged"`, with a review of the changes when `review` is on.
  * Only a caller holding the block's `edit` action is served `saveUrl`, and
  * the save route guards itself with `editAction`. An event or toolbar action
- * naming a `permission` is offered only to a caller holding it. The agenda fills a full
- * page, sits in a boxed page, in a grid column or in a modal, and adapts to
- * the width it is given. `options` is optional so a page under construction
+ * naming a `permission` is offered only to a caller holding it. The agenda
+ * fills a full page, sits in a boxed page, in a grid column or in a modal,
+ * and adapts to the width it is given. `options` is optional so a page under construction
  * may write the bare call `FullAgenda()`.
  *
  * @example

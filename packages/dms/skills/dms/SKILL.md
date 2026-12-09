@@ -33,9 +33,9 @@ skill (shipped with `@antelopejs/core`).
   (`/base/full-agenda`) over a module route that answers `AgendaData` (`fetchUrl`, read with `from`,
   `to`, `view` and `tz`, parsed by `readAgendaQuery`) and a save route that receives `{ changes }`
   (`saveUrl`). Only a role holding the agenda's `edit` action is served `saveUrl`, and the save route
-  guards itself with `@AuthUserWithPermission(Page.agenda.editAction)`. An event or toolbar action that
-  writes names `permission: "edit"` and its route guards itself with `editAction` too. Never draw a calendar in a
-  custom component. The save route reads its body with `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
+  guards itself with `@AuthUserWithPermission(Page.agenda.editAction)`. An event or toolbar action
+  that writes names `permission: "edit"`, and its route guards itself with `editAction` too. Never
+  draw a calendar in a custom component. The save route reads its body with `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
   and checks `isAgendaConflict`. It loops over `changes`, answers refusals and
   conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
   publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`, `17.full-agenda-booking.md`, `18.full-agenda-routes.md`). Plan
