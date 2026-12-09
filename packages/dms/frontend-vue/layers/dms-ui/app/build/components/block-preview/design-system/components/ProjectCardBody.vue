@@ -6,8 +6,9 @@ import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/compon
  * A card of the project lane: how named compositions come, while the project
  * has none (each one has a card of its own once it exists); or what is left
  * to create, each sketch of the mockup, a part drawn outside the design
- * system, with a way to it. That way is the editor's own button, not an
- * atom, so a reach preview never counts it.
+ * system, with a way to it and its conversion into a reusable component.
+ * Those are the editor's own buttons, not atoms, so a reach preview never
+ * counts them.
  */
 const props = defineProps<{ id: string }>();
 const project = inject(COMPONENTS_PROJECT, undefined);
@@ -41,6 +42,17 @@ const K = "dms.mockup.design_system";
           </p>
           <p class="text-muted truncate text-xs">{{ sketch.pageTitle }}</p>
         </div>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          class="text-muted hover:text-highlighted shrink-0 gap-1 rounded-md px-2 py-1 font-normal"
+          data-dms-design-to-create-convert
+          @click.stop="project.convert(sketch.pointer)"
+        >
+          <UIcon name="i-ph-stack" class="size-3.5" />
+          {{ t(`${K}.to_create_convert`) }}
+        </UButton>
         <UButton
           color="neutral"
           variant="ghost"

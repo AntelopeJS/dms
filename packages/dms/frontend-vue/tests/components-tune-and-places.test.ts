@@ -176,8 +176,9 @@ describe("the agent composer", () => {
 });
 
 describe("To create", () => {
-  it("lists each sketch of the mockup with a way to it, and says so when there is none (fails when Go to selects the card instead)", async () => {
+  it("lists each sketch of the mockup with a way to it and its conversion, and says so when there is none (fails when Go to or Convert selects the card instead)", async () => {
     const goTo = vi.fn<(place: MockupPlace) => void>();
+    const convert = vi.fn<(pointer: string) => void>();
     const selected = vi.fn();
     const sketches = ref([
       {
@@ -192,7 +193,7 @@ describe("To create", () => {
         h("div", { onClick: selected }, [
           h(ProjectCardBody, { id: "to_create" }),
         ]),
-      [COMPONENTS_PROJECT, { sketches, goTo }],
+      [COMPONENTS_PROJECT, { sketches, goTo, convert }],
     );
 
     expect(find("[data-dms-design-to-create]").textContent).toContain(
@@ -200,6 +201,8 @@ describe("To create", () => {
     );
     find("[data-dms-design-to-create-go-to]").click();
     expect(goTo).toHaveBeenCalledWith(sketches.value[0]);
+    find("[data-dms-design-to-create-convert]").click();
+    expect(convert).toHaveBeenCalledWith("/pages/0/tree/2");
     expect(selected).not.toHaveBeenCalled();
 
     sketches.value = [];
