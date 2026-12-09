@@ -22,7 +22,7 @@ import {
 import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
 import { compileSpecWithModules } from "./compile-modules";
-import { readSpecSource, withSpecLock } from "./source";
+import { readSpecSource, type SpecDigest, withSpecLock } from "./source";
 
 /** A JSON pointer into a page: its index, then the rest of the pointer. */
 const PAGE_POINTER = /^\/pages\/(\d+)(\/.*)?$/u;
@@ -139,12 +139,14 @@ export async function seedOwnedPages(
  * Adds to the spec of mockup `name` the built pages it lacks, as
  * {@link withBuiltPages} does, and writes it when that adds any; nothing
  * without `pages`. The spec is read and written inside {@link withSpecLock},
- * so no write lands between.
+ * so no write lands between. `onWritten` receives the digest of the file it
+ * wrote, inside that lock.
  */
 export async function addBuiltPages(
   mockupsDir: string,
   name: MockupName,
   pages: LivePages | undefined,
+  onWritten?: (digest: SpecDigest) => void,
 ): Promise<void> {
   if (!pages) return;
   await withSpecLock(mockupsDir, name, async (write) => {
@@ -152,10 +154,11 @@ export async function addBuiltPages(
     if (!current) return;
     const next = await withBuiltPages(current, name, pages);
     if (next !== current) {
-      await write(next, {
+      const written = await write(next, {
         by: "disk",
         summary: "Added the pages the project has built",
       });
+      if (written.ok) onWritten?.(written.digest);
     }
   });
 }
