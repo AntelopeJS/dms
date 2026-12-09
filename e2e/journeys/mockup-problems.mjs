@@ -43,6 +43,17 @@ function healthRows(page) {
   );
 }
 
+/**
+ * The text of each error row of the Health panel.
+ *
+ * @param {import("playwright-core").Page} page
+ */
+function healthTexts(page) {
+  return page
+    .locator('[data-dms-mockup-health-panel] [data-dms-health-finding="spec-issue"]')
+    .allInnerTexts();
+}
+
 /** The Health panel of an error-holding mockup. */
 export const journeys = [
   {
@@ -63,8 +74,11 @@ export const journeys = [
       await page.locator("[data-dms-mockup-health]").click();
       await page.locator('[data-dms-mockup-health-panel] [data-dms-health-finding="spec-issue"]').first().waitFor({ timeout: MENU_TIMEOUT_MS });
       const rows = await healthRows(page);
+      const texts = await healthTexts(page);
       await ctx.verify("every error row is readable and stays inside its drawer", [
         ctx.equal("the error rows", rows.length, ERRORS),
+        ctx.holds("no row names its place by a JSON pointer", texts.every((text) => !text.includes("/pages/")), texts.join(" | ")),
+        ctx.equal("the rows that name a page and a block path in words", texts.filter((text) => text.includes("Home › ")).length, ERRORS - 1),
         ...rows.flatMap((row, index) => row.map(({ text, fits }) => ctx.holds(`row ${index + 1} draws "${text}" inside the drawer`, fits, "overflows the row"))),
       ]);
     },

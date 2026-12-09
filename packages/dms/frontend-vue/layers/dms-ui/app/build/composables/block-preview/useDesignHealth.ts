@@ -18,6 +18,9 @@ import {
   type HealthPlace,
 } from "../../utils/designHealth";
 import type { MockupIssue, MockupWarning } from "../../utils/mockup";
+import type { MockupBlockType } from "../../utils/mockupCatalog";
+import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { pointerPlaceName } from "../../utils/mockupOutline";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { DesignSystem } from "./useDesignSystem";
 
@@ -57,6 +60,9 @@ interface DesignHealthOptions {
   canvasValues: Readonly<Ref<DesignValues | undefined>>;
   issues: Readonly<Ref<readonly MockupIssue[]>>;
   warnings: Readonly<Ref<readonly MockupWarning[]>>;
+  /** The spec and the block catalog, which name the page and blocks a spec finding is about. */
+  spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  catalog: Readonly<Ref<ReadonlyMap<string, MockupBlockType>>>;
   mode: Ref<MockupMode>;
   canvasScheme: Ref<DesignScheme>;
   /** Leads the Pages mode to a pointer of the spec: opens the page it is on, selects its block and scrolls to it. */
@@ -108,6 +114,17 @@ export function useDesignHealth(options: DesignHealthOptions) {
     }),
   );
 
+  function where(finding: HealthFinding): string {
+    if (finding.kind !== "spec-issue" && finding.kind !== "spec-warning") {
+      return "";
+    }
+    return pointerPlaceName(
+      finding.block ?? finding.path,
+      options.spec.value,
+      options.catalog.value,
+    );
+  }
+
   function goTo(place: HealthPlace): void {
     isOpen.value = false;
     if (place.mode === "design") {
@@ -125,6 +142,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
     count: computed(() => healthCount(findings.value)),
     isOpen,
     focus,
+    where,
     goTo,
   };
 }
