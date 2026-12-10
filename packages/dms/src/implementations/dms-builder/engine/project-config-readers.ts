@@ -174,13 +174,6 @@ export function moduleEntries(
   return entries;
 }
 
-/** The `importOverrides` a module entry declares. */
-export function overridesOf(entry: ObjectLiteralExpression) {
-  return existingOverrides(
-    propertyNamed(entry, IMPORT_OVERRIDES)?.getInitializer(),
-  );
-}
-
 /**
  * The `importOverrides` a module entry declares as plain literals, for a reader: an element written
  * any other way is left out instead of refused, since no connection the builder wrote is there.

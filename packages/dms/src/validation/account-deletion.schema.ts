@@ -20,5 +20,3 @@ export const accountDeletionSchema = z.object({
     .optional(),
   confirmation: z.string().min(1).max(MAX_EMAIL_LENGTH),
 });
-
-export type AccountDeletionInput = z.infer<typeof accountDeletionSchema>;

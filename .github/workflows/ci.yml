@@ -354,6 +354,12 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
     with:
       interface-directory: packages/interface-dms
+  interface-dms-builder-consumers:
+    permissions:
+      contents: read
+    uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
+    with:
+      interface-directory: packages/interface-dms-builder
   verdict:
     needs:
       - ci
@@ -371,6 +377,7 @@ jobs:
       - renovate-sync
       - module-locks
       - interface-consumers
+      - interface-dms-builder-consumers
     if: ${{ !cancelled() }}
     permissions: {}
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2

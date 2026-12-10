@@ -64,7 +64,7 @@ import {
   writeUndo,
 } from "./design-draft-files";
 
-export { designEdits, mockupsWithDrafts } from "./design-draft-files";
+export { designEdits } from "./design-draft-files";
 
 interface Project {
   files: DesignFiles;

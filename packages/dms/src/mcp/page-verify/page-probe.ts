@@ -87,9 +87,9 @@ export type PageProbe = z.infer<typeof ProbeSchema>;
  * Runs in the page: Playwright sends its source, so it reads nothing from
  * this module. Walks every mounted Vue app for the `RecursiveComponent`
  * instances, measures the first element each draws (as the dashboard's
- * block anchors do) and marks it with the block's layout path for
- * {@link blockSelector}. A block whose name resolved to no component is
- * drawn as an `unknown_component` notice, which is its issue.
+ * block anchors do) and marks it with the block's layout path. A block
+ * whose name resolved to no component is drawn as an `unknown_component`
+ * notice, which is its issue.
  */
 function probeInPage(): PageProbe {
   const MARK = "data-page-verify-path";
@@ -175,15 +175,6 @@ function probeInPage(): PageProbe {
     ),
     fixtures: document.querySelectorAll("[data-fixture]").length,
   };
-}
-
-/**
- * The selector of the element a probe found for a block: the probe marks
- * each block's first element with its layout paths, space-separated, since
- * a block can draw its first child's element as its own.
- */
-export function blockSelector(path: string): string {
-  return `[data-page-verify-path~=${JSON.stringify(path)}]`;
 }
 
 /** Something Playwright can evaluate a function in: a page or a frame. */

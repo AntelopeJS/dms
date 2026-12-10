@@ -41,8 +41,6 @@ import { MILLISECONDS_PER_HOUR } from "@antelopejs/interface-dms/utils/internal/
 
 export type {
   Deliverer,
-  ExportJobDeliveryOptions,
-  ExportJobFailure,
   ExportJobResultSummary,
   Exporter,
   ExportWriter,
@@ -51,8 +49,6 @@ export type {
 export {
   DEFAULT_DELIVERY,
   DEFAULT_EXPORT_FORMAT,
-  EMAIL_DELIVERY,
-  EXPORT_JOB_QUERY_PARAM,
   EXPORT_TTL_MS,
 } from "@antelopejs/interface-dms/base/export-jobs";
 export { DEFAULT_EXPORT_HISTORY_LIMIT } from "@antelopejs/interface-dms/base/internal/export-jobs";

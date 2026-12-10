@@ -1,8 +1,7 @@
-export { AiCredentialRefusal, type AiCredentialRefusalCode } from "./errors";
+export { AiCredentialRefusal } from "./errors";
 export {
   finishCodexSignIn,
   linkClaude,
-  type MemberAiSubscription,
   memberAiSubscription,
   startCodexSignIn,
   unlinkMemberAi,
