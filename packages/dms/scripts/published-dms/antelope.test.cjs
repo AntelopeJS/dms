@@ -7,7 +7,7 @@
 
 const path = require("node:path");
 
-const JWT_SECRET = "published-dms-jwt-secret";
+const JWT_SECRET = "published-dms-jwt-secret-of-at-least-32-bytes";
 
 module.exports = {
   name: "published-dms",
