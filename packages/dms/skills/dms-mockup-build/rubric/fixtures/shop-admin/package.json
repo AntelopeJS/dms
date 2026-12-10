@@ -1,0 +1,9 @@
+{
+  "name": "shop-admin",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@antelopejs/core": "~1.25.0",
+    "@antelopejs/interface-dms": "~0.18.0"
+  }
+}

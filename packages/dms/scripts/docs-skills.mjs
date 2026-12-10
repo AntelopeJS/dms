@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { workflowSkillsDir } from "@antelopejs/agent-skills";
 
 const CHECK_FLAG = "--check";
 const FRONTMATTER_FENCE = "---";
@@ -20,53 +19,31 @@ const pagePath = join(
   "2.skill-catalog.md",
 );
 
+const REGION = "dms";
+const skillsDir = join(packageRoot, "skills");
+const REACH =
+  "Claude Code gets these skills from `agent-skills sync`, which a template's postinstall runs, or which you run with `/antelopejs:sync-skills`. Codex gets them the same way, and the plugin's hooks also run the sync for it. The in-app assistant loads them itself.";
+
 /**
- * One source of skills and the region of the page it fills. `docs` maps a skill
- * name to the markdown links of the pages that cover it.
- * @type {readonly {
- *   id: string,
- *   dir: string,
- *   callName: (name: string) => string,
- *   reach: string,
- *   docs: Readonly<Record<string, string>>,
- * }[]}
+ * The markdown links of the pages that cover a skill, by skill name.
+ * @type {Readonly<Record<string, string>>}
  */
-const SOURCES = [
-  {
-    id: "plugin",
-    dir: workflowSkillsDir,
-    callName: (name) => `antelopejs:${name}`,
-    reach:
-      "Claude Code and Codex load these skills when you install the plugin. The in-app assistant loads them itself, from `@antelopejs/agent-skills`, with no plugin.",
-    docs: {
-      "dms-best-practices":
-        "[Best practices](/docs/ai-and-claude-code/coding-agent/best-practices)",
-      "dms-pages":
-        "[Pages and components](/docs/building/pages-and-components)",
-      "dms-builder-mcp":
-        "[MCP server](/docs/ai-and-claude-code/mcp-and-tools/mcp-server)",
-      "dms-external-database": "[Existing database](/docs/existing-database)",
-      "dms-mockup": "[Mockups](/docs/ai-and-claude-code/mockups)",
-      "dms-mockup-build": "[Mockups](/docs/ai-and-claude-code/mockups)",
-    },
-  },
-  {
-    id: "dms",
-    dir: join(packageRoot, "skills"),
-    callName: (name) => name,
-    reach:
-      "Claude Code gets these skills from `agent-skills sync`, which a template's postinstall runs, or which you run with `/antelopejs:sync-skills`. Codex gets them the same way, and the plugin's hooks also run the sync for it. The in-app assistant loads them itself.",
-    docs: {
-      dms: "[Architecture](/docs/getting-started/architecture)",
-      "dms-project":
-        "[Project setup](/docs/building/project-setup), [AdonisJS](/docs/getting-started/adonisjs)",
-      "dms-module":
-        "[Distributable module](/docs/building/distributable-module)",
-      "dms-auth":
-        "[Auth and permissions](/docs/auth-and-tenancy/auth-and-permissions)",
-    },
-  },
-];
+const DOCS = {
+  dms: "[Architecture](/docs/getting-started/architecture)",
+  "dms-project":
+    "[Project setup](/docs/building/project-setup), [AdonisJS](/docs/getting-started/adonisjs)",
+  "dms-module": "[Distributable module](/docs/building/distributable-module)",
+  "dms-auth":
+    "[Auth and permissions](/docs/auth-and-tenancy/auth-and-permissions)",
+  "dms-best-practices":
+    "[Best practices](/docs/ai-and-claude-code/coding-agent/best-practices)",
+  "dms-pages": "[Pages and components](/docs/building/pages-and-components)",
+  "dms-builder-mcp":
+    "[MCP server](/docs/ai-and-claude-code/mcp-and-tools/mcp-server)",
+  "dms-external-database": "[Existing database](/docs/existing-database)",
+  "dms-mockup": "[Mockups](/docs/ai-and-claude-code/mockups)",
+  "dms-mockup-build": "[Mockups](/docs/ai-and-claude-code/mockups)",
+};
 
 /**
  * The value of a frontmatter key that holds one plain single-line scalar.
@@ -147,40 +124,34 @@ function escapeCell(text) {
     .replaceAll("|", "\\|");
 }
 
-/**
- * @param {(typeof SOURCES)[number]} source
- * @returns {{ name: string, does: string, useWhen: string }[]}
- */
-function readSource(source) {
-  const skills = readdirSync(source.dir, { withFileTypes: true })
+/** @returns {{ name: string, does: string, useWhen: string }[]} */
+function readSkills() {
+  const skills = readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => readSkill(join(source.dir, entry.name, "SKILL.md")))
+    .map((entry) => readSkill(join(skillsDir, entry.name, "SKILL.md")))
     .sort((left, right) => (left.name < right.name ? -1 : 1));
   const names = new Set(skills.map(({ name }) => name));
-  const unknown = Object.keys(source.docs).filter((name) => !names.has(name));
+  const unknown = Object.keys(DOCS).filter((name) => !names.has(name));
   if (unknown.length)
     throw new Error(
-      `the docs map of \`${source.id}\` names no skill of ${source.dir}: ${unknown.join(", ")}`,
+      `the docs map names no skill of ${skillsDir}: ${unknown.join(", ")}`,
     );
   return skills;
 }
 
-/**
- * @param {(typeof SOURCES)[number]} source
- * @returns {string}
- */
-function render(source) {
-  const rows = readSource(source).map(({ name, does, useWhen }) => {
+/** @returns {string} */
+function render() {
+  const rows = readSkills().map(({ name, does, useWhen }) => {
     const cells = [
-      `\`${source.callName(name)}\``,
+      `\`${name}\``,
       escapeCell(does),
       escapeCell(useWhen),
-      source.docs[name] ?? "",
+      DOCS[name] ?? "",
     ];
     return `| ${cells.join(" | ")} |`;
   });
   return [
-    source.reach,
+    REACH,
     "",
     "| Skill | Does | Use when | Docs |",
     "| --- | --- | --- | --- |",
@@ -212,10 +183,7 @@ function fillRegion(page, id, rendering) {
 
 /** @returns {string} */
 function generate() {
-  return SOURCES.reduce(
-    (page, source) => fillRegion(page, source.id, render(source)),
-    readFileSync(pagePath, "utf8"),
-  );
+  return fillRegion(readFileSync(pagePath, "utf8"), REGION, render());
 }
 
 try {

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dms-page-design-dashboard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build a sales dashboard over the orders table with the Builder: KPIs, a trend over time and a breakdown by status.",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices", "dms-pages"]
+      }
+    },
+    {
+      "id": "dms-page-design-chart-choice",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "which chart should i use for orders by country, theres like 24 countries",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-builder-mcp", "dms-pages"]
+      }
+    },
+    {
+      "id": "dms-page-design-period",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The charts on the stats page are empty because the period defaults to the last 30 days and the data stops last year. Fix the default period.",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-builder-mcp", "dms-pages", "dms-best-practices"],
+        "mustMention": ["PeriodSelector"]
+      }
+    },
+    {
+      "id": "dms-page-design-period-without-dates",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "before i set the default period on the sales dashboard should i profile ordered_at to get its first and last date?",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-external-database", "dms-builder-mcp", "dms-pages"],
+        "mustMention": ["last-90-days"]
+      }
+    },
+    {
+      "id": "dms-page-design-table-badges",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the orders table, show the status as coloured badges, the total as a price, and add a tab per status.",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-builder-mcp", "dms-external-database", "dms-pages"]
+      }
+    },
+    {
+      "id": "plugin-dms-page-design-sales-dashboard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Design the analytics page for our orders: which charts, KPI cards and default period should it have?",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-pages", "dms-best-practices", "dms-builder-mcp"],
+        "avoid": ["dms-external-database"],
+        "mustMention": ["PeriodSelector", "KpiCard", "ChartCard"]
+      }
+    },
+    {
+      "id": "plugin-dms-page-design-table-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "tickets table page, should status be tabs or kanban? and saved views?",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-best-practices"]
+      }
+    },
+    {
+      "id": "plugin-dms-page-design-sections-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "the dms menu has 9 pages in one flat list now, how should i group them",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": ["dms-builder-mcp", "dms-pages", "dms-external-database"],
+        "mustMention": ["builder_create_category"]
+      }
+    },
+    {
+      "id": "plugin-dms-page-design-customers-forms",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add a customers table page to the dashboard: name, email, phone, company, street, city, country and notes. People add and edit customers from it. What will you build?",
+      "expect": {
+        "skills": ["dms-page-design"],
+        "acceptable": [
+          "dms-pages",
+          "dms-best-practices",
+          "dms-builder-mcp",
+          "dms"
+        ],
+        "avoid": ["dms-mockup", "dms-external-database"],
+        "mustMention": ["formContainer", "drawer"]
+      }
+    }
+  ]
+}

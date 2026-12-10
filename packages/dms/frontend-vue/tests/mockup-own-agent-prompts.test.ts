@@ -27,12 +27,12 @@ const DEMO: OwnAgentMockup = {
 const byKind = (prompts: ReturnType<typeof ownAgentPrompts>) =>
   Object.fromEntries(prompts.map((prompt) => [prompt.kind, prompt.text]));
 
-it("writes the modify prompt as the plugin's skill expects it, in each locale, with the name quoted (fails on a name left unquoted, a command that is not /antelopejs:dms-mockup, or a placeholder for what to change that is not in the locale)", () => {
+it("writes the modify prompt as the dms-mockup skill expects it, in each locale, with the name quoted (fails on a name left unquoted, a command that is not /dms-mockup, or a placeholder for what to change that is not in the locale)", () => {
   expect(byKind(ownAgentPrompts(translator("fr"), DEMO)).modify).toBe(
-    '/antelopejs:dms-mockup Modifie la maquette "demo" : <ce que tu veux>',
+    '/dms-mockup Modifie la maquette "demo" : <ce que tu veux>',
   );
   expect(byKind(ownAgentPrompts(translator("en"), DEMO)).modify).toBe(
-    '/antelopejs:dms-mockup Modify the mockup "demo": <what you want>',
+    '/dms-mockup Modify the mockup "demo": <what you want>',
   );
 });
 
@@ -43,7 +43,7 @@ it("quotes a name that has a title the way the viewer's copy modal does, the nam
   });
 
   expect(byKind(prompts).modify).toBe(
-    '/antelopejs:dms-mockup Modify the mockup "shop-admin" (Shop admin): <what you want>',
+    '/dms-mockup Modify the mockup "shop-admin" (Shop admin): <what you want>',
   );
 });
 
@@ -67,7 +67,7 @@ it("offers the build and resolve commands the viewer's buttons copy, untouched, 
     "resolve-page",
   ]);
   expect(byKind(onPage)["resolve-page"]).toMatch(
-    /^\/antelopejs:dms-mockup Resolve the open comments of the page "Orders" of the mockup "demo": /,
+    /^\/dms-mockup Resolve the open comments of the page "Orders" of the mockup "demo": /,
   );
 });
 
@@ -75,7 +75,7 @@ it("builds the command for a mockup with the build skill, and names the page or 
   const t = translator("fr");
 
   expect(mockupCommand(t, { name: "demo" }, { source: "build" }, [])).toBe(
-    '/antelopejs:dms-mockup-build Construis la maquette "demo"',
+    '/dms-mockup-build Construis la maquette "demo"',
   );
   expect(
     mockupCommand(
@@ -85,12 +85,12 @@ it("builds the command for a mockup with the build skill, and names the page or 
       [],
     ),
   ).toMatch(
-    /^\/antelopejs:dms-mockup-build Construis la maquette "demo" dans la page existante \/orders\./,
+    /^\/dms-mockup-build Construis la maquette "demo" dans la page existante \/orders\./,
   );
   expect(
     mockupCommand(t, { name: "demo" }, { source: "resolve-comments" }, []),
   ).toMatch(
-    /^\/antelopejs:dms-mockup Résous les commentaires ouverts de la maquette "demo" : /,
+    /^\/dms-mockup Résous les commentaires ouverts de la maquette "demo" : /,
   );
 });
 
@@ -115,7 +115,7 @@ it("names every page a mockup of an existing app builds, behind the build skill'
   );
 
   expect(command).toMatch(
-    /^\/antelopejs:dms-mockup-build Build the mockup "demo": build the pages "Orders", "Forecast"\./,
+    /^\/dms-mockup-build Build the mockup "demo": build the pages "Orders", "Forecast"\./,
   );
 });
 
@@ -128,21 +128,19 @@ it("offers general prompts with a placeholder in place of the name, and one to c
   );
 
   expect(french).toEqual({
-    create: "/antelopejs:dms-mockup Crée une maquette : <ce que tu veux>",
-    modify:
-      '/antelopejs:dms-mockup Modifie la maquette "<nom>" : <ce que tu veux>',
-    build: '/antelopejs:dms-mockup-build Construis la maquette "<nom>"',
+    create: "/dms-mockup Crée une maquette : <ce que tu veux>",
+    modify: '/dms-mockup Modifie la maquette "<nom>" : <ce que tu veux>',
+    build: '/dms-mockup-build Construis la maquette "<nom>"',
   });
   expect(frenchResolve).toMatch(
-    /^\/antelopejs:dms-mockup Résous les commentaires ouverts de la maquette "<nom>" : /,
+    /^\/dms-mockup Résous les commentaires ouverts de la maquette "<nom>" : /,
   );
   expect(english).toEqual({
-    create: "/antelopejs:dms-mockup Create a mockup: <what you want>",
-    modify:
-      '/antelopejs:dms-mockup Modify the mockup "<name>": <what you want>',
-    build: '/antelopejs:dms-mockup-build Build the mockup "<name>"',
+    create: "/dms-mockup Create a mockup: <what you want>",
+    modify: '/dms-mockup Modify the mockup "<name>": <what you want>',
+    build: '/dms-mockup-build Build the mockup "<name>"',
   });
   expect(englishResolve).toMatch(
-    /^\/antelopejs:dms-mockup Resolve the open comments of the mockup "<name>": /,
+    /^\/dms-mockup Resolve the open comments of the mockup "<name>": /,
   );
 });

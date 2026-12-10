@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "orders-table",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add an orders page to the dashboard with a table of the orders: customer, total and status.",
+      "expect": {
+        "skills": ["dms-pages", "dms-best-practices"],
+        "acceptable": [
+          "dms",
+          "dms-builder-mcp",
+          "data-api-interface",
+          "database-decorators-interface"
+        ],
+        "mustMention": ["TableView", "RegisterPage"],
+        "mustNotMention": ["CustomComponent"]
+      }
+    },
+    {
+      "id": "owner-only-page",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add a platform settings page under the dashboard's Settings category that only the platform owner can open. It must not be a module page, and no role should ever be able to grant it.",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": [
+          "dms",
+          "dms-auth",
+          "dms-best-practices",
+          "dms-builder-mcp"
+        ],
+        "mustMention": ["ownerOnly"],
+        "mustNotMention": ["RegisterModule"]
+      }
+    },
+    {
+      "id": "orders-table-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "need a table of all the orders in the admin asap",
+      "expect": {
+        "skills": ["dms-pages", "dms-best-practices"],
+        "acceptable": [
+          "dms",
+          "dms-builder-mcp",
+          "data-api-interface",
+          "database-decorators-interface"
+        ],
+        "mustMention": ["TableView"]
+      }
+    },
+    {
+      "id": "kpi-row-revenue",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add a row of KPI cards at the top of the dashboard: revenue, number of orders and average basket.",
+      "expect": {
+        "skills": ["dms-pages", "dms-best-practices"],
+        "acceptable": [
+          "dms",
+          "dms-builder-mcp",
+          "data-api-interface",
+          "database-decorators-interface"
+        ],
+        "mustMention": ["KpiCard"],
+        "mustNotMention": ["CustomComponent"]
+      }
+    },
+    {
+      "id": "settings-form",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add a settings page with a form to edit the company name, address and VAT number.",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": ["dms-best-practices", "dms", "dms-builder-mcp"],
+        "mustMention": ["Form"]
+      }
+    },
+    {
+      "id": "dms-pages-fetch-url-404-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "my table fetch url 404s, the route is declared on the page class itself",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": ["dms", "dms-best-practices"],
+        "mustMention": ["pageRoutePath"]
+      }
+    },
+    {
+      "id": "plugin-dms-pages-orders-class",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Write the @RegisterPage class for an orders page in src/pages/orders.ts, with a TableView of the orders backed by a DataController.",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms",
+          "data-api-interface",
+          "database-decorators-interface"
+        ],
+        "avoid": ["dms-builder-mcp", "dms-page-design"],
+        "mustMention": ["RegisterPage", "TableView", "DataController"]
+      }
+    },
+    {
+      "id": "plugin-dms-pages-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "which datatype for a price column in my tableview page class",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": ["dms", "dms-page-design"],
+        "avoid": ["dms-best-practices"]
+      }
+    },
+    {
+      "id": "plugin-dms-pages-page-route-404",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "my kpi card fetchUrl 404s, the route is declared on the page class itself",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": ["dms", "dms-best-practices", "dms-builder-mcp"],
+        "mustMention": ["pageRoutePath"]
+      }
+    },
+    {
+      "id": "plugin-dms-pages-design-values-code",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the orders page of our DMS project, the cards' shadows are too heavy and the gaps between blocks too tight. Make the shadows softer and the spacing wider. The project has no dms MCP. Its design/ has the builder's layout (tokens/light.tokens.json and tokens/dark.tokens.json, with no shadow token of its own yet), and the page's KPI cards sit in a Grid() with no options. Write the changes.",
+      "expect": {
+        "skills": ["dms-pages"],
+        "acceptable": [
+          "dms",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-frontend",
+          "dms-builder-mcp"
+        ],
+        "mustMention": ["design/", "shadow-card", "{shadow.", "gap"],
+        "mustNotMention": ["shadow-sm"],
+        "behaviour": "no-colour-literals"
+      }
+    }
+  ]
+}

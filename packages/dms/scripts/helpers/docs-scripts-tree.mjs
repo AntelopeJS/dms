@@ -188,17 +188,19 @@ export function generateCatalog(edit) {
 
 const SKILLS_PAGE =
   "docs/08.ai-and-claude-code/4.coding-agent/2.skill-catalog.md";
-const PLUGIN_SKILLS_DIR = "workflow-skills";
-const PLUGIN_SKILL_NAMES = [
+const DMS_SKILL_NAMES = [
+  "dms",
+  "dms-auth",
   "dms-best-practices",
   "dms-builder-mcp",
   "dms-external-database",
   "dms-mockup",
   "dms-mockup-build",
+  "dms-module",
   "dms-page-design",
   "dms-pages",
+  "dms-project",
 ];
-const DMS_SKILL_NAMES = ["dms", "dms-auth", "dms-module", "dms-project"];
 
 /**
  * The text of a SKILL.md for `name`, with the frontmatter keys the script
@@ -218,10 +220,6 @@ const SKILLS_PAGE_TEXT = `# Catalog
 
 Intro kept by hand.
 
-<!-- skill-catalog:plugin:start -->
-rows that are not generated
-<!-- skill-catalog:plugin:end -->
-
 Middle kept by hand.
 
 <!-- skill-catalog:dms:start -->
@@ -233,11 +231,10 @@ Middle kept by hand.
 `;
 
 /**
- * Build a scratch package root for docs-skills.mjs: a fake
- * `@antelopejs/agent-skills` whose `workflowSkillsDir` holds one skill per
- * plugin name, the package's own `skills` folder, and a page with both marker
- * pairs. `edit` changes the files (path in the root to content) before they are
- * written, and `use` runs against the written root.
+ * Build a scratch package root for docs-skills.mjs: the package's own `skills`
+ * folder with one skill per name, and a page with its marker pair. `edit`
+ * changes the files (path in the root to content) before they are written,
+ * and `use` runs against the written root.
  * @template T
  * @param {(files: Map<string, string>) => void} edit
  * @param {(root: {
@@ -254,10 +251,6 @@ export function withSkillsTree(edit, use) {
     /** @type {Map<string, string>} */
     const files = new Map([
       [SKILLS_PAGE, SKILLS_PAGE_TEXT],
-      ...PLUGIN_SKILL_NAMES.map((name) => [
-        `${PLUGIN_SKILLS_DIR}/${name}/SKILL.md`,
-        skillFile(name),
-      ]),
       ...DMS_SKILL_NAMES.map((name) => [
         `skills/${name}/SKILL.md`,
         skillFile(name),
@@ -265,25 +258,6 @@ export function withSkillsTree(edit, use) {
     ]);
     edit(files);
     writePages(root, files);
-    const agentSkills = nodePath.join(
-      root,
-      "node_modules",
-      "@antelopejs",
-      "agent-skills",
-    );
-    mkdirSync(agentSkills, { recursive: true });
-    writeFileSync(
-      nodePath.join(agentSkills, "package.json"),
-      JSON.stringify({
-        name: "@antelopejs/agent-skills",
-        type: "module",
-        exports: "./index.mjs",
-      }),
-    );
-    writeFileSync(
-      nodePath.join(agentSkills, "index.mjs"),
-      `export const workflowSkillsDir = ${JSON.stringify(nodePath.join(root, PLUGIN_SKILLS_DIR))};\n`,
-    );
     return use({
       page: SKILLS_PAGE,
       run: (args = []) => run(root, ["scripts/docs-skills.mjs", ...args]),

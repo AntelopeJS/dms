@@ -7,7 +7,7 @@ import { pagesToBuild } from "../utils/mockupFrame";
 import { MOCKUP_SKILL_COMMAND, type Translate } from "./createPrompt";
 
 /** The slash command that starts the `dms-mockup-build` skill. */
-export const MOCKUP_BUILD_SKILL_COMMAND = "/antelopejs:dms-mockup-build";
+export const MOCKUP_BUILD_SKILL_COMMAND = "/dms-mockup-build";
 
 /** The guide that installs the AntelopeJS plugin into Claude Code and Codex. */
 export const AGENT_INSTALL_DOCS_URL =
