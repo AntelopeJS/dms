@@ -139,10 +139,7 @@ await test("docs-skills: generate then check agree and the text outside the mark
       const after = read(page);
       assert.notEqual(after, before);
       assert.equal(outsideRegions(after), outsideRegions(before));
-      assert.match(
-        after,
-        /^\| `antelopejs:dms-pages` \| Does `dms-pages` work\./m,
-      );
+      assert.match(after, /^\| `dms-pages` \| Does `dms-pages` work\./m);
       assert.match(after, /^\| `dms-auth` \| Does `dms-auth` work\./m);
       const check = run(["--check"]);
       assert.equal(check.status, 0, check.stderr);
@@ -190,7 +187,7 @@ await test("docs-skills: a pipe and angle brackets in a description keep a row a
   withSkillsTree(
     (files) => {
       files.set(
-        "workflow-skills/dms-pages/SKILL.md",
+        "skills/dms-pages/SKILL.md",
         skillFile(
           "dms-pages",
           "Writes a | b into mockups/<name>/spec.json. Use when a | b names <name> or `<code>`.",
@@ -201,7 +198,7 @@ await test("docs-skills: a pipe and angle brackets in a description keep a row a
       assert.equal(run().status, 0);
       const row = read(page)
         .split("\n")
-        .find((line) => line.startsWith("| `antelopejs:dms-pages` |"));
+        .find((line) => line.startsWith("| `dms-pages` |"));
       assert.ok(row);
       assert.equal(row.split(/(?<!\\)\|/).length, 6);
       assert.match(
