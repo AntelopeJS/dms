@@ -64,9 +64,9 @@ describe("an agenda whose toolbar has the print part", () => {
       ...OPTIONS,
       toolbar: { print: true },
     });
-    expect(all(el, "[data-dms-full-agenda][data-agenda-printable]")).toHaveLength(
-      1,
-    );
+    expect(
+      all(el, "[data-dms-full-agenda][data-agenda-printable]"),
+    ).toHaveLength(1);
   });
 
   it("adds one A4 landscape @page rule while it is mounted and takes it away when it is gone; fails on a rule left behind for the next page", async () => {

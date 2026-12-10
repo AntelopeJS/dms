@@ -42,14 +42,14 @@ const top = computed(() => {
 <template>
   <div
     v-if="top !== null"
-    class="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-error"
+    class="bg-error pointer-events-none absolute inset-x-0 z-20 h-0.5"
     :style="{ top: `${top}px` }"
     role="presentation"
     :title="t('dms.agenda.grid.now')"
     data-agenda-now
   >
     <span
-      class="absolute start-0 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-error rtl:translate-x-1/2"
+      class="bg-error absolute start-0 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full rtl:translate-x-1/2"
     />
   </div>
 </template>

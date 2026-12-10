@@ -255,7 +255,9 @@ export function shortcutLetters(
   actions: readonly AgendaEventActionSerialized[],
 ): string[] {
   return [
-    ...new Set(actions.flatMap((action) => action.shortcut?.toLowerCase() ?? [])),
+    ...new Set(
+      actions.flatMap((action) => action.shortcut?.toLowerCase() ?? []),
+    ),
   ];
 }
 

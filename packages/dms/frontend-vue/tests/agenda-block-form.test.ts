@@ -211,7 +211,9 @@ describe("an edit that the route refuses with a field", () => {
     await clickAt(one(el, "[data-agenda-occurrence=e2]"), { x: 0, y: 0 });
     await clickAt(one(el, "[data-agenda-details-edit]"), { x: 0, y: 0 });
     dragAnswer.resolve({
-      errors: [{ index: 0, message: "A meeting ends by 21:00", field: "title" }],
+      errors: [
+        { index: 0, message: "A meeting ends by 21:00", field: "title" },
+      ],
     });
     await settle();
     expect(all(el, "[data-agenda-event-form]")).toHaveLength(1);

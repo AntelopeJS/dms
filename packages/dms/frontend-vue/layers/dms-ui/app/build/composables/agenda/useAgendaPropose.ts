@@ -70,7 +70,8 @@ function useBookingMode(
       routeParams: setup.routeParams(),
       routeQuery: route.query,
     });
-    if (!url) throw new Error("The proposal route holds a token with no value.");
+    if (!url)
+      throw new Error("The proposal route holds a token with no value.");
     const proposal = await $authFetch<AgendaProposal>(url, {
       query: proposalQuery(propose.param, value, setup.timeZone()),
     });

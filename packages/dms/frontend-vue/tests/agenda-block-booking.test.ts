@@ -203,8 +203,16 @@ describe("a proposal that cannot be booked", () => {
   });
 
   it.each([
-    ["ends before it starts", "2026-10-28T14:00:00+01:00", "2026-10-28T13:00:00+01:00"],
-    ["ends where it starts", "2026-10-28T14:00:00+01:00", "2026-10-28T14:00:00+01:00"],
+    [
+      "ends before it starts",
+      "2026-10-28T14:00:00+01:00",
+      "2026-10-28T13:00:00+01:00",
+    ],
+    [
+      "ends where it starts",
+      "2026-10-28T14:00:00+01:00",
+      "2026-10-28T14:00:00+01:00",
+    ],
     ["starts at no instant", "tomorrow", "2026-10-28T15:00:00+01:00"],
     ["is a day, not a time", "2026-10-28", "2026-10-29"],
   ])(

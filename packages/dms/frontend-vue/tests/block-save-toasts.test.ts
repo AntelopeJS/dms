@@ -310,12 +310,7 @@ describe("what the block is told besides the toasts", () => {
     const saved = wired.toasts.find((toast) => toast.color === "success");
     actionOf(saved, "dms.block_save.undo").onClick();
     await route.answer({});
-    expect(told).toEqual([
-      "gone 1",
-      "conflict b",
-      "saved 1",
-      "undone true",
-    ]);
+    expect(told).toEqual(["gone 1", "conflict b", "saved 1", "undone true"]);
   });
 });
 

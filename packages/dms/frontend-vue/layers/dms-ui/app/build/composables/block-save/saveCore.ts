@@ -54,10 +54,7 @@ function byIndex<T extends BlockSaveRefusal | BlockSaveConflict>(
 }
 
 /** The changes of an Undo that the answer names neither refused nor in conflict. */
-function writtenOf<C>(
-  changes: C[],
-  response: Partial<BlockSaveResponse>,
-): C[] {
+function writtenOf<C>(changes: C[], response: Partial<BlockSaveResponse>): C[] {
   const unwritten = new Set([
     ...(response.errors ?? []).map((error) => error.index),
     ...(response.conflicts ?? []).map((conflict) => conflict.index),

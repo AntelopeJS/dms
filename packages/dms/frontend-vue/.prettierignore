@@ -1,2 +1,4 @@
 tests/fixtures/mockup-starters/
 layers/dms-ui/app/types/matrix.generated.ts
+layers/dms-ui/app/types/full-agenda-form.generated.ts
+layers/dms-ui/app/types/full-agenda-save.generated.ts

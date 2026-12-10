@@ -102,7 +102,10 @@ describe("a relation field in the form", () => {
 
   it("refuses a required field left empty under the field, and posts nothing; fails on a form that saves a booking without its guest", async () => {
     const seen = route();
-    const { el } = await mountAgenda(seen, options({ ...GUEST, required: true }));
+    const { el } = await mountAgenda(
+      seen,
+      options({ ...GUEST, required: true }),
+    );
     await newBooking(el);
     await submitForm(el);
     expect(one(el, "[data-field-error=guestId]").textContent).toBe(
@@ -114,7 +117,9 @@ describe("a relation field in the form", () => {
   it("shows a refusal of the route that names the field under it, keeps the form open and raises no toast; fails on a refusal drawn under no field or in a toast", async () => {
     const seen = route();
     seen.willAnswer({
-      errors: [{ index: 0, message: "That guest is on hold", field: "guestId" }],
+      errors: [
+        { index: 0, message: "That guest is on hold", field: "guestId" },
+      ],
     });
     const { el, toasts } = await mountAgenda(seen, options());
     await newBooking(el);

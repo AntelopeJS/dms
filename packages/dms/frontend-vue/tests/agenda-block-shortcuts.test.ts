@@ -57,7 +57,10 @@ describe("Shift and the letter of an event action", () => {
 
   it("takes the letter in either case, for the key and for the option; fails on a case-sensitive match", async () => {
     const seen = route();
-    const { el } = await mountAgenda(seen, OPTIONS([{ ...CHECK_IN, shortcut: "i" }]));
+    const { el } = await mountAgenda(
+      seen,
+      OPTIONS([{ ...CHECK_IN, shortcut: "i" }]),
+    );
     one(el, "[data-agenda-occurrence=e1]").focus();
     shiftPress("I");
     await settle();
@@ -144,10 +147,13 @@ describe("the shortcut of the event actions on the settings page", () => {
   it.each([
     ["English", enGB],
     ["French", frFR],
-  ])("has its words in the %s catalog; fails on a key with no text", (_name, catalog) => {
-    const { description, condition } =
-      catalog.dms.shortcuts.agenda.shift_letter;
-    expect(description).toMatch(/\S/);
-    expect(condition).toMatch(/\S/);
-  });
+  ])(
+    "has its words in the %s catalog; fails on a key with no text",
+    (_name, catalog) => {
+      const { description, condition } =
+        catalog.dms.shortcuts.agenda.shift_letter;
+      expect(description).toMatch(/\S/);
+      expect(condition).toMatch(/\S/);
+    },
+  );
 });

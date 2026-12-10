@@ -50,8 +50,7 @@ function graph(
     modules: {
       getModuleInfo: (id: string) => ({
         importedIds: imports.get(id) ?? [],
-        dynamicImporters:
-          importers.get(id) ?? (LAZY.has(id) ? [REGISTRY] : []),
+        dynamicImporters: importers.get(id) ?? (LAZY.has(id) ? [REGISTRY] : []),
       }),
     } satisfies ModuleGraph,
   };
