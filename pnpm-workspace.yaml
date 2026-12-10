@@ -20,3 +20,7 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - "@antelopejs/*"
   - "@antelopejs/interface-*"
+overrides:
+  # unstorage, under the Vue layer's @nuxt/fonts, peers ioredis ^5 and would
+  # pull a second copy beside the ioredis 6 that interface-redis 0.1 needs.
+  "unstorage>ioredis": ^6.1.1

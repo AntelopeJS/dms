@@ -94,7 +94,7 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-dms-builder`         | `~0.6.8`  | `0.6.8`     |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
-| `@antelopejs/interface-redis`               | `~0.0.9`  | `0.0.12`    |
+| `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 
