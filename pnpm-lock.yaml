@@ -16,7 +16,7 @@ importers:
         version: link:packages/dms
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.1
         version: 0.11.2(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.48.0)(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5)
@@ -527,7 +527,7 @@ importers:
         version: 1.25.5(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.1
         version: 0.11.2(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@26.6.11))
@@ -627,7 +627,7 @@ importers:
         version: link:../../dms-eslint-plugin
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
@@ -764,8 +764,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-frontend@0.11.20':
-    resolution: {integrity: sha512-RltpjUbXl2TxAR61HUxlTQZvbm6OnCcn/Bud8ipbIRCstIZSb7Fm93uTKL5v9Aot23sfePFWyXpsykM22nrsHw==}
+  '@antelopejs/dms-frontend@0.11.21':
+    resolution: {integrity: sha512-XdSP2DXglCgAgNunT2W9EUqe6ZS7bIuAd51GlVp8aTOGzLeBNFknn4omq51RahAjU6GCZHxvVdR35ad4ZaWK8w==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -7754,7 +7754,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.11.20(@antelopejs/core@1.25.5(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.11.21(@antelopejs/core@1.25.5(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.25.5(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.27
