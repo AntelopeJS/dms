@@ -63,3 +63,14 @@ await test("a spec outside a describe records under its file's name, titled as w
     entryPoint: "",
   });
 });
+
+await test("a title over 250 bytes records in a folder the filesystem accepts, and two long titles sharing a prefix get different folders (catches a folder named after the whole title, which fails ENAMETOOLONG, or a cut without a hash, which merges the two)", () => {
+  const prefix = "a long journey title ".repeat(15);
+  const first = journeyOf(testNamed(["a.spec.ts", `${prefix} first`]), {}).id;
+  const second = journeyOf(testNamed(["a.spec.ts", `${prefix} second`]), {}).id;
+  assert.ok(Buffer.byteLength(first) <= 200, first);
+  assert.ok(Buffer.byteLength(second) <= 200, second);
+  assert.notEqual(first, second);
+  const feature = featureOf(testNamed(["a.spec.ts", prefix.repeat(2), "t"]));
+  assert.ok(Buffer.byteLength(feature) <= 200, feature);
+});
