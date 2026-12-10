@@ -34,9 +34,7 @@ it("starts with the dms-mockup command, whatever the locale or the content (fail
       { ...ORDER_DESK, description: "", references: [] },
     ]) {
       expect(
-        buildMockupPrompt(translator(locale), input).startsWith(
-          "/antelopejs:dms-mockup ",
-        ),
+        buildMockupPrompt(translator(locale), input).startsWith("/dms-mockup "),
       ).toBe(true);
     }
   }
@@ -96,9 +94,7 @@ it("is written from the locale: the French request keeps the command and the val
     database: { connection: "erp", access: "read", screens: ["orders"] },
   });
 
-  expect(prompt.startsWith("/antelopejs:dms-mockup Remplir la maquette")).toBe(
-    true,
-  );
+  expect(prompt.startsWith("/dms-mockup Remplir la maquette")).toBe(true);
   expect(prompt).toContain("« Order desk »");
   expect(prompt).toContain("Ce que c’est : A back office for orders");
   expect(prompt).toContain("Fichiers de référence à lire d’abord :");

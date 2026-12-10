@@ -60,13 +60,13 @@ it("opens the general prompts, with a placeholder in place of a mockup's name, a
   await click(root.querySelector(LINK) ?? root);
 
   expect(prompt(root, "modify")).toBe(
-    '/antelopejs:dms-mockup Modify the mockup "<name>": <what you want>',
+    '/dms-mockup Modify the mockup "<name>": <what you want>',
   );
   expect(prompt(root, "build")).toBe(
-    '/antelopejs:dms-mockup-build Build the mockup "<name>"',
+    '/dms-mockup-build Build the mockup "<name>"',
   );
   expect(prompt(root, "create")).toBe(
-    "/antelopejs:dms-mockup Create a mockup: <what you want>",
+    "/dms-mockup Create a mockup: <what you want>",
   );
   expect(panel(root)?.textContent).not.toContain(built.name);
   expect(
@@ -88,7 +88,7 @@ it("copies a general prompt exactly as shown, and closes (fails on a copy that a
   );
 
   expect(writeText).toHaveBeenCalledExactlyOnceWith(
-    '/antelopejs:dms-mockup Modify the mockup "<name>": <what you want>',
+    '/dms-mockup Modify the mockup "<name>": <what you want>',
   );
   const close = [...root.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === en.dms.mockup.close,

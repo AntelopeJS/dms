@@ -57,6 +57,7 @@
     "!frontend-vue/pnpm-lock.yaml",
     "!frontend-vue/pnpm-workspace.yaml",
     "skills",
+    "!skills/*/rubric",
     "data",
     "!data/*.mmdb",
     "package.json",
@@ -147,7 +148,6 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/agent-skills": "~0.11.2",
     "@antelopejs/api": "~1.7.13",
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/mongodb": "~1.9.0",

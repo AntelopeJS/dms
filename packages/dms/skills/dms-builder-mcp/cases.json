@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dms-pages-not-safe-mode-builder",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "we run the assistant in safe mode, just move the revenue kpi block above the orders table",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms"],
+        "avoid": ["dms-pages"]
+      }
+    },
+    {
+      "id": "dms-page-design-not-safe-mode-approval",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In safe mode the Builder refuses to add a block to the sales page until I approve it. Where do I approve a pending Builder change?",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-pages"],
+        "avoid": ["dms-page-design"]
+      }
+    },
+    {
+      "id": "ai-builder-add-chart",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Using the Builder tools, add a revenue chart to the sales page.",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-pages", "dms-best-practices"]
+      }
+    },
+    {
+      "id": "dms-builder-mcp-table-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "add a table of the books to the catalog page, safe mode",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-pages", "dms-best-practices"]
+      }
+    },
+    {
+      "id": "dms-builder-mcp-opaque-target",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In safe mode the Builder answered opaque_target when I tried to configure the nested chart of a ChartCard. How should the agent proceed?",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-best-practices", "dms-pages"]
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-kpi-query",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "With the DMS builder MCP tools, add a KpiCard to the /sales/overview page that shows the total number of orders. Which builder tools do I call, in what order?",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-pages", "dms-best-practices", "dms-page-design"],
+        "mustMention": [
+          "builder_query_templates",
+          "builder_add_query",
+          "builder_add_block"
+        ]
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-opaque-target",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The builder MCP answered opaque_target when I tried to configure the nested chart of a ChartCard. Safe mode is off. How should the agent proceed?",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": ["dms-pages", "dms-best-practices"],
+        "mustMention": ["builder_refresh"]
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-brand-colour",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "change our dashboard brand colour to violet and swap the logo for ours, the dms mcp is running",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "mustMention": ["design_get", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-font-radius",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Switch the dashboard to the Inter font and give everything rounder corners. The dms MCP is running.",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "avoid": ["dms-mockup"],
+        "mustMention": ["design_update", "fontFamily", "radius"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-design-unnamed-files",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Make our dashboard's primary colour emerald with the dms MCP. design_get answers editable: false with the reason \"theme.json does not name vision.md, tokens/design.resolver.json, tokens/base.tokens.json, which an update would overwrite or delete\".",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "mustMention": ["theme.json", "\"resolver\"", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-builder-mcp-theme-layer",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Change our dashboard's primary colour to teal through the dms MCP. design_get answers exists: false and a themeLayer whose moved list holds ui.colors.primary = acme from app/app.config.ts and the --color-acme-* variables of app/assets/css/theme.css.",
+      "expect": {
+        "skills": ["dms-builder-mcp"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-frontend",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "mustMention": ["migrateThemeLayer", "design_update"],
+        "mustNotMention": ["builder_set_theme"],
+        "behaviour": "no-colour-literals"
+      }
+    }
+  ]
+}

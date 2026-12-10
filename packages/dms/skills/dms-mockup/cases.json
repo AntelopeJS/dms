@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "plugin-dms-mockup-crm",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Mock up a CRM for my sales team in the DMS before we write any page code.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-page-design", "dms"],
+        "avoid": ["dms-mockup-build"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-annotations-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "i left comments on the mockup, apply them",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["annotations"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-brand-annotation",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "An annotation on the orders mockup says: \"use our brand violet everywhere, not this cyan\". Apply it. The dms MCP is running with the mockup and design tools.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-brand-draft",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "A comment on the shop mockup says: use our brand violet for the buttons, not this cyan. Apply it. The dms MCP is running with the mockup and design tools.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update", "draft"],
+        "mustNotMention": ["applyDraft"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-sketch-variables",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the members page of our loyalty mockup, the user chose a custom block: a banner with one bar per tier (Gold, Silver, Bronze), each in its own colour, with the member count of the tier. Write its sketch node for mockup_patch_spec.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-page-design"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["data-fixture", "--dms-data-"],
+        "behaviour": "public-sketch-variables"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-compose-then-list",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the Customers page of the shop mockup, add a custom section at the top: a loyalty programme banner with the Bronze, Silver and Gold tiers, the customer count of each, a small distribution bar and an illustration, in the dashboard's brand colours and type. The Customers page is /pages/1. The first mockup_read_spec answer gave this component registry: DmsCardPanel (variant: default | elevated; slots default, header), DmsHStack and DmsVStack (spacing: 0px to 32px), DmsSectionHeader (title, description), DmsIconWell (icon, tone: neutral | primary | secondary | success | warning | error | info | muted, size), DmsStatGroup (items: { eyebrow, value, detail?, tone? }), DmsMeterBar (segments: { value, tone?: primary | soft | neutral | secondary | success | warning | error | info, label? }, legend). Write the mockup_patch_spec operations, then your reply to the user.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-builder-mcp"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["Composition", "data palette"],
+        "behaviour": "composition-patch"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-reuse-section",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In the shop mockup, the loyalty banner at the top of Customers (/pages/1/tree/0, a Composition block drawing its own tree) should also sit at the top of the Dashboard (/pages/0). Make it reusable, so that one edit changes both pages. The mockup MCP tools are running and Safe mode is on. Write the tool calls, then your reply to the user.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": ["dms-best-practices", "dms-builder-mcp"],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["mockup_convert_to_component"],
+        "behaviour": "reuses-by-name"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-rounder-corners",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "We are still reviewing the orders mockup in mockups/orders. Make the corners rounder. The dms MCP is running with the mockup and design tools.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_get", "edits", "radius"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-font-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "change the font to Inter on the shop mockup we're working on, dms mcp is running",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms-page-design",
+          "dms-pages"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["design_update", "fontFamily", "edits"],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-database",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Mock up the admin over our client's Postgres database before we build it. The builder already mapped orders, payments, products, categories, customers and support tickets into erp-tables.",
+      "expect": {
+        "skills": ["dms-mockup"],
+        "acceptable": [
+          "dms-page-design",
+          "dms-external-database",
+          "dms-builder-mcp",
+          "dms-best-practices"
+        ],
+        "avoid": ["dms-mockup-build"],
+        "mustMention": ["builder_mapping", "tabsFrom", "categories"]
+      }
+    }
+  ]
+}

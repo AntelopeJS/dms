@@ -168,9 +168,6 @@ importers:
         specifier: ^4.5.0
         version: 4.6.7
     devDependencies:
-      '@antelopejs/agent-skills':
-        specifier: ~0.11.2
-        version: 0.11.3
       '@antelopejs/api':
         specifier: ~1.7.13
         version: 1.7.13(@antelopejs/core@1.25.5(mocha@12.0.3))
@@ -731,11 +728,6 @@ packages:
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
-
-  '@antelopejs/agent-skills@0.11.3':
-    resolution: {integrity: sha512-VCPn9P2HXfEQWnL4quazlbxRqSvQPI7k2b6NhDENLD2Rqp30h1jsJGGKPajbN7/xtD0wff6nfLQi/A56ovlrIg==}
-    engines: {node: '>=20.19'}
-    hasBin: true
 
   '@antelopejs/api@1.7.13':
     resolution: {integrity: sha512-Np7Zmll3BgOTJj4BjQ6lqE00v0gSC+ezBEsSif8fAOAUZpv/ZvFI9EOCtrm6/mZRbrHdiPVWSZZRV6M+a5iA5A==}
@@ -7692,8 +7684,6 @@ snapshots:
       thirty-two: 0.0.2
 
   '@alloc/quick-lru@5.2.0': {}
-
-  '@antelopejs/agent-skills@0.11.3': {}
 
   '@antelopejs/api@1.7.13(@antelopejs/core@1.25.5(mocha@12.0.3))':
     dependencies:
