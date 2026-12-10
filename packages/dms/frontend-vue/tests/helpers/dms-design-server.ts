@@ -197,9 +197,14 @@ export function origin(server: ViteDevServer): URL {
   return new URL(local);
 }
 
+/** The `/@fs/` URL under which Vite serves the file or folder at the absolute `path`. */
+export function fsUrl(path: string): string {
+  return `/@fs/${normalizePath(path).replace(/^\//u, "")}`;
+}
+
 export async function stylesheet(server: ViteDevServer): Promise<string> {
   const result = await server.environments.client.transformRequest(
-    `/@fs${STYLESHEET}?direct`,
+    `${fsUrl(STYLESHEET)}?direct`,
   );
   return result?.code ?? "";
 }
@@ -351,10 +356,16 @@ export async function hmrMessages(
   return messages;
 }
 
-/** Gives each test a fresh project and root folder, and closes what it opened. */
+/**
+ * Gives each test a fresh project and root folder, and closes what it opened.
+ * They live in `RUNNER_TEMP` when it is set, on the checkout's drive: on
+ * Windows, Vite serves a `/@fs/` URL from the drive of its working directory.
+ */
 export function useDesignProjects(): void {
   beforeEach(() => {
-    dirs.base = realpathSync.native(mkdtempSync(join(tmpdir(), "dms-design-")));
+    dirs.base = realpathSync.native(
+      mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "dms-design-")),
+    );
     dirs.project = join(dirs.base, "project");
     dirs.root = join(dirs.base, "root");
     mkdirSync(dirs.project, { recursive: true });

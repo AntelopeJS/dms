@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Plugin } from "vite";
+import { normalizePath, type Plugin } from "vite";
 import { publicComponents } from "../../scripts/public-components.mjs";
 
-const LAYERS = join(__dirname, "../../layers");
+const LAYERS = normalizePath(join(__dirname, "../../layers"));
 const QUERY = /[?#].*$/;
 const TEMPLATE_NAME = /<(Dms[A-Z]\w*)|["'](Dms[A-Z]\w*)["']/g;
 const SCRIPT_NAME = /publicComponent\(\s*["'](Dms[A-Z]\w*)["']\s*\)/g;
@@ -19,7 +19,10 @@ const SOURCE = /\.(?:vue|ts)$/;
  */
 export function publicComponentsRegistry(): Plugin {
   const files = new Map(
-    publicComponents().map(({ name, file }) => [name, join(LAYERS, file)]),
+    publicComponents().map(({ name, file }) => [
+      name,
+      normalizePath(join(LAYERS, file)),
+    ]),
   );
   return {
     name: "dms-test-public-components",
