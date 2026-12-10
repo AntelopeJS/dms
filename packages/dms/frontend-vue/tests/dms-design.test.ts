@@ -14,6 +14,7 @@ import {
   loadResolved,
   hmrMessages,
   useDesignProjects,
+  fsUrl,
 } from "./helpers/dms-design-server";
 
 useDesignProjects();
@@ -159,7 +160,7 @@ it("hot-updates the stylesheet and sends dms:design-changed when a token changes
       sent.flatMap((message) =>
         (message.updates ?? []).map((update) => update.path),
       ),
-    ).toContain(`/@fs${STYLESHEET}?direct`),
+    ).toContain(`${fsUrl(STYLESHEET)}?direct`),
   );
   expect(await stylesheet(server)).toContain("--ui-bg: #abcdef;");
 });
