@@ -38,7 +38,10 @@ let project: LogoProject;
 
 function written(staged: StagedDesignLogos): string[] {
   return staged.writes.map((write) =>
-    path.relative(project.designDirectory, write.filePath),
+    path
+      .relative(project.designDirectory, write.filePath)
+      .split(path.sep)
+      .join(path.posix.sep),
   );
 }
 
