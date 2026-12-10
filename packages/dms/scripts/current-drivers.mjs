@@ -15,7 +15,7 @@ const ajs = path.join(dmsRoot, "node_modules", ".bin", "ajs");
 
 const BOOT_TIMEOUT_MS = 600_000;
 const POLL_MS = 1_000;
-const SECRET = "current-drivers-secret";
+const SECRET = "current-drivers-secret-of-at-least-32-bytes";
 const DATABASE = "@antelopejs/interface-database";
 const CATALOG = "@antelopejs/interface-database-catalog";
 const MONGODB = "@antelopejs/mongodb";
