@@ -212,6 +212,9 @@ function accessCases(live: Live): void {
   });
 }
 
+/** The test servers have no TLS, and mysql2 3.26 refuses to fetch their RSA public key without this opt-in. */
+const OPT_IN = "allowPublicKeyRetrieval=true";
+
 function connectionCases(live: Live): void {
   it("answers a port nothing listens on, and a server that never speaks, as unreachable", async () => {
     const port = await closedPort();
@@ -240,7 +243,7 @@ function connectionCases(live: Live): void {
   it("connects to the socket path the URL names, not to its host and port", async () => {
     const answer = await checkDatabase(
       "mysql",
-      `${live.url("reader")}?socketPath=/nonexistent/mysqld.sock`,
+      `${live.url("reader")}&socketPath=/nonexistent/mysqld.sock`,
       TIMEOUT_MS,
     );
     expect(answer).to.include({ reachable: false, canRead: false });
@@ -251,7 +254,7 @@ function connectionCases(live: Live): void {
     try {
       const answer = await checkDatabase(
         "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop`,
+        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
         TIMEOUT_MS,
       );
       expect(answer).to.include({ reachable: true });
@@ -267,7 +270,7 @@ function connectionCases(live: Live): void {
     try {
       const answer = await checkDatabase(
         "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop`,
+        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
         TIMEOUT_MS,
       );
       expect(answer).to.include({
@@ -287,7 +290,7 @@ function connectionCases(live: Live): void {
     try {
       const answer = await checkDatabase(
         "mysql",
-        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop`,
+        `mysql://root:${ADMIN_SECRET}@127.0.0.1:${proxy.port}/shop?${OPT_IN}`,
         TIMEOUT_MS,
       );
       expect(answer.reason).to.equal("The database did not answer in time.");
@@ -305,7 +308,7 @@ for (const flavour of FLAVOURS) {
       let server: Container | undefined;
       const live: Live = {
         url: (user, password = secretOf(user), database = "shop") =>
-          `mysql://${user}:${password}@127.0.0.1:${server?.port}/${database}`,
+          `mysql://${user}:${password}@127.0.0.1:${server?.port}/${database}?${OPT_IN}`,
         port: () => server?.port ?? 0,
       };
 
