@@ -10,12 +10,14 @@ import type {
 /** @internal */
 export function createFilterChain<T>(
   owner: ComponentBuilder<T>,
-  filters: readonly ComponentFilter<T>[],
+  blockFilters: readonly ComponentFilter<T>[],
+  userFilter: () => ComponentBuilder<T>["_userOnFilter"],
   applyWatchFilters: ComponentBuilder<T>["applyWatchFilters"],
 ): ComponentFilter<T> {
   return async (permissions, options, permissionId, context) => {
     let next: T = options;
-    for (const filter of filters) {
+    const user = userFilter();
+    for (const filter of user ? [...blockFilters, user] : blockFilters) {
       // oxlint-disable-next-line anti-slop/no-reflect-apply -- Keep the builder receiver without reading the callback's shadowable call property.
       next = await Reflect.apply(filter, owner, [
         permissions,

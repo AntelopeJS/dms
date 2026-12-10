@@ -173,7 +173,7 @@ export function TableView<T extends ControllerClass>(
         parentPage,
       );
     })
-    .onFilter((permissions, options, permissionId, context) => {
+    .blockFilter((permissions, options, permissionId, context) => {
       return filterTableViewOptions(served.declarations, [
         permissions,
         options,

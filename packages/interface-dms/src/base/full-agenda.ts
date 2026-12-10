@@ -229,8 +229,8 @@ export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
     new FullAgendaBuilder()
       .options(serialized)
       .meta({ name: "Full agenda", icon: DEFAULT_ICON })
-      .onFilter(withholdSaveUrlWithoutEdit)
-      .onFilter((permissions, served, permissionId, context) =>
+      .blockFilter(withholdSaveUrlWithoutEdit)
+      .blockFilter((permissions, served, permissionId, context) =>
         serveActions(
           { eventActions, toolbarActions },
           served,
