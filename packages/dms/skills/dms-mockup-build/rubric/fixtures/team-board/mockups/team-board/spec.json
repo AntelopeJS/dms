@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "title": "Team board",
+  "source": "claude-code",
+  "sidebar": {
+    "widgets": [
+      {
+        "id": "plan",
+        "title": "Your plan",
+        "html": "<div class=\"plan\"><strong>Pro</strong><span>3 of 10 seats left</span></div>",
+        "css": ".plan{display:flex;flex-direction:column;gap:4px;padding:10px}",
+        "height": 96
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "board",
+      "title": "Board",
+      "icon": "i-ph-kanban",
+      "description": "The team's cards by stage, dragged from lane to lane",
+      "tree": [
+        {
+          "id": "lane-to-do",
+          "type": "sketch",
+          "options": {
+            "html": "<section class=\"lane\"><h2>To do</h2><a class=\"card\" href=\"page:card\">Fix the invoice export</a><a class=\"card\" href=\"page:card\">Call Globex back</a></section>",
+            "css": ".lane{display:flex;flex-direction:column;gap:8px;padding:16px}.card{display:block;padding:12px;border-radius:8px;border:1px solid #ddd;text-decoration:none;color:inherit}",
+            "height": 320,
+            "caption": "The To do lane of the board",
+            "states": {
+              "empty": "<p class=\"empty\">No card yet. Cards the team adds show here.</p>",
+              "error": "<p role=\"alert\">The board could not load its cards.</p>"
+            }
+          }
+        },
+        {
+          "id": "lane-doing",
+          "type": "sketch",
+          "options": {
+            "html": "<section class=\"lane\"><h2>Doing</h2><a class=\"card\" href=\"page:card\">Renew the TLS certificate</a></section>",
+            "css": ".lane{display:flex;flex-direction:column;gap:8px;padding:16px}.card{display:block;padding:12px;border-radius:8px;border:1px solid #ddd;text-decoration:none;color:inherit}",
+            "height": 320,
+            "caption": "The Doing lane of the board",
+            "states": {
+              "empty": "<p class=\"empty\">No card yet. Cards the team adds show here.</p>",
+              "error": "<p role=\"alert\">The board could not load its cards.</p>"
+            }
+          }
+        },
+        {
+          "id": "lane-done",
+          "type": "sketch",
+          "options": {
+            "html": "<section class=\"lane\"><h2>Done</h2><a class=\"card\" href=\"page:card\">Ship the March report</a></section>",
+            "css": ".lane{display:flex;flex-direction:column;gap:8px;padding:16px}.card{display:block;padding:12px;border-radius:8px;border:1px solid #ddd;text-decoration:none;color:inherit}",
+            "height": 320,
+            "caption": "The Done lane of the board",
+            "states": {
+              "empty": "<p class=\"empty\">No card yet. Cards the team adds show here.</p>",
+              "error": "<p role=\"alert\">The board could not load its cards.</p>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "title": "Card",
+      "icon": "i-ph-cards",
+      "description": "One card with its stage, owner and due date",
+      "menu": false,
+      "parent": "board",
+      "route": ":id",
+      "fixtures": {
+        "cards": {
+          "$generate": {
+            "fields": {
+              "_id": "id",
+              "title": "text",
+              "stage": ["todo", "doing", "done"],
+              "owner": "name",
+              "due": "date"
+            }
+          }
+        }
+      },
+      "tree": [
+        {
+          "id": "card-details",
+          "type": "ResourceForm",
+          "options": {
+            "mode": "view",
+            "fetchUrl": "fixture:cards",
+            "backTo": "page:board",
+            "fields": [
+              {
+                "id": "title",
+                "label": "Title",
+                "type": "string"
+              },
+              {
+                "id": "stage",
+                "label": "Stage",
+                "type": "string"
+              },
+              {
+                "id": "owner",
+                "label": "Owner",
+                "type": "string"
+              },
+              {
+                "id": "due",
+                "label": "Due",
+                "type": "date"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

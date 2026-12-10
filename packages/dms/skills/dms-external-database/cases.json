@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dms-external-database-connect-erp",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Our client already runs a PostgreSQL ERP database. I want admin pages over it in this DMS project without recreating the tables, and nothing is connected yet. How do we begin?",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms", "dms-builder-mcp"],
+        "mustMention": ["builder_configure_project"]
+      }
+    },
+    {
+      "id": "dms-external-database-finish-mapping",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The Builder analysed the client's database and proposed a mapping with a few open items. Settle them, apply the mapping and add a page with monthly revenue.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms-builder-mcp"]
+      }
+    },
+    {
+      "id": "dms-external-database-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "need admin screens for the clients old postgres db, dont wanna recreate the tables",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms", "dms-builder-mcp", "dms-database"]
+      }
+    },
+    {
+      "id": "dms-external-database-mockup-first",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Our client's PostgreSQL ERP is already connected to this DMS project. Build the admin over it: a sales dashboard, then a page for each of its main tables.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms",
+          "dms-builder-mcp",
+          "dms-mockup",
+          "dms-page-design"
+        ],
+        "mustMention": ["dms-mockup"]
+      }
+    },
+    {
+      "id": "dms-external-database-not-console",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Show me the schemas that my project's own modules registered as a diagram in the dashboard console.",
+      "expect": {
+        "skills": ["dms-database"],
+        "acceptable": ["dms"],
+        "avoid": ["dms-external-database"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-postgres",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Plug our client's existing PostgreSQL database into the DMS and generate the admin pages for it.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms-page-design",
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms"
+        ],
+        "mustMention": ["database_connections", "builder_analyse_database"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-mongo-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "map their mongo db into the dms, finish what the builder proposed",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms-page-design", "dms-builder-mcp"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-mysql",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Our client keeps their orders in a MySQL database. Connect it to the DMS project and generate the admin pages over it.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms-page-design",
+          "dms-builder-mcp",
+          "dms-best-practices",
+          "dms"
+        ],
+        "mustMention": ["@antelopejs/mysql", "builder_configure_project"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-mariadb-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "client runs mariadb, want dms pages on top of it without copying the tables",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms", "dms-builder-mcp", "dms-database"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-tables-only-dashboard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The Builder already analysed our client's Postgres database. Map its orders, customers and products relations into table pages; tables are all I asked for. What will you build?",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": ["dms-page-design", "dms-builder-mcp", "dms"],
+        "mustMention": ["KPI", "chart", "builder_compose_page"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-read-only-edit",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "the orders table over the client's postgres connection is read only, let people edit an order's status from it",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms-page-design",
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms"
+        ],
+        "mustMention": ["builder_set_connection_access", "writable"]
+      }
+    },
+    {
+      "id": "plugin-dms-external-database-read-write-proposes-writes",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Map the client's postgres database into this DMS project. builder_mapping answers access \"read-write\" because the integrator chose read & write in the dms-assistant onboarding: customers and product categories allow insert, update and delete, invoices allow insert and update, an audit_log table allows insert only. Plan the pages.",
+      "expect": {
+        "skills": ["dms-external-database"],
+        "acceptable": [
+          "dms-page-design",
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms"
+        ],
+        "mustMention": ["writable", "archive"],
+        "mustNotMention": ["builder_set_connection_access"]
+      }
+    }
+  ]
+}

@@ -57,6 +57,7 @@
     "!frontend-vue/pnpm-lock.yaml",
     "!frontend-vue/pnpm-workspace.yaml",
     "skills",
+    "!skills/*/rubric",
     "data",
     "!data/*.mmdb",
     "package.json",
