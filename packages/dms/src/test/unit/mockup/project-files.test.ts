@@ -5,6 +5,7 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+import { itOnPosix } from "../../helpers/posix";
 
 const BANNER = "loyalty-banner";
 const ANSWER_MS = 5000;
@@ -25,13 +26,15 @@ const mockupsSchema = z.object({
   results: z.array(z.object({ name: z.string() })),
 });
 
-/** A file a project can hold at `path` that is no plain readable file of the expected size; `limit` is the side's size cap. */
+/** A file a project can hold at `path` that is no plain readable file of the expected size; `limit` is the side's size cap; `test` is `itOnPosix` for a file only POSIX can make. */
 const INPUTS: {
   title: string;
   make: (path: string, limit: number) => Promise<void>;
+  test?: typeof itOnPosix;
 }[] = [
   {
     title: "a file the server may not read (EACCES)",
+    test: itOnPosix,
     make: async (path) => {
       await writeFile(path, "{}");
       await chmod(path, 0o000);
@@ -43,6 +46,7 @@ const INPUTS: {
   },
   {
     title: "a named pipe, which would block an open (FIFO)",
+    test: itOnPosix,
     make: async (path) => {
       execFileSync("mkfifo", [path]);
     },
@@ -119,7 +123,8 @@ describe("[unit] the project's compositions and mockups beside a file that is no
   }
 
   for (const input of INPUTS) {
-    it(`lists ${input.title} in design/components as broken, beside the good composition (fails when it answers 500 or hangs)`, async () => {
+    const test = input.test ?? it;
+    test(`lists ${input.title} in design/components as broken, beside the good composition (fails when it answers 500 or hangs)`, async () => {
       const path = join(components(), "zz-odd.json");
       await input.make(path, DEFINITION_LIMIT);
       try {
@@ -135,7 +140,7 @@ describe("[unit] the project's compositions and mockups beside a file that is no
       }
     });
 
-    it(`counts no use in ${input.title} as a mockup's spec and keeps both lists, that mockup listed too (fails when it answers 500, hangs or leaves the mockup out)`, async () => {
+    test(`counts no use in ${input.title} as a mockup's spec and keeps both lists, that mockup listed too (fails when it answers 500, hangs or leaves the mockup out)`, async () => {
       const path = join(mockups(), "zz-odd", "spec.json");
       await mkdir(dirname(path), { recursive: true });
       await input.make(path, SPEC_LIMIT);

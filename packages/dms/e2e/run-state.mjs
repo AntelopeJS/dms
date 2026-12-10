@@ -238,13 +238,14 @@ const isStoredRun = objectOf(
  */
 export function readRun(dir) {
   const file = join(resolve(dir), RUN_FILE);
-  if (!existsSync(file)) {
+  const text = readReplacedFile(file);
+  if (text === undefined) {
     throw new Error(
       `No run at ${dir}: run.json is missing. Start one with startRun.`,
     );
   }
   /** @type {unknown} */
-  const parsed = JSON.parse(readFileSync(file, "utf8"));
+  const parsed = JSON.parse(text);
   const stored = decode(isStoredRun, parsed, file, "a run state");
   const { browser, accounts, ...rest } = stored;
   const run = {
@@ -312,6 +313,48 @@ function replaceFile(from, to) {
       Atomics.wait(REPLACE_PAUSE, 0, 0, REPLACE_POLL_MS);
     }
   }
+}
+
+/**
+ * Reads `file`, which {@link replaceFile} may be replacing. Windows answers
+ * ENOENT or EPERM for a file that a rename replaces at that moment, so there
+ * the read is tried again while the `.next` file the rename moves is still
+ * there.
+ *
+ * @param {string} file The file
+ * @returns {string | undefined} Its text, or undefined when there is no such file
+ * @throws When the read fails for another reason, or the file is still being replaced after {@link REPLACE_RETRY_MS}
+ */
+function readReplacedFile(file) {
+  const deadline = Date.now() + REPLACE_RETRY_MS;
+  for (;;) {
+    try {
+      return readFileSync(file, "utf8");
+    } catch (error) {
+      if (isBeingReplaced(error, file) && Date.now() < deadline) {
+        Atomics.wait(REPLACE_PAUSE, 0, 0, REPLACE_POLL_MS);
+      } else if (isMissing(error)) {
+        return undefined;
+      } else {
+        throw error;
+      }
+    }
+  }
+}
+
+/**
+ * @param {unknown} error
+ * @param {string} file
+ * @returns {boolean}
+ */
+function isBeingReplaced(error, file) {
+  return (
+    platform() === "win32" &&
+    error instanceof Error &&
+    "code" in error &&
+    (error.code === "ENOENT" || error.code === "EPERM") &&
+    existsSync(`${file}.next`)
+  );
 }
 
 /**
