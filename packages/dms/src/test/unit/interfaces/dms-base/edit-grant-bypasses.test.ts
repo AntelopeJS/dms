@@ -9,7 +9,10 @@ import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
-import { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import {
+  ComponentBuilder,
+  type ComponentFilter,
+} from "@antelopejs/interface-dms/component";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
   GetPageLayoutBySlug,
@@ -33,6 +36,7 @@ const MOUNTED_PERMISSION = `${PAGE_PERMISSION}.mounted`;
 const PLANNER_PERMISSION = `${PAGE_PERMISSION}.planner`;
 const RENAMED_AGENDA_PERMISSION = `${PAGE_PERMISSION}.renamedAgenda`;
 const RENAMED_GRID_PERMISSION = `${PAGE_PERMISSION}.renamedGrid`;
+const CHAINED_GRID_PERMISSION = `${PAGE_PERMISSION}.chainedGrid`;
 const EDIT = "edit";
 const LIST = "list";
 const MODULE_TITLE = "Set by the module";
@@ -56,6 +60,37 @@ const MATRIX_OPTIONS = {
 } satisfies Parameters<typeof Matrix>[0];
 
 const mountedAgenda = FullAgenda(AGENDA_OPTIONS);
+
+function isComponentFilter<T>(value: unknown): value is ComponentFilter<T> {
+  return typeof value === "function";
+}
+
+function chainOnFilterAsDmsSaasDoes<T extends object>(
+  builder: ComponentBuilder<T>,
+  transform: ComponentFilter<T>,
+): ComponentBuilder<T> {
+  const stored: unknown = builder["_userOnFilter"];
+  const previous = isComponentFilter<T>(stored) ? stored : undefined;
+  return builder.onFilter(async (permissions, options, permissionId, context) =>
+    transform(
+      permissions,
+      previous
+        ? await previous(permissions, options, permissionId, context)
+        : options,
+      permissionId,
+      context,
+    ),
+  );
+}
+
+function appendToSearchPlaceholder(
+  suffix: string,
+): ComponentFilter<{ searchPlaceholder?: string }> {
+  return (_permissions, options) => ({
+    ...options,
+    searchPlaceholder: `${options.searchPlaceholder ?? ""}${suffix}`,
+  });
+}
 
 class TargetsPage extends PageController(
   PAGE_ID,
@@ -132,6 +167,14 @@ class TargetsPage extends PageController(
       ...options,
       searchPlaceholder: MODULE_TITLE,
     }),
+  );
+
+  static chainedGrid = chainOnFilterAsDmsSaasDoes(
+    chainOnFilterAsDmsSaasDoes(
+      Matrix(MATRIX_OPTIONS),
+      appendToSearchPlaceholder("a"),
+    ),
+    appendToSearchPlaceholder("b"),
   );
 }
 
@@ -212,19 +255,22 @@ function componentOptions<Schema extends z.ZodType>(
   return schema.parse(component.options);
 }
 
-describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
-  before(async () => {
-    ImplementInterface(permissionsInterface, permissionsImpl);
-    ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
-    ImplementInterface(pageInterface, pageImpl);
-    RegisterPage()(TargetsPage);
-    await new Promise((resolve) => setImmediate(resolve));
-  });
+async function registerTargetsPage() {
+  ImplementInterface(permissionsInterface, permissionsImpl);
+  ImplementInterface(permissionsResolverInterface, permissionsResolverImpl);
+  ImplementInterface(pageInterface, pageImpl);
+  RegisterPage()(TargetsPage);
+  await new Promise((resolve) => setImmediate(resolve));
+}
 
-  after(() => {
-    const { pageInfo } = GetMetadata(TargetsPage, PageMetadata);
-    if (pageInfo) pageInterface.internal.RegisterPage.unregister(pageInfo);
-  });
+function unregisterTargetsPage() {
+  const { pageInfo } = GetMetadata(TargetsPage, PageMetadata);
+  if (pageInfo) pageInterface.internal.RegisterPage.unregister(pageInfo);
+}
+
+describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
+  before(registerTargetsPage);
+  after(unregisterTargetsPage);
 
   it("serves a role that holds only the page a FullAgenda in a header modal without saveUrl (fails when a header target's block is served as declared)", async () => {
     const layout = await servedLayout([PAGE_PERMISSION]);
@@ -318,6 +364,11 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
       served.toolbarActions[0]?.target.component.options,
     ).to.not.have.property("saveUrl");
   });
+});
+
+describe("[unit] interfaces/dms-base — edit grant under a module's onFilter", () => {
+  before(registerTargetsPage);
+  after(unregisterTargetsPage);
 
   it("runs a module's onFilter on a FullAgenda after its edit grant (fails when the module's filter replaces the grant)", async () => {
     const served = componentOptions(
@@ -342,5 +393,19 @@ describe("[unit] interfaces/dms-base — edit grant bypasses", () => {
 
     expect(served).to.not.have.property("saveUrl");
     expect(served.searchPlaceholder).to.equal(MODULE_TITLE);
+  });
+
+  it("runs the filters dms-saas chains through _userOnFilter on a Matrix once each, after its edit grant (fails when _userOnFilter is gone, or when onFilter appends instead of replacing it)", async () => {
+    const served = componentOptions(
+      await servedLayout([
+        CHAINED_GRID_PERMISSION,
+        `${CHAINED_GRID_PERMISSION}.${LIST}`,
+      ]),
+      "chainedGrid",
+      Saving,
+    );
+
+    expect(served).to.not.have.property("saveUrl");
+    expect(served.searchPlaceholder).to.equal("ab");
   });
 });
