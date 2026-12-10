@@ -130,13 +130,6 @@ export function parentsAtLeads<Page extends MockupSpecPage>(
   });
 }
 
-/** The place of the page an entry draws. */
-export function placeOf(entry: PlacedEntry<MockupSpecPage>): MockupPagePlace {
-  return entry.kind === "page"
-    ? entry.place
-    : { kind: "extension", target: entry.target, menu: entry.menu };
-}
-
 /** The spec page that stands for an entry: the page itself, or the first page that extends the target. */
 export function leadOf<Page extends MockupSpecPage>(
   entry: PlacedEntry<Page>,

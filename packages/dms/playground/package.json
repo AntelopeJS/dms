@@ -8,6 +8,7 @@
   "scripts": {
     "build": "rimraf dist && tsc",
     "test": "pnpm build && node --test dist/prototype-keys.test.js dist/form/demo-forms.test.js checks/client-lint.test.mjs && node --import ./checks/resolve-ts.mjs --test checks/docs-fixtures.test.mjs",
+    "knip": "knip",
     "lint:client": "cd frontend-vue && ../node_modules/.bin/eslint --config ../checks/client-lint.config.mjs --max-warnings 0 .",
     "dev": "ajs project run -w",
     "frontend:dev": "ajs dms dev",
@@ -20,11 +21,12 @@
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/dms-eslint-plugin": "workspace:*",
     "@antelopejs/dms-frontend": "~0.11.19",
+    "@antelopejs/tooling-configs": "~0.11.4",
     "@types/node": "^24.19.4",
     "@typescript-eslint/parser": "^8.46.0",
     "eslint": "^10.9.1",
     "eslint-plugin-vue": "^10.5.0",
-    "prettier": "^3.9.10",
+    "knip": "^6.34.0",
     "rimraf": "^6.1.3",
     "typescript": "^6.0.3"
   },

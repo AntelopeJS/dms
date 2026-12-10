@@ -49,12 +49,11 @@
     "typecheck": "antelopejs-tsc --noEmit && tsc --noEmit -p ./docs/tsconfig.json",
     "release": "pnpm run typecheck && release-it",
     "prepack": "pnpm run build",
-    "knip": "knip --dependencies",
-    "knip:all": "knip"
+    "knip": "knip"
   },
   "devDependencies": {
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/tooling-configs": "~0.11.1",
+    "@antelopejs/tooling-configs": "~0.11.4",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",

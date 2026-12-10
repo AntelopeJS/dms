@@ -75,12 +75,3 @@ export function withExclusions(
     columns,
   };
 }
-
-/** The fields of a table whose values no AI agent reads. */
-export function redactedFields(table: DataTable): ReadonlySet<string> {
-  return new Set(
-    table.columns
-      .filter((column) => column.redacted === true)
-      .map((column) => column.field),
-  );
-}

@@ -33,9 +33,6 @@ import {
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 
 export type {
-  ExportJobAccessOptions,
-  ExportJobGenerateContext,
-  ExportJobOwnership,
   ExportJobStatus,
   ExportJobSummary,
   ExportJobTicket,

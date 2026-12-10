@@ -17,5 +17,3 @@ export const memberAccessCategory = Category("access-members", {
   memberAccess: true,
   layout: FormPageLayout(),
 });
-
-export const PAGE_ACCESS_URL = pageAccessCategory.fullSlug;

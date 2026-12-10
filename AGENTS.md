@@ -22,7 +22,7 @@ The test step of `pnpm run checks` runs the backend invariant checks (`pnpm --di
 - `pnpm --dir packages/dms test:unit` and `test:integration`. They boot the module against an in-memory MongoDB. See `packages/dms/TESTING.md`.
 - `pnpm --dir packages/dms/frontend-vue test` and `typecheck`.
 
-`pnpm --dir packages/dms knip:all` also reports unused files and exports. Expect findings: controllers, pages and crons are reached through decorators, and test helpers through the runner. Confirm each one before you remove it.
+`pnpm run knip` reports unused files, exports, types and dependencies in every package, the Vue layer and the playground, and `pnpm run checks` fails on any. The Vue layer's public surface is every file of a layer's `app/` outside `build/`, so Knip checks only what sits behind it. An export a module can import stays even when nothing here uses it. A file reached only by path, or an export only a decorator or the runtime reaches, gets an entry or an ignore in that package's `knip.config.ts` with its reason.
 
 ## The interface package
 
