@@ -125,10 +125,8 @@ async function mountField(
   app.component("DmsLocalizedField", LocalizedField);
   app.component("UAlert", {
     props: { title: String },
-    setup:
-      (props: { title?: string }) =>
-      () =>
-        h("div", { "data-dms-preview-issue": "" }, props.title),
+    setup: (props: { title?: string }) => () =>
+      h("div", { "data-dms-preview-issue": "" }, props.title),
   });
   app.mount(root);
   await new Promise((resolve) => setTimeout(resolve));

@@ -343,7 +343,11 @@ describe("a change from outside while the editor is open", () => {
     await viewer.say({
       type: "open",
       path: "block-1",
-      text: { value: "Orders", rect: { x: 8, y: 48, width: 120, height: 20 }, font: FONT },
+      text: {
+        value: "Orders",
+        rect: { x: 8, y: 48, width: 120, height: 20 },
+        font: FONT,
+      },
     });
     const input = find("[data-dms-mockup-inline-text]");
     if (!(input instanceof HTMLInputElement))

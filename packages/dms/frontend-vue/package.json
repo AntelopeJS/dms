@@ -22,6 +22,7 @@
     "public-components": "node scripts/public-components.mjs",
     "interface-copies": "node scripts/interface-copies.mjs",
     "format": "prettier --write .",
+    "format:check": "prettier --check --log-level warn .",
     "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",
     "lint:fix": "eslint . --fix"
   },
@@ -84,7 +85,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/dms-frontend": "~0.11.19",
-    "@antelopejs/tooling-configs": "0.11.1-next.575.gc53f63d",
+    "@antelopejs/tooling-configs": "~0.11.1",
     "@inertiajs/vue3": "^3.7.0",
     "@nuxt/eslint-config": "^1.17.0",
     "@nuxt/ui": "4.13.1",

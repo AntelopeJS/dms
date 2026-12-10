@@ -43,11 +43,11 @@ CI runs it in the `formal-generated` job, and each `BROKEN` line is a violated r
 
 ## When to run it
 
-Run it when a change touches a file in the coverage record below, adds or changes an MCP tool that writes block options, changes the URL rules of `builder-request-targets.ts`, or changes how the engine writes a block's options. A `BROKEN` line fails the check. Explain it in the reply.
+Run it when a change touches a file in the coverage record below, adds or changes an MCP tool that writes block options, changes the URL rules of `request-targets.ts`, or changes how the engine writes a block's options. A `BROKEN` line fails the check. Explain it in the reply.
 
 ## Real bug or modeling error
 
-A `BROKEN <tool>` on the refusal rule is real when the answer printed with it is not an error and the counterexample URL is one the data API does not serve: read the URL and the tool's answer. It is a modeling error when the URL is one the data API does serve; every generated URL has a root no endpoint has, so that means a new endpoint of the data API, which belongs in `DATA_API_ENDPOINTS` of `builder-request-targets.ts` and not in this check. A `BROKEN` on the blanket rule means the tool refuses a well-formed block: check the block's options against `builder_catalog` before blaming the judge.
+A `BROKEN <tool>` on the refusal rule is real when the answer printed with it is not an error and the counterexample URL is one the data API does not serve: read the URL and the tool's answer. It is a modeling error when the URL is one the data API does serve; every generated URL has a root no endpoint has, so that means a new endpoint of the data API, which belongs in `DATA_API_ENDPOINTS` of `request-targets.ts` and not in this check. A `BROKEN` on the blanket rule means the tool refuses a well-formed block: check the block's options against `builder_catalog` before blaming the judge.
 
 Replay a failure by calling the tool with the printed options in the shop of `block-requests.ts` (`packages/dms/src/test/unit/builder/block-request-targets.test.ts` shows how).
 
@@ -66,7 +66,7 @@ None stand. The check passes on `next` at the sync commit.
 
 | Part of the check | Code |
 | --- | --- |
-| The judge | `packages/dms/src/mcp/tools/builder-request-targets.ts` (`foreignRequestRefusal`, `judgePatch`, `draftRequestIssues`) |
+| The judge | `packages/dms/src/implementations/dms-builder/engine/request-targets.ts` (`requestRefusal`, `patchRequestIssues`, `draftRequestIssues`) |
 | `builder_add_block`, `builder_configure_block` | `packages/dms/src/mcp/tools/builder-pages.ts` |
 | `builder_compose_page` | `packages/dms/src/mcp/tools/builder-compose.ts` |
 | `mockup_apply_to_page` | `packages/dms/src/mcp/tools/mockup-apply-to-page.ts` (`judgedWriter`), `packages/dms/src/mockup/apply-to-page.ts` |
@@ -90,4 +90,4 @@ The check leaves out:
 
 On the code before #1074 (`e5f20b212^`), with the test and `block-requests.ts` copied in, eleven tests fail: all the refusal tests, for `builder_add_block`, `builder_compose_page`, `builder_configure_block` and `mockup_apply_to_page` on each block type they reach. Every write is accepted and the project's files change.
 
-On the current code, a scratch change that makes `foreignRequestRefusal` return `undefined` (`if (targets.length >= 0) return undefined;` in place of the length test) fails the six tests of `builder_add_block` and `builder_compose_page`; `builder_configure_block` and `mockup_apply_to_page` keep refusing, since they judge a patch and a draft through `judgePatch` and `draftRequestIssues`. Dropping the scratch change puts the check back to passing.
+On the current code, a scratch change that makes `requestRefusal` return `undefined` (`if (targets.length >= 0) return undefined;` in place of the length test) fails the six tests of `builder_add_block` and `builder_compose_page`; `builder_configure_block` and `mockup_apply_to_page` keep refusing, since they judge a patch and a draft through `patchRequestIssues` and `draftRequestIssues`. Dropping the scratch change puts the check back to passing.

@@ -140,7 +140,8 @@ const toolbarStyle = computed(() => {
   );
   return {
     left: `${left}px`,
-    maxWidth: layerWidth.value > 0 ? `${layerWidth.value * scale}px` : undefined,
+    maxWidth:
+      layerWidth.value > 0 ? `${layerWidth.value * scale}px` : undefined,
     top: `${isAbove ? rect.y - TOOLBAR_GAP_PX : inside}px`,
     transform: `${isAbove ? "translateY(-100%) " : ""}scale(${1 / scale})`,
     transformOrigin: isAbove ? "bottom left" : "top left",

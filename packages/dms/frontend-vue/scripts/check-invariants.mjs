@@ -568,7 +568,10 @@ const CHECKS = [
     () =>
       assertAtomKeysDocumented({
         atoms: join(LAYERS_DIR, "dms-ui/app/build/atoms/atoms.ts"),
-        guide: join(ROOT, "../docs/05.extending-the-dashboard/10.atom-markers.md"),
+        guide: join(
+          ROOT,
+          "../docs/05.extending-the-dashboard/10.atom-markers.md",
+        ),
       }),
   ],
   ["public component contracts", assertPublicComponentsGenerated],

@@ -18,9 +18,6 @@ export function healthItem(count: number): string {
 }
 
 /** The item of the dropdown menu labelled `label`, or null when the menu has none. */
-export function menuItem(
-  host: ParentNode,
-  label: string,
-): HTMLElement | null {
+export function menuItem(host: ParentNode, label: string): HTMLElement | null {
   return host.querySelector<HTMLElement>(`[data-menu-item="${label}"]`);
 }

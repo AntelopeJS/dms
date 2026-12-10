@@ -174,7 +174,9 @@ describe("a sketch converted into a reusable component", () => {
       compositionPlaces(spec, "loyalty-banner").map(({ pointer }) => pointer),
     ).toEqual(["/pages/0/tree/0", "/pages/1/tree/0"]);
     expect(withConvertedSketches([], spec)).toEqual([pending]);
-    const listed = [{ ...pending, pending: undefined, atoms: ["DmsCardPanel"] }];
+    const listed = [
+      { ...pending, pending: undefined, atoms: ["DmsCardPanel"] },
+    ];
     expect(withConvertedSketches(listed, spec)).toBe(listed);
   });
 });

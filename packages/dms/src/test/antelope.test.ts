@@ -14,7 +14,7 @@ const ANY_FREE_PORT = 0;
 
 const UNUSED_PUBLIC_BASE_URL = "https://api.test.example.com";
 const API_LOCAL_BASE_URL = "${@api.API_LOCAL_BASE_URL}";
-const JWT_SECRET = "test-jwt-secret";
+const JWT_SECRET = "test-jwt-secret-of-at-least-32-bytes";
 
 const HTML_RENDER_SECRET = "test-html-render-secret";
 const BOOTSTRAP_SECRET = "test-bootstrap-secret";

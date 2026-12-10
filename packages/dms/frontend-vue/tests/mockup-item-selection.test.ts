@@ -345,9 +345,9 @@ describe("the overlay of a picked item", () => {
     expect(toolbar?.style.left).toBe("0px");
     expect(toolbar?.textContent).toContain("StatGroup");
     expect(find("[data-dms-mockup-drag-handle]")).not.toBeNull();
-    expect(
-      find("[data-dms-mockup-remove]")?.getAttribute("aria-label"),
-    ).toBe("dms.mockup.remove_block");
+    expect(find("[data-dms-mockup-remove]")?.getAttribute("aria-label")).toBe(
+      "dms.mockup.remove_block",
+    );
   });
 
   it("removes the whole block from the toolbar while one of its items is picked (fails when the toolbar acts on the item)", async () => {

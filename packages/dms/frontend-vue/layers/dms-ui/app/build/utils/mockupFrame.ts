@@ -48,13 +48,7 @@ export function mockupPageIcon(page: Pick<MockupPageState, "icon">): string {
 
 type NavigationPage = Pick<
   MockupPageState,
-  | "id"
-  | "title"
-  | "icon"
-  | "category"
-  | "menu"
-  | "parent"
-  | "place"
+  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
 >;
 
 /**

@@ -237,8 +237,7 @@ function isMathLength(value: string): boolean {
  * is, so a `;` would add declarations of its own.
  */
 export function cssLength(value: string | undefined): string | undefined {
-  return value !== undefined &&
-    (CSS_LENGTH.test(value) || isMathLength(value))
+  return value !== undefined && (CSS_LENGTH.test(value) || isMathLength(value))
     ? value
     : undefined;
 }

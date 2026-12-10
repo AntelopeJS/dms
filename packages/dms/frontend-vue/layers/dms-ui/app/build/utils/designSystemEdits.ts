@@ -61,8 +61,7 @@ export function snapped(
 ): number {
   const nearest = presets.reduce<number | undefined>(
     (best, preset) =>
-      best === undefined ||
-      Math.abs(preset - value) < Math.abs(best - value)
+      best === undefined || Math.abs(preset - value) < Math.abs(best - value)
         ? preset
         : best,
     undefined,

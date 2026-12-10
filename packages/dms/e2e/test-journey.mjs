@@ -1,4 +1,8 @@
+import { createHash } from "node:crypto";
 import { basename } from "node:path";
+
+const MAX_FOLDER_NAME = 120;
+const HASH_LENGTH = 10;
 
 /**
  * @typedef {Pick<import("./journey-load.mjs").Journey, "database" | "onboard" | "backend" | "standby" | "knownFailures">} DmsOptions How the `dms` fixture prepares a test, with the fields of a journey: a fresh database with a backend of its own unless `database` is `"shared"`, that backend run as `backend` says, started for the test rather than taken from the standby with `standby: false`, an onboarded administrator unless `onboard` is false, and the checks of `knownFailures` judged as known failures
@@ -8,14 +12,23 @@ import { basename } from "node:path";
 /**
  * A test title as one folder name: runs of other characters than letters,
  * digits, `_` and `-` become `-`, so a title never names a folder outside
- * the run's evidence.
+ * the run's evidence. A name over 120 bytes is cut and ends with a hash of
+ * the whole title, so a long title never exceeds the filesystem's limit and
+ * two long titles sharing a prefix keep different folders.
  *
  * @param {string} text The title
  * @returns {string} The folder name, never empty
  */
 function folderName(text) {
   const name = text.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-  return name === "" ? "test" : name;
+  if (name === "") {
+    return "test";
+  }
+  if (name.length <= MAX_FOLDER_NAME) {
+    return name;
+  }
+  const hash = createHash("sha256").update(text).digest("hex");
+  return `${name.slice(0, MAX_FOLDER_NAME - HASH_LENGTH - 1)}-${hash.slice(0, HASH_LENGTH)}`;
 }
 
 /**

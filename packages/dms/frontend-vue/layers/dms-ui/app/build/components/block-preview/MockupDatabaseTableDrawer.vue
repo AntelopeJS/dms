@@ -219,7 +219,7 @@ const tabs = computed(() => [
             >
               <span
                 v-if="fixture[row.column.name] === null"
-                class="text-dimmed rounded-sm border border-dashed border-current px-1 text-3xs"
+                class="text-dimmed text-3xs rounded-sm border border-dashed border-current px-1"
               >
                 null
               </span>
