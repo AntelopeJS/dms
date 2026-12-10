@@ -120,7 +120,7 @@ const cardStyle = computed(() => ({
       <div class="flex shrink-0 items-center gap-4">
         <div
           :class="tone.text"
-          class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) shadow-halo-lg"
+          class="shadow-halo-lg relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint)"
         >
           <UIcon :name="resolvedIcon" class="size-7.5" :aria-hidden="true" />
           <span

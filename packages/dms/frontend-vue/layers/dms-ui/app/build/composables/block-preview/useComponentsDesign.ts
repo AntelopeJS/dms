@@ -7,10 +7,7 @@ import {
   componentSettings,
   isTunedAtom,
 } from "../../utils/designComponents";
-import type {
-  AtomChange,
-  DesignChange,
-} from "../../utils/designSystemEdits";
+import type { AtomChange, DesignChange } from "../../utils/designSystemEdits";
 import type { DesignSystem } from "./useDesignSystem";
 
 /** One atom setting at a scope; a null value gives it back to its default. */
@@ -24,9 +21,7 @@ export interface AtomSetting {
 
 function atomChange(setting: AtomSetting): AtomChange | undefined {
   const { atom } = setting;
-  return isTunedAtom(atom)
-    ? { kind: "atom", ...setting, atom }
-    : undefined;
+  return isTunedAtom(atom) ? { kind: "atom", ...setting, atom } : undefined;
 }
 
 /**

@@ -41,7 +41,8 @@ export function itemLabel(
   block: MockupBlockType | undefined,
   address: BlockItemAddress,
 ): string {
-  const label = ownEntry(block?.config, address.option)?.ui?.label ?? address.option;
+  const label =
+    ownEntry(block?.config, address.option)?.ui?.label ?? address.option;
   return `${label} #${address.index + 1}`;
 }
 
@@ -57,7 +58,8 @@ export function itemFields(
   address: BlockItemAddress,
   item: JsonObject,
 ): MockupInspectorField[] {
-  const properties = ownEntry(block.config, address.option)?.items?.properties ?? {};
+  const properties =
+    ownEntry(block.config, address.option)?.items?.properties ?? {};
   const fields = Object.entries(properties).flatMap(([key, option]) => {
     const control =
       option.ui?.hidden || option.ui?.advanced ? undefined : controlOf(option);

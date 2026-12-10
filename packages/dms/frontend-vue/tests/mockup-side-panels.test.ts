@@ -295,7 +295,10 @@ describe("the inspector a click or a double-click on the page brings", () => {
 
   it("hands the right drawer from the history or Health to the inspector on a double-click (fails when either keeps the drawer)", async () => {
     await mountReady();
-    for (const opener of ["[data-dms-mockup-history]", "[data-dms-mockup-health]"]) {
+    for (const opener of [
+      "[data-dms-mockup-history]",
+      "[data-dms-mockup-health]",
+    ]) {
       find(opener)?.click();
       await flush();
       expect(shown().right).toBe(false);

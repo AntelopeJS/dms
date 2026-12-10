@@ -465,7 +465,9 @@ export function previewOpenMessage(
   };
 }
 
-function parsePreviewText(value: JsonValue | undefined): PreviewText | undefined {
+function parsePreviewText(
+  value: JsonValue | undefined,
+): PreviewText | undefined {
   if (!isObjectValue(value)) return undefined;
   const rect = parseRect(value.rect);
   const font = parseFont(value.font);

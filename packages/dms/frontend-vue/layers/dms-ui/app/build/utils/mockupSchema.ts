@@ -1,9 +1,5 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
-import {
-  isJsonObject,
-  type JsonObject,
-  type JsonWritable,
-} from "./json";
+import { isJsonObject, type JsonObject, type JsonWritable } from "./json";
 import type { MockupEntityField, MockupEntityState } from "./mockupEntities";
 import { isOptionalString, isRecord } from "./recordGuards";
 

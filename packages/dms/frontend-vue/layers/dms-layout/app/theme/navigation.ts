@@ -88,16 +88,14 @@ const stepperTheme = {
       orientation: "horizontal",
       color: "primary",
       class: {
-        trigger:
-          "group-data-[state=active]:shadow-halo",
+        trigger: "group-data-[state=active]:shadow-halo",
       },
     },
     {
       orientation: "horizontal",
       size: "xs",
       class: {
-        trigger:
-          "group-data-[state=active]:shadow-halo-sm",
+        trigger: "group-data-[state=active]:shadow-halo-sm",
       },
     },
     {

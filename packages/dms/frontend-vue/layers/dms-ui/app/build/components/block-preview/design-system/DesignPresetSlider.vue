@@ -30,7 +30,10 @@ const props = defineProps<{
   customLabel: string;
   disabled: boolean;
 }>();
-const emit = defineEmits<{ preview: [value: number]; commit: [value: number] }>();
+const emit = defineEmits<{
+  preview: [value: number];
+  commit: [value: number];
+}>();
 
 const shown = ref(props.value);
 watch(
@@ -44,7 +47,9 @@ const picked = computed(
       isSameValue(props.presets[choice], shown.value),
     ) ?? "custom",
 );
-const marks = computed(() => props.choices.map((choice) => props.presets[choice]));
+const marks = computed(() =>
+  props.choices.map((choice) => props.presets[choice]),
+);
 const columns = computed(
   () => GRID_COLUMNS[props.choices.length === 4 ? 4 : 3],
 );
@@ -89,7 +94,7 @@ function pick(value: number): void {
         class="text-highlighted text-xs tabular-nums"
         :data-dms-design-readout="name"
       >
-        <template v-if="picked === 'custom'">{{ customLabel }} · </template>
+        <template v-if="picked === 'custom'">{{ customLabel }} ·</template>
         {{ readout }}
       </span>
     </div>

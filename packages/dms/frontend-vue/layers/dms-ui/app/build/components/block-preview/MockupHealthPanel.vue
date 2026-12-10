@@ -101,56 +101,56 @@ function message(finding: HealthFinding): string {
     </header>
     <p class="text-muted px-3 py-2 text-xs">{{ t(`${K}.description`) }}</p>
     <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-    <p v-if="!findings.length" class="text-muted text-sm">
-      {{ t(`${K}.none`) }}
-    </p>
-    <ul v-else class="flex flex-col gap-2">
-      <li
-        v-for="{ finding, key, place } in rows"
-        :key="key"
-        class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
-        :data-dms-health-finding="finding.kind"
-        :data-dms-health-severity="finding.severity"
-        :data-dms-health-role="
-          finding.kind === 'contrast' ? finding.role : undefined
-        "
-        :data-dms-health-pair="
-          finding.kind === 'contrast' ? finding.pair : undefined
-        "
-      >
-        <UIcon
-          :name="SEVERITY_ICON[finding.severity]"
-          class="mt-0.5 size-4 shrink-0"
-          :class="SEVERITY_CLASS[finding.severity]"
-        />
-        <div class="min-w-0 flex-1">
-          <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
-            {{ kindLabel(finding) }}
-          </p>
-          <p class="text-default mt-0.5 text-sm break-words">
-            {{ message(finding) }}
-          </p>
-          <p
-            v-if="finding.kind === 'spec-warning' && finding.fix"
-            class="text-muted mt-0.5 text-xs break-words"
-            data-dms-health-fix
-          >
-            {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
-          </p>
-          <UButton
-            v-if="place"
-            class="-ms-2 mt-1"
-            size="xs"
-            color="neutral"
-            variant="link"
-            trailing-icon="i-ph-arrow-right"
-            :label="t(`${K}.go_to`)"
-            data-dms-health-go
-            @click="goTo(place)"
+      <p v-if="!findings.length" class="text-muted text-sm">
+        {{ t(`${K}.none`) }}
+      </p>
+      <ul v-else class="flex flex-col gap-2">
+        <li
+          v-for="{ finding, key, place } in rows"
+          :key="key"
+          class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
+          :data-dms-health-finding="finding.kind"
+          :data-dms-health-severity="finding.severity"
+          :data-dms-health-role="
+            finding.kind === 'contrast' ? finding.role : undefined
+          "
+          :data-dms-health-pair="
+            finding.kind === 'contrast' ? finding.pair : undefined
+          "
+        >
+          <UIcon
+            :name="SEVERITY_ICON[finding.severity]"
+            class="mt-0.5 size-4 shrink-0"
+            :class="SEVERITY_CLASS[finding.severity]"
           />
-        </div>
-      </li>
-    </ul>
+          <div class="min-w-0 flex-1">
+            <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
+              {{ kindLabel(finding) }}
+            </p>
+            <p class="text-default mt-0.5 text-sm break-words">
+              {{ message(finding) }}
+            </p>
+            <p
+              v-if="finding.kind === 'spec-warning' && finding.fix"
+              class="text-muted mt-0.5 text-xs break-words"
+              data-dms-health-fix
+            >
+              {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
+            </p>
+            <UButton
+              v-if="place"
+              class="-ms-2 mt-1"
+              size="xs"
+              color="neutral"
+              variant="link"
+              trailing-icon="i-ph-arrow-right"
+              :label="t(`${K}.go_to`)"
+              data-dms-health-go
+              @click="goTo(place)"
+            />
+          </div>
+        </li>
+      </ul>
     </div>
   </div>
 </template>

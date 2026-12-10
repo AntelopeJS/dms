@@ -118,12 +118,18 @@ describe("Convert a sketch from the Components mode", () => {
     find("[data-dms-project-composition-compose]")?.click();
     await settle();
 
-    const prompt = "dms.mockup.prompt_compose_component demo,Orders,loyalty-banner";
+    const prompt =
+      "dms.mockup.prompt_compose_component demo,Orders,loyalty-banner";
     expect(asked).toEqual([
       {
         source: "custom-zone",
         prompt,
-        block: { mockup: "demo", page: "orders", path: "block-1", type: "sketch" },
+        block: {
+          mockup: "demo",
+          page: "orders",
+          path: "block-1",
+          type: "sketch",
+        },
       },
     ]);
     expect(find("[data-dms-mockup-prompt]")?.textContent).toContain(prompt);

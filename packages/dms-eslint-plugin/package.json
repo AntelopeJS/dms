@@ -69,7 +69,7 @@
     }
   },
   "devDependencies": {
-    "@antelopejs/tooling-configs": "0.11.1-next.575.gc53f63d",
+    "@antelopejs/tooling-configs": "~0.11.1",
     "@types/node": "^24.19.4",
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.9.1",
