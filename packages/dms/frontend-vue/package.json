@@ -105,7 +105,7 @@
     "vitest": "^4.1.8",
     "vue": "^3.5.18",
     "vue-i18n": "^11.1.12",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   },
   "peerDependencies": {
     "@nuxt/ui": "4.13.1",
