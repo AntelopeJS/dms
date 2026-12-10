@@ -6,6 +6,11 @@
       "description": "vue3-apexcharts 1.11 needs apexcharts 5.10 or later, a major bump of the apexcharts the Vue layer runs",
       "matchPackageNames": ["vue3-apexcharts"],
       "allowedVersions": "<1.11.0"
+    },
+    {
+      "description": "@antelopejs/interface-redis 0.0.12 depends on ioredis ^5.10.1 and is typed on v5, so ioredis 6 cannot pass until interface-redis and the redis module migrate",
+      "matchPackageNames": ["ioredis"],
+      "allowedVersions": "<6.0.0"
     }
   ],
   "customManagers": [
