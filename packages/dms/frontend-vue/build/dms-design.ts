@@ -28,7 +28,11 @@ import {
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
-import { refuseLinksOut, servedFile } from "./dms-design-serving.ts";
+import {
+  refuseLinksOut,
+  servedFile,
+  stylesheetUrl,
+} from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 import { fontFaces } from "./dms-design-faces.ts";
 import {
@@ -249,7 +253,7 @@ function compileOutputs(
     root === undefined
       ? ""
       : fontFaces(root, project, issues, (name) =>
-          servedFile(root, `fonts/${name}`),
+          stylesheetUrl(servedFile(root, `fonts/${name}`)),
         );
   if (issues.length > 0) throw new DesignError(issues);
   return {
