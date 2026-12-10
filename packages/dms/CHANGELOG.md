@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.26.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.1...v0.26.2)
+
+### 🩹 Fixes
+
+- **e2e:** Cap the evidence folder name of a test ([#1716](https://github.com/AntelopeJS/dms/pull/1716))
+
+### 🏡 Chore
+
+- **deps:** Move tooling-configs to stable ~0.11.1 and unblock the bot PRs ([#1718](https://github.com/AntelopeJS/dms/pull/1718))
+
+### ✅ Tests
+
+- **e2e:** Read the e2e performance limits from guardrails.budgets.json ([#1715](https://github.com/AntelopeJS/dms/pull/1715))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.26.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.0...v0.26.1)
