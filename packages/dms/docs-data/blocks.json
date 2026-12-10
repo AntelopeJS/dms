@@ -14482,6 +14482,61 @@
           "button"
         ]
       },
+      "sample": {
+        "options": {
+          "fetchUrl": "fixture:rows",
+          "rowIdKey": "_id",
+          "labelKey": "store",
+          "columns": {
+            "store": {
+              "name": "Store",
+              "type": "string",
+              "order": 1,
+              "editable": false
+            },
+            "size40": {
+              "name": "40",
+              "type": "number",
+              "order": 2
+            },
+            "size41": {
+              "name": "41",
+              "type": "number",
+              "order": 3
+            },
+            "size42": {
+              "name": "42",
+              "type": "number",
+              "order": 4
+            }
+          }
+        },
+        "fixtures": {
+          "rows": [
+            {
+              "_id": "s1",
+              "store": "Lyon",
+              "size40": 12,
+              "size41": 8,
+              "size42": 5
+            },
+            {
+              "_id": "s2",
+              "store": "Nantes",
+              "size40": 4,
+              "size41": 10,
+              "size42": 7
+            },
+            {
+              "_id": "s3",
+              "store": "Lille",
+              "size40": 9,
+              "size41": 3,
+              "size42": 11
+            }
+          ]
+        }
+      },
       "config": {
         "fetchUrl": {
           "type": "string",
