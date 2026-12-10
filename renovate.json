@@ -6,6 +6,11 @@
       "description": "vue3-apexcharts 1.11 needs apexcharts 5.10 or later, a major bump of the apexcharts the Vue layer runs",
       "matchPackageNames": ["vue3-apexcharts"],
       "allowedVersions": "<1.11.0"
+    },
+    {
+      "description": "mysql2 3.26 no longer fetches a MySQL 8 server's RSA key over a connection without TLS, so the probe of @antelopejs/mysql 0.2.12 answers PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED to any account the server has not cached yet, and the live MySQL suite of the builder fails. Lift once @antelopejs/mysql handles it",
+      "matchPackageNames": ["mysql2"],
+      "allowedVersions": "<3.26.0"
     }
   ],
   "customManagers": [
