@@ -13,7 +13,7 @@ The DMS is backend-driven: you declare a **page** and attach **blocks** to it as
 - **MCP mode is on**: the builder tools are the only way to write. Follow **dms-builder-mcp**.
 - **No builder MCP**: write the TypeScript below yourself.
 
-This skill ships with the `antelopejs` plugin, not with the project's DMS. The project's installed `@antelopejs/interface-dms` is the source of truth: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.
+This skill ships with `@antelopejs/dms` and describes the version installed with it. The project's installed `@antelopejs/interface-dms` wins: when a name below is missing from its types (`node_modules/@antelopejs/interface-dms`, TSDoc and `docs/`), follow the installed version.
 
 ## Design values
 
