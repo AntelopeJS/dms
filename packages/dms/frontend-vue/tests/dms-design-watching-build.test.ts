@@ -18,8 +18,14 @@ const DEFAULT_BG = "#ffffff";
 const REBUILD = { timeout: 15_000, interval: 1_000 };
 
 const paint = (hex: string) => () => design({ ui: { bg: color(hex) } });
-const removeDesign = () =>
-  rmSync(join(dirs.project, "design"), { recursive: true, force: true });
+const removeDesign = () => {
+  try {
+    rmSync(join(dirs.project, "design"), { recursive: true, force: true });
+  } catch (error) {
+    if (process.platform === "win32") console.log("[wbb94-rm]", error);
+    throw error;
+  }
+};
 
 const background = (email: { code(): string | undefined }) =>
   /"--ui-bg":\s*"(#[0-9a-f]{6})"/u.exec(email.code() ?? "")?.[1];

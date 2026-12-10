@@ -252,7 +252,16 @@ export async function watchEmail(
     root: dirs.root,
     logLevel: "silent",
     configFile: false,
-    plugins: [plugin],
+    plugins: [
+      plugin,
+      {
+        name: "wbb78fabd-94-trace",
+        watchChange(id: string, change: { event: string }) {
+          if (process.platform === "win32")
+            console.log(`[wbb94-watch] ${bundler} ${change.event} ${id}`);
+        },
+      },
+    ],
     build: {
       outDir,
       emptyOutDir: true,
