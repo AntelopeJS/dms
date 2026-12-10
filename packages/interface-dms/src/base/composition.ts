@@ -146,7 +146,7 @@ export function Composition(
     .meta({ name: "Composition", icon: DEFAULT_ICON });
   return options.uses === undefined
     ? builder
-    : builder.onFilter((_permissions, served) => drawnUse(served));
+    : builder.blockFilter((_permissions, served) => drawnUse(served));
 }
 
 RegisterBlockType({

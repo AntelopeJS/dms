@@ -284,7 +284,7 @@ export function readColumnValuesInForm(
   source: TableViewColumnValues,
   form: FormBuilder,
 ): void {
-  form.onFilter(async (permissions, options, _permissionId, context) =>
+  form.blockFilter(async (permissions, options, _permissionId, context) =>
     filled(source, options, await readForRequest(source, permissions, context)),
   );
 }

@@ -304,7 +304,7 @@ export function configureSourceTable<
       if (!parentInfo) return;
       registerTableViewCustomTopics(parentInfo.fullId, options.realtimeTopic);
     })
-    .onFilter(async (permissions, served, permissionId, context) => {
+    .blockFilter(async (permissions, served, permissionId, context) => {
       const embedded = await serveTableViewEmbeds(
         options,
         served,
