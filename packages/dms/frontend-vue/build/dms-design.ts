@@ -321,9 +321,9 @@ interface WatchContext {
 interface FolderWatch {
   /** Makes the build in `context` watch the folder, one that does not exist yet included. */
   readonly add: (context: WatchContext) => void;
-  /** Ends the watch for the folder's creation; a build that starts again watches for it again if the folder is still missing. */
+  /** Ends the watch for the folder's creation or removal until a build adds it again. */
   readonly pause: () => void;
-  /** Ends the watch for the folder's creation and removes its marker. */
+  /** Ends the watch for the folder's creation or removal and removes its marker. */
   readonly close: () => void;
 }
 
@@ -331,23 +331,25 @@ interface FolderWatch {
  * The watch of a `directory` for a watching build, one that does not exist yet
  * included.
  *
- * While `directory` is missing, the build also watches a marker file in a
- * folder of its own in the system's temporary folder. A watch of the parent
- * folder of `directory` writes the marker once `directory` appears, and ends.
- * A failure of the watch or the write goes to the logger of the build as a
- * warning and ends that watch too.
+ * The build also watches a marker file in a folder of its own in the system's
+ * temporary folder. A watch of the parent folder of `directory` writes the
+ * marker each time `directory` appears or goes away after the build added it,
+ * since a bundler can lose the watch of a folder deleted while it rebuilds, as
+ * rolldown does on Windows. A failure of the watch or the write goes to the
+ * logger of the build as a warning and ends that watch too.
  */
 function folderWatch(directory: string): FolderWatch {
   let marker: string | undefined;
   let watcher: FSWatcher | undefined;
   let warn: ((message: string) => void) | undefined;
+  let existed = false;
   const stop = (): void => {
     watcher?.close();
     watcher = undefined;
   };
   const failed = (error: Error): void => {
     stop();
-    warn?.(`${directory} is not watched for its creation: ${error.message}`);
+    warn?.(`${directory} is not watched: ${error.message}`);
   };
   const attempt = (action: () => void): void => {
     try {
@@ -356,14 +358,15 @@ function folderWatch(directory: string): FolderWatch {
       failed(error instanceof Error ? error : new Error(String(error)));
     }
   };
-  const created = (file: string): void => {
-    if (!existsSync(directory)) return;
-    stop();
+  const changed = (file: string): void => {
+    const exists = existsSync(directory);
+    if (exists === existed) return;
+    existed = exists;
     attempt(() => writeFileSync(file, String(Date.now())));
   };
   const add = (context: WatchContext): void => {
     context.addWatchFile(directory);
-    if (existsSync(directory)) return;
+    existed = existsSync(directory);
     const { logger } = context.environment;
     warn = (message) => logger.warn(message);
     attempt(() => {
@@ -379,10 +382,10 @@ function folderWatch(directory: string): FolderWatch {
       if (watcher !== undefined) return;
       const file = marker;
       watcher = watch(dirname(directory), { persistent: false }, () => {
-        created(file);
+        changed(file);
       });
       watcher.on("error", failed);
-      created(file);
+      changed(file);
     });
   };
   const close = (): void => {
