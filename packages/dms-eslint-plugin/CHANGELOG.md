@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.0.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.1...dms-eslint-plugin-v0.0.2)
+
+### 🩹 Fixes
+
+- **dms:** Pass the nightly's Windows jobs (Wbb78fabd-94) ([#1732](https://github.com/AntelopeJS/dms/pull/1732))
+
+### 🏡 Chore
+
+- **deps:** Move tooling-configs to stable ~0.11.1 and unblock the bot PRs ([#1718](https://github.com/AntelopeJS/dms/pull/1718))
+- **knip:** Check the Vue layer and the playground, and fail on findings ([#1731](https://github.com/AntelopeJS/dms/pull/1731))
+
+### ✅ Tests
+
+- **e2e:** Read the e2e performance limits from guardrails.budgets.json ([#1715](https://github.com/AntelopeJS/dms/pull/1715))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.1
 
 ### 🚀 Enhancements
