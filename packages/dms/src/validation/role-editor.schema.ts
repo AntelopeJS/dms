@@ -46,4 +46,3 @@ export const rolePreviewSchema = z.object({
 });
 
 export type RoleEditorInput = z.infer<typeof roleEditorSchema>;
-export type RoleDeleteInput = z.infer<typeof roleDeleteSchema>;

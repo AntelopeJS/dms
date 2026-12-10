@@ -3,13 +3,6 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import type { AttachmentField } from "@antelopejs/interface-dms/attachments";
 import {
-  DeleteFile,
-  isStagedKey,
-  MoveFile,
-  PromoteFile,
-  stripStagingPrefix,
-} from "@antelopejs/interface-file-storage";
-import {
   normalizeEmail,
   type UserModel,
 } from "@antelopejs/interface-dms/auth/db";
@@ -42,35 +35,6 @@ export const avatarAttachmentFields: AttachmentField[] = [
 ];
 
 export type AvatarValue = DefaultDataTypes.ImageValue | null;
-
-export async function promoteAvatar(
-  avatar: DefaultDataTypes.ImageValue,
-): Promise<DefaultDataTypes.ImageValue> {
-  if (!isStagedKey(avatar.key)) {
-    return avatar;
-  }
-  const { resourceKey } = await PromoteFile(avatar.key);
-  return { ...avatar, key: resourceKey };
-}
-
-export async function rollbackPromotedAvatar(stagedKey: string): Promise<void> {
-  if (!isStagedKey(stagedKey)) {
-    return;
-  }
-  await MoveFile(stripStagingPrefix(stagedKey), stagedKey).catch(
-    () => undefined,
-  );
-}
-
-export function deleteReplacedAvatar(
-  previousKey: string | undefined,
-  nextKey: string | undefined,
-): void {
-  if (!previousKey || previousKey === nextKey) {
-    return;
-  }
-  void DeleteFile(previousKey).catch(() => undefined);
-}
 
 export interface UpdateProfileInput {
   name: string;
@@ -106,24 +70,6 @@ export async function assertEmailAvailable(
     "error.email_already_used",
   );
   return normalized;
-}
-
-/**
- * The avatar may only reference a freshly staged upload (unguessable key,
- * bound to this field's destination by the presign token) or the key the user
- * already owns. Accepting any other existing resource key would let a user
- * adopt — and later delete, via the replaced-avatar cleanup — someone else's
- * file.
- */
-export function assertAvatarKeyAllowed(
-  key: string,
-  currentKey: string | undefined,
-): void {
-  assert(
-    key === currentKey || isStagedKey(key),
-    HTTP_BAD_REQUEST,
-    "error.invalid_avatar",
-  );
 }
 
 export function generateTotpSecret(): Promise<string> {

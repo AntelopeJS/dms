@@ -77,18 +77,6 @@ export const inviteGetRoute: DataControllerCallback = {
  * extensions told. The payloads are validated before anything is written, so a
  * refused one leaves the invitation untouched.
  */
-export async function editPendingInvite(
-  tenantId: string,
-  inviteId: string,
-  body: Validation.RequestBody,
-  writeRow: () => Promise<void>,
-): Promise<void> {
-  return changeTenantMembers(tenantId, async () => ({
-    changes: [],
-    write: () => editAdmittedPendingInvite(tenantId, inviteId, body, writeRow),
-  }));
-}
-
 async function editAdmittedPendingInvite(
   tenantId: string,
   inviteId: string,

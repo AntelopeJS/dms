@@ -17,12 +17,6 @@ export interface DescribedCatalogEntry extends StoreCatalogEntry {
   description?: string;
 }
 
-/** The catalog document, bundled or fetched from `store.catalogUrl`. */
-export interface StoreCatalog {
-  version: number;
-  modules: StoreCatalogEntry[];
-}
-
 /**
  * A catalog module as antelope.config.ts declares it, from npm, under `key`
  * in its `modules`.
