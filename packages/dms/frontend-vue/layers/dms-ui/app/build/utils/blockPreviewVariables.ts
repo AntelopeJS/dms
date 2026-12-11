@@ -10,29 +10,29 @@ import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
  */
 export type PreviewVariables = Partial<
   Record<PreviewTheme, Readonly<Record<string, string>>>
-> & { assets?: PreviewDraftAssets };
+> & { assets?: PreviewSystemAssets };
 
 /**
- * What a mockup's draft of the design system holds that variables cannot
- * carry, as the development server serves it: the stylesheet of its fonts'
- * `@font-face` rules, and the logos the sidebar draws, each in both schemes
- * with the fallbacks already applied. A logo is the URL the development
- * server serves it at, or an image's own bytes as a data URL, for a version
- * of the design system being previewed.
+ * What a design system holds that variables cannot carry, as the development
+ * server serves it: the stylesheet of its fonts' `@font-face` rules, and the
+ * logos the sidebar draws, each in both schemes with the fallbacks already
+ * applied. A logo is the URL the development server serves it at, or an
+ * image's own bytes as a data URL, for a version of the design system being
+ * previewed.
  */
-export type PreviewDraftAssets = {
+export type PreviewSystemAssets = {
   faces?: string;
-  logo?: PreviewDraftLogos;
+  logo?: PreviewSystemLogos;
 };
 
 /** The sidebar's logos in each scheme: the full one, and the folded sidebar's. */
-export type PreviewDraftLogos = {
+export type PreviewSystemLogos = {
   default?: Record<PreviewTheme, string>;
   collapsed?: Record<PreviewTheme, string>;
 };
 
 const SERVED_URL =
-  /^\/(?:[\w-]+\/)*@dms-design\/(?:drafts|systems)\/[a-z0-9][a-z0-9-]{0,63}\//u;
+  /^\/(?:[\w-]+\/)*@dms-design\/systems\/[a-z0-9][a-z0-9-]{0,63}\//u;
 const FACES_URL = new RegExp(
   `${SERVED_URL.source}faces\\.css(?:\\?v=[\\w-]{1,64})?$`,
   "u",
@@ -48,7 +48,7 @@ const LOGO_DATA_URL =
 const isLogoUrl = (url: unknown): url is string =>
   isString(url) && (LOGO_URL.test(url) || LOGO_DATA_URL.test(url));
 
-function isDraftLogoSources(
+function isSystemLogoSources(
   value: unknown,
 ): value is Record<PreviewTheme, string> {
   if (!isRecord(value)) return false;
@@ -56,26 +56,26 @@ function isDraftLogoSources(
   return Object.keys(rest).length === 0 && isLogoUrl(light) && isLogoUrl(dark);
 }
 
-function isDraftLogos(value: unknown): value is PreviewDraftLogos {
+function isSystemLogos(value: unknown): value is PreviewSystemLogos {
   if (!isRecord(value)) return false;
   const { default: full, collapsed, ...rest } = value;
   return (
     Object.keys(rest).length === 0 &&
-    (full === undefined || isDraftLogoSources(full)) &&
-    (collapsed === undefined || isDraftLogoSources(collapsed))
+    (full === undefined || isSystemLogoSources(full)) &&
+    (collapsed === undefined || isSystemLogoSources(collapsed))
   );
 }
 
-/** Whether `value` is what a draft's or a system's assets may be: same-origin URLs of the drafts and the design systems the development server serves, and image data URLs for the logos, nothing else. */
-export function isPreviewDraftAssets(
+/** Whether `value` is what a system's assets may be: same-origin URLs of the design systems the development server serves, and image data URLs for the logos, nothing else. */
+export function isPreviewSystemAssets(
   value: unknown,
-): value is PreviewDraftAssets {
+): value is PreviewSystemAssets {
   if (!isRecord(value)) return false;
   const { faces, logo, ...rest } = value;
   return (
     Object.keys(rest).length === 0 &&
     (faces === undefined || (isString(faces) && FACES_URL.test(faces))) &&
-    (logo === undefined || isDraftLogos(logo))
+    (logo === undefined || isSystemLogos(logo))
   );
 }
 
@@ -160,7 +160,7 @@ export function isPreviewVariables(value: unknown): value is PreviewVariables {
   if (!isRecord(value)) return false;
   const { assets, ...schemes } = value;
   return (
-    (assets === undefined || isPreviewDraftAssets(assets)) &&
+    (assets === undefined || isPreviewSystemAssets(assets)) &&
     Object.entries(schemes).every(
       ([scheme, variables]) =>
         isPreviewTheme(scheme) && isSchemeVariables(variables),

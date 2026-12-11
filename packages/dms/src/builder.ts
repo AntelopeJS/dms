@@ -2,6 +2,7 @@ import {
   ImplementInterface,
   type InterfaceToImpl,
 } from "@antelopejs/interface-core";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "./config";
 
 type BuilderInterface = typeof import("@antelopejs/interface-dms-builder");
@@ -25,6 +26,22 @@ function disabledBuilder(
   return { ...refusing, Operations: refusing };
 }
 
+function migrateDraftsLeftByAnOlderVersion(
+  migrateDesignDrafts: () => readonly { mockup: string; system: string }[],
+): void {
+  try {
+    for (const { mockup, system } of migrateDesignDrafts()) {
+      Logging.Info(
+        `[DMS] the design draft of mockup ${mockup} is now the design system ${system}`,
+      );
+    }
+  } catch (error) {
+    Logging.Warn(
+      `[DMS] design drafts left in mockups/ were not turned into design systems: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 /**
  * Serves `@antelopejs/interface-dms-builder` from this module. When the
  * builder is enabled (in development, or when `builder.enabled` says so) the
@@ -42,10 +59,15 @@ export async function startBuilder(dev: boolean, env: string): Promise<void> {
     ImplementInterface(declaration, disabledBuilder(declaration));
     return;
   }
-  const { envFileText, recordInheritedVariables, recordLaunchEnvironment } =
-    await import("./implementations/dms-builder/engine");
+  const {
+    envFileText,
+    migrateDesignDrafts,
+    recordInheritedVariables,
+    recordLaunchEnvironment,
+  } = await import("./implementations/dms-builder/engine");
   recordLaunchEnvironment(env);
   recordInheritedVariables(envFileText());
+  migrateDraftsLeftByAnOlderVersion(migrateDesignDrafts);
   void ImplementInterface(
     await import("@antelopejs/interface-dms-builder"),
     await import("./implementations/dms-builder"),

@@ -164,24 +164,3 @@ it("hot-updates the stylesheet and sends dms:design-changed when a token changes
   );
   expect(await stylesheet(server)).toContain("--ui-bg: #abcdef;");
 });
-
-it("sends dms:design-draft-changed with the mockup's name when a file of its design draft changes, and nothing for another mockup's folder; a plugin that sends only dms:design-changed leaves an open editor on its old draft", async () => {
-  writeJson("mockups/demo/design-draft/theme.json", {});
-  const server = await serve();
-  await stylesheet(server);
-  const sent = await hmrMessages(server);
-  await vi.waitFor(
-    () => {
-      writeJson("mockups/demo/design-draft/theme.json", { at: Date.now() });
-      expect(sent).toContainEqual({
-        type: "custom",
-        event: "dms:design-draft-changed",
-        data: { mockup: "demo" },
-      });
-    },
-    { timeout: 10_000, interval: 500 },
-  );
-  expect(sent).not.toContainEqual(
-    expect.objectContaining({ event: "dms:design-changed" }),
-  );
-});

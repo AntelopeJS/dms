@@ -36,11 +36,9 @@ async function click(selector: string): Promise<void> {
   await settle();
 }
 
-/** Mounts the viewer on its Design system mode over a design system named `omnitec`, `platform` or not; with `system` false the read stands on no design system, as a draft's does. */
-async function mount(platform = false, system = true): Promise<void> {
+async function mount(platform = false): Promise<void> {
   const design = fakeDesign();
   history = fakeDesignHistory(design, "omnitec", platform);
-  if (!system) design.system = undefined;
   runtime = stubMockupRuntime({ design });
   runtime.intercept(history.answer);
   viewer = await mountViewer();
@@ -65,16 +63,11 @@ afterEach(() => {
 });
 
 describe("the Design system mode: the History button", () => {
-  it("is offered while the design read stands on a design system, and not while it reads a draft (fails when the button shows for a read with no system, which would list the history of nothing)", async () => {
-    await mount(false, true);
-    expect(find("[data-dms-design-history-open]")).not.toBeNull();
-    viewer.unmount();
-    vi.unstubAllGlobals();
-
-    await mount(false, false);
+  it("is offered on the inspector of the design system the mockup uses (fails when the inspector leaves out the button, which puts the system's versions out of reach)", async () => {
+    await mount();
 
     expect(find("[data-dms-design-inspector]")).not.toBeNull();
-    expect(find("[data-dms-design-history-open]")).toBeNull();
+    expect(find("[data-dms-design-history-open]")).not.toBeNull();
   });
 
   it("swaps the inspector for the timeline titled with the system, with no Delete, and brings the inspector back on close (fails when the panel opens beside the inspector, the title misses the system, or a design version can be deleted)", async () => {

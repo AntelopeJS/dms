@@ -129,14 +129,19 @@ export async function mirrorSystemFiles(
   directory: string,
   files: ReadonlyMap<string, Buffer>,
 ): Promise<FileChange[]> {
-  const [draftFiles, batch] = await Promise.all([
-    import("./design-draft-files"),
-    import("./file-batch"),
-  ]);
-  const staged = new batch.FileBatch();
-  draftFiles.stageMirror(staged, directory, files);
+  const { FileBatch, removeIfEmpty } = await import("./file-batch");
+  const staged = new FileBatch();
+  for (const file of builderFiles(directory).keys()) {
+    if (!files.has(file)) staged.stageRemoval(path.join(directory, file));
+  }
+  for (const [file, bytes] of files) {
+    staged.stageWrite(path.join(directory, file), bytes);
+  }
   const changes = staged.flush();
-  draftFiles.removeEmptyFolders(directory);
+  for (const folder of [TOKEN_DIRECTORY, ...ASSET_DIRECTORIES]) {
+    removeIfEmpty(path.join(directory, folder));
+  }
+  removeIfEmpty(directory);
   return changes;
 }
 

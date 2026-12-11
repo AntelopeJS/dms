@@ -1,6 +1,6 @@
 import { computed, ref, type Ref, shallowRef, watch } from "vue";
 import type {
-  PreviewDraftAssets,
+  PreviewSystemAssets,
   PreviewVariables,
 } from "../../utils/blockPreviewVariables";
 import {
@@ -39,13 +39,11 @@ import {
 } from "../../utils/designVersions";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
 import {
-  designDraftRevision,
   designRevision,
   designSystemRevision,
 } from "../../utils/designRevision";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { roleColorChange, seedChange } from "./designColorChanges";
-import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
 import {
   type DesignHistory,
   historyMoves,
@@ -59,13 +57,18 @@ type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
 
+interface LastWrite {
+  kind: DesignChange["kind"];
+  undone: boolean;
+}
+
 export interface DesignSystemOptions {
   authFetch: AuthFetch;
   /** The served URL of the project's logo of each slot in each scheme, to send back when a logo change is undone. */
   logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined;
-  /** The mockup the editor edits, whose draft it reads and writes while the edits are drafts. */
+  /** The mockup the editor edits, whose system it reads and writes. */
   mockup: string;
-  /** The app's base URL, under which the development server serves the drafts' and the systems' files. */
+  /** The app's base URL, under which the development server serves the systems' files. */
   base: string;
   /** The design system the mockup's `spec.json` names, if any: the editor reads the design again whenever it changes. */
   specDesign?: () => string | undefined;
@@ -132,7 +135,6 @@ async function exportedFiles(
   return undefined;
 }
 
-/** Where the logo of a slot in a scheme is served: the draft's while a draft stands, else the project's. */
 function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
   return (slot: DesignLogoSlot, scheme: DesignScheme) =>
     target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
@@ -149,30 +151,30 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
  * the design system comes before both: it is what every one of them draws
  * while it shows, and nothing written is drawn under it.
  */
-function useDesignDraft(
+function useUnwrittenDesign(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
   target: DesignTarget,
   previewed: Readonly<Ref<PreviewedDesign | undefined>>,
 ) {
-  const draft = shallowRef<CompiledValues>();
-  const draftCss = shallowRef<string>();
+  const unwritten = shallowRef<CompiledValues>();
+  const unwrittenCss = shallowRef<string>();
   const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
   let generation = 0;
 
   const shown = computed(
-    () => previewed.value?.values ?? draft.value ?? snapshot.value?.values,
+    () => previewed.value?.values ?? unwritten.value ?? snapshot.value?.values,
   );
   const shownCss = computed(
     () =>
       previewed.value?.componentsCss ??
-      draftCss.value ??
+      unwrittenCss.value ??
       snapshot.value?.componentsCss ??
       "",
   );
   function variablesOf(
     values: DesignValues | undefined,
-    assets: PreviewDraftAssets | undefined,
+    assets: PreviewSystemAssets | undefined,
   ): PreviewVariables {
     if (!drawn.value || !values) return {};
     const changed = changedValues(drawn.value.values, values);
@@ -196,10 +198,10 @@ function useDesignDraft(
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
     async ({ patch, asked }) => {
-      const result = await compiled(options, patch, target.writeQuery());
+      const result = await compiled(options, patch, target.readQuery);
       if (result && asked === generation) {
-        draft.value = result.values;
-        draftCss.value = result.componentsCss;
+        unwritten.value = result.values;
+        unwrittenCss.value = result.componentsCss;
       }
     },
   );
@@ -215,12 +217,11 @@ function useDesignDraft(
   return {
     /** What the previews and the design surfaces draw: the change being made over the design written. */
     views: { shown, shownCss, previewVariables, writtenDesign },
-    /** Takes the design read last as what the stylesheet holds, once it holds a change to `design/`. */
     settle: () => {
       const current = snapshot.value;
       if (!current) return;
       drawn.value = {
-        values: current.projectValues ?? current.values,
+        values: current.platformValues ?? current.values,
         fingerprint: current.fingerprint,
       };
     },
@@ -229,29 +230,24 @@ function useDesignDraft(
     /** Drops what a change being made drew, and any preview still on its way. */
     drop: () => {
       generation += 1;
-      draft.value = undefined;
-      draftCss.value = undefined;
+      unwritten.value = undefined;
+      unwrittenCss.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
     show: (
       values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
     ) => {
       generation += 1;
-      draftCss.value = undefined;
-      draft.value = values && {
+      unwrittenCss.value = undefined;
+      unwritten.value = values && {
         ...values,
         increasedContrast: values.increasedContrast ?? values,
       };
     },
-    /**
-     * What the stylesheets hold: `design/` under a draft, as read; else the
-     * first values read, which a written change reaches once the stylesheet
-     * says so.
-     */
     loaded: (read: DesignSnapshot) => {
       const { fingerprint } = read;
-      if (read.projectValues) {
-        drawn.value = { values: read.projectValues, fingerprint };
+      if (read.platformValues) {
+        drawn.value = { values: read.platformValues, fingerprint };
       } else drawn.value ??= { values: read.values, fingerprint };
     },
   };
@@ -304,7 +300,7 @@ function shownVersion(
       await edits.load();
       edits.history.clear();
     },
-    /** Where the logo of `slot` in `scheme` is drawn: the previewed version's, else the draft's or the project's. */
+    /** Where the logo of `slot` in `scheme` is drawn: the previewed version's, else the system's or the project's. */
     logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) =>
       previewed.value
         ? previewedLogoUrl(previewed.value, slot, scheme)
@@ -322,20 +318,11 @@ function shownVersion(
   };
 }
 
-/**
- * The design the editor reads, and where it stands: `load` reads it over
- * `target`, the mockup's draft while one stands, else the system the mockup
- * uses, and again whenever the dashboard applies a change to the ★ system's
- * stylesheet, the development server reports a change to the mockup's draft
- * or to the system read, made here or not, or the mockup's spec names
- * another system, before `drawn` settles on it; `fail` says why a read or a
- * write stopped. Of reads that overlap, the latest answer is the one kept.
- */
 function useDesignReads(
   options: DesignSystemOptions,
   snapshot: Ref<DesignSnapshot | undefined>,
   target: DesignTarget,
-  drawn: Pick<ReturnType<typeof useDesignDraft>, "loaded" | "settle">,
+  drawn: Pick<ReturnType<typeof useUnwrittenDesign>, "loaded" | "settle">,
 ) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
@@ -370,9 +357,8 @@ function useDesignReads(
   }
 
   const reload = () => load().finally(drawn.settle);
-  const system = computed(() => snapshot.value?.system?.name);
+  const system = computed(() => snapshot.value?.system.name);
   watch(designRevision, reload);
-  watch(() => designDraftRevision(options.mockup), reload);
   watch(
     [system, () => designSystemRevision(system.value)],
     ([now], [before]) => (now === before ? reload() : undefined),
@@ -386,10 +372,10 @@ function useDesignReads(
 }
 
 /**
- * The project's design system in the mockup editor: what `design/` holds and
+ * The mockup's design system in the mockup editor: what its folder holds and
  * compiles to, its changes written through design_update in turn, each
  * against the version read last, with an undo and redo of their own, and
- * what a change being made would draw (see {@link useDesignDraft}).
+ * what a change being made would draw (see {@link useUnwrittenDesign}).
  * Undoing a logo change sends its files back.
  */
 export function useDesignSystem(options: DesignSystemOptions) {
@@ -397,17 +383,14 @@ export function useDesignSystem(options: DesignSystemOptions) {
   const last = shallowRef<LastWrite>();
   const previewed = shallowRef<PreviewedDesign>();
   const target = useDesignTarget(options.mockup, options.base, snapshot);
-  const draft = useDesignDraft(options, snapshot, target, previewed);
+  const unwritten = useUnwrittenDesign(options, snapshot, target, previewed);
   const { status, problem, fail, load, system } = useDesignReads(
     options,
     snapshot,
     target,
-    draft,
+    unwritten,
   );
-  const history = useDesignHistory(
-    () => snapshot.value?.edits,
-    () => system.value,
-  );
+  const history = useDesignHistory(() => system.value);
   let writes: Promise<void> = Promise.resolve();
 
   async function send(
@@ -438,7 +421,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
   ): Promise<PatchEntry | undefined> {
     const before = snapshot.value?.document;
     const version = snapshot.value?.version;
-    const query = target.writeQuery();
+    const query = target.readQuery;
     const place = target.place();
     if (!before || version === undefined || isEmptyPatch(patch)) return;
     status.value = "writing";
@@ -464,22 +447,9 @@ export function useDesignSystem(options: DesignSystemOptions) {
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
-      .finally(draft.drop);
+      .finally(unwritten.drop);
     return writes;
   }
-
-  const drafts = useDraftActions({
-    options,
-    snapshot,
-    target,
-    status,
-    problem,
-    last,
-    fail,
-    load,
-    history,
-    queued,
-  });
 
   async function record(change: DesignChange, gesture?: string): Promise<void> {
     const document = snapshot.value?.document;
@@ -496,18 +466,19 @@ export function useDesignSystem(options: DesignSystemOptions) {
     last,
     /** The query that names the mockup, which each request over the folder it reads carries. */
     query: target.readQuery,
-    ...draft.views,
+    /** The fonts and logos of the system as the development server serves them, while the mockup reads a system that is not the ★; none while it reads the ★. */
+    systemAssets: target.assets,
+    ...unwritten.views,
     ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
-    preview: draft.preview,
+    preview: unwritten.preview,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
-    showDraft: draft.show,
-    /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
-    compile: (patch: DesignPatch) =>
-      compile(options, patch, target.writeQuery()),
-    /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
+    showUnwritten: unwritten.show,
+    /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */
+    compile: (patch: DesignPatch) => compile(options, patch, target.readQuery),
+    /** The exported files of what the system holds now, or undefined, the reason shown, when the dev server refuses. */
     exported: () => exportedFiles(options, fail, target.readQuery),
-    /** Writes `change` to `design/` as one entry of the design history. */
+    /** Writes `change` to the system as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
     applyInGesture: (change: DesignChange, gesture: string) =>
@@ -523,8 +494,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),
-    ...historyMoves(history, write, drafts, queued, target.place),
-    ...drafts.api,
+    ...historyMoves(history, write, queued, target.place),
   };
 }
 

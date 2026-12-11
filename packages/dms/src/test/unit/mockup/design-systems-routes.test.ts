@@ -10,7 +10,7 @@ import {
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-draft-harness";
+import { createMockup } from "../builder/helpers/design-systems-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import {
@@ -63,13 +63,17 @@ const mockupRead = z.object({
       compiled: z.object({ values: z.object({ light: values }) }),
     }),
     system: entry.optional(),
-    project: z.object({ values: z.object({ light: values }) }).optional(),
-    projectDirectory: z.string(),
+    platform: z.object({ values: z.object({ light: values }) }).optional(),
   }),
 });
 
 const historyList = z.object({
   versions: z.array(z.object({ seq: z.number(), summary: z.string() })),
+});
+
+const notFoundAnswer = z.object({
+  ok: z.literal(false),
+  error: z.object({ code: z.string() }),
 });
 
 const previewAnswer = z.object({
@@ -209,7 +213,7 @@ describe("[unit] the platform system", function () {
     });
   });
 
-  it("is the system a mockup that names default reads as no longer the platform one, with the platform system's values as its project", async () => {
+  it("is the system a mockup that names default reads as no longer the platform one, with the platform system's values in its platform field", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
     useSystem("kiosk");
@@ -221,8 +225,7 @@ describe("[unit] the platform system", function () {
 
     expect(read.system).to.include({ name: "default", platform: false });
     expect(read.design.compiled.values.light["--ui-radius"]).to.equal("0.5rem");
-    expect(read.project?.values.light["--ui-radius"]).to.equal("2rem");
-    expect(read.projectDirectory).to.equal(systemPath("kiosk"));
+    expect(read.platform?.values.light["--ui-radius"]).to.equal("2rem");
   });
 
   it("moves back to default by PUT /platform, replacing the file", async () => {
@@ -399,7 +402,7 @@ describe("[unit] creating a design system", function () {
 describe("[unit] the design a mockup reads", function () {
   const owner = serveDesign(this);
 
-  it("is the system its spec names, with the platform system's values as its project (fails when design/ is read for every mockup)", async () => {
+  it("is the system its spec names, with the platform system's values in its platform field (fails when design/ is read for every mockup)", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
     useSystem("kiosk");
@@ -414,11 +417,10 @@ describe("[unit] the design a mockup reads", function () {
     });
     expect(read.design.directory).to.equal(systemPath("kiosk"));
     expect(read.design.compiled.values.light["--ui-radius"]).to.equal("2rem");
-    expect(read.project?.values.light["--ui-radius"]).to.equal("0.5rem");
-    expect(read.projectDirectory).to.equal(designPath(""));
+    expect(read.platform?.values.light["--ui-radius"]).to.equal("0.5rem");
   });
 
-  it("is the platform system for a spec that names none, with no project (fails when a project is always sent)", async () => {
+  it("is the platform system for a spec that names none, with no platform (fails when a platform is always sent)", async () => {
     const read = await readMockup(owner());
 
     expect(read.system).to.deep.equal({
@@ -426,7 +428,7 @@ describe("[unit] the design a mockup reads", function () {
       platform: true,
       seq: 1,
     });
-    expect(read.project).to.equal(undefined);
+    expect(read.platform).to.equal(undefined);
   });
 
   it("is the platform system for a spec that names a system the project does not list", async () => {
@@ -439,7 +441,7 @@ describe("[unit] the design a mockup reads", function () {
 
     expect(read.system).to.include({ name: "kiosk", platform: true });
     expect(read.design.directory).to.equal(systemPath("kiosk"));
-    expect(read.project).to.equal(undefined);
+    expect(read.platform).to.equal(undefined);
   });
 
   it("previews and exports over the system, not design/", async () => {
@@ -459,7 +461,24 @@ describe("[unit] the design a mockup reads", function () {
     expect(await radiusOf(`${MOCKUP_DESIGN_API}/preview`)).to.equal("0.5rem");
   });
 
-  it("prints the platform system and the system the mockup reads in its fingerprint, and a draft in place of the system (fails when only design/ and the draft are printed)", async () => {
+  it("answers not_found for a mockup nobody has on every route that takes ?mockup=, rather than the platform's design (fails when a route falls back to the platform system)", async () => {
+    const ghost = "?mockup=ghost";
+    const answers = [
+      await owner().get(`${MOCKUP_DESIGN_API}${ghost}`),
+      await owner().post(`${MOCKUP_DESIGN_API}/preview${ghost}`, {}),
+      await owner().get(`${MOCKUP_DESIGN_API}/export${ghost}`),
+      await owner().patch(`${MOCKUP_DESIGN_API}${ghost}`, radius(1)),
+    ];
+
+    for (const answer of answers) {
+      expect(notFoundAnswer.parse(answer.data).error.code).to.equal(
+        "not_found",
+      );
+    }
+    expect(folderExists(designPath(""))).to.equal(false);
+  });
+
+  it("prints the platform system and the system the mockup reads in its fingerprint (fails when only the platform system or only design/ is printed)", async () => {
     await makeSystem(owner(), "kiosk");
     const own = await ENGINE_DESIGN.fingerprint("shop");
     useSystem("kiosk");
@@ -469,11 +488,12 @@ describe("[unit] the design a mockup reads", function () {
     const noMockup = await ENGINE_DESIGN.fingerprint();
     await owner().put(PLATFORM, { system: "kiosk" });
     const moved = await ENGINE_DESIGN.fingerprint("shop");
-    await ENGINE_DESIGN.update(radius(3), { mockup: "shop" });
     useSystem("default");
-    const drafted = await ENGINE_DESIGN.fingerprint("shop");
+    const backOnDefault = await ENGINE_DESIGN.fingerprint("shop");
 
-    expect(new Set([own, onKiosk, edited, moved, drafted]).size).to.equal(5);
+    expect(new Set([own, onKiosk, edited, moved, backOnDefault]).size).to.equal(
+      5,
+    );
     expect(await ENGINE_DESIGN.fingerprint()).to.not.equal(noMockup);
   });
 });
@@ -481,7 +501,7 @@ describe("[unit] the design a mockup reads", function () {
 describe("[unit] writing the design of a mockup", function () {
   const owner = serveDesign(this);
 
-  it("writes the system the mockup draws with and no draft, leaves design/ untouched and records a version of that system alone", async () => {
+  it("writes the system the mockup draws with, leaves design/ untouched and records a version of that system alone", async () => {
     await makeSystem(owner(), "kiosk");
     useSystem("kiosk");
 
@@ -498,9 +518,6 @@ describe("[unit] writing the design of a mockup", function () {
       ].sort(),
     );
     expect(folderExists(designPath(""))).to.equal(false);
-    expect(folderExists(rootPath("mockups", "shop", "design-draft"))).to.equal(
-      false,
-    );
     expect(
       historyList
         .parse((await owner().get(`${SYSTEMS}/kiosk/history`)).data)

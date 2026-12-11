@@ -15,19 +15,18 @@ const platformBody = z.object({ system: z.string() });
 /** One system the fake project made on request: the name asked for and the system copied, if any. */
 export type MadeSystem = z.infer<typeof systemBody>;
 
-/** The system the mockup reads: the one its spec names when the project lists it, else the ★. */
-export function readSystem(design: FakeDesign): FakeSystem | undefined {
-  const { systems } = design;
-  const read =
-    systems?.find(({ name }) => name === design.mockupDesign) ??
-    systems?.find((system) => system.platform) ??
-    systems?.[0];
-  return read && { ...read, seq: design.version };
-}
+const DEFAULT_SYSTEM: FakeSystem = { name: "default", platform: true, seq: 1 };
+const DEFAULT_SYSTEMS: readonly FakeSystem[] = [DEFAULT_SYSTEM];
 
-const DEFAULT_SYSTEMS: readonly FakeSystem[] = [
-  { name: "default", platform: true, seq: 1 },
-];
+export function readSystem(design: FakeDesign): FakeSystem {
+  const systems = design.systems ?? DEFAULT_SYSTEMS;
+  const read =
+    systems.find(({ name }) => name === design.mockupDesign) ??
+    systems.find((system) => system.platform) ??
+    systems[0] ??
+    DEFAULT_SYSTEM;
+  return { ...read, seq: design.version };
+}
 
 /** The systems the fake project lists: the ones a test set, else the `default` system alone. */
 function listed(design: FakeDesign): FakeSystem[] {

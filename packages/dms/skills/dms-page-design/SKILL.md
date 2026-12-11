@@ -26,10 +26,10 @@ arguments are in `dms-builder-mcp`, the code in `dms-pages`.
 
 ## Design values
 
-A colour, font, corner radius or shadow the user asks for is a token of the project's design
-system in `design/`, with or without a mockup. Change it with the `design_*` tools as
-`dms-builder-mcp` _Design system_ says, or in `design/` as `dms-pages` _Design values_ says
-when the builder MCP does not answer. Spacing has no token: the space between blocks is the
+A colour, font, corner radius or shadow the user asks for is a token of the design system in
+use (`design/` for `default`, `design-systems/<name>/` for another), with or without a mockup.
+Change it with the `design_*` tools as `dms-builder-mcp` _Design system_ says, or in that
+folder as `dms-pages` _Design values_ says when the builder MCP does not answer. Spacing has no token: the space between blocks is the
 `gap` of a `Grid` or the `spacing` of an `HStack` or `VStack`, each a CSS length such as
 `"1.5rem"`. When neither a token nor a block
 option holds the value asked for, tell the user the design system has none. Never write any of
