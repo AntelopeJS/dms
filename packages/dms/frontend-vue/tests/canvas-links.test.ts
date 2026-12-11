@@ -79,7 +79,7 @@ describe("the links of the Components canvas and of Focus", () => {
     expect(focusLinks()).toContain("rest:block:KpiCard>block:KpiRow");
 
     await click(
-      '[data-dms-focus-column="1"] [data-dms-focus-node="block:KpiCard"]',
+      '[data-dms-focus-column="1"] [data-dms-focus-node="block:KpiCard"] [data-dms-component-card]',
     );
     expect(find("[data-dms-focus-center]")?.dataset.dmsFocusCenter).toBe(
       "block:KpiCard",

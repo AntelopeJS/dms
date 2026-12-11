@@ -9,6 +9,7 @@ import {
 import type { PreviewRect } from "./blockPreviewMessages";
 import type { ViewportRoom } from "./canvasRoom";
 import { MOCKUP_WIDTHS } from "./mockup";
+import type { OverviewArrow } from "./mockupOverviewArrows";
 import type { PagePoint } from "./mockupPins";
 
 /** The width every page is drawn at in the overview: the desktop frame's. */
@@ -81,6 +82,56 @@ export function layoutFrames(pages: readonly OverviewPage[]): OverviewFrame[] {
     top += Math.max(...row.map((frame) => frame.rect.height)) + ROW_GAP;
   }
   return frames;
+}
+
+/**
+ * Lays out again the page isolated and the pages its arrows reach, in three
+ * bands from the top down, the way arrows run down the Overview: the pages
+ * that link to it only, the page itself, then the pages it links to, those
+ * that link both ways, and its sub-pages. Each band keeps the order of
+ * `frames`, is laid out as {@link layoutFrames} does at its frames' height,
+ * and is centred on the page's own middle; the bands are {@link ROW_GAP}
+ * apart, and an empty band takes no room. The frames come back in the order
+ * of `frames`, and only those of the kept pages; none when `frames` lacks
+ * the page.
+ */
+export function layoutIsolation(
+  page: string,
+  frames: readonly OverviewFrame[],
+  arrows: readonly OverviewArrow[],
+): OverviewFrame[] {
+  if (!frames.some((frame) => frame.id === page)) return [];
+  const before = new Set<string>();
+  const after = new Set<string>();
+  for (const arrow of arrows) {
+    if (arrow.from === page) after.add(arrow.to);
+    else if (arrow.to === page)
+      (arrow.isTwoWay ? after : before).add(arrow.from);
+  }
+  const band = (ids: ReadonlySet<string>): OverviewPage[] =>
+    frames
+      .filter((frame) => ids.has(frame.id))
+      .map((frame) => ({ id: frame.id, height: frame.rect.height }));
+  const bands = [band(before), band(new Set([page])), band(after)];
+  const laidBands = bands.map((pages) => layoutFrames(pages));
+  const own = framesBounds(laidBands[1] ?? []);
+  const axis = own ? own.x + own.width / 2 : 0;
+  const laid: OverviewFrame[] = [];
+  let top = 0;
+  for (const bandFrames of laidBands) {
+    const bounds = framesBounds(bandFrames);
+    if (!bounds) continue;
+    const shift = axis - (bounds.x + bounds.width / 2);
+    laid.push(
+      ...bandFrames.map(({ id, rect }) => ({
+        id,
+        rect: { ...rect, x: rect.x + shift, y: rect.y + top },
+      })),
+    );
+    top += bounds.height + ROW_GAP;
+  }
+  const order = new Map(frames.map((frame, index) => [frame.id, index]));
+  return laid.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
 /** The space above a labelled section's first row, which holds its label over its pages' titles. */

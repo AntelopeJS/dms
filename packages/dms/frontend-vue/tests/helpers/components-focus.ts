@@ -29,9 +29,21 @@ export async function settle(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
 }
 
-/** Mounts the viewer on its Components tab, over the canvas blocks and the `tier-pill` composition. */
+/** The sample the `KpiCard` block's card draws its preview with. */
+export const KPI_CARD_SAMPLE = {
+  type: "KpiCard",
+  tree: { type: "KpiCard", options: {} },
+  fixtures: {},
+};
+
+/**
+ * Mounts the viewer on its Components tab, over the canvas blocks and the
+ * `tier-pill` composition. With `samples`, the block cards of those types
+ * have a preview to draw.
+ */
 export async function openComponents(
   query?: Record<string, string>,
+  samples: readonly object[] = [],
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   const runtime = stubMockupRuntime({
     blocks: CANVAS_BLOCKS,
@@ -39,11 +51,14 @@ export async function openComponents(
     ...(query && { query }),
   });
   vi.stubGlobal("resolveDmsComponent", () => COMPOSITION_ATOM);
-  runtime.intercept((url) =>
-    url.endsWith("/api/mockup-components")
-      ? Promise.resolve(COMPOSITIONS)
-      : undefined,
-  );
+  runtime.intercept((url) => {
+    if (url.endsWith("/api/mockup-components")) {
+      return Promise.resolve(COMPOSITIONS);
+    }
+    if (url.endsWith("/schema/samples")) return Promise.resolve({ samples });
+    if (url.endsWith("/api/block-preview/types")) return Promise.resolve({});
+    return undefined;
+  });
   const viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });

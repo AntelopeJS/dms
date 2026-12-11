@@ -363,6 +363,7 @@ async function ask(request: AgentRequest): Promise<void> {
         :by-pointer="isFocusByPointer"
         :camera="canvas.focusCamera"
         :tool="viewerTool"
+        :samples="samples"
         @update:center="canvas.focusNode.value = $event"
         @pick="(card, pick) => canvas.select({ card, ...pick })"
         @exit="leaveFocus"
