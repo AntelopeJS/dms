@@ -504,8 +504,7 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
   /**
    * Sets the component's one module filter. A second call replaces the first.
    * A built-in block's own filters, such as the `edit` grant of a `Matrix` or
-   * `FullAgenda`, run before it. {@link chainFilter} adds a filter after it
-   * instead.
+   * `FullAgenda`, run before it.
    */
   onFilter(callback: ComponentFilter<T>): this {
     this._userOnFilter = callback;
