@@ -2,7 +2,7 @@ import type { ColumnGroupSpec } from "@antelopejs/interface-dms-builder";
 import type { ClassDeclaration, Decorator, Node } from "ts-morph";
 import { z } from "zod";
 import type { LiteralValue } from "./guards";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 
 /** The decorator a column group is declared with. */
 export const COLUMN_GROUP = "ColumnGroup";
@@ -30,7 +30,7 @@ function groupOf(
   read: (node: Node) => LiteralValue,
 ): ColumnGroupRead | undefined {
   const [idArg, configArg] = decorator.getArguments();
-  const id = stringLiteralValue(idArg);
+  const id = literalString(idArg);
   if (decorator.getName() !== COLUMN_GROUP || id === undefined || !configArg) {
     return undefined;
   }

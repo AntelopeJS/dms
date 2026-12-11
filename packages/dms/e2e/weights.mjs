@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { decode, isNumber, recordOf } from "./json.mjs";
 
@@ -56,7 +56,7 @@ export function writeMeanWeights(output, durations) {
 
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const [output, ...durations] = process.argv.slice(2);
   if (output === undefined || durations.length === 0) {

@@ -7,7 +7,7 @@ import {
 } from "ts-morph";
 import { isControllerLeadingBlock } from "./catalog";
 import { type ChainInfo, resolveAndUnwrap } from "./chain";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import { findResourceBySymbol } from "./resource-index";
 
 export interface BlockTarget {
@@ -45,7 +45,7 @@ function childCallById(
   id: string,
 ): CallExpression | undefined {
   return chain.childCalls.find(
-    (call) => stringLiteralValue(call.getArguments()[0]) === id,
+    (call) => literalString(call.getArguments()[0]) === id,
   );
 }
 

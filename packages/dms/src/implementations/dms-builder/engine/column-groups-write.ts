@@ -7,7 +7,7 @@ import type {
 import type { ClassDeclaration, Decorator } from "ts-morph";
 import { COLUMN_GROUP, columnGroupSchema } from "./column-groups";
 import { ensureNamedImport } from "./emit";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import { commit, invalidConfig, notFound } from "./ops";
 import { pruningOrphans } from "./options-patch";
 import { TABLE_VIEW_MODULE } from "./resource-emit";
@@ -24,7 +24,7 @@ function decoratorsOf(apiClass: ClassDeclaration, id: string): Decorator[] {
     .filter(
       (decorator) =>
         decorator.getName() === COLUMN_GROUP &&
-        stringLiteralValue(decorator.getArguments()[0]) === id,
+        literalString(decorator.getArguments()[0]) === id,
     );
 }
 

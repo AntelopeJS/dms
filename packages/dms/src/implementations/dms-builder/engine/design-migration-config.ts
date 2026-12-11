@@ -9,6 +9,7 @@ import type {
   KeptThemeValue,
   MovedThemeValue,
 } from "@antelopejs/interface-dms-builder";
+import { literalString, propertyKey } from "./constant-value";
 import { exportedObject } from "./design-legacy-logos";
 
 const TAILWIND_PALETTES = new Set(
@@ -31,8 +32,7 @@ function nameOf(property: Node): string | undefined {
   ) {
     return undefined;
   }
-  const name = property.getNameNode();
-  return Node.isStringLiteral(name) ? name.getLiteralValue() : name.getText();
+  return propertyKey(property.getNameNode());
 }
 
 function assignment(
@@ -45,13 +45,6 @@ function assignment(
       (property): property is PropertyAssignment =>
         Node.isPropertyAssignment(property) && nameOf(property) === key,
     );
-}
-
-function literalText(node: Node | undefined): string | undefined {
-  return Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
-    ? node.getLiteralValue()
-    : undefined;
 }
 
 function hasSpread(object: ObjectLiteralExpression): boolean {
@@ -138,7 +131,7 @@ export function migrateColors(
   for (const property of colors.getProperties()) {
     const key = nameOf(property) ?? property.getText();
     const palette = Node.isPropertyAssignment(property)
-      ? literalText(property.getInitializer())
+      ? literalString(property.getInitializer())
       : undefined;
     const what = `ui.colors.${key}${palette === undefined ? "" : ` = ${palette}`}`;
     const reason = colorKeepReason(key, palette, spread, palettes);

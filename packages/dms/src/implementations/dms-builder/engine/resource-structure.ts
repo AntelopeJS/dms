@@ -14,13 +14,9 @@ import {
   type SourceFile,
 } from "ts-morph";
 import { buildCatalog } from "./catalog";
-import {
-  getBooleanProperty,
-  getNumberProperty,
-  getObjectProperty,
-  getStringProperty,
-  stringLiteralValue,
-} from "./literals";
+import { getBooleanProperty, getObjectProperty } from "./literals";
+import { isNumber } from "./scalar-guards";
+import { literalScalar, literalString } from "./constant-value";
 import {
   isLiteralObject,
   type LiteralObject,
@@ -69,23 +65,9 @@ function dataTypeIdByCtor(ctorName: string): string | undefined {
 }
 
 function literalToValue(node: Node): LiteralValue {
-  if (
-    Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
-  ) {
-    return node.getLiteralValue();
-  }
-  if (Node.isNumericLiteral(node)) {
-    return node.getLiteralValue();
-  }
-  if (Node.isTrueLiteral(node)) {
-    return true;
-  }
-  if (Node.isFalseLiteral(node)) {
-    return false;
-  }
-  if (Node.isNullLiteral(node)) {
-    return null;
+  const scalar = literalScalar(node);
+  if (scalar !== undefined) {
+    return scalar;
   }
   if (Node.isArrayLiteralExpression(node)) {
     return node.getElements().map((element) => literalToValue(element));
@@ -286,16 +268,17 @@ export function readDataApiFieldAspects(
     }
     const mandatory = prop.getDecorator("Mandatory");
     const mandatoryRoutes = mandatory?.getArguments().map((argument) => {
-      const route = stringLiteralValue(argument);
+      const route = literalString(argument);
       if (route === undefined) {
         throw new OpaqueFieldError("@Mandatory takes a non-literal route");
       }
       return route;
     });
+    const order = literalScalar(getObjectProperty(columnArg, "order"));
     const result: ResourceFieldStructure = {
       name,
       dataType,
-      label: getStringProperty(columnArg, "name") ?? name,
+      label: literalString(getObjectProperty(columnArg, "name")) ?? name,
       listable,
       selectable,
       searchable: prop.getDecorator("Searchable") !== undefined,
@@ -304,7 +287,7 @@ export function readDataApiFieldAspects(
       access: accessMode(prop),
       required: prop.getDecorator("Optional") === undefined,
       indexed: indexedNames.has(name),
-      order: getNumberProperty(columnArg, "order"),
+      order: isNumber(order) ? order : undefined,
       exported: exported !== undefined,
       archiveField: prop.getDecorator("ArchiveField") !== undefined,
       ...presentation,

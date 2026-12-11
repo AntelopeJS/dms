@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import { ratioTemplate } from "./query-template-ratio";
 import { seriesTemplate } from "./query-template-series";
 import { checkFilters, whereSchema } from "./query-where";
@@ -113,7 +113,7 @@ function aggregateTemplate(): QueryTemplate {
       ) {
         return undefined;
       }
-      const field = stringLiteralValue(chain.terminalArgs[0]);
+      const field = literalString(chain.terminalArgs[0]);
       if (field === undefined) {
         return undefined;
       }

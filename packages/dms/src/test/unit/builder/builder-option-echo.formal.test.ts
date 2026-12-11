@@ -8,6 +8,7 @@ import {
   ConfigurePage,
   GetPageStructure,
   ListCategories,
+  ListPages,
   SetPageBlocks,
 } from "../../../implementations/dms-builder";
 import {
@@ -25,26 +26,54 @@ import {
   writeOption,
 } from "./helpers/option-spellings";
 
-const SEED = 20261116;
-const RUNS = 12;
+/**
+ * A pull request runs a fixed seed, so a run is repeatable. The nightly sets
+ * `DMS_PROPERTY_SEED=random` to search sets no run has tried, and a number
+ * replays the seed a failure printed.
+ */
+function seedOf(setting: string | undefined): number {
+  if (setting === undefined || setting === "") {
+    return 20261116;
+  }
+  if (setting === "random") {
+    return Math.floor(Math.random() * 2 ** 31);
+  }
+  if (/^\d+$/.test(setting)) {
+    return Number(setting);
+  }
+  throw new Error(
+    `DMS_PROPERTY_SEED is "${setting}": set a whole number, "random" or nothing`,
+  );
+}
+
+const SEED = seedOf(process.env.DMS_PROPERTY_SEED);
+const RUNS = process.env.DMS_PROPERTY_SEED === "random" ? 48 : 12;
 /** A block option stays short, so the block fits the line the builder writes it on. */
 const BLOCK_WIDTH = 4;
 const PAGE = "/board/overview";
 const CATEGORY = "pages.board";
+const MODULE = "modules.shop";
+const MODULE_PAGES = "modules.shop.pages";
 const PAGE_FILE = "board/page.ts";
 const CATEGORY_FILE = "board/category.ts";
+const MODULE_FILE = "board/module.ts";
+const INDEX =
+  'import "./board/page";\nimport "./board/module";\n\nexport {};\n';
 
 const PAGE_HEAD = `import { KpiCard } from "@antelopejs/interface-dms/base";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { boardCategory } from "./category";`;
 const CATEGORY_HEAD = `import { Category, pagesCategory } from "@antelopejs/interface-dms/page";`;
+const MODULE_HEAD = `import { RegisterModule } from "@antelopejs/interface-dms/page";`;
 
-/** The options of a generated page, its block and its category. */
+/** The options of a generated page, its block, its category, and a module with its default category. */
 interface Options {
   page: OptionSpelling[];
   block: OptionSpelling[];
   category: OptionSpelling[];
+  module: OptionSpelling[];
+  moduleCategory: OptionSpelling[];
 }
 
 function optional(
@@ -83,6 +112,8 @@ const OPTIONS: fc.Arbitrary<Options> = fc
       optional("icon", "string"),
       optional("order", "number"),
     ]),
+    module: optionSpelling("title", "string").map((spelling) => [spelling]),
+    moduleCategory: optional("displayName", "string"),
   })
   .filter(({ block }) => block.every(({ form }) => form !== "shorthand"))
   .filter(
@@ -128,19 +159,28 @@ function blockOf(entries: string[]): string {
     : `  static revenueKpi = KpiCard({\n${entries.map((entry) => `    ${entry},`).join("\n")}\n  });`;
 }
 
-/** The files the options generate: the page, its category and the values each imports. */
+/** The files the options generate: the page, its category, the module, and the values each imports. */
 interface Files {
   page: string;
   values: string;
   category: string;
   categoryValues: string;
+  module: string;
+  moduleValues: string;
 }
 
 function filesFor(options: Options): Files {
   const page = sourceOf(options.page, "./values", "p");
   const block = sourceOf(options.block, "./values", "b");
   const category = sourceOf(options.category, "./category-values", "c");
+  const module = sourceOf(options.module, "./module-values", "m");
+  const moduleCategory = sourceOf(
+    options.moduleCategory,
+    "./module-values",
+    "d",
+  );
   const pageSources = [page, block];
+  const moduleSources = [module, moduleCategory];
   return {
     page: `${PAGE_HEAD}
 ${unique(pageSources.flatMap((source) => source.imports))}
@@ -175,6 +215,26 @@ export const boardCategory = Category("board", {
 });
 `,
     categoryValues: `${category.values.join("\n")}\nexport {};\n`,
+    module: `${MODULE_HEAD}
+${unique(moduleSources.flatMap((source) => source.imports))}
+
+${moduleSources.flatMap((source) => source.declarations).join("\n")}
+
+${helpersFor(moduleSources)}
+
+RegisterModule({
+  id: "shop",
+  description: "Shop",
+  icon: "i-shop",
+  ${module.entries.map((entry) => `${entry},`).join("\n  ")}
+  defaultCategory: {
+    ${moduleCategory.entries.map((entry) => `${entry},`).join("\n    ")}
+  },
+});
+
+export {};
+`,
+    moduleValues: `${moduleSources.flatMap((source) => source.values).join("\n")}\nexport {};\n`,
   };
 }
 
@@ -198,6 +258,8 @@ function writeFiles(files: Files): void {
   app.write("board/values.ts", files.values);
   app.write(CATEGORY_FILE, files.category);
   app.write("board/category-values.ts", files.categoryValues);
+  app.write(MODULE_FILE, files.module);
+  app.write("board/module-values.ts", files.moduleValues);
 }
 
 /** The lines of `after` that differ from `before`, for the message of a failure. */
@@ -217,6 +279,7 @@ function unchanged(files: Files, step: string): void {
   for (const [file, before] of [
     [PAGE_FILE, files.page],
     [CATEGORY_FILE, files.category],
+    [MODULE_FILE, files.module],
   ] as const) {
     const written = app.read(file);
     expect(
@@ -258,10 +321,11 @@ async function roundTrip(options: Options): Promise<void> {
   writeFiles(files);
   const structure = await readStructure();
   const { page, blocks } = structure;
-  const category = (await ListCategories()).find(
-    (summary) => summary.ref === CATEGORY,
-  );
+  const categories = await ListCategories();
+  const category = categories.find((summary) => summary.ref === CATEGORY);
   expect(category, "the category is listed").to.not.equal(undefined);
+  const listed = (await ListPages()).find((summary) => summary.ref === PAGE);
+  expect(listed, "the page is listed").to.not.equal(undefined);
   valueOfEvaluable(
     options.page,
     new Map<string, unknown>([
@@ -286,6 +350,36 @@ async function roundTrip(options: Options): Promise<void> {
       ["order", category?.order],
     ]),
     "category",
+  );
+  valueOfEvaluable(
+    options.page.filter(({ key }) => key !== "description"),
+    new Map<string, unknown>([
+      ["displayName", listed?.displayName],
+      ["icon", listed?.icon],
+      ["order", listed?.order],
+      ["hidden", listed?.hidden],
+    ]),
+    "listed page",
+  );
+  valueOfEvaluable(
+    options.module,
+    new Map([
+      [
+        "title",
+        categories.find((summary) => summary.ref === MODULE)?.displayName,
+      ],
+    ]),
+    "module",
+  );
+  valueOfEvaluable(
+    options.moduleCategory,
+    new Map([
+      [
+        "displayName",
+        categories.find((summary) => summary.ref === MODULE_PAGES)?.displayName,
+      ],
+    ]),
+    "module default category",
   );
 
   const { displayName, icon, order, hidden, description } = page;
@@ -339,7 +433,7 @@ describe("formal: reading builder options and writing them back is a no-op", fun
   before(() => {
     app = createFixture();
     fs.mkdirSync(path.join(app.root, "src", "board"), { recursive: true });
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
+    app.write("index.ts", INDEX);
   });
 
   after(() => destroyFixture());
@@ -377,8 +471,18 @@ const LITERAL_CATEGORY: OptionSpelling[] = [
   },
 ];
 
+const LITERAL_MODULE: OptionSpelling[] = [
+  { key: "title", kind: "string", value: "Shop", form: "literal", split: 0 },
+];
+
 function withBlock(...block: OptionSpelling[]): Options {
-  return { page: LITERAL_PAGE, block, category: LITERAL_CATEGORY };
+  return {
+    page: LITERAL_PAGE,
+    block,
+    category: LITERAL_CATEGORY,
+    module: LITERAL_MODULE,
+    moduleCategory: [],
+  };
 }
 
 function titled(form: OptionSpelling["form"]): OptionSpelling {
@@ -399,7 +503,7 @@ describe("formal: findings of the option echo on the code today", function () {
   before(() => {
     app = createFixture();
     fs.mkdirSync(path.join(app.root, "src", "board"), { recursive: true });
-    app.write("index.ts", 'import "./board/page";\n\nexport {};\n');
+    app.write("index.ts", INDEX);
   });
 
   after(() => destroyFixture());
@@ -419,6 +523,8 @@ describe("formal: findings of the option echo on the code today", function () {
         ],
         block: [titled("literal")],
         category: LITERAL_CATEGORY,
+        module: LITERAL_MODULE,
+        moduleCategory: [],
       }),
     );
     const { page } = await readStructure();

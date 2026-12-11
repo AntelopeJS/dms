@@ -14,18 +14,13 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
-import {
-  objectLiteralToValue,
-  optionValue,
-  stringConstant,
-} from "./config-literal";
+import { objectLiteralToValue, optionValue } from "./config-literal";
+import { literalString, stringConstant } from "./constant-value";
 import {
   getCalleeName,
   getExtendsCall,
   getIdentifierProperty,
   getObjectProperty,
-  getStringProperty,
-  stringLiteralValue,
 } from "./literals";
 import { isBoolean, isNumber, isString } from "./scalar-guards";
 
@@ -98,7 +93,7 @@ function isSection(
   opts: ObjectLiteralExpression,
   parent: CategoryRecord | undefined,
 ): boolean {
-  const type = getStringProperty(opts, "type");
+  const type = literalString(getObjectProperty(opts, "type"));
   const label =
     type === "label" || (type === undefined && factory === SECTION_FACTORY);
   return label && (parent === undefined || isModuleRoot(parent));
@@ -226,7 +221,7 @@ class SourceScanner {
     if (!arg || !Node.isObjectLiteralExpression(arg)) {
       return;
     }
-    const id = getStringProperty(arg, "id");
+    const id = literalString(getObjectProperty(arg, "id"));
     if (!id) {
       return;
     }
@@ -252,7 +247,8 @@ class SourceScanner {
     if (!defCat || !Node.isObjectLiteralExpression(defCat)) {
       return undefined;
     }
-    const urlSlug = getStringProperty(defCat, "urlSlug") ?? "pages";
+    const urlSlug =
+      literalString(getObjectProperty(defCat, "urlSlug")) ?? "pages";
     const def: CategoryRecord = {
       ref: `${root.ref}.pages`,
       id: "pages",
@@ -292,7 +288,7 @@ class SourceScanner {
       hidden: readOption(optsArg, "hidden", isBoolean),
       permission: readObjectOption(optsArg, "permission"),
       live: readObjectOption(optsArg, "live"),
-      moduleId: getStringProperty(optsArg, "module"),
+      moduleId: literalString(getObjectProperty(optsArg, "module")),
       classNode: cls,
       optionsNode: optsArg,
     });
@@ -305,7 +301,7 @@ class SourceScanner {
     if (categoryId) {
       return this.resolveCategoryRef(categoryId);
     }
-    const moduleId = getStringProperty(opts, "module");
+    const moduleId = literalString(getObjectProperty(opts, "module"));
     return moduleId ? this.resolveModuleRoot(moduleId) : undefined;
   }
 
@@ -377,7 +373,7 @@ class SourceScanner {
       return undefined;
     }
     const [idArg, optsArg] = init.getArguments();
-    const id = stringLiteralValue(idArg);
+    const id = literalString(idArg);
     if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
       return undefined;
     }

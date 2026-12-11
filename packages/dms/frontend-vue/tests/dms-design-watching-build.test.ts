@@ -70,4 +70,24 @@ describe.each(BUNDLERS)("a watching e-mail build on %s", (bundler) => {
       expect(background(email)).toBe("#fedcba");
     }, REBUILD);
   }, 60_000);
+
+  it("rebuilds an edit of a design/ that came back although the bundler watches none of its files; a plugin that leaves the folder that came back to the bundler's own watch fails it", async () => {
+    paint("#123456")();
+    const email = await watchEmail(SOURCE, undefined, bundler, [
+      "**/design/**",
+    ]);
+    await vi.waitFor(() => expect(background(email)).toBe("#123456"), REBUILD);
+    await vi.waitFor(() => {
+      removeDesign();
+      expect(background(email)).toBe(DEFAULT_BG);
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#abcdef")();
+      expect(background(email)).toBe("#abcdef");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#fedcba")();
+      expect(background(email)).toBe("#fedcba");
+    }, REBUILD);
+  }, 60_000);
 });
