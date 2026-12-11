@@ -210,9 +210,6 @@ export function useDesignVersions(
       load().catch(() => undefined);
     }
   });
-  watch(system, (now) => {
-    if (!now && isOpen.value) close();
-  });
 
   return {
     isOpen,
