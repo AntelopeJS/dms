@@ -20,12 +20,14 @@ import type {
 export const permissionMap = new Map<Component | ControllerClass, string>();
 
 /**
- * The position of each block a header button opens that no page mounts: the
- * page of the first header to open it. A position in `permissionMap` wins.
+ * The position of each block an action opens or a confirmation draws that no
+ * page mounts: that of the first host to open it, a page for its header
+ * buttons, a component for its own actions (`claimEmbeddedBlocks`). A
+ * position in `permissionMap` wins.
  *
  * @internal
  */
-export const headerTargetPositions = new Map<Component, string>();
+export const embeddedBlockPositions = new Map<Component, string>();
 
 /** @internal */
 export const pageLayoutHandlers = new Map<string, PageLayoutHandler>();

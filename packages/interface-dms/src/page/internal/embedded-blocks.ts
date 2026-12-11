@@ -9,6 +9,34 @@ import type { ActionConfirmSerialized } from "../../component-options/confirm-di
 import { isConfirmFrom } from "../../component-options/internal/confirm-dialog";
 import { getDeclaredComponentChildren } from "./component-target";
 
+const embeddedBlocks = new WeakMap<Component, readonly Component[]>();
+
+/**
+ * Declare the blocks `host`'s options embed, which it serves at its position
+ * (`serveEmbeddedBlock`): a page gives them that position and registers their
+ * actions there (`claimEmbeddedBlocks`).
+ *
+ * @internal
+ */
+export function declareEmbeddedBlocks(
+  host: Component,
+  blocks: readonly (Component | undefined)[],
+): void {
+  embeddedBlocks.set(
+    host,
+    blocks.filter((block) => block !== undefined),
+  );
+}
+
+/**
+ * The blocks `host`'s options embed, as it declared them.
+ *
+ * @internal
+ */
+export function embeddedBlocksOf(host: Component): readonly Component[] {
+  return embeddedBlocks.get(host) ?? [];
+}
+
 async function serveBlock(
   block: Component,
   served: ComponentInfoSerialized,
@@ -54,9 +82,10 @@ async function serveBlock(
  * (`component`, which `block` declares): a drawer, modal or side panel
  * target, a confirmation, a table's card, display, expandable row or empty
  * state. That block runs its filters with the caller's permissions, and so
- * does each block it nests, as a block of the page's tree does. It has no
- * position of its own unless a page also mounts it, so it is filtered at that
- * position, else at `hostPermissionId`, the position of what embeds it: the
+ * does each block it nests, as a block of the page's tree does. It is
+ * filtered at the position it holds: the one a page that mounts it gives, or
+ * else that of the first host to open it (`claimEmbeddedBlocks`). Without one
+ * it is filtered at `hostPermissionId`, the position of what embeds it: the
  * page of a header button, the block of a row action, a toolbar button or a
  * card. A button's `permission` names an action of the same position.
  *
