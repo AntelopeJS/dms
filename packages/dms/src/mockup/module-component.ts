@@ -1,6 +1,6 @@
 import type { ComponentLevel } from "@antelopejs/interface-dms/component-anatomy";
 
-/** A custom component an installed module registers, as the mockup's Components tab draws its card. */
+/** A reusable custom component an installed module registers, as the mockup's Components tab draws its card. */
 export interface MockupModuleComponent {
   /** The name the component is registered under, which a `madeOf` names it by. */
   componentName: string;
@@ -12,6 +12,7 @@ export interface MockupModuleComponent {
   name: string;
   description?: string;
   icon?: string;
-  level?: ComponentLevel;
+  /** The level the component declares, the lane its card is filed in; a component without one is not listed. */
+  level: ComponentLevel;
   madeOf?: string[];
 }
