@@ -15,15 +15,7 @@ import {
   RepairDatabaseConnections,
   SetDatabaseConnectionUrl,
 } from "./database";
-import {
-  ApplyDesignDraft,
-  CreateFrontendLayer,
-  DiscardDesignDraft,
-  GetDesign,
-  RestoreDesignDraft,
-  SetDesignEdits,
-  UpdateDesign,
-} from "./design";
+import { CreateFrontendLayer, GetDesign, UpdateDesign } from "./design";
 import { PreviewLayout, PreviewQuery, SetPageBlocks } from "./drafts";
 import { MapResources, PreviewMapResources } from "./mapping";
 import {
@@ -82,7 +74,6 @@ export const Operations = {
   AddModule,
   AddQuery,
   AnalyseDatabase,
-  ApplyDesignDraft,
   CheckDatabaseConnection,
   ComposePage,
   ConfigureBlock,
@@ -103,7 +94,6 @@ export const Operations = {
   DeleteCategory,
   DeletePage,
   DeleteResource,
-  DiscardDesignDraft,
   GetAnalysis,
   GetCatalog,
   GetDatabaseConnection,
@@ -131,9 +121,7 @@ export const Operations = {
   RemoveField,
   RemoveQuery,
   RepairDatabaseConnections,
-  RestoreDesignDraft,
   SetDatabaseConnectionUrl,
-  SetDesignEdits,
   SetPageBlocks,
   UpdateDesign,
 };

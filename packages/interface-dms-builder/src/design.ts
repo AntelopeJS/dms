@@ -50,8 +50,8 @@ export interface LogoUpload {
 }
 
 /**
- * A project's own design system, in the layout the builder writes in
- * `design/`: `theme.json`, `vision.md`, and one DTCG token file per
+ * A design system of the project, in the layout the builder writes in its
+ * folder: `theme.json`, `vision.md`, and one DTCG token file per
  * {@link DesignTokenFile} under `tokens/`, which the resolver document
  * `tokens/design.resolver.json` lists. It holds only what the project
  * changes: the DMS default design system lies under it.
@@ -81,13 +81,13 @@ export interface CompiledDesignValues {
   increasedContrast: Record<ColorMode, Record<string, string>>;
 }
 
-/** A value the migration of the theme layer moves into `design/`, and where it goes. */
+/** A value the migration of the theme layer moves into the platform's design system, and where it goes. */
 export interface MovedThemeValue {
   /** The file of the layer it is in, relative to the layer. */
   from: string;
   /** The declaration or the key, as `:root { --color-brand-500 }` or `ui.colors.primary = brand`. */
   what: string;
-  /** Where it goes in `design/`, as `tokens/base.tokens.json color.brand.500`, or why nothing needs to hold it. */
+  /** Where it goes in the system, as `tokens/base.tokens.json color.brand.500`, or why nothing needs to hold it. */
   to: string;
 }
 
@@ -114,16 +114,18 @@ export interface ThemeLayerMigration {
 }
 
 /**
- * A project's design system as the builder reads it. A `design/` in a layout
- * other than the one the builder writes compiles all the same, but is
- * `editable: false`, with the `reason`, and `UpdateDesign` refuses to write it.
+ * A design system as the builder reads it. A system in a layout other than the
+ * one the builder writes compiles all the same, but is `editable: false`,
+ * with the `reason`, and `UpdateDesign` refuses to write it.
  */
 export type DesignStructure = {
-  /** Absolute path of the design directory read: the project's `design/`, or a mockup's draft. */
+  /** The system read, and whether it is the platform's, the one the live dashboard is built from. */
+  system: { name: string; platform: boolean };
+  /** Absolute path of the folder of the system read: `design/` for `default`, `design-systems/<name>/` for another. */
   directory: string;
   /**
-   * Whether the project has a design system of its own (`design/theme.json`).
-   * Without one, the DMS default applies, and the first update creates it.
+   * Whether the system has files of its own (`theme.json`). Without them, the
+   * DMS default applies, and the first update creates them.
    */
   exists: boolean;
   compiled: CompiledDesignValues;
@@ -131,21 +133,17 @@ export type DesignStructure = {
   version: string;
   /**
    * The values the project's frontend layer still holds from its theme, which
-   * an update with `migrateThemeLayer` moves into `design/`: absent when the
-   * layer holds none.
+   * an update with `migrateThemeLayer` moves into the platform's design
+   * system: absent when the layer holds none.
    */
   themeLayer?: ThemeLayerMigration;
-  /** Where the mockup editor writes the project's design system: a draft per mockup, or `design/` directly. */
-  edits: DesignEdits;
-  /** The mockup's draft, when the read names a mockup. */
-  draft?: DesignDraft;
 } & (
   | { editable: true; document: DesignDocument }
   | { editable: false; reason: string }
 );
 
 /**
- * A change to a project's design system. `theme` and `tokens` are JSON merge
+ * A change to a design system. `theme` and `tokens` are JSON merge
  * patches (RFC 7386): an object merges key by key, `null` removes a key, and
  * any other value replaces it. In a token file, a token's `$value` replaces
  * the one before whole: a color never keeps a component of the color it
@@ -165,65 +163,28 @@ export interface DesignUpdate {
   /** Merged into each token file. */
   tokens?: Partial<Record<DesignTokenFile, DesignJsonObject>>;
   /**
-   * Logo files written to `design/brand/`, each named after its content and
-   * set for its slot and mode in `brand.logo`, over what `theme` says.
+   * Logo files written to the system's `brand/`, each named after its content
+   * and set for its slot and mode in `brand.logo`, over what `theme` says.
    */
   uploads?: LogoUpload[];
   /**
-   * Moves the theme the project's frontend layer still holds into `design/`
-   * first, in the same write, and takes it out of the layer: the update's own
-   * patches apply over the result. `GetDesign`'s `themeLayer` lists what moves.
+   * Moves the theme the project's frontend layer still holds into the
+   * platform's design system first, in the same write, and takes it out of
+   * the layer: the update's own patches apply over the result. `GetDesign`'s
+   * `themeLayer` lists what moves. Refused with `unsupported` for an update
+   * with a `mockup`.
    */
   migrateThemeLayer?: true;
 }
 
 /**
- * Where the mockup editor writes changes to the design system: `draft`, the
- * default, keeps them in a draft of the mockup they are made in until they
- * are applied to `design/`; `direct` writes `design/` at once.
+ * Which design system an operation reads or writes: the one the named mockup
+ * uses, or the platform's, the one the live dashboard is built from, when none
+ * is named.
  */
-export type DesignEdits = "draft" | "direct";
-
-/**
- * A value of a design system, by its JSON pointer into a {@link DesignDocument}:
- * `/theme/roles/primary`, a whole token as `/tokens/base/color/brand/500`, or
- * `/vision`. `null` when the design does not set it.
- */
-export type DesignLeafValue = DesignJson;
-
-/** A value both the draft and `design/` changed since the draft started, differently. */
-export interface DesignOverlap {
-  pointer: string;
-  /** The value when the draft started. */
-  base: DesignLeafValue;
-  /** The value `design/` holds now. */
-  project: DesignLeafValue;
-  /** The value the draft holds. */
-  draft: DesignLeafValue;
-}
-
-/**
- * A mockup's draft of the design system: `design/` with the changes made in
- * the mockup, kept in `mockups/<name>/design-draft/` until they are applied.
- * Values the draft does not change follow `design/`.
- */
-export interface DesignDraft {
-  mockup: string;
-  /** Whether the mockup holds a draft; without one it reads as `design/`. */
-  exists: boolean;
-  /** The pointer of each value the draft holds other than `design/`. */
-  changes: string[];
-  /** The values `design/` changed since the draft started that the draft changed too. */
-  overlaps: DesignOverlap[];
-}
-
-/** Which design system an operation reads or writes: a mockup's draft, or `design/` when none is named. */
 export interface DesignTarget {
   mockup?: string;
 }
-
-/** For each overlapping value, the side an apply keeps, by pointer. */
-export type DesignOverlapChoices = Record<string, "project" | "draft">;
 
 /** What an update changed. */
 export interface DesignUpdated {
@@ -248,10 +209,12 @@ export interface DesignUpdated {
 }
 
 /**
- * The project's design system: its `design/` compiled over the DMS default.
- * A project without `design/` reads the DMS default, `exists: false`, and
- * its first update creates the directory. Fails with `invalid_config` when
- * the design files do not compile, listing every problem.
+ * A design system of the project, compiled over the DMS default: the system
+ * the `target`'s mockup uses, or the platform's system without one. A system
+ * without files reads the DMS default, `exists: false`, and its first update
+ * creates them. Fails with `not_found` when the mockup does not exist, and
+ * with `invalid_config` when the design files do not compile, listing every
+ * problem.
  */
 export const GetDesign =
   InterfaceFunction<
@@ -259,25 +222,23 @@ export const GetDesign =
   >();
 
 /**
- * Applies an update to the project's design system and writes it in one
- * transaction: every file is checked, and the result compiled with the DMS
- * default, before any is written.
+ * Applies an update to a design system and writes it in one transaction: every
+ * file is checked, and the result compiled with the DMS default, before any is
+ * written. The system is the one the `mockup` uses, or the platform's without
+ * one; an update to the platform's system changes the live dashboard at once.
  *
  * A token whose font family starts with a font the builder hosts gets that
- * font's files, downloaded once into `design/fonts/`; one no token uses any
- * more is deleted. A download that fails is refused with `unsupported`,
+ * font's files, downloaded once into the system's `fonts/`; one no token uses
+ * any more is deleted. A download that fails is refused with `unsupported`,
  * nothing written. SVG logos are written sanitized, with an `svg_sanitized`
  * warning when anything that runs or fetches was taken out.
  *
- * With a `mockup`, the update goes to that mockup's draft instead, which
- * starts as a copy of `design/` on its first update; `design/` is not
- * written. Refused with `unsupported` while the project's edits are
- * `direct`, and for `migrateThemeLayer`.
- *
- * Refused with `invalid_config` when the update is not shaped like a
- * {@link DesignUpdate}, names no action, or gives a design that does not
- * compile; with `unsupported` when `design/` is in a layout the builder does
- * not write; with `stale` when `expectedVersion` is not the current one.
+ * Refused with `not_found` when the mockup does not exist; with
+ * `invalid_config` when the update is not shaped like a {@link DesignUpdate},
+ * names no action, or gives a design that does not compile; with
+ * `unsupported` when the system is in a layout the builder does not write, and
+ * for `migrateThemeLayer` with a `mockup`; with `stale` when `expectedVersion`
+ * is not the current one.
  */
 export const UpdateDesign =
   InterfaceFunction<
@@ -286,42 +247,6 @@ export const UpdateDesign =
       opts?: MutationOpts & DesignTarget,
     ) => Promise<OpResult<DesignUpdated>>
   >();
-
-/**
- * Applies a mockup's draft to `design/` in one write, and removes the draft.
- * Every overlap needs a choice in `keep`: `project` keeps what `design/`
- * holds, `draft` takes the draft's value. Refused with `not_found` when the
- * mockup has no draft, with `unsupported` when an overlap has no choice, and
- * with `stale` when `expectedVersion` is not the draft's.
- */
-export const ApplyDesignDraft =
-  InterfaceFunction<
-    (
-      mockup: string,
-      opts?: MutationOpts & { keep?: DesignOverlapChoices },
-    ) => Promise<OpResult<DesignUpdated>>
-  >();
-
-/** Removes a mockup's draft; `design/` does not change. Refused with `not_found` when there is none. */
-export const DiscardDesignDraft =
-  InterfaceFunction<(mockup: string) => Promise<OpResult<DesignDraft>>>();
-
-/**
- * Takes back the last apply or discard of a mockup's draft: the draft comes
- * back, and an apply's `design/` goes back to what it held. Refused with
- * `not_found` when there is nothing to take back, and with `stale` when
- * `design/` changed since the apply.
- */
-export const RestoreDesignDraft =
-  InterfaceFunction<(mockup: string) => Promise<OpResult<DesignDraft>>>();
-
-/**
- * Sets where the mockup editor writes the design system, in
- * `mockups/settings.json`. Refused with `unsupported` when switching to
- * `direct` while mockups hold drafts, which it names.
- */
-export const SetDesignEdits =
-  InterfaceFunction<(edits: DesignEdits) => Promise<OpResult<DesignEdits>>>();
 
 /** The project's frontend layer: the frontend module its Vue components, pages and plugins live in. */
 export interface FrontendLayer {
@@ -337,7 +262,7 @@ export interface FrontendLayer {
  * it: `src/frontend-module.ts`, named as `dmsFrontend` in the project's
  * `package.json` for the frontend loader and registered from the project's
  * `start()` above the DMS. The design system needs no layer: it lives in
- * `design/`.
+ * `design/` and `design-systems/`.
  *
  * A project that already has a layer gets it back, and a layer the project
  * registers without declaring it is declared. A layer that is declared is
