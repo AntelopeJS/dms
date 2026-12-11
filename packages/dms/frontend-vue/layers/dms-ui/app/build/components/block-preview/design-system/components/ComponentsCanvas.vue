@@ -53,7 +53,7 @@ import CompositionLinks from "./CompositionLinks.vue";
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
-  /** The chain of the card hovered, else the one selected. */
+  /** The chain of the card selected. */
   chain: CompositionChain | undefined;
   /** The card the chain is of. */
   focused: string | undefined;
@@ -67,7 +67,6 @@ const props = defineProps<{
   /** What the block cards draw their live previews with. */
   samples: ComponentSamples;
 }>();
-const hovered = defineModel<string | undefined>("hovered");
 /** How many elements a hovered "Apply to" choice would change are off screen. */
 const offscreen = defineModel<number>("offscreen", { default: 0 });
 const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
@@ -302,7 +301,6 @@ function isDimmed(card: Card): boolean {
                 :reach="reached?.cards.get(card.id)"
                 :is-dimmed="isDimmed(card)"
                 @select="select(card, $event)"
-                @hover="hovered = $event ? card.id : undefined"
               />
             </template>
           </div>

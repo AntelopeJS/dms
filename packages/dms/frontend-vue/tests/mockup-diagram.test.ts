@@ -332,6 +332,29 @@ describe("the edges of the relations when a table is open", () => {
     });
   });
 
+  it("ends each edge in the small head of every canvas link, primary on the edges of the open table and in the border colour on the others (fails when a lit edge keeps a grey head, or the head is Vue Flow's large default)", () => {
+    const heads = Object.fromEntries(
+      relationEdges(tables, positions, "customers").map((edge) => [
+        edge.id,
+        edge.markerEnd,
+      ]),
+    );
+    expect(heads).toEqual({
+      "orders.customerId": {
+        type: "arrowclosed",
+        width: 16,
+        height: 16,
+        color: "var(--ui-primary)",
+      },
+      "items.orderId": {
+        type: "arrowclosed",
+        width: 16,
+        height: 16,
+        color: "var(--ui-border-accented)",
+      },
+    });
+  });
+
   it("sets no focus for a name that is no table (fails when a deleted open table fades every edge)", () => {
     expect(focusById("ghosts")).toEqual({
       "orders.customerId": undefined,
