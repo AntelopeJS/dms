@@ -30,9 +30,10 @@ import {
   visit,
   type FocusPlace,
 } from "../../../../utils/componentsFocus";
-import type {
-  ComponentsGraph,
-  GraphNode,
+import {
+  GRAPH_KIND_ICON,
+  type ComponentsGraph,
+  type GraphNode,
 } from "../../../../utils/componentsGraph";
 import {
   compositionOfCard,
@@ -129,16 +130,6 @@ const composition = computed(() => {
 const label = (entry: GraphNode) => {
   const found = props.cards.byId(entry.id);
   return found ? titleOf(found) : entry.label;
-};
-const KIND_ICON: Record<GraphNode["kind"], string> = {
-  atom: "i-ph-atom",
-  molecule: "i-ph-hexagon",
-  organism: "i-ph-tree-structure",
-  composition: "i-ph-stack",
-  "registry-atom": "i-ph-puzzle-piece",
-  page: "i-ph-browser",
-  builder: "i-ph-file-code",
-  mockup: "i-ph-browsers",
 };
 
 function go(id: string, siblings: readonly GraphNode[]): void {
@@ -383,7 +374,10 @@ Drawn.props = ["entry"];
                 v-else-if="node"
                 class="bg-default ring-primary flex items-center gap-3 rounded-lg px-5 py-4 ring-2"
               >
-                <UIcon :name="KIND_ICON[node.kind]" class="text-muted size-5" />
+                <UIcon
+                  :name="GRAPH_KIND_ICON[node.kind]"
+                  class="text-muted size-5"
+                />
                 <span class="flex flex-col">
                   <span class="text-highlighted text-sm font-medium">
                     {{ label(node) }}
@@ -412,7 +406,7 @@ Drawn.props = ["entry"];
               @click="go(entry.id, column.nodes)"
             >
               <UIcon
-                :name="KIND_ICON[entry.kind]"
+                :name="GRAPH_KIND_ICON[entry.kind]"
                 class="text-muted size-4 shrink-0"
               />
               <span class="flex min-w-0 flex-col">

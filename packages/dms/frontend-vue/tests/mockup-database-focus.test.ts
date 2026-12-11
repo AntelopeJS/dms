@@ -21,9 +21,9 @@ import { mockupState } from "./helpers/mockup-runtime";
 import type { MockupEntityState } from "../layers/dms-ui/app/entries/utils/mockup";
 
 const DRAWER = "[data-dms-mockup-database-drawer]";
-const SELECTION = "[data-dms-mockup-database-selection]";
-const INSPECT = "[data-dms-mockup-database-inspect]";
-const ISOLATE = "[data-dms-mockup-database-isolate]";
+const SELECTION = "[data-dms-selection-pill]";
+const INSPECT = "[data-dms-selection-action]";
+const ISOLATE = "[data-dms-selection-isolate]";
 const SCHEME = "[data-dms-canvas-scheme]";
 const EXPLORER = "[data-dms-mockup-database]";
 
@@ -62,16 +62,42 @@ describe("the DB explorer's selection pill", () => {
     await click(node("orders"));
 
     expect(find(SELECTION)?.textContent).toContain("orders");
-    expect(find(INSPECT)?.getAttribute("label")).toBe(
+    expect(find(INSPECT)?.textContent?.trim()).toBe(
       "dms.mockup.database_inspect",
     );
-    expect(find(ISOLATE)?.getAttribute("label")).toBe(
-      "dms.mockup.database_isolate",
+    expect(find(ISOLATE)?.textContent?.trim()).toBe(
+      "dms.mockup.overview_isolate",
     );
-    expect(find(ISOLATE)?.dataset.dmsMockupDatabaseIsolate).toBe("off");
+    expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("off");
 
     await click(".vue-flow__pane");
     expect(find(SELECTION)).toBeNull();
+  });
+
+  it("draws the pill from the explorer, over the canvas, not in the flow canvas's top-centre panel, and leaves the Data view without one (fails when the pill stays in the flow canvas's panel, at its own height, or shows over the rows)", async () => {
+    await openExplorer({ entities: CHAIN });
+    await click(node("orders"));
+
+    const pill = find(SELECTION);
+    expect(pill?.dataset.dmsSelectionPill).toBe("database");
+    expect(pill?.closest(EXPLORER)).not.toBeNull();
+    expect(pill?.closest("[data-dms-mockup-database-diagram]")).toBeNull();
+    expect(pill?.closest(".vue-flow__panel")).toBeNull();
+    expect(pill?.parentElement?.className).toContain("top-13.25");
+
+    await click(DATA_VIEW);
+    expect(find(SELECTION)).toBeNull();
+  });
+
+  it("names a table that is isolated with no table open, and offers no Inspect for it (fails when Inspect stays with nothing open to inspect)", async () => {
+    await openExplorer({ entities: CHAIN });
+    await click(node("orders"));
+    await click(ISOLATE);
+    await click(".vue-flow__pane");
+
+    expect(find(SELECTION)?.textContent).toContain("orders");
+    expect(find(INSPECT)).toBeNull();
+    expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("on");
   });
 
   it("opens the drawer of the selected table with Inspect (fails when Inspect opens nothing or another table's drawer)", async () => {
@@ -97,10 +123,10 @@ describe("the DB explorer's selection pill", () => {
       "Edge from orders to customers",
       "Edge from invoices to orders",
     ]);
-    expect(find(ISOLATE)?.getAttribute("label")).toBe(
+    expect(find(ISOLATE)?.textContent?.trim()).toBe(
       "dms.mockup.database_show_all",
     );
-    expect(find(ISOLATE)?.dataset.dmsMockupDatabaseIsolate).toBe("on");
+    expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("on");
 
     await click(ISOLATE);
 
@@ -110,8 +136,8 @@ describe("the DB explorer's selection pill", () => {
       "invoices",
       "payments",
     ]);
-    expect(find(ISOLATE)?.getAttribute("label")).toBe(
-      "dms.mockup.database_isolate",
+    expect(find(ISOLATE)?.textContent?.trim()).toBe(
+      "dms.mockup.overview_isolate",
     );
   });
 
@@ -124,7 +150,7 @@ describe("the DB explorer's selection pill", () => {
 
     expect(drawnTables()).toEqual(["customers", "orders", "invoices"]);
     expect(find(SELECTION)?.textContent).toContain("customers");
-    expect(find(ISOLATE)?.dataset.dmsMockupDatabaseIsolate).toBe("on");
+    expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("on");
   });
 
   it("steps back on Escape: every table first, then the selection, then the explorer closes (fails when one Escape does two steps, or Escape closes the explorer while a table is isolated)", async () => {

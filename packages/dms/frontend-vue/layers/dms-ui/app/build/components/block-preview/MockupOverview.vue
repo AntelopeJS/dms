@@ -33,7 +33,7 @@ import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
-import MockupOverviewSelection from "./MockupOverviewSelection.vue";
+import MockupSelectionPill from "./MockupSelectionPill.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
@@ -422,18 +422,15 @@ function onPointerDown(event: PointerEvent): void {
       />
     </div>
     <template #screen>
-      <div
+      <MockupSelectionPill
         v-if="selected && !pins.isPlacing.value"
-        class="pointer-events-none absolute inset-x-0 top-3 z-40 flex justify-center"
-      >
-        <MockupOverviewSelection
-          :title="selected.title"
-          :icon="iconById.get(selected.id)"
-          :is-isolated="overview.isolated.value !== undefined"
-          @open="emit('open', selected.id)"
-          @isolate="toggleIsolation"
-        />
-      </div>
+        tab="overview"
+        :title="selected.title"
+        :icon="iconById.get(selected.id)"
+        :is-isolated="overview.isolated.value !== undefined"
+        @action="emit('open', selected.id)"
+        @isolate="toggleIsolation"
+      />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"

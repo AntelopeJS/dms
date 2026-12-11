@@ -30,7 +30,10 @@ import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGo
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
 import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
-import { componentsGraph } from "../../../../utils/componentsGraph";
+import {
+  componentsGraph,
+  GRAPH_KIND_ICON,
+} from "../../../../utils/componentsGraph";
 import { outlineComposition } from "../../../../utils/componentsOutline";
 import { atomKey } from "../../../../utils/designComponents";
 import {
@@ -59,6 +62,7 @@ import {
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import MockupConvertModal from "../../MockupConvertModal.vue";
 import MockupRightDrawer from "../../MockupRightDrawer.vue";
+import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
@@ -228,6 +232,16 @@ const focusNode = computed(() => {
   const id = canvas.focusNode.value;
   return id !== undefined && graph.value.node(id) ? id : undefined;
 });
+/** What the selection pill names: the node in Focus, else the card or composition selected on the canvas. */
+const pill = computed(() => {
+  const id = focusNode.value ?? selectedCard.value;
+  if (id === undefined) return undefined;
+  const card = canvas.cards.value.byId(id);
+  const node = graph.value.node(id);
+  const title = card ? titleOf(card) : node?.label;
+  if (title === undefined) return undefined;
+  return { id, title, icon: GRAPH_KIND_ICON[node?.kind ?? "composition"] };
+});
 const isCanvasCard = (id: string) =>
   !!canvas.cards.value.byId(id) || compositionOfCard(id) !== undefined;
 watch(
@@ -263,6 +277,11 @@ watch(focusNode, (id, previous) => {
     detach(giveKeyboard());
   }
 });
+
+function isolatePill(): void {
+  if (focusNode.value !== undefined) leaveFocus();
+  else if (pill.value) openFocus(pill.value.id);
+}
 
 function select(next: ComponentsSelection | undefined): void {
   canvas.select(next);
@@ -366,9 +385,20 @@ async function ask(request: AgentRequest): Promise<void> {
         :samples="samples"
         @focus="openFocus"
       />
+      <MockupSelectionPill
+        v-if="pill && !isJumping"
+        tab="components"
+        :title="pill.title"
+        :icon="pill.icon"
+        :is-isolated="focusNode !== undefined"
+        :has-action="canvas.selected.value !== undefined"
+        @action="inspectorDrawer.collapsed.value = false"
+        @isolate="isolatePill"
+      />
       <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
+      v-if="canvas.selected.value || health.isOpen.value"
       :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"

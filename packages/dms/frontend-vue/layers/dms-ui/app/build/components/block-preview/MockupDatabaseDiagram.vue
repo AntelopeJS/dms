@@ -37,11 +37,10 @@ import MockupDatabaseTableNode, {
  * fade, and the arcs attached to it turn primary and thicker while the rest
  * fade. A click on the canvas closes it, a double-click on a table opens its
  * columns and rows in a drawer, and the legend names the two icons that mark
- * a column's role. A pill at the top names the table that is open, or the one
- * the diagram is isolated on: it offers to inspect the open table, as a
- * double-click does, and to isolate it, which removes the tables apart from it
- * from the canvas, the minimap and the arcs, until it shows all the tables
- * again. The toolbar holds the canvas scheme button, which writes the scheme
+ * a column's role. Isolating the table that is open, which the explorer's pill
+ * offers, removes the tables apart from it from the canvas, the minimap and
+ * the arcs, until it shows all the tables again, and the pill's Inspect is
+ * `inspect`, as a double-click is. The toolbar holds the canvas scheme button, which writes the scheme
  * every mockup canvas shares. The drawer closes with the diagram.
  */
 const props = defineProps<{
@@ -125,11 +124,6 @@ function onNodesInitialized(): void {
   if (isFitPending) fitWhenMeasured();
 }
 
-/** Isolates the open table, or shows every table again while one is isolated. */
-function toggleIsolation(): void {
-  isolated.value = isolated.value === undefined ? table.value : undefined;
-}
-
 function open({ node }: NodeMouseEvent): void {
   table.value = node.id;
 }
@@ -181,6 +175,8 @@ watch([() => props.tables, () => props.rows], () => {
 });
 
 onBeforeUnmount(() => inspected?.drawer.close());
+
+defineExpose({ inspect });
 </script>
 
 <template>
@@ -200,47 +196,6 @@ onBeforeUnmount(() => inspected?.drawer.close());
         @node-double-click="({ node }: NodeMouseEvent) => inspect(node.id)"
         @pane-click="table = undefined"
       >
-        <template #top-center>
-          <div
-            v-if="table !== undefined || isolated !== undefined"
-            class="border-default bg-elevated/90 text-default mt-12 flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm shadow-sm"
-            role="group"
-            :aria-label="t('dms.mockup.database_selection')"
-            data-dms-mockup-database-selection
-          >
-            <UIcon name="i-ph-table" class="text-primary size-4" />
-            <span class="font-mono text-xs">{{ table ?? isolated }}</span>
-            <span class="bg-accented mx-1 h-4 w-px" aria-hidden="true" />
-            <UButton
-              v-if="table !== undefined"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              icon="i-ph-sidebar-simple"
-              :label="t('dms.mockup.database_inspect')"
-              data-dms-mockup-database-inspect
-              @click="inspect(table)"
-            />
-            <UButton
-              size="xs"
-              color="neutral"
-              :variant="isolated === undefined ? 'ghost' : 'soft'"
-              icon="i-ph-crosshair"
-              :label="
-                t(
-                  isolated === undefined
-                    ? 'dms.mockup.database_isolate'
-                    : 'dms.mockup.database_show_all',
-                )
-              "
-              :aria-pressed="isolated !== undefined"
-              :data-dms-mockup-database-isolate="
-                isolated === undefined ? 'off' : 'on'
-              "
-              @click="toggleIsolation"
-            />
-          </div>
-        </template>
         <template #toolbar>
           <MockupShortcutTip :label="schemeLabel" shortcut="canvas_scheme">
             <UButton

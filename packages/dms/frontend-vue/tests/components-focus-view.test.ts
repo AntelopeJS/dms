@@ -1,30 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeDesign } from "./helpers/mockup-design-backend";
-import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import type { MockupRuntime, MountedViewer } from "./helpers/mockup-runtime";
 import {
-  flush,
-  mockupState,
-  mountViewer,
-  stubMockupRuntime,
-  type MockupRuntime,
-  type MountedViewer,
-} from "./helpers/mockup-runtime";
-
-const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
-const COMPOSITION_ATOM = { name: "CompositionAtom", render: () => null };
-
-const COMPOSITIONS = {
-  compositions: [
-    {
-      name: "tier-pill",
-      props: {},
-      atoms: ["DmsCardPanel", "DmsStatusPill"],
-      tree: { component: "DmsCardPanel", children: [] },
-      usedIn: [{ mockup: "crm", places: 2 }],
-    },
-  ],
-};
+  openComponents as mountComponents,
+  settle,
+} from "./helpers/components-focus";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -33,10 +13,6 @@ const find = (selector: string) =>
 const findAll = (selector: string) => [
   ...viewer.host.querySelectorAll<HTMLElement>(selector),
 ];
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
 
 async function press(
   target: string,
@@ -100,25 +76,7 @@ async function select(card: string): Promise<void> {
 }
 
 async function openComponents(query?: Record<string, string>) {
-  runtime = stubMockupRuntime({
-    blocks: CANVAS_BLOCKS,
-    design: fakeDesign(),
-    ...(query && { query }),
-  });
-  vi.stubGlobal("resolveDmsComponent", () => COMPOSITION_ATOM);
-  runtime.intercept((url) =>
-    url.endsWith("/api/mockup-components")
-      ? Promise.resolve(COMPOSITIONS)
-      : undefined,
-  );
-  viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
-  await viewer.publish("state", mockupState());
-  await viewer.say({ type: "ready" });
-  await settle();
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_components"]',
-  )?.click();
-  await settle();
+  ({ viewer, runtime } = await mountComponents(query));
 }
 
 beforeEach(async () => {

@@ -381,18 +381,46 @@ describe("a dark canvas", () => {
   });
 });
 
-describe("the shortcuts sheet", () => {
-  it("is the one place that lists the canvas's keys: the inspector with nothing selected names none of them (fails when the empty inspector draws its own list of keys again)", async () => {
-    await press("Escape");
-    await press("Escape");
-
-    const empty = find("[data-dms-components-empty]");
-    expect(empty?.textContent).toContain(
-      "dms.mockup.design_system.inspector_empty_title",
+describe("the inspector drawer", () => {
+  const drawer = () =>
+    find(
+      '[data-dms-components-mode] [data-dms-drawer="right"], [data-dms-components-mode] [data-dms-drawer-rail="right"]',
     );
-    expect(empty?.textContent).not.toContain("dms.mockup.design_system.keys_");
+
+  it("is there while a card is selected (fails when the inspector never shows)", () => {
+    expect(selectedCard()).toBe("buttons");
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
   });
 
+  it("is gone, rail included, with nothing selected, and comes back with the next click on a card (fails when the drawer stays with an empty state or a folded rail)", async () => {
+    await press("Escape");
+    await press("Escape");
+    expect(selectedCard()).toBeNull();
+
+    expect(drawer()).toBeNull();
+    expect(find("[data-dms-components-empty]")).toBeNull();
+
+    find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+    await settle();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+  });
+
+  it("shows Health in its place while Health is open with nothing selected (fails when Health has no drawer to open in on a bare canvas)", async () => {
+    await press("Escape");
+    await press("Escape");
+    expect(drawer()).toBeNull();
+
+    find("[data-dms-mockup-health]")?.click();
+    await settle();
+
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(
+      find("[data-dms-components-mode] [data-dms-mockup-health-panel]"),
+    ).not.toBeNull();
+  });
+});
+
+describe("the shortcuts sheet", () => {
   it("lists the Components canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),

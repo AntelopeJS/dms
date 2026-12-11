@@ -40,7 +40,7 @@ import { flush, mockupState } from "./helpers/mockup-runtime";
 const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
 
 const DRAWER = "[data-dms-mockup-database-drawer]";
-const SELECTION = "[data-dms-mockup-database-selection]";
+const SELECTION = "[data-dms-selection-pill]";
 const COLUMN = "[data-dms-mockup-database-drawer-column]";
 const ROW = "[data-dms-mockup-database-drawer-row]";
 const ROWS_TAB = "[data-dms-mockup-database-drawer-tabs] [data-value=rows]";
