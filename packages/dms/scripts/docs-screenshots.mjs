@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { chromium } from "playwright-core";
 import {
   isRecord,
   optionalNumber,
@@ -208,7 +207,13 @@ async function captureAll(browser, options, examples) {
 
 const options = readOptions();
 mkdirSync(outputDir, { recursive: true });
-const browser = await chromium.launch();
+/** Loads playwright-core on demand: it is an optional dependency, so an install may skip it. */
+async function launchChromium() {
+  const { chromium } = await import("playwright-core");
+  return chromium.launch();
+}
+
+const browser = await launchChromium();
 const failures = await captureAll(
   browser,
   options,

@@ -115,8 +115,8 @@ describe("what a tile that follows another says", () => {
   });
 });
 
-describe("the logos a page frame draws for a draft", () => {
-  it("resolves the fallbacks before sending them, the folded sidebar included (fails when the frame keeps the DMS icon for a draft with a full logo only)", () => {
+describe("the logos a page frame draws for a design system", () => {
+  it("resolves the fallbacks before sending them, the folded sidebar included (fails when the frame keeps the DMS icon for a system with a full logo only)", () => {
     expect(previewLogos(tilesOf("default.light"))).toEqual({
       default: {
         light: file("default", "light"),
@@ -151,7 +151,7 @@ describe("the logos a page frame draws for a draft", () => {
     });
   });
 
-  it("sends nothing for a draft with no sidebar logo, and not the e-mail one (fails when the e-mail logo reaches the sidebar)", () => {
+  it("sends nothing for a design system with no sidebar logo, and not the e-mail one (fails when the e-mail logo reaches the sidebar)", () => {
     expect(previewLogos(tilesOf())).toBeUndefined();
     expect(previewLogos(tilesOf("email.light"))).toBeUndefined();
   });

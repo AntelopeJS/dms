@@ -146,7 +146,7 @@ describe("the top bar", () => {
     ]);
   });
 
-  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths and the design edits switch, in the menu on a page (fails when an item is missing or out of its group)", async () => {
+  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing or out of its group)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
@@ -157,7 +157,6 @@ describe("the top bar", () => {
       MENU_ITEM.shortcuts,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
-      MENU_ITEM.designEdits,
     ]);
   });
 
@@ -475,7 +474,6 @@ describe("the top bar over the Overview", () => {
       MENU_ITEM.exportPdf,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
-      MENU_ITEM.designEdits,
     ]);
   });
 });

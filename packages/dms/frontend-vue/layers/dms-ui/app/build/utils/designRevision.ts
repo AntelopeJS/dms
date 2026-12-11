@@ -8,13 +8,6 @@ export function designApplied(): void {
   revision.value += 1;
 }
 
-const draftRevisions = reactive(new Map<string, number>());
-
-/** Counts a change to the design draft of `mockup`, as the development server reports it: a write from another tab, the assistant or a file edit. */
-export function designDraftChanged(mockup: string): void {
-  draftRevisions.set(mockup, (draftRevisions.get(mockup) ?? 0) + 1);
-}
-
 const systemRevisions = reactive(new Map<string, number>());
 
 /** Counts a change to a file of the design system `system`, as the development server reports it: a write from any process, the ★ or not. */
@@ -25,18 +18,9 @@ export function designSystemChanged(system: string): void {
 if (import.meta.hot) {
   onDesignApplied(import.meta.hot, designApplied);
   import.meta.hot.on(
-    "dms:design-draft-changed",
-    ({ mockup }: { mockup: string }) => designDraftChanged(mockup),
-  );
-  import.meta.hot.on(
     "dms:design-system-changed",
     ({ system }: { system: string }) => designSystemChanged(system),
   );
-}
-
-/** How many changes to the design draft of `mockup` the development server reported since the dashboard loaded; reactive. */
-export function designDraftRevision(mockup: string): number {
-  return draftRevisions.get(mockup) ?? 0;
 }
 
 /** How many changes to a file of the design system `system` the development server reported since the dashboard loaded; reactive, and zero for no system. */

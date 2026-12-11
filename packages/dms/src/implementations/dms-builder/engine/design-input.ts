@@ -84,7 +84,7 @@ const THEME_PATCH = z
           .nullable()
           .optional()
           .describe(
-            "The file of each slot in each mode, a file of `design/brand/` such as `brand/logo.svg`; the `email` slot takes a PNG or a JPEG, and a dark file left out follows the light one. `null` gives a slot back to the DMS logo. Send new files as `uploads`.",
+            "The file of each slot in each mode, a file of the system's `brand/` such as `brand/logo.svg`; the `email` slot takes a PNG or a JPEG, and a dark file left out follows the light one. `null` gives a slot back to the DMS logo. Send new files as `uploads`.",
           ),
       })
       .nullable()
@@ -171,7 +171,7 @@ export const DESIGN_UPDATE_INPUT = z.strictObject({
     .array(LOGO_UPLOAD)
     .optional()
     .describe(
-      "Logo files sent with the change, each for one slot in one mode. Each is checked, written to `design/brand/` under a name its content gives it, and set in `brand.logo` over what `theme` says; of two for one slot and mode, the last. An SVG is written sanitized, with an `svg_sanitized` warning when anything that runs or fetches was taken out.",
+      "Logo files sent with the change, each for one slot in one mode. Each is checked, written to the system's `brand/` under a name its content gives it, and set in `brand.logo` over what `theme` says; of two for one slot and mode, the last. An SVG is written sanitized, with an `svg_sanitized` warning when anything that runs or fetches was taken out.",
     ),
   expectedVersion: z
     .string()

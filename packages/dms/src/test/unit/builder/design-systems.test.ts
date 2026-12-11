@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
 import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { UpdateDesign } from "../../../implementations/dms-builder";
@@ -11,31 +12,57 @@ import {
 import { parseSpec } from "../../../mockup";
 import { z } from "zod";
 import { expectOk } from "./harness";
-import { createMockup, projectPath } from "./helpers/design-draft-harness";
 import {
   createDesignFixture,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "./helpers/design-harness";
-import { SVG_LOGO, upload } from "./helpers/design-logos-harness";
-import { folderSnapshot, projectFile } from "./helpers/design-systems-harness";
+import { SVG_LOGO } from "./helpers/design-logos-harness";
+import {
+  createMockup,
+  folderSnapshot,
+  projectFile,
+  projectPath,
+} from "./helpers/design-systems-harness";
 
 function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
   return { action: "Tune the design system", ...change };
 }
 
-async function setRole(
-  palette: string,
-  mockup?: string,
-  extra: Omit<DesignUpdate, "action" | "theme"> = {},
-): Promise<void> {
+async function setRole(palette: string): Promise<void> {
   expectOk(
-    await UpdateDesign(
-      update({ theme: { roles: { primary: palette } }, ...extra }),
-      mockup === undefined ? undefined : { mockup },
-    ),
+    await UpdateDesign(update({ theme: { roles: { primary: palette } } })),
     "UpdateDesign",
   );
+}
+
+function writeProjectFile(text: string, ...parts: string[]): void {
+  fs.mkdirSync(path.dirname(projectPath(...parts)), { recursive: true });
+  fs.writeFileSync(projectPath(...parts), text);
+}
+
+function writeDraftOf027(
+  mockup: string,
+  palette: string,
+  logos: Record<string, string> = {},
+): void {
+  const theme = {
+    roles: { primary: palette },
+    ...(Object.keys(logos).length > 0 && {
+      brand: { logo: { default: { light: Object.keys(logos)[0] } } },
+    }),
+  };
+  writeProjectFile(
+    `${JSON.stringify(theme, null, 2)}\n`,
+    "mockups",
+    mockup,
+    "design-draft",
+    "theme.json",
+  );
+  writeProjectFile("{}\n", "mockups", mockup, "design-draft", "base.json");
+  for (const [file, text] of Object.entries(logos)) {
+    writeProjectFile(text, "mockups", mockup, "design-draft", file);
+  }
 }
 
 function compiledAt(...parts: string[]) {
@@ -72,15 +99,12 @@ interface Project {
   plainSpec: Buffer;
 }
 
-/** The project of the migration tests: design/ on emerald, drafts of shop (violet, one logo) and kiosk (amber), and mockup plain with none. */
 async function prepareProject(): Promise<Project> {
   createDesignFixture();
   for (const mockup of ["shop", "kiosk", "plain"]) createMockup(mockup);
   await setRole("emerald");
-  await setRole("violet", "shop", {
-    uploads: [upload("default", "light", SVG_LOGO, "image/svg+xml")],
-  });
-  await setRole("amber", "kiosk");
+  writeDraftOf027("shop", "violet", { "brand/logo.svg": SVG_LOGO });
+  writeDraftOf027("kiosk", "amber");
   return {
     shopValues: compiledAt("mockups", "shop", "design-draft"),
     kioskValues: compiledAt("mockups", "kiosk", "design-draft"),
@@ -200,9 +224,9 @@ describe("the migration of design drafts it leaves alone or renames", function (
     destroyDesignFixture();
   });
 
-  it("gives a mockup named default the system default-2, never writing design/", async () => {
+  it("gives a mockup named default the system default-2, never writing design/", () => {
     createMockup("default");
-    await setRole("rose", "default");
+    writeDraftOf027("default", "rose");
     expect(migrateDesignDrafts()).to.deep.include({
       mockup: "default",
       system: "default-2",
@@ -267,7 +291,7 @@ describe("the migration of design drafts it leaves alone or renames", function (
     );
   });
 
-  it("leaves a draft in place when its theme file is a link, as the draft engine refuses it", () => {
+  it("leaves a draft in place when its theme file is a link, as the migration refuses to follow it out of the draft", () => {
     const theme = projectPath("mockups", "shop", "design-draft", "theme.json");
     const outside = projectPath("outside-theme.json");
     fs.renameSync(theme, outside);

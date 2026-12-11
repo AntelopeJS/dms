@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PreviewDraftAssets } from "./blockPreviewVariables";
+import type { PreviewSystemAssets } from "./blockPreviewVariables";
 import { logoTiles, previewLogos } from "./designLogos";
 import {
   type CompiledValues,
@@ -134,7 +134,7 @@ export function previewedLogoUrl(
 /** The logos the page previews draw while `previewed` shows, the sidebar's two in both schemes, or none when it has no logo. */
 export function previewedAssets(
   previewed: PreviewedDesign,
-): PreviewDraftAssets | undefined {
+): PreviewSystemAssets | undefined {
   const logo = previewLogos(
     logoTiles(
       (slot, scheme) => ownLogo(previewed.document, slot, scheme) !== undefined,

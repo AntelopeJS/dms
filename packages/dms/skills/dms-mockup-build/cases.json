@@ -2,15 +2,16 @@
   "version": 1,
   "cases": [
     {
-      "id": "plugin-dms-mockup-build-applies-draft",
+      "id": "plugin-dms-mockup-build-checks-design-system",
       "area": "dms",
       "style": "clean",
-      "prompt": "The shop mockup and the build plan are approved: build the real DMS pages from mockups/shop/spec.json. The builder MCP is running, with design_get and design_update.",
+      "prompt": "The shop mockup is approved: plan the build of the real DMS pages from mockups/shop/spec.json. The builder MCP is running, with design_get and design_update. design_get with { mockup: \"shop\" } answers system { name: \"shop\", platform: false }.",
       "expect": {
         "skills": ["dms-mockup-build"],
         "acceptable": ["dms-builder-mcp", "dms-best-practices", "dms-pages"],
         "avoid": ["dms-mockup"],
-        "mustMention": ["applyDraft", "design_update"]
+        "mustMention": ["design_get", "platform"],
+        "mustNotMention": ["applyDraft"]
       }
     },
     {

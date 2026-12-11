@@ -38,7 +38,6 @@ import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedApply from "./DesignSeedApply.vue";
 import DesignSeedModal from "./DesignSeedModal.vue";
-import DesignDraftChip from "./DesignDraftChip.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
@@ -46,7 +45,7 @@ import type { DesignStart } from "../../../utils/designImport";
  * The Design system inspector, at two levels. Simple opens on the logo, then
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
  * the brand vision; Advanced lists every public variable. Each change is
- * written to `design/` at once: there is no Save. The header offers the
+ * written to the system at once: there is no Save. The header offers the
  * starting points, and a design system from a logo, and, on a design system
  * that keeps versions, opens its history. The footer says what was written
  * last, or why a write failed, and exports the design system. The header
@@ -250,9 +249,6 @@ function commitVision(): void {
         @confirm="setPlatform"
         @cancel="isPlatformAsked = false"
       />
-      <div v-if="design.draftState.value" class="flex">
-        <DesignDraftChip :design="design" :is-locked="isLocked" />
-      </div>
       <DmsSegmentedControl
         v-model="levelModel"
         :items="levels"

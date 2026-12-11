@@ -9,7 +9,9 @@ import type {
   MockupStateParts,
 } from "./model";
 import { stateParts } from "./model";
+import { digestOf } from "./source";
 import type { TenantFixtures } from "./tenancy";
+import { userText } from "./warning-text";
 
 /** The last read of a spec: what was good, and what is wrong now. */
 export interface Entry extends MockupStateParts {
@@ -29,6 +31,8 @@ export interface Entry extends MockupStateParts {
    * the version moves.
    */
   registryVersion?: number;
+  /** The store's design-systems version at compile: a `/design` issue is stale once `design-systems/` changes. */
+  designVersion?: number;
   firstPageDrawing?: string;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
@@ -68,4 +72,57 @@ export function lastGood(
     uses: previous?.uses ?? [],
     batches: new Map(),
   };
+}
+
+/** The last good pages of `held`, listing why the spec does not read as the issue of the whole file, which the editor shows in place of a page. */
+export function unreadableEntry(
+  held: Entry | undefined,
+  revision: number,
+  reason: string,
+  day: number,
+): Entry {
+  return {
+    ...lastGood(
+      held,
+      revision,
+      [
+        {
+          path: "",
+          message: reason,
+          ...userText("The spec does not read", "Fix spec.json"),
+        },
+      ],
+      digestOf(reason),
+      day,
+    ),
+    unreadable: reason,
+  };
+}
+
+/** The state `entry` makes, built once however many times it is asked for. */
+export function stateOfEntry(name: MockupName, entry: Entry): MockupState {
+  entry.state ??= {
+    name,
+    revision: entry.revision,
+    pages: entry.pages,
+    issues: entry.issues,
+    ...stateParts(entry),
+    warnings: entry.warnings,
+  };
+  if (entry.firstPageDrawing !== undefined) {
+    entry.state.firstPageDrawing = entry.firstPageDrawing;
+  }
+  if (entry.unreadable !== undefined) {
+    entry.state.specUnreadable = entry.unreadable;
+  }
+  return entry.state;
+}
+
+/** The last good pages of `previous`, whose spec is gone: listing `issue`. */
+export function missingEntry(
+  previous: Entry | undefined,
+  issue: MockupIssue,
+  day: number,
+): Entry {
+  return lastGood(previous, previous?.revision ?? 0, [issue], "", day);
 }

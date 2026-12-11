@@ -2,7 +2,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
 import { selectOnCanvas } from "./design-system/canvas.mjs";
-import { editDesignDirectly, fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
+import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -138,11 +138,10 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's Components mode previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Components mode, with mockups/settings.json in Direct mode",
+    entryPoint: "/mockup?name=<mockup>, Components mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-mode";
-      editDesignDirectly(root);
       writeSpec(ctx, name, { title: "Components mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
@@ -186,7 +185,6 @@ export const journeys = [
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });
-        rmSync(join(root, "mockups", "settings.json"), { force: true });
       }
     },
   },
@@ -195,11 +193,10 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "in the mockup editor's Components mode, a drag of the card's corner redraws the card on the canvas while it lasts and writes design/theme.json once, on release",
-    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected, with mockups/settings.json in Direct mode",
+    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-drag";
-      editDesignDirectly(root);
       writeSpec(ctx, name, { title: "Components drag", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
@@ -254,7 +251,6 @@ export const journeys = [
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });
-        rmSync(join(root, "mockups", "settings.json"), { force: true });
       }
     },
   },

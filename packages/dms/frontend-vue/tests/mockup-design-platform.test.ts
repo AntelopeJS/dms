@@ -85,25 +85,18 @@ afterEach(() => {
 });
 
 describe("where the Design system mode says changes go", () => {
-  it("names the folder of the system read, with no draft wording while the mockup holds no draft, even when the project's edits setting says draft (fails when the status or the notice speak of a draft the write never made)", async () => {
-    const editsInDrafts = (): FakeDesign => {
-      const design = fakeDesign();
-      design.drafts = true;
-      return design;
-    };
-    await mount("summer", editsInDrafts());
+  it("names the folder of the system read: design-systems/<name>/ for a named system, design/ for the default (fails when the status names one folder whatever the system the mockup uses)", async () => {
+    await mount("summer");
     await openDesign();
 
     const status = () => find("[data-dms-design-status]")?.textContent?.trim();
     expect(status()).toBe(`${K}.source design-systems/summer/`);
-    expect(find("[data-dms-design-draft-notice]")).toBeNull();
 
     viewer.unmount();
-    await mount(undefined, editsInDrafts());
+    await mount(undefined);
     await openDesign();
 
     expect(status()).toBe(`${K}.source design/`);
-    expect(find("[data-dms-design-draft-notice]")).toBeNull();
   });
 });
 

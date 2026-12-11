@@ -20,7 +20,6 @@ import {
   type MountedViewer,
   type ViewerOptions,
 } from "./helpers/mockup-runtime";
-import { FAKE_PROJECT_DESIGN } from "./helpers/mockup-design-drafts";
 
 const K = "dms.mockup.design_system";
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
@@ -345,6 +344,5 @@ describe("the starting points of a start from the inspector name the mockup", ()
     expect(designRequests()).toContain(
       "POST /api/mockup-design/preview?mockup=demo",
     );
-    expect(FAKE_PROJECT_DESIGN).toBeTruthy();
   });
 });

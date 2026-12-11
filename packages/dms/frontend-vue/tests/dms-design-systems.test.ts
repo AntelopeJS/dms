@@ -68,7 +68,7 @@ describe("the files of a design system the development server serves", () => {
   });
 
   it.each(["ocre", "default"])(
-    "serves the logo and the @font-face rules and font of %s at its own URLs, default being design/; a server that knows the drafts only fails it",
+    "serves the logo and the @font-face rules and font of %s at its own URLs, default being design/; a server that serves no system folder fails it",
     (system) => {
       const logo = serveSystem(`/@dms-design/systems/${system}/brand/logo.svg`);
       expect(logo).toMatchObject({ status: 200, type: "image/svg+xml" });
@@ -91,7 +91,6 @@ describe("the files of a design system the development server serves", () => {
     expect(
       serveSystem("/@dms-design/systems/ghost/brand/logo.svg").status,
     ).toBe(404);
-    expect(serveSystem("/@dms-design/drafts/ocre/faces.css").passed).toBe(true);
     expect(serveSystem("/src/main.ts").passed).toBe(true);
   });
 

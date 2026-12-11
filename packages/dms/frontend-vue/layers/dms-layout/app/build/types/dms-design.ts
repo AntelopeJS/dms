@@ -81,9 +81,3 @@ export interface DmsDesignSystemChange {
   /** The name of the design system: `default` for `design/`. */
   readonly system: string;
 }
-
-/** What the development server sends with `dms:design-draft-changed`, after a file of a mockup's design draft changed. */
-export interface DmsDesignDraftChange {
-  /** The name of the mockup whose `mockups/<name>/design-draft/` changed. */
-  readonly mockup: string;
-}

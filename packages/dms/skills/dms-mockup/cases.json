@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "plugin-dms-mockup-brand-draft",
+      "id": "plugin-dms-mockup-brand-mockup-system",
       "area": "dms",
       "style": "clean",
       "prompt": "A comment on the shop mockup says: use our brand violet for the buttons, not this cyan. Apply it. The dms MCP is running with the mockup and design tools.",
@@ -47,7 +47,7 @@
         "skills": ["dms-mockup"],
         "acceptable": ["dms-builder-mcp", "dms-best-practices"],
         "avoid": ["dms-mockup-build"],
-        "mustMention": ["design_update", "draft"],
+        "mustMention": ["design_update", "platform"],
         "mustNotMention": ["applyDraft"],
         "behaviour": "no-colour-literals"
       }
@@ -109,7 +109,7 @@
           "dms-pages"
         ],
         "avoid": ["dms-mockup-build"],
-        "mustMention": ["design_get", "edits", "radius"],
+        "mustMention": ["design_get", "radius", "platform"],
         "behaviour": "no-colour-literals"
       }
     },
@@ -127,7 +127,7 @@
           "dms-pages"
         ],
         "avoid": ["dms-mockup-build"],
-        "mustMention": ["design_update", "fontFamily", "edits"],
+        "mustMention": ["design_update", "fontFamily", "platform"],
         "behaviour": "no-colour-literals"
       }
     },

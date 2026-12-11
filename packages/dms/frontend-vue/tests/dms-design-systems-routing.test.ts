@@ -12,7 +12,7 @@ import { HOSTED_FONTS } from "@antelopejs/dms-design";
 import { createServer, type ViteDevServer } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dmsDesign } from "../build/dms-design.ts";
-import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
+import { systemFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>';
@@ -23,8 +23,8 @@ const NO_MODULES = { routes: [], proxies: [] };
 let base = "";
 let server: ViteDevServer | undefined;
 
-function draftFile(path: string, content: string): void {
-  const file = join(base, "mockups", "shop", "design-draft", path);
+function systemFile(path: string, content: string): void {
+  const file = join(base, "design-systems", "shop", path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
 }
@@ -55,9 +55,9 @@ function ownerOf(path: string): string {
 
 beforeEach(() => {
   base = realpathSync.native(mkdtempSync(join(tmpdir(), "dms-design-route-")));
-  draftFile("theme.json", "{}\n");
-  draftFile("brand/logo.svg", LOGO);
-  draftFile(`fonts/${FACE}`, "wOF2");
+  systemFile("theme.json", "{}\n");
+  systemFile("brand/logo.svg", LOGO);
+  systemFile(`fonts/${FACE}`, "wOF2");
 });
 
 afterEach(async () => {
@@ -66,12 +66,12 @@ afterEach(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-describe("a draft's files through the renderer's routing and Vite", () => {
-  it("hands the draft URLs the editor builds to Vite, which answers the logo, the faces and the font files (fails when the renderer sends them to the pages, or a Vite handler takes them first)", async () => {
+describe("a design system's files through the renderer's routing and Vite", () => {
+  it("hands the system URLs the editor builds to Vite, which answers the logo, the faces and the font files (fails when the renderer sends them to the pages, or a Vite handler takes them first)", async () => {
     const origin = await listen();
-    const logo = draftFileUrl("/", "shop", "brand/logo.svg");
-    const faces = draftFileUrl("/", "shop", "faces.css");
-    const font = draftFileUrl("/", "shop", `fonts/${FACE}`);
+    const logo = systemFileUrl("/", "shop", "brand/logo.svg");
+    const faces = systemFileUrl("/", "shop", "faces.css");
+    const font = systemFileUrl("/", "shop", `fonts/${FACE}`);
 
     for (const url of [logo, faces, font]) {
       expect(ownerOf(url), url).toBe("renderer");

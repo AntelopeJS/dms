@@ -14,8 +14,7 @@ import {
   designPath,
   destroyDesignFixture,
 } from "./helpers/design-harness";
-import { projectPath } from "./helpers/design-draft-harness";
-import { projectFile } from "./helpers/design-systems-harness";
+import { projectFile, projectPath } from "./helpers/design-systems-harness";
 
 const name = (value: string) => designSystemNameSchema.parse(value);
 

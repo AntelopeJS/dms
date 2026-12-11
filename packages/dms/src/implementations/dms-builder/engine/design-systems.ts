@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { OpResult } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { resolveProjectPath } from "../../../config";
 import type { FileBatch } from "./file-batch";
@@ -9,6 +10,11 @@ export const DESIGN_DIRECTORY = "design";
 
 /** The project folder that holds every design system but `default`, one folder each, laid out like `design/`. */
 export const DESIGN_SYSTEMS_DIRECTORY = "design-systems";
+
+/** The project folder that holds the mockups, one folder each, with its `spec.json`. */
+export const MOCKUPS_DIRECTORY = "mockups";
+
+const SPEC_FILE = "spec.json";
 
 /** The file of `design-systems/` that names the platform system. */
 export const PLATFORM_FILE = "platform.json";
@@ -141,6 +147,65 @@ export function mockupDesignSystem(
     (found ?? systems.find((system) => system.platform))?.name ??
     DEFAULT_DESIGN_SYSTEM
   );
+}
+
+const specSchema = z.looseObject({ design: z.unknown().optional() });
+
+/** Whether a mockup has the name, which is the case when its `spec.json` is there. */
+export function hasMockup(
+  mockup: string,
+  root: string = resolveProjectPath(),
+): boolean {
+  return (
+    designSystemNameSchema.safeParse(mockup).success &&
+    fs.existsSync(path.join(root, MOCKUPS_DIRECTORY, mockup, SPEC_FILE))
+  );
+}
+
+function readSpec(root: string, mockup: string) {
+  try {
+    const parsed = specSchema.safeParse(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(root, MOCKUPS_DIRECTORY, mockup, SPEC_FILE),
+          "utf8",
+        ),
+      ),
+    );
+    return parsed.success ? parsed.data : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The design system a read or a write stands on, in the project at `root`,
+ * the current project by default: the one the spec of `mockup` names when the
+ * project lists it, else the platform system, which is also what no mockup
+ * reads. Undefined when a mockup is named and none has that name.
+ */
+export function resolveDesignSystem(
+  mockup: string | undefined,
+  root: string = resolveProjectPath(),
+): DesignSystem | undefined {
+  const systems = listDesignSystems(root);
+  if (mockup === undefined) return systems.find((system) => system.platform);
+  if (!hasMockup(mockup, root)) return undefined;
+  const name = mockupDesignSystem(root, readSpec(root, mockup));
+  return systems.find((system) => system.name === name);
+}
+
+/** The refusal of an operation that names a mockup none has the name of. */
+export function mockupNotFound(mockup: string | undefined): OpResult<never> {
+  return {
+    ok: false,
+    error: { code: "not_found", ref: `${MOCKUPS_DIRECTORY}/${mockup}` },
+  };
+}
+
+/** How the backend log names the design system `name`. */
+export function designSystemLabel(name: DesignSystemName): string {
+  return name === DEFAULT_DESIGN_SYSTEM ? "design/" : `design system "${name}"`;
 }
 
 function isTaken(name: string): boolean {

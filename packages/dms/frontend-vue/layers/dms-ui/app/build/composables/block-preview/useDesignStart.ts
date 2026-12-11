@@ -179,7 +179,7 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
   }
 
   watch([start, side, after], () => {
-    design.showDraft(
+    design.showUnwritten(
       start.value && side.value === "after" ? after.value?.values : undefined,
     );
   });
