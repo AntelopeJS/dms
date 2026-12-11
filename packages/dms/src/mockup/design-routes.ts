@@ -61,7 +61,10 @@ import {
   type DesignVersionAnswer,
 } from "./design-history";
 import { type MockupVersionSummary, mockupWriteGroupSchema } from "./history";
-import type { DesignSystemName } from "../implementations/dms-builder/engine/design-systems";
+import {
+  type DesignSystemName,
+  mockupNotFound,
+} from "../implementations/dms-builder/engine/design-systems";
 import {
   BUILDER_SYSTEMS,
   type DesignSystemEntry,
@@ -219,7 +222,7 @@ const jsonText = z.string().transform((text, context) => {
   }
 });
 
-function targetOf(context: RequestContext): string | undefined {
+function mockupOf(context: RequestContext): string | undefined {
   const raw = context.url.searchParams.get("mockup");
   return raw === null ? undefined : nameOf(raw);
 }
@@ -254,9 +257,9 @@ async function writeAndKeep(
   const { group, ...input } = parsed(writeInput, body);
   const [update, opts] = designUpdateArgs(input);
   const system = await design.systems.resolve(mockup);
+  if (system === undefined) return mockupNotFound(mockup);
   const write = () =>
     design.update(update, mockup === undefined ? opts : { ...opts, mockup });
-  if (system === undefined) return write();
   return design.history.write(
     system.name,
     {
@@ -286,7 +289,7 @@ export function registerDesignRoutes(
     @Get("/")
     async read(): Promise<OpResult<MockupDesignAnswer>> {
       await this.assertOwner();
-      const mockup = targetOf(this.requestContext);
+      const mockup = mockupOf(this.requestContext);
       const answer = await design.get(mockup === undefined ? {} : { mockup });
       if (!answer.ok) return answer;
       const { system } = answer.data;
@@ -314,7 +317,7 @@ export function registerDesignRoutes(
     @Route("handler", "patch", "/")
     async write(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
       await this.assertOwner();
-      return writeAndKeep(design, targetOf(this.requestContext), body);
+      return writeAndKeep(design, mockupOf(this.requestContext), body);
     }
 
     @Post("preview")
@@ -324,7 +327,7 @@ export function registerDesignRoutes(
         action: PREVIEW_ACTION,
         ...parsed(previewInput, body),
       });
-      return design.preview(update, targetOf(this.requestContext));
+      return design.preview(update, mockupOf(this.requestContext));
     }
 
     @Get("usages")
@@ -341,7 +344,7 @@ export function registerDesignRoutes(
         importInput,
         await ReadBody(this.requestContext, IMPORT_BODY_LIMIT),
       );
-      const mockup = targetOf(this.requestContext);
+      const mockup = mockupOf(this.requestContext);
       const current = await design.get(mockup === undefined ? {} : { mockup });
       if (!current.ok) return current;
       if (!current.data.editable) {
@@ -373,7 +376,7 @@ export function registerDesignRoutes(
     @Get("export")
     async export(): Promise<OpResult<DesignExport>> {
       await this.assertOwner();
-      return design.export(targetOf(this.requestContext));
+      return design.export(mockupOf(this.requestContext));
     }
 
     @Post("palette")
