@@ -43,6 +43,7 @@ import {
 import {
   compositionOfCard,
   type CanvasCards,
+  type ComponentCard as CanvasCard,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import type {
@@ -108,6 +109,20 @@ watch(place, (next) => {
   center.value = focusCenter(next);
 });
 
+/** What a node of Focus is drawn as: its canvas card, else its project composition, else a tile. */
+type FocusDrawing =
+  | { kind: "card"; card: CanvasCard }
+  | { kind: "composition"; composition: ProjectComposition }
+  | { kind: "tile" };
+
+function drawingOf(id: string): FocusDrawing {
+  const found = props.cards.byId(id);
+  if (found) return { kind: "card", card: found };
+  const name = compositionOfCard(id);
+  const drawn = props.compositions.find((entry) => entry.name === name);
+  return drawn ? { kind: "composition", composition: drawn } : { kind: "tile" };
+}
+
 const node = computed(() => props.graph.node(center.value));
 const columns = computed(() => {
   const sides = focusSides(props.graph, center.value);
@@ -117,7 +132,13 @@ const columns = computed(() => {
       .reverse(),
     { at: 0, nodes: node.value ? [node.value] : [] },
     ...sides.users.map((nodes, index) => ({ at: index + 1, nodes })),
-  ];
+  ].map((column) => ({
+    ...column,
+    entries: column.nodes.map((entry) => ({
+      entry,
+      drawing: drawingOf(entry.id),
+    })),
+  }));
 });
 const heading = (at: number) =>
   t(
@@ -131,11 +152,10 @@ const heading = (at: number) =>
   );
 const titleOf = useCardTitle();
 const card = computed(() => props.cards.byId(center.value));
-const compositionNamed = (id: string) => {
-  const name = compositionOfCard(id);
-  return props.compositions.find((entry) => entry.name === name);
-};
-const composition = computed(() => compositionNamed(center.value));
+const composition = computed(() => {
+  const drawing = drawingOf(center.value);
+  return drawing.kind === "composition" ? drawing.composition : undefined;
+});
 
 const label = (entry: GraphNode) => {
   const found = props.cards.byId(entry.id);
@@ -403,15 +423,18 @@ onMounted(async () => {
             <h3 class="text-muted px-1 text-xs font-medium">
               {{ heading(column.at) }}
             </h3>
-            <template v-for="entry in column.nodes" :key="entry.id">
+            <template
+              v-for="{ entry, drawing } in column.entries"
+              :key="entry.id"
+            >
               <div
-                v-if="props.cards.byId(entry.id)"
+                v-if="drawing.kind === 'card'"
                 :data-dms-focus-node="entry.id"
               >
                 <ComponentCard
-                  :card="props.cards.byId(entry.id)!"
+                  :card="drawing.card"
                   :pages="0"
-                  :variant="variant"
+                  :variant="undefined"
                   :focused-cell="undefined"
                   :is-selected="false"
                   :reach="reach?.get(entry.id)"
@@ -421,13 +444,13 @@ onMounted(async () => {
                 />
               </div>
               <div
-                v-else-if="compositionNamed(entry.id)"
+                v-else-if="drawing.kind === 'composition'"
                 class="cursor-pointer"
                 :data-dms-focus-node="entry.id"
                 @click="go(entry.id, column.nodes)"
               >
                 <FocusComposition
-                  :entry="compositionNamed(entry.id)!"
+                  :entry="drawing.composition"
                   :reach="reach?.get(entry.id)"
                   :is-center="false"
                 />
