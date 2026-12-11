@@ -80,7 +80,7 @@ export type TableViewEmbeds<T extends object> = Pick<
  * Every block a table view's options embed: the block each custom button and
  * custom row action opens and its confirmation draws, the confirmation of each
  * built-in row action, the expandable row, the empty states, the displays and
- * the card.
+ * the card, which only the cards and kanban displays draw.
  *
  * @internal
  */
@@ -102,7 +102,9 @@ export function tableViewEmbeddedBlocks<T extends object>(
     expandable?.component,
     ...EMPTY_STATE_KINDS.map((kind) => emptyStates?.[kind]?.component),
     ...(displays ?? []).map((display) => display.component),
-    card?.component,
+    displays?.some((display) => CARD_DISPLAYS.has(display.id))
+      ? card?.component
+      : undefined,
   ];
 }
 
