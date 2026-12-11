@@ -457,7 +457,7 @@ onMounted(async () => {
               </div>
               <DmsRowButton
                 v-else
-                class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
+                class="bg-default ring-default hover:bg-default hover:ring-accented w-56 gap-2 rounded-md px-3 py-2 text-xs ring-1"
                 :data-reached="reach?.has(entry.id) || undefined"
                 :data-dms-focus-node="entry.id"
                 @click="go(entry.id, column.nodes)"
