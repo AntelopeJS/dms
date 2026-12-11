@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, useTemplateRef, type VNode } from "vue";
+import {
+  computed,
+  nextTick,
+  provide,
+  ref,
+  useTemplateRef,
+  type VNode,
+} from "vue";
 import {
   DRAWER_CONTEXT,
   type DrawerLayout,
@@ -38,6 +45,7 @@ defineSlots<{
 }>();
 
 const WIDTH_STEP = 16;
+const isDragging = ref(false);
 const root = useTemplateRef<HTMLElement>("root");
 const collapsed = computed(() => props.layout.collapsed.value);
 /** A drag or an arrow toward the canvas widens the drawer. */
@@ -70,6 +78,7 @@ function drag(event: PointerEvent): void {
   const edge = event.currentTarget;
   if (!(edge instanceof HTMLElement)) return;
   capture(edge, event.pointerId);
+  isDragging.value = true;
   const { layout } = props;
   const start = { x: event.clientX, width: layout.width.value };
   const move = (next: PointerEvent) =>
@@ -78,6 +87,7 @@ function drag(event: PointerEvent): void {
       false,
     );
   const stop = () => {
+    isDragging.value = false;
     layout.resize(layout.width.value, true);
     edge.removeEventListener("pointermove", move);
     edge.removeEventListener("pointerup", stop);
@@ -116,7 +126,7 @@ function nudge(event: KeyboardEvent): void {
         color="neutral"
         variant="ghost"
         block
-        class="text-muted hover:bg-elevated hover:text-highlighted focus-visible:outline-primary min-h-0 w-full flex-1 flex-col items-center justify-start gap-2.5 rounded-none py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2"
+        class="text-muted hover:bg-elevated hover:text-highlighted focus-visible:outline-primary min-h-0 w-full flex-1 cursor-pointer flex-col items-center justify-start gap-2.5 rounded-none py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2"
         :aria-label="openLabel"
         aria-expanded="false"
         :data-dms-mockup-panel-open="side"
@@ -153,7 +163,7 @@ function nudge(event: KeyboardEvent): void {
   >
     <slot />
     <div
-      class="hover:bg-primary/30 focus-visible:bg-primary/40 absolute inset-y-0 z-20 w-2 cursor-col-resize outline-none"
+      class="group/handle absolute inset-y-0 z-20 w-2 cursor-ew-resize touch-none outline-none select-none"
       :class="side === 'left' ? '-end-1' : '-start-1'"
       role="separator"
       aria-orientation="vertical"
@@ -165,6 +175,13 @@ function nudge(event: KeyboardEvent): void {
       data-dms-drawer-resize
       @pointerdown="drag"
       @keydown="nudge"
-    />
+    >
+      <span
+        aria-hidden="true"
+        class="group-hover/handle:bg-primary group-focus-visible/handle:bg-primary absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none"
+        :class="{ 'bg-primary': isDragging }"
+        data-dms-drawer-resize-line
+      />
+    </div>
   </aside>
 </template>
