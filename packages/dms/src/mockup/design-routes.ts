@@ -281,25 +281,23 @@ function projectOf(
  * draft, and keeps a write to `design/` as a version of the default system by
  * the viewer: a draft is not a design system, so a write to one keeps none.
  */
-async function writeAndKeep(
+function writeAndKeep(
   design: DesignOperations,
   mockup: string | undefined,
   body: Buffer,
 ): Promise<OpResult<DesignUpdated>> {
   const { group, ...input } = parsed(writeInput, body);
   const [update, opts] = designUpdateArgs(input);
-  const written = await design.update(
-    update,
-    mockup === undefined ? opts : { ...opts, mockup },
-  );
-  if (written.ok && mockup === undefined) {
-    await design.history.record(DEFAULT_DESIGN_SYSTEM, {
+  if (mockup !== undefined) return design.update(update, { ...opts, mockup });
+  return design.history.write(
+    DEFAULT_DESIGN_SYSTEM,
+    {
       by: "you",
       summary: update.action,
       ...(group !== undefined && { group }),
-    });
-  }
-  return written;
+    },
+    () => design.update(update, opts),
+  );
 }
 
 /**

@@ -291,23 +291,23 @@ describe("[unit] the versions design_update keeps of the design system", functio
     destroyDesignFixture();
   });
 
-  it("records an update of design/ as a version by ai with the action as its summary", async () => {
+  it("records an update of design/ as a version by ai with the action as its summary, after the state it replaced", async () => {
     await callTool("design_update", {
       action: "Use violet buttons",
       theme: { roles: { primary: "violet" } },
     });
 
-    const [version, ...older] = await listDesignVersions(
+    const versions = await listDesignVersions(
       fixtureRoot(),
       DEFAULT_DESIGN_SYSTEM,
     );
 
-    expect(version).to.include({
-      seq: 1,
-      by: "ai",
-      summary: "Use violet buttons",
-    });
-    expect(older).to.deep.equal([]);
+    expect(
+      versions.map(({ seq, by, summary }) => ({ seq, by, summary })),
+    ).to.deep.equal([
+      { seq: 2, by: "ai", summary: "Use violet buttons" },
+      { seq: 1, by: "disk", summary: "First recorded state" },
+    ]);
   });
 
   it("records no version for a draft write, an apply, a discard or a refused update", async () => {

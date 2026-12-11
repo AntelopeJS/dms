@@ -50,8 +50,12 @@ export interface DesignHistoryOperations {
   system(
     name: string,
   ): { name: DesignSystemName; platform: boolean } | undefined;
-  /** {@link recordDesignWrite}, a failure of which only logs a warning: the write it follows stands. */
-  record(system: DesignSystemName, write: DesignWrite): Promise<void>;
+  /** {@link writeWithHistory}: runs a write to `system` and keeps what it replaced and what it made. */
+  write<Result>(
+    system: DesignSystemName,
+    write: DesignWrite,
+    run: () => Promise<OpResult<Result>>,
+  ): Promise<OpResult<Result>>;
   list(system: DesignSystemName): Promise<MockupVersionSummary[]>;
   read(
     system: DesignSystemName,
@@ -195,11 +199,12 @@ async function keepIn(
   projectRoot: string,
   system: DesignSystemName,
   directory: string,
+  files?: ReadonlyMap<string, Buffer>,
 ): Promise<MockupVersion> {
   const newest = await newestIn(directory);
   const recorded = await recordFiles(
     directory,
-    await currentFiles(projectRoot, system),
+    files ?? (await currentFiles(projectRoot, system)),
     {
       by: "disk",
       sealed: true,
@@ -230,14 +235,19 @@ export function keepDesign(
 /**
  * Records the files of the design system `system` after a write landed in
  * them, by `write.by`: a version of its own, unless the write carries a
- * `group`, which folds it into the newest version of the same group.
+ * `group`, which folds it into the newest version of the same group. The
+ * files the write replaced, `before`, are kept first as a version by `disk`
+ * when they differ from the newest version's, so the state an edit replaced
+ * can be restored.
  */
 export function recordDesignWrite(
   projectRoot: string,
   system: DesignSystemName,
   { by, summary, group }: DesignWrite,
+  before?: ReadonlyMap<string, Buffer>,
 ): Promise<void> {
   return locked(projectRoot, system, async (directory) => {
+    if (before) await keepIn(projectRoot, system, directory, before);
     await recordFiles(directory, await currentFiles(projectRoot, system), {
       by,
       summary,
@@ -502,6 +512,32 @@ export async function keepingDesignHistory(
   }
 }
 
+/**
+ * Runs `run`, a write to the design system `system`, and once it landed
+ * records it as {@link recordDesignWrite} does, with the files it replaced,
+ * read before it ran. A refused write records nothing. The history's lock is
+ * not held while `run` writes, and a history that cannot be kept logs a
+ * warning: the write stands.
+ */
+export async function writeWithHistory<Result>(
+  projectRoot: string,
+  system: DesignSystemName,
+  write: DesignWrite,
+  run: () => Promise<OpResult<Result>>,
+): Promise<OpResult<Result>> {
+  let before: ReadonlyMap<string, Buffer> | undefined;
+  await keepingDesignHistory(system, async () => {
+    before = await currentFiles(projectRoot, system);
+  });
+  const written = await run();
+  if (written.ok) {
+    await keepingDesignHistory(system, () =>
+      recordDesignWrite(projectRoot, system, write, before),
+    );
+  }
+  return written;
+}
+
 /** The history operations of the project `projectRoot` answers, read at each call. */
 export function designHistoryOperations(
   projectRoot: () => string,
@@ -516,10 +552,8 @@ export function designHistoryOperations(
         : undefined;
       return found && { name: found.name, platform: found.platform };
     },
-    record: (system, write) =>
-      keepingDesignHistory(system, () =>
-        recordDesignWrite(projectRoot(), system, write),
-      ),
+    write: (system, write, run) =>
+      writeWithHistory(projectRoot(), system, write, run),
     list: (system) => listDesignVersions(projectRoot(), system),
     read: (system, seq) => designVersionAnswer(projectRoot(), system, seq),
     restore: (system, seq) => restoreDesignVersion(projectRoot(), system, seq),

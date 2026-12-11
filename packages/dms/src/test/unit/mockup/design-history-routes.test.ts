@@ -103,7 +103,7 @@ describe("[unit] the recording of the writes of a design system", function () {
 
   const versions = () => versionsOf(owner());
 
-  it("records a write as a version by you with the action as its summary, and a second write as another", async () => {
+  it("records a write as a version by you with the action as its summary, a second write as another, and the state the first one replaced before them (fails when the state before an edit is not kept)", async () => {
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
     await owner().patch(MOCKUP_DESIGN_API, radius(1));
 
@@ -113,8 +113,9 @@ describe("[unit] the recording of the writes of a design system", function () {
     expect(
       listed.map(({ seq, by, summary }) => ({ seq, by, summary })),
     ).to.deep.equal([
-      { seq: 2, by: "you", summary: "Radius 1rem" },
-      { seq: 1, by: "you", summary: "Radius 0.5rem" },
+      { seq: 3, by: "you", summary: "Radius 1rem" },
+      { seq: 2, by: "you", summary: "Radius 0.5rem" },
+      { seq: 1, by: "disk", summary: "First recorded state" },
     ]);
   });
 
@@ -128,6 +129,7 @@ describe("[unit] the recording of the writes of a design system", function () {
     expect(listed.map(({ summary }) => summary)).to.deep.equal([
       "Radius 1rem",
       "Radius 0.75rem",
+      "First recorded state",
     ]);
   });
 
@@ -163,7 +165,7 @@ describe("[unit] the recording of the writes of a design system", function () {
       by: "disk",
       summary: "Changed outside the editor",
     });
-    expect(listed).to.have.length(2);
+    expect(listed).to.have.length(3);
   });
 });
 
@@ -179,14 +181,14 @@ describe("[unit] reading and restoring the versions of a design system", functio
     await owner().patch(MOCKUP_DESIGN_API, radius(2));
 
     const old = versionAnswer.parse(
-      (await owner().get(`${HISTORY}/1`)).data,
+      (await owner().get(`${HISTORY}/2`)).data,
     ).data;
     const now = versionAnswer.parse(
-      (await owner().get(`${HISTORY}/3`)).data,
+      (await owner().get(`${HISTORY}/5`)).data,
     ).data;
 
     expect(old.preview.values.light["--ui-radius"]).to.equal("0.5rem");
-    expect(old.current).to.equal(3);
+    expect(old.current).to.equal(5);
     expect(old.logos["brand/logo.svg"]).to.equal(
       `data:image/svg+xml;base64,${LOGO.toString("base64")}`,
     );
@@ -203,17 +205,17 @@ describe("[unit] reading and restoring the versions of a design system", functio
     await owner().patch(MOCKUP_DESIGN_API, radius(1));
 
     const restored = restoreAnswer.parse(
-      (await owner().post(`${HISTORY}/1/restore`)).data,
+      (await owner().post(`${HISTORY}/2/restore`)).data,
     );
 
-    expect(restored.data.seq).to.equal(3);
+    expect(restored.data.seq).to.equal(5);
     expect(filesUnder(designPath(""))).to.deep.equal(old);
     const [newest] = (await versions()).versions;
     expect(newest).to.include({
-      seq: 3,
+      seq: 5,
       by: "you",
-      summary: "Restored version 1",
-      parent: 1,
+      summary: "Restored version 2",
+      parent: 2,
     });
   });
 
