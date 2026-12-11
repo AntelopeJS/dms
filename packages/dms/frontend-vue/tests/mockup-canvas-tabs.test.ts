@@ -88,7 +88,7 @@ describe("the toolbar of each tab", () => {
     },
   );
 
-  it("gives Components' Focus view the Components toolbar's controls, its own fit label and no comment tool or design chip (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
+  it("gives Components' Focus view the Components toolbar's controls and design chip, its own fit label and no comment tool (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
     tab = await mountTab("components", undefined, CANVAS_BLOCKS);
     await tab.openFocus("block:SearchToolbar");
     const toolbar = toolbarOf(tab, "components");
@@ -98,7 +98,7 @@ describe("the toolbar of each tab", () => {
       expect(toolbar?.querySelector(selector), selector).not.toBeNull();
     }
     expect(toolbar?.querySelector(COMMENT)).toBeNull();
-    expect(toolbar?.querySelector("[data-dms-design-chip]")).toBeNull();
+    expect(toolbar?.querySelector("[data-dms-design-chip]")).not.toBeNull();
     expect(toolbar?.getAttribute("data-dms-mockup-zoom-scope")).toBe(
       "components-focus",
     );

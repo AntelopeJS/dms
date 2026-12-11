@@ -192,10 +192,27 @@ describe("the Design system mode", () => {
     );
   });
 
-  it("draws the chip as the Aa mark and its caret alone, named by its tooltip's text (fails when the project's name stays printed in the chip, or the button has no accessible name once the text is gone)", () => {
+  it("draws the chip as the Aa mark, swatches of the system's primary, secondary and neutral, its name and a ★ on the platform one, named by its tooltip's text (fails when the chip prints no name, shows a dot of one colour, drops the ★, or has no accessible name)", () => {
     const chip = find("[data-dms-design-chip]");
 
-    expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aa");
+    expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aadefault★");
+    expect(
+      chip?.querySelector("[data-dms-design-chip-name]")?.textContent?.trim(),
+    ).toBe("default");
+    expect(chip?.querySelector("[data-dms-design-chip-star]")).not.toBeNull();
+    const swatches = [
+      ...(chip?.querySelectorAll<HTMLElement>(
+        "[data-dms-design-chip-swatch]",
+      ) ?? []),
+    ].map((swatch) => [
+      swatch.getAttribute("data-dms-design-chip-swatch"),
+      swatch.style.background,
+    ]);
+    expect(swatches).toEqual([
+      ["primary", rgb("#4dd9e6")],
+      ["secondary", rgb("#8e51ff")],
+      ["neutral", rgb("#5b6671")],
+    ]);
     expect(chip?.getAttribute("trailing-icon")).toBe("i-ph-caret-up");
     const hint = chip?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
     expect(hint).toMatch(/^dms\.mockup\.design_system\.chip_hint /);

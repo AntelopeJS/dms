@@ -107,7 +107,7 @@ export function fakeDesignHistory(
   })).reverse();
   const [newest] = versions;
   if (newest) design.document = newest.document;
-  design.system = { name, platform };
+  design.system = { name, platform, seq: versions.length };
   const base = `${DESIGN_API}/systems/${encodeURIComponent(name)}/history`;
   const history: FakeDesignHistory = {
     name,

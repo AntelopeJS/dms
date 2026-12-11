@@ -67,10 +67,11 @@ function draftAnswer(design: FakeDraftDesign) {
       },
     };
   }
+  const { system: _read, ...held } = project.data;
   return {
     ok: true,
     data: {
-      ...project.data,
+      ...held,
       design: {
         ...project.data.design,
         version: `d${design.draftVersion}`,

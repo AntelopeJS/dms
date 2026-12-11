@@ -27,8 +27,8 @@ interface CanvasTool {
  * camera: the Overview's while it shows and the page's otherwise in Pages,
  * the Components canvas's, or Focus's own while Components' Focus view is
  * open, the Design system canvas's. Every tab has light or
- * dark for the canvas alone (Shift+D); Pages adds the comment tool before it
- * and the design system chip after. Undo and redo walk the spec's history in
+ * dark for the canvas alone (Shift+D) and the design system chip, which picks
+ * the system the mockup uses; Pages adds the comment tool before them. Undo and redo walk the spec's history in
  * Pages and the design system's in the other tabs. Select, Hand and Comment
  * are one exclusive set: choosing Select or Hand disarms Comment, and the
  * Hand shows as chosen while Space is held. Over the DB explorer's Diagram
@@ -51,6 +51,7 @@ const {
   mode,
   canvasScheme,
   design,
+  designSystems,
   editor,
   canEdit,
   shortcuts,
@@ -218,12 +219,11 @@ function choose(next: CanvasToolName | undefined): void {
         </MockupShortcutTip>
       </template>
       <DesignThemeChip
-        v-if="isPages && !isDatabase"
         :design="design"
+        :systems="designSystems"
         :scheme="canvasScheme"
         @open="mode = 'design'"
         @scheme="canvasScheme = $event"
-        @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"
       />
     </DmsCanvasToolbar>

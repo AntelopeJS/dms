@@ -264,6 +264,7 @@ function closeNotice(): void {
         v-model:scheme="canvasScheme"
         :canvas-values="canvasValues"
         :design="design"
+        :systems="workbench.designSystems"
         :logos="logos"
         @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"
