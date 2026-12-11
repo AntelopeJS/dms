@@ -37,6 +37,9 @@ jobs:
         env:
           VERSION: ${{ matrix.version }}
         run: |
+          for busy in 1 2 3 4; do
+            node -e "for (;;) {}" &
+          done
           passed=0
           for run in $(seq 20); do
             log="$RUNNER_TEMP/run-$run.log"
@@ -48,7 +51,7 @@ jobs:
               grep -E -A6 '^  [0-9]+\) ' "$log" | head -30
             fi
           done
-          echo "mongo-credentials $VERSION: $passed/20 passed" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "mongo-credentials $VERSION, 4 busy CPUs: $passed/20 passed" | tee -a "$GITHUB_STEP_SUMMARY"
           [[ "$VERSION" == before || "$passed" == 20 ]]
 
   rolldown-watch:
