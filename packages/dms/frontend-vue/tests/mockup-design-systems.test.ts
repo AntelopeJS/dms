@@ -4,7 +4,11 @@ import { defined } from "./helpers/defined";
 import type { FakeDesign } from "./helpers/mockup-design-backend";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import type { FakeSystem } from "./helpers/mockup-design-systems";
-import { ENTITIES, mount as mountDatabase } from "./helpers/mockup-database";
+import {
+  diagramReady,
+  ENTITIES,
+  mount as mountDatabase,
+} from "./helpers/mockup-database";
 import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
 import {
   flush,
@@ -124,7 +128,7 @@ describe("the design system chip on each tab", () => {
     expect(named(find(CHIP))).toEqual({ name: "summer", star: false });
   });
 
-  it("shows on the explorer's diagram, whose own toolbar draws it beside the canvas scheme (fails when the Base de données overlay has no chip)", async () => {
+  it("shows in the viewer's toolbar over the explorer's diagram, beside the canvas scheme (fails when the Base de données overlay has no chip)", async () => {
     await mountDatabase({ entities: ENTITIES }, designWith());
     const host = document.body;
     host
@@ -132,14 +136,16 @@ describe("the design system chip on each tab", () => {
         '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
       )
       ?.click();
+    await diagramReady();
     await settle();
 
+    const toolbar = '[data-dms-mockup-zoom-scope="database"]';
     const chip = host.querySelector<HTMLElement>(
-      "[data-dms-mockup-database] [data-dms-design-chip]",
+      `${toolbar} [data-dms-design-chip]`,
     );
     expect(named(chip)).toEqual({ name: "default", star: true });
     expect(
-      host.querySelector("[data-dms-mockup-database] [data-dms-canvas-scheme]"),
+      host.querySelector(`${toolbar} [data-dms-canvas-scheme]`),
     ).not.toBeNull();
   });
 

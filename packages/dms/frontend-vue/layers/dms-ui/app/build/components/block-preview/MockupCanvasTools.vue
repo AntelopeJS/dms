@@ -33,8 +33,8 @@ interface CanvasTool {
  * are one exclusive set: choosing Select or Hand disarms Comment, and the
  * Hand shows as chosen while Space is held. Over the DB explorer's Diagram
  * view the same toolbar serves it: its tool is the viewer's, its zoom and fit
- * drive the diagram's camera, and its slot holds the canvas scheme button
- * alone, which recolours the table nodes. The toolbar sits beside the
+ * drive the diagram's camera, and its slot holds the canvas scheme button,
+ * which recolours the table nodes, and the design system chip. The toolbar sits beside the
  * canvases, not in them, so it holds the browser's page zoom itself: a pinch
  * over it zooms nothing. The page's width is in the top bar's menu. It shows
  * in Preview too, where the comment tool still drops a pin, and hides in
