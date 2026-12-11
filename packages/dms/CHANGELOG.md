@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.28.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.27.0...v0.28.0)
+
+### 🚀 Enhancements
+
+- Require Node.js 22.12 or later ([#1738](https://github.com/AntelopeJS/dms/pull/1738))
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### 🩹 Fixes
+
+- **e2e:** Run weights.mjs through a symlinked node_modules path ([#1753](https://github.com/AntelopeJS/dms/pull/1753))
+- **dms:** Read boolean options of the builder engine through constant-value.ts (W0f87289b-30) ([#1765](https://github.com/AntelopeJS/dms/pull/1765))
+- **dms:** Read constants in the report-only readers of the builder engine (W0f87289b-35) ([#1766](https://github.com/AntelopeJS/dms/pull/1766))
+- **dms:** Load the optional redis interface and playwright-core on demand ([#1767](https://github.com/AntelopeJS/dms/pull/1767))
+
+### 💅 Refactors
+
+- **auth:** Sign and verify every token through one HS256 module ([#1746](https://github.com/AntelopeJS/dms/pull/1746))
+- **dms:** Read every source value of the builder engine in constant-value.ts (ANT-4158) ([#1752](https://github.com/AntelopeJS/dms/pull/1752))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1754](https://github.com/AntelopeJS/dms/pull/1754))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/dms to ^0.27.0 ([#1736](https://github.com/AntelopeJS/dms/pull/1736))
+
+### ✅ Tests
+
+- Give child processes ports from the e2e kit allocator (ANT-4156) ([#1742](https://github.com/AntelopeJS/dms/pull/1742))
+- **dms:** Stabilize the four intermittent nightly tests (ANT-4176) ([#1743](https://github.com/AntelopeJS/dms/pull/1743))
+- **dms:** Decide the backtracking authMechanism case on the answer, not on elapsed time ([#1764](https://github.com/AntelopeJS/dms/pull/1764))
+
+### 🤖 CI
+
+- Split the slowest queue jobs so a run fits in 8.5 minutes ([#1740](https://github.com/AntelopeJS/dms/pull/1740))
+
+#### ⚠️ Breaking Changes
+
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.27.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.2...v0.27.0)
