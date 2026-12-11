@@ -46,16 +46,20 @@ describe("Focus in a dark canvas", () => {
     await settle();
   }
 
-  it("draws the card and the tiles of the other columns in the dark scheme and leaves the stage and the column headings in the user's preference (fails when the stage darkens with the cards, which puts light headings on a dark ground)", async () => {
+  it("draws the card and the boxes of the other columns in the dark scheme and leaves the stage and the column headings in the user's preference (fails when the stage darkens with the cards, which puts light headings on a dark ground)", async () => {
     await select("block:TableView");
     await onCanvas("Enter");
     await goDark();
 
-    const tiles = findAll(
-      "[data-dms-focus-column] [data-dms-focus-node]",
-    ).filter((node) => node.closest("[data-dms-focus-column='0']") === null);
-    expect(tiles.length).toBeGreaterThan(0);
-    expect(tiles.map(isDark)).toEqual(tiles.map(() => true));
+    const boxes = findAll("[data-dms-focus-column] [data-dms-focus-node]")
+      .filter((node) => node.closest("[data-dms-focus-column='0']") === null)
+      .map((node) =>
+        node.matches("[data-dms-design-surface]")
+          ? node
+          : node.querySelector("[data-dms-design-surface]"),
+      );
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.map(isDark)).toEqual(boxes.map(() => true));
     expect(
       isDark(find("[data-dms-focus-center] [data-dms-component-card-body]")),
     ).toBe(true);
