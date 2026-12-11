@@ -53,9 +53,11 @@ export function watchFolders(
     folders.map((folder) => [normalizePath(folder), folder]),
   );
   const tell = (file: string): void => {
-    if (!existsSync(file)) watcher.emit("unlink", file);
-    else if (statSync(file, { throwIfNoEntry: false })?.isFile()) {
-      watcher.emit("change", file);
+    try {
+      if (!existsSync(file)) watcher.emit("unlink", file);
+      else if (statSync(file).isFile()) watcher.emit("change", file);
+    } catch {
+      return;
     }
   };
   const settling = new Map<string, ReturnType<typeof setTimeout>>();
