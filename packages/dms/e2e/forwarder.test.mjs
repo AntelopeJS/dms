@@ -9,9 +9,9 @@ import { serveForwarder, writeTarget } from "./forwarder.mjs";
 import {
   EPHEMERAL_RANGE_FILE,
   ephemeralRange,
-} from "./helpers/ephemeral-range.mjs";
+  restartablePort,
+} from "./processes.mjs";
 import { decode, isNumber, isString, nullable, objectOf } from "./json.mjs";
-import { restartablePort } from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 
 const TIMEOUT_MS = 3_000;

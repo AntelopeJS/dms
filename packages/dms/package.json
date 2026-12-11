@@ -79,7 +79,7 @@
     "typecheck": "node scripts/unless-prebuilt.mjs pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design exec antelopejs-tsc && antelopejs-tsc --noEmit",
     "test": "node scripts/unless-prebuilt.mjs pnpm run build && ajs module test . --timeout 30000",
     "check:backend": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/backend-checks.cjs",
-    "test:unit": "pnpm run check:backend && node scripts/backend-checks.test.mjs && node scripts/docs-scripts.test.mjs && node scripts/csstools-peers.test.mjs && node scripts/optional-dependency-ranges.test.mjs && node scripts/json-record.test.mjs && node scripts/pack-manifests.test.mjs && node scripts/test-files.test.mjs && node scripts/refresh-test-weights.test.mjs && DMS_TEST_DIR=dist/test/unit ajs module test --timeout 30000 . $(node scripts/test-files.mjs dist/test/unit dist/test/unit/builder)",
+    "test:unit": "pnpm run check:backend && node scripts/backend-checks.test.mjs && node scripts/docs-scripts.test.mjs && node scripts/csstools-peers.test.mjs && node scripts/optional-dependency-ranges.test.mjs && node scripts/json-record.test.mjs && node scripts/pack-manifests.test.mjs && node scripts/test-files.test.mjs && node scripts/kernel-port-handoff.test.mjs && node scripts/refresh-test-weights.test.mjs && DMS_TEST_DIR=dist/test/unit ajs module test --timeout 30000 . $(node scripts/test-files.mjs dist/test/unit dist/test/unit/builder)",
     "test:integration": "node scripts/unless-prebuilt.mjs pnpm run build && DMS_TEST_DIR=dist/test/integration ajs module test . --timeout 30000",
     "test:published-dms": "node scripts/published-dms.mjs",
     "test:current-drivers": "node scripts/current-drivers.mjs",
