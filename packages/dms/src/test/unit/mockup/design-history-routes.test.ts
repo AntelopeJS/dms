@@ -1,0 +1,273 @@
+import path from "node:path";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import { MOCKUP_DESIGN_API } from "../../../mockup";
+import {
+  createDesignFixture,
+  designPath,
+  destroyDesignFixture,
+  OP_TIMEOUT,
+} from "../builder/helpers/design-harness";
+import { createMockup } from "../builder/helpers/design-draft-harness";
+import { ENGINE_DESIGN } from "../../helpers/design-engine";
+import { serveMockupRoutes } from "../../helpers/mockup-routes";
+import {
+  filesUnder,
+  fixtureRoot,
+  folderExists,
+  LOGO,
+  removeFolder,
+  writeUnder,
+} from "../../helpers/design-versions";
+
+const HISTORY = `${MOCKUP_DESIGN_API}/systems/default/history`;
+
+const radius = (rem: number) => ({
+  action: `Radius ${rem}rem`,
+  tokens: {
+    base: {
+      ui: {
+        radius: { $type: "dimension", $value: { value: rem, unit: "rem" } },
+      },
+    },
+  },
+});
+
+const versionList = z.object({
+  system: z.object({ name: z.string(), platform: z.boolean() }),
+  versions: z.array(
+    z.object({
+      seq: z.number(),
+      by: z.enum(["ai", "you", "disk"]),
+      summary: z.string(),
+      parent: z.number().optional(),
+    }),
+  ),
+});
+
+const versionAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    seq: z.number(),
+    current: z.number(),
+    summary: z.string(),
+    preview: z.object({
+      values: z.object({ light: z.record(z.string(), z.string()) }),
+    }),
+    document: z.object({ theme: z.record(z.string(), z.unknown()) }).optional(),
+    logos: z.record(z.string(), z.string()),
+  }),
+});
+
+const restoreAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({ seq: z.number() }),
+});
+
+const refusal = z.object({
+  ok: z.literal(false),
+  error: z.object({ code: z.string() }),
+});
+
+const readAnswer = z.object({
+  data: z.object({
+    system: z.object({ name: z.string(), platform: z.boolean() }).optional(),
+  }),
+});
+
+function serveDesign(suite: Mocha.Suite | Mocha.Context) {
+  suite.timeout(OP_TIMEOUT);
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, pages: [] }),
+    undefined,
+    undefined,
+    ENGINE_DESIGN,
+  );
+  beforeEach(() => {
+    createDesignFixture();
+    createMockup("shop");
+  });
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+  return (): AxiosInstance => served().owner;
+}
+
+async function versionsOf(owner: AxiosInstance) {
+  return versionList.parse((await owner.get(HISTORY)).data);
+}
+
+describe("[unit] the recording of the writes of a design system", function () {
+  const owner = serveDesign(this);
+
+  const versions = () => versionsOf(owner());
+
+  it("records a write as a version by you with the action as its summary, and a second write as another", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    await owner().patch(MOCKUP_DESIGN_API, radius(1));
+
+    const { system, versions: listed } = await versions();
+
+    expect(system).to.deep.equal({ name: "default", platform: true });
+    expect(
+      listed.map(({ seq, by, summary }) => ({ seq, by, summary })),
+    ).to.deep.equal([
+      { seq: 2, by: "you", summary: "Radius 1rem" },
+      { seq: 1, by: "you", summary: "Radius 0.5rem" },
+    ]);
+  });
+
+  it("folds the writes of one group into one version (fails when the group of the body is dropped)", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, { ...radius(0.5), group: "tuner" });
+    await owner().patch(MOCKUP_DESIGN_API, { ...radius(0.75), group: "tuner" });
+    await owner().patch(MOCKUP_DESIGN_API, { ...radius(1), group: "other" });
+
+    const { versions: listed } = await versions();
+
+    expect(listed.map(({ summary }) => summary)).to.deep.equal([
+      "Radius 1rem",
+      "Radius 0.75rem",
+    ]);
+  });
+
+  it("refuses a group that is not an id, and writes nothing", async () => {
+    const answer = await owner().patch(MOCKUP_DESIGN_API, {
+      ...radius(0.5),
+      group: "not an id",
+    });
+
+    expect(answer.status).to.equal(400);
+    expect(folderExists(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("records nothing for a write to a mockup's draft, nor for a refused write", async () => {
+    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
+    await owner().patch(MOCKUP_DESIGN_API, {
+      ...radius(1),
+      expectedVersion: "stale",
+    });
+
+    expect(
+      folderExists(path.join(fixtureRoot(), ".antelope", "design-history")),
+    ).to.equal(false);
+  });
+
+  it("lists a hand edit as a version by disk", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    writeUnder(designPath(""), "vision.md", "by hand");
+
+    const { versions: listed } = await versions();
+
+    expect(listed[0]).to.include({
+      by: "disk",
+      summary: "Changed outside the editor",
+    });
+    expect(listed).to.have.length(2);
+  });
+});
+
+describe("[unit] reading and restoring the versions of a design system", function () {
+  const owner = serveDesign(this);
+  const versions = () => versionsOf(owner());
+
+  it("answers an old version as it compiled and with the logos it held, not as the system is now", async () => {
+    writeUnder(designPath(""), "brand/logo.svg", LOGO);
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    await owner().patch(MOCKUP_DESIGN_API, radius(1));
+    removeFolder(designPath("brand"));
+    await owner().patch(MOCKUP_DESIGN_API, radius(2));
+
+    const old = versionAnswer.parse(
+      (await owner().get(`${HISTORY}/1`)).data,
+    ).data;
+    const now = versionAnswer.parse(
+      (await owner().get(`${HISTORY}/3`)).data,
+    ).data;
+
+    expect(old.preview.values.light["--ui-radius"]).to.equal("0.5rem");
+    expect(old.current).to.equal(3);
+    expect(old.logos["brand/logo.svg"]).to.equal(
+      `data:image/svg+xml;base64,${LOGO.toString("base64")}`,
+    );
+    expect(old.document).to.not.equal(undefined);
+    expect(now.preview.values.light["--ui-radius"]).to.equal("2rem");
+    expect(now.logos).to.deep.equal({});
+  });
+
+  it("restores an old version's files as a new version made from it", async () => {
+    writeUnder(designPath(""), "brand/logo.svg", LOGO);
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    const old = filesUnder(designPath(""));
+    removeFolder(designPath("brand"));
+    await owner().patch(MOCKUP_DESIGN_API, radius(1));
+
+    const restored = restoreAnswer.parse(
+      (await owner().post(`${HISTORY}/1/restore`)).data,
+    );
+
+    expect(restored.data.seq).to.equal(3);
+    expect(filesUnder(designPath(""))).to.deep.equal(old);
+    const [newest] = (await versions()).versions;
+    expect(newest).to.include({
+      seq: 3,
+      by: "you",
+      summary: "Restored version 1",
+      parent: 1,
+    });
+  });
+
+  it("answers 404 for an unknown, an invalid or an unlisted system, and for a version it does not hold", async () => {
+    await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
+    const ghost = `${MOCKUP_DESIGN_API}/systems/ghost/history`;
+    const invalid = `${MOCKUP_DESIGN_API}/systems/Not%20Valid/history`;
+
+    const statuses = await Promise.all(
+      [
+        owner().get(ghost),
+        owner().get(`${ghost}/1`),
+        owner().post(`${ghost}/1/restore`),
+        owner().get(invalid),
+        owner().get(`${HISTORY}/9`),
+        owner().get(`${HISTORY}/zero`),
+        owner().post(`${HISTORY}/9/restore`),
+      ].map(async (request) => (await request).status),
+    );
+
+    expect(statuses).to.deep.equal([404, 404, 404, 404, 404, 404, 404]);
+  });
+
+  it("refuses to restore a version that no longer compiles, and keeps the files", async () => {
+    writeUnder(designPath(""), "theme.json", "{ not json");
+    await owner().get(HISTORY);
+    writeUnder(designPath(""), "theme.json", '{ "brand": { "name": "Fine" } }');
+    await owner().patch(MOCKUP_DESIGN_API, radius(1));
+    const before = filesUnder(designPath(""));
+
+    const answer = await owner().post(`${HISTORY}/1/restore`);
+
+    expect(refusal.parse(answer.data).error.code).to.equal("invalid_config");
+    expect(filesUnder(designPath(""))).to.deep.equal(before);
+  });
+
+  it("reads the system the answer stands on, and none while it reads a draft", async () => {
+    const plain = readAnswer.parse((await owner().get(MOCKUP_DESIGN_API)).data);
+    const withoutDraft = readAnswer.parse(
+      (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
+    );
+    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
+    const withDraft = readAnswer.parse(
+      (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
+    );
+
+    expect(plain.data.system).to.deep.equal({
+      name: "default",
+      platform: true,
+    });
+    expect(withoutDraft.data.system).to.deep.equal({
+      name: "default",
+      platform: true,
+    });
+    expect(withDraft.data.system).to.equal(undefined);
+  });
+});
