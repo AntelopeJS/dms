@@ -6,6 +6,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
+import { literalString, propertyKey } from "./constant-value";
 import { LOGO_MODES, LOGO_SLOTS, type LogoMode } from "./design-logo-files";
 import { isString } from "./scalar-guards";
 
@@ -59,11 +60,6 @@ export function exportedObject(
   return objectOf(assignment?.getExpression());
 }
 
-function propertyName(property: PropertyAssignment): string {
-  const name = property.getNameNode();
-  return Node.isStringLiteral(name) ? name.getLiteralValue() : name.getText();
-}
-
 function plainProperties(
   object: ObjectLiteralExpression,
 ): Map<string, PropertyAssignment> | undefined {
@@ -72,7 +68,7 @@ function plainProperties(
     if (!Node.isPropertyAssignment(property)) {
       return undefined;
     }
-    properties.set(propertyName(property), property);
+    properties.set(propertyKey(property.getNameNode()), property);
   }
   return properties;
 }
@@ -95,19 +91,11 @@ function namedProperty(
       if (property.getName() === key) {
         return { kind: "code" };
       }
-    } else if (propertyName(property) === key) {
+    } else if (propertyKey(property.getNameNode()) === key) {
       found = { kind: "plain", property };
     }
   }
   return found;
-}
-
-function literalText(property: PropertyAssignment): string | undefined {
-  const initializer = property.getInitializer();
-  return Node.isStringLiteral(initializer) ||
-    Node.isNoSubstitutionTemplateLiteral(initializer)
-    ? initializer.getLiteralValue()
-    : undefined;
 }
 
 function objectValue(
@@ -154,7 +142,7 @@ function slotPaths(
   const paths: Partial<Record<LogoMode, string>> = {};
   for (const [name, modeProperty] of properties) {
     const mode = LOGO_MODES.find((known) => known === name);
-    const value = literalText(modeProperty);
+    const value = literalString(modeProperty.getInitializer());
     if (!mode || value === undefined) {
       return `branding.logo.${slot}.${name} is not a light or dark path written as a string`;
     }
@@ -185,7 +173,7 @@ export function readLegacyLogo(
   for (const [name, property] of properties) {
     const slot = LOGO_SLOTS.find((known) => known === name);
     if (name === ALT_KEY) {
-      const alt = literalText(property);
+      const alt = literalString(property.getInitializer());
       if (alt === undefined) {
         return "branding.logo.alt is not written as a string";
       }

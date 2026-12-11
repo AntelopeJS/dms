@@ -8,7 +8,8 @@ import type {
   OpResult,
   OpWarning,
 } from "@antelopejs/interface-dms-builder";
-import { getStringProperty } from "./literals";
+import { literalString } from "./constant-value";
+import { getObjectProperty } from "./literals";
 import type { MappingPlan, PlannedResource } from "./map-resources-plan";
 import { buildPageBlocks } from "./block-tree";
 import { addBlock, configureBlock } from "./ops";
@@ -233,7 +234,7 @@ function existingPages(
 /** The title a page holds as a literal; a title written any other way than the builder's, a constant or a call, reads as none. */
 function currentTitle(ref: string): string | undefined {
   const options = findPageRecord(ref)?.optionsNode;
-  return options && getStringProperty(options, "displayName");
+  return options && literalString(getObjectProperty(options, "displayName"));
 }
 
 /**

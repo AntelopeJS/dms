@@ -13,7 +13,7 @@ import { databasePriority, defaultDatabaseProvider } from "./database-pin";
 import { ownConnections } from "./own-connections";
 import { recordedConnection } from "./mapped-modules";
 import { loadsEnvFile } from "./project-env-loading";
-import { findConfigFile, propertyKey } from "./modules";
+import { findConfigFile } from "./modules";
 import { invalidConfig } from "./ops";
 import { resolveProjectRoot } from "./project";
 import {
@@ -24,8 +24,8 @@ import {
   openDraft,
   propertyNamed,
   StepRefusal,
-  stringOf,
 } from "./project-config";
+import { literalString, propertyKey } from "./constant-value";
 import {
   DATABASE_SOURCE_INTERFACES,
   mayNameSource,
@@ -51,11 +51,11 @@ function localPath(entry: ObjectLiteralExpression): string | undefined {
   const source = propertyNamed(entry, "source")?.getInitializer();
   if (
     !Node.isObjectLiteralExpression(source) ||
-    stringOf(propertyNamed(source, "type")?.getInitializer()) !== "local"
+    literalString(propertyNamed(source, "type")?.getInitializer()) !== "local"
   ) {
     return undefined;
   }
-  return stringOf(propertyNamed(source, "path")?.getInitializer());
+  return literalString(propertyNamed(source, "path")?.getInitializer());
 }
 
 /** The variables `envOverrides` maps into the driver's configuration, by the path they supply. */
@@ -65,7 +65,7 @@ function variablesOf(draft: ConfigDraft, driver: string): Map<string, string> {
   for (const property of (
     objectAt(draft, [ENV_OVERRIDES])?.getProperties() ?? []
   ).filter(Node.isPropertyAssignment)) {
-    const target = stringOf(property.getInitializer());
+    const target = literalString(property.getInitializer());
     if (target?.startsWith(prefix)) {
       supplying.set(propertyKey(property.getNameNode()), target);
     }

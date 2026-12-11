@@ -25,9 +25,10 @@ import {
 import { buildCatalog } from "./catalog";
 import { assertBlockAccess, formGuard } from "./connection-access";
 import { editableOptions } from "./config-literal";
+import { literalString } from "./constant-value";
 import { applyImportRef, blockCallText, childArgText } from "./emit";
 import { markSourcesWritten } from "./indexed-project";
-import { stringLiteralValue } from "./literals";
+
 import { contentVersion, pageVersion } from "./page-structure";
 import { parseBlockPath } from "./paths";
 import { moduleMismatch } from "./modules";
@@ -413,7 +414,7 @@ function resolveAddParent(
     return opaque<never>(input.parent);
   }
   const ids = resolved.target.childCalls.map((call) =>
-    stringLiteralValue(call.getArguments()[0]),
+    literalString(call.getArguments()[0]),
   );
   return ids.includes(input.name)
     ? duplicate<never>(input.name, "siblings")

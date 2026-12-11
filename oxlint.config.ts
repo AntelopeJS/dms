@@ -126,6 +126,19 @@ const VALIDATION_SENTENCE = {
 };
 
 /**
+ * The builder engine reads a value from source in `constant-value.ts` alone, so
+ * a spelling it learns (a constant, an enum member, a template) reaches every
+ * reader that takes more than a literal.
+ */
+const BUILDER_ENGINE = "packages/dms/src/implementations/dms-builder/engine";
+
+const SOURCE_VALUE_READ = {
+  selector: "CallExpression[callee.property.name='getLiteralValue']",
+  message:
+    "Read a source value through constant-value.ts: stringConstant for any spelling, literalString or literalScalar for a literal alone.",
+};
+
+/**
  * The one browser exception: `hasPermission` cannot import `permissions.ts`.
  * `frontend-vue/tests/permissions-wildcard-parity.test.ts` holds it to
  * `GrantsEveryPermission`.
@@ -178,6 +191,17 @@ export default defineConfig({
         BROWSER_WILDCARD_COPY,
       ],
       rules: { "dms/no-restricted-syntax": ["error", WILDCARD_GRANT_READ] },
+    },
+    {
+      files: [`${BUILDER_ENGINE}/**/*.ts`],
+      excludeFiles: [`${BUILDER_ENGINE}/constant-value.ts`],
+      rules: {
+        "dms/no-restricted-syntax": [
+          "error",
+          WILDCARD_GRANT_READ,
+          SOURCE_VALUE_READ,
+        ],
+      },
     },
     {
       files: ["packages/dms/src/validation/**/*.ts"],

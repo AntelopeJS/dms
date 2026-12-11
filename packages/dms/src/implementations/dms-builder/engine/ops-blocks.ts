@@ -17,7 +17,8 @@ import {
   pascalCase,
   relativeModule,
 } from "./emit";
-import { getExtendsCall, stringLiteralValue } from "./literals";
+import { getExtendsCall } from "./literals";
+import { literalString } from "./constant-value";
 import { parseBlockPath } from "./paths";
 import { indentationText, resolveProjectRoot } from "./project";
 import {
@@ -110,7 +111,7 @@ export function removeBlock(targetPath: string, opts?: MutationOpts): OpResult {
       : opaque(targetPath);
   }
   const index = resolved.target.childCalls.findIndex(
-    (call) => stringLiteralValue(call.getArguments()[0]) === childId,
+    (call) => literalString(call.getArguments()[0]) === childId,
   );
   if (index < 0) {
     return notFound(targetPath);
@@ -153,7 +154,7 @@ export function moveBlock(
       : opaque(targetPath);
   }
   const sourceIndex = source.target.childCalls.findIndex(
-    (call) => stringLiteralValue(call.getArguments()[0]) === childId,
+    (call) => literalString(call.getArguments()[0]) === childId,
   );
   if (sourceIndex < 0) {
     return notFound(targetPath);

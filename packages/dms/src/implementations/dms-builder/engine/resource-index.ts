@@ -10,7 +10,8 @@ import {
   type Project,
   type SourceFile,
 } from "ts-morph";
-import { getCalleeName, getExtendsCall, stringLiteralValue } from "./literals";
+import { getCalleeName, getExtendsCall } from "./literals";
+import { literalString } from "./constant-value";
 import {
   type IndexedProject,
   indexedProject,
@@ -47,14 +48,14 @@ function resolveStringExpr(node: Node | undefined): string | undefined {
   if (!node) {
     return undefined;
   }
-  const literal = stringLiteralValue(node);
+  const literal = literalString(node);
   if (literal !== undefined) {
     return literal;
   }
   if (Node.isIdentifier(node)) {
     const decl = node.getDefinitionNodes()[0];
     if (decl && Node.isVariableDeclaration(decl)) {
-      return stringLiteralValue(decl.getInitializer());
+      return literalString(decl.getInitializer());
     }
   }
   return undefined;
@@ -179,7 +180,7 @@ class ResourceScanner {
       return;
     }
     const controllerCall = findControllerCall(extendsCall);
-    const route = stringLiteralValue(controllerCall?.getArguments()[0]);
+    const route = literalString(controllerCall?.getArguments()[0]);
     if (!route) {
       return;
     }

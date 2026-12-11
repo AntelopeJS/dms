@@ -15,7 +15,7 @@ import {
   isPlainObjectLiteral,
   readableTail,
 } from "./literal-overrides";
-import { findConfigFile, propertyKey } from "./modules";
+import { findConfigFile } from "./modules";
 import { invalidConfig, notFound, unsupported } from "./ops";
 import {
   IMPORT_OVERRIDES,
@@ -25,8 +25,8 @@ import {
   propertyNamed,
   refuseUnreadable,
   StepRefusal,
-  stringOf,
 } from "./project-config";
+import { literalString, propertyKey } from "./constant-value";
 import { writtenModules } from "./project-config-readers";
 
 const DATABASE_INTERFACES: ReadonlySet<string> = new Set([
@@ -52,7 +52,7 @@ function literalAt(
   if (!property) {
     return undefined;
   }
-  return stringOf(property.getInitializer()) ?? refuseOverrides(module);
+  return literalString(property.getInitializer()) ?? refuseOverrides(module);
 }
 
 /** One element of an `importOverrides` array, every member of it read as written. */
@@ -78,7 +78,7 @@ function bindingOf(element: Node, module: string): Binding {
 function pinsOf(overrides: ObjectLiteralExpression, module: string): Binding[] {
   return overrides.getProperties().map((property) => {
     const source = Node.isPropertyAssignment(property)
-      ? stringOf(property.getInitializer())
+      ? literalString(property.getInitializer())
       : undefined;
     if (!Node.isPropertyAssignment(property) || source === undefined) {
       return refuseOverrides(module);

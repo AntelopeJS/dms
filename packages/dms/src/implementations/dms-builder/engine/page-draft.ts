@@ -22,7 +22,8 @@ import { blockDescriptor, isControllerLeadingBlock } from "./catalog";
 import { buildPageBlocks } from "./block-tree";
 import { draftGuard } from "./connection-access";
 import { isBlockInitializer, resolveAndUnwrap } from "./chain";
-import { type NamedConstant, objectLiteralToValue } from "./config-literal";
+import { objectLiteralToValue } from "./config-literal";
+import { literalString, type NamedConstant } from "./constant-value";
 import { patchSourceOptions } from "./source-options";
 import {
   applyImportRef,
@@ -30,7 +31,7 @@ import {
   childArgText,
   importSpecifier,
 } from "./emit";
-import { getExtendsCall, stringLiteralValue } from "./literals";
+import { getExtendsCall } from "./literals";
 import { applyPatch, optionsPatch } from "./options-patch";
 import {
   checkVersion,
@@ -112,7 +113,7 @@ function collectBlock(
   });
   for (const call of chain.childCalls) {
     const [idArg, valueArg, childMeta] = call.getArguments();
-    const id = stringLiteralValue(idArg);
+    const id = literalString(idArg);
     if (!id || !valueArg || !Node.isExpression(valueArg)) {
       continue;
     }

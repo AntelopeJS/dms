@@ -49,7 +49,7 @@ import { tableViewOptionIssues } from "./table-view-checks";
 import { findResourceRecord } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
 import { stageQuery } from "./query-ops-emit";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import { isPlainObject } from "./plain-object";
 import { findPageClass, openWritableProject, Transaction } from "./writable";
 
@@ -200,7 +200,7 @@ function siblingNames(
     ]);
   }
   return resolved.target.childCalls.map(
-    (call) => stringLiteralValue(call.getArguments()[0]) ?? "",
+    (call) => literalString(call.getArguments()[0]) ?? "",
   );
 }
 

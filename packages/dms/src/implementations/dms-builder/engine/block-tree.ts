@@ -13,9 +13,10 @@ import {
   unwrapBuilderChain,
 } from "./chain";
 import { editableOptions, objectLiteralToValue } from "./config-literal";
+import { literalString } from "./constant-value";
 import { unwrapExpression } from "./expression";
 import { isString } from "./scalar-guards";
-import { stringLiteralValue } from "./literals";
+
 import { findResourceBySymbol } from "./resource-index";
 import type { PageRecord } from "./scan";
 
@@ -58,7 +59,7 @@ function buildChildNode(
   ownerClass: ClassDeclaration,
 ): BlockNode | undefined {
   const [idArg, valueArg, metaArg] = childCall.getArguments();
-  const id = stringLiteralValue(idArg);
+  const id = literalString(idArg);
   if (!id || !valueArg || !Node.isExpression(valueArg)) {
     return undefined;
   }

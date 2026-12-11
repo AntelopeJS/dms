@@ -10,7 +10,8 @@
  */
 
 import { type CallExpression, type MethodDeclaration, Node } from "ts-morph";
-import { stringLiteralValue } from "./literals";
+import { literalScalar, literalString } from "./constant-value";
+import { isNumber } from "./scalar-guards";
 import {
   isThisTable,
   propName,
@@ -135,7 +136,7 @@ function readMeasure(
   if (args.length !== 1) {
     return undefined;
   }
-  const over = stringLiteralValue(args[0]);
+  const over = literalString(args[0]);
   return over === undefined
     ? undefined
     : { measure: { kind: "aggregate", op: name, field: over }, over };
@@ -220,7 +221,7 @@ function readProjectedField(node: Node, row: string): string | undefined {
   if (!target || !Node.isIdentifier(target) || target.getText() !== row) {
     return undefined;
   }
-  return stringLiteralValue(node.getArguments()[0]);
+  return literalString(node.getArguments()[0]);
 }
 
 /**
@@ -248,8 +249,8 @@ function readOrder(call: CallExpression): PlanOrder | undefined {
   if (args.length !== 2) {
     return undefined;
   }
-  const key = stringLiteralValue(args[0]);
-  const direction = stringLiteralValue(args[1]);
+  const key = literalString(args[0]);
+  const direction = literalString(args[1]);
   if (direction !== "asc" && direction !== "desc") {
     return undefined;
   }
@@ -264,9 +265,10 @@ function readLimit(call: CallExpression): number | undefined {
   if (args.length !== 2) {
     return undefined;
   }
-  const [offset, count] = args.map((argument) =>
-    Node.isNumericLiteral(argument) ? argument.getLiteralValue() : undefined,
-  );
+  const [offset, count] = args.map((argument) => {
+    const value = literalScalar(argument);
+    return isNumber(value) ? value : undefined;
+  });
   return offset === 0 && count !== undefined ? count : undefined;
 }
 
@@ -280,7 +282,7 @@ function readGroupHop(
     return undefined;
   }
   const args = hop.call.getArguments();
-  const groupKey = stringLiteralValue(args[0]);
+  const groupKey = literalString(args[0]);
   const mapper = readGroupMapper(args[1]);
   if (groupKey === undefined || !mapper) {
     return undefined;

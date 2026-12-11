@@ -2,7 +2,7 @@ import type { ImportOverrideInput } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { CATALOG_INTERFACE, DATABASE_INTERFACE } from "./interface-ids";
 import { hides, isPlainObjectLiteral } from "./literal-overrides";
-import { findConfigFile, propertyKey } from "./modules";
+import { findConfigFile } from "./modules";
 import {
   type ConfigDraft,
   existingOverrides,
@@ -13,8 +13,8 @@ import {
   overrideOf,
   propertyNamed,
   StepRefusal,
-  stringOf,
 } from "./project-config";
+import { literalString, propertyKey } from "./constant-value";
 
 /** The configuration opened for reading; nothing when the project has none or it is not a literal. */
 export function readableConfig(): ConfigDraft | undefined {
@@ -90,7 +90,7 @@ function overridesMayName(
       if (!Node.isPropertyAssignment(property)) {
         return true;
       }
-      const named = stringOf(property.getInitializer());
+      const named = literalString(property.getInitializer());
       return named === undefined
         ? unreadSourceMayName(
             Node.isComputedPropertyName(property.getNameNode())
@@ -131,7 +131,7 @@ export function mayNameSource(
   source: string,
   scope: Partial<SourceScope> = {},
 ): boolean {
-  if (entry === undefined || stringOf(entry) !== undefined) {
+  if (entry === undefined || literalString(entry) !== undefined) {
     return false;
   }
   if (
