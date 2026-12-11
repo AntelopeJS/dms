@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.7.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.8...interface-dms-builder-v0.7.0)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### 🏡 Chore
+
+- **deps:** Move tooling-configs to stable ~0.11.1 and unblock the bot PRs ([#1718](https://github.com/AntelopeJS/dms/pull/1718))
+- **knip:** Check the Vue layer and the playground, and fail on findings ([#1731](https://github.com/AntelopeJS/dms/pull/1731))
+
+### ✅ Tests
+
+- **e2e:** Read the e2e performance limits from guardrails.budgets.json ([#1715](https://github.com/AntelopeJS/dms/pull/1715))
+
+#### ⚠️ Breaking Changes
+
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.8
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.7...interface-dms-builder-v0.6.8)
