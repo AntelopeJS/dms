@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { EPHEMERAL_RANGE_FILE } from "./ephemeral-range.mjs";
+import { EPHEMERAL_RANGE_FILE } from "../processes.mjs";
 
 const NARROW_RANGE = "40000 40007";
 const TIMEOUT_MS = 30_000;

@@ -1,6 +1,5 @@
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -9,6 +8,8 @@ import { promisify } from "node:util";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import semver from "semver";
 import { z } from "zod";
+import { restartablePort } from "../e2e/processes.mjs";
+import { reservedPorts } from "../e2e/reserved-ports.mjs";
 
 const dmsRoot = fileURLToPath(new URL("..", import.meta.url));
 const ajs = path.join(dmsRoot, "node_modules", ".bin", "ajs");
@@ -32,7 +33,6 @@ const PACKAGES = [
 ];
 
 const DistTags = z.object({ latest: z.string(), next: z.string().optional() });
-const Address = z.object({ port: z.number() });
 
 /**
  * Runs a command with its output captured, and prints that output only when
@@ -72,18 +72,6 @@ async function currentVersion(name) {
   return tags.next !== undefined && semver.gt(tags.next, tags.latest)
     ? tags.next
     : tags.latest;
-}
-
-/** @returns {Promise<number>} A port no process listens on now. */
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = Address.parse(server.address());
-      server.close(() => resolve(port));
-    });
-  });
 }
 
 /**
@@ -252,7 +240,7 @@ async function bootWithCurrentModules(postgresUrl) {
     );
     const project = {
       versions,
-      port: await freePort(),
+      port: await restartablePort(reservedPorts({})),
       mongoUrl: mongod.getUri(),
       postgresUrl,
       storage: path.join(work, "storage"),

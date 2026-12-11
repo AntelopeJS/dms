@@ -5,7 +5,8 @@ import test from "node:test";
 import {
   EPHEMERAL_RANGE_FILE,
   ephemeralRange,
-} from "./helpers/ephemeral-range.mjs";
+  restartablePort,
+} from "./processes.mjs";
 import { canNarrowRange, runInNarrowRange } from "./helpers/narrow-range.mjs";
 import {
   arrayOf,
@@ -15,7 +16,6 @@ import {
   nullable,
   objectOf,
 } from "./json.mjs";
-import { restartablePort } from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { runPorts } from "./stack.mjs";
 
