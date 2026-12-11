@@ -19,17 +19,26 @@ interface WatchContext {
 
 /** The watch {@link folderWatch} gives a plugin. */
 interface FolderWatch {
-  /** Makes the build in `context` watch the folder, one that does not exist yet included. */
-  readonly add: (context: WatchContext) => void;
+  /**
+   * Makes the build in `context` watch `directory`, one that does not exist yet
+   * included. A `directory` other than the last one ends the watches of that one.
+   */
+  readonly add: (context: WatchContext, directory: string) => void;
   /** Ends the watches of the folder's creation, removal and contents until a build adds it again. */
   readonly pause: () => void;
   /** Ends the watches of the folder and removes its marker. */
   readonly close: () => void;
 }
 
+/** How {@link folderWatch} watches the contents of its folder. */
+interface FolderWatchOptions {
+  /** Watches the contents of the folder from the start, not only once it has been missing. */
+  readonly contents?: "always";
+}
+
 /**
- * The watch of a `directory` for a watching build, one that does not exist yet
- * included.
+ * The watch of a directory for a watching build, one that does not exist yet
+ * included, that moves to another directory when the build asks for one.
  *
  * The build also watches a marker file in a folder of its own in the system's
  * temporary folder. A watch of the parent folder of `directory` writes the
@@ -41,7 +50,8 @@ interface FolderWatch {
  * of a watch or of the write goes to the logger of the build as a warning and
  * ends the watches too.
  */
-export function folderWatch(directory: string): FolderWatch {
+export function folderWatch(options: FolderWatchOptions = {}): FolderWatch {
+  let directory = "";
   let marker: string | undefined;
   let watcher: FSWatcher | undefined;
   let contents: FSWatcher | undefined;
@@ -74,7 +84,8 @@ export function folderWatch(directory: string): FolderWatch {
     attempt(() => writeFileSync(file, String(Date.now())));
   };
   const watchContents = (file: string): void => {
-    if (contents !== undefined || !wasMissing || !existed) return;
+    if (contents !== undefined || !existed) return;
+    if (options.contents !== "always" && !wasMissing) return;
     attempt(
       () => {
         const next = watch(
@@ -99,7 +110,12 @@ export function folderWatch(directory: string): FolderWatch {
     watchContents(file);
     touch(file);
   };
-  const add = (context: WatchContext): void => {
+  const add = (context: WatchContext, next: string): void => {
+    if (next !== directory) {
+      stop();
+      directory = next;
+      wasMissing = false;
+    }
     context.addWatchFile(directory);
     existed = existsSync(directory);
     wasMissing ||= !existed;
