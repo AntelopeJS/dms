@@ -28,7 +28,7 @@ export {
 export { downloadGoogleFonts } from "./design-google-fonts";
 export * from "./design-logos";
 export * from "./design-systems";
-export * from "./design-systems-create";
+export * from "./design-systems-writes";
 export * from "./design-systems-migration";
 export * from "./dms-database";
 export * from "./driver-packages";

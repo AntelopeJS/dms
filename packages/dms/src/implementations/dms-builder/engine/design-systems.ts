@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { resolveProjectPath } from "../../../config";
-import { FileBatch } from "./file-batch";
+import type { FileBatch } from "./file-batch";
 
 /** The project folder of the design system `default`. */
 export const DESIGN_DIRECTORY = "design";
@@ -51,7 +51,8 @@ export function designSystemDirectory(
     : path.join(systemsDirectory(root), name);
 }
 
-function platformFilePath(root: string): string {
+/** Where the project at `root` names its platform system: `design-systems/platform.json`. */
+export function platformFilePath(root: string): string {
   return path.join(systemsDirectory(root), PLATFORM_FILE);
 }
 
@@ -133,22 +134,6 @@ export function mockupDesignSystem(
     (found ?? systems.find((system) => system.platform))?.name ??
     DEFAULT_DESIGN_SYSTEM
   );
-}
-
-/**
- * Makes `name`, a system the project lists, the platform system, by writing
- * `design-systems/platform.json` whole in one atomic write.
- */
-export function setPlatformDesignSystem(
-  name: DesignSystemName,
-  root: string = resolveProjectPath(),
-): void {
-  const batch = new FileBatch();
-  batch.stageWrite(
-    platformFilePath(root),
-    `${JSON.stringify({ platform: name })}\n`,
-  );
-  batch.flush();
 }
 
 function isTaken(name: string): boolean {

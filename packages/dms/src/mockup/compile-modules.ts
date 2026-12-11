@@ -3,6 +3,7 @@ import {
   NO_DEFINITIONS,
 } from "../utils/named-compositions";
 import { resolveProjectPath } from "../config";
+import { listDesignSystems } from "../implementations/dms-builder/engine/design-systems";
 import { type CompiledSpec, compileSpec } from "./compile";
 import { targetModule } from "./extensions";
 import type {
@@ -57,13 +58,11 @@ export interface CompileProject {
 }
 
 /** An issue when the spec's `design` names a design system the project at `projectRoot` does not list: the mockup draws with the platform system until it names a listed one. */
-async function designIssues(
+function designIssues(
   { design }: MockupSpec,
   projectRoot: string,
-): Promise<MockupIssue[]> {
+): MockupIssue[] {
   if (design === undefined) return [];
-  const { listDesignSystems } =
-    await import("../implementations/dms-builder/engine");
   const systems: string[] = listDesignSystems(projectRoot).map(
     ({ name }) => name,
   );
@@ -142,11 +141,7 @@ export async function compileSpecWithModules(
     ...(modulePages.length > 0 && { modulePages }),
     ...(moduleComponents.length > 0 && { moduleComponents }),
     ...(absentModules.length > 0 && { absentModules }),
-    issues: [
-      ...compiled.issues,
-      ...issues,
-      ...(await designIssues(spec, root)),
-    ],
+    issues: [...compiled.issues, ...issues, ...designIssues(spec, root)],
     warnings: [
       ...withoutCoveredTargets(compiled.warnings, spec, missing),
       ...warnings,
