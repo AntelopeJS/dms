@@ -3,13 +3,13 @@ import { expect } from "chai";
 import {
   DEFAULT_DESIGN_SYSTEM,
   designSystemNameSchema,
-} from "../../../implementations/dms-builder/engine/design-systems";
+  mockupDesignSystem,
+} from "../../../implementations/dms-builder/engine";
 import {
   designVersionAnswer,
   HISTORY_LIMIT,
   keepDesign,
   listDesignVersions,
-  mockupDesignSystem,
   mockupWriteGroupSchema,
   readDesignVersion,
   recordDesignWrite,

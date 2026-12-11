@@ -2,13 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { resolveProjectPath } from "../../../config";
-import type { FileBatch } from "./file-batch";
+import { FileBatch } from "./file-batch";
 
 /** The project folder of the design system `default`. */
 export const DESIGN_DIRECTORY = "design";
 
 /** The project folder that holds every design system but `default`, one folder each, laid out like `design/`. */
 export const DESIGN_SYSTEMS_DIRECTORY = "design-systems";
+
+/** The file of `design-systems/` that names the platform system. A name with a dot is no system's, so it never lists as one. */
+export const PLATFORM_FILE = "platform.json";
 
 const MAX_NAME_LENGTH = 64;
 
@@ -31,6 +34,9 @@ export interface DesignSystem {
   platform: boolean;
 }
 
+/** Strict, as the dev server build reads it, so the backend and the dashboard build never disagree on which system is the platform one. */
+const platformFileSchema = z.strictObject({ platform: designSystemNameSchema });
+
 function systemsDirectory(root: string): string {
   return path.join(root, DESIGN_SYSTEMS_DIRECTORY);
 }
@@ -45,11 +51,31 @@ export function designSystemDirectory(
     : path.join(systemsDirectory(root), name);
 }
 
+function platformFilePath(root: string): string {
+  return path.join(systemsDirectory(root), PLATFORM_FILE);
+}
+
+/** The name `platform.json` holds, or undefined when the file is absent, is not a regular file, or does not hold a valid name. */
+function namedPlatform(root: string): DesignSystemName | undefined {
+  const file = platformFilePath(root);
+  try {
+    if (!fs.lstatSync(file).isFile()) return undefined;
+    const parsed = platformFileSchema.safeParse(
+      JSON.parse(fs.readFileSync(file, "utf8")),
+    );
+    return parsed.success ? parsed.data.platform : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The design systems of the project: `default` first, whether or not
  * `design/` exists (it then compiles to the DMS default), then each folder of
  * `design-systems/` whose name is valid, by name. A file or a link there is
- * not a system. Reads the project at `root`, the current project by default.
+ * not a system. The platform system is the one `design-systems/platform.json`
+ * names when it lists it, else `default`. Reads the project at `root`, the
+ * current project by default.
  */
 export function listDesignSystems(
   root: string = resolveProjectPath(),
@@ -67,11 +93,62 @@ export function listDesignSystems(
         })
         .sort()
     : [];
-  return [DEFAULT_DESIGN_SYSTEM, ...named].map((name) => ({
+  const names = [DEFAULT_DESIGN_SYSTEM, ...named];
+  const wanted = namedPlatform(root);
+  const platform =
+    wanted !== undefined && names.includes(wanted)
+      ? wanted
+      : DEFAULT_DESIGN_SYSTEM;
+  return names.map((name) => ({
     name,
     directory: designSystemDirectory(name, root),
-    platform: name === DEFAULT_DESIGN_SYSTEM,
+    platform: name === platform,
   }));
+}
+
+/** The name of the platform system of the project at `root`, the current project by default: the one the live dashboard is built from. */
+export function platformDesignSystem(
+  root: string = resolveProjectPath(),
+): DesignSystemName {
+  return (
+    listDesignSystems(root).find((system) => system.platform)?.name ??
+    DEFAULT_DESIGN_SYSTEM
+  );
+}
+
+/**
+ * The design system a mockup draws with: the one its spec's `design` names
+ * when the project at `root` lists it, else the platform system.
+ */
+export function mockupDesignSystem(
+  root: string,
+  spec: { readonly design?: unknown },
+): DesignSystemName {
+  const named = designSystemNameSchema.safeParse(spec.design);
+  const systems = listDesignSystems(root);
+  const found = named.success
+    ? systems.find((system) => system.name === named.data)
+    : undefined;
+  return (
+    (found ?? systems.find((system) => system.platform))?.name ??
+    DEFAULT_DESIGN_SYSTEM
+  );
+}
+
+/**
+ * Makes `name`, a system the project lists, the platform system, by writing
+ * `design-systems/platform.json` whole in one atomic write.
+ */
+export function setPlatformDesignSystem(
+  name: DesignSystemName,
+  root: string = resolveProjectPath(),
+): void {
+  const batch = new FileBatch();
+  batch.stageWrite(
+    platformFilePath(root),
+    `${JSON.stringify({ platform: name })}\n`,
+  );
+  batch.flush();
 }
 
 function isTaken(name: string): boolean {

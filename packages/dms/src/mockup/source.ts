@@ -8,7 +8,7 @@ import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
 import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
-import { keepDesign, mockupDesignSystem } from "./design-history";
+import { keepDesign } from "./design-history";
 import {
   type CompositionDefinitions,
   type DefinitionRead,
@@ -299,6 +299,8 @@ async function designUseOf(
 ): Promise<DesignUse | undefined> {
   const root = projectRootOf(mockupsDir);
   try {
+    const { mockupDesignSystem } =
+      await import("../implementations/dms-builder/engine");
     return await keepDesign(root, mockupDesignSystem(root, spec));
   } catch (error) {
     Logging.Warn(

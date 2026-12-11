@@ -34,12 +34,14 @@ import {
   withProjectSides,
 } from "./design-leaves";
 import { BRAND_DIRECTORY } from "./design-logos";
+import { type DesignSystemName, designSystemDirectory } from "./design-systems";
 import { FileBatch } from "./file-batch";
 import { notFound, unsupported } from "./ops";
 import {
   BASE_FILE,
   baseSchema,
   designEdits,
+  designSystemOfMockup,
   DRAFT_DIRECTORY,
   type DraftBase,
   draftDirectory,
@@ -228,24 +230,50 @@ function openMockup(
   return { project, open: followProject(mockup, project) };
 }
 
+/** The folder of the design system `mockup` draws with, or `design/` when no mockup has the name. */
+function systemDirectoryOf(mockup: string): string {
+  const system = designSystemOfMockup(mockup);
+  return system === undefined
+    ? designDirectory()
+    : designSystemDirectory(system);
+}
+
 /**
  * The design directory a compile for `mockup` reads: its draft, following
- * `design/`, or `design/` when the mockup holds none, when the name is not
- * a mockup's, or with no mockup.
+ * `design/`, while it holds one, else the folder of the design system its
+ * spec names (the platform system's without one). `design/` with no mockup,
+ * or when the name is not a mockup's.
  */
 export function designDirectoryFor(mockup: string | undefined): string {
   if (mockup === undefined) return designDirectory();
   const opened = openMockup(mockup);
   return "ok" in opened || opened.open === undefined
-    ? designDirectory()
+    ? systemDirectoryOf(mockup)
     : draftDirectory(mockup);
 }
 
 /**
- * The design `mockup` reads: its draft, following `design/`, or `design/`
- * when it holds none. A `design/` the builder cannot write, such as one laid
- * out by hand, reads as it is, not editable and with no draft, as a read
- * with no mockup does.
+ * What `mockup` reads of the design: its draft while it holds one, else the
+ * design system its spec names. Undefined when no mockup has the name.
+ */
+export function mockupDesignRead(
+  mockup: string,
+): { system: DesignSystemName; draft: boolean } | undefined {
+  const system = designSystemOfMockup(mockup);
+  if (system === undefined) return undefined;
+  const opened = openMockup(mockup);
+  return {
+    system,
+    draft: !("ok" in opened) && opened.open !== undefined,
+  };
+}
+
+/**
+ * The design `mockup` reads: its draft, following `design/`, while it holds
+ * one, else the design system its spec names. A `design/` the builder cannot
+ * write, such as one laid out by hand, leaves no draft to follow, so the
+ * system reads as it is, not editable and with no draft, as a read with no
+ * mockup does.
  */
 export async function getDesignDraft(
   mockup: string,
@@ -254,16 +282,16 @@ export async function getDesignDraft(
   if (refused !== undefined) return refused;
   const opened = openMockup(mockup);
   if ("ok" in opened) {
-    return getDesign(designDirectory(), {
+    return getDesign(systemDirectoryOf(mockup), {
       edits: designEdits(),
       draft: draftState(mockup, undefined),
     });
   }
   const draft = draftState(mockup, opened.open);
-  return getDesign(draft.exists ? draftDirectory(mockup) : designDirectory(), {
-    edits: designEdits(),
-    draft,
-  });
+  return getDesign(
+    draft.exists ? draftDirectory(mockup) : systemDirectoryOf(mockup),
+    { edits: designEdits(), draft },
+  );
 }
 
 function startDraft(mockup: string, project: Project): void {

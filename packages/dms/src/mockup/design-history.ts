@@ -61,6 +61,8 @@ export interface DesignHistoryOperations {
     write: DesignWrite,
     run: () => Promise<OpResult<Result>>,
   ): Promise<OpResult<Result>>;
+  /** The number of the newest version of `system`, after {@link keepDesign}. */
+  newest(system: DesignSystemName): Promise<number>;
   list(system: DesignSystemName): Promise<MockupVersionSummary[]>;
   read(
     system: DesignSystemName,
@@ -406,26 +408,6 @@ export function restoreDesignVersion(
 }
 
 /**
- * The design system a mockup draws with: the one its spec's `design` names
- * when the project lists it, else the platform system.
- */
-export function mockupDesignSystem(
-  projectRoot: string,
-  spec: JsonObject,
-): DesignSystemName {
-  const named = designSystemNameSchema.safeParse(spec.design);
-  const systems = listDesignSystems(projectRoot);
-  const found = named.success
-    ? systems.find((system) => system.name === named.data)
-    : undefined;
-  return (
-    found?.name ??
-    systems.find((system) => system.platform)?.name ??
-    DEFAULT_DESIGN_SYSTEM
-  );
-}
-
-/**
  * A reader of design uses for one request: it answers each with whether it is
  * still its system's newest version and whether the system is the platform's,
  * reading each system's newest number once and recording nothing.
@@ -510,6 +492,7 @@ export function designHistoryOperations(
     },
     write: (system, write, run) =>
       writeWithHistory(projectRoot(), system, write, run),
+    newest: async (system) => (await keepDesign(projectRoot(), system)).seq,
     list: (system) => listDesignVersions(projectRoot(), system),
     read: (system, seq) => designVersionAnswer(projectRoot(), system, seq),
     restore: (system, seq) => restoreDesignVersion(projectRoot(), system, seq),
