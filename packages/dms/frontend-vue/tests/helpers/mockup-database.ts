@@ -4,6 +4,7 @@ import type {
   MockupEntityState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { FakeDesign } from "./mockup-design-backend";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
 import { mountDrawers, unmountDrawers } from "./mockup-drawers";
 import {
@@ -172,7 +173,10 @@ export const cellsOf = (row: Element | null | undefined) =>
     .map((cell) => cell.textContent?.trim() ?? "")
     .filter((cell) => cell !== "");
 
-export async function mount(state: Partial<MockupState>): Promise<void> {
+export async function mount(
+  state: Partial<MockupState>,
+  design?: FakeDesign,
+): Promise<void> {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -181,7 +185,11 @@ export async function mount(state: Partial<MockupState>): Promise<void> {
       disconnect() {}
     },
   );
-  mountedRuntime = stubMockupRuntime({ spec: mockupSpec(), blocks: [] });
+  mountedRuntime = stubMockupRuntime({
+    spec: mockupSpec(),
+    blocks: [],
+    ...(design && { design }),
+  });
   mountedViewer = await mountViewer();
   await mountDrawers();
   await viewer().publish("state", mockupState({ pages: PAGES, ...state }));
@@ -194,8 +202,11 @@ export async function diagramReady(): Promise<void> {
   await flush();
 }
 
-export async function openExplorer(state: Partial<MockupState>): Promise<void> {
-  await mount(state);
+export async function openExplorer(
+  state: Partial<MockupState>,
+  design?: FakeDesign,
+): Promise<void> {
+  await mount(state, design);
   await click(DATABASE_SEGMENT);
   await diagramReady();
 }
