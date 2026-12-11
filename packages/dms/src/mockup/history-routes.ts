@@ -307,15 +307,13 @@ function designRefusal(
 
 /**
  * Takes the design system version `use` back as a new version of its system,
- * when it is not the newest one: a refusal, or undefined when the restore may
- * go on.
+ * unless its files are the system's as they are: a refusal, or undefined
+ * when the restore may go on.
  */
 async function restoredDesign(
   projectRoot: string,
   use: DesignUse,
 ): Promise<MockupIssue | undefined> {
-  const state = await designUseReader(projectRoot)(use);
-  if (state.current) return undefined;
   const system = designSystemNameSchema.safeParse(use.system);
   if (
     !system.success ||

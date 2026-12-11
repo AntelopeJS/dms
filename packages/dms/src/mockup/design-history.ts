@@ -165,7 +165,7 @@ async function recordFiles(
   }
   const spec: JsonObject = { files: named };
   const recorded = await recordIn(directory, spec, options);
-  await pruneBlobs(directory);
+  if (recorded) await pruneBlobs(directory);
   return recorded;
 }
 

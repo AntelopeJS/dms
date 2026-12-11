@@ -258,6 +258,17 @@ describe("[unit] restoring a mockup version with its design system", function ()
     expect((await newest()).design).to.include({ seq: 2, current: true });
   });
 
+  it("takes back a hand edit made after the newest recorded design version when asked (fails when the newest recorded version counts as the files on disk)", async () => {
+    await twoDesigns();
+    await setTheme("Three");
+
+    const result = await restore(3, { design: true });
+
+    expect(result.ok).to.equal(true);
+    expect(await theme()).to.equal(themeText("Two"));
+    expect(await designSeqs()).to.deep.equal([4, 3, 2, 1]);
+  });
+
   it("refuses the whole restore when the design version no longer compiles, and writes neither the pages nor the design", async () => {
     await mkdir(join(root, "design"), { recursive: true });
     await writeFile(join(root, "design", "theme.json"), "{ not json");
