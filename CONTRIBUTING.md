@@ -41,6 +41,15 @@ Maintainers may ask for changes before merging. AntelopeJS repositories
 normally squash pull requests, so the pull request title becomes the commit on
 the default branch.
 
+## Continuous integration
+
+Windows runs only in the nightly (`ci.yml`, 02:17 UTC). Pull requests and the
+merge queue run Linux jobs only. A Windows job on every pull request is slow and
+costs more, and two of the four known flaky tests fail only on Windows. A break
+that only Windows shows therefore reaches the default branch before CI reports
+it. The Gardener reads every nightly at 05:45 and files a task for a failure, so
+the break is seen the next morning. Antony decided this on 2026-12-11 (ANT-4178).
+
 ## Releases
 
 Maintainers publish from GitHub Actions. Work reaches the npm `next` dist-tag
