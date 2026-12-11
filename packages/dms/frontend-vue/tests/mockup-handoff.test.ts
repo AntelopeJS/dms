@@ -162,7 +162,7 @@ describe("Build it", () => {
     await click("[data-dms-mockup-build]");
     expect(received).toEqual([{ prompt: "demo", source: "build" }]);
     expect(modal()?.textContent?.trim()).toBe(
-      "/antelopejs:dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
+      "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
     );
   });
 
@@ -178,7 +178,7 @@ describe("Build it", () => {
       { prompt: "demo", source: "build", target: { pageRef: "/orders" } },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "/antelopejs:dms-mockup-build dms.mockup.prompt_build_page dms.mockup.prompt_mockup demo,/orders",
+      "/dms-mockup-build dms.mockup.prompt_build_page dms.mockup.prompt_mockup demo,/orders",
     );
   });
 
@@ -208,7 +208,7 @@ describe("Build it", () => {
     await click("[data-dms-mockup-build]");
     expect(received).toEqual([{ prompt: "demo", source: "build" }]);
     expect(modal()?.textContent?.trim()).toBe(
-      '/antelopejs:dms-mockup-build dms.mockup.prompt_build_pages dms.mockup.prompt_mockup demo,"Orders", "Forecast"',
+      '/dms-mockup-build dms.mockup.prompt_build_pages dms.mockup.prompt_mockup demo,"Orders", "Forecast"',
     );
   });
 
@@ -221,7 +221,7 @@ describe("Build it", () => {
       { prompt: "demo", title: "Shop admin", source: "build" },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "/antelopejs:dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup_titled Shop admin,demo",
+      "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup_titled Shop admin,demo",
     );
   });
 
@@ -273,7 +273,7 @@ describe("Resolve with AI", () => {
       { prompt: "demo", source: "resolve-comments", page: "orders" },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "/antelopejs:dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup demo",
+      "/dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup demo",
     );
     expect(button()).toBe("dms.mockup.copy_prompt");
   });
@@ -293,7 +293,7 @@ describe("Resolve with AI", () => {
       },
     ]);
     expect(modal()?.textContent?.trim()).toBe(
-      "/antelopejs:dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup_titled Shop admin,demo",
+      "/dms-mockup dms.mockup.prompt_resolve_comments dms.mockup.prompt_mockup_titled Shop admin,demo",
     );
   });
 });

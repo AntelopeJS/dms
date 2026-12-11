@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import test from "node:test";
 import { e2eConfig } from "./index.mjs";
 import { arrayOf, decode, objectOf } from "./json.mjs";
@@ -299,7 +299,7 @@ await test("e2eConfig keeps the reporter beside the CI reporters (catches a CI c
   assert.deepEqual(
     reportersOf(built)
       .map(([name]) => name)
-      .filter((name) => !name.includes("/")),
+      .filter((name) => !isAbsolute(name)),
     ["list", "github", "html", "json"],
   );
   assert.equal(weightedShardsOptions(built).length, 1);

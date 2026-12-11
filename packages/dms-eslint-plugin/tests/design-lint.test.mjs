@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { addedLines, runDesignLint } from "../bin/design-lint.mjs";
 
 const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,7 +15,7 @@ const ESLINT_BIN = join(
   "eslint.js",
 );
 const PRESET = `import dms from ${JSON.stringify(
-  join(PACKAGE, "src", "index.mjs"),
+  pathToFileURL(join(PACKAGE, "src", "index.mjs")).href,
 )};\nexport default [...dms.configs.recommended];\n`;
 const OLD_CASE = 'export const old = "text-[#ff0000]";\n';
 const NEW_CASE = 'export const added = "text-[#00ff00]";\n';

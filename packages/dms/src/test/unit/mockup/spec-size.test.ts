@@ -18,6 +18,7 @@ import { saveSpec } from "../../../mcp/tools";
 import { parseMockupName } from "../../../mockup";
 import { readRegularFile } from "../../../utils";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+import { itOnPosix } from "../../helpers/posix";
 
 const SPEC_LIMIT = 8 * 1024 * 1024;
 const ANSWER_MS = 5000;
@@ -266,10 +267,13 @@ describe("[unit] a project file swapped for a pipe after it was checked", () => 
     }
   }
 
-  it("refuses a pipe put in place after the checks, just before the file is opened, without waiting on it (fails when the file is read by its checked path instead of the open handle)", async () => {
-    expect(await readSwapped()).to.deep.equal({
-      kind: "refused",
-      reason: "is not a regular file",
-    });
-  });
+  itOnPosix(
+    "refuses a pipe put in place after the checks, just before the file is opened, without waiting on it (fails when the file is read by its checked path instead of the open handle)",
+    async () => {
+      expect(await readSwapped()).to.deep.equal({
+        kind: "refused",
+        reason: "is not a regular file",
+      });
+    },
+  );
 });

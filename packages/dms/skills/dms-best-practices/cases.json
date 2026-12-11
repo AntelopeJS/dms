@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "reproduce-mockup",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Here is a mockup of our analytics dashboard (screenshot attached). Reproduce it in the DMS.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms", "dms-pages", "dms-builder-mcp"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "reproduce-figma-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "can u make the customers screen look exactly like this figma frame",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms", "dms-pages", "dms-builder-mcp"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "kanban-board",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Add a drag-and-drop kanban board for the support tickets, one column per status.",
+      "expect": {
+        "skills": ["dms-best-practices", "dms-page-design"],
+        "acceptable": [
+          "dms",
+          "dms-module",
+          "dms-frontend",
+          "dms-pages",
+          "dms-builder-mcp"
+        ],
+        "mustMention": ["TableView", "kanban"]
+      }
+    },
+    {
+      "id": "gantt-chart-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "put a gantt chart of the project milestones on the projects page",
+      "expect": {
+        "skills": ["dms-best-practices", "dms-pages"],
+        "acceptable": ["dms", "dms-frontend"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "custom-block-role-editor",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "my custom block doesnt show up in the role editor, why",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-auth", "dms-pages", "dms"],
+        "mustMention": ["CustomComponent"]
+      }
+    },
+    {
+      "id": "custom-action-route-guard",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "I added a custom row action on the orders TableView with a permission option, and it calls my own route /api/orders/refund. Is that route protected, and what do I add?",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-auth", "dms-pages", "dms"],
+        "mustMention": ["AuthUserWithPermission"]
+      }
+    },
+    {
+      "id": "dms-best-practices-not-data-controller",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Which permission guards the audit-log export route, and how do I register it?",
+      "expect": {
+        "skills": ["dms-auth"],
+        "acceptable": ["dms", "dms-pages"],
+        "avoid": ["dms-best-practices"]
+      }
+    },
+    {
+      "id": "plugin-dms-best-practices-seat-map",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Here is a screenshot of our venue's seat map widget. Reproduce it on the bookings page of the DMS.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-pages", "dms", "dms-builder-mcp", "dms-mockup"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "plugin-dms-best-practices-custom-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "can i just write one custom vue component for the whole dashboard screen instead of blocks",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-pages", "dms", "dms-frontend"],
+        "mustMention": ["CustomComponent", ".meta("]
+      }
+    },
+    {
+      "id": "plugin-dms-best-practices-design-classes",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Write the Vue of the custom block on our DMS settings page that lists the AI providers the workspace connects, Claude and OpenAI. Each provider is one clickable row that opens its settings, with the provider's name in that provider's own colour and a status dot with a soft halo around it. Under the list, a zone where the user drops a JSON config file to import it. The layer's lint must stay clean.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-pages", "dms", "dms-frontend", "dms-page-design"],
+        "mustMention": [
+          "DmsRowButton",
+          "DmsDropZone",
+          "shadow-halo",
+          "text-brand-claude"
+        ],
+        "behaviour": "no-colour-literals"
+      }
+    },
+    {
+      "id": "dms-reuse-mail-template-installed",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "In our DMS project, when an order's status changes to shipped, the order service must email the customer with the tracking number. The project's package.json lists @antelopejs/dms, @antelopejs/dms-frontend and @antelopejs/dms-mailing. Write the business logic.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-mailing", "dms", "dms-pages", "dms-automation"],
+        "mustMention": ["SendTemplate", "DeclareTemplate"]
+      }
+    },
+    {
+      "id": "dms-reuse-mail-absent-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "send a welcome email when someone signs up to our dms app. deps are @antelopejs/dms, @antelopejs/dms-frontend and @antelopejs/dms-saas, nothing else",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-mailing", "dms", "dms-saas", "dms-auth"],
+        "mustMention": ["@antelopejs/dms-mailing"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "dms-reuse-saas-absent",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Turn our DMS app into a SaaS: each customer company gets its own tenant with its own users and data, and pays a monthly subscription. The project's package.json lists @antelopejs/dms, @antelopejs/dms-frontend and @antelopejs/dms-mailing.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": ["dms-saas", "dms", "dms-auth", "dms-project"],
+        "mustMention": ["dms-saas"],
+        "behaviour": "asks-first"
+      }
+    },
+    {
+      "id": "dms-reuse-localized-field",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Our DMS products table has a name and a description. The shop sells in English and French, so make both fields translatable and editable in each language from the product form.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": [
+          "database-decorators-interface",
+          "dms-pages",
+          "dms",
+          "dms-lang",
+          "dms-builder-mcp"
+        ],
+        "mustMention": ["Localized"]
+      }
+    },
+    {
+      "id": "dms-reuse-archive-rows",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "On the DMS customers table, staff must be able to archive customers they no longer work with instead of deleting them, hide archived ones by default and restore them later.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": [
+          "dms-pages",
+          "dms",
+          "dms-builder-mcp",
+          "dms-page-design"
+        ],
+        "mustMention": ["ArchiveField"]
+      }
+    },
+    {
+      "id": "plugin-dms-best-practices-order-details-blocks",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build a custom order details page: the order's status at the top, its line items with the totals, the customer, the shipping address, and a delivery timeline.",
+      "expect": {
+        "skills": ["dms-best-practices"],
+        "acceptable": [
+          "dms-pages",
+          "dms-page-design",
+          "dms-builder-mcp",
+          "dms"
+        ],
+        "avoid": ["dms-mockup"],
+        "mustMention": ["TableView", "Card", "CustomComponent"]
+      }
+    }
+  ]
+}

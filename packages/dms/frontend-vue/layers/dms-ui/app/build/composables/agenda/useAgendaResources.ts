@@ -114,5 +114,3 @@ export function useAgendaResources(setup: AgendaResourcesSetup) {
     },
   };
 }
-
-export type AgendaResources = ReturnType<typeof useAgendaResources>;

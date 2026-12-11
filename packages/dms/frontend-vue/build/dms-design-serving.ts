@@ -5,6 +5,7 @@ import { normalizePath } from "vite";
 
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 const FS_PREFIX = "/@fs/";
+const DRIVE_PATH = /^\/[A-Za-z]:\//u;
 const IGNORES_CASE = existsSync(fileURLToPath(import.meta.url).toUpperCase());
 
 /** A file of `design/` the server may serve, by its real path, or why it may not. */
@@ -30,7 +31,9 @@ function requestedPath(url: string, base: string): string | undefined {
   const path = pathname.startsWith(base)
     ? `/${pathname.slice(base.length)}`
     : pathname;
-  return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
+  if (!path.startsWith(FS_PREFIX)) return path;
+  const file = path.slice(FS_PREFIX.length - 1);
+  return sep === "\\" && DRIVE_PATH.test(file) ? file.slice(1) : file;
 }
 
 function isOnDiskInside(directory: string, path: string): boolean {
@@ -76,6 +79,17 @@ export function refuseLinksOut(
     }
     next();
   };
+}
+
+/**
+ * The URL a stylesheet names `served` by: its path, behind a `/` when it
+ * starts with a Windows drive, since CSS tools rebase a URL without one as
+ * relative.
+ */
+export function stylesheetUrl(served: Served): Served {
+  return "file" in served && !served.file.startsWith("/")
+    ? { file: `/${served.file}` }
+    : served;
 }
 
 /** The file at `path` of the `design/` folder at `root`, by its real path, or why it is not served. */

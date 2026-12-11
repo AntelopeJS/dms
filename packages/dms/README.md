@@ -81,7 +81,7 @@ export class SalesPage extends PageController("sales", {
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/core`                          | `~1.25.0` | `1.25.5`    |
 | `@antelopejs/dms-design`                    | `~0.0.2`  | `0.0.2`     |
-| `@antelopejs/dms-eslint-plugin`             | `~0.0.1`  | `0.0.1`     |
+| `@antelopejs/dms-eslint-plugin`             | `~0.0.2`  | `0.0.2`     |
 | `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
 | `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
@@ -94,7 +94,7 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-dms-builder`         | `~0.6.8`  | `0.6.8`     |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
-| `@antelopejs/interface-redis`               | `~0.0.9`  | `0.0.12`    |
+| `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 
@@ -112,7 +112,7 @@ Each DMS release declares the renderer releases it runs on in `engines["@antelop
 
 The runtime guides live in [`docs/`](./docs). The canonical contract reference belongs to [`@antelopejs/interface-dms`](../interface-dms/docs/index.md), not this runtime package.
 
-The package ships the core Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install). The plugin itself ships `antelopejs:dms-pages` and `antelopejs:dms-best-practices`.
+The package ships eleven Claude Code skills (`dms`, `dms-auth`, `dms-module`, `dms-project`, `dms-best-practices`, `dms-builder-mcp`, `dms-external-database`, `dms-mockup`, `dms-mockup-build`, `dms-page-design` and `dms-pages`) in [`skills/`](https://github.com/AntelopeJS/dms/tree/main/packages/dms/skills), declared under `antelopeJs.skills`. To use them, [install the plugin](https://dms.antelopejs.com/docs/ai-and-claude-code/coding-agent/install).
 
 ## Contributing
 

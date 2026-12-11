@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.27.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.2...v0.27.0)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-10-the-seven-dms-skills-ship-in-antelopejs-6b53b435 to main ([#1733](https://github.com/AntelopeJS/dms/pull/1733))
+
+### 🩹 Fixes
+
+- **dms:** Pass the nightly's Windows jobs (Wbb78fabd-94) ([#1732](https://github.com/AntelopeJS/dms/pull/1732))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1726](https://github.com/AntelopeJS/dms/pull/1726))
+- **deps:** Lift the mysql2 hold (Wbb78fabd-58) ([#1728](https://github.com/AntelopeJS/dms/pull/1728))
+- **deps:** Move to interface-redis 0.1 and ioredis 6 (W6b53b435-8) ([#1734](https://github.com/AntelopeJS/dms/pull/1734))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1658](https://github.com/AntelopeJS/dms/pull/1658))
+- **deps:** Update non-major dependencies ([#1602](https://github.com/AntelopeJS/dms/pull/1602))
+- **knip:** Check the Vue layer and the playground, and fail on findings ([#1731](https://github.com/AntelopeJS/dms/pull/1731))
+
+### ✅ Tests
+
+- Use jwt secrets of at least 32 bytes in driver scripts ([#1725](https://github.com/AntelopeJS/dms/pull/1725))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.26.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.26.1...v0.26.2)

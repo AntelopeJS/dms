@@ -47,7 +47,7 @@ export interface GoogleFontFace {
 const FACE_SUFFIX = /^(latin|latin-ext)-(\d{3})(?:-(\d{3}))?-normal\.woff2$/u;
 
 /** The file name stem of a Google Fonts family in `design/fonts/`: `Playfair Display` is `playfair-display`. */
-export function googleFontSlug(family: string): string {
+function googleFontSlug(family: string): string {
   return family.toLowerCase().replaceAll(" ", "-");
 }
 

@@ -25,6 +25,7 @@ import {
   watchEmail,
   buildEmail,
   useDesignProjects,
+  fsUrl,
 } from "./helpers/dms-design-server";
 
 useDesignProjects();
@@ -56,12 +57,12 @@ it("serves no file of design/ outside brand/ and fonts/, encoded traversal and N
   write("design/brand/logo.svg", "<svg/>");
   design({});
   const server = await serve();
-  const brand = join(realpathSync(dirs.project), "design/brand");
+  const brand = fsUrl(join(realpathSync(dirs.project), "design/brand"));
   const status = async (path: string) =>
-    (await fetch(new URL(`/@fs${path}`, origin(server)))).status;
+    (await fetch(new URL(path, origin(server)))).status;
   expect(await status(`${brand}/logo.svg`)).toBe(200);
   expect(
-    await status(join(realpathSync(dirs.project), "design/theme.json")),
+    await status(fsUrl(join(realpathSync(dirs.project), "design/theme.json"))),
   ).toBe(403);
   expect(await status(`${brand}/%2e%2e/theme.json`)).toBe(403);
   expect(await status(`${brand}/..%2ftheme.json`)).not.toBe(200);
@@ -98,12 +99,12 @@ it("refuses any file of design/brand/ or design/fonts/ whose real path leaves it
   const status = async (path: string) =>
     (await fetch(new URL(path, origin(server)))).status;
   for (const link of ["brand/link.svg", "fonts/link.woff2"]) {
-    expect(await status(`/@fs${designDir}/${link}`)).toBe(403);
-    expect(await status(`/@fs${designDir}/${link}?raw`)).toBe(403);
-    expect(await status(`/@fs${designDir}/${link}?url`)).toBe(403);
+    expect(await status(`${fsUrl(designDir)}/${link}`)).toBe(403);
+    expect(await status(`${fsUrl(designDir)}/${link}?raw`)).toBe(403);
+    expect(await status(`${fsUrl(designDir)}/${link}?url`)).toBe(403);
   }
-  expect(await status(`/@fs${designDir}/brand/alias.svg`)).toBe(200);
-  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+  expect(await status(`${fsUrl(designDir)}/brand/alias.svg`)).toBe(200);
+  expect(await status(`${fsUrl(designDir)}/brand/logo.svg`)).toBe(200);
 });
 
 it("refuses a link out of design/brand/ asked for through another case of a folder name, and serves the logo so on a disk that ignores case; a plugin that compares names case by case fails it", async () => {
@@ -117,14 +118,14 @@ it("refuses a link out of design/brand/ asked for through another case of a fold
   const status = async (path: string) =>
     (await fetch(new URL(path, origin(server)))).status;
   for (const path of [
-    `/@fs${designDir}/BRAND/link.svg`,
-    `/@fs${designDir}/Brand/link.svg?raw`,
-    `/@fs${projectDir}/DESIGN/brand/link.svg`,
+    `${fsUrl(designDir)}/BRAND/link.svg`,
+    `${fsUrl(designDir)}/Brand/link.svg?raw`,
+    `${fsUrl(projectDir)}/DESIGN/brand/link.svg`,
   ]) {
     expect(await status(path), path).not.toBe(200);
   }
   const ignoresCase = existsSync(join(designDir, "BRAND"));
-  expect(await status(`/@fs${designDir}/BRAND/logo.svg`)).toBe(
+  expect(await status(`${fsUrl(designDir)}/BRAND/logo.svg`)).toBe(
     ignoresCase ? 200 : 404,
   );
 });
@@ -139,14 +140,14 @@ it("refuses a link out of design/brand/ asked for with a trailing or doubled sla
   const status = async (path: string) =>
     (await fetch(new URL(path, origin(server)))).status;
   for (const path of [
-    `/@fs${designDir}/brand/link.svg/`,
-    `/@fs${designDir}/brand/link.svg/?raw`,
-    `/@fs${designDir}/brand/link.svg//`,
-    `/@fs${designDir}//brand//link.svg/`,
+    `${fsUrl(designDir)}/brand/link.svg/`,
+    `${fsUrl(designDir)}/brand/link.svg/?raw`,
+    `${fsUrl(designDir)}/brand/link.svg//`,
+    `${fsUrl(designDir)}//brand//link.svg/`,
   ]) {
     expect(await status(path), path).not.toBe(200);
   }
-  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+  expect(await status(`${fsUrl(designDir)}/brand/logo.svg`)).toBe(200);
 });
 
 it("emits the e-mail logo as a file of the e-mail build, never as a data: URL; a plugin that lets Vite inline it fails it", async () => {
@@ -297,7 +298,7 @@ it("writes the @font-face rules of the hosted fonts in design/fonts/ as the buil
     .map(([rule]) => rule)
     .filter((rule) => !rule.includes('font-family: "Geist'));
   expect(`${faces.join("\n\n")}\n`).toBe(
-    MANROPE_FACES.replaceAll("/branding/fonts/", `/@fs${fonts}/`),
+    MANROPE_FACES.replaceAll("/branding/fonts/", `${fsUrl(fonts)}/`),
   );
 });
 

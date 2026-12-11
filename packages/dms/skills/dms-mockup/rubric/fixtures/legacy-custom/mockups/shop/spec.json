@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/@antelopejs/dms/data/mockup-spec.schema.json",
+  "version": 1,
+  "title": "Shop",
+  "pages": [
+    {
+      "id": "order-details",
+      "title": "Order details",
+      "custom": true,
+      "html": "<header><h1>Order 1042</h1><span>Paid</span></header><section><h2>Items</h2><table><tr><td>Desk lamp</td><td>2</td><td>48.00</td></tr><tr><td>Notebook</td><td>5</td><td>20.00</td></tr></table><p>Total 68.00</p></section><aside><h2>Customer</h2><p>Acme, 12 Rue Verte, Lyon</p></aside><section><h2>Timeline</h2><ol><li>Ordered</li><li>Paid</li><li>Shipped</li></ol></section>",
+      "height": 900
+    }
+  ]
+}

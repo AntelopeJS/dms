@@ -20,7 +20,7 @@ import { instanceId } from "./instance";
 import { RedisBroker } from "./redis-broker";
 import { closeAllSessions } from "./sessions";
 import { RealtimeDriver, RealtimeConfig } from "../types";
-export { RealtimeDriver, RealtimeConfig } from "../types";
+export { RealtimeConfig } from "../types";
 
 export * from "./broker";
 

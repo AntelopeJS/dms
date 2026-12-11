@@ -1,4 +1,3 @@
-import type { TriggerType } from "@antelopejs/interface-dms-automation";
 import type {
   InviteDeletedReason,
   UserDeletionReason,
@@ -136,8 +135,6 @@ export type RecordEventName =
   | "dms.record-created"
   | "dms.record-updated"
   | "dms.record-deleted";
-
-export type AutomationEventListener = Parameters<TriggerType["activate"]>[1];
 
 type AutomationEventListeners = {
   [E in AutomationEventName]: Set<

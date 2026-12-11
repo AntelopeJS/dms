@@ -28,12 +28,6 @@ export interface NoHandoff {
  */
 export type OAuthHandoff = TwoFactorHandoff | NoWorkspaceHandoff | NoHandoff;
 
-export const OAUTH_HANDOFF_KINDS = [
-  "2fa",
-  "no-workspace",
-  "none",
-] as const satisfies readonly OAuthHandoff["kind"][];
-
 const ABSOLUTE_PATH_PATTERN = /^\/(?!\/)[^\\]*$/;
 
 /**

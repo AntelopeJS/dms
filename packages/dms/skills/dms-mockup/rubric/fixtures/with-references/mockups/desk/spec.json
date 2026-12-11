@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Order desk",
+  "pages": [
+    {
+      "id": "home",
+      "title": "Home",
+      "description": "The landing page of the order desk.",
+      "tree": []
+    }
+  ]
+}

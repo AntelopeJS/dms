@@ -18,7 +18,7 @@ const DESCRIPTION = "[data-dms-mockup-new-description]";
 const CREATE = "[data-dms-mockup-new-create]";
 const FORM = "[data-dms-mockup-new-modal]";
 const FILE_INPUT = "[data-dms-mockup-new-dropzone] input[type=file]";
-const SKILL = "/antelopejs:dms-mockup";
+const SKILL = "/dms-mockup";
 
 async function type(
   root: HTMLElement,
@@ -54,7 +54,7 @@ async function attach(root: HTMLElement, files: File[]): Promise<void> {
 const createCalls = () =>
   authFetch.mock.calls.filter(([url]) => url === "/api/mockup");
 
-it("creates the mockup the form describes, hands the assistant a request that starts with the skill command, then opens the viewer under the name the server answered (fails on a request that does not start with /antelopejs:dms-mockup, a viewer opened before the assistant has the request, a body that keeps the template, or a viewer opened at the typed title)", async () => {
+it("creates the mockup the form describes, hands the assistant a request that starts with the skill command, then opens the viewer under the name the server answered (fails on a request that does not start with /dms-mockup, a viewer opened before the assistant has the request, a body that keeps the template, or a viewer opened at the typed title)", async () => {
   const root = await mountCards(
     [built],
     {},

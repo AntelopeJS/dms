@@ -30,10 +30,6 @@ export type {
   BuildTenantExportArchiveOptions,
   StartTenantExportJobOptions,
 } from "@antelopejs/interface-dms/base/tenant-export-archive";
-export {
-  TENANT_EXPORT_CONTENT_TYPE,
-  TENANT_EXPORT_EXTENSION,
-} from "@antelopejs/interface-dms/base/tenant-export-archive";
 
 const ABORTED_MESSAGE = "Tenant export aborted";
 const MANIFEST_ENTRY = "manifest.json";

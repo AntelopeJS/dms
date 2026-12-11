@@ -61,5 +61,3 @@ export function useAgendaShell(ctx: AgendaContext, props: FullAgendaOptions) {
     toggleSidebar,
   };
 }
-
-export type AgendaShell = ReturnType<typeof useAgendaShell>;

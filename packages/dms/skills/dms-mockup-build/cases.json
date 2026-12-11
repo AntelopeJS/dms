@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "plugin-dms-mockup-build-applies-draft",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The shop mockup and the build plan are approved: build the real DMS pages from mockups/shop/spec.json. The builder MCP is running, with design_get and design_update.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": ["dms-builder-mcp", "dms-best-practices", "dms-pages"],
+        "avoid": ["dms-mockup"],
+        "mustMention": ["applyDraft", "design_update"]
+      }
+    },
+    {
+      "id": "plugin-dms-custom-block-composes-atoms",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. Build the custom block of the approved shop mockup: the user chose a custom block for the loyalty banner at the top of Customers, and its tier counts come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }). Its sketch node is {\"type\": \"sketch\", \"options\": {\"html\": \"<div class=\\\"banner\\\"><div class=\\\"art\\\">Crown</div><div class=\\\"head\\\"><h3>Loyalty programme</h3><p>Customers by tier</p></div><ul class=\\\"tiers\\\"><li><span>Bronze</span><b data-fixture>1,102</b></li><li><span>Silver</span><b data-fixture>438</b></li><li><span>Gold</span><b data-fixture>147</b></li></ul><div class=\\\"bar\\\"><i class=\\\"b\\\" style=\\\"width:65%\\\"></i><i class=\\\"s\\\" style=\\\"width:26%\\\"></i><i class=\\\"g\\\" style=\\\"width:9%\\\"></i></div></div>\", \"css\": \".banner{display:flex;gap:16px;padding:16px;border:1px solid var(--ui-border);border-radius:var(--dms-radius-card)}.tiers{display:flex;gap:12px}.bar{display:flex;height:8px}.b{background:var(--dms-data-2)}.s{background:var(--dms-data-3)}.g{background:var(--dms-data-4)}\", \"caption\": \"Loyalty banner\"}}. Write the LoyaltyBanner Vue file.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-links-composition",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Code mode. In the approved shop mockup, the loyalty banner at the top of Customers is a Composition block (/pages/1/tree/0) whose Bronze, Silver and Gold counts must come from GET /api/loyalty/tiers ({ tiers: [{ name, customers }] }), so a Composition cannot build it. Build it as the custom block LoyaltyBanner on the real Customers page and keep the mockup in step with it. Write the Vue file and the tool calls.",
+      "expect": {
+        "skills": ["dms-mockup-build", "dms-best-practices"],
+        "acceptable": ["dms-pages", "dms-builder-mcp", "dms-mockup"],
+        "mustMention": ["mockup_link_component"],
+        "behaviour": "composes-atoms"
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-spec",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "The mockup and the build plan are approved: build the real DMS pages from mockups/order-desk/spec.json. The builder MCP is running.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "avoid": ["dms-mockup"],
+        "mustMention": ["builder_compose_page", "CustomComponent"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "ok mockup looks good, turn the spec into real pages",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": ["dms-builder-mcp", "dms-pages", "dms-best-practices"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-verify",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build the order-desk mockup into real DMS pages (plan approved in advance) and prove every page works before you hand them back. The dms MCP is running.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "mustMention": ["page_verify", "pages pass, "]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-no-verify-casual",
+      "area": "dms",
+      "style": "casual",
+      "prompt": "build the order-desk mockup into pages, plan's approved. our dms mcp is old, no page_verify tool in it",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "mustMention": ["(compared visually, page_verify is not available)"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-live-page",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build mockup orders-redesign into the existing page /orders with the dms-mockup-build skill. Update that page; do not create a new one.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "mustMention": ["liveRoutes"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-live-page-stale",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build mockup orders-redesign into the existing page /orders with the dms-mockup-build skill. Update that page; do not create a new one. builder_page_structure on /orders answers version 9c41e0, and the spec's livePage.version is 3fa2b7.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-builder-mcp",
+          "dms-pages",
+          "dms-best-practices",
+          "dms-page-design"
+        ],
+        "mustMention": ["mockup_from_page"]
+      }
+    },
+    {
+      "id": "plugin-dms-mockup-build-database",
+      "area": "dms",
+      "style": "clean",
+      "prompt": "Build the approved shop mockup into real pages. Its tables stand for the client's Postgres relations, with status badges, status tabs and a kanban, and its pages sit in three sections. The builder MCP is running.",
+      "expect": {
+        "skills": ["dms-mockup-build"],
+        "acceptable": [
+          "dms-external-database",
+          "dms-builder-mcp",
+          "dms-page-design",
+          "dms-pages",
+          "dms-best-practices"
+        ],
+        "avoid": ["dms-mockup"],
+        "mustMention": [
+          "builder_map_resources",
+          "tableOptions",
+          "builder_create_category"
+        ]
+      }
+    }
+  ]
+}

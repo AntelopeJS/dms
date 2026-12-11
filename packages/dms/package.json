@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms",
-  "version": "0.26.2",
+  "version": "0.27.0",
   "description": "AntelopeJS DMS. Plug in your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB database and your coding agent builds a back office and analytics dashboard as typed TypeScript. Real-time updates on the data the DMS manages.",
   "keywords": [
     "antelopejs",
@@ -57,6 +57,7 @@
     "!frontend-vue/pnpm-lock.yaml",
     "!frontend-vue/pnpm-workspace.yaml",
     "skills",
+    "!skills/*/rubric",
     "data",
     "!data/*.mmdb",
     "package.json",
@@ -88,8 +89,7 @@
     "release": "pnpm --filter @antelopejs/interface-dms build && pnpm --dir frontend-vue install --frozen-lockfile && release-it",
     "prepack": "node scripts/unless-prebuilt.mjs pnpm run build && node scripts/pack-manifests.mjs",
     "postpack": "node scripts/pack-manifests.mjs --restore",
-    "knip": "knip --dependencies",
-    "knip:all": "knip",
+    "knip": "knip",
     "docs:catalog": "node scripts/docs-catalog.mjs",
     "docs:catalog:check": "node scripts/docs-catalog.mjs --check",
     "docs:skills": "node scripts/docs-skills.mjs",
@@ -148,14 +148,13 @@
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/agent-skills": "~0.11.2",
     "@antelopejs/api": "~1.7.13",
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/mongodb": "~1.9.0",
     "@antelopejs/mysql": "~0.2.13",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.11.1",
+    "@antelopejs/tooling-configs": "~0.11.4",
     "@playwright/test": "~1.65.0",
     "@types/archiver": "^6.0.4",
     "@types/chai": "^5.0.0",
@@ -169,7 +168,7 @@
     "axios": "^1.7.9",
     "chai": "^6.0.0",
     "fast-check": "^4.10.2",
-    "ioredis": "^5.10.1",
+    "ioredis": "^6.1.1",
     "knip": "^6.34.0",
     "mocha": "^12.0.3",
     "mongodb": "^7.1.1",
@@ -231,7 +230,7 @@
   "optionalDependencies": {
     "@antelopejs/interface-database-catalog": "~0.1.1",
     "@antelopejs/interface-dms-automation": "~0.7.5",
-    "@antelopejs/interface-redis": "~0.0.9",
+    "@antelopejs/interface-redis": "~0.1.0",
     "playwright-core": "~1.65.0"
   },
   "peerDependencies": {

@@ -9,6 +9,7 @@ await test("the e2e suite lists its journeys (catches two journeys that share an
   const listed = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "e2e", "--list"], {
     cwd: ROOT,
     encoding: "utf8",
+    shell: process.platform === "win32",
   });
 
   assert.equal(listed.status, 0, `${listed.stdout}\n${listed.stderr}`);

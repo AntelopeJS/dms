@@ -1,7 +1,7 @@
 import type { MockupAccess } from "./manage";
 
 /** The slash command that starts the `dms-mockup` skill, which every request to the assistant leads with. */
-export const MOCKUP_SKILL_COMMAND = "/antelopejs:dms-mockup";
+export const MOCKUP_SKILL_COMMAND = "/dms-mockup";
 
 /** The translator the prompt is written with: `useI18n().t`, as far as the builder uses it. */
 export type Translate = (key: string, named?: Record<string, string>) => string;

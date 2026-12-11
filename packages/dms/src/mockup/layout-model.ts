@@ -109,8 +109,6 @@ const layoutRegionFields = {
 /** A sketch a custom layout draws around the page: a sketch's `html`, `css` and `height`. */
 const layoutRegionSchema = z.object(layoutRegionFields).strict();
 
-export type MockupLayoutRegion = z.infer<typeof layoutRegionSchema>;
-
 const layoutAsideSchema = z
   .object({
     ...layoutRegionFields,
@@ -123,8 +121,6 @@ const layoutAsideSchema = z
     side: z.enum(LAYOUT_ASIDE_SIDES).optional(),
   })
   .strict();
-
-export type MockupLayoutAside = z.infer<typeof layoutAsideSchema>;
 
 /**
  * A layout the spec declares for its pages, drawn from sketches: the

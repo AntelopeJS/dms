@@ -2,7 +2,6 @@ import type { AgendaDayKey } from "./agendaModel";
 
 export const MINUTES_PER_DAY = 1440;
 export const MINUTE_MS = 60_000;
-export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 export const DAYS_PER_WEEK = 7;
 const MINUTES_PER_HOUR = 60;

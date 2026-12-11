@@ -146,10 +146,10 @@ describe("the modal", () => {
     await click(ITEM);
 
     expect(promptText("modify")).toBe(
-      "/antelopejs:dms-mockup dms.mockup.prompt_modify dms.mockup.prompt_mockup demo,<dms.mockup.agent_change>",
+      "/dms-mockup dms.mockup.prompt_modify dms.mockup.prompt_mockup demo,<dms.mockup.agent_change>",
     );
     expect(promptText("build")).toBe(
-      "/antelopejs:dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
+      "/dms-mockup-build dms.mockup.prompt_build dms.mockup.prompt_mockup demo",
     );
     expect(promptText("resolve")).toContain(
       "dms.mockup.prompt_resolve_comments",
