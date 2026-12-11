@@ -35,6 +35,7 @@ export * from "./composition-uses";
 export * from "./compositions";
 export * from "./convert-component";
 export * from "./definitions-watch";
+export * from "./design-history";
 export * from "./design-import";
 export * from "./design-routes";
 export * from "./example";

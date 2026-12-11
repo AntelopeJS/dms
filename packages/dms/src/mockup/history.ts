@@ -50,6 +50,14 @@ export type CompositionUses = Record<
   z.infer<typeof usedDefinitionSchema>
 >;
 
+const designUseSchema = z.object({
+  system: z.string(),
+  seq: z.number().int().positive(),
+});
+
+/** The design version a mockup version was made with: the system that drew it, and its version of that system. */
+export type DesignUse = z.infer<typeof designUseSchema>;
+
 const pageCountsSchema = z.object({
   added: z.number().int().nonnegative(),
   changed: z.number().int().nonnegative(),
@@ -78,6 +86,8 @@ const versionSchema = z.object({
   parent: z.number().int().positive().optional().catch(undefined),
   spec: jsonObjectSchema,
   uses: z.record(z.string(), usedDefinitionSchema).optional().catch(undefined),
+  /** Absent from a version recorded before design versions were kept. */
+  design: designUseSchema.optional().catch(undefined),
 });
 
 /** One recorded state of a mockup's spec. */
@@ -92,6 +102,8 @@ export interface MockupVersionSummary {
   pages?: MockupPageCounts;
   /** The version it was made from; absent for the oldest version kept. */
   parent?: number;
+  /** The design version it was made with, for a version of a mockup that recorded one. */
+  design?: DesignUse;
 }
 
 /** What a write says about itself, so its version can be told apart. */
@@ -107,6 +119,8 @@ export interface RecordOptions {
   group?: MockupWriteGroup;
   /** The named compositions the spec uses, as they are now. */
   uses?: CompositionUses;
+  /** The design version the spec is drawn with now. */
+  design?: DesignUse;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
 }
@@ -327,12 +341,19 @@ export async function versionStamp(
   }
 }
 
+/** The number of the newest version kept in `directory`, or undefined when it has none. */
+export async function newestVersionIn(
+  directory: string,
+): Promise<number | undefined> {
+  return (await versionSeqs(directory)).at(-1);
+}
+
 /** The number of the newest version of `name`, or undefined when it has none. */
-export async function newestVersion(
+export function newestVersion(
   mockupsDir: string,
   name: MockupName,
 ): Promise<number | undefined> {
-  return (await versionSeqs(historyDirectory(mockupsDir, name))).at(-1);
+  return newestVersionIn(historyDirectory(mockupsDir, name));
 }
 
 /**
@@ -360,7 +381,7 @@ export async function listVersionsIn(
   const versions = await readVersionsIn(directory);
   const parents = resolveParents(versions);
   return versions
-    .map(({ seq, at, by, summary, pages }) => {
+    .map(({ seq, at, by, summary, pages, design }) => {
       const parent = parents.get(seq);
       return {
         seq,
@@ -369,6 +390,7 @@ export async function listVersionsIn(
         summary,
         ...(pages && { pages }),
         ...(parent !== undefined && { parent }),
+        ...(design && { design }),
       };
     })
     .reverse();
@@ -473,6 +495,7 @@ export async function recordIn(
     ...(parent !== undefined && { parent }),
     spec,
     ...(options.uses && { uses: options.uses }),
+    ...(options.design && { design: options.design }),
   };
   await mkdir(directory, { recursive: true });
   await writeAtomically(versionPath(directory, seq), JSON.stringify(version));

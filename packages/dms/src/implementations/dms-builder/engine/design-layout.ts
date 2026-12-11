@@ -10,9 +10,10 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { jsonObjectSchema } from "./design-update";
 import { contentVersion } from "./page-structure";
+import { DESIGN_DIRECTORY } from "./design-systems";
 import { resolveProjectPath } from "./project";
 
-export const DESIGN_DIRECTORY = "design";
+export { DESIGN_DIRECTORY } from "./design-systems";
 
 export const VISION_FILE = "vision.md";
 

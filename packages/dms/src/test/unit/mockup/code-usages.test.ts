@@ -11,14 +11,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { getBuilderConfig, setBuilderConfig } from "../../../config";
+import {
+  getBuilderConfig,
+  resolveProjectPath,
+  setBuilderConfig,
+} from "../../../config";
 import {
   type CodeUsages,
   CodeUsageScanner,
   MAX_FILE_BYTES,
   templateUsages,
 } from "../../../implementations/dms-builder/engine/code-usages";
-import { MOCKUP_DESIGN_API } from "../../../mockup";
+import { designHistoryOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -215,6 +219,7 @@ describe("[unit] mockup design routes, code usages", () => {
       restore: () => Promise.reject(new Error("unused")),
       setEdits: () => Promise.reject(new Error("unused")),
       fingerprint: () => Promise.reject(new Error("unused")),
+      history: designHistoryOperations(resolveProjectPath),
     },
   );
 

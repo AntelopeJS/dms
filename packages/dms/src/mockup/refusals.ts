@@ -49,3 +49,11 @@ export function checkParam(
   if (!parsed.success) throw notFound(what);
   return parsed.data;
 }
+
+const SEQ_PATTERN = /^[1-9]\d{0,8}$/;
+
+/** The version number `raw` is, or a 404 for a version: a number with no sign, no zero lead and at most 9 digits. */
+export function seqOf(raw: string): number {
+  if (!SEQ_PATTERN.test(raw)) throw notFound("version");
+  return Number(raw);
+}

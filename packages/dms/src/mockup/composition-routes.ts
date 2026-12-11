@@ -31,12 +31,10 @@ import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
 import type { Json, JsonObject } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { notFound } from "./refusals";
+import { notFound, seqOf } from "./refusals";
 
 /** Where the history of a project's named compositions is served. */
 export const COMPOSITION_API = `${MOCKUP_API}-components`;
-
-const SEQ_PATTERN = /^[1-9]\d{0,8}$/;
 
 /** What `GET /api/mockup-components/:name/history` answers. */
 export interface DefinitionVersionList {
@@ -106,11 +104,6 @@ function nameOf(raw: string): string {
   const name = compositionNameSchema.safeParse(raw);
   if (!name.success) throw notFound("composition");
   return name.data;
-}
-
-function seqOf(raw: string): number {
-  if (!SEQ_PATTERN.test(raw)) throw notFound("version");
-  return Number(raw);
 }
 
 /**
