@@ -10,7 +10,7 @@ export const DESIGN_DIRECTORY = "design";
 /** The project folder that holds every design system but `default`, one folder each, laid out like `design/`. */
 export const DESIGN_SYSTEMS_DIRECTORY = "design-systems";
 
-/** The file of `design-systems/` that names the platform system. A name with a dot is no system's, so it never lists as one. */
+/** The file of `design-systems/` that names the platform system. */
 export const PLATFORM_FILE = "platform.json";
 
 const MAX_NAME_LENGTH = 64;
@@ -34,7 +34,6 @@ export interface DesignSystem {
   platform: boolean;
 }
 
-/** Strict, as the dev server build reads it, so the backend and the dashboard build never disagree on which system is the platform one. */
 const platformFileSchema = z.strictObject({ platform: designSystemNameSchema });
 
 function systemsDirectory(root: string): string {
@@ -70,11 +69,19 @@ function namedPlatform(root: string): DesignSystemName | undefined {
   }
 }
 
+function isRealFolder(directory: string): boolean {
+  try {
+    return fs.lstatSync(directory).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The design systems of the project: `default` first, whether or not
  * `design/` exists (it then compiles to the DMS default), then each folder of
  * `design-systems/` whose name is valid, by name. A file or a link there is
- * not a system. The platform system is the one `design-systems/platform.json`
+ * not a system, and a `design-systems/` reached through a link holds none. The platform system is the one `design-systems/platform.json`
  * names when it lists it, else `default`. Reads the project at `root`, the
  * current project by default.
  */
@@ -82,7 +89,7 @@ export function listDesignSystems(
   root: string = resolveProjectPath(),
 ): DesignSystem[] {
   const directory = systemsDirectory(root);
-  const named = fs.existsSync(directory)
+  const named = isRealFolder(directory)
     ? fs
         .readdirSync(directory, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())

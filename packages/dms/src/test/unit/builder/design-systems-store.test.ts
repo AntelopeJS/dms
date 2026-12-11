@@ -79,6 +79,22 @@ describe("the design systems of a project", () => {
     ]);
   });
 
+  it("lists default alone, on the platform, when design-systems/ is a link, as the dashboard build reads it (fails when the listing follows the link)", () => {
+    fs.mkdirSync(projectPath("elsewhere", "shop"), { recursive: true });
+    fs.writeFileSync(
+      projectPath("elsewhere", "platform.json"),
+      '{"platform":"shop"}',
+    );
+    fs.symlinkSync(projectPath("elsewhere"), projectPath("design-systems"));
+    expect(listDesignSystems()).to.deep.equal([
+      {
+        name: DEFAULT_DESIGN_SYSTEM,
+        directory: designPath(""),
+        platform: true,
+      },
+    ]);
+  });
+
   it("answers the wanted name when it is free", () => {
     expect(freeDesignSystemName(name("shop"))).to.equal("shop");
   });

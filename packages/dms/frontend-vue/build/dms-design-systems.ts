@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { normalizePath } from "vite";
 import { z } from "zod";
@@ -56,10 +56,11 @@ export function systemFolder(
   return isLink(systems) ? undefined : realFolder(systems, name);
 }
 
-/** The name `design-systems/platform.json` holds, or undefined when the file is absent, unreadable or not `{ "platform": "<name>" }`. */
+/** The name `design-systems/platform.json` holds, or undefined when the file is absent, is not a regular file, is unreadable or is not `{ "platform": "<name>" }`. */
 function namedPlatform(projectRoot: string): string | undefined {
   try {
     const file = join(projectRoot, SYSTEMS_DIRECTORY, PLATFORM_FILE);
+    if (!lstatSync(file).isFile()) return undefined;
     const parsed = PLATFORM_SCHEMA.safeParse(
       JSON.parse(readFileSync(file, "utf8")),
     );

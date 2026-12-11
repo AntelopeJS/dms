@@ -82,6 +82,17 @@ describe("the dashboard's design comes from the platform system", () => {
     platform("ocre");
     expect(await stylesheet(await serve())).toContain(background("#111111"));
   });
+
+  it("compiles design/ when platform.json is a link, as the backend reads it; a plugin that follows the link to the file fails it", async () => {
+    paint("#111111");
+    paint("#222222", "design-systems/ocre");
+    writeJson("elsewhere/platform.json", { platform: "ocre" });
+    symlinkSync(
+      join(dirs.project, "elsewhere/platform.json"),
+      join(dirs.project, "design-systems/platform.json"),
+    );
+    expect(await stylesheet(await serve())).toContain(background("#111111"));
+  });
 });
 
 describe("the dashboard follows the platform system as it moves", () => {
