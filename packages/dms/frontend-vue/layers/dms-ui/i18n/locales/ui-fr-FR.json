@@ -1723,8 +1723,6 @@
         "outline_chip_unused": "Inutilisées",
         "outline_chip_invalid": "Invalides",
         "outline_compositions": "Compositions",
-        "untagged": "Non classé",
-        "untagged_hint": "Ce composant de module ne déclare pas encore de niveau : il reste avec les organismes tant que son .meta() n'en nomme pas.",
         "outline_modules": "Modules",
         "outline_other": "autres",
         "jump_title": "Aller à un composant",

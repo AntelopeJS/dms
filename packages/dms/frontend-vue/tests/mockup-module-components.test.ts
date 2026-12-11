@@ -28,8 +28,8 @@ describe("the module components of the mockup state", () => {
     );
   });
 
-  it("keeps a component whose level or madeOf is malformed, minus that field (fails when one wrong field refuses the whole mockup state)", () => {
-    const state = stateWith([{ ...BANNER, level: "galaxy", madeOf: [1] }]);
+  it("keeps a component whose madeOf is malformed, minus that field (fails when one wrong madeOf refuses the whole mockup state)", () => {
+    const state = stateWith([{ ...BANNER, madeOf: [1] }]);
 
     expect(state?.moduleComponents).toEqual([
       {
@@ -39,8 +39,22 @@ describe("the module components of the mockup state", () => {
         name: "Seat quota",
         description: "Warns when the seats run out",
         icon: "i-ph-users",
+        level: "molecule",
       },
     ]);
+  });
+
+  it("drops a component with no level or a wrong one, and keeps the others (fails when it is listed anyway, or when it refuses the whole mockup state)", () => {
+    const { level: _level, ...unlevelled } = BANNER;
+    const state = stateWith([
+      unlevelled,
+      { ...BANNER, componentName: "Galaxy", level: "galaxy" },
+      { ...BANNER, componentName: "Other" },
+    ]);
+
+    expect(
+      state?.moduleComponents?.map((entry) => entry.componentName),
+    ).toEqual(["Other"]);
   });
 
   it("refuses a component with no module or no component name (fails when a card nobody can file under a module is let through)", () => {

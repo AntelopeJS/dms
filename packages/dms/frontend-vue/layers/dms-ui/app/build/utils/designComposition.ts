@@ -49,8 +49,6 @@ export interface ComponentCard {
   blocks: readonly string[];
   /** The module of a module component's card. */
   module?: CardModule;
-  /** A module component that declares no level: it sits with the organisms. */
-  isUntagged?: boolean;
 }
 
 /** A card's place on the canvas, in the canvas's own pixels. */
@@ -187,7 +185,7 @@ function moduleCard(component: MockupModuleComponent): ComponentCard {
   return {
     id: moduleCardId(component.componentName),
     kind: "module",
-    lane: component.level ?? "organism",
+    lane: component.level,
     icon: component.icon ?? "i-ph-puzzle-piece",
     title: { text: component.name },
     ...(component.description !== undefined && {
@@ -197,7 +195,6 @@ function moduleCard(component: MockupModuleComponent): ComponentCard {
     parts: component.madeOf ?? [],
     blocks: [],
     module: { id: component.module, title: component.moduleTitle },
-    ...(component.level === undefined && { isUntagged: true }),
   };
 }
 

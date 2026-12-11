@@ -17,7 +17,7 @@ import { isSidebar, type MockupSidebar } from "./mockupSidebar";
 import {
   isModuleComponent,
   type MockupModuleComponent,
-  withValidAnatomyOfModuleComponents,
+  withListableModuleComponents,
 } from "./mockupModuleComponents";
 import {
   isMockupModules,
@@ -436,7 +436,7 @@ function isMockupState(
 export function parseMockupState(
   value: Parameters<typeof isObject>[0],
 ): MockupState | undefined {
-  const state = withValidAnatomyOfModuleComponents(value);
+  const state = withListableModuleComponents(value);
   return isMockupState(state) ? state : undefined;
 }
 
