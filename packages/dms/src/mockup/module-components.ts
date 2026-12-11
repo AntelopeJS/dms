@@ -1,7 +1,9 @@
+import { Logging } from "@antelopejs/interface-core/logging";
 import type {
   Component,
   ComponentMetadata,
 } from "@antelopejs/interface-dms/component";
+import type { ComponentLevel } from "@antelopejs/interface-dms/component-anatomy";
 import {
   getDeclaredComponentChildren,
   getDeclaredComponentInfo,
@@ -58,9 +60,35 @@ function componentsOf(
   );
 }
 
+/** What was last logged for each component name, so a component that stays half declared is told once. */
+const logged = new Map<string, string>();
+
+/**
+ * The `level` of `metadata` when it declares a component as reusable, which is
+ * to declare a `level` or a `sample`, and declares both. A component that
+ * declares neither is left out silently; one that declares only one is left
+ * out and says once which field it lacks.
+ */
+function reusableLevel(
+  componentName: string,
+  { level, sample }: ComponentMetadata,
+): ComponentLevel | undefined {
+  if (level !== undefined && sample !== undefined) return level;
+  if (level === undefined && sample === undefined) return undefined;
+  const lacking = level === undefined ? "level" : "sample";
+  if (logged.get(componentName) !== lacking) {
+    logged.set(componentName, lacking);
+    Logging.Warn(
+      `[DMS] the Components tab lists no card for component "${componentName}": it declares a reusable component but no ${lacking}`,
+    );
+  }
+  return undefined;
+}
+
 function moduleComponent(
   componentName: string,
-  { name, description, icon, level, madeOf }: ComponentMetadata,
+  { name, description, icon, madeOf }: ComponentMetadata,
+  level: ComponentLevel,
   root: ModuleRoot,
 ): MockupModuleComponent {
   return {
@@ -68,18 +96,19 @@ function moduleComponent(
     module: root.id,
     moduleTitle: root.title,
     name,
+    level,
     ...(description !== undefined && { description }),
     ...(icon !== undefined && { icon }),
-    ...(level !== undefined && { level }),
     ...(madeOf !== undefined && { madeOf: [...madeOf] }),
   };
 }
 
 /**
- * The custom components the modules of `registry` register, each once, the
- * first found kept: for every `RegisterModule` root but those the DMS itself
- * registers, the components of its pages and of its module's page extensions
- * that no registered block type draws.
+ * The reusable custom components the modules of `registry` register, each
+ * once, the first found kept: for every `RegisterModule` root but those the
+ * DMS itself registers, the components of its pages and of its module's page
+ * extensions that no registered block type draws and whose `.meta()` declares
+ * both a `level` and a `sample`.
  */
 export function readModuleComponents(
   registry: RegistrySnapshot,
@@ -99,9 +128,11 @@ export function readModuleComponents(
       ) {
         continue;
       }
+      const level = reusableLevel(componentName, component.metadata);
+      if (level === undefined) continue;
       found.set(
         componentName,
-        moduleComponent(componentName, component.metadata, root),
+        moduleComponent(componentName, component.metadata, level, root),
       );
     }
   }

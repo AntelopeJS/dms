@@ -308,7 +308,7 @@ export interface BlockTypeDefinition {
    * What the mockup's Components tab draws the block with: options over its defaults,
    * its children, and the fixtures its options name as "fixture:<key>", as in a mockup spec.
    * `null` for a block that draws nothing on its own, such as `Spacer`: its card shows no preview.
-   * Absent, the card draws the block with its defaults.
+   * Every DMS block declares one: `{}` draws the block with its defaults.
    */
   sample?: BlockSample | null;
 }

@@ -46,7 +46,7 @@ export class DemoModuleWelcomePage extends PageController("welcome", {
         label: "Custom components",
         value: "PlaygroundCodeBlock, FormRequiredLegendDemo",
         detail:
-          "The mockup's Components tab lists them under this module: the first in the molecule lane, the second untagged.",
+          "The mockup's Components tab leaves them out: a custom component is listed only when it declares a level and a sample.",
       },
       {
         label: "Catalog tile",
@@ -65,8 +65,6 @@ export class DemoModuleWelcomePage extends PageController("welcome", {
       name: "Module sample",
       description: "The registration of this module, as a code card.",
       icon: "i-ph-code",
-      level: "molecule",
-      madeOf: ["card", "button"],
     });
 
   static legend = CustomComponent("FormRequiredLegendDemo").meta({

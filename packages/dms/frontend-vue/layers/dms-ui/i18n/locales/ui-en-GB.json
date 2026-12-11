@@ -1723,8 +1723,6 @@
         "outline_chip_unused": "Unused",
         "outline_chip_invalid": "Invalid",
         "outline_compositions": "Compositions",
-        "untagged": "Untagged",
-        "untagged_hint": "This module component declares no level yet: it sits with the organisms until its .meta() names one.",
         "outline_modules": "Modules",
         "outline_other": "other",
         "jump_title": "Jump to a component",

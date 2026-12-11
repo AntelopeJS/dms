@@ -307,17 +307,7 @@ watch(card, () => {
                 :label="processI18n(card.module.title)"
                 data-dms-components-inspector-module
               />
-              <UBadge
-                v-if="card.isUntagged"
-                color="warning"
-                variant="soft"
-                size="sm"
-                :label="t(`${K}.untagged`)"
-              />
             </div>
-            <p v-if="card.isUntagged" class="text-muted text-xs">
-              {{ t(`${K}.untagged_hint`) }}
-            </p>
           </div>
           <ComponentLinksList
             v-if="parts.length"

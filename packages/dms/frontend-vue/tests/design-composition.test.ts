@@ -81,16 +81,15 @@ describe("the cards of the Components canvas", () => {
     expect(loose.links).toEqual([{ part: "cards", whole: "block:Spacer" }]);
   });
 
-  it("files a module component in the lane of its level with its module, and one with no level with the organisms, marked untagged (fails when the tag or the module is lost)", () => {
-    const tagged = card("component:SeatQuotaBanner");
-    const untagged = card("component:MailTemplateEditor");
-
-    expect(tagged).toMatchObject({
+  it("files a module component in the lane of its level, with its module (fails when a module card is filed by hand, or loses its module)", () => {
+    expect(card("component:SeatQuotaBanner")).toMatchObject({
       lane: "molecule",
       module: { id: "saas", title: "SaaS" },
     });
-    expect(tagged.isUntagged).toBeUndefined();
-    expect(untagged).toMatchObject({ lane: "organism", isUntagged: true });
+    expect(card("component:MailTemplateEditor")).toMatchObject({
+      lane: "organism",
+      module: { id: "mailing", title: "Mailing" },
+    });
     expect(cards.modules.map((entry) => entry.id)).toEqual(["saas", "mailing"]);
   });
 });

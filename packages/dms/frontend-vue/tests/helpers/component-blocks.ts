@@ -58,6 +58,7 @@ export const MODULE_COMPONENTS: MockupModuleComponent[] = [
     module: "mailing",
     moduleTitle: "Mailing",
     name: "Template editor",
+    level: "organism",
   },
 ];
 
