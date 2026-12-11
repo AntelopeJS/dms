@@ -126,6 +126,7 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 ```
 
 - `pages`: 0 to 50 pages. An empty `pages` is valid: it is how a mockup starts. `options` is optional: `theme` (`light` or `dark`), `locale`, `padding` (default `true`).
+- `design` (optional): the design system the mockup draws with, `default` for the `design/` folder or the name of a folder of `design-systems/`, in the page `id` format. Left out, the mockup draws with the platform's design system.
 - `categories` (optional): the menu's sections, in menu order, at most 50, each `{ id, title, icon?, placement? }` with `id` in the page `id` format; `placement: "footer"` pins the section in the sidebar footer, above Modules. A page's `category` names one; a page without one is in the default section, where the dashboards stay. An unknown or repeated id is an issue. The sections follow **dms-page-design** _Group pages into sections_. The viewer's sidebar draws the app's own menu first, inert, then the spec's sections in order, each a label over its pages, the default section under the dashboard's _Pages_ header. The sidebar has no Settings group, as the dashboard's has none: the settings pages are in the settings navigation (_Settings pages_). A spec section never merges into an app section, even one with the same title. A section with no page is left out, except while the user edits in the viewer.
 - `modules` (optional): the modules the app installs, as _Modules_ says.
 - `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
