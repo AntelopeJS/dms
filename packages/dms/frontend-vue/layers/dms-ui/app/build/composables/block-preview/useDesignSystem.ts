@@ -475,8 +475,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
     showUnwritten: unwritten.show,
     /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */
-    compile: (patch: DesignPatch) =>
-      compile(options, patch, target.readQuery),
+    compile: (patch: DesignPatch) => compile(options, patch, target.readQuery),
     /** The exported files of what the system holds now, or undefined, the reason shown, when the dev server refuses. */
     exported: () => exportedFiles(options, fail, target.readQuery),
     /** Writes `change` to the system as one entry of the design history. */
