@@ -358,7 +358,7 @@ describe("the health of the top bar", () => {
     expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
-    expect(count("health")).toContain("0");
+    expect(count("health")).toBe("dms.mockup.health.menu");
     expect(count("warning-count")).toBeUndefined();
     expect(icon()).toBe("i-ph-check-circle");
     expect(more()?.hasAttribute("data-dms-mockup-health-tone")).toBe(false);

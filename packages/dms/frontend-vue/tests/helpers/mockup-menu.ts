@@ -12,10 +12,8 @@ export const MENU_ITEM = {
   ownAgent: "dms.mockup.agent_open",
 } as const;
 
-/** The Health item's label, which carries the count the `t` stub appends to its key. */
-export function healthItem(count: number): string {
-  return `dms.mockup.health.count ${count}`;
-}
+/** The Health item's label, which holds no count: the bubble beside it does. */
+export const HEALTH_ITEM = "dms.mockup.health.menu";
 
 /** The item of the dropdown menu labelled `label`, or null when the menu has none. */
 export function menuItem(host: ParentNode, label: string): HTMLElement | null {

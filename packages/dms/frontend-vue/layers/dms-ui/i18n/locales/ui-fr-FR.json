@@ -1815,7 +1815,7 @@
       "shortcut_group_components_canvas": "Canevas Composants",
       "shortcut_group_components_focus": "Focus des composants",
       "health": {
-        "count": "Santé · {count}",
+        "menu": "Santé",
         "title": "Santé · {count}",
         "description": "Alertes, jamais bloquantes. Le contraste est mesuré sur les valeurs compilées du design system, en clair et en sombre, et le texte sur un aplat aussi en contraste renforcé.",
         "scheme_increased": "{scheme}, contraste renforcé",
