@@ -41,7 +41,6 @@ import {
 import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
-  DESIGN_DIRECTORY,
   designDirectory,
   designVersion,
   documentTexts,
@@ -63,7 +62,7 @@ import {
   themeMigration,
 } from "./design-migration-apply";
 import { applyMergePatch, mergeTokens } from "./design-patch";
-import type { DesignSystem } from "./design-systems";
+import { type DesignSystem, systemFolder } from "./design-systems";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
@@ -75,8 +74,9 @@ const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
 function issuePointer(
   file: string | undefined,
   at: string | undefined,
+  directory: string | undefined,
 ): string {
-  const location = `${DESIGN_DIRECTORY}/${file ?? THEME_FILE}`;
+  const location = `${systemFolder(directory)}/${file ?? THEME_FILE}`;
   return at === undefined
     ? location
     : `${location}#/${at.split(".").map(escapePointerToken).join("/")}`;
@@ -92,15 +92,21 @@ export function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
 
 export function designIssues(
   issues: readonly DesignIssue[],
+  directory?: string,
 ): ValidationIssue[] {
   return issues.map(({ file, path: at, message }) => ({
-    pointer: issuePointer(file, at),
+    pointer: issuePointer(file, at, directory),
     message,
   }));
 }
 
-export function fileProblem({ file, message }: FileProblem): OpResult<never> {
-  return invalidConfig([{ pointer: issuePointer(file, undefined), message }]);
+export function fileProblem(
+  { file, message }: FileProblem,
+  directory?: string,
+): OpResult<never> {
+  return invalidConfig([
+    { pointer: issuePointer(file, undefined, directory), message },
+  ]);
 }
 
 export function compileOver(
@@ -165,9 +171,11 @@ export async function getDesign(
     source = readDesign(files.directory);
     return source;
   });
-  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  if (!isCompiled(compiled))
+    return invalidConfig(designIssues(compiled, system.directory));
   const read = readDocument(files);
-  if (read.kind === "problem") return fileProblem(read.problem);
+  if (read.kind === "problem")
+    return fileProblem(read.problem, files.directory);
   const structure: Omit<DesignStructure, "editable" | "document" | "reason"> = {
     system: { name: system.name, platform: system.platform },
     directory: files.directory,
@@ -327,7 +335,8 @@ export function openForUpdate(
     return staleError(files);
   }
   const read = readDocument(files);
-  if (read.kind === "problem") return fileProblem(read.problem);
+  if (read.kind === "problem")
+    return fileProblem(read.problem, files.directory);
   if (read.kind === "layout") {
     return unsupported(
       `${files.directory} is not laid out the way the builder writes it: ${read.reason}. Edit its files directly.`,
@@ -362,7 +371,8 @@ function planUpdate(
     source = parseTexts(texts);
     return source;
   });
-  if (!isCompiled(after)) return invalidConfig(designIssues(after));
+  if (!isCompiled(after))
+    return invalidConfig(designIssues(after, files.directory));
   return {
     texts,
     logos: brand?.logos,
@@ -466,7 +476,7 @@ export async function updateDesign(
   if ("ok" in open) return open;
   const requested = await themeMigration(update, open.files);
   if ("designIssues" in requested) {
-    return invalidConfig(designIssues(requested.designIssues));
+    return invalidConfig(designIssues(requested.designIssues, directory));
   }
   const migration = requested.plan;
   const opened =

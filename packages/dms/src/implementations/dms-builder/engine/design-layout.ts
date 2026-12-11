@@ -21,7 +21,6 @@ import {
 } from "./design-system-files";
 import { resolveProjectPath } from "./project";
 
-export { DESIGN_DIRECTORY } from "./design-systems";
 export {
   LAYOUT_FILES,
   TOKEN_DIRECTORY,
