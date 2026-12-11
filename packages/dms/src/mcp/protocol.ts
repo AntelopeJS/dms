@@ -50,7 +50,7 @@ const InitializeParamsSchema = z.object({ protocolVersion: z.string() });
 const ArgumentsSchema = z.record(z.string(), z.json()).catch({});
 const MockupNameSchema = z.string();
 
-/** The mockup a tool call names in `argument`, whose draft its design context reads. */
+/** The mockup a tool call names in `argument`, whose design system its design context reads. */
 function mockupNamed(
   args: JsonValue | undefined,
   argument = "mockup",
