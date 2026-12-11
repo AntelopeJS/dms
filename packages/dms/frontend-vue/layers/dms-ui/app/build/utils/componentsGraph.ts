@@ -18,6 +18,18 @@ export type GraphNodeKind =
   | "builder"
   | "mockup";
 
+/** The icon of each kind of node, on the cards of the deep view and on the selection pill. */
+export const GRAPH_KIND_ICON: Record<GraphNodeKind, string> = {
+  atom: "i-ph-atom",
+  molecule: "i-ph-hexagon",
+  organism: "i-ph-tree-structure",
+  composition: "i-ph-stack",
+  "registry-atom": "i-ph-puzzle-piece",
+  page: "i-ph-browser",
+  builder: "i-ph-file-code",
+  mockup: "i-ph-browsers",
+};
+
 /** One node: a card's or a composition's id is its canvas card's id, the others are `registry:`, `page:`, `builder:` or `mockup:` and their name. */
 export interface GraphNode {
   id: string;

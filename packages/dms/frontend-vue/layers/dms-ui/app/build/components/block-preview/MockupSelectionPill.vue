@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { CANVAS_COVER_ATTRIBUTE } from "../../composables/block-preview/useCanvasCamera";
+import {
+  SELECTION_TABS,
+  type SelectionTab,
+} from "../../utils/mockupSelectionPill";
+
+/**
+ * The pill at the top of a canvas tab while something is picked or isolated:
+ * its icon and title, the tab's own action, and Focus, which isolates the
+ * pick and, once it has, reads the tab's Show all. It mounts in a box whose
+ * top edge is the bottom of the viewer's top bar, so it sits at one height on
+ * every tab, below the Database view's strip. A fit keeps the frames clear of
+ * it.
+ */
+const props = withDefaults(
+  defineProps<{
+    tab: SelectionTab;
+    title: string;
+    icon?: string;
+    isIsolated: boolean;
+    /** Whether the tab's action has something to act on: the Overview always has, the others once the item the pill names is open to inspect. */
+    hasAction?: boolean;
+  }>(),
+  { icon: undefined, hasAction: true },
+);
+
+const emit = defineEmits<{ action: []; isolate: [] }>();
+
+const { t } = useI18n();
+const text = computed(() => SELECTION_TABS[props.tab]);
+</script>
+
+<template>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-13.25 z-40 flex justify-center"
+  >
+    <div
+      role="toolbar"
+      class="bg-default ring-default text-highlighted pointer-events-auto flex items-center gap-1 rounded-full p-1 ps-3 text-sm shadow-md ring-1"
+      :data-dms-selection-pill="tab"
+      v-bind="{ [CANVAS_COVER_ATTRIBUTE]: '' }"
+    >
+      <UIcon
+        v-if="props.icon"
+        :name="props.icon"
+        class="text-primary size-4 shrink-0"
+      />
+      <span class="max-w-64 truncate font-medium">{{ props.title }}</span>
+      <span class="bg-accented mx-1 h-5 w-px shrink-0" />
+      <UButton
+        v-if="props.hasAction"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :icon="text.action.icon"
+        class="rounded-full"
+        data-dms-selection-action
+        @click="emit('action')"
+      >
+        {{ t(text.action.label) }}
+      </UButton>
+      <UButton
+        size="xs"
+        color="neutral"
+        :variant="props.isIsolated ? 'soft' : 'ghost'"
+        icon="i-ph-crosshair"
+        class="rounded-full"
+        :aria-pressed="props.isIsolated"
+        :data-dms-selection-isolate="props.isIsolated ? 'on' : 'off'"
+        @click="emit('isolate')"
+      >
+        {{
+          props.isIsolated ? t(text.showAll) : t("dms.mockup.overview_isolate")
+        }}
+      </UButton>
+    </div>
+  </div>
+</template>

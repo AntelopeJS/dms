@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import type { MockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import type { ExplorerView } from "../../utils/mockupSchema";
 import MockupDatabaseData from "./MockupDatabaseData.vue";
 import MockupDatabaseDiagram from "./MockupDatabaseDiagram.vue";
+import MockupSelectionPill from "./MockupSelectionPill.vue";
 
 /**
  * The DB explorer, over the canvas: the mockup's data model as an ERD and a
@@ -23,6 +24,13 @@ const scheme = defineModel<DesignScheme>("scheme", { required: true });
 
 const { t } = useI18n();
 const { view, table, isolated } = props.database;
+const diagram =
+  useTemplateRef<InstanceType<typeof MockupDatabaseDiagram>>("diagram");
+
+/** Isolates the open table, or shows every table again while one is isolated. */
+function toggleIsolation(): void {
+  isolated.value = isolated.value === undefined ? table.value : undefined;
+}
 
 const viewItems = computed(() => [
   {
@@ -56,6 +64,18 @@ const viewItems = computed(() => [
         :aria-label="t('dms.mockup.database_view')"
       />
     </div>
+    <MockupSelectionPill
+      v-if="
+        view === 'diagram' && (table !== undefined || isolated !== undefined)
+      "
+      tab="database"
+      icon="i-ph-table"
+      :title="table ?? isolated ?? ''"
+      :is-isolated="isolated !== undefined"
+      :has-action="table !== undefined"
+      @action="table !== undefined && diagram?.inspect(table)"
+      @isolate="toggleIsolation"
+    />
     <p
       v-if="database.tables.value.length === 0"
       class="text-muted flex-1 p-6 text-center text-sm"
@@ -66,6 +86,7 @@ const viewItems = computed(() => [
     </p>
     <MockupDatabaseDiagram
       v-else-if="view === 'diagram'"
+      ref="diagram"
       v-model:table="table"
       v-model:isolated="isolated"
       v-model:scheme="scheme"

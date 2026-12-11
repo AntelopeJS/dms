@@ -34,9 +34,6 @@ const center = (page) => page.locator("[data-dms-focus-center]").getAttribute("d
 const column = (page, at) => page.locator(`[data-dms-focus-column="${at}"] [data-dms-focus-node]`).evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-dms-focus-node")));
 
 /** @param {Page} page */
-const trail = (page) => page.locator("[data-dms-focus-step]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-dms-focus-step")));
-
-/** @param {Page} page */
 const focusQuery = (page) => new URL(page.url()).searchParams.get("focus");
 
 /**
@@ -48,13 +45,13 @@ async function press(page, key) {
   await page.waitForTimeout(300);
 }
 
-/** Focus on the Components canvas: entered with a double click and with Enter, links followed with the arrows, the path walked with Alt, depth, the URL, and Escape back to the Overview. */
+/** Focus on the Components canvas: entered with a double click and with Enter, links followed with the arrows, the path walked with Alt, every step each way with no depth control, the URL, and Escape back to the Overview. */
 export const journeys = [
   {
     id: "components-mode-focus-follows-links",
     frontend: "dev",
     backend: "dev",
-    title: "Components mode opens Focus on a composition with a double click, its parts on the left and its pages on the right, follows links with the arrows, walks the path with Alt and the arrows, shows a further step at depth all, keeps the node in focus across a reload, returns to the Overview with Escape on the node it was on, and opens Focus on an organism with Enter",
+    title: "Components mode opens Focus on a composition with a double click, its parts on the left and its pages on the right, follows links with the arrows, walks the path with Alt and the arrows, shows every step each way with no depth control, keeps the node in focus across a reload, returns to the Overview with Escape on the node it was on, and opens Focus on an organism with Enter",
     entryPoint: "/mockup?name=<mockup>&mode=components",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -93,7 +90,6 @@ export const journeys = [
         await press(page, "ArrowLeft");
         await press(page, "ArrowDown");
         const sibling = await center(page);
-        const path = await trail(page);
         await press(page, "Alt+ArrowLeft");
         const historyBack = await center(page);
         await press(page, "Alt+ArrowRight");
@@ -103,16 +99,13 @@ export const journeys = [
           ctx.equal("Down", down, "page:orders"),
           ctx.equal("Left back along the link", back, `composition:${PILL}`),
           ctx.equal("Left then Down", sibling, "statuses"),
-          ctx.equal("path", JSON.stringify(path), JSON.stringify([`composition:${PILL}`, "statuses"])),
           ctx.equal("Alt+Left", historyBack, `composition:${PILL}`),
           ctx.equal("Alt+Right", historyForward, "statuses"),
         ]);
 
-        await page.locator('[data-dms-focus-depth="all"]').click();
-        await page.waitForTimeout(500);
         const near = await column(page, 1);
         const far = await column(page, 2);
-        await ctx.verify("depth all shows the users of the users", [
+        await ctx.verify("every step shows with no depth control, the users of the users included", [
           ctx.holds("the composition uses Status", near.includes(`composition:${PILL}`), JSON.stringify(near)),
           ctx.holds("its pages are one step further", far.includes("page:home") && far.includes("page:orders"), JSON.stringify(far)),
         ]);

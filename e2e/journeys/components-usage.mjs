@@ -79,7 +79,7 @@ async function pickAtomInPreview(page) {
       () => true,
       () => false,
     );
-    const label = offered ? ((await tune.textContent()) ?? "").trim() : "";
+    const label = offered ? ((await tune.getAttribute("aria-label")) ?? "").trim() : "";
     if (label.endsWith(BUTTON)) return { tune: label, seen: "" };
     tried.push(`${index}:${label || ((await page.locator("[data-dms-mockup-selection]").count()) > 0 ? "block" : "none")}`);
   }

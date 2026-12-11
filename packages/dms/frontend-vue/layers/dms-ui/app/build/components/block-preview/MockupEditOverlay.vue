@@ -281,16 +281,17 @@ function settle(commit: boolean): void {
             <UIcon name="i-ph-dots-six-vertical" class="size-4" />
           </span>
         </MockupShortcutTip>
-        <UButton
-          v-if="tune"
-          size="xs"
-          color="primary"
-          variant="soft"
-          icon="i-ph-sliders-horizontal"
-          :label="tune"
-          data-dms-mockup-tune
-          @click="emit('tune')"
-        />
+        <MockupShortcutTip v-if="tune" :label="tune">
+          <UButton
+            size="xs"
+            color="primary"
+            variant="soft"
+            icon="i-ph-sliders-horizontal"
+            :aria-label="tune"
+            data-dms-mockup-tune
+            @click="emit('tune')"
+          />
+        </MockupShortcutTip>
         <MockupShortcutTip :label="t('dms.mockup.move_up')" shortcut="move_up">
           <UButton
             size="xs"

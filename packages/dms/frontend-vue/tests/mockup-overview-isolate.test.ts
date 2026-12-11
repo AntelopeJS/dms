@@ -11,6 +11,10 @@ import {
 } from "./helpers/mockup-overview";
 import { mockupState, type MountedViewer } from "./helpers/mockup-runtime";
 
+const PILL = "[data-dms-selection-pill]";
+const ACTION = "[data-dms-selection-action]";
+const ISOLATE = "[data-dms-selection-isolate]";
+
 const rect = (x: number) => ({ x, y: 0, width: 1000, height: 800 });
 
 describe("the pages a page isolates", () => {
@@ -67,8 +71,9 @@ describe("isolating a page of the Overview", () => {
     await driver.openOverview();
   }
 
-  const pill = () => find("[data-dms-mockup-overview-selection]");
-  const isolate = () => driver.click("[data-dms-mockup-overview-isolate]");
+  const pill = () => find(PILL);
+  const text = (selector: string) => find(selector)?.textContent?.trim();
+  const isolate = () => driver.click(ISOLATE);
   const sections = () =>
     findAll("[data-dms-mockup-overview-section-title]").map((title) =>
       title.textContent?.trim(),
@@ -92,12 +97,10 @@ describe("isolating a page of the Overview", () => {
     await driver.click('[data-dms-mockup-overview-frame="p1"]');
 
     expect(pill()?.textContent).toContain("Page 1");
-    expect(
-      find("[data-dms-mockup-overview-selection-open]")?.textContent?.trim(),
-    ).toBe("dms.mockup.overview_open_button");
-    expect(
-      find("[data-dms-mockup-overview-isolate]")?.textContent?.trim(),
-    ).toBe("dms.mockup.overview_isolate");
+    expect(pill()?.dataset.dmsSelectionPill).toBe("overview");
+    expect(pill()?.parentElement?.className).toContain("top-13.25");
+    expect(text(ACTION)).toBe("dms.mockup.overview_open_button");
+    expect(text(ISOLATE)).toBe("dms.mockup.overview_isolate");
   });
 
   it("keeps the page and the pages its arrows reach where they were, drops the empty section's title, the other arrows and the minimap's other frames, and fits them (fails when the kept pages are laid out again, a hidden page or its arrow stays, or the camera stays put)", async () => {
@@ -118,9 +121,7 @@ describe("isolating a page of the Overview", () => {
     expect(sections()).toEqual(["Sales", "Admin"]);
     expect(arrows()).toEqual(new Set(["p1>p2", "p3>p1"]));
     expect(minimap()).toEqual(["p1", "p2", "p3"]);
-    expect(
-      find("[data-dms-mockup-overview-isolate]")?.textContent?.trim(),
-    ).toBe("dms.mockup.overview_show_all");
+    expect(text(ISOLATE)).toBe("dms.mockup.overview_show_all");
   });
 
   it("brings every page back, fitted, with Show all pages and with Escape (fails when a page stays hidden or the camera stays on the isolated pages)", async () => {
@@ -149,7 +150,7 @@ describe("isolating a page of the Overview", () => {
     await isolate();
     expect(frameIds()).toEqual(["p1", "p3"]);
 
-    await driver.click("[data-dms-mockup-overview-selection-open]");
+    await driver.click(ACTION);
     expect(driver.overview()).toBeNull();
     await driver.click("[data-dms-mockup-close-page]");
 

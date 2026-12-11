@@ -129,14 +129,8 @@ describe("the Components graph", () => {
 });
 
 describe("the Focus sides", () => {
-  it("shows the direct parts and users at depth 1", () => {
-    const sides = focusSides(graph, "block:KpiCard", 1);
-    expect(sides.parts.map(ids)).toEqual([["cards"]]);
-    expect(sides.users.map(ids)).toEqual([["block:KpiRow"]]);
-  });
-
-  it("adds the next step each way at depth 2, each node once", () => {
-    const sides = focusSides(graph, "block:SearchToolbar", 2);
+  it("shows the parts and the users of a node, each node once (fails when the walk repeats a node met on a nearer step)", () => {
+    const sides = focusSides(graph, "block:SearchToolbar");
     expect(sides.parts.map(ids)).toEqual([["fields", "buttons"]]);
     expect(sides.users.map(ids)).toEqual([
       ["block:TableView"],
@@ -144,11 +138,28 @@ describe("the Focus sides", () => {
     ]);
   });
 
-  it("goes as far as the links go with all", () => {
-    const sides = focusSides(graph, "statuses", "all");
+  it("goes as far as the links go (fails when the walk stops after a fixed number of steps)", () => {
+    const sides = focusSides(graph, "statuses");
     expect(sides.users.map(ids)).toEqual([
       ["block:RecordCard", "block:TableView", "composition:tier-pill"],
       ["page:orders"],
+    ]);
+  });
+
+  it("goes as far as the links go on the parts side too (fails when only the users side is walked in full)", () => {
+    const sides = focusSides(graph, "page:orders");
+    expect(sides.parts.map(ids)).toEqual([
+      ["block:TableView", "composition:loyalty-banner"],
+      [
+        "block:SearchToolbar",
+        "tabs",
+        "tables",
+        "statuses",
+        "buttons",
+        "cards",
+        "registry:DmsSectionHeader",
+      ],
+      ["fields"],
     ]);
   });
 });
@@ -262,7 +273,7 @@ describe("the Focus frame", () => {
     expect({ x: frame.x, y: frame.y }).toEqual({ x: 972, y: 350 });
   });
 
-  it("tries every shown column first, then the nearest ones, then the node with its parts (fails when a depth of 2 frames only the nearest columns while all fit)", () => {
+  it("tries every shown column first, then the nearest ones, then the node with its parts (fails when only the nearest columns are framed while all fit)", () => {
     const column = (at: number, x: number) => ({
       at,
       rect: { x, y: 0, width: 100, height: 200 },
@@ -350,8 +361,8 @@ describe("the Focus fit", () => {
 });
 
 describe("the Focus links", () => {
-  const shown = (center: string, depth: 1 | 2 | "all") => {
-    const sides = focusSides(graph, center, depth);
+  const shown = (center: string) => {
+    const sides = focusSides(graph, center);
     const node = graph.node(center);
     return [
       ...sides.parts.map((nodes, index) => ({ at: -(index + 1), nodes })),
@@ -359,13 +370,13 @@ describe("the Focus links", () => {
       ...sides.users.map((nodes, index) => ({ at: index + 1, nodes })),
     ];
   };
-  const named = (center: string, depth: 1 | 2 | "all") =>
-    focusLinks(graph, shown(center, depth)).map(
+  const named = (center: string) =>
+    focusLinks(graph, shown(center)).map(
       ({ part, whole }) => `${part.id}@${part.at}>${whole.id}@${whole.at}`,
     );
 
   it("links every part to its whole among the shown nodes, two of one column included (fails when only neighbouring columns are linked)", () => {
-    const links = named("block:TableView", 2);
+    const links = named("block:TableView");
     expect(links).toContain("buttons@-1>block:SearchToolbar@-1");
     expect(links).toContain("fields@-2>block:SearchToolbar@-1");
     expect(links).toContain("block:SearchToolbar@-1>block:TableView@0");
@@ -373,7 +384,7 @@ describe("the Focus links", () => {
   });
 
   it("draws no link across the node in focus, from a part to a user", () => {
-    expect(named("block:SearchToolbar", 1)).not.toContain(
+    expect(named("block:SearchToolbar")).not.toContain(
       "buttons@-1>block:TableView@1",
     );
   });

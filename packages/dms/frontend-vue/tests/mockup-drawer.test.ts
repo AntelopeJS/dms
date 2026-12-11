@@ -158,6 +158,53 @@ describe("a drawer's width", () => {
   });
 });
 
+describe("a drawer's resize edge", () => {
+  const line = (root: HTMLElement) =>
+    find(root, "[data-dms-drawer-resize] [aria-hidden='true']");
+
+  it("draws the Assistant panel's handle: a thin line that turns primary on hover and focus, an east-west cursor, and no tinted band (fails when the edge keeps its column cursor or its wide hover band)", async () => {
+    const root = await mount("right");
+    const edge = find(root, "[data-dms-drawer-resize]");
+
+    expect(edge.className).toContain("cursor-ew-resize");
+    expect(edge.className).toContain("touch-none");
+    expect(edge.className).not.toContain("hover:bg-primary/30");
+    expect(line(root).className).toContain("w-0.5");
+    expect(line(root).className).toContain("group-hover/handle:bg-primary");
+    expect(line(root).className).toContain(
+      "group-focus-visible/handle:bg-primary",
+    );
+  });
+
+  it("keeps the line primary for as long as a drag runs, and drops it when the drag ends (fails when the line only shows on hover, or stays lit after the pointer is released)", async () => {
+    const root = await mount("right");
+    const edge = find(root, "[data-dms-drawer-resize]");
+    const lit = () => line(root).classList.contains("bg-primary");
+
+    expect(lit()).toBe(false);
+    pointer(edge, "pointerdown", 900);
+    await nextTick();
+    expect(lit()).toBe(true);
+    pointer(edge, "pointermove", 860);
+    await nextTick();
+    expect(lit()).toBe(true);
+    pointer(edge, "pointerup", 860);
+    await nextTick();
+    expect(lit()).toBe(false);
+  });
+
+  it("drops the line when the drag is cancelled (fails when only a release ends it)", async () => {
+    const root = await mount("left");
+    const edge = find(root, "[data-dms-drawer-resize]");
+
+    pointer(edge, "pointerdown", 300);
+    pointer(edge, "pointercancel", 300);
+    await nextTick();
+
+    expect(line(root).classList.contains("bg-primary")).toBe(false);
+  });
+});
+
 describe("a drawer's fold", () => {
   it("folds to a rail from the toggle inside it, opens again from the rail's button, and hands the focus to the toggle that takes the place of the one clicked (fails when the rail cannot open it or the focus drops to the body)", async () => {
     const root = await mount("left");
@@ -181,7 +228,7 @@ describe("a drawer's fold", () => {
     );
   });
 
-  it("folds to one button that fills the rail, names the drawer vertically and tips its shortcut (fails when only a small icon at the top of the rail opens it, or the rail has no tooltip)", async () => {
+  it("folds to one button that fills the rail, names the drawer vertically and tips its shortcut (fails when only a small icon at the top of the rail opens it, the rail has no tooltip, or the button shows the arrow cursor)", async () => {
     const root = await mount("left");
     find(root, "[data-dms-drawer-toggle]").click();
     await nextTick();
@@ -192,6 +239,7 @@ describe("a drawer's fold", () => {
     const band = buttons[0];
     if (!band) throw new Error("no band");
     expect(band.className).toContain("flex-1");
+    expect(band.className).toContain("cursor-pointer");
     expect(band.getAttribute("aria-expanded")).toBe("false");
     expect(
       band.querySelector("[data-dms-drawer-rail-label]")?.textContent,
