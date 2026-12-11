@@ -6,18 +6,26 @@ import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
+import {
+  createDesignSystem,
+  designSystemNameSchema,
+} from "../../../implementations/dms-builder/engine";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { listDesignVersions } from "../../../mockup";
 import { fixtureRoot } from "../../helpers/design-versions";
+import { expectOk } from "../builder/harness";
 import {
   createDesignFixture,
   designFileNames,
-  designPath,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
+import {
+  createMockup,
+  projectPath,
+} from "../builder/helpers/design-systems-harness";
 
 const ToolAnswerSchema = z.object({
   result: z.object({
@@ -31,6 +39,7 @@ const ValuesSchema = z.record(z.string(), z.string());
 const DesignAnswerSchema = z.object({
   ok: z.literal(true),
   data: z.object({
+    system: z.object({ name: z.string(), platform: z.boolean() }),
     exists: z.boolean(),
     compiled: z.object({
       colors: z.record(z.string(), z.string()),
@@ -52,6 +61,8 @@ const UpdatedAnswerSchema = z.object({
     }),
   }),
 });
+
+const KIOSK = designSystemNameSchema.parse("kiosk");
 
 const REM_HALF = { $type: "dimension", $value: { value: 0.5, unit: "rem" } };
 
@@ -183,7 +194,7 @@ describe("[unit] the design tools through the MCP server under safe access", fun
   });
 });
 
-describe("[unit] the design tools on a mockup's draft", function () {
+describe("[unit] the design tools on a mockup's design system", function () {
   this.timeout(OP_TIMEOUT);
 
   before(() => {
@@ -192,27 +203,64 @@ describe("[unit] the design tools on a mockup's draft", function () {
 
   beforeEach(() => {
     createDesignFixture();
+    expectOk(createDesignSystem(KIOSK), "createDesignSystem");
+    createMockup("shop", KIOSK);
   });
 
   afterEach(() => {
     destroyDesignFixture();
   });
 
-  it("design_update with a mockup writes its draft and design_get with it reads the draft; a tool that drops the mockup writes design/ and fails it", async () => {
-    const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
-    fs.mkdirSync(mockup, { recursive: true });
-    fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
-
-    const drafted = await callTool("design_update", {
+  it("design_update with a mockup writes the system that mockup uses and design_get with it reads that system; a tool that drops the mockup writes the platform's system and fails it", async () => {
+    const written = await callTool("design_update", {
       action: "Try violet buttons in the shop mockup",
       theme: { roles: { primary: "violet" } },
       mockup: "shop",
     });
-    expect(drafted.isError, drafted.text).to.equal(false);
+    expect(written.isError, written.text).to.equal(false);
     expect(designFileNames()).to.deep.equal([]);
-    const read = await callTool("design_get", { mockup: "shop" });
-    const draft = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
-    expect(draft.compiled.colors.primary).to.equal("violet");
+
+    const own = DesignAnswerSchema.parse(
+      JSON.parse((await callTool("design_get", { mockup: "shop" })).text),
+    ).data;
+    const platform = DesignAnswerSchema.parse(
+      JSON.parse((await callTool("design_get", {})).text),
+    ).data;
+
+    expect(own.compiled.colors.primary).to.equal("violet");
+    expect(own.system).to.deep.equal({ name: "kiosk", platform: false });
+    expect(platform.compiled.colors.primary).to.not.equal("violet");
+    expect(platform.system).to.deep.equal({ name: "default", platform: true });
+  });
+
+  it("refuses a mockup nobody has with not_found on both tools, writing nothing", async () => {
+    const read = await callTool("design_get", { mockup: "ghost" });
+    const written = await callTool("design_update", {
+      action: "Try violet",
+      theme: { roles: { primary: "violet" } },
+      mockup: "ghost",
+    });
+
+    for (const answer of [read, written]) {
+      expect(answer.isError, answer.text).to.equal(true);
+      expect(answer.text).to.contain('"code":"not_found"');
+    }
+    expect(designFileNames()).to.deep.equal([]);
+    expect(fs.existsSync(projectPath(".antelope", "design-history"))).to.equal(
+      false,
+    );
+  });
+
+  it("refuses migrateThemeLayer with a mockup with unsupported, as it moves the theme into the platform's system alone", async () => {
+    const refused = await callTool("design_update", {
+      action: "Move the theme layer",
+      migrateThemeLayer: true,
+      mockup: "shop",
+    });
+
+    expect(refused.isError, refused.text).to.equal(true);
+    expect(refused.text).to.contain('"code":"unsupported"');
+    expect(designFileNames()).to.deep.equal([]);
   });
 });
 
@@ -250,10 +298,9 @@ describe("[unit] the versions design_update keeps of the design system", functio
     ]);
   });
 
-  it("records no version for a draft write or a refused update", async () => {
-    const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
-    fs.mkdirSync(mockup, { recursive: true });
-    fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
+  it("records one version by ai in the system a write with a mockup reaches, none for design/, and none for a refused update (fails when the version is kept for the platform's system or a refused update is kept)", async () => {
+    expectOk(createDesignSystem(KIOSK), "createDesignSystem");
+    createMockup("shop", KIOSK);
     await callTool("design_update", {
       action: "Try violet",
       theme: { roles: { primary: "violet" } },
@@ -262,10 +309,21 @@ describe("[unit] the versions design_update keeps of the design system", functio
     await callTool("design_update", {
       action: "Refused",
       theme: { roles: { tertiary: "teal" } },
+      mockup: "shop",
     });
 
+    const versions = await listDesignVersions(fixtureRoot(), KIOSK);
+
     expect(
-      fs.existsSync(path.join(fixtureRoot(), ".antelope", "design-history")),
+      versions.map(({ seq, by, summary }) => ({ seq, by, summary })),
+    ).to.deep.equal([
+      { seq: 2, by: "ai", summary: "Try violet" },
+      { seq: 1, by: "disk", summary: "First recorded state" },
+    ]);
+    expect(
+      fs.existsSync(
+        path.join(fixtureRoot(), ".antelope", "design-history", "default"),
+      ),
     ).to.equal(false);
   });
 });

@@ -10,7 +10,7 @@ import {
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-draft-harness";
+import { createMockup } from "../builder/helpers/design-systems-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import {
@@ -459,7 +459,7 @@ describe("[unit] the design a mockup reads", function () {
     expect(await radiusOf(`${MOCKUP_DESIGN_API}/preview`)).to.equal("0.5rem");
   });
 
-  it("prints the platform system and the system the mockup reads in its fingerprint, and a draft in place of the system (fails when only design/ and the draft are printed)", async () => {
+  it("prints the platform system and the system the mockup reads in its fingerprint (fails when only the platform system or only design/ is printed)", async () => {
     await makeSystem(owner(), "kiosk");
     const own = await ENGINE_DESIGN.fingerprint("shop");
     useSystem("kiosk");
@@ -469,11 +469,12 @@ describe("[unit] the design a mockup reads", function () {
     const noMockup = await ENGINE_DESIGN.fingerprint();
     await owner().put(PLATFORM, { system: "kiosk" });
     const moved = await ENGINE_DESIGN.fingerprint("shop");
-    await ENGINE_DESIGN.update(radius(3), { mockup: "shop" });
     useSystem("default");
-    const drafted = await ENGINE_DESIGN.fingerprint("shop");
+    const backOnDefault = await ENGINE_DESIGN.fingerprint("shop");
 
-    expect(new Set([own, onKiosk, edited, moved, drafted]).size).to.equal(5);
+    expect(new Set([own, onKiosk, edited, moved, backOnDefault]).size).to.equal(
+      5,
+    );
     expect(await ENGINE_DESIGN.fingerprint()).to.not.equal(noMockup);
   });
 });
@@ -481,7 +482,7 @@ describe("[unit] the design a mockup reads", function () {
 describe("[unit] writing the design of a mockup", function () {
   const owner = serveDesign(this);
 
-  it("writes the system the mockup draws with and no draft, leaves design/ untouched and records a version of that system alone", async () => {
+  it("writes the system the mockup draws with, leaves design/ untouched and records a version of that system alone", async () => {
     await makeSystem(owner(), "kiosk");
     useSystem("kiosk");
 
@@ -498,9 +499,6 @@ describe("[unit] writing the design of a mockup", function () {
       ].sort(),
     );
     expect(folderExists(designPath(""))).to.equal(false);
-    expect(folderExists(rootPath("mockups", "shop", "design-draft"))).to.equal(
-      false,
-    );
     expect(
       historyList
         .parse((await owner().get(`${SYSTEMS}/kiosk/history`)).data)

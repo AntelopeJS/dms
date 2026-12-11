@@ -9,7 +9,7 @@ import {
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-draft-harness";
+import { createMockup } from "../builder/helpers/design-systems-harness";
 import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 import {
@@ -72,9 +72,11 @@ const refusal = z.object({
 
 const readAnswer = z.object({
   data: z.object({
-    system: z
-      .object({ name: z.string(), platform: z.boolean(), seq: z.number() })
-      .optional(),
+    system: z.object({
+      name: z.string(),
+      platform: z.boolean(),
+      seq: z.number(),
+    }),
   }),
 });
 
@@ -145,17 +147,29 @@ describe("[unit] the recording of the writes of a design system", function () {
     expect(folderExists(designPath("theme.json"))).to.equal(false);
   });
 
-  it("records nothing for a write to a mockup's draft, nor for a refused write", async () => {
-    await ENGINE_DESIGN.update(radius(0.5), { mockup: "shop" });
-    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.75));
-    await owner().patch(MOCKUP_DESIGN_API, {
+  it("records nothing for a stale write, nor for a write to a mockup none has (fails when a refused write is kept)", async () => {
+    const stale = await owner().patch(MOCKUP_DESIGN_API, {
       ...radius(1),
       expectedVersion: "stale",
     });
+    const ghost = await owner().patch(
+      `${MOCKUP_DESIGN_API}?mockup=ghost`,
+      radius(1),
+    );
 
+    expect(refusal.parse(stale.data).error.code).to.equal("stale");
+    expect(refusal.parse(ghost.data).error.code).to.equal("not_found");
     expect(
       folderExists(path.join(fixtureRoot(), ".antelope", "design-history")),
     ).to.equal(false);
+  });
+
+  it("keeps a version of the system a write to a mockup reaches, by you (fails when a write that names a mockup is not kept)", async () => {
+    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.75));
+
+    const { versions: listed } = await versions();
+
+    expect(listed[0]).to.include({ by: "you", summary: "Radius 0.75rem" });
   });
 
   it("lists a hand edit as a version by disk", async () => {
@@ -263,13 +277,13 @@ describe("[unit] reading and restoring the versions of a design system", functio
     expect(filesUnder(designPath(""))).to.deep.equal(before);
   });
 
-  it("reads the system the answer stands on, and none while it reads a draft", async () => {
+  it("answers the system the read stands on, the platform's without a mockup and the mockup's with one, counting each write in its newest version (fails when a read that names a mockup leaves the system out)", async () => {
     const plain = readAnswer.parse((await owner().get(MOCKUP_DESIGN_API)).data);
-    const withoutDraft = readAnswer.parse(
+    const named = readAnswer.parse(
       (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
     );
-    await ENGINE_DESIGN.update(radius(0.5), { mockup: "shop" });
-    const withDraft = readAnswer.parse(
+    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
+    const written = readAnswer.parse(
       (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
     );
 
@@ -278,11 +292,11 @@ describe("[unit] reading and restoring the versions of a design system", functio
       platform: true,
       seq: 1,
     });
-    expect(withoutDraft.data.system).to.deep.equal({
+    expect(named.data.system).to.deep.equal(plain.data.system);
+    expect(written.data.system).to.deep.equal({
       name: "default",
       platform: true,
-      seq: 1,
+      seq: 2,
     });
-    expect(withDraft.data.system).to.equal(undefined);
   });
 });

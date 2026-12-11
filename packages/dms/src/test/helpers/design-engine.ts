@@ -1,11 +1,4 @@
-import {
-  ApplyDesignDraft,
-  DiscardDesignDraft,
-  GetDesign,
-  RestoreDesignDraft,
-  SetDesignEdits,
-  UpdateDesign,
-} from "../../implementations/dms-builder";
+import { GetDesign, UpdateDesign } from "../../implementations/dms-builder";
 import { projectCodeUsages } from "../../implementations/dms-builder/engine/code-usages";
 import { exportDesign } from "../../implementations/dms-builder/engine/design-export";
 import { designFingerprint } from "../../implementations/dms-builder/engine/design-fingerprint";
@@ -28,10 +21,6 @@ export const ENGINE_DESIGN: DesignOperations = {
   usages: projectCodeUsages,
   compile: previewDocument,
   export: exportDesign,
-  apply: ApplyDesignDraft,
-  discard: DiscardDesignDraft,
-  restore: RestoreDesignDraft,
-  setEdits: SetDesignEdits,
   fingerprint: async (mockup) => designFingerprint(mockup),
   history: designHistoryOperations(resolveProjectPath),
   systems: BUILDER_SYSTEMS,

@@ -8,16 +8,21 @@ import * as Builder from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
+import {
+  createDesignSystem,
+  designSystemNameSchema,
+} from "../../../implementations/dms-builder/engine";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { defineTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { READ_THE_PREVIEW } from "../../../utils/design-context";
+import { expectOk } from "../builder/harness";
 import {
   createDesignFixture,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
-import { createMockup } from "../builder/helpers/design-draft-harness";
+import { createMockup } from "../builder/helpers/design-systems-harness";
 import { NAME, sketch, spec, useWorkspace } from "../../helpers/mockup-mcp";
 
 const AnswerSchema = z.object({
@@ -35,6 +40,7 @@ const SUBSTITUTED_TONE =
 const VISION = "Warm, artisanal, calm. Terracotta accents on quiet neutrals.";
 const BANNER = `p6c-banner-${randomBytes(4).toString("hex")}`;
 const BROKEN = `p6c-broken-${randomBytes(4).toString("hex")}`;
+const KIOSK = designSystemNameSchema.parse("kiosk");
 let project = "";
 
 let sessions = 0;
@@ -266,20 +272,24 @@ describe("[unit] the design tools of a real page and the tools outside a design"
   });
 });
 
-describe("[unit] the design context of a mockup's draft", function () {
+describe("[unit] the design context of a mockup's design system", function () {
   this.timeout(OP_TIMEOUT);
   useBrandedProject();
 
-  it("gives a session working on a mockup the design of its draft, and one outside it design/'s (fails when the context ignores the draft)", async () => {
-    createMockup(NAME);
-    const drafted = await call(undefined, "design_update", {
+  it("gives a session working on a mockup the design system that mockup uses, and one outside it the platform's (fails when the context ignores the mockup's system)", async () => {
+    expectOk(createDesignSystem(KIOSK), "createDesignSystem");
+    createMockup(NAME, KIOSK);
+    const written = await call(undefined, "design_update", {
       action: "Try violet in the mockup",
       theme: { roles: { primary: "violet" } },
       mockup: NAME,
     });
-    expect(drafted.isError, drafted.texts[0]).to.equal(false);
+    expect(written.isError, written.texts[0]).to.equal(false);
 
-    const inMockup = contextOf((await writeSpec(newSession())).texts) ?? "";
+    const inMockup =
+      contextOf(
+        (await call(newSession(), "design_get", { mockup: NAME })).texts,
+      ) ?? "";
     const outside =
       contextOf((await call(newSession(), "design_get", {})).texts) ?? "";
 
@@ -287,8 +297,9 @@ describe("[unit] the design context of a mockup's draft", function () {
     expect(outside).to.contain("| primary | orange |");
   });
 
-  it("reads the draft of the mockup a tool names under another argument, as mockup_from_page names it in `into` (fails when only `mockup` is read)", async () => {
-    createMockup(NAME);
+  it("reads the design system of the mockup a tool names under another argument, as mockup_from_page names it in `into` (fails when only `mockup` is read)", async () => {
+    expectOk(createDesignSystem(KIOSK), "createDesignSystem");
+    createMockup(NAME, KIOSK);
     expectOkCall(
       await call(undefined, "design_update", {
         action: "Try violet in the mockup",
@@ -331,7 +342,7 @@ describe("[unit] the design tools in a module's dev session, run from the module
   this.timeout(OP_TIMEOUT);
   useBrandedProject();
 
-  it("answers the draft of a mockup mockup_write_spec wrote and the named compositions of design/ in the project folder (fails when either is read under the working directory)", async () => {
+  it("answers the design of a mockup mockup_write_spec wrote and the named compositions of design/ in the project folder (fails when either is read under the working directory)", async () => {
     expect(project).not.to.equal(process.cwd());
     await writeDefinition(BANNER, {
       description: "The loyalty banner of the customer pages.",
