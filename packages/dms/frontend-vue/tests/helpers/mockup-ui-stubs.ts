@@ -282,6 +282,28 @@ const UPopover: FunctionalComponent<{
   ]);
 UPopover.props = ["content"];
 
+/** Stands in for Nuxt UI's checkbox: a labelled checkbox that sets its model. */
+const UCheckbox: FunctionalComponent<
+  { modelValue?: boolean; label?: string },
+  ["update:modelValue"]
+> = (props, { emit, attrs }) =>
+  h("label", [
+    h("input", {
+      ...attrs,
+      type: "checkbox",
+      checked: !!props.modelValue,
+      onChange: (event: Event) => {
+        if (event.target instanceof HTMLInputElement) {
+          emit("update:modelValue", event.target.checked);
+        }
+      },
+    }),
+    props.label,
+  ]);
+UCheckbox.props = ["modelValue", "label"];
+UCheckbox.emits = ["update:modelValue"];
+UCheckbox.inheritAttrs = false;
+
 /** Stands in for Nuxt UI's key badge. */
 const UKbd: FunctionalComponent<{ value?: string }> = (props) =>
   h("kbd", props.value);
@@ -299,6 +321,7 @@ export const MOCKUP_UI_STUBS = {
   UButton,
   UBadge,
   UAlert,
+  UCheckbox,
   UTextarea,
   UInput,
   USwitch,
