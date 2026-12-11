@@ -337,6 +337,40 @@ describe("the assets of a mockup's draft in the variables message", () => {
     },
   );
 
+  it("accepts the logos of a version of the design system as image data URLs (fails when a version previewed with logos is refused, which leaves the pages on the written logos)", () => {
+    expect(
+      accepts({
+        assets: {
+          logo: {
+            default: {
+              light: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+              dark: "data:image/png;base64,iVBORw0KGgo=",
+            },
+          },
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["a page", "data:text/html;base64,PHNjcmlwdD48L3NjcmlwdD4="],
+    ["an unencoded svg", "data:image/svg+xml,<svg onload=alert(1)></svg>"],
+    [
+      "a script behind the image type",
+      'data:image/svg+xml;base64,AAAA"onload="',
+    ],
+    ["a script type", "data:application/javascript;base64,AAAA"],
+  ])(
+    "refuses %s as a logo, and any data URL for the fonts (fails when a data URL that is not an image's own bytes reaches the preview)",
+    (_, url) => {
+      const dark = DRAFT_LOGO_DARK;
+      expect(
+        accepts({ assets: { logo: { default: { light: url, dark } } } }),
+      ).toBe(false);
+      expect(accepts({ assets: { faces: url } })).toBe(false);
+    },
+  );
+
   it("loads the draft's fonts into the preview, and drops them with a set that has none (fails when a draft's fonts never reach the frame or stay after it)", () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     Object.defineProperty(window, "parent", {
