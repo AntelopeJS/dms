@@ -108,11 +108,10 @@ export function layoutIsolation(
     else if (arrow.to === page)
       (arrow.isTwoWay ? after : before).add(arrow.from);
   }
-  const heights = new Map(frames.map((frame) => [frame.id, frame.rect.height]));
   const band = (ids: ReadonlySet<string>): OverviewPage[] =>
     frames
       .filter((frame) => ids.has(frame.id))
-      .map((frame) => ({ id: frame.id, height: heights.get(frame.id) }));
+      .map((frame) => ({ id: frame.id, height: frame.rect.height }));
   const bands = [band(before), band(new Set([page])), band(after)];
   const laidBands = bands.map((pages) => layoutFrames(pages));
   const own = framesBounds(laidBands[1] ?? []);
