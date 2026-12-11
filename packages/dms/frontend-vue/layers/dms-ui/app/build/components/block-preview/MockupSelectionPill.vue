@@ -20,7 +20,7 @@ const props = withDefaults(
     title: string;
     icon?: string;
     isIsolated: boolean;
-    /** Whether the tab's action has something to act on: the Overview always has, the others once an item is open to inspect. */
+    /** Whether the tab's action has something to act on: the Overview always has, the others once the item the pill names is open to inspect. */
     hasAction?: boolean;
   }>(),
   { icon: undefined, hasAction: true },

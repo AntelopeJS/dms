@@ -56,16 +56,15 @@ import ReachTint from "./ReachTint.vue";
 /**
  * Focus, the Components mode's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
- * right, a column per step, each link drawn. It is drawn
- * on a pannable, zoomable canvas of its own (`MockupCanvas`, with the
- * `camera` the toolbar drives), which frames the node and its nearest columns
- * as it opens and when the node changes, and which a fit frames
- * again. Left and Right follow a link, Up and Down go through the column the
- * node was picked in, Alt with Left or Right walks the path, a round Back
- * button at the top start steps back along it, and Escape or the round ✕ at
- * the top end returns to the Overview; a key Focus does not take falls to the
- * canvas, whose arrows pan. What a hovered
- * "Apply to" choice reaches is tinted as on the Overview.
+ * right, a column per step, each link drawn. It is drawn on a pannable,
+ * zoomable canvas of its own (`MockupCanvas`, with the `camera` the toolbar
+ * drives), which frames the node and its nearest columns as it opens and when
+ * the node changes, and which a fit frames again. Left and Right follow a
+ * link, Up and Down go through the column the node was picked in, Alt with
+ * Left or Right walks the path, a round Back button at the top start steps
+ * back along it, and Escape or the round ✕ at the top end returns to the
+ * Overview; a key Focus does not take falls to the canvas, whose arrows pan.
+ * What a hovered "Apply to" choice reaches is tinted as on the Overview.
  */
 const props = defineProps<{
   graph: ComponentsGraph;

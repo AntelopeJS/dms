@@ -40,8 +40,9 @@ import MockupDatabaseTableNode, {
  * a column's role. Isolating the table that is open, which the explorer's pill
  * offers, removes the tables apart from it from the canvas, the minimap and
  * the arcs, until it shows all the tables again, and the pill's Inspect is
- * `inspect`, as a double-click is. The toolbar holds the canvas scheme button, which writes the scheme
- * every mockup canvas shares. The drawer closes with the diagram.
+ * `inspect`, as a double-click is. The toolbar holds the canvas scheme
+ * button, which writes the scheme every mockup canvas shares. The drawer
+ * closes with the diagram.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
