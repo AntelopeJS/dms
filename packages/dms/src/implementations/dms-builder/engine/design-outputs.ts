@@ -36,13 +36,11 @@ export type DesignPreview = Pick<
   "colors" | "values" | "increasedContrast"
 > & { publicVariables: readonly PublicVariable[]; componentsCss: string };
 
-/** What `document` compiles to over the DMS default, nothing written. */
-export function previewDocument(
-  document: DesignDocument,
+/** What the design files `texts` compile to over the DMS default, nothing written. */
+export function previewTexts(
+  texts: ReadonlyMap<string, string | null>,
 ): OpResult<DesignPreview> {
-  const compiled = compileOver(dmsDefaultDesign(), () =>
-    parseTexts(documentTexts(document)),
-  );
+  const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
   const { colors, values, increasedContrast } = compiledValues(compiled);
   return {
@@ -56,6 +54,13 @@ export function previewDocument(
     },
     changes: [],
   };
+}
+
+/** What `document` compiles to over the DMS default, nothing written. */
+export function previewDocument(
+  document: DesignDocument,
+): OpResult<DesignPreview> {
+  return previewTexts(documentTexts(document));
 }
 
 /**
@@ -95,17 +100,19 @@ export function exportDesign(
   directory: string = designDirectory(),
 ): OpResult<DesignExport> {
   const files = readDesignFiles(directory);
-  if (files.refused) return fileProblem(files.refused);
+  if (files.refused) return fileProblem(files.refused, files.directory);
   const compiled = compileOver(dmsDefaultDesign(), () =>
     readDesign(files.directory),
   );
-  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  if (!isCompiled(compiled)) {
+    return invalidConfig(designIssues(compiled, files.directory));
+  }
   let dtcg: string | undefined;
   try {
     dtcg = exportDtcg((file) => readDesignFile(files, file));
   } catch (error) {
     if (error instanceof DesignError) {
-      return invalidConfig(designIssues(error.issues));
+      return invalidConfig(designIssues(error.issues, files.directory));
     }
     throw error;
   }

@@ -16,22 +16,45 @@ export interface MockupVersionPageCounts {
   removed: number;
 }
 
+/** One phrase of a version's summary as words any viewer puts in its own language: what kind of change, and the values it names. */
+export interface SummaryPhrase {
+  kind: string;
+  values?: Record<string, string | number>;
+}
+
 /** A version as the history lists it. */
 export interface MockupVersionSummary {
   seq: number;
   /** When it was last written, ISO 8601. */
   at: string;
   by: MockupVersionAuthor;
+  /** The summary in English, as the AI tools and an older viewer read it. */
   summary: string;
+  /** The summary as phrases to word in the viewer's language; absent for a version recorded without them. */
+  phrases?: SummaryPhrase[];
   /** Absent for a version recorded before counts were kept, and for a mockup's first. */
   pages?: MockupVersionPageCounts;
   /** The version it was made from; absent for the oldest version kept. */
   parent?: number;
 }
 
+/** The design version a mockup version was made with, and where that version stands now. */
+export interface MockupVersionDesign {
+  /** The design system the mockup drew with. */
+  system: string;
+  /** The version of that system the mockup version recorded. */
+  seq: number;
+  /** Whether that version is still the system's newest: the mockup then draws with the design as it is. */
+  current: boolean;
+  /** Whether the system is the platform's, the one the real dashboard draws. */
+  platform: boolean;
+}
+
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
 export interface MockupVersionListEntry extends MockupVersionSummary {
   comments: number;
+  /** The design version it recorded; absent for a version recorded before designs were kept. */
+  design?: MockupVersionDesign;
 }
 
 /**
@@ -41,6 +64,8 @@ export interface MockupVersionListEntry extends MockupVersionSummary {
 export interface MockupVersion extends MockupVersionSummary {
   state: MockupState;
   annotations: MockupAnnotation[];
+  /** The design version it recorded; absent for a version recorded before designs were kept. */
+  design?: MockupVersionDesign;
 }
 
 /** The path of a mockup's history, `suffix` included (`/3`, `/3/restore`). */
@@ -69,6 +94,28 @@ function isPageCounts(
   );
 }
 
+function isDesign(
+  value: Parameters<typeof isObject>[0],
+): value is MockupVersionDesign {
+  return (
+    isRecord(value) &&
+    isString(value.system) &&
+    isNumber(value.seq) &&
+    typeof value.current === "boolean" &&
+    typeof value.platform === "boolean"
+  );
+}
+
+function isPhrase(value: unknown): value is SummaryPhrase {
+  if (!isRecord(value) || !isString(value.kind)) return false;
+  const { values } = value;
+  return (
+    values === undefined ||
+    (isRecord(values) &&
+      Object.values(values).every((each) => isString(each) || isNumber(each)))
+  );
+}
+
 function isSummary(
   value: Parameters<typeof isObject>[0],
 ): value is MockupVersionSummary {
@@ -78,6 +125,8 @@ function isSummary(
     isString(value.at) &&
     isAuthor(value.by) &&
     isString(value.summary) &&
+    (value.phrases === undefined ||
+      (Array.isArray(value.phrases) && value.phrases.every(isPhrase))) &&
     (value.pages === undefined || isPageCounts(value.pages)) &&
     (value.parent === undefined || isNumber(value.parent))
   );
@@ -86,7 +135,12 @@ function isSummary(
 function isListEntry(
   value: Parameters<typeof isObject>[0],
 ): value is MockupVersionListEntry {
-  return isRecord(value) && isSummary(value) && isNumber(value.comments);
+  return (
+    isRecord(value) &&
+    isSummary(value) &&
+    isNumber(value.comments) &&
+    (value.design === undefined || isDesign(value.design))
+  );
 }
 
 /** The versions of a `{ versions }` answer, newest first, or undefined when it is not one. */
@@ -105,8 +159,9 @@ export function parseVersion(
   const state = parseMockupState(value.state);
   const annotations = parseAnnotations(value);
   if (!state || !annotations) return undefined;
-  const { seq, at, by, summary, pages } = value;
-  return { seq, at, by, summary, pages, state, annotations };
+  const { seq, at, by, summary, phrases, pages, design } = value;
+  if (design !== undefined && !isDesign(design)) return undefined;
+  return { seq, at, by, summary, phrases, pages, state, annotations, design };
 }
 
 /** What a restore answers: it landed, or the issue that refused it. */

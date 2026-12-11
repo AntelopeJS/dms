@@ -36,12 +36,18 @@ type SizeCallback = (entries: unknown[]) => void;
 const sizeCallbacks: SizeCallback[] = [];
 
 class FakeResizeObserver {
+  private readonly callback: SizeCallback;
+
   constructor(callback: SizeCallback) {
+    this.callback = callback;
     sizeCallbacks.push(callback);
   }
   observe(): void {}
   unobserve(): void {}
-  disconnect(): void {}
+  disconnect(): void {
+    const at = sizeCallbacks.indexOf(this.callback);
+    if (at >= 0) sizeCallbacks.splice(at, 1);
+  }
 }
 
 const LAYOUT = [
@@ -137,15 +143,18 @@ const CAMERA = /translate\(([\d.e-]+)px, ([\d.e-]+)px\) scale\(([\d.e-]+)\)/;
 /**
  * Mounts the editor on a mockup of one page with the design backend, motion
  * reduced so the camera jumps where it is sent, opens `tab`, and gives the
- * canvas its box on the screen, the browser's sizes and the board's layout.
+ * canvas its box on the screen, the browser's sizes and the board's layout;
+ * `configure` sets up the fake design routes before the editor reads them.
  */
 export async function mountTab(
   tab: CanvasTab,
   document?: DesignDocument,
   blocks?: MockupBlockType[],
+  configure?: (design: FakeDesign) => void,
 ): Promise<MountedTab> {
   sizeCallbacks.length = 0;
   const design = fakeDesign(document);
+  configure?.(design);
   stubMockupRuntime({ design, ...(blocks && { blocks }) });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("CSS", { escape: String });

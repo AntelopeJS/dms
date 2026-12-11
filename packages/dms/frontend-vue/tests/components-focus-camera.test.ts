@@ -172,19 +172,6 @@ describe("the camera of Focus", () => {
     await click("[data-dms-canvas-fit]");
     expect(tab.focusCamera()).toEqual(stepped);
   });
-
-  it("frames the content again when the depth changes after a zoom (fails when the depth keeps the user's zoom)", async () => {
-    const framed = tab.focusCamera();
-    await click("[data-dms-canvas-zoom-in]");
-    expect(tab.focusCamera().zoom).toBeGreaterThan(framed.zoom);
-
-    await click('[data-dms-focus-depth="2"]');
-    const deeper = tab.focusCamera();
-    await click("[data-dms-canvas-fit]");
-
-    expect(deeper.zoom).toBeLessThanOrEqual(framed.zoom);
-    expect(tab.focusCamera()).toEqual(deeper);
-  });
 });
 
 describe("the keys in Focus's canvas", () => {
@@ -216,13 +203,17 @@ describe("the keys in Focus's canvas", () => {
       expect(grab(STAGE)).toBeNull();
     });
 
-    it("leaves Space to a node or a step of the path, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
-      const node = tab.find('[data-dms-focus-node="fields"]');
+    it("leaves Space to a tile node or to the Back arrow, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
+      await inFocus("Escape");
+      await tab.openFocus("block:KpiCard");
+      const node = tab.find('[data-dms-focus-node="page:orders"]');
+      expect(node?.tagName).toBe("BUTTON");
       node?.focus();
       expect(space(node).defaultPrevented).toBe(false);
-      const step = tab.find("[data-dms-focus-step]");
-      step?.focus();
-      expect(space(step).defaultPrevented).toBe(false);
+      await inFocus("ArrowRight");
+      const back = tab.find("[data-dms-focus-back]");
+      back?.focus();
+      expect(space(back).defaultPrevented).toBe(false);
       await settle();
       expect(grab(STAGE)).toBeNull();
     });

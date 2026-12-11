@@ -18,6 +18,16 @@ export interface MockupVersionDayLabels {
   yesterday: string;
 }
 
+/** The day a version was written on as the history titles it: "today", "yesterday", else the weekday and date; empty when its time does not read. */
+export function versionDayTitle(
+  at: string,
+  locale: string,
+  labels: MockupVersionDayLabels,
+  now: Date = new Date(),
+): string {
+  return groupVersionsByDay([{ at }], locale, labels, now)[0]?.title ?? "";
+}
+
 /**
  * Splits versions, newest first, into the calendar days they were written
  * on, keeping their order. A version whose time does not read joins the

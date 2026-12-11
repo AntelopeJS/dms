@@ -24,11 +24,11 @@ import {
   OWNED_LOGO_NAME,
   slotAccepts,
 } from "./design-logo-files";
+import { BRAND_DIRECTORY } from "./design-system-files";
 import { isString } from "./scalar-guards";
 
 export type { LogoPaths } from "./design-legacy-logos";
-
-export const BRAND_DIRECTORY = "brand";
+export { BRAND_DIRECTORY };
 
 const OWNED_DESIGN_LOGO = new RegExp(`^${BRAND_DIRECTORY}/${OWNED_LOGO_NAME}$`);
 

@@ -20,6 +20,7 @@ import {
 } from "./history";
 import type { JsonObject } from "./model";
 import { queued } from "./queue";
+import { BACKEND_PHRASES, type DescribedSummary } from "./summary-phrases";
 
 /**
  * Where the versions of the named composition `name` live:
@@ -58,14 +59,20 @@ function keepDefinition(
   name: string,
   definition: JsonObject,
   by: MockupAuthor,
-  summary?: string,
+  described?: DescribedSummary,
 ): Promise<MockupVersion | undefined> {
   return locked(projectRoot, name, async (directory) => {
     const newest = await newestIn(directory);
+    const { summary, phrases } =
+      described ??
+      (newest
+        ? BACKEND_PHRASES.compositionChanged(name)
+        : BACKEND_PHRASES.compositionCreated(name));
     const recorded = await recordIn(directory, definition, {
       by,
       sealed: true,
-      summary: summary ?? (newest ? `Changed ${name}` : `Created ${name}`),
+      summary,
+      phrases,
     });
     return recorded ?? newest;
   });
@@ -160,6 +167,6 @@ export async function restoreDefinition(
     name,
     version.spec,
     "you",
-    `Restored version ${seq}`,
+    BACKEND_PHRASES.restored(seq),
   );
 }

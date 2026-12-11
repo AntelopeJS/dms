@@ -2,10 +2,10 @@
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import MockupBuiltBadge from "./MockupBuiltBadge.vue";
+import MockupCanvasClose from "./MockupCanvasClose.vue";
 import MockupModeBanner from "./MockupModeBanner.vue";
 import MockupPinTray from "./MockupPinTray.vue";
 import MockupResolveBar from "./MockupResolveBar.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
 
 defineProps<{
@@ -31,23 +31,13 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div v-if="hasOpenPage" class="absolute end-3 top-3 z-40">
-    <MockupShortcutTip
-      :label="t('dms.mockup.close_page')"
-      shortcut="close_page"
-    >
-      <UButton
-        size="xl"
-        color="neutral"
-        variant="outline"
-        icon="i-ph-x-bold"
-        class="rounded-full shadow-md"
-        :aria-label="t('dms.mockup.close_page')"
-        data-dms-mockup-close-page
-        @click="emit('close')"
-      />
-    </MockupShortcutTip>
-  </div>
+  <MockupCanvasClose
+    v-if="hasOpenPage"
+    :label="t('dms.mockup.close_page')"
+    shortcut="close_page"
+    data-dms-mockup-close-page
+    @close="emit('close')"
+  />
   <template v-if="!isLocked">
     <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
     <div

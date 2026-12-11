@@ -88,4 +88,5 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
+  sample: {},
 });

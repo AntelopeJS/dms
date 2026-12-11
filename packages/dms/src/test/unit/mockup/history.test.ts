@@ -1,12 +1,4 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
 import { expect } from "chai";
@@ -16,111 +8,23 @@ import {
   HISTORY_LIMIT,
   historyDirectory,
   listVersions,
-  type MockupName,
-  parseMockupName,
   readVersion,
   readVersions,
   recordVersion,
   removeHistory,
   renameHistory,
-  summarizeChange,
   withSpecLock,
   writeSpec,
 } from "../../../mockup";
-
-function nameOf(raw: string): MockupName {
-  const name = parseMockupName(raw);
-  if (!name) throw new Error(`${raw} is a valid mockup name`);
-  return name;
-}
-
-const DESK = nameOf("desk");
-
-function page(id: string, title: string, revenue = "Revenue") {
-  return {
-    id,
-    title,
-    tree: [{ type: "KpiCard", options: { title: revenue } }],
-  };
-}
-
-function specOf(...pages: Array<ReturnType<typeof page>>) {
-  return { version: 1, pages };
-}
-
-const START = Date.parse("2026-01-01T10:00:00.000Z");
-
-describe("[unit] mockup history: summaries", () => {
-  it("says how many pages the first version was created with", () => {
-    expect(summarizeChange(undefined, specOf(page("a", "A")))).to.equal(
-      "Created with 1 page",
-    );
-    expect(
-      summarizeChange(undefined, specOf(page("a", "A"), page("b", "B"))),
-    ).to.equal("Created with 2 pages");
-  });
-
-  it("names the pages added, changed and removed", () => {
-    const before = specOf(
-      page("overview", "Overview"),
-      page("coupons", "Coupons"),
-    );
-    const after = specOf(
-      page("overview", "Overview", "Sales"),
-      page("orders", "Orders"),
-      page("customers", "Customers"),
-    );
-
-    expect(summarizeChange(before, after)).to.equal(
-      "Added Orders, Customers · Changed Overview · Removed Coupons",
-    );
-  });
-
-  it("counts the names past the third", () => {
-    const after = specOf(
-      page("a", "A"),
-      page("b", "B"),
-      page("c", "C"),
-      page("d", "D"),
-      page("e", "E"),
-    );
-
-    expect(summarizeChange(specOf(), after)).to.equal(
-      "Added A, B, C and 2 more",
-    );
-  });
-
-  it("says when only the order or the settings changed", () => {
-    const pages = [page("a", "A"), page("b", "B")];
-    const same = specOf(...pages);
-
-    expect(summarizeChange(same, specOf(pages[1], pages[0]))).to.equal(
-      "Reordered pages",
-    );
-    expect(summarizeChange(same, { ...same, title: "Shop" })).to.equal(
-      "Changed mockup settings",
-    );
-    expect(summarizeChange(same, specOf(...pages))).to.equal("No page changes");
-  });
-});
-
-/** A project folder per test, and the `mockups/` directory inside it. */
-function useProject(): () => string {
-  let root = "";
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "dms-mockup-history-"));
-    await mkdir(join(root, "mockups", "desk"), { recursive: true });
-  });
-  afterEach(async () => {
-    mock.timers.reset();
-    await rm(root, { recursive: true, force: true });
-  });
-  return () => join(root, "mockups");
-}
-
-function at(offsetMs: number): Date {
-  return new Date(START + offsetMs);
-}
+import {
+  at,
+  DESK,
+  nameOf,
+  page,
+  specOf,
+  START,
+  useProject,
+} from "../../helpers/mockup-history";
 
 describe("[unit] mockup history: recording", () => {
   const project = useProject();
@@ -147,6 +51,7 @@ describe("[unit] mockup history: recording", () => {
         at: at(1000).toISOString(),
         by: "you",
         summary: "Added B",
+        phrases: [{ kind: "pages_added", values: { names: "B", count: 0 } }],
         pages: { added: 1, changed: 0, removed: 0 },
         parent: 1,
       },
@@ -155,6 +60,7 @@ describe("[unit] mockup history: recording", () => {
         at: at(0).toISOString(),
         by: "ai",
         summary: "Created with 1 page",
+        phrases: [{ kind: "created", values: { count: 1 } }],
       },
     ]);
     expect((await readVersion(mockups, DESK, 2))?.spec).to.deep.equal(second);

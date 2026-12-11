@@ -1,4 +1,12 @@
-import { computed, ref, watch, type Ref } from "vue";
+import {
+  computed,
+  ref,
+  shallowRef,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from "vue";
+import type { CanvasCamera } from "../../../components/flow-canvas/canvasCamera";
 import type { JsonObject } from "../../utils/json";
 import type { MockupEntityState, MockupState } from "../../utils/mockup";
 import {
@@ -38,6 +46,8 @@ export interface MockupDatabase {
   table: Ref<string | undefined>;
   /** The table whose neighbourhood alone the diagram shows. */
   isolated: Ref<string | undefined>;
+  /** The camera of the diagram on screen, which the shared toolbar drives; undefined while no diagram is drawn. */
+  camera: ShallowRef<CanvasCamera | undefined>;
   /**
    * Steps back from the diagram's focus, for Escape: clears the isolation,
    * else the selected table. False when the diagram has neither, or the Data
@@ -77,6 +87,7 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     isolated.value = undefined;
   });
   const view = ref<ExplorerView>("diagram");
+  const camera = shallowRef<CanvasCamera>();
   const tables = computed(() => entitiesTables(entities.value));
   const rows = computed(() => entitiesRows(entities.value));
   watch(tables, (now) => {
@@ -126,6 +137,7 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     view,
     table,
     isolated,
+    camera,
     stepBack,
     tables,
     rows,

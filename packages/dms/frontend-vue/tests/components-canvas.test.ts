@@ -367,7 +367,7 @@ describe("the shape of a card", () => {
 });
 
 describe("a dark canvas", () => {
-  it("draws the ground under the lane and card titles in the dark scheme, as the titles are (fails when light titles sit on the editor's light ground)", async () => {
+  it("draws the cards in the dark scheme and leaves the ground and the lane titles in the user's preference (fails when the whole canvas darkens, which puts light titles on a dark ground the user's preference did not ask for)", async () => {
     find(
       "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]",
     )?.click();
@@ -375,24 +375,59 @@ describe("a dark canvas", () => {
 
     const ground = find("[data-dms-components-viewport]");
     const title = find("[data-dms-components-lane-title]");
+    const cards = [
+      ...viewer.host.querySelectorAll("[data-dms-component-card-body]"),
+    ];
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(ground?.classList.contains("dark")).toBe(true);
-    expect(title?.closest(".dark")).toBe(ground);
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.map((card) => card.classList.contains("dark"))).toEqual(
+      cards.map(() => true),
+    );
+    expect(ground?.classList.contains("dark")).toBe(false);
+    expect(title?.closest(".dark")).toBeNull();
+  });
+});
+
+describe("the inspector drawer", () => {
+  const drawer = () =>
+    find(
+      '[data-dms-components-mode] [data-dms-drawer="right"], [data-dms-components-mode] [data-dms-drawer-rail="right"]',
+    );
+
+  it("is there while a card is selected (fails when the inspector never shows)", () => {
+    expect(selectedCard()).toBe("buttons");
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+  });
+
+  it("is gone, rail included, with nothing selected, and comes back with the next click on a card (fails when the drawer stays with an empty state or a folded rail)", async () => {
+    await press("Escape");
+    await press("Escape");
+    expect(selectedCard()).toBeNull();
+
+    expect(drawer()).toBeNull();
+    expect(find("[data-dms-components-empty]")).toBeNull();
+
+    find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+    await settle();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+  });
+
+  it("shows Health in its place while Health is open with nothing selected (fails when Health has no drawer to open in on a bare canvas)", async () => {
+    await press("Escape");
+    await press("Escape");
+    expect(drawer()).toBeNull();
+
+    find("[data-dms-mockup-health]")?.click();
+    await settle();
+
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(
+      find("[data-dms-components-mode] [data-dms-mockup-health-panel]"),
+    ).not.toBeNull();
   });
 });
 
 describe("the shortcuts sheet", () => {
-  it("is the one place that lists the canvas's keys: the inspector with nothing selected names none of them (fails when the empty inspector draws its own list of keys again)", async () => {
-    await press("Escape");
-    await press("Escape");
-
-    const empty = find("[data-dms-components-empty]");
-    expect(empty?.textContent).toContain(
-      "dms.mockup.design_system.inspector_empty_title",
-    );
-    expect(empty?.textContent).not.toContain("dms.mockup.design_system.keys_");
-  });
-
   it("lists the Components canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),

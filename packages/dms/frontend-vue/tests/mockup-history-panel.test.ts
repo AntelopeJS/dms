@@ -2,7 +2,10 @@
 import { createApp, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupHistoryPanel from "../layers/dms-ui/app/entries/components/block-preview/MockupHistoryPanel";
-import type { MockupVersionListEntry } from "../layers/dms-ui/app/entries/utils/mockupVersions";
+import type {
+  MockupVersionListEntry,
+  MockupVersionSummary,
+} from "../layers/dms-ui/app/entries/utils/mockupVersions";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 const iso = (...parts: [number, number, number, number, number]) =>
@@ -38,14 +41,16 @@ const restores: number[] = [];
 const deletions: number[] = [];
 
 function mount(
-  versions: readonly MockupVersionListEntry[],
+  versions: readonly MockupVersionSummary[],
   previewing?: number,
+  extra: { title?: string; canDelete?: boolean } = {},
 ): void {
   const app = createApp(MockupHistoryPanel, {
     versions,
     previewing,
     isLoading: false,
     hasFailed: false,
+    ...extra,
     onPreview: (seq: number) => previews.push(seq),
     onRestore: (seq: number) => restores.push(seq),
     onDelete: (seq: number) => deletions.push(seq),
@@ -252,5 +257,45 @@ describe("mockup history panel: the branches", () => {
         ),
       ),
     ).toEqual(new Set(["0"]));
+  });
+});
+
+describe("mockup history panel: a design system's versions", () => {
+  const DESIGN_VERSIONS: MockupVersionSummary[] = [
+    { seq: 3, at: iso(2026, 11, 4, 9, 0), by: "you", summary: "Radius" },
+    { seq: 2, at: iso(2026, 11, 3, 18, 0), by: "ai", summary: "Primary" },
+    { seq: 1, at: iso(2026, 10, 29, 7, 0), by: "disk", summary: "First" },
+  ];
+
+  it("takes the title it is given, offers Preview and Restore, and no Delete, for versions with no comments or page counts (fails when a design version can be deleted, the title stays the mockup's, or a version without comments breaks the row)", () => {
+    mount(DESIGN_VERSIONS, undefined, {
+      title: "Historique · Omnitec",
+      canDelete: false,
+    });
+
+    expect(host.querySelector("h2")?.textContent?.trim()).toBe(
+      "Historique · Omnitec",
+    );
+    expect(findAll("[data-dms-mockup-version-delete]")).toEqual([]);
+    expect(
+      findAll("[data-dms-mockup-version-preview]").map(
+        (button) => button.dataset.dmsMockupVersionPreview,
+      ),
+    ).toEqual(["2", "1"]);
+    expect(
+      findAll("[data-dms-mockup-version-restore]").map(
+        (button) => button.dataset.dmsMockupVersionRestore,
+      ),
+    ).toEqual(["2", "1"]);
+    expect(findAll("[data-dms-mockup-version-comments]")).toEqual([]);
+  });
+
+  it("keeps the mockup's title and its Delete when it is given neither prop (fails when Delete is off by default)", () => {
+    mount(VERSIONS);
+
+    expect(host.querySelector("h2")?.textContent?.trim()).toBe(
+      "dms.mockup.history",
+    );
+    expect(findAll("[data-dms-mockup-version-delete]")).toHaveLength(2);
   });
 });

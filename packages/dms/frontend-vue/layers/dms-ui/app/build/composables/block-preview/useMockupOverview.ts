@@ -28,6 +28,7 @@ import {
 } from "../../utils/mockupCaptures";
 import type { ViewportSize } from "../../../components/flow-canvas/canvasCamera";
 import {
+  layoutIsolation,
   layoutSections,
   pageAt,
   type OverviewFrame,
@@ -92,15 +93,15 @@ interface OverviewOptions {
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. Live frames neither change page nor are captured while its camera is moving. */
 export interface MockupOverview extends CanvasCamera {
-  /** The frames on the canvas: every page's, or while a page is isolated, its own and those of the pages its arrows reach, each where it is laid out among every page. */
+  /** The frames on the canvas: every page's, where the full layout puts it, or while a page is isolated, its own and those of the pages its arrows reach, laid out again around it. */
   frames: ComputedRef<OverviewFrame[]>;
-  /** The label above each section's frames on the canvas; none for a mockup without sections, nor for a section whose pages are all hidden. */
+  /** The label above each section's frames on the canvas; none for a mockup without sections, nor while a page is isolated, whose frames the sections no longer group. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
   /** The arrows between the frames on the canvas. */
   arrows: ComputedRef<OverviewArrow[]>;
   /** The page isolated with the pages its arrows reach, while one is: it is dropped when the Overview closes. */
   isolated: ComputedRef<string | undefined>;
-  /** Isolates `page` with the pages its arrows reach, or with none brings every page back, and fits the camera on what shows. */
+  /** Isolates `page` with the pages its arrows reach, laid out again around it, or with none brings every page back to where the full layout puts it, and fits the camera on what shows. */
   isolate: (page: string | undefined) => void;
   /**
    * The page each live slot draws. A slot is one iframe, kept across the
@@ -216,6 +217,7 @@ function usePageReports(options: OverviewOptions) {
   return {
     frames,
     labels,
+    pages,
     arrows: computed(() => overviewArrows(frames.value, pages.value)),
     canvases,
     report,
@@ -249,17 +251,17 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
       ? isolatedPages(laidOut.arrows.value, page)
       : undefined;
   });
-  const isKept = (page: string) => kept.value?.has(page) ?? true;
-  const frames = computed(() =>
-    laidOut.frames.value.filter((frame) => isKept(frame.id)),
-  );
-  const labels = computed(() =>
-    laidOut.labels.value.filter((entry) => entry.pages.some(isKept)),
-  );
+  const frames = computed(() => {
+    const page = isolatedPage.value;
+    return kept.value && page !== undefined
+      ? layoutIsolation(page, laidOut.frames.value, laidOut.arrows.value)
+      : laidOut.frames.value;
+  });
+  const labels = computed(() => (kept.value ? [] : laidOut.labels.value));
   const arrows = computed(() =>
-    laidOut.arrows.value.filter(
-      (arrow) => isKept(arrow.from) && isKept(arrow.to),
-    ),
+    kept.value
+      ? overviewArrows(frames.value, laidOut.pages.value)
+      : laidOut.arrows.value,
   );
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,

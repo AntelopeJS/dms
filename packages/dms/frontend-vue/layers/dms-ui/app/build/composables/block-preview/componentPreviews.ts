@@ -3,6 +3,9 @@ import type { PreviewBlockTypes } from "../../utils/blockPreview";
 import type { ComponentSample } from "../../utils/componentSamples";
 import type { MountQueue } from "../../utils/mountQueue";
 
+/** Below this zoom a Components canvas draws every card as its name tile, and no preview mounts. */
+export const PREVIEW_TILE_ZOOM = 0.35;
+
 /** What a block card of the Components canvas draws its live preview with, and when. */
 export interface ComponentPreviewStage {
   /** The sample of a block type; none for a type that draws nothing on its own. */

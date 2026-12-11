@@ -16,6 +16,7 @@ import {
   type MockupCreatedListener,
 } from "./created-watch";
 import { DefinitionsWatch } from "./definitions-watch";
+import { DesignSystemsWatch } from "./design-systems-watch";
 import { batchOf, type FixtureBatchAnswer, fixtureOf } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
@@ -27,7 +28,7 @@ import {
   SPEC_FILE,
 } from "./files";
 import type { Json, MockupIssue, MockupName, MockupState } from "./model";
-import { parseMockupName, stateParts } from "./model";
+import { parseMockupName } from "./model";
 import {
   describeWithinBudget,
   type ModuleLoader,
@@ -36,7 +37,7 @@ import {
 import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
-  projectDefinitions,
+  projectCompile,
   readSpecFile,
   recordDiskText,
   withSpecLock,
@@ -53,7 +54,14 @@ import {
   type MockupListing,
   type MockupSummary,
 } from "./store-list";
-import { type Entry, lastGood, withFixtureRoutes } from "./store-entry";
+import {
+  type Entry,
+  lastGood,
+  missingEntry,
+  stateOfEntry,
+  unreadableEntry,
+  withFixtureRoutes,
+} from "./store-entry";
 import { userText } from "./warning-text";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -109,6 +117,9 @@ export class MockupStore {
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
   private readonly definitions: DefinitionsWatch;
+  private readonly designSystems: DesignSystemsWatch;
+  /** Moves when `design-systems/` changes. */
+  private designVersion = 0;
   private stopModules: (() => void) | undefined;
 
   /**
@@ -131,6 +142,9 @@ export class MockupStore {
     this.definitions = new DefinitionsWatch(
       projectRootOf(mockupsDir),
       (name) => void this.rereadUsers(name),
+    );
+    this.designSystems = new DesignSystemsWatch(projectRootOf(mockupsDir), () =>
+      this.designSystemsChanged(),
     );
     this.created = new CreatedWatcher(mockupsDir, async (name) => {
       const read = await this.readSpec(name);
@@ -168,7 +182,7 @@ export class MockupStore {
   /** The mockup now, or undefined when its spec does not exist. */
   async state(name: MockupName): Promise<MockupState | undefined> {
     const entry = await this.current(name);
-    return entry && this.toState(name, entry);
+    return entry && stateOfEntry(name, entry);
   }
 
   /**
@@ -213,7 +227,7 @@ export class MockupStore {
     const entry = await this.current(name);
     if (!entry) return undefined;
     const watched = this.watches.get(name) ?? this.startWatch(name);
-    const state = this.toState(name, entry);
+    const state = stateOfEntry(name, entry);
     const subscriber: Subscriber = { listener, sent: stateDigestOf(state) };
     watched.subscribers.add(subscriber);
     listener({ event: "state", data: state });
@@ -272,25 +286,17 @@ export class MockupStore {
    * the issue of the whole file, which the editor shows in place of a page.
    */
   private unreadable(name: MockupName, reason: string): Entry {
-    const textHash = digestOf(reason);
     const held = this.entries.get(name);
-    if (held?.textHash === textHash) return held;
-    return this.keep(name, {
-      ...lastGood(
+    if (held?.textHash === digestOf(reason)) return held;
+    return this.keep(
+      name,
+      unreadableEntry(
         held,
         this.nextRevision(name),
-        [
-          {
-            path: "",
-            message: reason,
-            ...userText("The spec does not read", "Fix spec.json"),
-          },
-        ],
-        textHash,
+        reason,
         startOfDay(this.clock()),
       ),
-      unreadable: reason,
-    });
+    );
   }
 
   /**
@@ -319,7 +325,10 @@ export class MockupStore {
   ): Promise<Entry | undefined> {
     const revision = this.nextRevision(name);
     await this.observeDisk(name);
-    if (this.watches.size) this.definitions.arm();
+    if (this.watches.size) {
+      this.definitions.arm();
+      this.designSystems.arm();
+    }
     const previous = this.entries.get(name);
     const textHash = digestOf(text);
     const read = parseSpec(text);
@@ -337,7 +346,7 @@ export class MockupStore {
       read.spec,
       now,
       this.loadModules,
-      await projectDefinitions(this.mockupsDir),
+      await projectCompile(this.mockupsDir),
     );
     const relations = await builtRelations(
       name,
@@ -351,6 +360,7 @@ export class MockupStore {
         textHash,
         day,
         registryVersion: version,
+        designVersion: this.designVersion,
         firstPageDrawing: firstPageDrawing(text)?.drawing,
         ...compiled,
         pages: compiled.pages.map((page) => {
@@ -386,12 +396,20 @@ export class MockupStore {
     return entry;
   }
 
-  /** Whether `entry` read what modules register before it changed. */
+  /** Whether `entry` read modules or design systems as they were before a change. */
   private isStale(entry: Entry): boolean {
     return (
-      entry.registryVersion !== undefined &&
-      entry.registryVersion !== modulesVersion()
+      (entry.registryVersion !== undefined &&
+        entry.registryVersion !== modulesVersion()) ||
+      (entry.designVersion !== undefined &&
+        entry.designVersion !== this.designVersion)
     );
+  }
+
+  /** `design-systems/` changed: cached compiles go stale and watched mockups read again. */
+  private designSystemsChanged(): void {
+    this.designVersion += 1;
+    for (const name of this.watches.keys()) this.changed(name, SPEC_FILE);
   }
 
   /** What modules register or run changed: a watched mockup that lists a catalog module reads its spec again. */
@@ -403,25 +421,6 @@ export class MockupStore {
     }
   }
 
-  /** The state `entry` makes, built once however many times it is asked for. */
-  private toState(name: MockupName, entry: Entry): MockupState {
-    entry.state ??= {
-      name,
-      revision: entry.revision,
-      pages: entry.pages,
-      issues: entry.issues,
-      ...stateParts(entry),
-      warnings: entry.warnings,
-    };
-    if (entry.firstPageDrawing !== undefined) {
-      entry.state.firstPageDrawing = entry.firstPageDrawing;
-    }
-    if (entry.unreadable !== undefined) {
-      entry.state.specUnreadable = entry.unreadable;
-    }
-    return entry.state;
-  }
-
   private async specEvent(name: MockupName): Promise<MockupEvent> {
     const read = await this.readSpec(name);
     const entry =
@@ -430,19 +429,15 @@ export class MockupStore {
         : read.kind === "refused"
           ? this.unreadable(name, read.reason)
           : undefined;
-    if (entry) return { event: "state", data: this.toState(name, entry) };
-    const previous = this.entries.get(name);
-    const revision = previous?.revision ?? 0;
-    const missing = lastGood(
-      previous,
-      revision,
-      [MISSING_SPEC],
-      "",
+    if (entry) return { event: "state", data: stateOfEntry(name, entry) };
+    const missing = missingEntry(
+      this.entries.get(name),
+      MISSING_SPEC,
       startOfDay(this.clock()),
     );
     return {
       event: "state",
-      data: { ...this.toState(name, missing), specMissing: true },
+      data: { ...stateOfEntry(name, missing), specMissing: true },
     };
   }
 
@@ -490,6 +485,7 @@ export class MockupStore {
     this.watches.set(name, watched);
     this.armMockup(name, watched);
     this.definitions.arm();
+    this.designSystems.arm();
     return watched;
   }
 
@@ -601,5 +597,6 @@ export class MockupStore {
     this.watcher?.close();
     this.watcher = undefined;
     this.definitions.close();
+    this.designSystems.close();
   }
 }

@@ -7,7 +7,6 @@ import type { ReachTest } from "../../../../composables/block-preview/components
 import type { ComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import {
   cardUsages,
-  CANVAS_LANES,
   type CanvasCards,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
@@ -32,7 +31,6 @@ import DesignTuner from "../tuner/DesignTuner.vue";
 import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
-import ComponentsEmpty from "./ComponentsEmpty.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
 import CompositionInspector from "./CompositionInspector.vue";
 import type { MockupUses } from "../../../../utils/projectCompositions";
@@ -58,7 +56,7 @@ const props = defineProps<{
   /** Where the design system stands, which the inspector's foot says. */
   design: Pick<
     DesignSystem,
-    "status" | "problem" | "last" | "isEditable" | "snapshot" | "draftSettings"
+    "status" | "problem" | "last" | "isEditable" | "snapshot"
   >;
   tuning: ComponentsDesign;
   selected: ComponentsSelection | undefined;
@@ -71,7 +69,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [next: ComponentsSelection | undefined];
-  hover: [card?: string];
   /** What a hovered "Apply to" choice would change, or none once it is left. */
   preview: [test: ReachTest | undefined];
   /** Fit the canvas to everything the hovered choice would change. */
@@ -156,12 +153,6 @@ const subject = computed(() => {
   const label = rungs.value[rung.value]?.label;
   return label ?? (card.value ? titleOf(card.value) : "");
 });
-const lanes = computed(() =>
-  CANVAS_LANES.filter((lane) => lane !== "project").map((lane) => ({
-    lane,
-    count: props.cards.list.filter((entry) => entry.lane === lane).length,
-  })),
-);
 
 function element(): HTMLElement | undefined {
   const current = variant.value;
@@ -268,9 +259,8 @@ watch(card, () => {
         @pick="pick"
       />
       <div>
-        <ComponentsEmpty v-if="!card" class="px-4 py-4" :lanes="lanes" />
         <CompositionInspector
-          v-else-if="composition"
+          v-if="card && composition"
           :composition="composition"
           :places="placesOf(composition.name)"
           :elsewhere="elsewhereOf(composition.name)"
@@ -289,7 +279,7 @@ watch(card, () => {
           @fit-reach="emit('fitReach')"
           @preview="preview"
         />
-        <template v-else>
+        <template v-else-if="card">
           <div
             v-if="card.description || card.module"
             class="flex flex-col gap-2 px-4 pt-4"
@@ -307,17 +297,7 @@ watch(card, () => {
                 :label="processI18n(card.module.title)"
                 data-dms-components-inspector-module
               />
-              <UBadge
-                v-if="card.isUntagged"
-                color="warning"
-                variant="soft"
-                size="sm"
-                :label="t(`${K}.untagged`)"
-              />
             </div>
-            <p v-if="card.isUntagged" class="text-muted text-xs">
-              {{ t(`${K}.untagged_hint`) }}
-            </p>
           </div>
           <ComponentLinksList
             v-if="parts.length"
@@ -326,7 +306,6 @@ watch(card, () => {
             :cards="parts"
             :catalog="tuning.catalog"
             @go="emit('select', { card: $event })"
-            @hover="emit('hover', $event)"
           />
           <p
             v-if="card.lane !== 'project'"
@@ -351,7 +330,6 @@ watch(card, () => {
             :cards="users"
             :catalog="tuning.catalog"
             @go="emit('select', { card: $event })"
-            @hover="emit('hover', $event)"
           />
         </div>
       </div>

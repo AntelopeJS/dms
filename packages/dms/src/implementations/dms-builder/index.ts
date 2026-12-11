@@ -37,9 +37,6 @@ import type {
   CreateResourceInput,
   DataSourceDescriptor,
   DeleteResourceOpts,
-  DesignDraft,
-  DesignEdits,
-  DesignOverlapChoices,
   DesignStructure,
   DesignTarget,
   DesignUpdate,
@@ -95,7 +92,7 @@ import {
   listDeclaredDataSources,
 } from "./engine/catalog";
 import { composePage } from "./engine/compose-page";
-import { addBlock, configureBlock } from "./engine/ops";
+import { addBlock, configureBlock, unsupported } from "./engine/ops";
 import {
   configureCategory,
   createCategory,
@@ -129,15 +126,10 @@ import { buildResourceStructure } from "./engine/resource-structure";
 import { configureColumnGroups } from "./engine/column-groups-write";
 import { getDesign, updateDesign } from "./engine/design";
 import {
-  applyDesignDraft,
-  designEdits,
-  discardDesignDraft,
-  getDesignDraft,
-  restoreDesignDraft,
-  setDesignEdits,
-  updateDesignDraft,
-} from "./engine/design-draft";
-import { designDirectory } from "./engine/design-layout";
+  designSystemLabel,
+  mockupNotFound,
+  resolveDesignSystem,
+} from "./engine/design-systems";
 import { createFrontendLayer } from "./engine/frontend-layer";
 import {
   invalidateSourceIndex,
@@ -483,9 +475,9 @@ export async function ComposePage(
 export async function GetDesign(
   target?: DesignTarget,
 ): Promise<OpResult<DesignStructure>> {
-  return target?.mockup === undefined
-    ? getDesign(designDirectory(), { edits: designEdits() })
-    : getDesignDraft(target.mockup);
+  const system = resolveDesignSystem(target?.mockup);
+  if (system === undefined) return mockupNotFound(target?.mockup);
+  return getDesign(system, target?.mockup === undefined);
 }
 
 export async function UpdateDesign(
@@ -493,34 +485,19 @@ export async function UpdateDesign(
   opts?: MutationOpts & DesignTarget,
 ): Promise<OpResult<DesignUpdated>> {
   const { mockup, ...mutation } = opts ?? {};
-  return mockup === undefined
-    ? updateDesign(designDirectory(), "design/", update, mutation)
-    : updateDesignDraft(mockup, update, mutation);
-}
-
-export async function ApplyDesignDraft(
-  mockup: string,
-  opts?: MutationOpts & { keep?: DesignOverlapChoices },
-): Promise<OpResult<DesignUpdated>> {
-  return applyDesignDraft(mockup, opts);
-}
-
-export async function DiscardDesignDraft(
-  mockup: string,
-): Promise<OpResult<DesignDraft>> {
-  return discardDesignDraft(mockup);
-}
-
-export async function RestoreDesignDraft(
-  mockup: string,
-): Promise<OpResult<DesignDraft>> {
-  return restoreDesignDraft(mockup);
-}
-
-export async function SetDesignEdits(
-  edits: DesignEdits,
-): Promise<OpResult<DesignEdits>> {
-  return setDesignEdits(edits);
+  const system = resolveDesignSystem(mockup);
+  if (system === undefined) return mockupNotFound(mockup);
+  if (mockup !== undefined && update.migrateThemeLayer) {
+    return unsupported(
+      "the theme layer moves into the platform's design system: update it without a mockup",
+    );
+  }
+  return updateDesign(
+    system.directory,
+    designSystemLabel(system.name),
+    update,
+    mutation,
+  );
 }
 
 export async function CreateFrontendLayer(): Promise<OpResult<FrontendLayer>> {
@@ -537,7 +514,6 @@ export const Operations = {
   AddModule,
   AddQuery,
   AnalyseDatabase,
-  ApplyDesignDraft,
   CheckDatabaseConnection,
   ComposePage,
   ConfigureBlock,
@@ -558,7 +534,6 @@ export const Operations = {
   DeleteCategory,
   DeletePage,
   DeleteResource,
-  DiscardDesignDraft,
   GetAnalysis,
   GetCatalog,
   GetDatabaseConnection,
@@ -586,9 +561,7 @@ export const Operations = {
   RemoveField,
   RemoveQuery,
   RepairDatabaseConnections,
-  RestoreDesignDraft,
   SetDatabaseConnectionUrl,
-  SetDesignEdits,
   SetPageBlocks,
   UpdateDesign,
 } satisfies typeof BuilderOperations;

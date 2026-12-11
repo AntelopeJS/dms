@@ -5,11 +5,6 @@ import type { CanvasView } from "../../components/flow-canvas/canvasCamera";
 import type { ViewportRoom } from "./canvasRoom";
 import { framesBounds, type OverviewFrame } from "./mockupOverview";
 
-/** How many steps of links Focus shows each way. */
-export type FocusDepth = 1 | 2 | "all";
-
-export const FOCUS_DEPTHS: readonly FocusDepth[] = [1, 2, "all"];
-
 /** The columns each side of the node in focus, the nearest first. */
 export interface FocusSides {
   parts: readonly (readonly GraphNode[])[];
@@ -31,12 +26,11 @@ export interface FocusPlace {
 function rings(
   center: string,
   step: (id: string) => readonly GraphNode[],
-  depth: FocusDepth,
 ): GraphNode[][] {
   const columns: GraphNode[][] = [];
   const seen = new Set([center]);
   let frontier = [center];
-  while (frontier.length && (depth === "all" || columns.length < depth)) {
+  while (frontier.length) {
     const next = frontier
       .flatMap(step)
       .filter((node) => !seen.has(node.id) && seen.add(node.id));
@@ -47,14 +41,13 @@ function rings(
   return columns;
 }
 
-/** What `center` is made of and what uses it, `depth` steps each way, each node once a side. */
+/** What `center` is made of and what uses it, every step each way, each node once a side. */
 export const focusSides = (
   graph: ComponentsGraph,
   center: string,
-  depth: FocusDepth,
 ): FocusSides => ({
-  parts: rings(center, graph.parts, depth),
-  users: rings(center, graph.users, depth),
+  parts: rings(center, graph.parts),
+  users: rings(center, graph.users),
 });
 
 export const focusOn = (id: string): FocusPlace => ({

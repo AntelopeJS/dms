@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useCanvasTool } from "../layers/dms-ui/app/components/flow-canvas/useCanvasTool";
 import { pointerOn } from "./helpers/canvas-input";
 import {
   mountFlowCanvas,
   type MountedFlowCanvas,
 } from "./helpers/canvas-input-engines";
 import { defined } from "./helpers/defined";
+import { drag } from "./helpers/flow-drag";
 import { flush } from "./helpers/mockup-runtime";
 
 let mounted: MountedFlowCanvas | undefined;
@@ -291,34 +293,6 @@ describe("the keys of a flow canvas", () => {
   });
 });
 
-/** A mouse event whose `view` is the window, which d3 listens on while a drag lasts and which jsdom's constructor refuses. */
-function mouse(type: string, button: number, at: number, buttons = 0) {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    button,
-    buttons,
-    clientX: at,
-    clientY: at,
-  });
-  Object.defineProperty(event, "view", { value: window });
-  return event;
-}
-
-/** A drag of `button` on `target`: down on it, then moves and up on the window, as d3 reads it. It lets go of the click d3 swallows after a drag for one task. */
-async function drag(
-  target: HTMLElement,
-  button: number,
-  from: number,
-  by: number,
-) {
-  target.dispatchEvent(mouse("mousedown", button, from, 1 << button));
-  window.dispatchEvent(mouse("mousemove", button, from + by / 2));
-  window.dispatchEvent(mouse("mousemove", button, from + by));
-  window.dispatchEvent(mouse("mouseup", button, from + by));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 describe("a drag on the pane of a flow canvas", () => {
   async function dragged(
     setup: (mountedCanvas: MountedFlowCanvas) => Promise<void> | void,
@@ -366,6 +340,22 @@ describe("a drag on the pane of a flow canvas", () => {
     });
 
     expect(moved).toEqual({ x: 80, y: 80 });
+  });
+
+  it("reads the tool it is given, which another canvas shares: the Hand chosen there pans here, and the toolbar here chooses on it (fails when the canvas keeps a tool of its own)", async () => {
+    const shared = useCanvasTool();
+    shared.choose("hand");
+    const { host, harness } = await mount({ props: { tool: shared } });
+    await flush();
+    expect(isPressed(host, HAND_TOOL)).toBe(true);
+    const before = harness.camera();
+    await drag(find(host, ".vue-flow__viewport"), 0, 300, 80);
+    await flush();
+    expect(harness.camera().x - before.x).toBe(80);
+
+    find(host, POINTER_TOOL).click();
+    await flush();
+    expect(shared.tool.value).toBe("pointer");
   });
 
   it("moves the view while Space is held and stops when it is let go (fails when Space does not reach the pan or sticks)", async () => {

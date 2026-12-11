@@ -17,10 +17,17 @@ export * from "./database-connection";
 export * from "./database-connection-remove";
 export * from "./database-pin";
 export * from "./database-repair";
-export { designDirectoryFor } from "./design-draft";
-export { compileProjectDesign } from "./design";
+export {
+  compiledValues,
+  compileProjectDesign,
+  getDesign,
+  updateDesign,
+} from "./design";
 export { downloadGoogleFonts } from "./design-google-fonts";
 export * from "./design-logos";
+export * from "./design-systems";
+export * from "./design-systems-writes";
+export * from "./design-systems-migration";
 export * from "./dms-database";
 export * from "./driver-packages";
 export * from "./driver-probe";

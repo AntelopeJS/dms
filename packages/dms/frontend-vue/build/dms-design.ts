@@ -1,50 +1,40 @@
 import {
-  existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
-  statSync,
   writeFileSync,
+  existsSync,
 } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  COMPONENT_ATOMS,
-  compileDesign,
-  type CompiledDesign,
-  type DesignEnvelope,
-  DesignError,
-  type DesignIssue,
-  dmsDefaultDesign,
-  type DmsDefaultDesign,
-  readDesign,
-  SETTING_STEPS,
-  SKETCH_ALIASES,
-  THEME_FILE,
-} from "@antelopejs/dms-design";
-import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
-import {
-  refuseLinksOut,
-  servedFile,
-  stylesheetUrl,
-} from "./dms-design-serving.ts";
+import { normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
-import { fontFaces } from "./dms-design-faces.ts";
 import { folderWatch } from "./dms-design-folder-watch.ts";
+import { watchFolders } from "./dms-design-folders-watch.ts";
 import {
-  reportDraftChange,
-  serveDesignDrafts,
-  watchDrafts,
-} from "./dms-design-drafts.ts";
+  type Mode,
+  MODULES,
+  OUTPUT_OF,
+  type Output,
+  outputsCompiler,
+} from "./dms-design-outputs.ts";
+import {
+  serveDesignFiles,
+  servedFolders,
+  systemsDirectory,
+} from "./dms-design-serving.ts";
+import {
+  DESIGN_DIRECTORY,
+  isPlatformFile,
+  platformFolder,
+  PLATFORM_FILE,
+  reportSystemChange,
+  SYSTEMS_DIRECTORY,
+  systemOfFile,
+} from "./dms-design-systems.ts";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
 
-const DESIGN_DIRECTORY = "design";
-const SERVED_FOLDERS = ["brand", "fonts"] as const;
-const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
-const DESIGN_MODULE = "virtual:dms-design";
-const RESOLVED_MODULE = "virtual:dms-design/resolved";
-const PUBLIC_MODULE = "virtual:dms-design/public";
 const DESIGN_CHANGED = "dms:design-changed";
 const STYLESHEET = normalizePath(
   realpathSync(
@@ -56,219 +46,6 @@ const STYLESHEET = normalizePath(
 const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
-const EMITTED_FILE_URL = "?url&no-inline";
-const INLINE_LOGO_LIMIT = 512 * 1024;
-const IMAGE_TYPES = new Map([
-  [".avif", "image/avif"],
-  [".gif", "image/gif"],
-  [".jpeg", "image/jpeg"],
-  [".jpg", "image/jpeg"],
-  [".png", "image/png"],
-  [".svg", "image/svg+xml"],
-  [".webp", "image/webp"],
-]);
-
-type LogoSlot = (typeof LOGO_SLOTS)[number];
-type Logo = NonNullable<NonNullable<DesignEnvelope["brand"]>["logo"]>;
-
-interface LogoFiles {
-  readonly light: string;
-  readonly dark?: string;
-}
-
-interface Outputs {
-  readonly stylesheet: string;
-  readonly design: string;
-  readonly resolved: string;
-  readonly public: string;
-}
-
-type Output = keyof Outputs;
-
-type ModuleOutput = Exclude<Output, "stylesheet">;
-
-const MODULES: Readonly<Record<ModuleOutput, string>> = {
-  design: DESIGN_MODULE,
-  resolved: RESOLVED_MODULE,
-  public: PUBLIC_MODULE,
-};
-
-const MODULE_OUTPUTS: readonly ModuleOutput[] = [
-  "design",
-  "resolved",
-  "public",
-];
-
-const OUTPUTS: readonly Output[] = ["stylesheet", ...MODULE_OUTPUTS];
-
-const OUTPUT_OF: ReadonlyMap<string, ModuleOutput> = new Map(
-  MODULE_OUTPUTS.map((output) => [`\0${MODULES[output]}`, output]),
-);
-
-type Compiled = Outputs | Error;
-
-/** How a build uses the design: whether it is a preview, and whether it inlines the logos. */
-interface Mode {
-  readonly preview: boolean;
-  readonly inline: boolean;
-}
-
-function servedLogos(
-  root: string,
-  logo: Logo,
-  issues: DesignIssue[],
-): Partial<Record<LogoSlot, LogoFiles>> {
-  const logos: Partial<Record<LogoSlot, LogoFiles>> = {};
-  for (const slot of LOGO_SLOTS) {
-    const paths = logo[slot];
-    if (paths === undefined) continue;
-    const file = (scheme: keyof LogoFiles): string | undefined => {
-      const path = paths[scheme];
-      if (path === undefined) return undefined;
-      const served = servedFile(root, path);
-      if ("file" in served) return served.file;
-      issues.push({
-        file: THEME_FILE,
-        path: `brand.logo.${slot}.${scheme}`,
-        message: served.problem,
-      });
-      return undefined;
-    };
-    const light = file("light");
-    const dark = file("dark");
-    if (light !== undefined) {
-      logos[slot] = dark === undefined ? { light } : { light, dark };
-    }
-  }
-  return logos;
-}
-
-function objectCode(
-  fields: readonly (readonly [string, string | undefined])[],
-): string {
-  const entries = fields.flatMap(([key, code]) =>
-    code === undefined ? [] : [`${JSON.stringify(key)}: ${code}`],
-  );
-  return `{ ${entries.join(", ")} }`;
-}
-
-function textCode(text: string | undefined): string | undefined {
-  return text === undefined ? undefined : JSON.stringify(text);
-}
-
-function inlined(file: string): string | undefined {
-  const type = IMAGE_TYPES.get(extname(file).toLowerCase());
-  if (type === undefined) return undefined;
-  const { size } = statSync(file);
-  if (size > INLINE_LOGO_LIMIT) {
-    console.warn(
-      `[dms-design] ${file} is ${Math.ceil(size / 1024)} KB, over the ${INLINE_LOGO_LIMIT / 1024} KB a development e-mail inlines: the e-mail leaves it out`,
-    );
-    return JSON.stringify("");
-  }
-  return JSON.stringify(
-    `data:${type};base64,${readFileSync(file).toString("base64")}`,
-  );
-}
-
-function designModule(
-  compiled: CompiledDesign,
-  brand: DesignEnvelope["brand"],
-  logos: Partial<Record<LogoSlot, LogoFiles>>,
-  mode: Mode,
-): string {
-  const imports = new Map<string, string>();
-  const url = (file: string): string => {
-    const inline = mode.inline ? inlined(file) : undefined;
-    if (inline !== undefined) return inline;
-    const known = imports.get(file);
-    if (known !== undefined) return known;
-    const name = `logo${imports.size}`;
-    imports.set(file, name);
-    return name;
-  };
-  const logoCode = (files: LogoFiles | undefined): string | undefined =>
-    files === undefined
-      ? undefined
-      : objectCode([
-          ["light", url(files.light)],
-          ["dark", files.dark === undefined ? undefined : url(files.dark)],
-        ]);
-  const logo = brand?.logo;
-  const brandCode = objectCode([
-    ["name", textCode(brand?.name)],
-    [
-      "logo",
-      logo === undefined
-        ? undefined
-        : objectCode([
-            ["alt", textCode(logo.alt)],
-            ...LOGO_SLOTS.map((slot) => [slot, logoCode(logos[slot])] as const),
-          ]),
-    ],
-  ]);
-  const design = objectCode([
-    ["uiColors", JSON.stringify(compiled.uiColors)],
-    ["inputRoles", JSON.stringify(compiled.inputRoles)],
-    ["ui", JSON.stringify(compiled.ui)],
-    ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
-    ["settingSteps", JSON.stringify(SETTING_STEPS)],
-    ["brand", brandCode],
-    ["preview", JSON.stringify(mode.preview)],
-  ]);
-  const lines = [...imports].map(
-    ([file, name]) =>
-      `import ${name} from ${JSON.stringify(`${file}${EMITTED_FILE_URL}`)};`,
-  );
-  return [...lines, `export default ${design};`, ""].join("\n");
-}
-
-function htmlSafeCss(css: string): string {
-  return css.replaceAll("<", "\\3c ");
-}
-
-function compileOutputs(
-  directory: string,
-  dms: DmsDefaultDesign,
-  mode: Mode,
-): Outputs {
-  const project = readDesign(directory);
-  const compiled = compileDesign(
-    project === undefined ? dms.sources : [...dms.sources, project],
-    dms,
-  );
-  const root = existsSync(directory) ? realpathSync(directory) : undefined;
-  const issues: DesignIssue[] = [];
-  const logo = project?.envelope.brand?.logo;
-  const logos =
-    root === undefined || logo === undefined
-      ? {}
-      : servedLogos(root, logo, issues);
-  const faces =
-    root === undefined
-      ? ""
-      : fontFaces(root, project, issues, (name) =>
-          stylesheetUrl(servedFile(root, `fonts/${name}`)),
-        );
-  if (issues.length > 0) throw new DesignError(issues);
-  return {
-    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
-    design: designModule(compiled, project?.envelope.brand, logos, mode),
-    resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
-    public: `export default ${JSON.stringify({
-      variables: compiled.publicVariables.map(({ name }) => name),
-      aliases: Object.fromEntries(SKETCH_ALIASES),
-    })};\n`,
-  };
-}
-
-/** The folders of the `design/` folder of `projectRoot` the development server serves, by their real path. */
-function servedFolders(directory: string, projectRoot: string): string[] {
-  const root = existsSync(directory)
-    ? realpathSync(directory)
-    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-  return SERVED_FOLDERS.map((folder) => join(root, folder));
-}
 
 /**
  * The `served` folders the development server may serve, and the workspace
@@ -298,7 +75,7 @@ function stylesheetWithTokens(tokensFile: string) {
   return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
 }
 
-/** `file` relative to the `design/` folder at `designPath`, or undefined outside it. */
+/** `file` relative to the design folder at `designPath`, or undefined outside it. */
 function designFile(designPath: string, file: string): string | undefined {
   const path = normalizePath(file);
   return path.startsWith(`${designPath}/`)
@@ -326,36 +103,59 @@ function staleModules<Module>(
   );
 }
 
-function compiledCode(compiled: Compiled | undefined, output: Output) {
-  return compiled instanceof Error
-    ? `error: ${compiled.message}`
-    : compiled?.[output];
+/** Writes `css` to the stylesheet at `tokensFile`, unless it already holds it. */
+function writeTokens(tokensFile: string | undefined, css: string): string {
+  if (tokensFile === undefined) {
+    throw new Error(
+      "the design tokens are read before Vite resolved its config",
+    );
+  }
+  if (!existsSync(tokensFile) || readFileSync(tokensFile, "utf8") !== css) {
+    mkdirSync(dirname(tokensFile), { recursive: true });
+    writeFileSync(tokensFile, css);
+  }
+  return tokensFile;
 }
 
-/** Serves the files of `design/brand/` and `design/fonts/` that stay in their folder, and the mockups' drafts. */
-function serveDesignFiles(
-  served: readonly string[],
+/**
+ * `file` relative to the platform system's folder, or to the folder the
+ * outputs were compiled from when the ★ has left it; `platform.json` for the
+ * file that names the ★; undefined for a file that is none of them.
+ */
+function platformFile(
   projectRoot: string,
-  server: { readonly config: { readonly base: string } },
-): Connect.NextHandleFunction {
-  const { base } = server.config;
-  const refuse = refuseLinksOut(served, base);
-  const drafts = serveDesignDrafts(projectRoot, base);
-  return (request, response, next) =>
-    refuse(request, response, () => drafts(request, response, next));
+  compiledFrom: string,
+  file: string,
+): string | undefined {
+  if (isPlatformFile(projectRoot, file)) return PLATFORM_FILE;
+  if (systemOfFile(projectRoot, file) === undefined) return undefined;
+  for (const { directory } of [
+    platformFolder(projectRoot),
+    { directory: compiledFrom },
+  ]) {
+    const relative = designFile(normalizePath(directory), file);
+    if (relative !== undefined) return relative;
+  }
+  return undefined;
 }
 
 /**
  * The design system of the project at `projectRoot`, for the dashboard: the
- * DMS default with the project's `design/` laid over it, read in place, with
- * nothing written into the project.
+ * DMS default with the folder of the platform (★) system laid over it, read in
+ * place, with nothing written into the project. The ★ system is the one
+ * `design-systems/platform.json` (`{ "platform": "<name>" }`) names, whose
+ * folder is `design-systems/<name>/`; the file absent or invalid, a name no
+ * folder of its own holds (a link is no folder of its own) or `default` make
+ * it `design/`. Every file of the project is read again at each build and
+ * each change, so a move of the ★ takes effect at once.
  *
  * - The layout's `main.css` imports, in place of its `@dms-design-tokens`
  *   marker, a stylesheet the plugin writes into Vite's cache folder: the
- *   `@font-face` rules of the hosted fonts in `design/fonts/`, the Tailwind
- *   `@theme reference` block that gives the design's palettes, fonts and text
- *   steps their utility classes, and the compiled CSS. Tailwind, which runs
- *   first, compiles them, and compiles again when that file changes on disk.
+ *   `@font-face` rules of the hosted fonts in the ★ folder's `fonts/`, the
+ *   Tailwind `@theme reference` block that gives the design's palettes, fonts
+ *   and text steps their utility classes, and the compiled CSS. Tailwind, which
+ *   runs first, compiles them, and compiles again when that file changes on
+ *   disk.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
  *   settingSteps, brand, preview }` by default, the atoms a design system
  *   tunes and their steps for the editor, which runs no package code of its
@@ -364,70 +164,48 @@ function serveDesignFiles(
  *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the
  *   vocabulary of sketches `{ variables, aliases }`: the names of the public
  *   variables and the `--sketch-*` alias of each it keeps for older sketches.
- * - The development server serves the files of `design/brand/` and
- *   `design/fonts/` whose real path stays in their folder, and no other file
- *   of `design/`.
+ * - The development server serves the files of the ★ folder's `brand/` and
+ *   `fonts/` whose real path stays in their folder, and no other file of it:
+ *   it lets Vite serve `design/brand/`, `design/fonts/` and the project's
+ *   `design-systems/`, and answers 403 for any file under `design-systems/`
+ *   that is not a file of `<name>/brand/` or `<name>/fonts/` staying in it, so
+ *   the ★ moved to a system created after the start needs no restart.
+ * - The development server serves, for every design system (`default` being
+ *   `design/`), `<base>@dms-design/systems/<name>/faces.css` and its
+ *   `brand/<file>` and `fonts/<file>`: logo and font types only, no link.
  * - A watching build, such as the e-mail bundle the development dashboard
- *   renders, watches `design/`, one created after it started, or deleted and
- *   created again, included, and compiles it again when one of its files
- *   changes.
- * - The development server keeps watching `design/` once it is deleted, so a
- *   `design/` created again updates the outputs.
- * - On a change to a file of a mockup's design draft
- *   (`mockups/<name>/design-draft/`), made by any process, the development
- *   server sends `dms:design-draft-changed` with the mockup's name.
- * - On a change to a file of `design/`, the development server updates the
+ *   renders, watches the ★ folder, one created after it started, or deleted
+ *   and created again, included, and compiles it again when one of its files
+ *   changes, or when `design-systems/platform.json` or a system's folder moves
+ *   the ★.
+ * - The development server keeps watching `design/` and `design-systems/`,
+ *   once deleted or created after the start, so a folder created again
+ *   updates the outputs, whatever it holds as it appears and whatever is
+ *   written into it as it does.
+ * - On a change to a file of the ★ folder, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
- *   waits for the `vite:afterUpdate` that follows.
+ *   waits for the `vite:afterUpdate` that follows. A change to
+ *   `design-systems/platform.json` does the same, with the file `platform.json`
+ *   and whether or not the outputs compile the same.
+ * - On a change to a file of any design system's folder (`design/` being
+ *   `default`), the development server sends `dms:design-system-changed` with
+ *   `{ system }`, the system's name.
  *
  * A design system with a problem fails the outputs that read it, with every
  * issue its `DesignError` lists.
  */
 export function dmsDesign(projectRoot: string): VitePlugin {
-  const directory = join(projectRoot, DESIGN_DIRECTORY);
-  const designPath = normalizePath(directory);
-  const dms = dmsDefaultDesign();
+  const designPath = normalizePath(join(projectRoot, DESIGN_DIRECTORY));
+  const systemsPath = normalizePath(join(projectRoot, SYSTEMS_DIRECTORY));
+  const outputs = outputsCompiler(projectRoot);
+  const platform = folderWatch();
+  const systems = folderWatch({ contents: "always" });
   let tokensFile: string | undefined;
-  const folder = folderWatch(directory);
-  let compiled: Compiled | undefined;
-  let compiledAt: number | undefined;
-  let changed: readonly Output[] = [];
   let building = false;
   let watching = false;
-  let mode: Mode = { preview: true, inline: false };
   let served: string[] = [];
-
-  const compile = (): Compiled => {
-    try {
-      return compileOutputs(directory, dms, mode);
-    } catch (error) {
-      return error instanceof Error ? error : new Error(String(error));
-    }
-  };
-  const code = (output: Output): string => {
-    compiled ??= compile();
-    if (compiled instanceof Error) {
-      throw new Error(
-        `${directory} holds a design system the DMS cannot read:\n${compiled.message}`,
-        { cause: compiled },
-      );
-    }
-    return compiled[output];
-  };
-  const writeTokens = (): string => {
-    if (tokensFile === undefined) {
-      throw new Error(
-        "the design tokens are read before Vite resolved its config",
-      );
-    }
-    const css = code("stylesheet");
-    if (!existsSync(tokensFile) || readFileSync(tokensFile, "utf8") !== css) {
-      mkdirSync(dirname(tokensFile), { recursive: true });
-      writeFileSync(tokensFile, css);
-    }
-    return tokensFile;
-  };
+  let stopWatchingFolders: (() => void) | undefined;
 
   return {
     name: "dms-design",
@@ -435,31 +213,37 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     config(config, { command }) {
       building = command === "build";
       if (command !== "serve") return;
-      served = servedFolders(directory, projectRoot);
+      served = servedFolders(projectRoot);
+      const allowed = [...served, systemsDirectory(projectRoot)];
       return {
-        server: { fs: { allow: servedAllowList(config, served) } },
+        server: { fs: { allow: servedAllowList(config, allowed) } },
       };
     },
     buildStart() {
-      folder.pause();
+      platform.pause();
+      systems.pause();
       watching = this.meta.watchMode;
-      mode = {
+      const mode: Mode = {
         preview: !building || watching,
         inline: building && watching,
       };
-      compiled = undefined;
-      compiledAt = undefined;
+      outputs.reset(mode);
     },
     configResolved(config) {
       tokensFile = normalizePath(join(config.cacheDir, TOKENS_STYLESHEET));
     },
-    closeWatcher: folder.close,
+    closeWatcher() {
+      platform.close();
+      systems.close();
+    },
+    closeBundle() {
+      stopWatchingFolders?.();
+    },
     configureServer(server) {
-      server.watcher.add(directory);
-      watchDrafts(server.watcher, projectRoot);
-      server.watcher.on("unlinkDir", (path) => {
-        if (normalizePath(path) === designPath) server.watcher.add(directory);
-      });
+      stopWatchingFolders = watchFolders(server.watcher, projectRoot, [
+        join(projectRoot, DESIGN_DIRECTORY),
+        join(projectRoot, SYSTEMS_DIRECTORY),
+      ]);
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
@@ -471,29 +255,35 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       const reads =
         output !== undefined ||
         (path === STYLESHEET && !NOT_A_STYLESHEET.test(query));
-      if (reads && building && watching) folder.add(this);
-      if (output !== undefined) return code(output);
-      return reads ? stylesheetWithTokens(writeTokens()) : undefined;
+      if (reads && building && watching) {
+        platform.add(this, platformFolder(projectRoot).directory);
+        systems.add(this, join(projectRoot, SYSTEMS_DIRECTORY));
+      }
+      if (output !== undefined) return outputs.code(output);
+      return reads
+        ? stylesheetWithTokens(
+            writeTokens(tokensFile, outputs.code("stylesheet")),
+          )
+        : undefined;
     },
     watchChange(id) {
-      if (building && watching && designFile(designPath, id) !== undefined)
-        compiled = undefined;
+      if (
+        building &&
+        watching &&
+        (designFile(designPath, id) !== undefined ||
+          designFile(systemsPath, id) !== undefined)
+      ) {
+        outputs.forget();
+      }
     },
     hotUpdate({ file, timestamp, modules }) {
-      if (reportDraftChange(this.environment, projectRoot, file)) return;
-      const changedFile = designFile(designPath, file);
-      if (changedFile === undefined) return undefined;
-      if (compiledAt !== timestamp) {
-        const before = compiled;
-        compiled = compile();
-        compiledAt = timestamp;
-        changed = OUTPUTS.filter(
-          (output) =>
-            compiledCode(before, output) !== compiledCode(compiled, output),
-        );
+      const changedFile = platformFile(projectRoot, outputs.from(), file);
+      if (changedFile === undefined) {
+        reportSystemChange(this.environment, projectRoot, file);
+        return undefined;
       }
       const graph = this.environment.moduleGraph;
-      const stale = staleModules(graph, changed);
+      const stale = staleModules(graph, outputs.refresh(timestamp));
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {
         this.environment.hot.send({
@@ -502,6 +292,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
           data: { file: changedFile },
         });
       }
+      reportSystemChange(this.environment, projectRoot, file);
       return [...modules, ...stale];
     },
   };

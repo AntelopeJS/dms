@@ -26,9 +26,10 @@ function isNewTo(sessionId: string | undefined, digest: string): boolean {
 async function projectDesignContext(
   mockup: string | undefined,
 ): Promise<string> {
-  const { compileProjectDesign, designDirectoryFor } =
+  const { compileProjectDesign, resolveDesignSystem } =
     await import("../implementations/dms-builder/engine");
-  const compiled = compileProjectDesign(designDirectoryFor(mockup));
+  const system = resolveDesignSystem(mockup) ?? resolveDesignSystem(undefined);
+  const compiled = compileProjectDesign(system?.directory);
   const context = renderDesignContext({
     compiled,
     namedCompositions: await projectDefinitions(defaultMockupsDir()),
@@ -40,8 +41,8 @@ async function projectDesignContext(
  * `result` with the project's design context after it, when the session has
  * not been given that context yet: on its first design answer, and after the
  * design system or the named compositions change. A call that names a
- * `mockup` gets the design of that mockup's draft when it holds one. With no
- * `sessionId`, every call gets it. A context that cannot be read leaves
+ * `mockup` gets the design system that mockup uses, the platform's when no
+ * mockup has the name. With no `sessionId`, every call gets it. A context that cannot be read leaves
  * `result` as it is, so the tool's own answer stands, and the backend log
  * says why.
  */

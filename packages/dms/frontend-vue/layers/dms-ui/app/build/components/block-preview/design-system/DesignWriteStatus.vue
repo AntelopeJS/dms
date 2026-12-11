@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
-import { settingName } from "../../../utils/designDraftSettingText";
 
 /**
  * Where the project's design system stands, under the inspector of the
  * Design system and the Components modes alike: writing, written or undone
- * and what, the draft applied or discarded, or not written and why, a stale
- * tab's refusal included.
+ * and what, or not written and why, a stale tab's refusal included.
  */
 const props = defineProps<{
   design: Pick<
     DesignSystem,
-    "status" | "problem" | "last" | "isEditable" | "snapshot" | "draftSettings"
+    "status" | "problem" | "last" | "isEditable" | "snapshot"
   >;
 }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
-const { status, problem, last, isEditable, snapshot, draftSettings } =
-  props.design;
+const { status, problem, last, isEditable, snapshot } = props.design;
+
+function systemFolder(name: string | undefined): string {
+  return name === undefined || name === "default"
+    ? "design/"
+    : `design-systems/${name}/`;
+}
+
+function settled(folder: string): string {
+  const change = last.value;
+  if (!change) return t(`${K}.source`, { folder });
+  const what = t(`${K}.change_${change.kind}`);
+  if (change.undone) return t(`${K}.undone`, { what });
+  return t(`${K}.written`, { what, folder });
+}
 
 const text = computed(() => {
   if (status.value === "failed")
@@ -26,17 +37,7 @@ const text = computed(() => {
   if (status.value === "writing") return t(`${K}.writing`);
   if (!isEditable.value)
     return t(`${K}.not_editable`, { reason: snapshot.value?.reason ?? "" });
-  const draft = snapshot.value?.edits === "draft";
-  if (draft && draftSettings.value.length > 0 && !last.value?.undone) {
-    const settings = draftSettings.value.map(({ key }) => settingName(key, t));
-    return t(`${K}.draft_settings`, { settings: settings.join(", ") });
-  }
-  if (!last.value) return t(draft ? `${K}.source_draft` : `${K}.source`);
-  const what = t(`${K}.change_${last.value.kind}`);
-  if (last.value.undone) return t(`${K}.undone`, { what });
-  if (last.value.kind === "apply_draft" || last.value.kind === "discard_draft")
-    return t(`${K}.done_${last.value.kind}`);
-  return t(draft ? `${K}.written_draft` : `${K}.written`, { what });
+  return settled(systemFolder(snapshot.value?.system.name));
 });
 </script>
 

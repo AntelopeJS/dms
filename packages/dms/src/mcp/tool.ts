@@ -60,8 +60,8 @@ export interface McpTool {
    */
   designContext?: boolean;
   /**
-   * The argument that names the mockup the tool works on, whose draft of the
-   * design system the design context then reads: `mockup` unless named.
+   * The argument that names the mockup the tool works on, whose design system
+   * the design context then reads: `mockup` unless named.
    */
   mockupArgument?: string;
   /**

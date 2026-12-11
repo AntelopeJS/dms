@@ -64,7 +64,7 @@ Fields take per-column presentation (`display`, `group`, `isVisible`, `size`, `c
 
 ## Design system
 
-Brand colours, logos, fonts, corner radius, shadows and the other design tokens belong to the project's design system in `design/`, never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in MCP mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
+Brand colours, logos, fonts, corner radius, shadows and the other design tokens belong to a design system of the project (`design/` for `default`, `design-systems/<name>/` for another), never to a page's blocks, a component's CSS or the frontend layer's `app.config.ts`. A request for one of them goes through `design_get` and `design_update` only, in MCP mode too. Write no colour the user did not give: a colour they name is a palette name, a colour they give anchors its palette.
 
 1. **Read** with `design_get`, naming in `variables` those you will change (`--ui-radius`, `--font-sans`). Pass its `version` back as `expectedVersion`.
 2. **Change** only what the user asked, in one `design_update` whose `action` is the request in a few words:
@@ -80,17 +80,19 @@ Brand colours, logos, fonts, corner radius, shadows and the other design tokens 
 
 Spacing has no token. The space between blocks is the `gap` of a `Grid` (default `"1rem"`) or the `spacing` of an `HStack` or `VStack` (default `"8px"`), each a CSS length such as `"1.5rem"`, set with `builder_configure_block`. Inside a custom block it is an atom's `spacing` prop, a step the component registry lists, not a length. When neither a token nor a block option holds the value asked for (a card's inner padding, say), tell the user the design system has none, and write no class or stylesheet value for it.
 
-`design_get`'s `edits` says where the mockup editor writes: `draft`, where a design change made for a mockup stays in that mockup's draft until it is applied, or `direct`. A change asked for the dashboard itself, outside a mockup, names no mockup. A brand or theming wish made while the user works on a mockup (one they name, or one in `mockups/` under review) names it:
+The live dashboard is built from the platform's design system, marked ★. A wish for the dashboard itself names no `mockup`, and `design_update` writes the ★ system. A brand or theming wish made while the user works on a mockup (one they name, or one in `mockups/` under review) names it, and writes the system that mockup uses:
 
 1. Call `design_get` with `mockup` first. When it answers `not_found`, the mockup does not exist yet: write its spec first (**dms-mockup**), then the wish. Without `design_update` among your tools, list the wish in your report for the build.
-2. While `edits` is `draft`, pass the same `mockup` to `design_update`, so the change stays in the mockup's draft. Tell the user the mockup's previews show it, and the running dashboard keeps `design/` until the mockup is built. With `edits: "direct"`, write without `mockup`, and tell the user the running dashboard changes with the mockup.
-3. Building the mockup applies the draft: `design_update` with `mockup` and `applyDraft: true` writes it to `design/` (each of `draft.overlaps` needs a side in `keep`), as **dms-mockup-build** says. `discardDraft: true` removes it.
+2. Pass the same `mockup` to `design_update`. Each write is kept as a version of the system, and the user can restore an earlier version from the viewer's history.
+3. Tell the user where the change shows, from `system` in `design_get`'s answer. With `system.platform: true`, the live dashboard changes at once, for every user. Otherwise only the mockups that use `system.name` change, and the live dashboard keeps the ★ system.
 
-`design_get` answers `editable: false` with a `reason` when `design/` is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in MCP mode, ask the user to.
+No tool moves the ★. The platform owner moves it from a system's Design system screen in the viewer.
 
-A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over `design/`. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change, and report what its answer's `themeLayer.kept` left in the layer.
+`design_get` answers `editable: false` with a `reason` when the system's folder is not laid out the way the builder writes it, and `design_update` answers `unsupported`. When the reason is a file `theme.json` does not name, add `"vision": "vision.md"` (for `vision.md`) or `"resolver": "tokens/design.resolver.json"` (for the resolver and `tokens/*.tokens.json`) to `theme.json`; in MCP mode, ask the user to.
 
-`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit `design/` as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
+A `themeLayer` in `design_get`'s answer is a theme the frontend layer still holds from before `design/`, and it wins over the design system. Show the user what it moves and keeps; once they agree, send `migrateThemeLayer: true` with the change and no `mockup`, which writes the ★ system, and report what its answer's `themeLayer.kept` left in the layer.
+
+`builder_create_frontend_layer` makes a frontend layer for the project's own Vue code; the design system needs none. On the code path, edit the folder of the design system in use as https://dms.antelopejs.com/docs/extending-the-dashboard/theming-and-branding says.
 
 ## Errors
 

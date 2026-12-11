@@ -6,6 +6,15 @@ import { z } from "zod";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import type { JsonObject, MockupName } from "./model";
 import { jsonObjectSchema } from "./model";
+import {
+  BACKEND_PHRASES,
+  type DescribedSummary,
+  joinSummaries,
+  type SummaryPhrase,
+  summaryPhrasesSchema,
+} from "./summary-phrases";
+
+export type { SummaryPhrase } from "./summary-phrases";
 
 /** Who wrote a version: the AI's tools, the viewer, or a change picked up from the file. */
 export const MOCKUP_AUTHORS = ["ai", "you", "disk"] as const;
@@ -31,10 +40,6 @@ export type MockupWriteGroup = z.infer<typeof mockupWriteGroupSchema>;
 /** How long a caller-supplied summary may be. */
 export const MAX_SUMMARY_LENGTH = 200;
 
-/** How many page names a summary lists before it counts the rest. */
-const NAMES_LISTED = 3;
-const SUMMARY_SEPARATOR = " · ";
-
 const usedDefinitionSchema = z.object({
   seq: z.number().int().positive(),
   definition: jsonObjectSchema,
@@ -50,6 +55,14 @@ export type CompositionUses = Record<
   z.infer<typeof usedDefinitionSchema>
 >;
 
+const designUseSchema = z.object({
+  system: z.string(),
+  seq: z.number().int().positive(),
+});
+
+/** The design version a mockup version was made with: the system that drew it, and its version of that system. */
+export type DesignUse = z.infer<typeof designUseSchema>;
+
 const pageCountsSchema = z.object({
   added: z.number().int().nonnegative(),
   changed: z.number().int().nonnegative(),
@@ -64,6 +77,8 @@ const versionSchema = z.object({
   at: z.string(),
   by: z.enum(MOCKUP_AUTHORS),
   summary: z.string(),
+  /** The summary as phrases a viewer words in its own language; absent from an older version, and from a write with a free-text summary. */
+  phrases: summaryPhrasesSchema.optional().catch(undefined),
   /** Absent from a version recorded before counts were kept, and from a mockup's first one. */
   pages: pageCountsSchema.optional().catch(undefined),
   /** A sealed version never takes a later write in: a restore stays what it says. */
@@ -78,6 +93,8 @@ const versionSchema = z.object({
   parent: z.number().int().positive().optional().catch(undefined),
   spec: jsonObjectSchema,
   uses: z.record(z.string(), usedDefinitionSchema).optional().catch(undefined),
+  /** Absent from a version recorded before design versions were kept. */
+  design: designUseSchema.optional().catch(undefined),
 });
 
 /** One recorded state of a mockup's spec. */
@@ -89,9 +106,13 @@ export interface MockupVersionSummary {
   at: string;
   by: MockupAuthor;
   summary: string;
+  /** The summary as phrases a viewer words in its own language, when the version has them; `summary` is their English. */
+  phrases?: SummaryPhrase[];
   pages?: MockupPageCounts;
   /** The version it was made from; absent for the oldest version kept. */
   parent?: number;
+  /** The design version it was made with, for a version of a mockup that recorded one. */
+  design?: DesignUse;
 }
 
 /** What a write says about itself, so its version can be told apart. */
@@ -99,6 +120,8 @@ export interface RecordOptions {
   by: MockupAuthor;
   /** Replaces the automatic summary. */
   summary?: string;
+  /** The phrases of `summary`; a summary without any is free text. Ignored without `summary`. */
+  phrases?: SummaryPhrase[];
   /** Whether the version stays alone: it joins no earlier one, and no later write joins it. */
   sealed?: boolean;
   /** When the write happened; now by default. */
@@ -107,6 +130,8 @@ export interface RecordOptions {
   group?: MockupWriteGroup;
   /** The named compositions the spec uses, as they are now. */
   uses?: CompositionUses;
+  /** The design version the spec is drawn with now. */
+  design?: DesignUse;
   /** The version the write is made from, when it is not the newest one: a restore names the version it restores. */
   parent?: number;
 }
@@ -148,13 +173,6 @@ function pagesOf(spec: JsonObject): PageEntry[] {
       },
     ];
   });
-}
-
-function listed(label: string, names: string[]): string | undefined {
-  if (!names.length) return undefined;
-  const shown = names.slice(0, NAMES_LISTED).join(", ");
-  const rest = names.length - NAMES_LISTED;
-  return `${label} ${shown}${rest > 0 ? ` and ${rest} more` : ""}`;
 }
 
 function withoutPages(spec: JsonObject): JsonObject {
@@ -204,40 +222,29 @@ export function countPageChanges(
 
 /**
  * What changed from `previous` to `next`, at page level: "Added Orders,
- * Customers · Changed Overview · Removed Coupons". A page is the same page by
- * its id. The first version of a mockup says how many pages it was created with.
+ * Customers · Changed Overview · Removed Coupons", with the phrases the text
+ * says. A page is the same page by its id. The first version of a mockup says
+ * how many pages it was created with.
  */
 export function summarizeChange(
   previous: JsonObject | undefined,
   next: JsonObject,
-): string {
-  if (!previous) {
-    const { length } = pagesOf(next);
-    return `Created with ${length} ${length === 1 ? "page" : "pages"}`;
-  }
+): DescribedSummary {
+  if (!previous) return BACKEND_PHRASES.created(pagesOf(next).length);
   const { before, after, added, changed, removed } = diffPages(previous, next);
-  const parts = [
-    listed(
-      "Added",
-      added.map((entry) => entry.name),
-    ),
-    listed(
-      "Changed",
-      changed.map((entry) => entry.name),
-    ),
-    listed(
-      "Removed",
-      removed.map((entry) => entry.name),
-    ),
-  ].flatMap((part) => part ?? []);
-  if (parts.length) return parts.join(SUMMARY_SEPARATOR);
+  const parts = joinSummaries([
+    BACKEND_PHRASES.pagesAdded(added.map((entry) => entry.name)),
+    BACKEND_PHRASES.pagesChanged(changed.map((entry) => entry.name)),
+    BACKEND_PHRASES.pagesRemoved(removed.map((entry) => entry.name)),
+  ]);
+  if (parts.phrases.length) return parts;
   if (!isDeepStrictEqual(withoutPages(previous), withoutPages(next))) {
-    return "Changed mockup settings";
+    return BACKEND_PHRASES.settings();
   }
   const order = (entries: PageEntry[]) => entries.map((entry) => entry.id);
   return isDeepStrictEqual(order(before), order(after))
-    ? "No page changes"
-    : "Reordered pages";
+    ? BACKEND_PHRASES.unchanged()
+    : BACKEND_PHRASES.reordered();
 }
 
 async function versionSeqs(directory: string): Promise<number[]> {
@@ -327,12 +334,19 @@ export async function versionStamp(
   }
 }
 
+/** The number of the newest version kept in `directory`, or undefined when it has none. */
+export async function newestVersionIn(
+  directory: string,
+): Promise<number | undefined> {
+  return (await versionSeqs(directory)).at(-1);
+}
+
 /** The number of the newest version of `name`, or undefined when it has none. */
-export async function newestVersion(
+export function newestVersion(
   mockupsDir: string,
   name: MockupName,
 ): Promise<number | undefined> {
-  return (await versionSeqs(historyDirectory(mockupsDir, name))).at(-1);
+  return newestVersionIn(historyDirectory(mockupsDir, name));
 }
 
 /**
@@ -360,15 +374,17 @@ export async function listVersionsIn(
   const versions = await readVersionsIn(directory);
   const parents = resolveParents(versions);
   return versions
-    .map(({ seq, at, by, summary, pages }) => {
+    .map(({ seq, at, by, summary, phrases, pages, design }) => {
       const parent = parents.get(seq);
       return {
         seq,
         at,
         by,
         summary,
+        ...(phrases && { phrases }),
         ...(pages && { pages }),
         ...(parent !== undefined && { parent }),
+        ...(design && { design }),
       };
     })
     .reverse();
@@ -444,6 +460,17 @@ export function recordVersion(
   return recordIn(historyDirectory(mockupsDir, name), spec, options);
 }
 
+/** The summary and phrases a write records: the ones it gave, or those of its change when it gave no summary. */
+function summaryOf(
+  options: RecordOptions,
+  previous: JsonObject | undefined,
+  next: JsonObject,
+): { summary: string; phrases?: SummaryPhrase[] } {
+  return options.summary === undefined
+    ? summarizeChange(previous, next)
+    : { summary: options.summary, phrases: options.phrases };
+}
+
 /**
  * Records `spec` as the newest version kept in `directory`, as
  * {@link recordVersion} does. Callers hold the lock of what `directory` keeps.
@@ -462,17 +489,20 @@ export async function recordIn(
   const seq = joined ? joined.seq : (head?.seq ?? 0) + 1;
   const pages = countPageChanges(earlier?.spec, spec);
   const parent = joined ? joined.parent : options.parent;
+  const { summary, phrases } = summaryOf(options, earlier?.spec, spec);
   const version: MockupVersion = {
     seq,
     at: at.toISOString(),
     by: options.by,
-    summary: options.summary ?? summarizeChange(earlier?.spec, spec),
+    summary,
+    ...(phrases && { phrases }),
     ...(pages && { pages }),
     ...(options.sealed && { sealed: true }),
     ...(options.group !== undefined && { group: options.group }),
     ...(parent !== undefined && { parent }),
     spec,
     ...(options.uses && { uses: options.uses }),
+    ...(options.design && { design: options.design }),
   };
   await mkdir(directory, { recursive: true });
   await writeAtomically(versionPath(directory, seq), JSON.stringify(version));

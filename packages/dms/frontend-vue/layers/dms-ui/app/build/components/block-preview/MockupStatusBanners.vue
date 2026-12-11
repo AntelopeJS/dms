@@ -11,7 +11,8 @@ const { history } = defineProps<{
 
 const { t } = useI18n();
 
-const { confirming, confirmingDelete } = history;
+const { confirming, confirmingDelete, confirmingDesign, restoresDesign } =
+  history;
 const isConfirmingDelete = computed({
   get: () => confirmingDelete.value !== undefined,
   set: (open) => {
@@ -63,6 +64,31 @@ const isConfirming = computed({
       <p class="text-default text-sm">
         {{ t("dms.mockup.history_restore_body") }}
       </p>
+      <UCheckbox
+        v-if="confirmingDesign"
+        v-model="restoresDesign"
+        class="mt-3"
+        :label="
+          t('dms.mockup.design_system.restore_design', {
+            system: confirmingDesign.system,
+            number: confirmingDesign.seq,
+          })
+        "
+        data-dms-mockup-restore-design
+      />
+      <UAlert
+        v-if="confirmingDesign?.platform && restoresDesign"
+        class="mt-3"
+        color="warning"
+        variant="subtle"
+        icon="i-ph-warning"
+        :title="
+          t('dms.mockup.design_system.restore_design_platform', {
+            system: confirmingDesign.system,
+          })
+        "
+        data-dms-mockup-restore-platform
+      />
     </template>
     <template #footer>
       <UButton

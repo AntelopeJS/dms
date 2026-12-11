@@ -30,7 +30,10 @@ import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGo
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
 import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
-import { componentsGraph } from "../../../../utils/componentsGraph";
+import {
+  componentsGraph,
+  GRAPH_KIND_ICON,
+} from "../../../../utils/componentsGraph";
 import { outlineComposition } from "../../../../utils/componentsOutline";
 import { atomKey } from "../../../../utils/designComponents";
 import {
@@ -59,6 +62,7 @@ import {
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import MockupConvertModal from "../../MockupConvertModal.vue";
 import MockupRightDrawer from "../../MockupRightDrawer.vue";
+import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
@@ -69,9 +73,9 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * The Components mode: a canvas of cards by level, linked by composition,
  * and the inspector at the right, where the Design system mode has its own.
  * Atoms are tuned in the inspector and every card made of them follows. The
- * chain of the card hovered, on the canvas or in the inspector, else of the
- * one selected, lights up both ways; while a choice of "Apply to" is
- * hovered, what it would change is tinted instead, and the inspector offers
+ * chain of the card selected lights up both ways, and a hover lights none;
+ * while a choice of "Apply to" is hovered, what it would change is tinted
+ * instead, and the inspector offers
  * to fit what is off screen. Usages come from the mockup's spec and from the
  * project's own Vue code, which the dev server counts again after each hot
  * update and each time the window takes the focus back. A request to the
@@ -101,8 +105,6 @@ const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
 
-const hovered = ref<string>();
-const linkHovered = ref<string>();
 const reach = shallowRef<ReachTest>();
 const offscreen = ref(0);
 const canvasView =
@@ -208,9 +210,7 @@ provide(COMPONENTS_PROJECT, {
   },
   compose,
 });
-const focused = computed(
-  () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
-);
+const focused = computed(() => canvas.selected.value?.card);
 const chain = computed(() =>
   focused.value ? canvas.cards.value.chain(focused.value) : undefined,
 );
@@ -227,6 +227,16 @@ const graph = computed(() =>
 const focusNode = computed(() => {
   const id = canvas.focusNode.value;
   return id !== undefined && graph.value.node(id) ? id : undefined;
+});
+/** What the selection pill names: the node in Focus, else the card or composition selected on the canvas. */
+const pill = computed(() => {
+  const id = focusNode.value ?? selectedCard.value;
+  if (id === undefined) return undefined;
+  const card = canvas.cards.value.byId(id);
+  const node = graph.value.node(id);
+  const title = card ? titleOf(card) : node?.label;
+  if (title === undefined) return undefined;
+  return { id, title, icon: GRAPH_KIND_ICON[node?.kind ?? "composition"] };
 });
 const isCanvasCard = (id: string) =>
   !!canvas.cards.value.byId(id) || compositionOfCard(id) !== undefined;
@@ -256,7 +266,17 @@ function openFocus(id: string, byPointer = false): void {
 
 function leaveFocus(): void {
   canvas.focusNode.value = undefined;
-  detach(giveKeyboard());
+}
+
+watch(focusNode, (id, previous) => {
+  if (id === undefined && previous !== undefined && isOpen.value) {
+    detach(giveKeyboard());
+  }
+});
+
+function isolatePill(): void {
+  if (focusNode.value !== undefined) leaveFocus();
+  else if (pill.value) openFocus(pill.value.id);
 }
 
 function select(next: ComponentsSelection | undefined): void {
@@ -343,13 +363,13 @@ async function ask(request: AgentRequest): Promise<void> {
         :by-pointer="isFocusByPointer"
         :camera="canvas.focusCamera"
         :tool="viewerTool"
+        :samples="samples"
         @update:center="canvas.focusNode.value = $event"
         @pick="(card, pick) => canvas.select({ card, ...pick })"
         @exit="leaveFocus"
       />
       <ComponentsCanvas
         ref="canvasView"
-        v-model:hovered="hovered"
         v-model:offscreen="offscreen"
         :canvas="canvas"
         :chain="chain"
@@ -361,9 +381,20 @@ async function ask(request: AgentRequest): Promise<void> {
         :samples="samples"
         @focus="openFocus"
       />
+      <MockupSelectionPill
+        v-if="pill && !isJumping"
+        tab="components"
+        :title="pill.title"
+        :icon="pill.icon"
+        :is-isolated="focusNode !== undefined"
+        :has-action="pill.id === selectedCard"
+        @action="inspectorDrawer.collapsed.value = false"
+        @isolate="isolatePill"
+      />
       <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
+      v-if="canvas.selected.value || health.isOpen.value"
       :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"
@@ -384,7 +415,6 @@ async function ask(request: AgentRequest): Promise<void> {
         @select="select"
         @preview="reach = $event"
         @fit-reach="canvasView?.fitReach()"
-        @hover="linkHovered = $event"
         @go-to="goTo($event)"
         @ask="ask($event)"
       />

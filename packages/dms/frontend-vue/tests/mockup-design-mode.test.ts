@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { fakeDesign, rolesOf } from "./helpers/mockup-design-backend";
+import { designModeDriver } from "./helpers/mockup-design-mode";
 import {
-  flush,
   mockupState,
   mountViewer,
   stubMockupRuntime,
@@ -15,22 +15,8 @@ import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
-const find = (selector: string) =>
-  viewer.host.querySelector<HTMLElement>(selector);
-const findAll = (selector: string) => [
-  ...viewer.host.querySelectorAll<HTMLElement>(selector),
-];
-
-async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round += 1) await flush();
-}
-
-async function openDesign(): Promise<void> {
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  )?.click();
-  await settle();
-}
+const { find, findAll, settle, openDesign, colorField, typeColor } =
+  designModeDriver(() => viewer.host);
 
 async function press(
   key: string,
@@ -53,24 +39,6 @@ function rgb(hex: string): string {
     Number.parseInt(hex.slice(at, at + 2), 16),
   );
   return `rgb(${red}, ${green}, ${blue})`;
-}
-
-function colorField(scope: string): HTMLInputElement {
-  const field = find(`${scope} input[data-dms-design-color-hex]`);
-  if (!(field instanceof HTMLInputElement))
-    throw new Error(`no colour field in ${scope}`);
-  return field;
-}
-
-async function typeColor(scope: string, text: string): Promise<void> {
-  const field = colorField(scope);
-  field.value = text;
-  field.dispatchEvent(new Event("input"));
-  await settle();
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-  );
-  await settle();
 }
 
 const seedsOnDisk = z.object({
@@ -109,7 +77,9 @@ async function pickPalette(role: string, palette: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  runtime = stubMockupRuntime({ design: fakeDesign() });
+  const design = fakeDesign();
+  design.systems = [{ name: "default", platform: true, seq: 1 }];
+  runtime = stubMockupRuntime({ design });
   viewer = await mountViewer({ UColorPicker });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
@@ -192,10 +162,27 @@ describe("the Design system mode", () => {
     );
   });
 
-  it("draws the chip as the Aa mark and its caret alone, named by its tooltip's text (fails when the project's name stays printed in the chip, or the button has no accessible name once the text is gone)", () => {
+  it("draws the chip as the Aa mark, swatches of the system's primary, secondary and neutral, its name and a ★ on the platform one, named by its tooltip's text (fails when the chip prints no name, shows a dot of one colour, drops the ★, or has no accessible name)", () => {
     const chip = find("[data-dms-design-chip]");
 
-    expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aa");
+    expect(chip?.textContent?.replace(/\s+/g, "")).toBe("Aadefault★");
+    expect(
+      chip?.querySelector("[data-dms-design-chip-name]")?.textContent?.trim(),
+    ).toBe("default");
+    expect(chip?.querySelector("[data-dms-design-chip-star]")).not.toBeNull();
+    const swatches = [
+      ...(chip?.querySelectorAll<HTMLElement>(
+        "[data-dms-design-chip-swatch]",
+      ) ?? []),
+    ].map((swatch) => [
+      swatch.getAttribute("data-dms-design-chip-swatch"),
+      swatch.style.background,
+    ]);
+    expect(swatches).toEqual([
+      ["primary", rgb("#4dd9e6")],
+      ["secondary", rgb("#8e51ff")],
+      ["neutral", rgb("#5b6671")],
+    ]);
     expect(chip?.getAttribute("trailing-icon")).toBe("i-ph-caret-up");
     const hint = chip?.closest("[data-tooltip]")?.getAttribute("data-tooltip");
     expect(hint).toMatch(/^dms\.mockup\.design_system\.chip_hint /);
@@ -460,92 +447,5 @@ describe("a role's colour in the Design system mode", () => {
     expect(colorField('[data-dms-design-role-color="primary"]').value).toBe(
       "#E11D48",
     );
-  });
-});
-
-describe("a shade edited by hand in the Design system mode", () => {
-  const edited = (role: string) =>
-    findAll(
-      `[data-dms-design-shades="${role}"] [data-dms-design-shade-edited]`,
-    ).map((chip) => chip.getAttribute("data-dms-design-shade"));
-
-  async function editShade(role: string, step: string, hex: string) {
-    find(
-      `[data-dms-design-shades="${role}"] [data-dms-design-shade="${step}"]`,
-    )?.click();
-    await settle();
-    await typeColor(`[data-dms-design-shades="${role}"]`, hex);
-  }
-
-  it("copies the neutral's palette into its own, sets the one step and marks it with a dot, which Reset takes away (fails when a shade edit leaves no mark or edits the named palette)", async () => {
-    await openDesign();
-
-    await editShade("neutral", "300", "#aabbcc");
-
-    expect(runtime.design.writes).toHaveLength(1);
-    expect(rolesOf(runtime.design.document).get("neutral")).toBe(
-      "seed-neutral",
-    );
-    expect(edited("neutral")).toEqual(["300"]);
-
-    find(
-      '[data-dms-design-shades="neutral"] [data-dms-design-shades-reset]',
-    )?.click();
-    await settle();
-    expect(runtime.design.writes).toHaveLength(2);
-    expect(edited("neutral")).toEqual([]);
-  });
-
-  it("asks before a preset replaces shades edited by hand, and writes nothing when the shades are kept (fails when a preset drops hand edits unasked)", async () => {
-    await openDesign();
-    find('[data-dms-design-role-row="primary"] button[aria-expanded]')?.click();
-    await settle();
-    await editShade("primary", "700", "#123456");
-    expect(edited("primary")).toEqual(["700"]);
-
-    find(
-      '[data-dms-design-role-row="primary"] [data-dms-design-palette="rose"]',
-    )?.click();
-    await settle();
-    expect(find("[data-dms-design-preset-confirm]")).not.toBeNull();
-    find("[data-dms-design-preset-cancel]")?.click();
-    await settle();
-    expect(runtime.design.writes).toHaveLength(1);
-
-    find(
-      '[data-dms-design-role-row="primary"] [data-dms-design-palette="rose"]',
-    )?.click();
-    await settle();
-    find("[data-dms-design-preset-replace]")?.click();
-    await settle();
-    expect(runtime.design.writes).toHaveLength(2);
-    expect(rolesOf(runtime.design.document).get("primary")).toBe("rose");
-    expect(edited("primary")).toEqual([]);
-  });
-});
-
-describe("the neutral tiles of the Design system mode", () => {
-  it("applies Tailwind's true grey with 'neutral' and gives the surfaces back to the DMS default with 'DMS' (fails when 'neutral' is a reset)", async () => {
-    await openDesign();
-
-    find('[data-dms-design-neutral-choice="neutral"]')?.click();
-    await settle();
-    expect(runtime.design.writes.at(-1)).toMatchObject({
-      theme: { roles: { neutral: "neutral" } },
-      tokens: {
-        light: {
-          ui: {
-            "bg-muted": { $type: "color", $value: "{color.old-neutral.50}" },
-          },
-        },
-      },
-    });
-
-    find('[data-dms-design-neutral-choice="dms"]')?.click();
-    await settle();
-    expect(runtime.design.writes.at(-1)).toMatchObject({
-      theme: { roles: { neutral: null } },
-      tokens: { light: { ui: { "bg-muted": null } } },
-    });
   });
 });

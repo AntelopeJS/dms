@@ -8,6 +8,7 @@ import {
   dirs,
   useDesignProjects,
   watchEmail,
+  writeJson,
 } from "./helpers/dms-design-server";
 
 const SOURCE =
@@ -20,6 +21,13 @@ const REBUILD = { timeout: 15_000, interval: 1_000 };
 const paint = (hex: string) => () => design({ ui: { bg: color(hex) } });
 const removeDesign = () =>
   rmSync(join(dirs.project, "design"), { recursive: true, force: true });
+
+const paintSystem = (hex: string) => () =>
+  design({ ui: { bg: color(hex) } }, {}, "design-systems/ocre");
+const platform = () =>
+  writeJson("design-systems/platform.json", { platform: "ocre" });
+const removePlatform = () =>
+  rmSync(join(dirs.project, "design-systems/platform.json"), { force: true });
 
 const background = (email: { code(): string | undefined }) =>
   /"--ui-bg":\s*"(#[0-9a-f]{6})"/u.exec(email.code() ?? "")?.[1];
@@ -90,4 +98,27 @@ describe.each(BUNDLERS)("a watching e-mail build on %s", (bundler) => {
       expect(background(email)).toBe("#fedcba");
     }, REBUILD);
   }, 60_000);
+
+  it("follows the ★ system: rebuilds when platform.json moves it to a system created after the build started, when a file of that folder changes, and when it moves back; a plugin that watches design/ only fails it", async () => {
+    paint("#123456")();
+    const email = await watchEmail(SOURCE, undefined, bundler);
+    await vi.waitFor(() => expect(background(email)).toBe("#123456"), REBUILD);
+    await vi.waitFor(() => {
+      paintSystem("#654321")();
+      platform();
+      expect(background(email)).toBe("#654321");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paintSystem("#abcdef")();
+      expect(background(email)).toBe("#abcdef");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      removePlatform();
+      expect(background(email)).toBe("#123456");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#fedcba")();
+      expect(background(email)).toBe("#fedcba");
+    }, REBUILD);
+  }, 90_000);
 });

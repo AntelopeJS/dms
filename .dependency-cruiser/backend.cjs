@@ -67,6 +67,8 @@ const faces = new Map(
       "dms-builder/engine/design-fingerprint",
       "dms-builder/engine/design-input",
       "dms-builder/engine/design-preview",
+      "dms-builder/engine/design-system-files",
+      "dms-builder/engine/design-systems",
       "dms-builder/engine/project",
       "dms-html-render/services",
       "dms-notifications/services",

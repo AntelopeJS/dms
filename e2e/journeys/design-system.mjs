@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
-import { editDesignDirectly, fieldOnDisk, writeLightToken, writeRadius } from "./design-system/disk.mjs";
+import { fieldOnDisk, writeLightToken, writeRadius } from "./design-system/disk.mjs";
 import { MODE_TIMEOUT_MS, openDesignMode, status } from "./design-system/mode.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
@@ -154,12 +154,11 @@ export const journeys = [
     id: "design-system-mode-edits-a-role-with-undo-and-redo",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's Design system mode shows every group of the design system and, in Direct mode, writes a role's palette to design/, and undo and redo take it back and again",
-    entryPoint: "/mockup?name=<mockup>, Design system mode, with mockups/settings.json in Direct mode",
+    title: "the mockup editor's Design system mode shows every group of the design system and writes a role's palette to design/ at once, and undo and redo take it back and again",
+    entryPoint: "/mockup?name=<mockup>, Design system mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "design-mode";
-      editDesignDirectly(root);
       writeSpec(ctx, name, { title: "Design mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
@@ -181,7 +180,7 @@ export const journeys = [
           { critical: true },
         );
 
-        await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-expanded]').click();
+        await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-controls="dms-design-role-secondary"]').click();
         await tab.page.locator('[data-dms-design-role-row="secondary"] [data-dms-design-palette="rose"]').click();
         const written = await status(tab.page, "Written");
         await ctx.verify("picking a palette for a role writes it to design/theme.json", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
@@ -205,7 +204,6 @@ export const journeys = [
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });
-        rmSync(join(root, "mockups", "settings.json"), { force: true });
       }
     },
   },

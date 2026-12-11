@@ -398,6 +398,9 @@ const entitySchema = z
 
 export type MockupSpecEntity = z.infer<typeof entitySchema>;
 
+/** The design system a mockup draws with: `default` for `design/`, else a folder name of `design-systems/`, a slug. */
+const designSystemRefSchema = z.string().regex(SLUG_PATTERN);
+
 /** `mockups/<name>/spec.json`, as written. */
 export const specSchema = z
   .object({
@@ -405,6 +408,7 @@ export const specSchema = z
     version: z.literal(1),
     title: z.string().optional(),
     source: mockupSourceSchema.optional(),
+    design: designSystemRefSchema.optional(),
     built: mockupBuiltSchema.optional(),
     data: specDataSchema.optional(),
     entities: z.record(entityNameSchema, entitySchema).optional(),
