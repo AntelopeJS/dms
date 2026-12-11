@@ -41,7 +41,6 @@ function writeProjectFile(text: string, ...parts: string[]): void {
   fs.writeFileSync(projectPath(...parts), text);
 }
 
-/** Lays out the design draft 0.27 kept for `mockup`: its theme, a base file it followed, and the logo files it holds. */
 function writeDraftOf027(
   mockup: string,
   palette: string,
@@ -100,7 +99,6 @@ interface Project {
   plainSpec: Buffer;
 }
 
-/** The project of the migration tests: design/ on emerald, 0.27 drafts of shop (violet, one logo) and kiosk (amber), and mockup plain with none. */
 async function prepareProject(): Promise<Project> {
   createDesignFixture();
   for (const mockup of ["shop", "kiosk", "plain"]) createMockup(mockup);

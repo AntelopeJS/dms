@@ -26,11 +26,6 @@ function disabledBuilder(
   return { ...refusing, Operations: refusing };
 }
 
-/**
- * Turns each design draft a project kept from 0.27 (`mockups/<name>/design-draft/`)
- * into a design system its mockup names, once per start. A failure leaves the
- * drafts on disk for the next start and does not stop this one.
- */
 function migrateDraftsLeftByAnOlderVersion(
   migrateDesignDrafts: () => readonly { mockup: string; system: string }[],
 ): void {

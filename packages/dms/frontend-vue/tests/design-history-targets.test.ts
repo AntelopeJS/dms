@@ -30,11 +30,9 @@ const PICK = {
 interface Call {
   call: string;
   ok: boolean;
-  /** The system the fake server wrote a PATCH to. */
   target?: string;
 }
 
-/** The editor's design system of mockup demo over the fake routes, every request it sends recorded with whether it was answered ok; the mockup's spec names the system `named` says. */
 function editor() {
   const design = fakeDesign();
   design.systems = [DEFAULT, SUMMER];
@@ -111,18 +109,12 @@ type DesignSystem = Editor["system"];
 const patches = (calls: readonly Call[]) =>
   calls.filter(({ call }) => call.startsWith("PATCH"));
 
-/** Has the mockup's spec name the system it did not, and the editor read it. */
 async function switchSystem({ system, named }: Editor): Promise<void> {
   named.value = named.value === "summer" ? "default" : "summer";
   await system.load();
   await settle();
 }
 
-/**
- * Tunes through the Components mode on the first system, then undoes it: the
- * PATCH requests the undo sent while the mockup still used that system, and
- * the ones it sent once the spec named another.
- */
 async function tunedThenUndone(
   tune: (system: DesignSystem) => Promise<void> | void,
 ) {
@@ -179,13 +171,11 @@ describe("the design history, when the mockup moves to another design system", (
   });
 });
 
-/** What the model expects of the history: the entries undo and redo would take, each with the system it was written to. */
 interface Model {
   undo: string[];
   redo: string[];
 }
 
-/** Carries `operation` out on the editor. */
 async function perform(
   operation: Operation,
   made: Editor,

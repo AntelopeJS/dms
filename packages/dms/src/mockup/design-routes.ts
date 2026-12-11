@@ -221,7 +221,6 @@ const jsonText = z.string().transform((text, context) => {
   }
 });
 
-/** The mockup `?mockup=` names, whose design system the request reads or writes; undefined for the platform's. */
 function targetOf(context: RequestContext): string | undefined {
   const raw = context.url.searchParams.get("mockup");
   return raw === null ? undefined : nameOf(raw);
@@ -240,7 +239,6 @@ export function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
   return result.data;
 }
 
-/** What the platform system holds, as a read of another system answers it: its compiled values, and its document when the builder can edit it. */
 function projectOf(
   project: DesignStructure,
 ): NonNullable<MockupDesignAnswer["project"]> {
@@ -250,12 +248,6 @@ function projectOf(
     : { values, increasedContrast };
 }
 
-/**
- * Applies the design_update `body` carries to the design system `mockup`
- * uses, the platform's without a mockup, and keeps the write as a version of
- * that system by `you`. A write to a mockup no project has refuses with
- * `not_found` and keeps nothing.
- */
 async function writeAndKeep(
   design: DesignOperations,
   mockup: string | undefined,

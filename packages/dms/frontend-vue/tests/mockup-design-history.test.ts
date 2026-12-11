@@ -36,7 +36,6 @@ async function click(selector: string): Promise<void> {
   await settle();
 }
 
-/** Mounts the viewer on its Design system mode over a design system named `omnitec`, `platform` or not. */
 async function mount(platform = false): Promise<void> {
   const design = fakeDesign();
   history = fakeDesignHistory(design, "omnitec", platform);

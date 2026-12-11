@@ -42,12 +42,10 @@ function mockupsDirectory(): string {
   return path.join(resolveProjectPath(), MOCKUPS_DIRECTORY);
 }
 
-/** The folder of the design draft 0.27 kept for `mockup`, `mockups/<name>/design-draft/`. */
 function legacyDraftDirectory(mockup: string): string {
   return path.join(mockupsDirectory(), mockup, LEGACY_DRAFT_DIRECTORY);
 }
 
-/** The mockups that still hold a 0.27 design draft, by name. */
 function mockupsWithLegacyDrafts(): string[] {
   const directory = mockupsDirectory();
   if (!fs.existsSync(directory)) return [];
@@ -70,7 +68,6 @@ function isLink(filePath: string): boolean {
   }
 }
 
-/** The entries of the draft's logo and font folders, links included, by relative path. */
 function legacyAssetLinks(directory: string): string[] {
   return [BRAND_DIRECTORY, FONT_DIRECTORY].flatMap((folder) => {
     const assets = path.join(directory, folder);
@@ -79,11 +76,6 @@ function legacyAssetLinks(directory: string): string[] {
   });
 }
 
-/**
- * Whether the mockup's folder, its draft or a file the draft owns leads
- * elsewhere through a link, so reading or removing the draft would reach
- * outside it.
- */
 function legacyDraftLeadsOut(mockup: string): boolean {
   const folder = path.join(mockupsDirectory(), mockup);
   if (
@@ -98,7 +90,6 @@ function legacyDraftLeadsOut(mockup: string): boolean {
   );
 }
 
-/** Every file under `directory`, by relative path. */
 function legacyDraftFiles(directory: string): string[] {
   if (!fs.existsSync(directory)) return [];
   return fs

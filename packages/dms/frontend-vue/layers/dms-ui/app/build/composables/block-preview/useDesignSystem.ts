@@ -57,7 +57,6 @@ type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
 
-/** What was written last: a change, or the undo of one. */
 interface LastWrite {
   kind: DesignChange["kind"];
   undone: boolean;
@@ -136,7 +135,6 @@ async function exportedFiles(
   return undefined;
 }
 
-/** Where the logo of a slot in a scheme is served: the system's while a system that is not the ★ is read, else the project's. */
 function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
   return (slot: DesignLogoSlot, scheme: DesignScheme) =>
     target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
@@ -219,7 +217,6 @@ function useUnwrittenDesign(
   return {
     /** What the previews and the design surfaces draw: the change being made over the design written. */
     views: { shown, shownCss, previewVariables, writtenDesign },
-    /** Takes the design read last as what the stylesheet holds, once it holds a change to the ★ system. */
     settle: () => {
       const current = snapshot.value;
       if (!current) return;
@@ -247,11 +244,6 @@ function useUnwrittenDesign(
         increasedContrast: values.increasedContrast ?? values,
       };
     },
-    /**
-     * What the stylesheets hold: the ★ system while another system is read,
-     * as read; else the first values read, which a written change reaches
-     * once the stylesheet says so.
-     */
     loaded: (read: DesignSnapshot) => {
       const { fingerprint } = read;
       if (read.projectValues) {
@@ -326,15 +318,6 @@ function shownVersion(
   };
 }
 
-/**
- * The design the editor reads, and where it stands: `load` reads it over
- * `target`, the system the mockup uses, and again whenever the dashboard
- * applies a change to the ★ system's stylesheet, the development server
- * reports a change to the system read, made here or not, or the mockup's spec
- * names another system, before `drawn` settles on it; `fail` says why a read
- * or a write stopped. Of reads that overlap, the latest answer is the one
- * kept.
- */
 function useDesignReads(
   options: DesignSystemOptions,
   snapshot: Ref<DesignSnapshot | undefined>,

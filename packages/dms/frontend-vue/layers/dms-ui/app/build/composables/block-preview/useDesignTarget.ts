@@ -51,9 +51,7 @@ export function useDesignTarget(
   });
   return {
     readQuery,
-    /** The query of a write: the same as a read's, the server writes the mockup's system. */
     writeQuery: () => readQuery,
-    /** Where a write lands now: the system read. A history entry is replayed only where it was written. */
     place: () => `system:${snapshot.value?.system.name ?? ""}`,
     assets,
     /** Where the logo of `slot` in `scheme` is served: the folder the snapshot reads when the development server serves it, else `project`. */

@@ -69,13 +69,10 @@ export interface FakeDesign {
   /** The systems `PUT /platform` moved the ★ to, oldest first. */
   moved: string[];
   document: DesignDocument;
-  /** The design the ★ system holds, which a read of another system answers as `project`. */
   project: DesignDocument;
   version: number;
-  /** The design system the read stands on, which the answer names, over what `systems` give; the ★ `default` system by default. */
   system?: FakeSystem;
   writes: DesignWrite[];
-  /** The system each write that landed was made on, oldest first. */
   wrote: string[];
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */

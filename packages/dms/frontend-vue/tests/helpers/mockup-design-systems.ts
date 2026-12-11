@@ -18,7 +18,6 @@ export type MadeSystem = z.infer<typeof systemBody>;
 const DEFAULT_SYSTEM: FakeSystem = { name: "default", platform: true, seq: 1 };
 const DEFAULT_SYSTEMS: readonly FakeSystem[] = [DEFAULT_SYSTEM];
 
-/** The system the mockup reads: the one its spec names when the project lists it, else the ★, else `default`. */
 export function readSystem(design: FakeDesign): FakeSystem {
   const systems = design.systems ?? DEFAULT_SYSTEMS;
   const read =

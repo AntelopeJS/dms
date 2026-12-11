@@ -23,10 +23,6 @@ function systemFolder(name: string | undefined): string {
     : `design-systems/${name}/`;
 }
 
-/**
- * What the status says once nothing is being written: where changes go, or
- * the last change and where it went. `folder` is the design system's folder.
- */
 function settled(folder: string): string {
   const change = last.value;
   if (!change) return t(`${K}.source`, { folder });

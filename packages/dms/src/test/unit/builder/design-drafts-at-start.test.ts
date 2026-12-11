@@ -23,7 +23,6 @@ function writeProjectFile(text: string, ...parts: string[]): void {
   fs.writeFileSync(projectPath(...parts), text);
 }
 
-/** A mockup `shop` with a design draft, as 0.27 left it on disk: the draft's own theme and the base it followed. */
 function writeDraftOf027(): void {
   writeProjectFile(
     `${JSON.stringify({ version: 1, title: "Shop", pages: [] })}\n`,

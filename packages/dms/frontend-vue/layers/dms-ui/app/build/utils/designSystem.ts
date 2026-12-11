@@ -70,7 +70,6 @@ export const designDocumentSchema = z.object({
   tokens: z.object({ base: jsonObject, light: jsonObject, dark: jsonObject }),
 });
 
-/** The design system's own `design/` files, as design_get answers it: what the editor changes. */
 export type DesignDocument = z.infer<typeof designDocumentSchema>;
 
 const publicVariable = z.object({

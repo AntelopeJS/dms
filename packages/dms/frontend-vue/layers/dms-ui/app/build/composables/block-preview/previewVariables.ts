@@ -98,9 +98,7 @@ export function applySystemFaces(
 const SIDEBAR_LOGO_SLOTS = ["default", "collapsed"] as const;
 
 interface DrawnLogo {
-  /** The project's logo of the slot, which the page draws again once the system's is gone. */
   own: DmsLogoSources;
-  /** The system's logo the page draws, until the config changes it or the system's logos stop. */
   drawn: DmsLogoSources | undefined;
 }
 
