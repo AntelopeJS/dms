@@ -96,6 +96,17 @@ const JWT_DECODE = {
 };
 
 /**
+ * A token is signed and verified in `utils/hs256-token.ts` alone, which pins
+ * HS256, and `dms-auth/token-secret.ts` builds the user token on it. A second `jsonwebtoken` import is a second place that can skip
+ * the pin. Tests import it to forge tokens.
+ */
+const JWT_ONE_MODULE = {
+  name: "jsonwebtoken",
+  message:
+    "Sign and verify tokens through signToken() and verifyToken() in utils/hs256-token.ts, the only module that imports jsonwebtoken.",
+};
+
+/**
  * Only `user.owner`, or a permissions resolver, puts `*` in a permission set.
  * `permissions.ts` alone reads it, through `GrantsEveryPermission`, which
  * `HasPermission` calls first.
@@ -185,6 +196,22 @@ export default defineConfig({
           "error",
           {
             paths: [...DMS_ROOT_PATHS, JWT_DECODE],
+            patterns: DMS_ROOT_PATTERNS,
+          },
+        ],
+      },
+    },
+    {
+      files: ["packages/dms/src/**/*.ts"],
+      excludeFiles: [
+        "packages/dms/src/utils/hs256-token.ts",
+        "packages/dms/src/test/**",
+      ],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [...DMS_ROOT_PATHS, JWT_ONE_MODULE],
             patterns: DMS_ROOT_PATTERNS,
           },
         ],

@@ -7,9 +7,8 @@ import {
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { type JwtPayload, sign, verify } from "jsonwebtoken";
 import { getAuthConfig } from "../../config";
-import { isJwtClaims } from "../../utils";
+import { type JwtPayload, signToken, verifyToken } from "../../utils";
 
 const SECRET_VERSION = 2;
 
@@ -71,7 +70,7 @@ export function signUserToken(
 ): string {
   const iat = Math.floor(Date.now() / 1000);
   const payload = { ...claims, id: user._id, iat, exp: iat + lifetimeSeconds };
-  return sign(
+  return signToken(
     { ...payload, key: userTokenMac(user.authKey, payload) },
     tokenSecret(),
   );
@@ -84,12 +83,7 @@ export function signUserToken(
  * @param token The token as the client sent it
  */
 export function verifyUserToken(token: string): JwtPayload | null {
-  try {
-    const payload = verify(token, tokenSecret(), { algorithms: ["HS256"] });
-    return isJwtClaims(payload) ? payload : null;
-  } catch {
-    return null;
-  }
+  return verifyToken(token, tokenSecret());
 }
 
 /** The user, tenant and session an access or refresh token names. */

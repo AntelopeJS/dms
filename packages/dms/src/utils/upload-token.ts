@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { sign, verify } from "jsonwebtoken";
 import { getAuthConfig } from "../config";
-import { isJwtClaims } from "./jwt-claims";
+import { signToken, verifyToken } from "./hs256-token";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 
 const UPLOAD_TOKEN_PURPOSE = "file-upload";
@@ -77,7 +76,7 @@ export function signUploadToken(claims: Partial<UploadTokenClaims>): string {
   if (claims.visibility !== undefined) payload.visibility = claims.visibility;
   if (claims.writePermission !== undefined)
     payload.writePermission = claims.writePermission;
-  return sign(payload, getUploadTokenSecret());
+  return signToken(payload, getUploadTokenSecret());
 }
 
 /**
@@ -86,27 +85,20 @@ export function signUploadToken(claims: Partial<UploadTokenClaims>): string {
  * not minted for uploads. Presign treats a `null` result as a rejection.
  */
 export function verifyUploadToken(token: string): UploadTokenClaims | null {
-  try {
-    const payload = verify(token, getUploadTokenSecret(), {
-      algorithms: ["HS256"],
-    });
-    if (!isJwtClaims(payload) || payload.purpose !== UPLOAD_TOKEN_PURPOSE) {
-      return null;
-    }
-    const claims: UploadTokenClaims = {
-      storage: isString(payload.storage) ? payload.storage : undefined,
-      path: isString(payload.path) ? payload.path : undefined,
-    };
-    if (isString(payload.pageId)) claims.pageId = payload.pageId;
-    if (isString(payload.componentId)) claims.componentId = payload.componentId;
-    if (isString(payload.field)) claims.field = payload.field;
-    if (payload.visibility !== undefined)
-      claims.visibility =
-        payload.visibility === "public" ? "public" : "private";
-    if (isString(payload.writePermission))
-      claims.writePermission = payload.writePermission;
-    return claims;
-  } catch {
+  const payload = verifyToken(token, getUploadTokenSecret());
+  if (payload?.purpose !== UPLOAD_TOKEN_PURPOSE) {
     return null;
   }
+  const claims: UploadTokenClaims = {
+    storage: isString(payload.storage) ? payload.storage : undefined,
+    path: isString(payload.path) ? payload.path : undefined,
+  };
+  if (isString(payload.pageId)) claims.pageId = payload.pageId;
+  if (isString(payload.componentId)) claims.componentId = payload.componentId;
+  if (isString(payload.field)) claims.field = payload.field;
+  if (payload.visibility !== undefined)
+    claims.visibility = payload.visibility === "public" ? "public" : "private";
+  if (isString(payload.writePermission))
+    claims.writePermission = payload.writePermission;
+  return claims;
 }

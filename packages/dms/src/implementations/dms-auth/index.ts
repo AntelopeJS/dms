@@ -22,7 +22,6 @@ export {
 } from "./member-tokens";
 import type { MemberPrincipal, MemberTokenBinding } from "./member-tokens";
 import { AdminInviteTemplate } from "./email-templates";
-import type { JwtPayload } from "jsonwebtoken";
 import { getAuthConfig, getClientBaseUrl, getConfig } from "../../config";
 import {
   type AdminInviteEmailNames,
@@ -31,6 +30,7 @@ import {
   resolveAdminInviteLanguage,
   recordUserActivity,
   sendHtmlEmail,
+  type JwtPayload,
 } from "../../utils";
 import {
   isObject,

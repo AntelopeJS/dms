@@ -1,9 +1,8 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { assert } from "@antelopejs/interface-api-util";
-import { sign, verify } from "jsonwebtoken";
 import { z } from "zod";
 import { getAuthConfig } from "../../../config";
-import { isJwtClaims } from "../../../utils";
+import { signToken, verifyToken } from "../../../utils";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_INTERNAL_ERROR = 500;
@@ -68,14 +67,10 @@ function isSameState(state: string, cookieState: string): boolean {
 }
 
 function decodeState(state: string): OAuthStateClaims | undefined {
-  try {
-    const claims = verify(state, getStateSecret());
-    if (!isJwtClaims(claims)) return undefined;
-    const parsed = oauthStateClaims.safeParse(claims);
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
+  const claims = verifyToken(state, getStateSecret());
+  if (!claims) return undefined;
+  const parsed = oauthStateClaims.safeParse(claims);
+  return parsed.success ? parsed.data : undefined;
 }
 
 /**
@@ -92,7 +87,9 @@ export function signOAuthState(providerId: string): string {
     nonce: randomBytes(STATE_NONCE_BYTES).toString("hex"),
     purpose: STATE_PURPOSE,
   };
-  return sign(claims, getStateSecret(), { expiresIn: STATE_LIFETIME_SECONDS });
+  return signToken(claims, getStateSecret(), {
+    expiresIn: STATE_LIFETIME_SECONDS,
+  });
 }
 
 /**
