@@ -11,6 +11,7 @@ import {
   densityChoice,
   radiusChoice,
 } from "../../../utils/designSystemView";
+import { versionDayTitle } from "../../../utils/mockupVersionDays";
 import { useProjectLogos } from "../../../composables/block-preview/useProjectLogos";
 import {
   DRAWERS,
@@ -18,8 +19,11 @@ import {
 } from "../../../composables/block-preview/useDrawerLayout";
 import MockupCanvas from "../MockupCanvas.vue";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
+import MockupHistoryPanel from "../MockupHistoryPanel.vue";
 import MockupRightDrawer from "../MockupRightDrawer.vue";
+import MockupVersionBanner from "../MockupVersionBanner.vue";
 import DesignInspector from "./DesignInspector.vue";
+import DesignRestoreConfirm from "./DesignRestoreConfirm.vue";
 import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
 
 /**
@@ -29,27 +33,60 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  * The canvas opens fitted to the board's width, and a "Go to" of the Health
  * panel moves its camera to the role card. The board draws a change while it
  * is made, then as written, and carries every variable it reads, so it draws
- * its scheme whatever the editor's. The drafts notice and the loading state
- * float over the canvas at their own size, whatever the zoom.
+ * its scheme whatever the editor's. The drafts notice, the loading state and
+ * the banner of a version being previewed float over the canvas at their own
+ * size, whatever the zoom. The inspector gives the right drawer to the
+ * design system's history while it is open: a version previewed there is
+ * drawn on the board read-only.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const K = "dms.mockup.design_system";
 const {
   design,
+  designVersions: versions,
   canvasScheme,
   health,
   designCanvas: canvas,
   viewerTool,
 } = props.workbench;
-const { snapshot, shown, status, problem } = design;
-
-const designDocument = computed(() => snapshot.value?.document);
+const {
+  snapshot,
+  shown,
+  status,
+  problem,
+  shownDocument: designDocument,
+} = design;
 const { values: canvasValues } = useDesignSurface(props.workbench);
 const logos = useProjectLogos(designDocument, design.logoUrl);
 const isLogoLocked = computed(
   () => !design.isEditable.value || status.value === "writing",
 );
 const inspectorDrawer = useDrawerLayout(DRAWERS.designInspector);
+const right = computed(() =>
+  versions.isOpen.value
+    ? {
+        label: `${K}.history_label`,
+        open: `${K}.history_open`,
+        icon: "i-ph-clock-counter-clockwise",
+        short: "dms.mockup.history",
+      }
+    : {
+        label: `${K}.inspector`,
+        open: `${K}.inspector_open`,
+        icon: "i-ph-sliders-horizontal",
+        short: "dms.mockup.inspector",
+      },
+);
+const viewing = computed(() => {
+  const version = versions.previewing.value;
+  if (!version) return undefined;
+  const day = versionDayTitle(version.at, locale.value, {
+    today: t(`${K}.history_today`),
+    yesterday: t(`${K}.history_yesterday`),
+  });
+  return t(`${K}.history_viewing`, { number: version.seq, day });
+});
 useDesignBoardFrame({
   canvas,
   frame: useTemplateRef<HTMLElement>("frame"),
@@ -121,7 +158,7 @@ function closeNotice(): void {
             :vision="designDocument?.vision"
             :logos="logos"
             :is-logo-locked="isLogoLocked"
-            :roles="snapshot.colors"
+            :roles="design.shownColors.value"
             :radius="radiusChoice(designDocument)"
             :density="densityChoice(designDocument)"
             :findings="health.findings.value"
@@ -131,6 +168,21 @@ function closeNotice(): void {
           />
         </div>
         <template #screen>
+          <div
+            v-if="versions.previewing.value"
+            class="bg-default absolute inset-x-0 top-0 z-30"
+            data-dms-canvas-cover
+          >
+            <MockupVersionBanner
+              :seq="versions.previewing.value.seq"
+              :label="viewing"
+              :back-label="t(`${K}.history_leave`)"
+              :has-newer="false"
+              :is-restoring="versions.isRestoring.value"
+              @restore="versions.restore(versions.previewing.value.seq)"
+              @back="versions.backToCurrent"
+            />
+          </div>
           <div
             v-if="
               design.edits.value === 'draft' &&
@@ -190,19 +242,34 @@ function closeNotice(): void {
     <MockupRightDrawer
       :health="health"
       :layout="inspectorDrawer"
-      :label="t('dms.mockup.design_system.inspector')"
-      :open-label="t('dms.mockup.design_system.inspector_open')"
-      icon="i-ph-sliders-horizontal"
-      :short-label="t('dms.mockup.inspector')"
+      :label="t(right.label)"
+      :open-label="t(right.open)"
+      :icon="right.icon"
+      :short-label="t(right.short)"
     >
+      <MockupHistoryPanel
+        v-if="versions.isOpen.value"
+        :title="t(`${K}.history_title`, { name: versions.system.value?.name })"
+        :versions="versions.versions.value"
+        :previewing="versions.previewing.value?.seq"
+        :is-loading="versions.isLoading.value"
+        :has-failed="versions.hasFailed.value"
+        :can-delete="false"
+        @preview="versions.preview"
+        @restore="versions.restore"
+        @close="versions.close"
+      />
       <DesignInspector
+        v-else
         v-model:scheme="canvasScheme"
         :canvas-values="canvasValues"
         :design="design"
         :logos="logos"
         @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"
+        @history="versions.toggle"
       />
     </MockupRightDrawer>
+    <DesignRestoreConfirm :versions="versions" />
   </div>
 </template>

@@ -4,6 +4,10 @@ defineProps<{
   seq: number;
   hasNewer: boolean;
   isRestoring: boolean;
+  /** What the banner says of the version; "Version {seq} read-only" when it names none. */
+  label?: string;
+  /** What the button that leaves the preview says; "Back to current" when it names none. */
+  backLabel?: string;
 }>();
 const emit = defineEmits<{ restore: []; back: [] }>();
 
@@ -18,7 +22,7 @@ const { t } = useI18n();
   >
     <UIcon name="i-ph-clock-counter-clockwise" class="text-warning size-4" />
     <span class="text-highlighted font-medium">
-      {{ t("dms.mockup.history_viewing", { number: seq }) }}
+      {{ label ?? t("dms.mockup.history_viewing", { number: seq }) }}
     </span>
     <span v-if="hasNewer" class="text-muted text-xs" data-dms-mockup-newer>
       {{ t("dms.mockup.history_newer") }}
@@ -41,7 +45,7 @@ const { t } = useI18n();
         data-dms-mockup-back-to-current
         @click="emit('back')"
       >
-        {{ t("dms.mockup.history_back") }}
+        {{ backLabel ?? t("dms.mockup.history_back") }}
       </UButton>
     </div>
   </div>
