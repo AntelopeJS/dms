@@ -9,7 +9,7 @@ import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
-import { listDesignVersions } from "../../../mockup/design-history";
+import { listDesignVersions } from "../../../mockup";
 import { fixtureRoot } from "../../helpers/design-versions";
 import {
   createDesignFixture,

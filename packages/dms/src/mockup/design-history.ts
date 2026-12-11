@@ -8,7 +8,12 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { logoContentType } from "../implementations/dms-builder/engine/design-logo-files";
+import {
+  compileSystemFiles,
+  logoDataUrls,
+  mirrorSystemFiles,
+  systemFiles,
+} from "../implementations/dms-builder/engine/design-system-files";
 import {
   DEFAULT_DESIGN_SYSTEM,
   type DesignSystemName,
@@ -16,7 +21,7 @@ import {
   designSystemNameSchema,
   listDesignSystems,
 } from "../implementations/dms-builder/engine/design-systems";
-import type { DesignPreview } from "../implementations/dms-builder/engine/design-outputs";
+import type { DesignPreview } from "../implementations/dms-builder/engine/design-preview";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import {
   type DesignUse,
@@ -115,17 +120,6 @@ function locked<Result>(
   return queued(directory, () => task(directory));
 }
 
-/** The engine modules a design version is read, compiled and restored with, loaded when first needed so a start that never reads a design never loads the builder's compiler. */
-async function engine() {
-  const [files, layout, batch, outputs] = await Promise.all([
-    import("../implementations/dms-builder/engine/design-draft-files"),
-    import("../implementations/dms-builder/engine/design-layout"),
-    import("../implementations/dms-builder/engine/file-batch"),
-    import("../implementations/dms-builder/engine/design-outputs"),
-  ]);
-  return { files, layout, batch, outputs };
-}
-
 function digest(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -144,12 +138,11 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-async function currentFiles(
+function currentFiles(
   projectRoot: string,
   system: DesignSystemName,
 ): Promise<Map<string, Buffer>> {
-  const { files } = await engine();
-  return files.builderFiles(designSystemDirectory(system, projectRoot));
+  return systemFiles(designSystemDirectory(system, projectRoot));
 }
 
 /** Writes each file as a blob named after its bytes, once, then records the version that names them and drops the blobs no kept version names. */
@@ -326,31 +319,6 @@ function notFound<T>(ref: string): OpResult<T> {
   return { ok: false, error: { code: "not_found", ref } };
 }
 
-function layoutTexts(
-  files: ReadonlyMap<string, Buffer>,
-  layoutFiles: readonly string[],
-): Map<string, string> {
-  return new Map(
-    layoutFiles.flatMap((file) => {
-      const bytes = files.get(file);
-      return bytes === undefined
-        ? []
-        : [[file, bytes.toString("utf8")] as const];
-    }),
-  );
-}
-
-function logosOf(files: ReadonlyMap<string, Buffer>): Record<string, string> {
-  return Object.fromEntries(
-    [...files]
-      .filter(([file]) => file.startsWith("brand/"))
-      .map(([file, bytes]) => [
-        file,
-        `data:${logoContentType(file) ?? "application/octet-stream"};base64,${bytes.toString("base64")}`,
-      ]),
-  );
-}
-
 /**
  * Version `seq` of the design system `system` as the viewer draws it: what
  * its stored texts compile to over the DMS default, its document when the
@@ -366,16 +334,11 @@ export async function designVersionAnswer(
   const current = await keepDesign(projectRoot, system);
   const read = await readDesignVersion(projectRoot, system, seq);
   if (!read) return notFound(`${system}/${seq}`);
-  const { layout, outputs } = await engine();
-  const texts = layoutTexts(read.files, layout.LAYOUT_FILES);
-  const preview = outputs.previewTexts(texts);
-  if (!preview.ok) return preview;
-  const document = layout.readDocument({
-    directory: designSystemDirectory(system, projectRoot),
-    texts,
-    refused: undefined,
-    version: layout.designVersion(texts),
-  });
+  const compiled = await compileSystemFiles(
+    designSystemDirectory(system, projectRoot),
+    read.files,
+  );
+  if (!compiled.ok) return compiled;
   const { version } = read;
   return {
     ok: true,
@@ -386,9 +349,8 @@ export async function designVersionAnswer(
       summary: version.summary,
       ...(version.parent !== undefined && { parent: version.parent }),
       current: current.seq,
-      preview: preview.data,
-      ...(document.kind === "document" && { document: document.document }),
-      logos: logosOf(read.files),
+      ...compiled.data,
+      logos: await logoDataUrls(read.files),
     },
     changes: [],
   };
@@ -411,10 +373,8 @@ export function restoreDesignVersion(
   return locked(projectRoot, system, async (directory) => {
     const target = await readFilesIn(directory, seq);
     if (!target) return notFound(`${system}/${seq}`);
-    const { layout, outputs, files, batch } = await engine();
-    const compiled = outputs.previewTexts(
-      layoutTexts(target.files, layout.LAYOUT_FILES),
-    );
+    const folder = designSystemDirectory(system, projectRoot);
+    const compiled = await compileSystemFiles(folder, target.files);
     if (!compiled.ok) return compiled;
     const newest = await keepIn(projectRoot, system, directory);
     if (
@@ -423,11 +383,7 @@ export function restoreDesignVersion(
     ) {
       return { ok: true, data: { seq: newest.seq }, changes: [] };
     }
-    const folder = designSystemDirectory(system, projectRoot);
-    const staged = new batch.FileBatch();
-    files.stageMirror(staged, folder, target.files);
-    const changes = staged.flush();
-    files.removeEmptyFolders(folder);
+    const changes = await mirrorSystemFiles(folder, target.files);
     if (system !== DEFAULT_DESIGN_SYSTEM) {
       await mkdir(folder, { recursive: true });
     }

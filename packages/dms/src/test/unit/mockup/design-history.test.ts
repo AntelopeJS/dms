@@ -6,14 +6,15 @@ import {
 } from "../../../implementations/dms-builder/engine/design-systems";
 import {
   designVersionAnswer,
+  HISTORY_LIMIT,
   keepDesign,
   listDesignVersions,
   mockupDesignSystem,
+  mockupWriteGroupSchema,
   readDesignVersion,
   recordDesignWrite,
   restoreDesignVersion,
-} from "../../../mockup/design-history";
-import { HISTORY_LIMIT, mockupWriteGroupSchema } from "../../../mockup/history";
+} from "../../../mockup";
 import {
   createDesignFixture,
   designPath,

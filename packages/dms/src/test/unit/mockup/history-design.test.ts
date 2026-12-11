@@ -3,9 +3,11 @@ import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { listDesignVersions } from "../../../mockup/design-history";
-import { parseMockupName } from "../../../mockup/model";
-import { writeSpec } from "../../../mockup/source";
+import {
+  listDesignVersions,
+  parseMockupName,
+  writeSpec,
+} from "../../../mockup";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { themeText } from "../../helpers/design-versions";

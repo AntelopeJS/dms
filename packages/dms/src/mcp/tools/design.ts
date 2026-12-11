@@ -14,7 +14,7 @@ import {
   designUpdateArgs,
 } from "../../implementations/dms-builder/engine/design-input";
 import { resolveProjectPath } from "../../config";
-import { writeWithHistory } from "../../mockup/design-history";
+import { writeWithHistory } from "../../mockup";
 import { DEFAULT_DESIGN_SYSTEM } from "../../implementations/dms-builder/engine/design-systems";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
