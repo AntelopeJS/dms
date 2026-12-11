@@ -84,6 +84,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("where the Design system mode says changes go", () => {
+  it("names the folder of the system read, with no draft wording while the mockup holds no draft, even when the project's edits setting says draft (fails when the status or the notice speak of a draft the write never made)", async () => {
+    const editsInDrafts = (): FakeDesign => {
+      const design = fakeDesign();
+      design.drafts = true;
+      return design;
+    };
+    await mount("summer", editsInDrafts());
+    await openDesign();
+
+    const status = () => find("[data-dms-design-status]")?.textContent?.trim();
+    expect(status()).toBe(`${K}.source design-systems/summer/`);
+    expect(find("[data-dms-design-draft-notice]")).toBeNull();
+
+    viewer.unmount();
+    await mount(undefined, editsInDrafts());
+    await openDesign();
+
+    expect(status()).toBe(`${K}.source design/`);
+    expect(find("[data-dms-design-draft-notice]")).toBeNull();
+  });
+});
+
 describe("the header of the Design system inspector", () => {
   it("names the system read with its version and a ★ badge on the platform's alone (fails when the header names the brand, drops the version, or badges every system)", async () => {
     await mount();

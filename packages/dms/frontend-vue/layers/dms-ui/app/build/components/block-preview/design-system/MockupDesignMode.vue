@@ -185,7 +185,7 @@ function closeNotice(): void {
           </div>
           <div
             v-if="
-              design.edits.value === 'draft' &&
+              design.draftState.value?.exists &&
               snapshot?.projectDirectory &&
               !isNoticeSeen
             "
