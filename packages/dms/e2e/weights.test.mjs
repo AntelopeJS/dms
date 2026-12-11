@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -48,4 +48,20 @@ await test("the command writes the mean of the durations files it is given, and 
     "a.spec.ts › one": 11,
     "a.spec.ts › two": 3,
   });
+});
+
+await test("the command writes the weights when run through a symlink, as under pnpm's node_modules (catches a main-module check that compares the real path with the linked argv path)", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "dms-e2e-weights-link-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const durations = join(folder, "durations.json");
+  const output = join(folder, "test-weights.json");
+  const link = join(folder, "weights-link.mjs");
+  writeFileSync(durations, JSON.stringify({ "a.spec.ts › one": 4 }));
+  symlinkSync(SCRIPT, link);
+
+  const run = spawnSync(process.execPath, [link, output, durations], {
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(readJsonFile(output), { "a.spec.ts › one": 4 });
 });
