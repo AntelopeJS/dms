@@ -15,7 +15,11 @@ import {
 } from "./factory-helpers";
 import { registerTableViewCustomTopics } from "./realtime";
 import { serializeEmptyStates } from "./footer";
-import { serveTableViewEmbeds } from "./embedded-blocks";
+import {
+  serveTableViewEmbeds,
+  tableViewEmbeddedBlocks,
+} from "./embedded-blocks";
+import { declareEmbeddedBlocks } from "../../../page/internal/embedded-blocks";
 import {
   resolveCustomButtons,
   resolveCustomRowActions,
@@ -291,6 +295,7 @@ export function configureSourceTable<
   for (const { id, permission, permissionId } of declaredCustomButtons ?? []) {
     if (id) builder.button(id, { permission, permissionId });
   }
+  declareEmbeddedBlocks(builder, tableViewEmbeddedBlocks(options));
   const sourceServed = serveSourceTable(
     spec.where,
     options,

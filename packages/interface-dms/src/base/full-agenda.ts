@@ -5,7 +5,10 @@ import {
 } from "../component";
 import type { ActionTargetSerialized } from "../component-options/action-target";
 import { holdsPermissionGate } from "../internal/permission-gate";
-import { serveTargetBlock } from "../page/internal/embedded-blocks";
+import {
+  declareEmbeddedBlocks,
+  serveTargetBlock,
+} from "../page/internal/embedded-blocks";
 import type { PermissionGate } from "../permission-gate";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
@@ -225,8 +228,15 @@ export function FullAgenda(options?: FullAgendaProps): FullAgendaBuilder {
       toolbarActions: toolbarActions.map(serializeAction),
     }),
   };
+  const builder = new FullAgendaBuilder();
+  declareEmbeddedBlocks(
+    builder,
+    [...(eventActions ?? []), ...(toolbarActions ?? [])].map((action) =>
+      targetBlock(action.target),
+    ),
+  );
   return attachRealtimeTopicsHook(
-    new FullAgendaBuilder()
+    builder
       .options(serialized)
       .meta({ name: "Full agenda", icon: DEFAULT_ICON })
       .blockFilter(withholdSaveUrlWithoutEdit)

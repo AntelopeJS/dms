@@ -11,6 +11,7 @@ import {
 } from "../../../page/internal/embedded-blocks";
 import { isObject } from "../../../utils/internal/type-check";
 import { confirmBlock } from "../../internal/confirm-dialog";
+import { targetBlock } from "../../types/internal/action-target";
 import {
   CARDS_DISPLAY_ID,
   KANBAN_DISPLAY_ID,
@@ -74,6 +75,38 @@ export type TableViewEmbeds<T extends object> = Pick<
   TableViewOptions<T>,
   "rowActions" | "expandable" | "emptyStates" | "displays" | "card"
 >;
+
+/**
+ * Every block a table view's options embed: the block each custom button and
+ * custom row action opens and its confirmation draws, the confirmation of each
+ * built-in row action, the expandable row, the empty states, the displays and
+ * the card, which only the cards and kanban displays draw.
+ *
+ * @internal
+ */
+export function tableViewEmbeddedBlocks<T extends object>(
+  declared: TableViewEmbeds<T> & Pick<TableViewOptions<T>, "customButtons">,
+): (Component | undefined)[] {
+  const { customButtons, rowActions, expandable, emptyStates, displays, card } =
+    declared;
+  const actions = [...(customButtons ?? []), ...(rowActions?.custom ?? [])];
+  return [
+    ...actions.flatMap((action) => [
+      targetBlock(action.target),
+      confirmBlock(action.confirm),
+    ]),
+    ...BUILT_IN_ROW_ACTIONS.map((name) => {
+      const config = rowActions?.[name];
+      return isObject(config) ? confirmBlock(config.confirm) : undefined;
+    }),
+    expandable?.component,
+    ...EMPTY_STATE_KINDS.map((kind) => emptyStates?.[kind]?.component),
+    ...(displays ?? []).map((display) => display.component),
+    displays?.some((display) => CARD_DISPLAYS.has(display.id))
+      ? card?.component
+      : undefined,
+  ];
+}
 
 /** Serves the block a host embeds, as `serveEmbeddedBlock` does. */
 type ServeHost = <Host extends { component?: ComponentInfoSerialized }>(
