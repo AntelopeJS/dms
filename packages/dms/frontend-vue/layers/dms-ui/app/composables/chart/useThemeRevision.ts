@@ -1,7 +1,12 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import { clearChartColorCache } from "./useChartTheme";
 
-const THEME_OBSERVED_ATTRIBUTES = ["class", "data-theme", "style"];
+const THEME_OBSERVED_ATTRIBUTES = [
+  "class",
+  "data-theme",
+  "style",
+  "data-dms-preview-variables",
+];
 
 function createThemeObserver(bump: () => void): MutationObserver {
   const observer = new MutationObserver(bump);
