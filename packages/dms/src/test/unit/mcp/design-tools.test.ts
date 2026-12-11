@@ -8,6 +8,9 @@ import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
+import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
+import { listDesignVersions } from "../../../mockup/design-history";
+import { fixtureRoot } from "../../helpers/design-versions";
 import {
   createDesignFixture,
   designFileNames,
@@ -270,5 +273,74 @@ describe("[unit] the design tools on a mockup's draft", function () {
     const draft = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
     expect(draft.compiled.colors.primary).to.equal("violet");
     expect(draft.compiled.colors.info).to.not.equal("sky");
+  });
+});
+
+describe("[unit] the versions design_update keeps of the design system", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("records an update of design/ as a version by ai with the action as its summary", async () => {
+    await callTool("design_update", {
+      action: "Use violet buttons",
+      theme: { roles: { primary: "violet" } },
+    });
+
+    const [version, ...older] = await listDesignVersions(
+      fixtureRoot(),
+      DEFAULT_DESIGN_SYSTEM,
+    );
+
+    expect(version).to.include({
+      seq: 1,
+      by: "ai",
+      summary: "Use violet buttons",
+    });
+    expect(older).to.deep.equal([]);
+  });
+
+  it("records no version for a draft write, an apply, a discard or a refused update", async () => {
+    const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
+    fs.mkdirSync(mockup, { recursive: true });
+    fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
+    await callTool("design_update", {
+      action: "Try violet",
+      theme: { roles: { primary: "violet" } },
+      mockup: "shop",
+    });
+    await callTool("design_update", {
+      action: "Build it",
+      mockup: "shop",
+      applyDraft: true,
+    });
+    await callTool("design_update", {
+      action: "Try teal",
+      theme: { roles: { primary: "teal" } },
+      mockup: "shop",
+    });
+    await callTool("design_update", {
+      action: "Discard it",
+      mockup: "shop",
+      discardDraft: true,
+    });
+    await callTool("design_update", {
+      action: "Refused",
+      theme: { roles: { tertiary: "teal" } },
+    });
+
+    expect(
+      fs.existsSync(path.join(fixtureRoot(), ".antelope", "design-history")),
+    ).to.equal(false);
   });
 });
