@@ -23,6 +23,7 @@ import { menuOrder, placePage } from "./page-placement";
 import { parseSpec } from "./parse-spec";
 import { compileSpecWithModules } from "./compile-modules";
 import { readSpecSource, type SpecDigest, withSpecLock } from "./source";
+import { BACKEND_PHRASES } from "./summary-phrases";
 
 /** A JSON pointer into a page: its index, then the rest of the pointer. */
 const PAGE_POINTER = /^\/pages\/(\d+)(\/.*)?$/u;
@@ -156,7 +157,7 @@ export async function addBuiltPages(
     if (next !== current) {
       const written = await write(next, {
         by: "disk",
-        summary: "Added the pages the project has built",
+        ...BACKEND_PHRASES.builtPagesAdded(),
       });
       if (written.ok) onWritten?.(written.digest);
     }

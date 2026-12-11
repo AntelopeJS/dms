@@ -11,6 +11,7 @@ import type { DesignSystemEntry } from "./design-systems";
 import { designSystemNameSchema } from "../implementations/dms-builder/engine/design-systems";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
+import { BACKEND_PHRASES } from "./summary-phrases";
 
 /** What `GET /api/mockup-design/systems` and `PUT /api/mockup-design/platform` answer. */
 export interface DesignSystemList {
@@ -72,7 +73,9 @@ export function registerDesignSystemRoutes(
       const system = created.data.name;
       await design.history.record(system, {
         by: "you",
-        summary: source ? `Copied from ${source.name}` : "Created blank",
+        ...(source
+          ? BACKEND_PHRASES.copied(source.name)
+          : BACKEND_PHRASES.createdBlank()),
       });
       const seq = await design.history.newest(system);
       return { ...created, data: { ...created.data, seq } };

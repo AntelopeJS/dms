@@ -61,6 +61,7 @@ import {
   type DesignVersionAnswer,
 } from "./design-history";
 import { type MockupVersionSummary, mockupWriteGroupSchema } from "./history";
+import { summaryPhrasesSchema } from "./summary-phrases";
 import {
   type DesignSystemName,
   mockupNotFound,
@@ -202,6 +203,7 @@ export const BUILDER_DESIGN: DesignOperations = {
 
 const writeInput = DESIGN_UPDATE_INPUT.extend({
   group: mockupWriteGroupSchema.optional(),
+  phrases: summaryPhrasesSchema.optional(),
 });
 
 const JSON_VALUE = z.json();
@@ -254,7 +256,7 @@ async function writeAndKeep(
   mockup: string | undefined,
   body: Buffer,
 ): Promise<OpResult<DesignUpdated>> {
-  const { group, ...input } = parsed(writeInput, body);
+  const { group, phrases, ...input } = parsed(writeInput, body);
   const [update, opts] = designUpdateArgs(input);
   const system = await design.systems.resolve(mockup);
   if (system === undefined) return mockupNotFound(mockup);
@@ -265,6 +267,7 @@ async function writeAndKeep(
     {
       by: "you",
       summary: update.action,
+      ...(phrases && { phrases }),
       ...(group !== undefined && { group }),
     },
     write,
