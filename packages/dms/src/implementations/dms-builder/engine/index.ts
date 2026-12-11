@@ -21,6 +21,7 @@ export { designDirectoryFor } from "./design-draft";
 export { compileProjectDesign } from "./design";
 export { downloadGoogleFonts } from "./design-google-fonts";
 export * from "./design-logos";
+export * from "./design-systems";
 export * from "./dms-database";
 export * from "./driver-packages";
 export * from "./driver-probe";
