@@ -1,6 +1,6 @@
 const root = "^packages/interface-dms/src/";
 const tiers = [
-  ["index.ts"],
+  ["index.ts", "user-data-contract.ts"],
   ["invites.ts"],
   ["invite-resolution.ts", "invite-extensions.ts"],
   [
