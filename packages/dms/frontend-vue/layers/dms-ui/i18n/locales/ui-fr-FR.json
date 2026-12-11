@@ -1080,6 +1080,8 @@
         "created_blank": "Créé vierge",
         "synced": "Synchronisation de {page} depuis le build",
         "built_pages_added": "Ajout des pages déjà construites par le projet",
+        "composition_created": "{name} créée",
+        "composition_changed": "{name} modifiée",
         "undo": "Annulation",
         "radius": "Rayon des coins {from} → {to} px",
         "density": "Densité {from} → {to} %",

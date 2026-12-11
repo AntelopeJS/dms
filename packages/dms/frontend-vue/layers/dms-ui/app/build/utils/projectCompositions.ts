@@ -110,6 +110,17 @@ const historySchema = z.object({
       at: z.string(),
       by: z.enum(["ai", "you", "disk"]),
       summary: z.string(),
+      phrases: z
+        .array(
+          z.object({
+            kind: z.string(),
+            values: z
+              .record(z.string(), z.union([z.string(), z.number()]))
+              .optional(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
     }),
   ),
 });

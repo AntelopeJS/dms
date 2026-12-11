@@ -92,6 +92,10 @@ export const BACKEND_PHRASES = {
   createdBlank: () => one("Created blank", "created_blank"),
   synced: (page: string) =>
     one(`Synced ${page} from the build`, "synced", { page: clipped(page) }),
+  compositionCreated: (name: string) =>
+    one(`Created ${name}`, "composition_created", { name: clipped(name) }),
+  compositionChanged: (name: string) =>
+    one(`Changed ${name}`, "composition_changed", { name: clipped(name) }),
   builtPagesAdded: () =>
     one("Added the pages the project has built", "built_pages_added"),
 };

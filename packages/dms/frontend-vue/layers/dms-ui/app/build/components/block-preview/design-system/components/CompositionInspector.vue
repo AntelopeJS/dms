@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import type { CompositionPlace } from "../../../../utils/mockupAtomUsage";
 import type { MockupVersionSummary } from "../../../../utils/mockupVersions";
+import { versionSummaryText } from "../../../../utils/versionSummary";
 import {
   compositionHistoryEndpoint,
   compositionInstance,
@@ -29,7 +30,7 @@ const emit = defineEmits<{
   /** The composition's file changed: a version of it was restored. */
   changed: [];
 }>();
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const { $authFetch } = useAuthFetch();
 const K = "dms.mockup.design_system";
 
@@ -242,7 +243,7 @@ async function restore(seq: number): Promise<void> {
       >
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="text-highlighted truncate text-xs">
-            {{ version.summary }}
+            {{ versionSummaryText(version, t, te) }}
           </span>
           <span class="text-muted text-2xs">
             {{ formatter.format(new Date(version.at)) }}
