@@ -69,14 +69,14 @@ export interface FakeDesign {
   /** The systems `PUT /platform` moved the ★ to, oldest first. */
   moved: string[];
   document: DesignDocument;
-  /** The design `design/` holds, which the mockup's draft starts from; with `drafts`, writes leave it as it is. */
+  /** The design the ★ system holds, which a read of another system answers as `project`. */
   project: DesignDocument;
-  /** Whether the editor writes the mockup's draft, as it does by default: reads then answer the draft over `design/`. */
-  drafts: boolean;
   version: number;
-  /** The design system the read stands on, which the answer names, over what `systems` give; none by default, as for a read of a mockup's draft. */
+  /** The design system the read stands on, which the answer names, over what `systems` give; the ★ `default` system by default. */
   system?: FakeSystem;
   writes: DesignWrite[];
+  /** The system each write that landed was made on, oldest first. */
+  wrote: string[];
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */
   refusal?: { code: string; detail: string };
@@ -138,15 +138,14 @@ export function merged(
 }
 
 export function snapshotAnswer(design: FakeDesign) {
-  const hasDraft = design.drafts && design.version > 1;
   const system = design.system ?? readSystem(design);
   const isOffPlatform =
-    design.system === undefined && system?.platform === false;
+    design.system === undefined && system.platform === false;
   const platformDocument = design.project;
   return {
     ok: true,
     data: {
-      ...(system && !hasDraft && { system }),
+      system,
       design: {
         exists: true,
         version: `v${design.version}`,
@@ -157,12 +156,8 @@ export function snapshotAnswer(design: FakeDesign) {
           values: fakeValues(design.document),
           increasedContrast: fakeValues(design.document),
         },
-        ...(design.drafts && {
-          edits: "draft",
-          draft: { exists: hasDraft, changes: [], overlaps: [] },
-        }),
       },
-      ...((hasDraft || isOffPlatform) && {
+      ...(isOffPlatform && {
         project: {
           values: fakeValues(platformDocument),
           increasedContrast: fakeValues(platformDocument),
@@ -197,9 +192,9 @@ export function fakeDesign(
     moved: [],
     document,
     project: document,
-    drafts: false,
     version: 1,
     writes: [],
+    wrote: [],
     previews: [],
     imports: [],
     answer: (requested, init) => {
@@ -266,6 +261,7 @@ export function fakeDesign(
       }
       const unsaved = refusedLogos(design.document, body);
       if (unsaved !== undefined) return { ok: false, error: unsaved };
+      design.wrote.push((design.system ?? readSystem(design)).name);
       design.document = merged(design.document, body);
       design.version += 1;
       return { ok: true, data: { version: `v${design.version}` } };

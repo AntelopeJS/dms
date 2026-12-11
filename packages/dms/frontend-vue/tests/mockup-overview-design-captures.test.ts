@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   designApplied,
-  designDraftChanged,
+  designSystemChanged,
 } from "../layers/dms-ui/app/entries/utils/designRevision";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
@@ -201,10 +201,9 @@ describe("the captures of the Overview once the design system changes", () => {
     expect(markerOf("p1")).toBeNull();
   });
 
-  it("captures the pages again once the editor writes the mockup's draft, whose variables and fingerprint both move the key, and sends the first page's image with the draft's fingerprint (fails when a frame skips the redraw for a key that moved with its variables, so it never asks for the image of the new key)", async () => {
+  it("captures the pages again once the editor writes the mockup's design system, whose variables move the key while the stylesheet that draws them keeps its fingerprint, and sends the first page's image with that fingerprint (fails when a frame skips the redraw for a key that moved with its variables, so it never asks for the image of the new key)", async () => {
     const pages = overviewPages(2);
     await openBoard(pages);
-    runtime.design.drafts = true;
     await captureLive("before");
     await vi.waitFor(() =>
       expect(runtime.pageCaptures.uploads).toHaveLength(2),
@@ -227,7 +226,7 @@ describe("the captures of the Overview once the design system changes", () => {
       expect(keysOf(page).at(-1)).not.toBe(before[index]);
     }
     await vi.waitFor(() =>
-      expect(runtime.captureUploads.at(-1)?.design).toBe(fakeFingerprint(2)),
+      expect(runtime.captureUploads.at(-1)?.design).toBe(fakeFingerprint(1)),
     );
     expect(markerOf("p1")).toBeNull();
   });
@@ -294,11 +293,10 @@ describe("the captures of the Overview once the design system changes", () => {
   });
 });
 
-describe("the captures of the Overview once a draft changes outside the editor", () => {
-  it("re-reads the mockup's draft written outside the editor, as the assistant's design_update does, and captures the pages again under new keys, marking each old image until then; another mockup's draft leaves the editor as it is (fails when the editor reloads only on a change to design/, so it keeps its draft and its keys)", async () => {
+describe("the captures of the Overview once the system the mockup uses changes outside the editor", () => {
+  it("re-reads the system written outside the editor, as the assistant's design_update does, and captures the pages again under new keys, marking each old image until then; another system's change leaves the editor as it is (fails when the editor reloads on any system's change, or on none, so it keeps its keys)", async () => {
     const pages = overviewPages(2);
     await openBoard(pages);
-    runtime.design.drafts = true;
     await captureLive("before");
     await vi.waitFor(() =>
       expect(runtime.pageCaptures.uploads).toHaveLength(2),
@@ -307,11 +305,11 @@ describe("the captures of the Overview once a draft changes outside the editor",
     expect(markerOf("p1")).toBeNull();
 
     runtime.design.version += 1;
-    designDraftChanged("other");
+    designSystemChanged("other");
     await afterPreviewWait();
     expect(markerOf("p1")).toBeNull();
 
-    designDraftChanged("demo");
+    designSystemChanged("default");
     await afterPreviewWait();
     expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
     expect(markerOf("p1")?.textContent).toContain("dms.mockup.overview_stale");

@@ -111,19 +111,6 @@ describe("the history of a design system: the list", () => {
       5, 4, 3, 2, 1,
     ]);
   });
-
-  it("closes when the design read stops standing on a design system, as it does while it reads a mockup's draft (fails when the panel keeps listing a system the editor no longer edits)", async () => {
-    const { system, versions, design } = await opened();
-    await versions.preview(1);
-    expect(system.isPreviewing.value).toBe(true);
-
-    design.system = undefined;
-    await system.load();
-    await settle();
-
-    expect(versions.isOpen.value).toBe(false);
-    expect(system.isPreviewing.value).toBe(false);
-  });
 });
 
 describe("the history of a design system: Aperçu", () => {

@@ -19,7 +19,6 @@ import {
   snapshotAnswer,
   type FakeDesign,
 } from "./helpers/mockup-design-backend";
-import { fakeDraftDesign } from "./helpers/mockup-design-drafts";
 import { mockupSpec } from "./helpers/mockup-runtime";
 
 const WITH_LOGO: DesignDocument = {
@@ -54,25 +53,26 @@ describe("what the design routes answer about named systems", () => {
     expect(snapshotReading(undefined).system).toEqual(DEFAULT);
   });
 
-  it("reads no system while the mockup holds a draft (fails when a draft is given the system of the project)", () => {
-    const drafted = fakeDraftDesign();
-    drafted.draft = drafted.document;
-
-    const answer = parseDesignAnswer(
-      drafted.answer("/api/mockup-design?mockup=demo"),
-    );
-
-    expect(answer?.ok && answer.data.system).toBeUndefined();
-  });
-
-  it("refuses an answer whose system has no numeric version (fails when a half-read system passes as one)", () => {
+  it("refuses an answer whose system has no numeric version, or none at all (fails when a half-read system passes as one, or an answer without a system is read)", () => {
     const answer = snapshotAnswer(fakeDesign());
     const broken = {
       ...answer,
       data: { ...answer.data, system: { name: "default", platform: true } },
     };
+    const { system: _system, ...unnamed } = answer.data;
 
     expect(parseDesignAnswer(broken)).toBeUndefined();
+    expect(parseDesignAnswer({ ...answer, data: unnamed })).toBeUndefined();
+  });
+
+  it("reads the ★ system's values and document as the project's only when the system read is not the ★ (fails when the dashboard's own values are read for a system that is the ★, or dropped for one that is not)", () => {
+    const off = snapshotReading("summer");
+    const platform = snapshotReading(undefined);
+
+    expect(off.projectValues).toBeDefined();
+    expect(off.projectDocument).toBeDefined();
+    expect(platform.projectValues).toBeUndefined();
+    expect(platform.projectDocument).toBeUndefined();
   });
 
   it("reads the list of systems, from the list route and from the platform move alike, and nothing from an answer that is not one (fails when a list is read from another shape)", () => {
@@ -98,7 +98,7 @@ describe("what the design routes answer about named systems", () => {
     expect(parseCreatedSystem({ ok: true, data: {} })).toBeUndefined();
   });
 
-  it("serves the files of a system under its own folder, beside the drafts' (fails when a system's files are asked of the draft path or lose the base)", () => {
+  it("serves the files of a system under its own folder (fails when a system's files lose their system's name or the base)", () => {
     expect(systemFileUrl("/app/", "summer", "faces.css")).toBe(
       "/app/@dms-design/systems/summer/faces.css",
     );
@@ -140,7 +140,7 @@ describe("the assets the preview frame takes", () => {
     variables: { assets },
   });
 
-  it("takes the fonts and logos of a system's served files as it takes a draft's, and no other path or origin (fails when the frame knows the drafts' URLs only, which drops every variable sent with a system's assets)", () => {
+  it("takes the fonts and logos of a system's served files, and no other path or origin (fails when the frame refuses a system's URLs, which drops every variable sent with a system's assets)", () => {
     const logo = systemFileUrl("/app/", "summer", "brand/mark.svg");
     const faces = `${systemFileUrl("/app/", "summer", "faces.css")}?v=v1`;
     const assets = { faces, logo: { default: { light: logo, dark: logo } } };
@@ -153,6 +153,7 @@ describe("the assets the preview frame takes", () => {
         variablesWith({ faces: "/app/@dms-design/other/summer/faces.css" }),
       ),
     ).toBeUndefined();
+
     expect(
       parsePreviewMessage(
         variablesWith({
@@ -206,20 +207,16 @@ describe("where the editor reads and writes, and where it draws fonts and logos 
     vi.unstubAllGlobals();
   });
 
-  it("names the mockup in every read and every write, with or without a draft (fails when a direct write is sent unnamed, which the server writes to design/)", async () => {
-    const direct = await readOver(reading("summer"));
-    const drafted = fakeDraftDesign();
-    drafted.draft = drafted.document;
-    const draft = await readOver(drafted);
+  it("names the mockup in every read and every write (fails when a write is sent unnamed, which the server writes to the ★ system)", async () => {
+    const system = await readOver(reading("summer"));
 
-    expect(direct.query).toBe("?mockup=demo");
-    expect(draft.query).toBe("?mockup=demo");
+    expect(system.query).toBe("?mockup=demo");
   });
 
-  it("draws the fonts and logos of a system that is not the platform's from the system's served files (fails when they come from the dashboard's stylesheet or the draft path)", async () => {
+  it("draws the fonts and logos of a system that is not the platform's from the system's served files (fails when they come from the dashboard's stylesheet)", async () => {
     const summer = await readOver(reading("summer"));
 
-    expect(summer.draftAssets.value).toEqual({
+    expect(summer.systemAssets.value).toEqual({
       faces: "/@dms-design/systems/summer/faces.css?v=v1",
       logo: {
         default: {
@@ -240,20 +237,7 @@ describe("where the editor reads and writes, and where it draws fonts and logos 
   it("adds nothing for the platform system, whose fonts and logos the dashboard's stylesheet draws (fails when the platform system is served twice)", async () => {
     const platform = await readOver(reading(undefined));
 
-    expect(platform.draftAssets.value).toBeUndefined();
+    expect(platform.systemAssets.value).toBeUndefined();
     expect(platform.logoUrl("default", "light")).toBe("/project/mark.svg");
-  });
-
-  it("keeps drawing a draft's files from the draft path while a draft stands (fails when a draft is drawn from its system's files)", async () => {
-    const drafted = fakeDraftDesign();
-    drafted.draft = WITH_LOGO;
-    const draft = await readOver(drafted);
-
-    expect(draft.draftAssets.value?.faces).toMatch(
-      /^\/@dms-design\/drafts\/demo\/faces\.css\?v=/,
-    );
-    expect(draft.logoUrl("default", "light")).toBe(
-      "/@dms-design/drafts/demo/brand/mark.svg",
-    );
   });
 });
