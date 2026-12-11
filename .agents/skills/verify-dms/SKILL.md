@@ -43,6 +43,7 @@ Do not run these locally. Read their result on your pull request (`ci.yml`, plan
 
 - `ci / checks`: the shared ci-node.yml (`pnpm run checks`, lint, typecheck, knip, size, docs, the `extra-commands` checks of the caller).
 - `backend`: the unit and integration suites and the builder shards, Windows on the nightly tier.
+- Windows runs only in the nightly, never on a pull request or in the merge queue: it is slow, it costs more, and two of the four known flaky tests are Windows-only. A Windows-only break merges green. The Gardener reads every nightly at 05:45 and files a task, so the break is seen the next morning. Do not add a Windows job to a pull request workflow.
 - `frontend-test` and `frontend-verify`: the whole vitest suite in three shards, and `ajs dms verify-source` (the client, SSR and e-mail builds and vue-tsc).
 - `e2e / e2e` and `e2e / e2e-report` (`e2e.yml`): the Playwright suite of `e2e/` and its command-line journeys, in the same nine shards on pull requests and in the merge queue. To reproduce one failing spec: `pnpm e2e e2e/<spec>.spec.ts --workers=1`.
 - `formal` and `formal-generated`: every formal check the plan selects, their full configurations on the nightly run.
