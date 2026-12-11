@@ -237,8 +237,6 @@ function isDimmed(card: Card): boolean {
     :is-open="canvas.isOpen.value && !isCovered"
     :claims-key="focus.onKey"
     :takes-focus="false"
-    :class="surface.binding.value.class"
-    :style="surface.binding.value.style"
     data-dms-components-viewport
     data-dms-design-components
     @pointerdown="onPointerDown"
@@ -250,7 +248,6 @@ function isDimmed(card: Card): boolean {
       :data-tile="isTile || undefined"
       :style="reachTint"
       data-dms-components-world
-      data-dms-design-surface
       v-bind="SPACE_PANS"
     >
       <CompositionLinks

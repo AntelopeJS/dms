@@ -8,7 +8,12 @@ import {
   provide,
   watch,
 } from "vue";
-import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
+import type { CanvasCamera } from "../../../components/flow-canvas/canvasCamera";
+import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
+import {
+  FLOW_FIT_OPTIONS,
+  useVueFlowCamera,
+} from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   focusOf,
   isolatedTables,
@@ -19,12 +24,10 @@ import {
   TABLE_NODE_TYPE,
 } from "../../utils/mockupDiagram";
 import type { DrawerInstance } from "../../../composables/containers/types";
-import type { DesignScheme } from "../../utils/designSystem";
 import type { JsonObject } from "../../utils/json";
 import type { ExplorerTable } from "../../utils/mockupSchema";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
 import MockupDatabaseTableDrawer from "./MockupDatabaseTableDrawer.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupDatabaseTableNode, {
   TABLE_FOCUS,
 } from "./MockupDatabaseTableNode.vue";
@@ -40,14 +43,17 @@ import MockupDatabaseTableNode, {
  * a column's role. Isolating the table that is open, which the explorer's pill
  * offers, removes the tables apart from it from the canvas, the minimap and
  * the arcs, until it shows all the tables again, and the pill's Inspect is
- * `inspect`, as a double-click is. The toolbar holds the canvas scheme
- * button, which writes the scheme every mockup canvas shares. The drawer
- * closes with the diagram.
+ * `inspect`, as a double-click is. It reads the viewer's `tool`, so the Hand
+ * chosen on another canvas pans here, and draws no toolbar of its own: it
+ * gives its `camera` to the viewer's shared toolbar once its pane is ready
+ * and takes it back when it unmounts. The drawer closes with the diagram.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
   /** The fixture rows of each table, by table name. */
   rows: Record<string, JsonObject[]>;
+  /** The viewer's tool, which the diagram reads. */
+  tool: CanvasTool;
 }>();
 
 const table = defineModel<string | undefined>("table", { required: true });
@@ -55,7 +61,10 @@ const table = defineModel<string | undefined>("table", { required: true });
 const isolated = defineModel<string | undefined>("isolated", {
   required: true,
 });
-const scheme = defineModel<DesignScheme>("scheme", { required: true });
+/** The diagram's camera, set once its pane is ready and cleared when it unmounts. */
+const camera = defineModel<CanvasCamera | undefined>("camera", {
+  required: true,
+});
 
 const { t } = useI18n();
 const { open: openDrawer } = useDrawer();
@@ -66,13 +75,6 @@ const EDGE_TYPES = {
 };
 
 const shown = computed(() => isolatedTables(props.tables, isolated.value));
-const schemeLabel = computed(() =>
-  t(
-    scheme.value === "dark"
-      ? "dms.mockup.canvas_to_light"
-      : "dms.mockup.canvas_to_dark",
-  ),
-);
 
 provide(
   TABLE_FOCUS,
@@ -102,6 +104,7 @@ function fit(): void {
 
 function onPaneReady(store: VueFlowStore): void {
   flow = store;
+  camera.value = useVueFlowCamera(store);
   fit();
 }
 
@@ -175,7 +178,10 @@ watch([() => props.tables, () => props.rows], () => {
   if (inspected) inspect(inspected.name);
 });
 
-onBeforeUnmount(() => inspected?.drawer.close());
+onBeforeUnmount(() => {
+  camera.value = undefined;
+  inspected?.drawer.close();
+});
 
 defineExpose({ inspect });
 </script>
@@ -189,6 +195,8 @@ defineExpose({ inspect });
         :node-types="NODE_TYPES"
         :edge-types="EDGE_TYPES"
         :fit-view-on-init="false"
+        :controls="false"
+        :tool="tool"
         :nodes-connectable="false"
         :elements-selectable="false"
         @pane-ready="onPaneReady"
@@ -197,20 +205,6 @@ defineExpose({ inspect });
         @node-double-click="({ node }: NodeMouseEvent) => inspect(node.id)"
         @pane-click="table = undefined"
       >
-        <template #toolbar>
-          <MockupShortcutTip :label="schemeLabel" shortcut="canvas_scheme">
-            <UButton
-              size="sm"
-              color="neutral"
-              :variant="scheme === 'dark' ? 'soft' : 'ghost'"
-              :icon="scheme === 'dark' ? 'i-ph-moon' : 'i-ph-sun'"
-              :aria-label="schemeLabel"
-              :aria-pressed="scheme === 'dark'"
-              :data-dms-canvas-scheme="scheme"
-              @click="scheme = scheme === 'dark' ? 'light' : 'dark'"
-            />
-          </MockupShortcutTip>
-        </template>
         <template #bottom-left>
           <div
             class="border-default bg-elevated/90 text-muted text-2xs flex gap-3 rounded-md border px-2.5 py-1.5 font-mono font-medium"

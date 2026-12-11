@@ -31,12 +31,15 @@ interface CanvasTool {
  * and the design system chip after. Undo and redo walk the spec's history in
  * Pages and the design system's in the other tabs. Select, Hand and Comment
  * are one exclusive set: choosing Select or Hand disarms Comment, and the
- * Hand shows as chosen while Space is held. The toolbar sits beside the
+ * Hand shows as chosen while Space is held. Over the DB explorer's Diagram
+ * view the same toolbar serves it: its tool is the viewer's, its zoom and fit
+ * drive the diagram's camera, and its slot holds the canvas scheme button
+ * alone, which recolours the table nodes. The toolbar sits beside the
  * canvases, not in them, so it holds the browser's page zoom itself: a pinch
  * over it zooms nothing. The page's width is in the top bar's menu. It shows
  * in Preview too, where the comment tool still drops a pin, and hides in
- * Pages over the empty state and while the DB explorer covers the canvas, and
- * while another tab shows.
+ * Pages over the empty state and over the DB explorer's Data view, and while
+ * another tab shows.
  */
 const props = defineProps<{
   workbench: MockupWorkbench;
@@ -63,10 +66,13 @@ const { isPlacing } = props.workbench.pins;
 const { pageCamera } = props.workbench.frame;
 
 const isPages = computed(() => props.view === "pages");
+const isDatabase = computed(() => isPages.value && database.isOpen.value);
 const isShown = computed(
   () =>
     mode.value === props.view &&
-    (!isPages.value || (!isEmpty.value && !database.isOpen.value)),
+    (!isPages.value ||
+      (!isEmpty.value &&
+        (!database.isOpen.value || database.camera.value !== undefined))),
 );
 
 const canUndo = computed(() =>
@@ -105,7 +111,9 @@ function schemeTool(): CanvasTool {
 
 /** The tools the shared toolbar's slot holds, in groups. */
 const slotGroups = computed(() =>
-  isPages.value ? [[commentTool()], [schemeTool()]] : [[schemeTool()]],
+  isPages.value && !isDatabase.value
+    ? [[commentTool()], [schemeTool()]]
+    : [[schemeTool()]],
 );
 
 const overviewControls = sharedCamera(overview);
@@ -135,6 +143,13 @@ const zoom = computed(() => {
         scope: "design",
       };
     default:
+      if (isDatabase.value && database.camera.value) {
+        return {
+          camera: database.camera.value,
+          fit: t("dms.mockup.database_fit"),
+          scope: "database",
+        };
+      }
       return isOverview.value
         ? {
             camera: overviewControls,
@@ -160,7 +175,9 @@ function choose(next: CanvasToolName | undefined): void {
     <DmsCanvasToolbar
       class="pointer-events-auto"
       :camera="zoom.camera"
-      :tool="isPages && isPlacing ? undefined : viewerTool.tool.value"
+      :tool="
+        isPages && !isDatabase && isPlacing ? undefined : viewerTool.tool.value
+      "
       :is-hand="viewerTool.isHand.value"
       :can-undo="canUndo"
       :can-redo="canRedo"
@@ -201,7 +218,7 @@ function choose(next: CanvasToolName | undefined): void {
         </MockupShortcutTip>
       </template>
       <DesignThemeChip
-        v-if="isPages"
+        v-if="isPages && !isDatabase"
         :design="design"
         :scheme="canvasScheme"
         @open="mode = 'design'"

@@ -497,3 +497,50 @@ describe("Space held while Focus opens", () => {
     expect(grabLayer()).toBeNull();
   });
 });
+
+describe("Focus in a dark canvas", () => {
+  const SCHEME =
+    "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]";
+  const isDark = (element: Element | null | undefined) =>
+    element?.classList.contains("dark") === true;
+  const centerBox = () =>
+    find("[data-dms-focus-center] [data-dms-design-surface]");
+
+  async function goDark(): Promise<void> {
+    find(SCHEME)?.click();
+    await settle();
+  }
+
+  it("draws the card and the tiles of the other columns in the dark scheme and leaves the stage and the column headings in the user's preference (fails when the stage darkens with the cards, which puts light headings on a dark ground)", async () => {
+    await select("block:TableView");
+    await onCanvas("Enter");
+    await goDark();
+
+    const tiles = findAll(
+      "[data-dms-focus-column] [data-dms-focus-node]",
+    ).filter((node) => node.closest("[data-dms-focus-column='0']") === null);
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.map(isDark)).toEqual(tiles.map(() => true));
+    expect(
+      isDark(find("[data-dms-focus-center] [data-dms-component-card-body]")),
+    ).toBe(true);
+    expect(isDark(find("[data-dms-focus-stage]"))).toBe(false);
+    expect(find("[data-dms-focus-column] h3")?.closest(".dark")).toBeNull();
+  });
+
+  it("draws the composition and the graph node in focus in the dark scheme (fails when only the cards take the scheme)", async () => {
+    find('[data-dms-component-card="composition:tier-pill"]')?.dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await settle();
+    await goDark();
+    expect(center()).toBe("composition:tier-pill");
+    expect(isDark(centerBox())).toBe(true);
+
+    find('[data-dms-focus-node="mockup:crm"]')?.click();
+    await settle();
+    expect(center()).toBe("mockup:crm");
+    expect(isDark(centerBox())).toBe(true);
+    expect(isDark(find("[data-dms-focus-stage]"))).toBe(false);
+  });
+});

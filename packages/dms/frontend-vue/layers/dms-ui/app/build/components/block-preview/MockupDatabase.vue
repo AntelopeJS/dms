@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, toRef, useTemplateRef } from "vue";
+import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
+import {
+  provideSurfaceBinding,
+  surfaceBinding,
+} from "../../composables/block-preview/useDesignSurface";
 import type { MockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import type { ExplorerView } from "../../utils/mockupSchema";
@@ -11,19 +16,30 @@ import MockupSelectionPill from "./MockupSelectionPill.vue";
  * The DB explorer, over the canvas: the mockup's data model as an ERD and a
  * data browser, both drawn here under a Diagram/Data switch. It reads the
  * spec's entities. Above the data of an entity, a bar counts its rows and
- * links to the pages that use it. It draws in the canvas scheme the mockup's
- * other canvases share, with the design system's `values` for it, so both
- * views follow it under a dark dashboard too.
+ * links to the pages that use it. The explorer, its chrome and the Data view
+ * follow the user's own light or dark preference; the canvas scheme the
+ * mockup's other canvases share, with the design system's `values` for it,
+ * draws only the table nodes of the diagram, which bind it. The diagram reads
+ * the viewer's `tool` and gives its camera to the shared toolbar.
  */
 const props = defineProps<{
   database: MockupDatabase;
-  /** The design system's values for each scheme, which the surface applies. */
+  /** The design system's values for each scheme, which the table nodes apply. */
   values: DesignValues | undefined;
+  /** The canvas scheme the table nodes are drawn in. */
+  scheme: DesignScheme;
+  /** The viewer's tool, which the diagram reads. */
+  tool: CanvasTool;
 }>();
-const scheme = defineModel<DesignScheme>("scheme", { required: true });
 
 const { t } = useI18n();
-const { view, table, isolated } = props.database;
+const { view, table, isolated, camera } = props.database;
+provideSurfaceBinding(
+  surfaceBinding(
+    toRef(() => props.scheme),
+    toRef(() => props.values),
+  ),
+);
 const diagram =
   useTemplateRef<InstanceType<typeof MockupDatabaseDiagram>>("diagram");
 
@@ -49,8 +65,6 @@ const viewItems = computed(() => [
 <template>
   <section
     class="bg-default flex min-h-0 flex-col"
-    :class="{ dark: scheme === 'dark' }"
-    :style="values?.[scheme] ?? {}"
     :aria-label="t('dms.mockup.database')"
     data-dms-mockup-database
   >
@@ -89,9 +103,10 @@ const viewItems = computed(() => [
       ref="diagram"
       v-model:table="table"
       v-model:isolated="isolated"
-      v-model:scheme="scheme"
+      v-model:camera="camera"
       :tables="database.tables.value"
       :rows="database.rows.value"
+      :tool="tool"
     />
     <template v-else>
       <div

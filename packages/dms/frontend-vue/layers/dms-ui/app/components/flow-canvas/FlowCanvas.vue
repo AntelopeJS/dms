@@ -20,7 +20,11 @@ import { CANVAS_ZOOM } from "./canvasCamera";
 import { isControlKey, isFieldKey } from "./canvasKeys";
 import { MINIMAP_SIZE } from "./canvasMinimap";
 import { useCanvasInput } from "./useCanvasInput";
-import { useCanvasTool, type CanvasToolName } from "./useCanvasTool";
+import {
+  type CanvasTool,
+  type CanvasToolName,
+  useCanvasTool,
+} from "./useCanvasTool";
 import { useVueFlowCamera } from "./useVueFlowCamera";
 
 const MIDDLE_AND_RIGHT_BUTTONS = [1, 2];
@@ -64,9 +68,10 @@ interface DeleteAffordance {
  * holds the Hand, Shift+1 fits, Shift+0 zooms to 100%, and ⌘Z and ⌘⇧Z emit
  * `undo` and `redo` when `canUndo` or `canRedo` is given. Select does not pan
  * on a left drag, the middle and the right button do; Hand and Space pan on a
- * left drag and nodes do not move. Vue Flow's own wheel, pinch, double-click
- * zoom and Space pan are off unless the consumer passes them as attributes,
- * and its zoom bounds default to the shared ones.
+ * left drag and nodes do not move. The tool is the canvas's own unless a
+ * `tool` is given, which other canvases share. Vue Flow's own wheel, pinch,
+ * double-click zoom and Space pan are off unless the consumer passes them as
+ * attributes, and its zoom bounds default to the shared ones.
  *
  * Slots: `top-left`, `top-center`, `top-right`, `bottom-left` and
  * `bottom-right` are Vue Flow panels. `bottom-center` is one too, while
@@ -96,6 +101,8 @@ interface Props {
   controls?: boolean;
   /** Show the minimap, bottom right. */
   minimap?: boolean;
+  /** The tool the canvas reads, shared with other canvases; its own when none is given. It is fixed for the canvas's life. */
+  tool?: CanvasTool;
   /** Whether there is something to undo. Undo and redo show in the toolbar only when this or `canRedo` is given. */
   canUndo?: boolean;
   /** Whether there is something to redo. */
@@ -143,6 +150,7 @@ const props = withDefaults(defineProps<Props>(), {
   gridColor: DOT_GRID.color,
   controls: true,
   minimap: true,
+  tool: undefined,
   canUndo: undefined,
   canRedo: undefined,
   fitViewOnInit: true,
@@ -170,7 +178,7 @@ const flow = useVueFlow(flowId);
 const slots = useSlots();
 const attrs = useAttrs();
 const root = ref<HTMLElement>();
-const canvasTool = useCanvasTool();
+const canvasTool = props.tool ?? useCanvasTool();
 const camera = useVueFlowCamera(flow, { fit: () => props.fit });
 
 const undoKey = computed(() =>
