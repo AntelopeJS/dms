@@ -22,10 +22,13 @@ import {
 } from "../../../../pages/permissions";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
+import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
   TableView,
+  type TableViewOptions,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
+import type { Action, Component } from "@antelopejs/interface-dms/component";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import {
@@ -36,13 +39,14 @@ import {
 } from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
+import { derivedController } from "../../../helpers/derived-controller";
 
 const PAGE_PERMISSION = "pages.embedded-block-declared";
 const TABLE = "embedded-block-declared-rows";
-const AGENDA_EDIT_LABEL = "$dms.agenda.action_edit";
+const LOCATION = "/api/embedded-block-declared/rows";
 
 const SOURCE_OPTIONS = {
-  fetchUrl: "/api/embedded-block-declared/rows",
+  fetchUrl: LOCATION,
   columns: {
     name: { name: "Name", type: new DefaultDataTypes.StringType() },
   },
@@ -65,95 +69,169 @@ class RowModel extends BasicDataModel(Row, TABLE) {}
 class RowAPI extends DataController(
   Row,
   { list: TableViewRoutes.List, delete: TableViewRoutes.Delete },
-  Controller("/api/embedded-block-declared/rows"),
+  Controller(LOCATION),
 ) {
   @ModelReference()
   @Model(RowModel)
   declare model: RowModel;
 }
 
-const expandedAgenda = agenda();
-const emptyStateAgenda = agenda();
-const displayAgenda = agenda();
-const cardAgenda = agenda();
-const confirmAgenda = agenda();
-const deleteConfirmAgenda = agenda();
 const undrawnCardAgenda = agenda();
 
 class DeclaredPage extends PageController("embedded-block-declared", {
   displayName: "Embedded block declared",
   category: pagesCategory,
 }) {
-  static expanding = TableView.fromSource({
-    ...SOURCE_OPTIONS,
-    expandable: { component: expandedAgenda },
-  });
-
-  static emptying = TableView.fromSource({
-    ...SOURCE_OPTIONS,
-    emptyStates: {
-      firstRun: { title: "Nothing planned", component: emptyStateAgenda },
-    },
-  });
-
-  static displaying = TableView.fromSource({
-    ...SOURCE_OPTIONS,
-    displays: [{ id: "test:agenda", component: displayAgenda }],
-  });
-
-  static carding = TableView.fromSource({
-    ...SOURCE_OPTIONS,
-    displays: [{ id: "cards" }],
-    card: { component: cardAgenda },
-  });
-
-  static confirming = TableView.fromSource({
-    ...SOURCE_OPTIONS,
-    customButtons: [
-      {
-        label: "Run",
-        target: {
-          type: "api",
-          url: "/api/embedded-block-declared/run",
-          successMessage: "Done",
-        },
-        confirm: { title: "Run it?", component: confirmAgenda },
-      },
-    ],
-  });
-
-  static deleting = TableView(RowAPI, {
-    realtime: false,
-    rowActions: {
-      delete: {
-        confirm: { title: "Delete it?", component: deleteConfirmAgenda },
-      },
-    },
-  });
-
   static uncarded = TableView.fromSource({
     ...SOURCE_OPTIONS,
     card: { component: undrawnCardAgenda },
   });
 }
 
-/** An agenda a table view draws outside an action's target, and that table. */
-const DRAWN = [
-  { name: "expandable row", host: "expanding", agenda: expandedAgenda },
-  { name: "empty state", host: "emptying", agenda: emptyStateAgenda },
-  { name: "display", host: "displaying", agenda: displayAgenda },
-  { name: "cards display's card", host: "carding", agenda: cardAgenda },
+/** A block whose save route guards itself with its `editAction`. */
+interface EditableBlock {
+  name: string;
+  /** The label of its `edit`, which the roles editor lists. */
+  label: string;
+  build: () => Component & { readonly editAction: Action };
+}
+
+const BLOCKS: EditableBlock[] = [
+  { name: "FullAgenda", label: "$dms.agenda.action_edit", build: agenda },
+  {
+    name: "Matrix",
+    label: "$dms.matrix.action_edit",
+    build: () =>
+      Matrix({
+        ...SOURCE_OPTIONS,
+        saveUrl: `${LOCATION}/save`,
+        rowIdKey: "id",
+      }),
+  },
+];
+
+type Drawn<T extends object> = Pick<
+  TableViewOptions<T>,
+  | "customButtons"
+  | "rowActions"
+  | "expandable"
+  | "emptyStates"
+  | "displays"
+  | "card"
+>;
+
+/** Where a table draws a block outside an action's target. */
+interface Draw {
+  name: string;
+  /** Only a controller's table has built-in row actions. */
+  controllerOnly?: true;
+  draw: <T extends object>(block: Component) => Drawn<T>;
+}
+
+const DRAWS: Draw[] = [
+  {
+    name: "expandable row",
+    draw: (block) => ({ expandable: { component: block } }),
+  },
+  {
+    name: "empty state",
+    draw: (block) => ({
+      emptyStates: { firstRun: { title: "Nothing planned", component: block } },
+    }),
+  },
+  {
+    name: "display",
+    draw: (block) => ({ displays: [{ id: "test:block", component: block }] }),
+  },
+  {
+    name: "cards display's card",
+    draw: (block) => ({
+      displays: [{ id: "cards" }],
+      card: { component: block },
+    }),
+  },
   {
     name: "custom button's confirmation",
-    host: "confirming",
-    agenda: confirmAgenda,
+    draw: (block) => ({
+      customButtons: [
+        {
+          label: "Run",
+          target: {
+            type: "api",
+            url: `${LOCATION}/run`,
+            successMessage: "Done",
+          },
+          confirm: { title: "Run it?", component: block },
+        },
+      ],
+    }),
   },
   {
     name: "built-in delete's confirmation",
-    host: "deleting",
-    agenda: deleteConfirmAgenda,
+    controllerOnly: true,
+    draw: (block) => ({
+      rowActions: {
+        delete: { confirm: { title: "Delete it?", component: block } },
+      },
+    }),
   },
 ];
+
+/** A table that can draw a block: over a module's route, or a controller. */
+interface TableKind {
+  name: string;
+  controller: boolean;
+  table: (key: string, draw: Draw["draw"], block: Component) => Component;
+}
+
+const TABLES: TableKind[] = [
+  {
+    name: "source table",
+    controller: false,
+    table: (_key, draw, block) =>
+      TableView.fromSource({ ...SOURCE_OPTIONS, ...draw(block) }),
+  },
+  {
+    name: "controller table",
+    controller: true,
+    table: (key, draw, block) => {
+      const controller = derivedController(Row, RowAPI, `${LOCATION}-${key}`);
+      return TableView(controller, {
+        realtime: false,
+        ...draw<InstanceType<typeof controller>>(block),
+      });
+    },
+  },
+];
+
+interface DrawnCase {
+  name: string;
+  /** The table's key on the page. */
+  host: string;
+  block: ReturnType<EditableBlock["build"]>;
+  label: string;
+}
+
+/** Each block in each place each table draws it, mounted on the page. */
+const DRAWN: DrawnCase[] = [];
+for (const editable of BLOCKS) {
+  for (const table of TABLES) {
+    for (const draw of DRAWS) {
+      if (draw.controllerOnly && !table.controller) continue;
+      const host = `drawn${DRAWN.length}`;
+      const block = editable.build();
+      Object.defineProperty(DeclaredPage, host, {
+        value: table.table(host, draw.draw, block),
+      });
+      DRAWN.push({
+        name: `a ${editable.name} a ${table.name}'s ${draw.name}`,
+        host,
+        block,
+        label: editable.label,
+      });
+    }
+  }
+}
 
 function findNode(
   nodes: RoleEditorPermissionNode[],
@@ -182,13 +260,13 @@ describe("[unit] interfaces/dms-base — blocks a table view declares", () => {
   });
 
   for (const drawn of DRAWN) {
-    it(`lists the edit of a FullAgenda a table's ${drawn.name} draws under the table, where its editAction resolves (fails when the table view does not declare that block)`, async () => {
+    it(`lists the edit of ${drawn.name} draws under the table, where its editAction resolves (fails when the table view does not declare that block)`, async () => {
       const permission = `${PAGE_PERMISSION}.${drawn.host}.edit`;
 
       expect(findNode(await loadRoleEditorTree(), permission)?.label).to.equal(
-        AGENDA_EDIT_LABEL,
+        drawn.label,
       );
-      expect(drawn.agenda.editAction.permissionId).to.equal(permission);
+      expect(drawn.block.editAction.permissionId).to.equal(permission);
     });
   }
 
