@@ -256,8 +256,13 @@ function openFocus(id: string, byPointer = false): void {
 
 function leaveFocus(): void {
   canvas.focusNode.value = undefined;
-  detach(giveKeyboard());
 }
+
+watch(focusNode, (id, previous) => {
+  if (id === undefined && previous !== undefined && isOpen.value) {
+    detach(giveKeyboard());
+  }
+});
 
 function select(next: ComponentsSelection | undefined): void {
   canvas.select(next);

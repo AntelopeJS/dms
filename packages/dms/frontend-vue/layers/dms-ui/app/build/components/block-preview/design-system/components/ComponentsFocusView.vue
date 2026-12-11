@@ -5,7 +5,6 @@ import {
   h,
   nextTick,
   onMounted,
-  ref,
   shallowRef,
   useTemplateRef,
   watch,
@@ -27,10 +26,8 @@ import {
   focusOn,
   focusSides,
   FOCUS_CENTER_FRAME,
-  FOCUS_DEPTHS,
   travel,
   visit,
-  type FocusDepth,
   type FocusPlace,
 } from "../../../../utils/componentsFocus";
 import type {
@@ -50,20 +47,23 @@ import { isFieldKey } from "../../../../../components/flow-canvas/canvasKeys";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
+import MockupCanvasClose from "../../MockupCanvasClose.vue";
+import MockupShortcutTip from "../../MockupShortcutTip.vue";
 import ComponentCard from "./ComponentCard.vue";
 import ReachTint from "./ReachTint.vue";
 
 /**
  * Focus, the Components mode's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
- * right, a column per step up to the depth chosen, each link drawn. It is drawn
+ * right, a column per step, each link drawn. It is drawn
  * on a pannable, zoomable canvas of its own (`MockupCanvas`, with the
  * `camera` the toolbar drives), which frames the node and its nearest columns
- * as it opens and when the node or the depth changes, and which a fit frames
+ * as it opens and when the node changes, and which a fit frames
  * again. Left and Right follow a link, Up and Down go through the column the
- * node was picked in, Alt with Left or Right walks the path, which the bar
- * shows with back and forward, and Escape returns to the Overview; a key
- * Focus does not take falls to the canvas, whose arrows pan. What a hovered
+ * node was picked in, Alt with Left or Right walks the path, a round Back
+ * button at the top start steps back along it, and Escape or the round ✕ at
+ * the top end returns to the Overview; a key Focus does not take falls to the
+ * canvas, whose arrows pan. What a hovered
  * "Apply to" choice reaches is tinted as on the Overview.
  */
 const props = defineProps<{
@@ -91,7 +91,6 @@ const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
 
 const place = shallowRef<FocusPlace>(focusOn(center.value));
-const depth = ref<FocusDepth>(1);
 watch(center, (id) => {
   if (id !== focusCenter(place.value)) place.value = visit(place.value, id);
 });
@@ -101,7 +100,7 @@ watch(place, (next) => {
 
 const node = computed(() => props.graph.node(center.value));
 const columns = computed(() => {
-  const sides = focusSides(props.graph, center.value, depth.value);
+  const sides = focusSides(props.graph, center.value);
   return [
     ...sides.parts
       .map((nodes, index) => ({ at: -(index + 1), nodes }))
@@ -240,11 +239,11 @@ function lay(): void {
   props.camera.place(measureFrames());
 }
 
-watch([center, depth, () => props.graph], async () => {
+watch([center, () => props.graph], async () => {
   await nextTick();
   lay();
 });
-watch([center, depth], async () => {
+watch(center, async () => {
   await nextTick();
   props.camera.fitAll();
 });
@@ -271,7 +270,7 @@ function onRegionFocus(event: FocusEvent): void {
 }
 defineExpose({ focus: (byPointer = false) => focusStage(byPointer) });
 const region = useTemplateRef<HTMLElement>("region");
-watch([center, depth], async () => {
+watch(center, async () => {
   await nextTick();
   const active = document.activeElement;
   const isKept =
@@ -308,81 +307,6 @@ Drawn.props = ["entry"];
     @mousedown="onPress"
     @focus="onRegionFocus"
   >
-    <nav
-      class="bg-default border-default flex min-w-0 items-center gap-1 border-b px-3 py-1.5 text-xs"
-      :aria-label="t(`${K}.focus_path`)"
-    >
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-arrow-left"
-        :aria-label="t(`${K}.focus_back`)"
-        :disabled="place.at === 0"
-        data-dms-focus-back
-        @click="step(place.at - 1)"
-      />
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-arrow-right"
-        :aria-label="t(`${K}.focus_forward`)"
-        :disabled="place.at >= place.trail.length - 1"
-        data-dms-focus-forward
-        @click="step(place.at + 1)"
-      />
-      <ol class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        <li
-          v-for="(entry, index) in place.trail"
-          :key="index"
-          class="flex shrink-0 items-center gap-1"
-        >
-          <UIcon
-            v-if="index"
-            name="i-ph-caret-right"
-            class="text-dimmed size-3"
-          />
-          <UButton
-            color="neutral"
-            variant="ghost"
-            class="rounded-sm px-1.5 py-0.5 text-xs font-normal"
-            :class="
-              index === place.at
-                ? 'bg-elevated text-highlighted font-medium'
-                : 'text-muted hover:text-highlighted'
-            "
-            :aria-current="index === place.at ? 'step' : undefined"
-            :data-dms-focus-step="entry.id"
-            @click="step(index)"
-          >
-            {{ graph.node(entry.id) ? label(graph.node(entry.id)!) : entry.id }}
-          </UButton>
-        </li>
-      </ol>
-      <span class="text-muted shrink-0">{{ t(`${K}.focus_depth`) }}</span>
-      <UFieldGroup size="xs">
-        <UButton
-          v-for="level in FOCUS_DEPTHS"
-          :key="level"
-          color="neutral"
-          :variant="depth === level ? 'subtle' : 'ghost'"
-          :aria-pressed="depth === level"
-          :label="level === 'all' ? t(`${K}.focus_depth_all`) : String(level)"
-          :data-dms-focus-depth="level"
-          @click="depth = level"
-        />
-      </UFieldGroup>
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-x"
-        :aria-label="t(`${K}.focus_exit`)"
-        data-dms-focus-exit
-        @click="emit('exit')"
-      />
-    </nav>
     <MockupCanvas
       ref="canvasView"
       class="focus-visible:ring-primary relative min-h-0 flex-1 focus-visible:ring-2 focus-visible:ring-inset"
@@ -504,6 +428,23 @@ Drawn.props = ["entry"];
         </template>
       </div>
     </MockupCanvas>
+    <MockupShortcutTip v-if="place.at > 0" :label="t(`${K}.focus_back`)">
+      <UButton
+        size="xl"
+        color="neutral"
+        variant="outline"
+        icon="i-ph-arrow-left"
+        class="absolute start-3 top-3 z-40 rounded-full shadow-md"
+        :aria-label="t(`${K}.focus_back`)"
+        data-dms-focus-back
+        @click="step(place.at - 1)"
+      />
+    </MockupShortcutTip>
+    <MockupCanvasClose
+      :label="t(`${K}.focus_exit`)"
+      data-dms-focus-exit
+      @close="emit('exit')"
+    />
   </div>
 </template>
 

@@ -371,6 +371,40 @@ describe("the top bar: the way back", () => {
   );
 });
 
+describe("the top bar: the way back from the deep view of Components", () => {
+  const back = () => defined(find("[data-dms-mockup-back]"));
+  const DEEP = { name: "demo", focus: "block:TableView" };
+
+  it("reads Components in the Components tab while its deep view is open, and leaves the deep view without leaving the editor (fails when it keeps linking to the mockups, or closes a page)", async () => {
+    await mountBuilder({}, DEEP);
+    tab("mode_components").click();
+    await flush();
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("components");
+    expect(back().textContent?.trim()).toBe("dms.mockup.back_components");
+    expect(back().hasAttribute("to")).toBe(false);
+
+    back().click();
+    await flush();
+
+    expect(runtime.route.query.focus).toBeUndefined();
+    expect(runtime.pushes).toEqual([]);
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(back().getAttribute("to")).toBe("/mockups");
+  });
+
+  it("keeps linking to the mockups on the other tabs, though a deep view is open behind (fails when the back button leaves a deep view the tab does not show)", async () => {
+    await mountBuilder({}, DEEP);
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    tab("mode_design").click();
+    await flush();
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(runtime.route.query.focus).toBe("block:TableView");
+  });
+});
+
 describe("the top bar: picking the Diagram tab again", () => {
   it("closes the open page, back to the diagram (fails when the tab does nothing for the item already selected)", async () => {
     await mountBuilder();
