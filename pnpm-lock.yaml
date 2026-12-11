@@ -5,7 +5,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@antelopejs/core': 1.25.6-next.630.g98feb7f
   unstorage>ioredis: ^6.1.1
 
 importers:
@@ -13,14 +12,14 @@ importers:
   .:
     devDependencies:
       '@antelopejs/core':
-        specifier: 1.25.6-next.630.g98feb7f
-        version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+        specifier: ~1.26.0
+        version: 1.26.0(mocha@12.0.3)
       '@antelopejs/dms':
         specifier: workspace:*
         version: link:packages/dms
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.26.0(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -171,10 +170,10 @@ importers:
     devDependencies:
       '@antelopejs/api':
         specifier: ~1.7.13
-        version: 1.7.13(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        version: 1.7.13(@antelopejs/core@1.26.0(mocha@12.0.3))
       '@antelopejs/core':
-        specifier: 1.25.6-next.630.g98feb7f
-        version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+        specifier: ~1.26.0
+        version: 1.26.0(mocha@12.0.3)
       '@antelopejs/mongodb':
         specifier: ~1.9.0
         version: 1.9.0(socks@2.8.11)
@@ -512,11 +511,11 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/core':
-        specifier: 1.25.6-next.630.g98feb7f
-        version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+        specifier: ~1.26.0
+        version: 1.26.0(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.26.0(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@26.6.11))
@@ -606,14 +605,14 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/core':
-        specifier: 1.25.6-next.630.g98feb7f
-        version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+        specifier: ~1.26.0
+        version: 1.26.0(mocha@12.0.3)
       '@antelopejs/dms-eslint-plugin':
         specifier: workspace:*
         version: link:../../dms-eslint-plugin
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        version: 0.11.21(@antelopejs/core@1.26.0(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -733,13 +732,13 @@ packages:
   '@antelopejs/api@1.7.13':
     resolution: {integrity: sha512-Np7Zmll3BgOTJj4BjQ6lqE00v0gSC+ezBEsSif8fAOAUZpv/ZvFI9EOCtrm6/mZRbrHdiPVWSZZRV6M+a5iA5A==}
     peerDependencies:
-      '@antelopejs/core': 1.25.6-next.630.g98feb7f
+      '@antelopejs/core': ~1.25.0
     peerDependenciesMeta:
       '@antelopejs/core':
         optional: true
 
-  '@antelopejs/core@1.25.6-next.630.g98feb7f':
-    resolution: {integrity: sha512-LYiWPcMzLNoNrI9dhEfiMViEBF+0/D0Suckm5QYeaN4gb6FZwSuXcvBldRAz0wuvnVU5diiqBgX/mcEGBdLHmQ==}
+  '@antelopejs/core@1.26.0':
+    resolution: {integrity: sha512-Y3NcjO6bXTKl49ttTCNgDg61HK0GnMkAFiknhcbXkdHFZG+VvsLyBd/gTLbGl/foStF/9q1tJJq/I7y+zbVbWA==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -753,7 +752,7 @@ packages:
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
-      '@antelopejs/core': 1.25.6-next.630.g98feb7f
+      '@antelopejs/core': ~1.25.0
 
   '@antelopejs/interface-api-util@0.3.3':
     resolution: {integrity: sha512-jk5uRMjjjkRm/vOoB1NCvtcgjQYvI27y2/4O+5cLlrryKpOd52amkQIJKbdX/n/bkxdx19oUGkwYLyFwxyaXNw==}
@@ -7670,7 +7669,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@antelopejs/api@1.7.13(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))':
+  '@antelopejs/api@1.7.13(@antelopejs/core@1.26.0(mocha@12.0.3))':
     dependencies:
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.6(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
@@ -7678,12 +7677,12 @@ snapshots:
       reflect-metadata: 0.2.2
       ws: 8.23.1
     optionalDependencies:
-      '@antelopejs/core': 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+      '@antelopejs/core': 1.26.0(mocha@12.0.3)
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3)':
+  '@antelopejs/core@1.26.0(mocha@12.0.3)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@clack/prompts': 1.9.0
@@ -7701,9 +7700,9 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.11.21(@antelopejs/core@1.26.0(mocha@12.0.3))':
     dependencies:
-      '@antelopejs/core': 1.25.6-next.630.g98feb7f(mocha@12.0.3)
+      '@antelopejs/core': 1.26.0(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.27
       chokidar: 4.0.3
       commander: 13.1.0
