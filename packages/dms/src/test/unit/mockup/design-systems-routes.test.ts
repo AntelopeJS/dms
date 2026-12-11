@@ -338,6 +338,18 @@ describe("[unit] creating a design system", function () {
     ]);
   });
 
+  it("gives two requests sent at once for one name two systems (fails when both take the name the first finds free)", async () => {
+    const names = await Promise.all([
+      makeSystem(owner(), "kiosk"),
+      makeSystem(owner(), "kiosk"),
+    ]);
+
+    expect(names.map(({ name }) => name).sort()).to.deep.equal([
+      "kiosk",
+      "kiosk-2",
+    ]);
+  });
+
   it("answers 404 for a `from` that is not listed, or not a name, and creates nothing", async () => {
     const answers = await Promise.all(
       ["ghost", "Not Valid", "../design", "platform.json"].map(

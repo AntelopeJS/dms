@@ -44,7 +44,6 @@ async function settle(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
 }
 
-/** Waits, a real clock, until `done`: the editor saves a spec some time after an edit. */
 async function until(done: () => boolean): Promise<void> {
   for (let tries = 0; tries < 100 && !done(); tries += 1) {
     await new Promise((resolve) => setTimeout(resolve, 20));

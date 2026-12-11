@@ -8,9 +8,9 @@ import {
   parsed,
 } from "./design-routes";
 import type { DesignSystemEntry } from "./design-systems";
+import { designSystemNameSchema } from "../implementations/dms-builder/engine/design-systems";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
-import { SLUG_PATTERN } from "./slug";
 
 /** What `GET /api/mockup-design/systems` and `PUT /api/mockup-design/platform` answer. */
 export interface DesignSystemList {
@@ -18,9 +18,8 @@ export interface DesignSystemList {
   systems: DesignSystemEntry[];
 }
 
-/** A design system's name is a slug, as a mockup's name and the `design` of a spec are. */
 const createInput = z.strictObject({
-  name: z.string().regex(SLUG_PATTERN),
+  name: designSystemNameSchema,
   from: z.string().optional(),
 });
 

@@ -280,7 +280,7 @@ export function draftFileUrl(base: string, mockup: string, file: string) {
   return `${base}${DRAFTS_PATH}${mockup}/${file}`;
 }
 
-/** Where the development server serves the files of the named design systems (`build/dms-design.ts`). */
+/** Where the development server serves the files of the named design systems (`build/dms-design-systems.ts`). */
 const SYSTEMS_PATH = "@dms-design/systems/";
 
 /** The URL the development server serves `file` of the design system `system` at, such as `brand/logo.svg`, under the app's `base`. */

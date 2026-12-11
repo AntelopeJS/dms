@@ -41,8 +41,7 @@ function blankTheme(): Buffer {
  * Creates a design system under `wanted`, or under the next free name
  * (`wanted-2`, `wanted-3`) when taken: a copy of the builder files of the
  * system `from`, or a blank one. It always holds a theme file, which keeps its
- * folder in git. Synchronous from the choice of the name to the write, so two
- * requests in one process never pick the same name.
+ * folder in git.
  */
 export function createDesignSystem(
   wanted: DesignSystemName,

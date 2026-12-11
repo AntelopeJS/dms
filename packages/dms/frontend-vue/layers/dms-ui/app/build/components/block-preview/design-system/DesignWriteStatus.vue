@@ -20,7 +20,6 @@ const K = "dms.mockup.design_system";
 const { status, problem, last, isEditable, snapshot, draftSettings } =
   props.design;
 
-/** The folder of the design system `name`: `design/` for `default`. */
 function systemFolder(name: string | undefined): string {
   return name === undefined || name === "default"
     ? "design/"

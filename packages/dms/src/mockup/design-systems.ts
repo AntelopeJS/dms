@@ -40,16 +40,15 @@ export interface DesignSystemOperations {
     update: DesignUpdate,
     opts?: MutationOpts,
   ): Promise<OpResult<DesignUpdated>>;
-  /** A system named `wanted`, a design system name, or the next free name, blank or copied from the listed system `from`. */
+  /** A system named `wanted`, or the next free name, blank or copied from the listed system `from`. */
   create(
-    wanted: string,
+    wanted: DesignSystemName,
     from?: DesignSystemName,
   ): Promise<OpResult<DesignSystemSummary>>;
   /** Makes the listed system `system` the platform system. */
   setPlatform(system: DesignSystemName): Promise<void>;
 }
 
-/** The builder's engine, loaded when first needed so a start that never reads a design never loads its compiler; refused, like every builder operation, where the builder is not enabled. */
 async function engine() {
   if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
   return import("../implementations/dms-builder/engine");
@@ -100,11 +99,8 @@ export const BUILDER_SYSTEMS: DesignSystemOperations = {
     );
   },
   async create(wanted, from) {
-    const { createDesignSystem, designSystemNameSchema } = await engine();
-    const created = createDesignSystem(
-      designSystemNameSchema.parse(wanted),
-      from,
-    );
+    const { createDesignSystem } = await engine();
+    const created = createDesignSystem(wanted, from);
     if (!created.ok) return created;
     const { name } = created.data;
     const found = (await listed()).find((system) => system.name === name);
