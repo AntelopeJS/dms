@@ -14,7 +14,7 @@ import {
   propertyNamed,
   StepRefusal,
 } from "./project-config";
-import { literalString, propertyKey } from "./constant-value";
+import { stringConstant, propertyKey } from "./constant-value";
 
 /** The configuration opened for reading; nothing when the project has none or it is not a literal. */
 export function readableConfig(): ConfigDraft | undefined {
@@ -80,6 +80,19 @@ interface SourceScope {
   through?: ReadonlySet<string>;
 }
 
+/** An override as the reports below read it, a value held in a constant included. */
+function reportedOverride(
+  element: ObjectLiteralExpression,
+): ImportOverrideInput {
+  const valueOf = (name: string) =>
+    stringConstant(propertyNamed(element, name)?.getInitializer());
+  return {
+    interface: valueOf("interface") ?? "",
+    source: valueOf("source"),
+    id: valueOf("id"),
+  };
+}
+
 function overridesMayName(
   overrides: Node,
   source: string,
@@ -90,7 +103,7 @@ function overridesMayName(
       if (!Node.isPropertyAssignment(property)) {
         return true;
       }
-      const named = literalString(property.getInitializer());
+      const named = stringConstant(property.getInitializer());
       return named === undefined
         ? unreadSourceMayName(
             Node.isComputedPropertyName(property.getNameNode())
@@ -111,7 +124,7 @@ function overridesMayName(
     ) {
       return true;
     }
-    const override = overrideOf(element);
+    const override = reportedOverride(element);
     const written = propertyNamed(element, "source") !== undefined;
     if (written && override.source === undefined) {
       return unreadSourceMayName(override.interface || undefined, through);
@@ -131,7 +144,7 @@ export function mayNameSource(
   source: string,
   scope: Partial<SourceScope> = {},
 ): boolean {
-  if (entry === undefined || literalString(entry) !== undefined) {
+  if (entry === undefined || stringConstant(entry) !== undefined) {
     return false;
   }
   if (
