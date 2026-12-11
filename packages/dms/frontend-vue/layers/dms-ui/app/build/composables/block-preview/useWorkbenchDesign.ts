@@ -11,7 +11,7 @@ import type { DesignScheme } from "../../utils/designSystem";
 import { specDesign } from "../../utils/mockupSpec";
 import { selfContained } from "../../utils/schemeDeclarations";
 import { currentSketchScheme } from "../../utils/sketch";
-import { applyDraftFaces } from "./previewVariables";
+import { applySystemFaces } from "./previewVariables";
 import { useComponentSamples } from "./useComponentSamples";
 import { useComponentsCanvas } from "./useComponentsCanvas";
 import { useDesignCanvas } from "./useDesignCanvas";
@@ -44,8 +44,8 @@ export function useWorkbenchDesign(
     design,
     editor,
   });
-  watch(design.draftAssets, (assets) => applyDraftFaces(assets?.faces));
-  onBeforeUnmount(() => applyDraftFaces(undefined));
+  watch(design.systemAssets, (assets) => applySystemFaces(assets?.faces));
+  onBeforeUnmount(() => applySystemFaces(undefined));
   const canvasScheme = ref<DesignScheme>("light");
   onMounted(() => {
     canvasScheme.value = currentSketchScheme();

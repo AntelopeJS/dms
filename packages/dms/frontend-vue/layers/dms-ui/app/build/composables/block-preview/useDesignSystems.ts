@@ -100,7 +100,7 @@ export function useDesignSystems(options: DesignSystemsOptions) {
   return {
     /** Every system of the project, `default` first, the one read with its version as the editor holds it. */
     systems,
-    /** The system this mockup reads; undefined while it holds a draft, or before the first read. */
+    /** The system this mockup reads; undefined before the first read. */
     current,
     /** Whether a system is being made, selected or moved to the ★. */
     isBusy,

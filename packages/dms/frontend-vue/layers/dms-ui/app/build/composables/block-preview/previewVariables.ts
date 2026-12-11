@@ -4,7 +4,7 @@ import type {
   DmsLogoSources,
 } from "#dms-core/app/entries/shared/types/app-config";
 import type {
-  PreviewDraftLogos,
+  PreviewSystemLogos,
   PreviewVariables,
 } from "../../utils/blockPreviewVariables";
 
@@ -64,18 +64,18 @@ export function applyVariables(
     PREVIEW_VARIABLES_ATTRIBUTE,
     String(count),
   );
-  applyDraftFaces(variables.assets?.faces);
-  applyDraftLogo(page?.brand?.logo, variables.assets?.logo);
+  applySystemFaces(variables.assets?.faces);
+  applySystemLogo(page?.brand?.logo, variables.assets?.logo);
 }
 
-const FACES_ATTRIBUTE = "data-dms-draft-faces";
+const FACES_ATTRIBUTE = "data-dms-system-faces";
 
 /**
- * Loads the `@font-face` rules of a mockup's draft of the design system into
- * `document`, in place of the last ones, or removes them with no URL: the
- * fonts the draft names and `design/` does not then draw.
+ * Loads the `@font-face` rules of a design system into `document`, in place
+ * of the last ones, or removes them with no URL: the fonts the system names
+ * and the ★ system does not then draw.
  */
-export function applyDraftFaces(
+export function applySystemFaces(
   href: string | undefined,
   target: Document = document,
 ): void {
@@ -98,9 +98,9 @@ export function applyDraftFaces(
 const SIDEBAR_LOGO_SLOTS = ["default", "collapsed"] as const;
 
 interface DrawnLogo {
-  /** The project's logo of the slot, which the page draws again once the draft's is gone. */
+  /** The project's logo of the slot, which the page draws again once the system's is gone. */
   own: DmsLogoSources;
-  /** The draft's logo the page draws, until the config changes it or the draft stops. */
+  /** The system's logo the page draws, until the config changes it or the system's logos stop. */
   drawn: DmsLogoSources | undefined;
 }
 
@@ -113,16 +113,16 @@ const sameSources = (a: DmsLogoSources, b: DmsLogoSources): boolean =>
   a.light === b.light && a.dark === b.dark;
 
 /**
- * Draws the sidebar's logos of a mockup's draft, the full one and the
+ * Draws the sidebar's logos of a design system, the full one and the
  * folded sidebar's, in place of the project's in a page preview, or the
- * project's again for a slot the draft draws none of. The project's logo
- * is the one the page's config holds when no draft logo of ours stands, so
+ * project's again for a slot the system draws none of. The project's logo
+ * is the one the page's config holds when no system logo of ours stands, so
  * a logo the config changed meanwhile (a replacement that deleted the old
  * file) is the one given back, never the first one the preview saw.
  */
-export function applyDraftLogo(
+export function applySystemLogo(
   logo: DmsBrandingLogo | undefined,
-  draft: PreviewDraftLogos | undefined,
+  system: PreviewSystemLogos | undefined,
 ): void {
   if (!logo) return;
   const slots = drawnLogos.get(logo) ?? {};
@@ -133,7 +133,7 @@ export function applyDraftLogo(
     const isOurs =
       before?.drawn !== undefined && sameSources(standing, before.drawn);
     const own = isOurs ? before.own : { ...standing };
-    const files = draft?.[slot];
+    const files = system?.[slot];
     if (files) {
       logo[slot] = { ...files };
       slots[slot] = { own, drawn: { ...files } };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useDesignBoardFrame } from "../../../composables/block-preview/useDesignBoardFrame";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
@@ -33,9 +33,9 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  * The canvas opens fitted to the board's width, and a "Go to" of the Health
  * panel moves its camera to the role card. The board draws a change while it
  * is made, then as written, and carries every variable it reads, so it draws
- * its scheme whatever the editor's. The drafts notice, the loading state and
- * the banner of a version being previewed float over the canvas at their own
- * size, whatever the zoom. The inspector gives the right drawer to the
+ * its scheme whatever the editor's. The loading state and the banner of a
+ * version being previewed float over the canvas at their own size, whatever
+ * the zoom. The inspector gives the right drawer to the
  * design system's history while it is open: a version previewed there is
  * drawn on the board read-only.
  */
@@ -100,32 +100,6 @@ async function setLogo(
 ): Promise<void> {
   await design.apply(await logoChange(slot, mode, file));
 }
-
-/** The key this viewer's choice to close the drafts notice is kept under, one per project. */
-const noticeKey = computed(
-  () =>
-    `dms.mockup.design-draft-notice:${snapshot.value?.projectDirectory ?? ""}`,
-);
-const closedFor = ref<string>();
-
-/** Whether this viewer closed the notice that design changes stay in drafts, for this project; storage may be blocked, which shows it again. */
-const isNoticeSeen = computed(() => {
-  if (closedFor.value === noticeKey.value) return true;
-  try {
-    return globalThis.localStorage.getItem(noticeKey.value) === "seen";
-  } catch {
-    return false;
-  }
-});
-
-function closeNotice(): void {
-  closedFor.value = noticeKey.value;
-  try {
-    globalThis.localStorage.setItem(noticeKey.value, "seen");
-  } catch {
-    return;
-  }
-}
 </script>
 
 <template>
@@ -181,31 +155,6 @@ function closeNotice(): void {
               :is-restoring="versions.isRestoring.value"
               @restore="versions.restore(versions.previewing.value.seq)"
               @back="versions.backToCurrent"
-            />
-          </div>
-          <div
-            v-if="
-              design.draftState.value?.exists &&
-              snapshot?.projectDirectory &&
-              !isNoticeSeen
-            "
-            class="border-default bg-default absolute inset-x-4 top-4 z-30 mx-auto flex max-w-272 items-center gap-3 rounded-lg border p-3"
-            role="note"
-            data-dms-design-draft-notice
-            data-dms-canvas-cover
-          >
-            <UIcon name="i-ph-note-pencil" class="text-muted size-4 shrink-0" />
-            <p class="text-default flex-1 text-sm">
-              {{ t("dms.mockup.design_system.draft_notice") }}
-            </p>
-            <UButton
-              size="xs"
-              color="neutral"
-              variant="outline"
-              class="rounded-md"
-              :label="t('dms.mockup.design_system.draft_notice_close')"
-              data-dms-design-draft-notice-close
-              @click="closeNotice"
             />
           </div>
           <div

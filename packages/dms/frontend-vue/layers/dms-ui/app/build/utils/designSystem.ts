@@ -70,7 +70,7 @@ export const designDocumentSchema = z.object({
   tokens: z.object({ base: jsonObject, light: jsonObject, dark: jsonObject }),
 });
 
-/** The project's own `design/`, as design_get answers it: what the editor changes. */
+/** The design system's own `design/` files, as design_get answers it: what the editor changes. */
 export type DesignDocument = z.infer<typeof designDocumentSchema>;
 
 const publicVariable = z.object({
@@ -80,32 +80,6 @@ const publicVariable = z.object({
   description: z.string().optional(),
 });
 type DesignPublicVariable = z.infer<typeof publicVariable>;
-
-/** Where the editor writes the design system: a draft of each mockup, or `design/` at once. */
-export const DESIGN_EDITS = ["draft", "direct"] as const;
-export type DesignEdits = (typeof DESIGN_EDITS)[number];
-
-const overlapSchema = z.object({
-  pointer: z.string(),
-  base: json,
-  project: json,
-  draft: json,
-});
-
-/** A value both a mockup's draft and `design/` changed since the draft started: the value then, in `design/` now, and in the draft. */
-export type DesignOverlap = z.infer<typeof overlapSchema>;
-
-const draftSchema = z.object({
-  exists: z.boolean(),
-  changes: z.array(z.string()),
-  overlaps: z.array(overlapSchema),
-});
-
-/** For each overlapping value, the side an apply keeps, by pointer. */
-export type DesignOverlapChoices = Record<string, "project" | "draft">;
-
-/** A mockup's draft of the design system: whether it holds one, the pointers of the values it changes, and its overlaps. */
-export type DesignDraftState = z.infer<typeof draftSchema>;
 
 const systemRefSchema = z.object({
   name: z.string(),
@@ -123,7 +97,7 @@ export type DesignSystemInfo = z.infer<typeof systemSchema>;
 const answerSchema = z.object({
   ok: z.literal(true),
   data: z.object({
-    system: systemSchema.optional(),
+    system: systemSchema,
     design: z.object({
       exists: z.boolean(),
       version: z.string(),
@@ -135,8 +109,6 @@ const answerSchema = z.object({
         values: schemeValues,
         increasedContrast: schemeValues,
       }),
-      edits: z.enum(DESIGN_EDITS).optional(),
-      draft: draftSchema.optional(),
     }),
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
@@ -196,8 +168,8 @@ export type CompiledValues = DesignValues & { increasedContrast: DesignValues };
 
 /** The project's design system as the editor holds it: the files, what they compile to, and the version to write against. */
 export interface DesignSnapshot {
-  /** The design system the read stands on, present while it reads a system's folder and absent while it reads a mockup's draft. */
-  system?: DesignSystemInfo;
+  /** The design system the read stands on: the one the mockup uses. */
+  system: DesignSystemInfo;
   exists: boolean;
   version: string;
   /** `design/` as the builder writes it, or why it cannot be edited here. */
@@ -209,17 +181,13 @@ export interface DesignSnapshot {
   hostedFonts: readonly string[];
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
-  /** Where the editor writes: a draft of the mockup, or `design/` at once. */
-  edits: DesignEdits;
-  /** The mockup's draft; none while the mockup holds no draft. */
-  draft: DesignDraftState | undefined;
-  /** What `design/` compiles to while a draft is read: what the dashboard's stylesheet draws under it. */
+  /** What the ★ system compiles to while another system is read: what the dashboard's stylesheet draws under it. Absent while the read system is the ★. */
   projectValues: CompiledValues | undefined;
-  /** What `design/` holds while a draft is read: what the draft's changes are made from. */
+  /** What the ★ system holds while another system is read. Absent while the read system is the ★. */
   projectDocument: DesignDocument | undefined;
   /** The project's `design/` directory, which names the project. */
   projectDirectory: string | undefined;
-  /** What the mockup's pages are drawn with of the design system: `design/`, the mockup's draft, their logo and font files. A capture drawn with another fingerprint shows another design. */
+  /** What the mockup's pages are drawn with of the design system: the system's files, their logo and font files. A capture drawn with another fingerprint shows another design. */
   fingerprint: string;
 }
 
@@ -261,8 +229,6 @@ export function parseDesignAnswer(
       componentsCss,
       projectDirectory,
       fingerprint,
-      edits: design.edits ?? "direct",
-      draft: design.draft?.exists ? design.draft : undefined,
       projectValues: project && {
         ...project.values,
         increasedContrast: project.increasedContrast,
@@ -270,14 +236,6 @@ export function parseDesignAnswer(
       projectDocument: project?.document,
     },
   };
-}
-
-/** Where the development server serves the drafts of the design system (`build/dms-design-drafts.ts`). */
-const DRAFTS_PATH = "@dms-design/drafts/";
-
-/** The URL the development server serves `file` of `mockup`'s draft at, such as `brand/logo.svg`, under the app's `base`. */
-export function draftFileUrl(base: string, mockup: string, file: string) {
-  return `${base}${DRAFTS_PATH}${mockup}/${file}`;
 }
 
 /** Where the development server serves the files of the named design systems (`build/dms-design-systems.ts`). */
@@ -318,17 +276,6 @@ export function parseWritten(
     .union([writtenSchema, designRefusalSchema])
     .safeParse(answer);
   return parsed.success ? parsed.data : undefined;
-}
-
-const doneSchema = z.object({ ok: z.literal(true) });
-
-/** What a route that acts on the draft or the edits answered: done, or why it refused. */
-export function parseDraftAnswer(
-  answer: unknown,
-): DesignAnswer<undefined> | undefined {
-  const parsed = z.union([doneSchema, designRefusalSchema]).safeParse(answer);
-  if (!parsed.success) return undefined;
-  return parsed.data.ok ? { ok: true, data: undefined } : parsed.data;
 }
 
 /** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */

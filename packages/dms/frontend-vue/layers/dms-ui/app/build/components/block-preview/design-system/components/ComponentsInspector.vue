@@ -56,7 +56,7 @@ const props = defineProps<{
   /** Where the design system stands, which the inspector's foot says. */
   design: Pick<
     DesignSystem,
-    "status" | "problem" | "last" | "isEditable" | "snapshot" | "draftSettings"
+    "status" | "problem" | "last" | "isEditable" | "snapshot"
   >;
   tuning: ComponentsDesign;
   selected: ComponentsSelection | undefined;

@@ -35,7 +35,7 @@ interface DesignVersionsOptions {
 /** A design system's version history, and the read-only preview of one of its versions. */
 export interface DesignVersions {
   isOpen: Ref<boolean>;
-  /** The design system the panel lists: the one the design read stands on; none while it reads a mockup's draft. */
+  /** The design system the panel lists: the one the design read stands on; none before the first read. */
   system: ComputedRef<DesignSystemInfo | undefined>;
   versions: Readonly<Ref<MockupVersionSummary[]>>;
   isLoading: Readonly<Ref<boolean>>;
