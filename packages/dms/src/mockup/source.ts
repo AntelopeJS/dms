@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type { IdStamp } from "./anchor";
 import { compileSpecWithModules } from "./compile-modules";
@@ -24,7 +25,9 @@ import {
   type DesignUse,
   keepingHistory,
   type MockupVersion,
+  newestVersion,
   type RecordOptions,
+  readVersion,
   recordVersion,
 } from "./history";
 import type {
@@ -306,6 +309,18 @@ async function designUseOf(
   }
 }
 
+/** Whether `spec` is the newest version of `name` already, which a record would leave as it is: no design version needs keeping for it. */
+async function isNewestSpec(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+): Promise<boolean> {
+  const seq = await newestVersion(mockupsDir, name);
+  const newest =
+    seq === undefined ? undefined : await readVersion(mockupsDir, name, seq);
+  return newest !== undefined && isDeepStrictEqual(newest.spec, spec);
+}
+
 /**
  * Records `spec` as {@link recordVersion} does, with a copy of each named
  * composition of `used` as `definitions` hold it, each kept in its own
@@ -323,7 +338,9 @@ async function recordWithUses(
     used,
     definitions,
   );
-  const design = await designUseOf(mockupsDir, name, spec);
+  const design = (await isNewestSpec(mockupsDir, name, spec))
+    ? undefined
+    : await designUseOf(mockupsDir, name, spec);
   return recordVersion(mockupsDir, name, spec, {
     ...options,
     ...(Object.keys(uses).length > 0 && { uses }),

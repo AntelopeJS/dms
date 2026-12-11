@@ -13,6 +13,7 @@ import {
   mockupNameSchema,
   parseFsError,
   removeHistory,
+  withSpecLock,
 } from "../../mockup";
 
 const NAME_BYTES = 4;
@@ -99,9 +100,17 @@ export interface Workspace {
   specBytes(): Promise<string>;
 }
 
+/**
+ * Removes the mockup the tests own and its history in its spec lock, as a
+ * deletion does, so a version the mockup store is still recording lands
+ * before the removal and never inside it.
+ */
 async function clear(): Promise<void> {
-  await rm(join(defaultMockupsDir(), NAME), { recursive: true, force: true });
-  await removeHistory(defaultMockupsDir(), mockupNameSchema.parse(NAME));
+  const name = mockupNameSchema.parse(NAME);
+  await withSpecLock(defaultMockupsDir(), name, async () => {
+    await rm(join(defaultMockupsDir(), NAME), { recursive: true, force: true });
+    await removeHistory(defaultMockupsDir(), name);
+  });
   if ((await listing(defaultMockupsDir())).length === 0) {
     await rmdir(defaultMockupsDir()).catch((error: unknown) => {
       if (parseFsError(error).code !== MISSING_FILE) throw error;

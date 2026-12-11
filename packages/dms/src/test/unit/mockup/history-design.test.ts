@@ -4,8 +4,11 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import {
+  designHistoryDirectory,
   listDesignVersions,
   parseMockupName,
+  readVersionsIn,
+  recordDiskText,
   writeSpec,
 } from "../../../mockup";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
@@ -139,6 +142,25 @@ describe("[unit] the design version a mockup version records", function () {
       platform: false,
     });
     expect(ghost.design?.system).to.equal("default");
+  });
+
+  it("keeps no design version for a save that records no mockup version (fails when every observed save keeps one)", async () => {
+    if (!DESK) throw new Error("desk is a mockup name");
+    await setDesign("One");
+    await put("Orders");
+    await setDesign("Two");
+
+    const recorded = await recordDiskText(
+      join(root, "mockups"),
+      DESK,
+      await readFile(join(root, "mockups", "desk", "spec.json"), "utf8"),
+    );
+
+    const kept = await readVersionsIn(
+      designHistoryDirectory(root, DEFAULT_DESIGN_SYSTEM),
+    );
+    expect(recorded).to.equal(undefined);
+    expect(kept.map(({ seq }) => seq)).to.deep.equal([1]);
   });
 
   it("answers no design for a version recorded without one", async () => {
