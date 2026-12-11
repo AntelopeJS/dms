@@ -398,10 +398,11 @@ await test("the output keys are the five the select step appends, in order (catc
   ]);
 });
 
-await test("the backend suites are unit, integration and five builder shards as index/count (catches a shard count changed without a decision, or a shard test-files.mjs refuses)", () => {
+await test("the backend suites are unit, two integration shards and five builder shards as index/count (catches a shard count changed without a decision, or a shard test-files.mjs refuses)", () => {
   assert.deepEqual(planFor("queue", undefined)["backend-suites"], [
     "unit",
-    "integration",
+    "integration:1/2",
+    "integration:2/2",
     "builder:1/5",
     "builder:2/5",
     "builder:3/5",
