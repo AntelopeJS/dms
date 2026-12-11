@@ -51,8 +51,7 @@ export function useDesignTarget(
   });
   return {
     readQuery,
-    writeQuery: () => readQuery,
-    place: () => `system:${snapshot.value?.system.name ?? ""}`,
+    place: () => snapshot.value?.system.name ?? "",
     assets,
     /** Where the logo of `slot` in `scheme` is served: the folder the snapshot reads when the development server serves it, else `project`. */
     logoUrl: (

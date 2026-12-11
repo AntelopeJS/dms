@@ -198,7 +198,7 @@ function useUnwrittenDesign(
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
     async ({ patch, asked }) => {
-      const result = await compiled(options, patch, target.writeQuery());
+      const result = await compiled(options, patch, target.readQuery);
       if (result && asked === generation) {
         unwritten.value = result.values;
         unwrittenCss.value = result.componentsCss;
@@ -421,7 +421,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
   ): Promise<PatchEntry | undefined> {
     const before = snapshot.value?.document;
     const version = snapshot.value?.version;
-    const query = target.writeQuery();
+    const query = target.readQuery;
     const place = target.place();
     if (!before || version === undefined || isEmptyPatch(patch)) return;
     status.value = "writing";
@@ -476,7 +476,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     showUnwritten: unwritten.show,
     /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */
     compile: (patch: DesignPatch) =>
-      compile(options, patch, target.writeQuery()),
+      compile(options, patch, target.readQuery),
     /** The exported files of what the system holds now, or undefined, the reason shown, when the dev server refuses. */
     exported: () => exportedFiles(options, fail, target.readQuery),
     /** Writes `change` to the system as one entry of the design history. */
