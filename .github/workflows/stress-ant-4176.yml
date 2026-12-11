@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [before]
+        version: [before, after]
     defaults:
       run:
         shell: bash
@@ -65,6 +65,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: matrix.version == 'before'
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- packages/dms/frontend-vue/build packages/dms/frontend-vue/tests
       - uses: ./.github/actions/setup
         with:
           interface: "true"
