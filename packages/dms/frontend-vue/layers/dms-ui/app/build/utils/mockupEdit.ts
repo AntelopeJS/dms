@@ -57,6 +57,7 @@ export type MockupEdit =
       fixtures?: JsonObject;
     }
   | { kind: "setTitle"; title: string }
+  | { kind: "setDesign"; design: string }
   | {
       kind: "updatePage";
       page: string;
@@ -383,6 +384,11 @@ function setTitle(spec: MockupSpecDocument, title: string): MockupEditResult {
   return spec.title === title ? { spec } : { spec: { ...spec, title } };
 }
 
+/** Names the design system the mockup uses, as its spec's `design`. */
+function setDesign(spec: MockupSpecDocument, design: string): MockupEditResult {
+  return spec.design === design ? { spec } : { spec: { ...spec, design } };
+}
+
 function addPage(
   spec: MockupSpecDocument,
   { title, category }: Extract<MockupEdit, { kind: "addPage" }>,
@@ -454,7 +460,10 @@ function applyNodeEdit(
   spec: MockupSpecDocument,
   edit: Exclude<
     MockupEdit,
-    | { kind: "setTitle" | "addPage" | "updatePage" | "removePage" }
+    | {
+        kind:
+          "setTitle" | "setDesign" | "addPage" | "updatePage" | "removePage";
+      }
     | MockupSectionEdit
   >,
 ): MockupEditResult {
@@ -510,6 +519,8 @@ export function applyMockupEdit(
   switch (edit.kind) {
     case "setTitle":
       return setTitle(spec, edit.title);
+    case "setDesign":
+      return setDesign(spec, edit.design);
     case "addPage":
       return addPage(spec, edit);
     case "updatePage":

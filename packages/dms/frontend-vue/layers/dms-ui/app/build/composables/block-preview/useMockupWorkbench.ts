@@ -1,27 +1,10 @@
 import { watchDebounced } from "@vueuse/core";
-import {
-  computed,
-  onMounted,
-  ref,
-  shallowRef,
-  onBeforeUnmount,
-  type Ref,
-  watch,
-  watchEffect,
-} from "vue";
+import { computed, ref, shallowRef, type Ref, watch, watchEffect } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
-import {
-  buildCanvasCards,
-  type CanvasCards,
-} from "../../utils/designComposition";
-import type { DesignScheme } from "../../utils/designSystem";
+import { buildCanvasCards } from "../../utils/designComposition";
 import type { MockupWidth } from "../../utils/mockup";
-import { selfContained } from "../../utils/schemeDeclarations";
-import { currentSketchScheme } from "../../utils/sketch";
-import { applyDraftFaces } from "./previewVariables";
 import { useDesignHealth } from "./useDesignHealth";
-import { useDesignStart } from "./useDesignStart";
-import { useDesignSystem } from "./useDesignSystem";
+import { type WorkbenchDesign, useWorkbenchDesign } from "./useWorkbenchDesign";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
@@ -45,14 +28,10 @@ import { useMockupToolModes } from "./useMockupToolModes";
 import { useMockupViewerActivation } from "./useMockupViewerActivation";
 import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
-import { useComponentsCanvas } from "./useComponentsCanvas";
-import { useComponentSamples } from "./useComponentSamples";
-import { useDesignCanvas } from "./useDesignCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useWorkbenchVersions } from "./useWorkbenchVersions";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
-import { useSchemeDeclarations } from "./useSchemeDeclarations";
 
 /**
  * How long the previews wait for a change being made to settle before they
@@ -179,58 +158,6 @@ function useWorkbenchMockup(
 }
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
-
-/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, its start screen, and the cameras of the Components and Design system modes, which outlive a switch of mode. */
-function useWorkbenchDesign(
-  name: string,
-  route: MockupRoutePage,
-  cards: Readonly<Ref<CanvasCards>>,
-) {
-  const { $authFetch } = useAuthFetch();
-  const appConfig = useDmsAppConfig();
-  const design = useDesignSystem({
-    authFetch: $authFetch,
-    logoUrl: (slot, scheme) => appConfig.branding?.logo?.[slot]?.[scheme],
-    mockup: name,
-    base: import.meta.env.BASE_URL,
-  });
-  watch(design.draftAssets, (assets) => applyDraftFaces(assets?.faces));
-  onBeforeUnmount(() => applyDraftFaces(undefined));
-  const canvasScheme = ref<DesignScheme>("light");
-  onMounted(() => {
-    canvasScheme.value = currentSketchScheme();
-    design.load().catch(() => undefined);
-  });
-  const declarations = useSchemeDeclarations(design.snapshot);
-  const canvasValues = computed(
-    () =>
-      design.shown.value &&
-      selfContained(declarations.value, design.shown.value),
-  );
-  const designStart = useDesignStart(design, $authFetch);
-  const { mode, component, focus } = route;
-  const components = useComponentsCanvas({
-    name,
-    mode,
-    cards,
-    component,
-    focus,
-  });
-  const componentSamples = useComponentSamples(components.isOpen);
-  const designCanvas = useDesignCanvas({ name, mode });
-  return {
-    mode,
-    canvasScheme,
-    design,
-    designStart,
-    components,
-    componentSamples,
-    designCanvas,
-    canvasValues,
-  };
-}
-
-type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
 
 function useWorkbenchEditing(
   options: WorkbenchOptions,
@@ -482,10 +409,10 @@ function useWorkbenchCanvas(
 export function useMockupWorkbench(options: WorkbenchOptions) {
   const route = useMockupRoutePage();
   const cards = shallowRef(buildCanvasCards([], []));
-  const studio = useWorkbenchDesign(options.name, route, cards);
   const mockup = useWorkbenchMockup(options, route, () =>
     edits.editing.settle(),
   );
+  const studio = useWorkbenchDesign(options.name, route, cards, mockup.editor);
   watchEffect(() => {
     cards.value = buildCanvasCards(
       mockup.catalog.blocks.value,

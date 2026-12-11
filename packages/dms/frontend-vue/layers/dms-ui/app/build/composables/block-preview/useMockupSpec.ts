@@ -1,3 +1,4 @@
+import { until } from "@vueuse/core";
 import {
   computed,
   onBeforeUnmount,
@@ -88,6 +89,13 @@ export interface MockupSpecEditor {
   spec: ComputedRef<MockupSpecDocument | undefined>;
   canUndo: ComputedRef<boolean>;
   canRedo: ComputedRef<boolean>;
+  /** The spec as `spec.json` holds it: as the editor last read or wrote it, undefined until it is read. */
+  file: Readonly<ShallowRef<MockupSpecDocument | undefined>>;
+  /**
+   * Resolves once `spec.json` holds the spec shown, or once a write has
+   * failed and is being retried: the file may then still hold an older spec.
+   */
+  saved: () => Promise<void>;
   /** The last change from outside the editor took over its own spec. */
   adoption: Readonly<ShallowRef<MockupAdoption | undefined>>;
   /**
@@ -510,8 +518,20 @@ export function useMockupSpec(options: MockupSpecOptions): MockupSpecEditor {
     sync.isClosed = true;
   });
 
+  const isSaved = computed(
+    () =>
+      !history.value ||
+      history.value.present === written.value ||
+      sync.hasFailed.value,
+  );
+
   return {
     spec: computed(() => history.value?.present),
+    file: written,
+    saved: () =>
+      until(isSaved)
+        .toBe(true)
+        .then(() => undefined),
     canUndo: computed(() => !!history.value?.past.length),
     canRedo: computed(() => !!history.value?.future.length),
     adoption: sync.adoption,

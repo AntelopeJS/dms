@@ -501,7 +501,9 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
   function edit(next: MockupEdit, coalesceKey?: string): void {
     if (editTargets(next).some((pointer) => options.isHeld?.(pointer))) return;
     const result = editor.apply(next, coalesceKey);
-    if (!result || next.kind === "setTitle") return;
+    if (!result || next.kind === "setTitle" || next.kind === "setDesign") {
+      return;
+    }
     if (next.kind !== "setOption" && next.kind !== "setText") markMoved();
     if (result.page !== undefined) {
       options.openPage(result.page);

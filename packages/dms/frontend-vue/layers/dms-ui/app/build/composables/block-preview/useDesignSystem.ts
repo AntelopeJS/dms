@@ -43,6 +43,7 @@ import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
 import {
   designDraftRevision,
   designRevision,
+  designSystemRevision,
 } from "../../utils/designRevision";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
@@ -106,8 +107,10 @@ export interface DesignSystemOptions {
   logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) => string | undefined;
   /** The mockup the editor edits, whose draft it reads and writes while the edits are drafts. */
   mockup: string;
-  /** The app's base URL, under which the development server serves the drafts' files. */
+  /** The app's base URL, under which the development server serves the drafts' and the systems' files. */
   base: string;
+  /** The design system the mockup's `spec.json` names, if any: the editor reads the design again whenever it changes. */
+  specDesign: () => string | undefined;
 }
 
 /** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
@@ -306,6 +309,17 @@ function startChange(
   return { kind: "start", start, patch };
 }
 
+/** What `GET /api/mockup-design` answered, or why it could not be read. */
+async function readDesign(options: DesignSystemOptions, query: string) {
+  let failure = "unexpected answer";
+  const answer = parseDesignAnswer(
+    await options.authFetch(`${DESIGN_API}${query}`).catch((error: unknown) => {
+      if (error instanceof Error) failure = error.message;
+    }),
+  );
+  return { answer, failure };
+}
+
 /**
  * What the design surfaces read of the design while `previewed` shows a past
  * version of it, which comes before the design written: the logo URLs, the
@@ -352,10 +366,12 @@ function shownVersion(
 
 /**
  * The design the editor reads, and where it stands: `load` reads it over
- * `target`, the mockup's draft while one stands, and again whenever the
- * dashboard applies a change to `design/`, or the development server reports
- * one to the mockup's draft, made here or not, before `drawn`
- * settles on it; `fail` says why a read or a write stopped.
+ * `target`, the mockup's draft while one stands, else the system the mockup
+ * uses, and again whenever the dashboard applies a change to the ★ system's
+ * stylesheet, the development server reports a change to the mockup's draft
+ * or to the system read, made here or not, or the mockup's spec names
+ * another system, before `drawn` settles on it; `fail` says why a read or a
+ * write stopped. Of reads that overlap, the latest answer is the one kept.
  */
 function useDesignReads(
   options: DesignSystemOptions,
@@ -371,15 +387,10 @@ function useDesignReads(
     problem.value = text;
   }
 
-  async function load(): Promise<boolean> {
-    let failure = "unexpected answer";
-    const answer = parseDesignAnswer(
-      await options
-        .authFetch(`${DESIGN_API}${target.readQuery}`)
-        .catch((error: unknown) => {
-          if (error instanceof Error) failure = error.message;
-        }),
-    );
+  let asked = 0;
+  let latest: Promise<boolean> = Promise.resolve(true);
+
+  function taken({ answer, failure }: Awaited<ReturnType<typeof readDesign>>) {
     if (!answer?.ok) {
       fail(answer ? refusalText(answer.error) : failure);
       return false;
@@ -390,12 +401,28 @@ function useDesignReads(
     return true;
   }
 
-  watch(designRevision, () => load().finally(drawn.settle));
+  function load(): Promise<boolean> {
+    asked += 1;
+    const mine = asked;
+    const read = readDesign(options, target.readQuery).then((result) =>
+      mine === asked ? taken(result) : latest,
+    );
+    latest = read;
+    return read;
+  }
+
+  const reload = () => load().finally(drawn.settle);
+  const system = computed(() => snapshot.value?.system?.name);
+  watch(designRevision, reload);
+  watch(() => designDraftRevision(options.mockup), reload);
   watch(
-    () => designDraftRevision(options.mockup),
-    () => load().finally(drawn.settle),
+    [system, () => designSystemRevision(system.value)],
+    ([now], [before]) => (now === before ? reload() : undefined),
   );
-  return { status, problem, fail, load };
+  watch(options.specDesign, (named) =>
+    named === undefined || named !== system.value ? reload() : undefined,
+  );
+  return { status, problem, fail, load, system };
 }
 
 /**
@@ -411,13 +438,13 @@ export function useDesignSystem(options: DesignSystemOptions) {
   const previewed = shallowRef<PreviewedDesign>();
   const target = useDesignTarget(options.mockup, options.base, snapshot);
   const draft = useDesignDraft(options, snapshot, target, previewed);
-  const { status, problem, fail, load } = useDesignReads(
+  const { status, problem, fail, load, system } = useDesignReads(
     options,
     snapshot,
     target,
     draft,
   );
-  const history = useDesignHistory(() => snapshot.value?.edits);
+  const history = useDesignHistory(() => snapshot.value?.edits, system);
   let writes: Promise<void> = Promise.resolve();
 
   async function send(
@@ -449,6 +476,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     const before = snapshot.value?.document;
     const version = snapshot.value?.version;
     const query = target.writeQuery();
+    const place = target.place();
     if (!before || version === undefined || isEmptyPatch(patch)) return;
     status.value = "writing";
     const logo = undone
@@ -459,12 +487,12 @@ export function useDesignSystem(options: DesignSystemOptions) {
     const action = designAction(change, undone);
     if (!(await send(patch, query, { action, version }))) return;
     if (!(await load()) || !snapshot.value?.document) return;
-    if (target.writeQuery() !== query) return;
+    if (target.place() !== place) return;
     status.value = "ready";
     problem.value = undefined;
     last.value = { kind: change.kind, undone };
     const inverse = inverseOf(snapshot.value.document, before, logo);
-    return { change, forward: patch, inverse, target: query };
+    return { change, forward: patch, inverse, target: place };
   }
 
   function queued(task: () => Promise<void>): Promise<void> {
@@ -503,6 +531,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status,
     problem,
     last,
+    /** The query that names the mockup, which each request over the folder it reads carries. */
+    query: target.readQuery,
     ...draft.views,
     ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
@@ -530,7 +560,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),
-    ...historyMoves(history, write, drafts, queued, target.writeQuery),
+    ...historyMoves(history, write, drafts, queued, target.place),
     ...drafts.api,
   };
 }

@@ -107,9 +107,13 @@ export type DesignOverlapChoices = Record<string, "project" | "draft">;
 /** A mockup's draft of the design system: whether it holds one, the pointers of the values it changes, and its overlaps. */
 export type DesignDraftState = z.infer<typeof draftSchema>;
 
-const systemSchema = z.object({ name: z.string(), platform: z.boolean() });
+const systemSchema = z.object({
+  name: z.string(),
+  platform: z.boolean(),
+  seq: z.number(),
+});
 
-/** The design system a read stands on: its name, and whether it is the platform's, the one the real dashboard draws. */
+/** A named design system of the project: its name, whether it is the ★ platform system the real dashboard draws, and its newest version number. */
 export type DesignSystemInfo = z.infer<typeof systemSchema>;
 
 const answerSchema = z.object({
@@ -226,6 +230,7 @@ export function parseDesignAnswer(
   if (!parsed.success) return undefined;
   if (!parsed.data.ok) return parsed.data;
   const {
+    system,
     design,
     publicVariables,
     hostedFonts,
@@ -233,7 +238,6 @@ export function parseDesignAnswer(
     project,
     projectDirectory,
     fingerprint,
-    system,
   } = parsed.data.data;
   return {
     ok: true,
@@ -270,6 +274,36 @@ const DRAFTS_PATH = "@dms-design/drafts/";
 /** The URL the development server serves `file` of `mockup`'s draft at, such as `brand/logo.svg`, under the app's `base`. */
 export function draftFileUrl(base: string, mockup: string, file: string) {
   return `${base}${DRAFTS_PATH}${mockup}/${file}`;
+}
+
+/** Where the development server serves the files of the named design systems (`build/dms-design.ts`). */
+const SYSTEMS_PATH = "@dms-design/systems/";
+
+/** The URL the development server serves `file` of the design system `system` at, such as `brand/logo.svg`, under the app's `base`. */
+export function systemFileUrl(base: string, system: string, file: string) {
+  return `${base}${SYSTEMS_PATH}${system}/${file}`;
+}
+
+const systemsSchema = z.object({ systems: z.array(systemSchema) });
+
+/** The systems `GET /systems` or `PUT /platform` answered, `default` first; undefined when the answer is not shaped like a list. */
+export function parseSystems(
+  answer: unknown,
+): readonly DesignSystemInfo[] | undefined {
+  const parsed = systemsSchema.safeParse(answer);
+  return parsed.success ? parsed.data.systems : undefined;
+}
+
+const createdSchema = z.object({ ok: z.literal(true), data: systemSchema });
+
+/** What `POST /systems` answered: the system it made, whose name may be the next free one, or why it was refused. */
+export function parseCreatedSystem(
+  answer: unknown,
+): DesignAnswer<DesignSystemInfo> | undefined {
+  const parsed = z
+    .union([createdSchema, designRefusalSchema])
+    .safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
 }
 
 /** What a write answered: the new version, or why it was refused. */

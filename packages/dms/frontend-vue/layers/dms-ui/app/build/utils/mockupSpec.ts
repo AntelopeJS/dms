@@ -202,6 +202,14 @@ export function parseMockupSpec(
   return { ...value, pages };
 }
 
+/** The design system `spec` names for its mockup, or undefined when it names none. */
+export function specDesign(
+  spec: MockupSpecDocument | undefined,
+): string | undefined {
+  const named = spec?.design;
+  return isString(named) ? named : undefined;
+}
+
 /** The address a spec pointer names, or undefined when it names no node. */
 export function parseNodePointer(
   pointer: string,

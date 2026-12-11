@@ -20,7 +20,7 @@ interface FakeOverlap {
   draft: string;
 }
 
-/** The fake design routes with a mockup's draft: writes naming the mockup go to the draft, which apply, discard and restore move. */
+/** The fake design routes with a mockup's draft: a write naming the mockup goes to the draft while the edits are drafts or a draft stands, else to `design/`, as the server decides; apply, discard and restore move the draft. */
 export interface FakeDraftDesign extends FakeDesign {
   edits: "draft" | "direct";
   draft: DesignDocument | undefined;
@@ -30,6 +30,8 @@ export interface FakeDraftDesign extends FakeDesign {
   changes: string[];
   /** Each request, as `METHOD url`. */
   calls: string[];
+  /** Where each write landed, oldest first. */
+  wrote: Array<"draft" | "design">;
   /** The `keep` the last apply sent. */
   kept: Record<string, string> | undefined;
 }
@@ -176,6 +178,7 @@ export function fakeDraftDesign(): FakeDraftDesign {
     overlaps: [],
     changes: ["/theme/roles/primary"],
     calls: [],
+    wrote: [],
     kept: undefined,
   });
   design.answer = (requested, init) => {
@@ -184,9 +187,12 @@ export function fakeDraftDesign(): FakeDraftDesign {
     const [url = "", query = ""] = requested.split("?");
     const routed = draftRoute(design, moved, url, init);
     if (routed !== undefined) return routed;
-    const isDraft = new URLSearchParams(query).has("mockup");
-    if (!isDraft || url !== DESIGN_API) return project(requested, init);
+    const isNamed = new URLSearchParams(query).has("mockup");
+    if (!isNamed || url !== DESIGN_API) return project(requested, init);
     if (method !== "PATCH") return draftAnswer(design);
+    const isDraft = design.edits === "draft" || design.draft !== undefined;
+    design.wrote.push(isDraft ? "draft" : "design");
+    if (!isDraft) return project(requested, init);
     const body = writeBody.parse(init?.body ?? {});
     design.writes.push(body);
     design.draft = merged(design.draft ?? design.document, body);
