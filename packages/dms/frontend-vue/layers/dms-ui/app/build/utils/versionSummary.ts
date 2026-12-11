@@ -22,6 +22,8 @@ const PHRASE_VALUES = new Map(
     created_blank: [],
     synced: ["page"],
     built_pages_added: [],
+    composition_created: ["name"],
+    composition_changed: ["name"],
     undo: [],
     radius: ["from", "to"],
     density: ["from", "to"],

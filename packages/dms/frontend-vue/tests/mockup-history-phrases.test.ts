@@ -10,6 +10,7 @@ import {
   parseVersionList,
   type SummaryPhrase,
 } from "../layers/dms-ui/app/entries/utils/mockupVersions";
+import CompositionInspector from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/CompositionInspector";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 const AT = new Date(2026, 11, 4, 9, 0).toISOString();
@@ -218,5 +219,75 @@ describe("the phrases a list answer carries", () => {
 
     expect(listed?.[0]?.phrases).toEqual([RADIUS]);
     expect(malformed).toBeUndefined();
+  });
+});
+
+describe("the summary of a version in the composition history", () => {
+  const BANNER = {
+    name: "banner",
+    props: {},
+    atoms: ["DmsCardPanel"],
+    tree: { component: "DmsCardPanel" },
+    usedIn: [],
+  };
+  const stored = {
+    versions: [
+      {
+        seq: 3,
+        at: AT,
+        by: "disk",
+        summary: "Changed banner",
+        phrases: [{ kind: "composition_changed", values: { name: "banner" } }],
+      },
+      {
+        seq: 2,
+        at: AT,
+        by: "disk",
+        summary: "Created banner",
+        phrases: [{ kind: "composition_created", values: { name: "banner" } }],
+      },
+      { seq: 1, at: AT, by: "disk", summary: "Created old" },
+    ],
+  };
+
+  async function inspectorSummaries(
+    locale: "en-GB" | "fr-FR",
+  ): Promise<string[]> {
+    vi.stubGlobal("useI18n", () => i18nIn(locale));
+    vi.stubGlobal("useAuthFetch", () => ({
+      $authFetch: () => Promise.resolve(stored),
+    }));
+    const app = createApp(CompositionInspector, {
+      composition: BANNER,
+      places: [],
+      elsewhere: [],
+    });
+    app.component("UButton", UButton);
+    app.component("UIcon", UIcon);
+    app.mount(host);
+    unmount = () => app.unmount();
+    await vi.waitFor(() =>
+      expect(
+        host.querySelectorAll("[data-dms-composition-inspector-version]"),
+      ).toHaveLength(3),
+    );
+    return [
+      ...host.querySelectorAll("[data-dms-composition-inspector-version]"),
+    ].map((row) => row.querySelector("span span")?.textContent?.trim() ?? "");
+  }
+
+  it("says a created and a changed composition in French and in English, and keeps an older entry's text (fails when the inspector shows the stored English text)", async () => {
+    expect(await inspectorSummaries("fr-FR")).toEqual([
+      "banner modifiée",
+      "banner créée",
+      "Created old",
+    ]);
+    unmount();
+    host.replaceChildren();
+    expect(await inspectorSummaries("en-GB")).toEqual([
+      "Changed banner",
+      "Created banner",
+      "Created old",
+    ]);
   });
 });

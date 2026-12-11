@@ -1080,6 +1080,8 @@
         "created_blank": "Created blank",
         "synced": "Synced {page} from the build",
         "built_pages_added": "Added the pages the project has built",
+        "composition_created": "Created {name}",
+        "composition_changed": "Changed {name}",
         "undo": "Undo",
         "radius": "Corner radius {from} → {to} px",
         "density": "Density {from} → {to} %",
