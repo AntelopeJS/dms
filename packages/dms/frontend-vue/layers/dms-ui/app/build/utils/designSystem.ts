@@ -113,7 +113,7 @@ const answerSchema = z.object({
     hostedFonts: z.array(z.string()),
     componentsCss: z.string(),
     fingerprint: z.string(),
-    project: z
+    platform: z
       .object({
         values: schemeValues,
         increasedContrast: schemeValues,
@@ -180,9 +180,9 @@ export interface DesignSnapshot {
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
   /** What the ★ system compiles to while another system is read: what the dashboard's stylesheet draws under it. Absent while the read system is the ★. */
-  projectValues: CompiledValues | undefined;
+  platformValues: CompiledValues | undefined;
   /** What the ★ system holds while another system is read. Absent while the read system is the ★. */
-  projectDocument: DesignDocument | undefined;
+  platformDocument: DesignDocument | undefined;
   /** What the mockup's pages are drawn with of the design system: the system's files, their logo and font files. A capture drawn with another fingerprint shows another design. */
   fingerprint: string;
 }
@@ -203,7 +203,7 @@ export function parseDesignAnswer(
     publicVariables,
     hostedFonts,
     componentsCss,
-    project,
+    platform,
     fingerprint,
   } = parsed.data.data;
   return {
@@ -223,11 +223,11 @@ export function parseDesignAnswer(
       hostedFonts,
       componentsCss,
       fingerprint,
-      projectValues: project && {
-        ...project.values,
-        increasedContrast: project.increasedContrast,
+      platformValues: platform && {
+        ...platform.values,
+        increasedContrast: platform.increasedContrast,
       },
-      projectDocument: project?.document,
+      platformDocument: platform?.document,
     },
   };
 }

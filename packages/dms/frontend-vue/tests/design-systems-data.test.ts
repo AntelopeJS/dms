@@ -69,10 +69,10 @@ describe("what the design routes answer about named systems", () => {
     const off = snapshotReading("summer");
     const platform = snapshotReading(undefined);
 
-    expect(off.projectValues).toBeDefined();
-    expect(off.projectDocument).toBeDefined();
-    expect(platform.projectValues).toBeUndefined();
-    expect(platform.projectDocument).toBeUndefined();
+    expect(off.platformValues).toBeDefined();
+    expect(off.platformDocument).toBeDefined();
+    expect(platform.platformValues).toBeUndefined();
+    expect(platform.platformDocument).toBeUndefined();
   });
 
   it("reads the list of systems, from the list route and from the platform move alike, and nothing from an answer that is not one (fails when a list is read from another shape)", () => {

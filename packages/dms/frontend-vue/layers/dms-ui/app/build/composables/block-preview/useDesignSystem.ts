@@ -221,7 +221,7 @@ function useUnwrittenDesign(
       const current = snapshot.value;
       if (!current) return;
       drawn.value = {
-        values: current.projectValues ?? current.values,
+        values: current.platformValues ?? current.values,
         fingerprint: current.fingerprint,
       };
     },
@@ -246,8 +246,8 @@ function useUnwrittenDesign(
     },
     loaded: (read: DesignSnapshot) => {
       const { fingerprint } = read;
-      if (read.projectValues) {
-        drawn.value = { values: read.projectValues, fingerprint };
+      if (read.platformValues) {
+        drawn.value = { values: read.platformValues, fingerprint };
       } else drawn.value ??= { values: read.values, fingerprint };
     },
   };

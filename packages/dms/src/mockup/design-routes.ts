@@ -141,11 +141,9 @@ export interface MockupDesignAnswer {
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
   componentsCss: DesignPreview["componentsCss"];
   /** What the platform system holds and compiles to, only when the system read is not the platform's: what the dashboard's stylesheet draws under it. */
-  project?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
+  platform?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
     document?: DesignDocument;
   };
-  /** The folder of the project's platform system, which names the project whatever mockup is read. */
-  projectDirectory: string;
   /** What the pages of the mockup read are drawn with of the design system, as {@link DesignOperations.fingerprint} answers it. */
   fingerprint: string;
 }
@@ -239,12 +237,12 @@ export function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
   return result.data;
 }
 
-function projectOf(
-  project: DesignStructure,
-): NonNullable<MockupDesignAnswer["project"]> {
-  const { values, increasedContrast } = project.compiled;
-  return project.editable
-    ? { values, increasedContrast, document: project.document }
+function platformDesign(
+  platform: DesignStructure,
+): NonNullable<MockupDesignAnswer["platform"]> {
+  const { values, increasedContrast } = platform.compiled;
+  return platform.editable
+    ? { values, increasedContrast, document: platform.document }
     : { values, increasedContrast };
 }
 
@@ -303,14 +301,12 @@ export function registerDesignRoutes(
         publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
-        projectDirectory: answer.data.directory,
         fingerprint: await design.fingerprint(mockup),
       };
       if (!system.platform) {
-        const project = await design.get();
-        if (!project.ok) return project;
-        data.project = projectOf(project.data);
-        data.projectDirectory = project.data.directory;
+        const platform = await design.get();
+        if (!platform.ok) return platform;
+        data.platform = platformDesign(platform.data);
       }
       return { ...answer, data };
     }

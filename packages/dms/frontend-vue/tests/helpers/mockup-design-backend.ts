@@ -69,7 +69,7 @@ export interface FakeDesign {
   /** The systems `PUT /platform` moved the ★ to, oldest first. */
   moved: string[];
   document: DesignDocument;
-  project: DesignDocument;
+  platform: DesignDocument;
   version: number;
   system?: FakeSystem;
   writes: DesignWrite[];
@@ -138,7 +138,7 @@ export function snapshotAnswer(design: FakeDesign) {
   const system = design.system ?? readSystem(design);
   const isOffPlatform =
     design.system === undefined && system.platform === false;
-  const platformDocument = design.project;
+  const platformDocument = design.platform;
   return {
     ok: true,
     data: {
@@ -155,7 +155,7 @@ export function snapshotAnswer(design: FakeDesign) {
         },
       },
       ...(isOffPlatform && {
-        project: {
+        platform: {
           values: fakeValues(platformDocument),
           increasedContrast: fakeValues(platformDocument),
           document: platformDocument,
@@ -188,7 +188,7 @@ export function fakeDesign(
     made: [],
     moved: [],
     document,
-    project: document,
+    platform: document,
     version: 1,
     writes: [],
     wrote: [],

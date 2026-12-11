@@ -63,8 +63,7 @@ const mockupRead = z.object({
       compiled: z.object({ values: z.object({ light: values }) }),
     }),
     system: entry.optional(),
-    project: z.object({ values: z.object({ light: values }) }).optional(),
-    projectDirectory: z.string(),
+    platform: z.object({ values: z.object({ light: values }) }).optional(),
   }),
 });
 
@@ -214,7 +213,7 @@ describe("[unit] the platform system", function () {
     });
   });
 
-  it("is the system a mockup that names default reads as no longer the platform one, with the platform system's values as its project", async () => {
+  it("is the system a mockup that names default reads as no longer the platform one, with the platform system's values in its platform field", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
     useSystem("kiosk");
@@ -226,8 +225,7 @@ describe("[unit] the platform system", function () {
 
     expect(read.system).to.include({ name: "default", platform: false });
     expect(read.design.compiled.values.light["--ui-radius"]).to.equal("0.5rem");
-    expect(read.project?.values.light["--ui-radius"]).to.equal("2rem");
-    expect(read.projectDirectory).to.equal(systemPath("kiosk"));
+    expect(read.platform?.values.light["--ui-radius"]).to.equal("2rem");
   });
 
   it("moves back to default by PUT /platform, replacing the file", async () => {
@@ -404,7 +402,7 @@ describe("[unit] creating a design system", function () {
 describe("[unit] the design a mockup reads", function () {
   const owner = serveDesign(this);
 
-  it("is the system its spec names, with the platform system's values as its project (fails when design/ is read for every mockup)", async () => {
+  it("is the system its spec names, with the platform system's values in its platform field (fails when design/ is read for every mockup)", async () => {
     await makeSystem(owner(), "kiosk");
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
     useSystem("kiosk");
@@ -419,11 +417,10 @@ describe("[unit] the design a mockup reads", function () {
     });
     expect(read.design.directory).to.equal(systemPath("kiosk"));
     expect(read.design.compiled.values.light["--ui-radius"]).to.equal("2rem");
-    expect(read.project?.values.light["--ui-radius"]).to.equal("0.5rem");
-    expect(read.projectDirectory).to.equal(designPath(""));
+    expect(read.platform?.values.light["--ui-radius"]).to.equal("0.5rem");
   });
 
-  it("is the platform system for a spec that names none, with no project (fails when a project is always sent)", async () => {
+  it("is the platform system for a spec that names none, with no platform (fails when a platform is always sent)", async () => {
     const read = await readMockup(owner());
 
     expect(read.system).to.deep.equal({
@@ -431,7 +428,7 @@ describe("[unit] the design a mockup reads", function () {
       platform: true,
       seq: 1,
     });
-    expect(read.project).to.equal(undefined);
+    expect(read.platform).to.equal(undefined);
   });
 
   it("is the platform system for a spec that names a system the project does not list", async () => {
@@ -444,7 +441,7 @@ describe("[unit] the design a mockup reads", function () {
 
     expect(read.system).to.include({ name: "kiosk", platform: true });
     expect(read.design.directory).to.equal(systemPath("kiosk"));
-    expect(read.project).to.equal(undefined);
+    expect(read.platform).to.equal(undefined);
   });
 
   it("previews and exports over the system, not design/", async () => {
