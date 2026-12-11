@@ -9,7 +9,6 @@ import {
   DESIGN_API,
   type DesignDocument,
   type DesignExportFiles,
-  type DesignPaletteTokens,
   type DesignRole,
   type DesignScheme,
   type DesignSnapshot,
@@ -17,7 +16,6 @@ import {
   isEmptyValues,
   parseDesignAnswer,
   parseExport,
-  parsePalette,
   parsePreview,
   parseWritten,
   refusalText,
@@ -46,6 +44,7 @@ import {
   designSystemRevision,
 } from "../../utils/designRevision";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
+import { roleColorChange, seedChange } from "./designColorChanges";
 import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
 import {
   type DesignHistory,
@@ -56,47 +55,6 @@ import {
 import { type DesignTarget, useDesignTarget } from "./useDesignTarget";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
-
-/** How the palette route makes a palette from a colour: as is, as the secondary a seed derives, or as a neutral, its chroma capped. */
-type PaletteDerive = "secondary" | "neutral";
-
-async function paletteOf(
-  options: DesignSystemOptions,
-  hex: string,
-  derive?: PaletteDerive,
-): Promise<DesignPaletteTokens | undefined> {
-  return parsePalette(
-    await options
-      .authFetch(`${DESIGN_API}/palette`, {
-        method: "POST",
-        body: { color: hex, derive },
-      })
-      .catch(() => undefined),
-  );
-}
-
-/** The change that makes the own palette of `role` from `hex`, a neutral's chroma capped, or undefined when the dev server makes no palette of it. */
-async function roleColorChange(
-  options: DesignSystemOptions,
-  role: DesignRole,
-  hex: string,
-): Promise<DesignChange | undefined> {
-  const derive = role === "neutral" ? "neutral" : undefined;
-  const palette = await paletteOf(options, hex, derive);
-  return palette && { kind: "role-color", role, hex, palette };
-}
-
-/** The change that makes primary from `hex` and secondary from its hue turned, or undefined when the dev server makes no palette of it. */
-async function seedChange(
-  options: DesignSystemOptions,
-  hex: string,
-): Promise<DesignChange | undefined> {
-  const [primary, secondary] = await Promise.all([
-    paletteOf(options, hex),
-    paletteOf(options, hex, "secondary"),
-  ]);
-  return primary && secondary && { kind: "seed", hex, primary, secondary };
-}
 
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
 export type DesignStatus = "loading" | "ready" | "writing" | "failed";
@@ -555,11 +513,11 @@ export function useDesignSystem(options: DesignSystemOptions) {
     applyInGesture: (change: DesignChange, gesture: string) =>
       queued(() => record(change, gesture)),
     /** The change a seed colour makes, primary and secondary, to show before it is applied. */
-    seedChange: (hex: string) => seedChange(options, hex),
+    seedChange: (hex: string) => seedChange(options.authFetch, hex),
     /** Writes the own palette of `role` made from the colour typed, with the colour as typed. */
     applyRoleColor: (role: DesignRole, hex: string) =>
       queued(async () => {
-        const change = await roleColorChange(options, role, hex);
+        const change = await roleColorChange(options.authFetch, role, hex);
         await (change ? record(change) : fail(`${hex} is not a colour`));
       }),
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
