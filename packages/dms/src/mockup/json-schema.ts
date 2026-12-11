@@ -378,6 +378,12 @@ export function buildMockupSchema(
         description:
           "Who wrote this mockup: chat (the dashboard chat), claude-code or codex. Set it when you create the spec.",
       },
+      design: {
+        type: "string",
+        pattern: SLUG_PATTERN.source,
+        description:
+          "The design system the mockup draws with: default for the design/ folder, or the name of a folder of design-systems/. Left out, the mockup draws with the platform's design system.",
+      },
       built: builtDefinition(),
       data: DATA_SCHEMA,
       entities: ENTITIES_SCHEMA,
