@@ -170,7 +170,7 @@ export interface DesignSnapshot {
   system: DesignSystemInfo;
   exists: boolean;
   version: string;
-  /** `design/` as the builder writes it, or why it cannot be edited here. */
+  /** The files of the design system read, or why they cannot be edited here. */
   document: DesignDocument | undefined;
   reason: string | undefined;
   colors: Partial<Record<DesignRole, string>>;
