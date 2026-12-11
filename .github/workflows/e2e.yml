@@ -74,11 +74,21 @@ jobs:
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
 
-  # The node:test journeys, which open no tab, beside the Playwright shards.
+  # The node:test files, which open no tab, beside the Playwright shards, one
+  # job each: each starts its own runs of the playground.
   # It restores the shards' caches and saves none: it installs no Chromium.
   journeys:
+    name: journeys (${{ matrix.suite }})
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: kit
+            file: packages/dms/e2e/run.test.mjs
+          - suite: command-line
+            file: e2e/integration/journeys.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,27 +116,29 @@ jobs:
         run: |
           pnpm --dir packages/dms build
           pnpm --dir packages/dms/playground build
-      - name: Run the node:test journeys, once more in the merge queue
+      - name: Run the node:test file, once more in the merge queue
         id: journeys
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
+          TEST_FILE: ${{ matrix.file }}
         run: |
-          command=(node --test packages/dms/e2e/run.test.mjs e2e/integration/journeys.test.mjs)
+          command=(node --test "$TEST_FILE")
           if "${command[@]}" 2>&1 | tee "$RUNNER_TEMP/journeys-attempt-1.log"; then
             exit 0
           fi
           if [[ "$EVENT" != merge_group ]]; then
             exit 1
           fi
-          echo "::warning::The node:test journeys failed in the merge queue. They run once more: a pass marks a flaky test, a second failure fails the job."
+          echo "::warning::$TEST_FILE failed in the merge queue. It runs once more: a pass marks a flaky test, a second failure fails the job."
           "${command[@]}"
           echo "flaky=true" >> "$GITHUB_OUTPUT"
-      - name: Annotate the flaky journeys
+      - name: Annotate the flaky tests
         if: ${{ !cancelled() && steps.journeys.outputs.flaky == 'true' }}
         continue-on-error: true
         env:
           GH_REPO: ${{ github.repository }}
+          TEST_FILE: ${{ matrix.file }}
         run: |
           node --input-type=module - <<'JS'
           import { appendFileSync, readFileSync } from "node:fs";
@@ -147,7 +159,7 @@ jobs:
             const failed = location && /^✖ (.+?)(?: \([\d.]+m?s\))?$/.exec(lines[index + 1] ?? "");
             if (failed) tests.add(`${locate(location[1])} > ${failed[1]}`);
           }
-          const names = tests.size === 0 || tests.size > 10 ? ["node --test journeys"] : [...tests];
+          const names = tests.size === 0 || tests.size > 10 ? [process.env.TEST_FILE] : [...tests];
           const messages = names.map((name) => `${process.env.GH_REPO}: ${name} passed only on its merge-queue retry.`);
           const escape = (message) => message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
           for (const message of messages) console.log(`::warning title=Flaky test::${escape(message)}`);
@@ -156,7 +168,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-evidence-journeys
+          name: e2e-evidence-journeys-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs
