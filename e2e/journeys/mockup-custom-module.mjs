@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fieldOf, itemsOf, parseJson, toolText, withBridge } from "../mcp-bridge.mjs";
+import { BRIDGE_CREDENTIAL, fieldOf, itemsOf, parseJson, toolText, withBridge } from "../mcp-bridge.mjs";
 import { POLL_MS, RESTART_TIMEOUT_MS, backendLog, operation } from "./database-connect/steps.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
@@ -15,6 +15,7 @@ const ROOT = { id: "fleet", title: "Fleet", icon: "i-ph-truck", description: "Ve
 const PAGE = "vehicles";
 const ROUTE = `/modules/${ROOT.id}/${PAGE}`;
 const KPI = { title: "Vehicles", staticValue: 12 };
+const EAGER_POLL_MS = 100;
 
 /**
  * @param {Ctx} ctx
@@ -27,7 +28,31 @@ async function customInstalled(ctx) {
 }
 
 /**
- * Calls `name` until it answers ok or the restart deadline passes, following each restart of the project.
+ * @param {string} root The run's playground
+ * @returns {string} The bridge credential the serving backend published, as written
+ */
+function publishedCredential(root) {
+  return readFileSync(join(root, BRIDGE_CREDENTIAL), "utf8");
+}
+
+/**
+ * @param {string} root The run's playground
+ * @param {string} before The credential published before the restart
+ * @returns {Promise<boolean>} Whether a restarted backend published another credential in time
+ */
+async function untilRestarted(root, before) {
+  const deadline = Date.now() + RESTART_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (publishedCredential(root) !== before) return true;
+    await sleep(EAGER_POLL_MS);
+  }
+  return false;
+}
+
+/**
+ * Calls `name` until it answers ok or the restart deadline passes, following each restart of the project. It
+ * calls again at once, as an agent's next call follows the restart, so the call lands as soon as the restarted
+ * project answers.
  *
  * @param {Session} session
  * @param {string} name
@@ -44,7 +69,7 @@ async function untilDone(session, name, args, done) {
       .then(() => operation(session, name, args))
       .catch((/** @type {unknown} */ error) => ({ ok: false, data: undefined, raw: String(error) }));
     if (done(answer)) return answer;
-    await sleep(POLL_MS);
+    await sleep(EAGER_POLL_MS);
   }
   return answer;
 }
@@ -91,9 +116,14 @@ export const commandLineJourneys = [
       ], { critical: true });
       await withBridge(ctx, async (session) => {
         const steps = [{ op: "CreateLocalModule", id: ROOT.id, path: `modules/${ROOT.id}`, root: ROOT }];
+        const root = ctx.state.runPlayground ?? ctx.state.playground;
+        const before = publishedCredential(root);
         await operation(session, "builder_configure_project", { steps });
         const written = await operation(session, "builder_configure_project", { steps });
-        await ctx.verify("the build writes the module", [ctx.holds("ConfigureProject answers ok", written.ok, written.raw.slice(0, 600))], { critical: true });
+        await ctx.verify("the build writes the module", [
+          ctx.holds("ConfigureProject answers ok", written.ok, written.raw.slice(0, 600)),
+          ctx.holds("the project restarts", await untilRestarted(root, before), "no backend published a new credential"),
+        ], { critical: true });
         const composed = await untilDone(
           session,
           "builder_compose_page",
@@ -103,7 +133,6 @@ export const commandLineJourneys = [
           },
           (answer) => answer.ok || answer.raw.includes("duplicate"),
         );
-        const root = ctx.state.runPlayground ?? ctx.state.playground;
         await ctx.verify("the build writes the page into the module", [
           ctx.holds("ComposePage wrote the page", composed.ok || composed.raw.includes("duplicate"), composed.raw.slice(0, 600)),
           ctx.holds("its file is under modules/fleet/src", existsSync(join(root, "modules", ROOT.id, "src", `${PAGE}.ts`)), composed.raw.slice(0, 600)),
