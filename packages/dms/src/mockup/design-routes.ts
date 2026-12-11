@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   HTTPResult,
+  Parameter,
   Post,
   Put,
   RawBody,
@@ -40,7 +41,11 @@ import {
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
+import {
+  BUILDER_DISABLED_MESSAGE,
+  isBuilderEnabled,
+  resolveProjectPath,
+} from "../config";
 import {
   type CodeUsages,
   projectCodeUsages,
@@ -58,8 +63,18 @@ import {
   previewDesign,
   previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
+import {
+  type DesignHistoryOperations,
+  designHistoryOperations,
+  type DesignVersionAnswer,
+} from "./design-history";
+import { type MockupVersionSummary, mockupWriteGroupSchema } from "./history";
+import {
+  DEFAULT_DESIGN_SYSTEM,
+  type DesignSystemName,
+} from "../implementations/dms-builder/engine/design-systems";
 import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
-import { nameOf, notFound } from "./refusals";
+import { nameOf, notFound, seqOf } from "./refusals";
 import {
   IMPORT_BODY_LIMIT,
   IMPORT_TARGETS,
@@ -125,6 +140,8 @@ export interface DesignPaletteAnswer {
  */
 export interface MockupDesignAnswer {
   design: DesignStructure;
+  /** The design system the read stands on, when it reads a system's folder and not a mockup's draft. */
+  system?: { name: string; platform: boolean };
   publicVariables: DesignPreview["publicVariables"];
   hostedFonts: string[];
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
@@ -172,6 +189,8 @@ export interface DesignOperations {
   setEdits(edits: DesignEdits): Promise<OpResult<DesignEdits>>;
   /** What the pages of `mockup` are drawn with of the design system: another fingerprint draws another design. */
   fingerprint: (mockup?: string) => Promise<string>;
+  /** The versions kept of each design system. */
+  history: DesignHistoryOperations;
 }
 
 /** The builder's design operations. */
@@ -191,11 +210,16 @@ export const BUILDER_DESIGN: DesignOperations = {
       await import("../implementations/dms-builder/engine/design-fingerprint");
     return designFingerprint(mockup);
   },
+  history: designHistoryOperations(resolveProjectPath),
 };
 
 const applyInput = z.strictObject({
   keep: z.record(z.string(), z.enum(["project", "draft"])).optional(),
   expectedVersion: z.string().optional(),
+});
+
+const writeInput = DESIGN_UPDATE_INPUT.extend({
+  group: mockupWriteGroupSchema.optional(),
 });
 
 const editsInput = z.strictObject({ edits: z.enum(["draft", "direct"]) });
@@ -253,6 +277,30 @@ function projectOf(
 }
 
 /**
+ * Applies the design_update `body` carries to `design/`, or to `mockup`'s
+ * draft, and keeps a write to `design/` as a version of the default system by
+ * the viewer: a draft is not a design system, so a write to one keeps none.
+ */
+function writeAndKeep(
+  design: DesignOperations,
+  mockup: string | undefined,
+  body: Buffer,
+): Promise<OpResult<DesignUpdated>> {
+  const { group, ...input } = parsed(writeInput, body);
+  const [update, opts] = designUpdateArgs(input);
+  if (mockup !== undefined) return design.update(update, { ...opts, mockup });
+  return design.history.write(
+    DEFAULT_DESIGN_SYSTEM,
+    {
+      by: "you",
+      summary: update.action,
+      ...(group !== undefined && { group }),
+    },
+    () => design.update(update, opts),
+  );
+}
+
+/**
  * The routes the mockup editor's Design system mode reads and writes
  * `design/` through: the same builder operations as the design_get and
  * design_update tools, with design_update's input, a compile that writes
@@ -289,6 +337,8 @@ export function registerDesignRoutes(
         if (!project.ok) return project;
         data.project = projectOf(project.data);
         data.projectDirectory = project.data.directory;
+      } else {
+        data.system = design.history.system(DEFAULT_DESIGN_SYSTEM);
       }
       return { ...answer, data };
     }
@@ -296,14 +346,7 @@ export function registerDesignRoutes(
     @Route("handler", "patch", "/")
     async write(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
       await this.assertOwner();
-      const mockup = targetOf(this.requestContext);
-      const [update, opts] = designUpdateArgs(
-        parsed(DESIGN_UPDATE_INPUT, body),
-      );
-      return design.update(
-        update,
-        mockup === undefined ? opts : { ...opts, mockup },
-      );
+      return writeAndKeep(design, targetOf(this.requestContext), body);
     }
 
     @Post("preview")
@@ -426,4 +469,75 @@ export function registerDesignDraftRoutes(
     }
   }
   return MockupDesignDraftController;
+}
+
+/** What `GET /api/mockup-design/systems/:system/history` answers. */
+export interface DesignVersionList {
+  system: { name: string; platform: boolean };
+  /** Newest first. */
+  versions: MockupVersionSummary[];
+}
+
+/** The answer of a version operation, a 404 for a version it does not hold. */
+function found<Data>(answer: OpResult<Data>): OpResult<Data> {
+  if (!answer.ok && answer.error.code === "not_found") {
+    throw notFound("version");
+  }
+  return answer;
+}
+
+/**
+ * The routes of the versions of a design system: the list, one version with
+ * what it compiles to, and a restore that brings its files back as a new
+ * version. Development only, and platform owners only, like the rest of the
+ * mockup API.
+ */
+export function registerDesignHistoryRoutes(
+  design: DesignOperations = BUILDER_DESIGN,
+) {
+  const { history } = design;
+
+  function systemOf(raw: string): {
+    name: DesignSystemName;
+    platform: boolean;
+  } {
+    const system = history.system(raw);
+    if (!system) throw notFound("designSystem");
+    return system;
+  }
+
+  class MockupDesignHistoryController extends Controller(
+    MOCKUP_DESIGN_API,
+    MockupOwnerController,
+  ) {
+    @Get("systems/:system/history")
+    async versions(
+      @Parameter("system") raw: string,
+    ): Promise<DesignVersionList> {
+      await this.assertOwner();
+      const system = systemOf(raw);
+      return { system, versions: await history.list(system.name) };
+    }
+
+    @Get("systems/:system/history/:seq")
+    async version(
+      @Parameter("system") raw: string,
+      @Parameter("seq") rawSeq: string,
+    ): Promise<OpResult<DesignVersionAnswer>> {
+      await this.assertOwner();
+      const { name } = systemOf(raw);
+      return found(await history.read(name, seqOf(rawSeq)));
+    }
+
+    @Post("systems/:system/history/:seq/restore")
+    async restore(
+      @Parameter("system") raw: string,
+      @Parameter("seq") rawSeq: string,
+    ): Promise<OpResult<{ seq: number }>> {
+      await this.assertOwner();
+      const { name } = systemOf(raw);
+      return found(await history.restore(name, seqOf(rawSeq)));
+    }
+  }
+  return MockupDesignHistoryController;
 }

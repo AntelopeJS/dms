@@ -10,31 +10,23 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { jsonObjectSchema } from "./design-update";
 import { contentVersion } from "./page-structure";
+import { DESIGN_DIRECTORY } from "./design-systems";
+import {
+  LAYOUT_FILES,
+  RESOLVER_FILE,
+  TOKEN_FILE_NAMES,
+  TOKEN_FILES,
+  tokenFilePath,
+  VISION_FILE,
+} from "./design-system-files";
 import { resolveProjectPath } from "./project";
 
-export const DESIGN_DIRECTORY = "design";
-
-export const VISION_FILE = "vision.md";
-
-export const TOKEN_DIRECTORY = "tokens";
-
-export const RESOLVER_FILE = `${TOKEN_DIRECTORY}/design.resolver.json`;
-
-const TOKEN_FILE_NAMES: Readonly<Record<DesignTokenFile, string>> = {
-  base: "base.tokens.json",
-  light: "light.tokens.json",
-  dark: "dark.tokens.json",
-};
-
-export const TOKEN_FILES: readonly DesignTokenFile[] = [
-  "base",
-  "light",
-  "dark",
-];
-
-export function tokenFilePath(file: DesignTokenFile): string {
-  return `${TOKEN_DIRECTORY}/${TOKEN_FILE_NAMES[file]}`;
-}
+export { DESIGN_DIRECTORY } from "./design-systems";
+export {
+  LAYOUT_FILES,
+  TOKEN_DIRECTORY,
+  TOKEN_FILES,
+} from "./design-system-files";
 
 export const BUILDER_THEME_FIELDS = ["vision", "resolver"] as const;
 
@@ -55,13 +47,6 @@ const RESOLVER: DesignJsonObject = {
   },
   resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
 };
-
-export const LAYOUT_FILES = [
-  THEME_FILE,
-  VISION_FILE,
-  RESOLVER_FILE,
-  ...TOKEN_FILES.map(tokenFilePath),
-];
 
 export interface FileProblem {
   file: string;

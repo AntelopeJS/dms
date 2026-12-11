@@ -6,6 +6,7 @@ import {
   type HTTPResult,
   Parameter,
   Post,
+  RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
@@ -16,6 +17,15 @@ import {
 } from "./annotations";
 import { compileSpecWithModules, loadForViewer } from "./compile-modules";
 import { definitionsOfVersion } from "./composition-history";
+import {
+  designUseReader,
+  type MockupDesignState,
+  restoreDesignVersion,
+} from "./design-history";
+import {
+  designSystemNameSchema,
+  listDesignSystems,
+} from "../implementations/dms-builder/engine/design-systems";
 import { registerCompositionRoutes } from "./composition-routes";
 import type { CompositionDefinitions } from "../utils/named-compositions";
 import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
@@ -24,6 +34,7 @@ import { MOCKUP_API } from "./fixtures";
 import { parseSpec } from "./parse-spec";
 import {
   deleteVersion,
+  type DesignUse,
   listVersions,
   type MockupVersion,
   type MockupVersionSummary,
@@ -33,6 +44,7 @@ import {
 import type {
   Json,
   JsonObject,
+  MockupIssue,
   MockupName,
   MockupNode,
   MockupPageState,
@@ -46,7 +58,9 @@ import {
   stateParts,
 } from "./model";
 import { MockupOwnerController } from "./owner-controller";
-import { type MockupSubject, notFound } from "./refusals";
+import { projectRootOf } from "./files";
+import { type MockupSubject, notFound, seqOf } from "./refusals";
+import { userText } from "./warning-text";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import {
@@ -57,11 +71,14 @@ import {
   withSpecLock,
 } from "./source";
 
-const SEQ_PATTERN = /^[1-9]\d{0,8}$/;
-
 /** A version as the list answers it: with how many notes were pinned on it, resolved ones included. */
-export interface MockupVersionListEntry extends MockupVersionSummary {
+export interface MockupVersionListEntry extends Omit<
+  MockupVersionSummary,
+  "design"
+> {
   comments: number;
+  /** The design version it was made with, and whether that is still the newest of its system. */
+  design?: MockupDesignState;
 }
 
 /** What `GET /api/mockup/:name/history` answers. */
@@ -75,7 +92,12 @@ export type MockupVersionDeletion =
   | { ok: false; reason: "current" };
 
 /** What `GET /api/mockup/:name/history/:seq` answers: the version, and how it draws. */
-export interface MockupVersionAnswer extends MockupVersionSummary {
+export interface MockupVersionAnswer extends Omit<
+  MockupVersionSummary,
+  "design"
+> {
+  /** The design version it was made with, and whether that is still the newest of its system. */
+  design?: MockupDesignState;
   spec: JsonObject;
   /**
    * The spec compiled as the viewer draws it. Its fixture URLs read this
@@ -93,11 +115,6 @@ function nameOf(raw: string): MockupName {
   const name = parseMockupName(raw);
   if (!name) throw notFound("mockup");
   return name;
-}
-
-function seqOf(raw: string): number {
-  if (!SEQ_PATTERN.test(raw)) throw notFound("version");
-  return Number(raw);
 }
 
 function checkParam(
@@ -256,15 +273,78 @@ function compiledVersions(mockupsDir: string) {
   return compiledOf;
 }
 
+const restoreInput = z.object({ design: z.boolean().optional() });
+
+/** Whether a restore's body asks for the design system to come back too: only `{ "design": true }` does. */
+function restoresDesign(body: Buffer): boolean {
+  try {
+    const parsed = restoreInput.safeParse(JSON.parse(body.toString("utf8")));
+    return parsed.success && parsed.data.design === true;
+  } catch {
+    return false;
+  }
+}
+
+/** The refusal of a restore whose design system cannot be taken back: nothing is written. */
+function designRefusal(
+  use: DesignUse,
+  reason: "gone" | "version" | "compile",
+): MockupIssue {
+  const message = {
+    gone: `The design system "${use.system}" no longer exists, so its version ${use.seq} cannot be restored`,
+    version: `Version ${use.seq} of the design system "${use.system}" is no longer kept, so it cannot be restored`,
+    compile: `Version ${use.seq} of the design system "${use.system}" no longer compiles, so it cannot be restored`,
+  }[reason];
+  return {
+    path: "design",
+    message,
+    ...userText(
+      "The design system cannot be restored",
+      "Restore the pages alone, or fix the design",
+    ),
+  };
+}
+
+/**
+ * Takes the design system version `use` back as a new version of its system,
+ * unless its files are the system's as they are: a refusal, or undefined
+ * when the restore may go on.
+ */
+async function restoredDesign(
+  projectRoot: string,
+  use: DesignUse,
+): Promise<MockupIssue | undefined> {
+  const system = designSystemNameSchema.safeParse(use.system);
+  if (
+    !system.success ||
+    !listDesignSystems(projectRoot).some(({ name }) => name === system.data)
+  ) {
+    return designRefusal(use, "gone");
+  }
+  const restored = await restoreDesignVersion(
+    projectRoot,
+    system.data,
+    use.seq,
+  );
+  if (restored.ok) return undefined;
+  return designRefusal(
+    use,
+    restored.error.code === "not_found" ? "version" : "compile",
+  );
+}
+
 /**
  * Writes `version` as the spec of `name`, refused like a write naming no
- * viewer while another viewer holds a block it changes.
+ * viewer while another viewer holds a block it changes. With `withDesign`,
+ * the design system version the version recorded comes back first, as a new
+ * version of its system, and a refusal of that writes nothing.
  */
 function restoreVersion(
   mockupsDir: string,
   presence: PresenceBoard,
   name: MockupName,
-  version: { seq: number; spec: JsonObject },
+  version: { seq: number; spec: JsonObject; design?: DesignUse },
+  withDesign: boolean,
 ): Promise<SpecWriteResult> {
   return withSpecLock(mockupsDir, name, async (write) => {
     const current = await readSpecSource(mockupsDir, name);
@@ -273,6 +353,11 @@ function restoreVersion(
       ? presence.refusals(name, undefined, current.spec, version.spec)
       : [];
     if (errors.length) return { ok: false, errors, warnings: [] };
+    const refused =
+      withDesign && version.design
+        ? await restoredDesign(projectRootOf(mockupsDir), version.design)
+        : undefined;
+    if (refused) return { ok: false, errors: [refused], warnings: [] };
     const written = await write(version.spec, {
       by: "you",
       summary: `Restored version ${version.seq}`,
@@ -295,6 +380,24 @@ async function removeVersion(
   );
   if (outcome === "missing") throw notFound("version");
   return outcome === "deleted" ? { ok: true } : { ok: false, reason: outcome };
+}
+
+/** The versions of `name` as the list answers them: each with its notes and its design version. */
+async function listedVersions(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<MockupVersionListEntry[]> {
+  const counts = await countAnnotationsByVersion(name, mockupsDir);
+  const designOf = designUseReader(projectRootOf(mockupsDir));
+  return Promise.all(
+    (await listVersions(mockupsDir, name)).map(
+      async ({ design, ...entry }) => ({
+        ...entry,
+        comments: counts.get(entry.seq) ?? 0,
+        ...(design && { design: await designOf(design) }),
+      }),
+    ),
+  );
 }
 
 /**
@@ -345,14 +448,7 @@ export function registerHistoryRoutes(
       if ((await readSpecText(mockupsDir, name)) === undefined) {
         throw notFound("mockup");
       }
-      const counts = await countAnnotationsByVersion(name, mockupsDir);
-      const versions = await listVersions(mockupsDir, name);
-      return {
-        versions: versions.map((entry) => ({
-          ...entry,
-          comments: counts.get(entry.seq) ?? 0,
-        })),
-      };
+      return { versions: await listedVersions(mockupsDir, name) };
     }
 
     @Get(":name/history/:seq")
@@ -362,13 +458,16 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionAnswer> {
       await this.assertOwner();
       const { version, state } = await compiledOf(rawName, rawSeq);
-      const { seq, at, by, summary, pages, spec } = version;
+      const { seq, at, by, summary, pages, spec, design } = version;
       return {
         seq,
         at,
         by,
         summary,
         ...(pages && { pages }),
+        ...(design && {
+          design: await designUseReader(projectRootOf(mockupsDir))(design),
+        }),
         spec,
         state,
         annotations:
@@ -381,10 +480,17 @@ export function registerHistoryRoutes(
     async restore(
       @Parameter("name") rawName: string,
       @Parameter("seq") rawSeq: string,
+      @RawBody() body: Buffer,
     ): Promise<SpecWriteResult> {
       await this.assertOwner();
       const { name, version } = await versionOf(rawName, rawSeq);
-      return restoreVersion(mockupsDir, presence, name, version);
+      return restoreVersion(
+        mockupsDir,
+        presence,
+        name,
+        version,
+        restoresDesign(body),
+      );
     }
 
     @Delete(":name/history/:seq")

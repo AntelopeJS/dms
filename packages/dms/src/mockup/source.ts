@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { Logging } from "@antelopejs/interface-core/logging";
 import type { IdStamp } from "./anchor";
 import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
 import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
+import { keepDesign, mockupDesignSystem } from "./design-history";
 import {
   type CompositionDefinitions,
   type DefinitionRead,
@@ -19,9 +22,12 @@ import {
 } from "./files";
 import {
   amendNewest,
+  type DesignUse,
   keepingHistory,
   type MockupVersion,
+  newestVersion,
   type RecordOptions,
+  readVersion,
   recordVersion,
 } from "./history";
 import type {
@@ -282,9 +288,43 @@ interface CompiledUses {
 }
 
 /**
+ * The design version `spec` is drawn with now, kept in its system's history,
+ * or undefined when it cannot be kept: a mockup's version records without
+ * one.
+ */
+async function designUseOf(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+): Promise<DesignUse | undefined> {
+  const root = projectRootOf(mockupsDir);
+  try {
+    return await keepDesign(root, mockupDesignSystem(root, spec));
+  } catch (error) {
+    Logging.Warn(
+      `[DMS] mockup "${name}": its design version could not be kept`,
+      error,
+    );
+    return undefined;
+  }
+}
+
+/** Whether `spec` is the newest version of `name` already, which a record would leave as it is: no design version needs keeping for it. */
+async function isNewestSpec(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+): Promise<boolean> {
+  const seq = await newestVersion(mockupsDir, name);
+  const newest =
+    seq === undefined ? undefined : await readVersion(mockupsDir, name, seq);
+  return newest !== undefined && isDeepStrictEqual(newest.spec, spec);
+}
+
+/**
  * Records `spec` as {@link recordVersion} does, with a copy of each named
  * composition of `used` as `definitions` hold it, each kept in its own
- * history.
+ * history, and the design version it is drawn with.
  */
 async function recordWithUses(
   mockupsDir: string,
@@ -298,9 +338,13 @@ async function recordWithUses(
     used,
     definitions,
   );
+  const design = (await isNewestSpec(mockupsDir, name, spec))
+    ? undefined
+    : await designUseOf(mockupsDir, name, spec);
   return recordVersion(mockupsDir, name, spec, {
     ...options,
     ...(Object.keys(uses).length > 0 && { uses }),
+    ...(design && { design }),
   });
 }
 

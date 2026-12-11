@@ -29,9 +29,23 @@ export interface MockupVersionSummary {
   parent?: number;
 }
 
+/** The design version a mockup version was made with, and where that version stands now. */
+export interface MockupVersionDesign {
+  /** The design system the mockup drew with. */
+  system: string;
+  /** The version of that system the mockup version recorded. */
+  seq: number;
+  /** Whether that version is still the system's newest: the mockup then draws with the design as it is. */
+  current: boolean;
+  /** Whether the system is the platform's, the one the real dashboard draws. */
+  platform: boolean;
+}
+
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
 export interface MockupVersionListEntry extends MockupVersionSummary {
   comments: number;
+  /** The design version it recorded; absent for a version recorded before designs were kept. */
+  design?: MockupVersionDesign;
 }
 
 /**
@@ -41,6 +55,8 @@ export interface MockupVersionListEntry extends MockupVersionSummary {
 export interface MockupVersion extends MockupVersionSummary {
   state: MockupState;
   annotations: MockupAnnotation[];
+  /** The design version it recorded; absent for a version recorded before designs were kept. */
+  design?: MockupVersionDesign;
 }
 
 /** The path of a mockup's history, `suffix` included (`/3`, `/3/restore`). */
@@ -69,6 +85,18 @@ function isPageCounts(
   );
 }
 
+function isDesign(
+  value: Parameters<typeof isObject>[0],
+): value is MockupVersionDesign {
+  return (
+    isRecord(value) &&
+    isString(value.system) &&
+    isNumber(value.seq) &&
+    typeof value.current === "boolean" &&
+    typeof value.platform === "boolean"
+  );
+}
+
 function isSummary(
   value: Parameters<typeof isObject>[0],
 ): value is MockupVersionSummary {
@@ -86,7 +114,12 @@ function isSummary(
 function isListEntry(
   value: Parameters<typeof isObject>[0],
 ): value is MockupVersionListEntry {
-  return isRecord(value) && isSummary(value) && isNumber(value.comments);
+  return (
+    isRecord(value) &&
+    isSummary(value) &&
+    isNumber(value.comments) &&
+    (value.design === undefined || isDesign(value.design))
+  );
 }
 
 /** The versions of a `{ versions }` answer, newest first, or undefined when it is not one. */
@@ -105,8 +138,9 @@ export function parseVersion(
   const state = parseMockupState(value.state);
   const annotations = parseAnnotations(value);
   if (!state || !annotations) return undefined;
-  const { seq, at, by, summary, pages } = value;
-  return { seq, at, by, summary, pages, state, annotations };
+  const { seq, at, by, summary, pages, design } = value;
+  if (design !== undefined && !isDesign(design)) return undefined;
+  return { seq, at, by, summary, pages, state, annotations, design };
 }
 
 /** What a restore answers: it landed, or the issue that refused it. */

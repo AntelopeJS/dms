@@ -7,11 +7,13 @@ import {
   HOSTED_FONTS,
   type HostedFont,
 } from "@antelopejs/dms-design";
+import { FONT_DIRECTORY } from "./design-system-files";
 import { isString } from "./scalar-guards";
+
+export { FONT_DIRECTORY };
 
 const FONT_PACKAGES_URL = "https://cdn.jsdelivr.net/npm/@fontsource-variable";
 
-export const FONT_DIRECTORY = "fonts";
 const FONT_STYLES = ["normal", "italic"] as const;
 type FontStyle = (typeof FONT_STYLES)[number];
 

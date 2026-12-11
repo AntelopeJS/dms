@@ -16,7 +16,9 @@ export type PreviewVariables = Partial<
  * What a mockup's draft of the design system holds that variables cannot
  * carry, as the development server serves it: the stylesheet of its fonts'
  * `@font-face` rules, and the logos the sidebar draws, each in both schemes
- * with the fallbacks already applied.
+ * with the fallbacks already applied. A logo is the URL the development
+ * server serves it at, or an image's own bytes as a data URL, for a version
+ * of the design system being previewed.
  */
 export type PreviewDraftAssets = {
   faces?: string;
@@ -39,9 +41,12 @@ const LOGO_URL = new RegExp(
   `${DRAFT_URL.source}brand\\/[A-Za-z0-9][\\w.-]{0,199}$`,
   "u",
 );
+/** An image a version of the design system holds, drawn from its own bytes while the version is previewed: an `<img>` runs no script of it. */
+const LOGO_DATA_URL =
+  /^data:image\/(?:png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z\d+/]+={0,2}$/u;
 
 const isLogoUrl = (url: unknown): url is string =>
-  isString(url) && LOGO_URL.test(url);
+  isString(url) && (LOGO_URL.test(url) || LOGO_DATA_URL.test(url));
 
 function isDraftLogoSources(
   value: unknown,
@@ -61,7 +66,7 @@ function isDraftLogos(value: unknown): value is PreviewDraftLogos {
   );
 }
 
-/** Whether `value` is what a draft's assets may be: same-origin URLs of the drafts the development server serves, and nothing else. */
+/** Whether `value` is what a draft's assets may be: same-origin URLs of the drafts the development server serves, and image data URLs for the logos, nothing else. */
 export function isPreviewDraftAssets(
   value: unknown,
 ): value is PreviewDraftAssets {

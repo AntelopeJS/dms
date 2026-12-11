@@ -13,6 +13,9 @@ import {
   DESIGN_UPDATE_INPUT,
   designUpdateArgs,
 } from "../../implementations/dms-builder/engine/design-input";
+import { resolveProjectPath } from "../../config";
+import { writeWithHistory } from "../../mockup";
+import { DEFAULT_DESIGN_SYSTEM } from "../../implementations/dms-builder/engine/design-systems";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
 
@@ -153,10 +156,18 @@ const updateDesign = defineTool({
           : await DiscardDesignDraft(mockup ?? ""),
       );
     }
+    const change = migrateThemeLayer
+      ? { ...update, migrateThemeLayer }
+      : update;
+    if (mockup !== undefined) {
+      return opResult(await UpdateDesign(change, { ...options, mockup }));
+    }
     return opResult(
-      await UpdateDesign(
-        migrateThemeLayer ? { ...update, migrateThemeLayer } : update,
-        mockup === undefined ? options : { ...options, mockup },
+      await writeWithHistory(
+        resolveProjectPath(),
+        DEFAULT_DESIGN_SYSTEM,
+        { by: "ai", summary: update.action },
+        () => UpdateDesign(change, options),
       ),
     );
   },

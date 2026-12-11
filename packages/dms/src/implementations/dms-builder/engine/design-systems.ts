@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { designDirectory } from "./design-layout";
+import { resolveProjectPath } from "../../../config";
 import type { FileBatch } from "./file-batch";
-import { resolveProjectPath } from "./project";
+
+/** The project folder of the design system `default`. */
+export const DESIGN_DIRECTORY = "design";
 
 /** The project folder that holds every design system but `default`, one folder each, laid out like `design/`. */
 export const DESIGN_SYSTEMS_DIRECTORY = "design-systems";
@@ -29,25 +31,30 @@ export interface DesignSystem {
   platform: boolean;
 }
 
-function systemsDirectory(): string {
-  return path.join(resolveProjectPath(), DESIGN_SYSTEMS_DIRECTORY);
+function systemsDirectory(root: string): string {
+  return path.join(root, DESIGN_SYSTEMS_DIRECTORY);
 }
 
-/** Where the files of the design system `name` live. */
-export function designSystemDirectory(name: DesignSystemName): string {
+/** Where the files of the design system `name` live in the project at `root`, the current project by default. */
+export function designSystemDirectory(
+  name: DesignSystemName,
+  root: string = resolveProjectPath(),
+): string {
   return name === DEFAULT_DESIGN_SYSTEM
-    ? designDirectory()
-    : path.join(systemsDirectory(), name);
+    ? path.join(root, DESIGN_DIRECTORY)
+    : path.join(systemsDirectory(root), name);
 }
 
 /**
  * The design systems of the project: `default` first, whether or not
  * `design/` exists (it then compiles to the DMS default), then each folder of
  * `design-systems/` whose name is valid, by name. A file or a link there is
- * not a system.
+ * not a system. Reads the project at `root`, the current project by default.
  */
-export function listDesignSystems(): DesignSystem[] {
-  const directory = systemsDirectory();
+export function listDesignSystems(
+  root: string = resolveProjectPath(),
+): DesignSystem[] {
+  const directory = systemsDirectory(root);
   const named = fs.existsSync(directory)
     ? fs
         .readdirSync(directory, { withFileTypes: true })
@@ -62,7 +69,7 @@ export function listDesignSystems(): DesignSystem[] {
     : [];
   return [DEFAULT_DESIGN_SYSTEM, ...named].map((name) => ({
     name,
-    directory: designSystemDirectory(name),
+    directory: designSystemDirectory(name, root),
     platform: name === DEFAULT_DESIGN_SYSTEM,
   }));
 }
@@ -70,7 +77,7 @@ export function listDesignSystems(): DesignSystem[] {
 function isTaken(name: string): boolean {
   if (name === DEFAULT_DESIGN_SYSTEM) return true;
   try {
-    fs.lstatSync(path.join(systemsDirectory(), name));
+    fs.lstatSync(path.join(systemsDirectory(resolveProjectPath()), name));
     return true;
   } catch {
     return false;

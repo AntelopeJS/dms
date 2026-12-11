@@ -107,9 +107,15 @@ export type DesignOverlapChoices = Record<string, "project" | "draft">;
 /** A mockup's draft of the design system: whether it holds one, the pointers of the values it changes, and its overlaps. */
 export type DesignDraftState = z.infer<typeof draftSchema>;
 
+const systemSchema = z.object({ name: z.string(), platform: z.boolean() });
+
+/** The design system a read stands on: its name, and whether it is the platform's, the one the real dashboard draws. */
+export type DesignSystemInfo = z.infer<typeof systemSchema>;
+
 const answerSchema = z.object({
   ok: z.literal(true),
   data: z.object({
+    system: systemSchema.optional(),
     design: z.object({
       exists: z.boolean(),
       version: z.string(),
@@ -157,14 +163,16 @@ const writtenSchema = z.object({
   ok: z.literal(true),
   data: z.object({ version: z.string() }),
 });
+/** What a design compiles to, as the design routes answer it. */
+export const designPreviewSchema = z.object({
+  values: schemeValues,
+  increasedContrast: schemeValues.optional(),
+  colors: roleColors.optional(),
+  componentsCss: z.string(),
+});
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({
-    values: schemeValues,
-    increasedContrast: schemeValues.optional(),
-    colors: roleColors.optional(),
-    componentsCss: z.string(),
-  }),
+  data: designPreviewSchema,
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -180,6 +188,8 @@ export type CompiledValues = DesignValues & { increasedContrast: DesignValues };
 
 /** The project's design system as the editor holds it: the files, what they compile to, and the version to write against. */
 export interface DesignSnapshot {
+  /** The design system the read stands on, present while it reads a system's folder and absent while it reads a mockup's draft. */
+  system?: DesignSystemInfo;
   exists: boolean;
   version: string;
   /** `design/` as the builder writes it, or why it cannot be edited here. */
@@ -223,10 +233,12 @@ export function parseDesignAnswer(
     project,
     projectDirectory,
     fingerprint,
+    system,
   } = parsed.data.data;
   return {
     ok: true,
     data: {
+      system,
       exists: design.exists,
       version: design.version,
       document: design.editable ? design.document : undefined,

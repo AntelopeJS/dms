@@ -1,5 +1,8 @@
 import { computed, ref, type Ref, shallowRef, watch } from "vue";
-import type { PreviewVariables } from "../../utils/blockPreviewVariables";
+import type {
+  PreviewDraftAssets,
+  PreviewVariables,
+} from "../../utils/blockPreviewVariables";
 import {
   type CompiledValues,
   changedValues,
@@ -31,6 +34,11 @@ import {
   prunedPatch,
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
+import {
+  type PreviewedDesign,
+  previewedAssets,
+  previewedLogoUrl,
+} from "../../utils/designVersions";
 import { inverseOf, logoBefore } from "../../utils/designLogoUploads";
 import {
   designDraftRevision,
@@ -39,6 +47,7 @@ import {
 import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { type LastWrite, useDraftActions } from "./useDesignDraftActions";
 import {
+  type DesignHistory,
   historyMoves,
   type PatchEntry,
   useDesignHistory,
@@ -175,36 +184,52 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
  * stylesheet to draw it, in both schemes, until `settle` says the stylesheet
  * holds the written design. `writtenDesign` is what they draw once no change
  * being made shows. `shownCss` is the rules of the atom settings the design
- * surfaces draw: the change's, else the design's.
+ * surfaces draw: the change's, else the design's. A `previewed` version of
+ * the design system comes before both: it is what every one of them draws
+ * while it shows, and nothing written is drawn under it.
  */
 function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
   target: DesignTarget,
+  previewed: Readonly<Ref<PreviewedDesign | undefined>>,
 ) {
   const draft = shallowRef<CompiledValues>();
   const draftCss = shallowRef<string>();
   const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
   let generation = 0;
 
-  const shown = computed(() => draft.value ?? snapshot.value?.values);
-  const shownCss = computed(
-    () => draftCss.value ?? snapshot.value?.componentsCss ?? "",
+  const shown = computed(
+    () => previewed.value?.values ?? draft.value ?? snapshot.value?.values,
   );
-  function variablesOf(values: DesignValues | undefined): PreviewVariables {
+  const shownCss = computed(
+    () =>
+      previewed.value?.componentsCss ??
+      draftCss.value ??
+      snapshot.value?.componentsCss ??
+      "",
+  );
+  function variablesOf(
+    values: DesignValues | undefined,
+    assets: PreviewDraftAssets | undefined,
+  ): PreviewVariables {
     if (!drawn.value || !values) return {};
     const changed = changedValues(drawn.value.values, values);
-    const assets = target.assets.value;
     if (!assets) return isEmptyValues(changed) ? {} : changed;
     return { ...changed, assets };
   }
-  const previewVariables = computed(() => variablesOf(shown.value));
+  const previewVariables = computed(() =>
+    variablesOf(
+      shown.value,
+      previewed.value ? previewedAssets(previewed.value) : target.assets.value,
+    ),
+  );
   const writtenDesign = computed((): DrawnDesign | undefined => {
     const written = snapshot.value?.values;
     if (!drawn.value || !written) return undefined;
     return {
       fingerprint: drawn.value.fingerprint,
-      variables: variablesOf(written),
+      variables: variablesOf(written, target.assets.value),
     };
   });
 
@@ -282,6 +307,50 @@ function startChange(
 }
 
 /**
+ * What the design surfaces read of the design while `previewed` shows a past
+ * version of it, which comes before the design written: the logo URLs, the
+ * document the board reads its brand name, vision, radius and density from,
+ * the palette of each role, and `showVersion` itself, which draws a version
+ * read-only everywhere the design shows, page previews included, or stops
+ * with none. The design is not editable meanwhile, has nothing to undo or
+ * redo, and runs no write queued meanwhile.
+ */
+function shownVersion(
+  options: DesignSystemOptions,
+  target: DesignTarget,
+  snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
+  previewed: Ref<PreviewedDesign | undefined>,
+  edits: { history: DesignHistory; load: () => Promise<boolean> },
+) {
+  const served = servedLogo(options, target);
+  return {
+    isEditable: computed(() => !previewed.value && !!snapshot.value?.document),
+    canUndo: computed(() => !previewed.value && edits.history.canUndo.value),
+    canRedo: computed(() => !previewed.value && edits.history.canRedo.value),
+    /** Reads the design again once a restore replaced it, and forgets what the session can undo and redo, made against what the restore replaced. */
+    reloadRestored: async (): Promise<void> => {
+      await edits.load();
+      edits.history.clear();
+    },
+    /** Where the logo of `slot` in `scheme` is drawn: the previewed version's, else the draft's or the project's. */
+    logoUrl: (slot: DesignLogoSlot, scheme: DesignScheme) =>
+      previewed.value
+        ? previewedLogoUrl(previewed.value, slot, scheme)
+        : served(slot, scheme),
+    shownDocument: computed(() =>
+      previewed.value ? previewed.value.document : snapshot.value?.document,
+    ),
+    shownColors: computed(() =>
+      previewed.value ? previewed.value.colors : (snapshot.value?.colors ?? {}),
+    ),
+    showVersion: (version: PreviewedDesign | undefined) => {
+      previewed.value = version;
+    },
+    isPreviewing: computed(() => previewed.value !== undefined),
+  };
+}
+
+/**
  * The design the editor reads, and where it stands: `load` reads it over
  * `target`, the mockup's draft while one stands, and again whenever the
  * dashboard applies a change to `design/`, or the development server reports
@@ -339,8 +408,9 @@ function useDesignReads(
 export function useDesignSystem(options: DesignSystemOptions) {
   const snapshot = shallowRef<DesignSnapshot>();
   const last = shallowRef<LastWrite>();
+  const previewed = shallowRef<PreviewedDesign>();
   const target = useDesignTarget(options.mockup, options.base, snapshot);
-  const draft = useDesignDraft(options, snapshot, target);
+  const draft = useDesignDraft(options, snapshot, target, previewed);
   const { status, problem, fail, load } = useDesignReads(
     options,
     snapshot,
@@ -399,7 +469,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
 
   function queued(task: () => Promise<void>): Promise<void> {
     writes = writes
-      .then(task)
+      .then(() => (previewed.value ? undefined : task()))
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
@@ -434,10 +504,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     problem,
     last,
     ...draft.views,
-    logoUrl: servedLogo(options, target),
-    isEditable: computed(() => !!snapshot.value?.document),
-    canUndo: history.canUndo,
-    canRedo: history.canRedo,
+    ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
     preview: draft.preview,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */

@@ -2,9 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import type { DesignEdits, OpResult } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { FONT_DIRECTORY } from "./design-fonts";
-import { LAYOUT_FILES } from "./design-layout";
-import { BRAND_DIRECTORY } from "./design-logos";
+import {
+  BRAND_DIRECTORY,
+  builderFiles,
+  FONT_DIRECTORY,
+  LAYOUT_FILES,
+} from "./design-system-files";
 import { jsonObjectSchema, jsonValue } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { resolveProjectPath } from "./project";
@@ -132,30 +135,6 @@ export function writeDesignEdits(edits: DesignEdits): OpResult<DesignEdits> {
   const batch = new FileBatch();
   batch.stageWrite(filePath, jsonText(settings));
   return { ok: true, data: edits, changes: batch.flush() };
-}
-
-/** The relative paths of the logo and font files of a design directory. */
-export function assetFiles(directory: string): string[] {
-  return ASSET_DIRECTORIES.flatMap((folder) => {
-    const assets = path.join(directory, folder);
-    if (!fs.existsSync(assets)) return [];
-    return fs
-      .readdirSync(assets, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => path.join(folder, entry.name));
-  }).sort();
-}
-
-/** Every file the builder owns in a design directory, by relative path. */
-export function builderFiles(directory: string): Map<string, Buffer> {
-  const files = new Map<string, Buffer>();
-  for (const file of [...LAYOUT_FILES, ...assetFiles(directory)]) {
-    const filePath = path.join(directory, file);
-    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
-      files.set(file, fs.readFileSync(filePath));
-    }
-  }
-  return files;
 }
 
 /** Stages `directory` to hold exactly `files` among the files the builder owns. */

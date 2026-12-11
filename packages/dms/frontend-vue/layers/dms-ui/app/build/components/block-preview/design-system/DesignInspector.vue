@@ -45,8 +45,9 @@ import type { DesignStart } from "../../../utils/designImport";
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
  * the brand vision; Advanced lists every public variable. Each change is
  * written to `design/` at once: there is no Save. The header offers the
- * starting points, and a design system from a logo. The footer says what was
- * written last, or why a write failed, and exports the design system.
+ * starting points, and a design system from a logo, and, on a design system
+ * that keeps versions, opens its history. The footer says what was written
+ * last, or why a write failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -56,7 +57,11 @@ const props = defineProps<{
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
-const emit = defineEmits<{ start: [start: DesignStart]; logo: [] }>();
+const emit = defineEmits<{
+  start: [start: DesignStart];
+  logo: [];
+  history: [];
+}>();
 const isStartsOpen = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -173,6 +178,18 @@ function commitVision(): void {
           </template>
         </UPopover>
         <MockupDrawerToggle :label="t(`${K}.inspector_close`)" />
+      </div>
+      <div v-if="snapshot?.system" class="flex">
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="outline"
+          class="rounded-md"
+          icon="i-ph-clock-counter-clockwise"
+          :label="t(`${K}.history`)"
+          data-dms-design-history-open
+          @click="emit('history')"
+        />
       </div>
       <div v-if="design.draftState.value" class="flex">
         <DesignDraftChip :design="design" :is-locked="isLocked" />
