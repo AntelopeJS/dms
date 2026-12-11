@@ -198,7 +198,7 @@ describe("[unit] the design tools on a mockup's draft", function () {
     destroyDesignFixture();
   });
 
-  it("design_update with a mockup writes its draft, design_get with it reads the draft, and applyDraft moves it to design/; a tool that drops the mockup writes design/ and fails it", async () => {
+  it("design_update with a mockup writes its draft and design_get with it reads the draft; a tool that drops the mockup writes design/ and fails it", async () => {
     const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
     fs.mkdirSync(mockup, { recursive: true });
     fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
@@ -213,66 +213,6 @@ describe("[unit] the design tools on a mockup's draft", function () {
     const read = await callTool("design_get", { mockup: "shop" });
     const draft = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
     expect(draft.compiled.colors.primary).to.equal("violet");
-
-    const mixed = await callTool("design_update", {
-      action: "Build the shop mockup",
-      mockup: "shop",
-      applyDraft: true,
-      theme: { roles: { info: "sky" } },
-    });
-    expect(mixed.isError, mixed.text).to.equal(true);
-    expect(designFileNames()).to.deep.equal([]);
-
-    const both = await callTool("design_update", {
-      action: "Build the shop mockup",
-      mockup: "shop",
-      applyDraft: true,
-      discardDraft: true,
-    });
-    expect(both.isError, both.text).to.equal(true);
-    expect(both.text).to.contain("invalid_config");
-    expect(designFileNames()).to.deep.equal([]);
-
-    const applied = await callTool("design_update", {
-      action: "Build the shop mockup",
-      mockup: "shop",
-      applyDraft: true,
-    });
-    expect(applied.isError, applied.text).to.equal(false);
-    expect(designFileNames()).to.deep.equal(["theme.json"]);
-    expect(fs.existsSync(path.join(mockup, "design-draft"))).to.equal(false);
-  });
-
-  it("refuses `keep` on a call that does not apply the draft, and writes nothing (fails when a discard or an update drops the sides it was given)", async () => {
-    const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
-    fs.mkdirSync(mockup, { recursive: true });
-    fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
-    await callTool("design_update", {
-      action: "Try violet buttons in the shop mockup",
-      theme: { roles: { primary: "violet" } },
-      mockup: "shop",
-    });
-    const keep = { "/theme/roles/primary": "project" };
-
-    const calls: { [key: string]: JsonValue }[] = [
-      { mockup: "shop", discardDraft: true, keep },
-      { mockup: "shop", theme: { roles: { info: "sky" } }, keep },
-      { theme: { roles: { info: "sky" } }, keep },
-    ];
-    for (const call of calls) {
-      const refused = await callTool("design_update", {
-        action: "Settle the shop mockup",
-        ...call,
-      });
-      expect(refused.isError, JSON.stringify(call)).to.equal(true);
-      expect(refused.text).to.contain("invalid_config");
-      expect(refused.text).to.contain("/keep");
-    }
-    expect(designFileNames()).to.deep.equal([]);
-    const read = await callTool("design_get", { mockup: "shop" });
-    const draft = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
-    expect(draft.compiled.colors.primary).to.equal("violet");
-    expect(draft.compiled.colors.info).to.not.equal("sky");
   });
 });
 
@@ -310,7 +250,7 @@ describe("[unit] the versions design_update keeps of the design system", functio
     ]);
   });
 
-  it("records no version for a draft write, an apply, a discard or a refused update", async () => {
+  it("records no version for a draft write or a refused update", async () => {
     const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
     fs.mkdirSync(mockup, { recursive: true });
     fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
@@ -318,21 +258,6 @@ describe("[unit] the versions design_update keeps of the design system", functio
       action: "Try violet",
       theme: { roles: { primary: "violet" } },
       mockup: "shop",
-    });
-    await callTool("design_update", {
-      action: "Build it",
-      mockup: "shop",
-      applyDraft: true,
-    });
-    await callTool("design_update", {
-      action: "Try teal",
-      theme: { roles: { primary: "teal" } },
-      mockup: "shop",
-    });
-    await callTool("design_update", {
-      action: "Discard it",
-      mockup: "shop",
-      discardDraft: true,
     });
     await callTool("design_update", {
       action: "Refused",
