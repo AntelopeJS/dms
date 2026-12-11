@@ -13,6 +13,7 @@ import type { PermissionGate } from "../permission-gate";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { blockRealtimeTopicOption } from "./display";
+import { FULL_AGENDA_SAMPLE } from "./full-agenda-sample";
 import { blockTextSchema } from "./internal/composed-text";
 import {
   AgendaCalendarSchema,
@@ -567,4 +568,5 @@ RegisterBlockType({
       "table",
     ],
   },
+  sample: FULL_AGENDA_SAMPLE,
 });
