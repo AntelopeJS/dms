@@ -238,13 +238,15 @@ export type Bundler = (typeof BUNDLERS)[number];
 
 /**
  * A watching SSR build of `email.ts`, as the dashboard builds its e-mail
- * bundle in development, on `bundler`: `next()` waits for the next build to
- * end and returns the code it wrote.
+ * bundle in development, on `bundler`, which watches none of the files that
+ * match one of the `unwatched` globs: `next()` waits for the next build to end
+ * and returns the code it wrote.
  */
 export async function watchEmail(
   source: string,
   plugin = dmsDesign(dirs.project),
   bundler: Bundler = "rollup",
+  unwatched: readonly string[] = [],
 ) {
   writeFileSync(join(dirs.root, "email.ts"), source);
   const outDir = join(dirs.base, "out");
@@ -258,7 +260,7 @@ export async function watchEmail(
       emptyOutDir: true,
       ssr: join(dirs.root, "email.ts"),
       ssrEmitAssets: true,
-      watch: {},
+      watch: { exclude: [...unwatched] },
     },
   } satisfies InlineConfig;
   const watcher = await (bundler === "rolldown"
