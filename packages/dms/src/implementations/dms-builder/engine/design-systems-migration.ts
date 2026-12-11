@@ -68,7 +68,7 @@ function isLink(filePath: string): boolean {
   }
 }
 
-function legacyAssetLinks(directory: string): string[] {
+function legacyAssetEntries(directory: string): string[] {
   return [BRAND_DIRECTORY, FONT_DIRECTORY].flatMap((folder) => {
     const assets = path.join(directory, folder);
     if (!fs.existsSync(assets) || isLink(assets)) return [];
@@ -85,8 +85,8 @@ function legacyDraftLeadsOut(mockup: string): boolean {
     return true;
   }
   const directory = legacyDraftDirectory(mockup);
-  return [...LEGACY_DRAFT_OWNED, ...legacyAssetLinks(directory)].some((file) =>
-    isLink(path.join(directory, file)),
+  return [...LEGACY_DRAFT_OWNED, ...legacyAssetEntries(directory)].some(
+    (file) => isLink(path.join(directory, file)),
   );
 }
 
