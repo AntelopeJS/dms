@@ -180,9 +180,10 @@ function platformFile(
  *   and created again, included, and compiles it again when one of its files
  *   changes, or when `design-systems/platform.json` or a system's folder moves
  *   the ★.
- * - The development server keeps watching `design/`, `design-systems/` and
- *   `design-systems/platform.json`, once deleted or created after the start,
- *   so a folder created again updates the outputs.
+ * - The development server keeps watching `design/` and `design-systems/`,
+ *   once deleted or created after the start, so a folder created again
+ *   updates the outputs, whatever it holds as it appears and whatever is
+ *   written into it as it does.
  * - On a change to a file of a mockup's design draft
  *   (`mockups/<name>/design-draft/`), made by any process, the development
  *   server sends `dms:design-draft-changed` with the mockup's name.
@@ -244,18 +245,10 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       stopWatchingFolders?.();
     },
     configureServer(server) {
-      stopWatchingFolders = watchFolders(
-        server.watcher,
-        projectRoot,
-        [
-          join(projectRoot, DESIGN_DIRECTORY),
-          join(projectRoot, SYSTEMS_DIRECTORY),
-        ],
-        (folder) =>
-          normalizePath(folder) === systemsPath
-            ? join(folder, PLATFORM_FILE)
-            : undefined,
-      );
+      stopWatchingFolders = watchFolders(server.watcher, projectRoot, [
+        join(projectRoot, DESIGN_DIRECTORY),
+        join(projectRoot, SYSTEMS_DIRECTORY),
+      ]);
       watchDrafts(server.watcher, projectRoot);
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },

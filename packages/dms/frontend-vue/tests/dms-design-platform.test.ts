@@ -171,6 +171,42 @@ describe("the dashboard follows the platform system as it moves", () => {
   });
 });
 
+describe("a design/ that appears with its files", () => {
+  it("recompiles the outputs and sends dms:design-changed when design/ is created after the server started with its token file already in it; a plugin that watches the folder only for writes made after it adds it fails it", async () => {
+    const server = await serve();
+    expect(await stylesheet(server)).toContain(background("#ffffff"));
+    const sent = await hmrMessages(server);
+    paint("#123456", "staging");
+    renameSync(join(dirs.project, "staging"), join(dirs.project, "design"));
+    await vi.waitFor(() => {
+      expect(sent).toContainEqual({
+        type: "custom",
+        event: "dms:design-changed",
+        data: { file: "theme.json" },
+      });
+    }, WAIT);
+    expect(await stylesheet(server)).toContain(background("#123456"));
+  });
+});
+
+describe("a design/ that appears empty", () => {
+  it("recompiles the outputs and sends dms:design-changed once its token file is written right after the folder is created; a plugin that ignores a file written between its folder's creation and the watcher's first scan fails it", async () => {
+    const server = await serve();
+    expect(await stylesheet(server)).toContain(background("#ffffff"));
+    const sent = await hmrMessages(server);
+    mkdirSync(join(dirs.project, "design"));
+    paint("#123456");
+    await vi.waitFor(() => {
+      expect(sent).toContainEqual({
+        type: "custom",
+        event: "dms:design-changed",
+        data: { file: "tokens/light.tokens.json" },
+      });
+    }, WAIT);
+    expect(await stylesheet(server)).toContain(background("#123456"));
+  });
+});
+
 describe("the events of a design system's files", () => {
   it("updates the outputs and sends dms:design-changed with the file, and dms:design-system-changed with the system, when a file of the ★ folder changes; a plugin that watches design/ only fails it", async () => {
     paint("#111111");
