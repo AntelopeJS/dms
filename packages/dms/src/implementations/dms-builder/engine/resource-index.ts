@@ -11,7 +11,7 @@ import {
   type SourceFile,
 } from "ts-morph";
 import { getCalleeName, getExtendsCall } from "./literals";
-import { literalString } from "./constant-value";
+import { stringConstant } from "./constant-value";
 import {
   type IndexedProject,
   indexedProject,
@@ -48,14 +48,14 @@ function resolveStringExpr(node: Node | undefined): string | undefined {
   if (!node) {
     return undefined;
   }
-  const literal = literalString(node);
+  const literal = stringConstant(node);
   if (literal !== undefined) {
     return literal;
   }
   if (Node.isIdentifier(node)) {
     const decl = node.getDefinitionNodes()[0];
     if (decl && Node.isVariableDeclaration(decl)) {
-      return literalString(decl.getInitializer());
+      return stringConstant(decl.getInitializer());
     }
   }
   return undefined;
@@ -180,7 +180,7 @@ class ResourceScanner {
       return;
     }
     const controllerCall = findControllerCall(extendsCall);
-    const route = literalString(controllerCall?.getArguments()[0]);
+    const route = stringConstant(controllerCall?.getArguments()[0]);
     if (!route) {
       return;
     }

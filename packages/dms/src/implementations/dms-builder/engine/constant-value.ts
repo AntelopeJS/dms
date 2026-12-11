@@ -6,7 +6,7 @@ import {
 } from "ts-morph";
 import { unwrapExpression } from "./expression";
 import { type LiteralValue } from "./guards";
-import { isBoolean, isString } from "./scalar-guards";
+import { isBoolean, isNumber, isString } from "./scalar-guards";
 
 export interface LiteralResult {
   value: LiteralValue;
@@ -315,6 +315,12 @@ function scalarConstant(node: Node | undefined): ConstantValue | undefined {
 export function stringConstant(node: Node | undefined): string | undefined {
   const value = scalarConstant(node);
   return isString(value) ? value : undefined;
+}
+
+/** The number `node` holds, read as {@link scalarConstant} reads it; undefined for any other value or code. */
+export function numberConstant(node: Node | undefined): number | undefined {
+  const value = scalarConstant(node);
+  return isNumber(value) ? value : undefined;
 }
 
 /** The boolean `node` holds, read as {@link scalarConstant} reads it; undefined for any other value or code. */

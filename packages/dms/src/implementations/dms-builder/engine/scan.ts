@@ -15,7 +15,7 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { objectLiteralToValue, optionValue } from "./config-literal";
-import { literalString, stringConstant } from "./constant-value";
+import { stringConstant } from "./constant-value";
 import {
   getCalleeName,
   getExtendsCall,
@@ -93,7 +93,7 @@ function isSection(
   opts: ObjectLiteralExpression,
   parent: CategoryRecord | undefined,
 ): boolean {
-  const type = literalString(getObjectProperty(opts, "type"));
+  const type = stringConstant(getObjectProperty(opts, "type"));
   const label =
     type === "label" || (type === undefined && factory === SECTION_FACTORY);
   return label && (parent === undefined || isModuleRoot(parent));
@@ -221,7 +221,7 @@ class SourceScanner {
     if (!arg || !Node.isObjectLiteralExpression(arg)) {
       return;
     }
-    const id = literalString(getObjectProperty(arg, "id"));
+    const id = stringConstant(getObjectProperty(arg, "id"));
     if (!id) {
       return;
     }
@@ -248,7 +248,7 @@ class SourceScanner {
       return undefined;
     }
     const urlSlug =
-      literalString(getObjectProperty(defCat, "urlSlug")) ?? "pages";
+      stringConstant(getObjectProperty(defCat, "urlSlug")) ?? "pages";
     const def: CategoryRecord = {
       ref: `${root.ref}.pages`,
       id: "pages",
@@ -288,7 +288,7 @@ class SourceScanner {
       hidden: readOption(optsArg, "hidden", isBoolean),
       permission: readObjectOption(optsArg, "permission"),
       live: readObjectOption(optsArg, "live"),
-      moduleId: literalString(getObjectProperty(optsArg, "module")),
+      moduleId: stringConstant(getObjectProperty(optsArg, "module")),
       classNode: cls,
       optionsNode: optsArg,
     });
@@ -301,7 +301,7 @@ class SourceScanner {
     if (categoryId) {
       return this.resolveCategoryRef(categoryId);
     }
-    const moduleId = literalString(getObjectProperty(opts, "module"));
+    const moduleId = stringConstant(getObjectProperty(opts, "module"));
     return moduleId ? this.resolveModuleRoot(moduleId) : undefined;
   }
 
@@ -373,7 +373,7 @@ class SourceScanner {
       return undefined;
     }
     const [idArg, optsArg] = init.getArguments();
-    const id = literalString(idArg);
+    const id = stringConstant(idArg);
     if (!id || !optsArg || !Node.isObjectLiteralExpression(optsArg)) {
       return undefined;
     }
