@@ -37,10 +37,8 @@ import { BRAND_DIRECTORY } from "./design-logos";
 import { FileBatch } from "./file-batch";
 import { notFound, unsupported } from "./ops";
 import {
-  assetFiles,
   BASE_FILE,
   baseSchema,
-  builderFiles,
   designEdits,
   DRAFT_DIRECTORY,
   type DraftBase,
@@ -63,6 +61,7 @@ import {
   writeDesignEdits,
   writeUndo,
 } from "./design-draft-files";
+import { assetFiles, builderFiles } from "./design-system-files";
 
 export { designEdits } from "./design-draft-files";
 

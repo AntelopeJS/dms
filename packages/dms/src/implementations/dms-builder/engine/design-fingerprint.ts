@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { HOSTED_FONTS } from "@antelopejs/dms-design";
-import { assetFiles, draftDirectory } from "./design-draft-files";
+import { draftDirectory } from "./design-draft-files";
+import { assetFiles } from "./design-system-files";
 import { designDirectory, readDesignFiles } from "./design-layout";
 import { contentVersion } from "./page-structure";
 

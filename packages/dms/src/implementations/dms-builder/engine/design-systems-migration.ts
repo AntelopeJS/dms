@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import type { DesignJsonObject } from "@antelopejs/interface-dms-builder";
 import {
-  builderFiles,
   draftDirectory,
   draftPathProblem,
   hasMockup,
@@ -10,6 +9,7 @@ import {
   mockupsWithDrafts,
   savedFiles,
 } from "./design-draft-files";
+import { builderFiles } from "./design-system-files";
 import { jsonObjectSchema } from "./design-update";
 import {
   type DesignSystemName,

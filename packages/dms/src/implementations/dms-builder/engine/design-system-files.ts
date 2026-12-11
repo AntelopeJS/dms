@@ -1,9 +1,51 @@
+import fs from "node:fs";
+import path from "node:path";
+import { THEME_FILE } from "@antelopejs/dms-design";
 import type {
   DesignDocument,
+  DesignTokenFile,
   FileChange,
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import type { DesignPreview } from "./design-outputs";
+
+export const VISION_FILE = "vision.md";
+
+export const TOKEN_DIRECTORY = "tokens";
+
+export const RESOLVER_FILE = `${TOKEN_DIRECTORY}/design.resolver.json`;
+
+export const TOKEN_FILE_NAMES: Readonly<Record<DesignTokenFile, string>> = {
+  base: "base.tokens.json",
+  light: "light.tokens.json",
+  dark: "dark.tokens.json",
+};
+
+export const TOKEN_FILES: readonly DesignTokenFile[] = [
+  "base",
+  "light",
+  "dark",
+];
+
+export function tokenFilePath(file: DesignTokenFile): string {
+  return `${TOKEN_DIRECTORY}/${TOKEN_FILE_NAMES[file]}`;
+}
+
+/** The files the builder writes a design system's values to, by path relative to its folder. */
+export const LAYOUT_FILES = [
+  THEME_FILE,
+  VISION_FILE,
+  RESOLVER_FILE,
+  ...TOKEN_FILES.map(tokenFilePath),
+];
+
+/** The folder of a design system's logo files. */
+export const BRAND_DIRECTORY = "brand";
+
+/** The folder of a design system's font files. */
+export const FONT_DIRECTORY = "fonts";
+
+const ASSET_DIRECTORIES = [BRAND_DIRECTORY, FONT_DIRECTORY];
 
 /** What the files of a design system compile to over the DMS default, nothing written, and their document when the builder reads their layout. */
 export interface CompiledSystemFiles {
@@ -11,16 +53,32 @@ export interface CompiledSystemFiles {
   document?: DesignDocument;
 }
 
+/** The relative paths of the logo and font files of a design directory. */
+export function assetFiles(directory: string): string[] {
+  return ASSET_DIRECTORIES.flatMap((folder) => {
+    const assets = path.join(directory, folder);
+    if (!fs.existsSync(assets)) return [];
+    return fs
+      .readdirSync(assets, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(folder, entry.name));
+  }).sort();
+}
+
 /**
- * Every file the builder owns in the design system folder `directory`, by
- * relative path. The engine loads on the first call, as `previewDesign` loads
- * it, so a start that never reads a design system never loads it.
+ * Every file the builder owns in a design directory, by relative path. It
+ * reads files alone and loads none of the engine, so a mockup save that keeps
+ * its design version stays as light as before.
  */
-export async function systemFiles(
-  directory: string,
-): Promise<Map<string, Buffer>> {
-  const { builderFiles } = await import("./design-draft-files");
-  return builderFiles(directory);
+export function builderFiles(directory: string): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  for (const file of [...LAYOUT_FILES, ...assetFiles(directory)]) {
+    const filePath = path.join(directory, file);
+    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+      files.set(file, fs.readFileSync(filePath));
+    }
+  }
+  return files;
 }
 
 /**

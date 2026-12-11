@@ -9,10 +9,10 @@ import type {
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import {
+  builderFiles,
   compileSystemFiles,
   logoDataUrls,
   mirrorSystemFiles,
-  systemFiles,
 } from "../implementations/dms-builder/engine/design-system-files";
 import {
   DEFAULT_DESIGN_SYSTEM,
@@ -141,8 +141,8 @@ async function exists(path: string): Promise<boolean> {
 function currentFiles(
   projectRoot: string,
   system: DesignSystemName,
-): Promise<Map<string, Buffer>> {
-  return systemFiles(designSystemDirectory(system, projectRoot));
+): Map<string, Buffer> {
+  return builderFiles(designSystemDirectory(system, projectRoot));
 }
 
 /** Writes each file as a blob named after its bytes, once, then records the version that names them and drops the blobs no kept version names. */
@@ -197,7 +197,7 @@ async function keepIn(
   const newest = await newestIn(directory);
   const recorded = await recordFiles(
     directory,
-    files ?? (await currentFiles(projectRoot, system)),
+    files ?? currentFiles(projectRoot, system),
     {
       by: "disk",
       sealed: true,
@@ -241,7 +241,7 @@ export function recordDesignWrite(
 ): Promise<void> {
   return locked(projectRoot, system, async (directory) => {
     if (before) await keepIn(projectRoot, system, directory, before);
-    await recordFiles(directory, await currentFiles(projectRoot, system), {
+    await recordFiles(directory, currentFiles(projectRoot, system), {
       by,
       summary,
       ...(group === undefined ? { sealed: true } : { group }),
@@ -389,7 +389,7 @@ export function restoreDesignVersion(
     }
     const restored = await recordFiles(
       directory,
-      await currentFiles(projectRoot, system),
+      currentFiles(projectRoot, system),
       {
         by: "you",
         sealed: true,
@@ -450,21 +450,22 @@ export function designUseReader(
 }
 
 /**
- * Runs the recording of a design write that must never fail the write it
- * follows: a history that cannot be written logs a warning and the write
- * stands.
+ * Runs a step of the history of a design write that must never fail the
+ * write: a history that cannot be read or written logs a warning, answers
+ * undefined, and the write stands.
  */
-export async function keepingDesignHistory(
+async function keepingDesignHistory<Result>(
   system: DesignSystemName,
-  record: () => Promise<void>,
-): Promise<void> {
+  step: () => Result | Promise<Result>,
+): Promise<Result | undefined> {
   try {
-    await record();
+    return await step();
   } catch (error) {
     Logging.Warn(
       `[DMS] design system "${system}": its history could not be kept`,
       error,
     );
+    return undefined;
   }
 }
 
@@ -481,10 +482,9 @@ export async function writeWithHistory<Result>(
   write: DesignWrite,
   run: () => Promise<OpResult<Result>>,
 ): Promise<OpResult<Result>> {
-  let before: ReadonlyMap<string, Buffer> | undefined;
-  await keepingDesignHistory(system, async () => {
-    before = await currentFiles(projectRoot, system);
-  });
+  const before = await keepingDesignHistory(system, () =>
+    currentFiles(projectRoot, system),
+  );
   const written = await run();
   if (written.ok) {
     await keepingDesignHistory(system, () =>
