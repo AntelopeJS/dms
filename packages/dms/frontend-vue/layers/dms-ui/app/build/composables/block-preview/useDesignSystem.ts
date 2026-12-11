@@ -312,8 +312,8 @@ function startChange(
  * document the board reads its brand name, vision, radius and density from,
  * the palette of each role, and `showVersion` itself, which draws a version
  * read-only everywhere the design shows, page previews included, or stops
- * with none. The design is not editable meanwhile, and has nothing to undo
- * or redo.
+ * with none. The design is not editable meanwhile, has nothing to undo or
+ * redo, and runs no write queued meanwhile.
  */
 function shownVersion(
   options: DesignSystemOptions,
@@ -449,8 +449,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     const before = snapshot.value?.document;
     const version = snapshot.value?.version;
     const query = target.writeQuery();
-    if (previewed.value || !before || version === undefined) return;
-    if (isEmptyPatch(patch)) return;
+    if (!before || version === undefined || isEmptyPatch(patch)) return;
     status.value = "writing";
     const logo = undone
       ? undefined
@@ -470,7 +469,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
 
   function queued(task: () => Promise<void>): Promise<void> {
     writes = writes
-      .then(task)
+      .then(() => (previewed.value ? undefined : task()))
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
@@ -498,8 +497,6 @@ export function useDesignSystem(options: DesignSystemOptions) {
     const entry = await write(change, patch, false);
     if (entry) history.done({ ...entry, gesture });
   }
-
-  const moves = historyMoves(history, write, drafts, queued, target.writeQuery);
 
   return {
     snapshot,
@@ -533,8 +530,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),
-    undo: () => (previewed.value ? Promise.resolve() : moves.undo()),
-    redo: () => (previewed.value ? Promise.resolve() : moves.redo()),
+    ...historyMoves(history, write, drafts, queued, target.writeQuery),
     ...drafts.api,
   };
 }
