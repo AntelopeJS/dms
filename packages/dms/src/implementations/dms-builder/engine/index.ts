@@ -17,8 +17,6 @@ export * from "./database-connection";
 export * from "./database-connection-remove";
 export * from "./database-pin";
 export * from "./database-repair";
-export { designDirectoryFor, mockupDesignRead } from "./design-draft";
-export { designEdits } from "./design-draft-files";
 export {
   compiledValues,
   compileProjectDesign,

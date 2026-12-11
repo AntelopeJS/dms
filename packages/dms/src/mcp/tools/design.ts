@@ -13,7 +13,7 @@ import {
 } from "../../implementations/dms-builder/engine/design-input";
 import { resolveProjectPath } from "../../config";
 import { writeWithHistory } from "../../mockup";
-import { DEFAULT_DESIGN_SYSTEM } from "../../implementations/dms-builder/engine/design-systems";
+import { resolveDesignSystem } from "../../implementations/dms-builder/engine/design-systems";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
 
@@ -116,16 +116,21 @@ const updateDesign = defineTool({
     const change = migrateThemeLayer
       ? { ...update, migrateThemeLayer }
       : update;
-    if (mockup !== undefined) {
-      return opResult(await UpdateDesign(change, { ...options, mockup }));
-    }
+    const write = () =>
+      UpdateDesign(
+        change,
+        mockup === undefined ? options : { ...options, mockup },
+      );
+    const system = resolveDesignSystem(mockup);
     return opResult(
-      await writeWithHistory(
-        resolveProjectPath(),
-        DEFAULT_DESIGN_SYSTEM,
-        { by: "ai", summary: update.action },
-        () => UpdateDesign(change, options),
-      ),
+      system === undefined
+        ? await write()
+        : await writeWithHistory(
+            resolveProjectPath(),
+            system.name,
+            { by: "ai", summary: update.action },
+            write,
+          ),
     );
   },
 });
@@ -134,7 +139,7 @@ const createFrontendLayer = defineTool({
   name: "builder_create_frontend_layer",
   title: "Create frontend layer",
   description: withEscalationNote(
-    "Creates the project's frontend layer, for Vue code of its own: a custom component, a page, a plugin. The design system needs none: it lives in `design/` (design_update). It writes `frontend-vue/` at the project root, with a `package.json` and an entry, and the project's frontend module that declares it: `src/frontend-module.ts`, named as `dmsFrontend` in the project's `package.json` for the frontend loader, and registered from the project's `start()` above the DMS. A layer the project registers without declaring it gets declared; a declared layer is returned unchanged, and nothing is written. The backend reloads with the registration; the frontend dev server serves the layer once restarted.",
+    "Creates the project's frontend layer, for Vue code of its own: a custom component, a page, a plugin. The design system needs none: it lives in the project's design systems (design_update). It writes `frontend-vue/` at the project root, with a `package.json` and an entry, and the project's frontend module that declares it: `src/frontend-module.ts`, named as `dmsFrontend` in the project's `package.json` for the frontend loader, and registered from the project's `start()` above the DMS. A layer the project registers without declaring it gets declared; a declared layer is returned unchanged, and nothing is written. The backend reloads with the registration; the frontend dev server serves the layer once restarted.",
   ),
   effect: "builder",
   designContext: true,

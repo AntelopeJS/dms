@@ -4,7 +4,6 @@ import {
   HTTPResult,
   Parameter,
   Post,
-  Put,
   RawBody,
   ReadBody,
   type RequestContext,
@@ -22,22 +21,15 @@ import {
   secondaryColor,
 } from "@antelopejs/dms-design";
 import {
-  ApplyDesignDraft,
   type CompiledDesignValues,
   type DesignDocument,
-  type DesignDraft,
-  type DesignEdits,
-  type DesignOverlapChoices,
   type DesignStructure,
   type DesignTarget,
   type DesignUpdate,
   type DesignUpdated,
-  DiscardDesignDraft,
   GetDesign,
   type MutationOpts,
   type OpResult,
-  RestoreDesignDraft,
-  SetDesignEdits,
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
@@ -69,15 +61,11 @@ import {
   type DesignVersionAnswer,
 } from "./design-history";
 import { type MockupVersionSummary, mockupWriteGroupSchema } from "./history";
-import {
-  DEFAULT_DESIGN_SYSTEM,
-  type DesignSystemName,
-} from "../implementations/dms-builder/engine/design-systems";
+import type { DesignSystemName } from "../implementations/dms-builder/engine/design-systems";
 import {
   BUILDER_SYSTEMS,
   type DesignSystemEntry,
   type DesignSystemOperations,
-  type DesignSystemSummary,
 } from "./design-systems";
 import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
 import { nameOf, notFound, seqOf } from "./refusals";
@@ -146,13 +134,13 @@ export interface DesignPaletteAnswer {
  */
 export interface MockupDesignAnswer {
   design: DesignStructure;
-  /** The design system the read stands on, when it reads a system's folder and not a mockup's draft, with its newest version number. */
-  system?: DesignSystemEntry;
+  /** The design system the read stands on, with its newest version number. */
+  system: DesignSystemEntry;
   publicVariables: DesignPreview["publicVariables"];
   hostedFonts: string[];
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
   componentsCss: DesignPreview["componentsCss"];
-  /** What the platform system holds and compiles to, when the folder read is not its own (a mockup's draft, or a system that is not the platform's): what the dashboard's stylesheet draws under it, and what a draft's changes are made from. */
+  /** What the platform system holds and compiles to, only when the system read is not the platform's: what the dashboard's stylesheet draws under it. */
   project?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
     document?: DesignDocument;
   };
@@ -172,7 +160,7 @@ export interface MockupImportAnswer extends ImportedDesign {
   targets: Record<string, readonly string[]>;
 }
 
-/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, the public atoms the project's Vue code uses, and the export of what is written. */
+/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, the public atoms the project's Vue code uses, and the export of what is written. A `mockup` picks the design system it uses, the platform's without one. */
 export interface DesignOperations {
   get(target?: DesignTarget): Promise<OpResult<DesignStructure>>;
   update(
@@ -186,13 +174,6 @@ export interface DesignOperations {
   usages(): Promise<CodeUsages>;
   compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
   export(mockup?: string): Promise<OpResult<DesignExport>>;
-  apply(
-    mockup: string,
-    opts?: MutationOpts & { keep?: DesignOverlapChoices },
-  ): Promise<OpResult<DesignUpdated>>;
-  discard(mockup: string): Promise<OpResult<DesignDraft>>;
-  restore(mockup: string): Promise<OpResult<DesignDraft>>;
-  setEdits(edits: DesignEdits): Promise<OpResult<DesignEdits>>;
   /** What the pages of `mockup` are drawn with of the design system: another fingerprint draws another design. */
   fingerprint: (mockup?: string) => Promise<string>;
   /** The versions kept of each design system. */
@@ -209,10 +190,6 @@ export const BUILDER_DESIGN: DesignOperations = {
   usages: projectCodeUsages,
   compile: previewDocument,
   export: exportDesign,
-  apply: (mockup, opts) => ApplyDesignDraft(mockup, opts),
-  discard: (mockup) => DiscardDesignDraft(mockup),
-  restore: (mockup) => RestoreDesignDraft(mockup),
-  setEdits: (edits) => SetDesignEdits(edits),
   fingerprint: async (mockup) => {
     const { designFingerprint } =
       await import("../implementations/dms-builder/engine/design-fingerprint");
@@ -222,16 +199,9 @@ export const BUILDER_DESIGN: DesignOperations = {
   systems: BUILDER_SYSTEMS,
 };
 
-const applyInput = z.strictObject({
-  keep: z.record(z.string(), z.enum(["project", "draft"])).optional(),
-  expectedVersion: z.string().optional(),
-});
-
 const writeInput = DESIGN_UPDATE_INPUT.extend({
   group: mockupWriteGroupSchema.optional(),
 });
-
-const editsInput = z.strictObject({ edits: z.enum(["draft", "direct"]) });
 
 const JSON_VALUE = z.json();
 
@@ -251,16 +221,10 @@ const jsonText = z.string().transform((text, context) => {
   }
 });
 
-/** The mockup `?mockup=` names, whose draft the request reads or writes; undefined for `design/`. */
+/** The mockup `?mockup=` names, whose design system the request reads or writes; undefined for the platform's. */
 function targetOf(context: RequestContext): string | undefined {
   const raw = context.url.searchParams.get("mockup");
   return raw === null ? undefined : nameOf(raw);
-}
-
-function requiredTarget(context: RequestContext): string {
-  const mockup = targetOf(context);
-  if (mockup === undefined) throw notFound("mockup");
-  return mockup;
 }
 
 function badRequest(error: z.ZodError): HTTPResult {
@@ -276,7 +240,7 @@ export function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
   return result.data;
 }
 
-/** What `design/` holds, as a read of a mockup's draft answers it: its compiled values, and its document when the builder can edit it. */
+/** What the platform system holds, as a read of another system answers it: its compiled values, and its document when the builder can edit it. */
 function projectOf(
   project: DesignStructure,
 ): NonNullable<MockupDesignAnswer["project"]> {
@@ -286,34 +250,11 @@ function projectOf(
     : { values, increasedContrast };
 }
 
-/** The platform system of the project: the one the live dashboard is built from. */
-async function platformOf(design: DesignOperations): Promise<DesignSystemName> {
-  return (
-    (await design.systems.list()).find(({ platform }) => platform)?.name ??
-    DEFAULT_DESIGN_SYSTEM
-  );
-}
-
-/** The design system a read of `mockup` stands on: `design/`'s with no mockup, the mockup's own while it holds no draft, none while it does. */
-async function systemRead(
-  design: DesignOperations,
-  mockup: string | undefined,
-): Promise<DesignSystemSummary | undefined> {
-  if (mockup === undefined) {
-    return (await design.systems.list()).find(
-      ({ name }) => name === DEFAULT_DESIGN_SYSTEM,
-    );
-  }
-  const reading = await design.systems.reading(mockup);
-  return reading && !reading.draft ? reading : undefined;
-}
-
 /**
- * Applies the design_update `body` carries to `design/` with no `mockup`, to
- * `mockup`'s draft while it holds one, and else to the design system the
- * mockup draws with. A write to a design system is kept as a version of that
- * system by the viewer: a draft is not a design system, so a write to one
- * keeps none.
+ * Applies the design_update `body` carries to the design system `mockup`
+ * uses, the platform's without a mockup, and keeps the write as a version of
+ * that system by `you`. A write to a mockup no project has refuses with
+ * `not_found` and keeps nothing.
  */
 async function writeAndKeep(
   design: DesignOperations,
@@ -322,29 +263,24 @@ async function writeAndKeep(
 ): Promise<OpResult<DesignUpdated>> {
   const { group, ...input } = parsed(writeInput, body);
   const [update, opts] = designUpdateArgs(input);
-  const reading =
-    mockup === undefined ? undefined : await design.systems.reading(mockup);
-  if (mockup !== undefined && (reading === undefined || reading.draft)) {
-    return design.update(update, { ...opts, mockup });
-  }
-  const system = reading?.name ?? DEFAULT_DESIGN_SYSTEM;
+  const system = await design.systems.resolve(mockup);
+  const write = () =>
+    design.update(update, mockup === undefined ? opts : { ...opts, mockup });
+  if (system === undefined) return write();
   return design.history.write(
-    system,
+    system.name,
     {
       by: "you",
       summary: update.action,
       ...(group !== undefined && { group }),
     },
-    () =>
-      reading === undefined
-        ? design.update(update, opts)
-        : design.systems.write(system, update, opts),
+    write,
   );
 }
 
 /**
- * The routes the mockup editor's Design system mode reads and writes
- * `design/` through: the same builder operations as the design_get and
+ * The routes the mockup editor's Design system mode reads and writes a design
+ * system through: the same builder operations as the design_get and
  * design_update tools, with design_update's input, a compile that writes
  * nothing, which draws a change while it is made, and the export of the
  * design as DTCG and `DESIGN.md`. Development only, and platform owners
@@ -363,27 +299,23 @@ export function registerDesignRoutes(
       const mockup = targetOf(this.requestContext);
       const answer = await design.get(mockup === undefined ? {} : { mockup });
       if (!answer.ok) return answer;
+      const { system } = answer.data;
+      const listed = design.history.system(system.name);
+      if (listed === undefined) throw notFound("designSystem");
       const compiled = answer.data.editable
         ? await design.preview({ action: PREVIEW_ACTION }, mockup)
         : undefined;
       const data: MockupDesignAnswer = {
         design: answer.data,
+        system: { ...system, seq: await design.history.newest(listed.name) },
         publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         projectDirectory: answer.data.directory,
         fingerprint: await design.fingerprint(mockup),
       };
-      const standing = await systemRead(design, mockup);
-      if (standing) {
-        data.system = {
-          name: standing.name,
-          platform: standing.platform,
-          seq: await design.history.newest(standing.name),
-        };
-      }
-      if (!standing?.platform) {
-        const project = await design.systems.read(await platformOf(design));
+      if (!system.platform) {
+        const project = await design.get();
         if (!project.ok) return project;
         data.project = projectOf(project.data);
         data.projectDirectory = project.data.directory;
@@ -474,49 +406,6 @@ export function registerDesignRoutes(
     }
   }
   return MockupDesignController;
-}
-
-/**
- * The routes of a mockup's draft of the design system, which `?mockup=`
- * names: apply it to `design/`, discard it, take the last apply or discard
- * back, and set where the editor writes. Development only, and platform
- * owners only, like the rest of the mockup API.
- */
-export function registerDesignDraftRoutes(
-  design: DesignOperations = BUILDER_DESIGN,
-) {
-  class MockupDesignDraftController extends Controller(
-    MOCKUP_DESIGN_API,
-    MockupOwnerController,
-  ) {
-    @Post("draft/apply")
-    async apply(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
-      await this.assertOwner();
-      return design.apply(
-        requiredTarget(this.requestContext),
-        parsed(applyInput, body),
-      );
-    }
-
-    @Post("draft/discard")
-    async discard(): Promise<OpResult<DesignDraft>> {
-      await this.assertOwner();
-      return design.discard(requiredTarget(this.requestContext));
-    }
-
-    @Post("draft/restore")
-    async restore(): Promise<OpResult<DesignDraft>> {
-      await this.assertOwner();
-      return design.restore(requiredTarget(this.requestContext));
-    }
-
-    @Put("edits")
-    async edits(@RawBody() body: Buffer): Promise<OpResult<DesignEdits>> {
-      await this.assertOwner();
-      return design.setEdits(parsed(editsInput, body).edits);
-    }
-  }
-  return MockupDesignDraftController;
 }
 
 /** What `GET /api/mockup-design/systems/:system/history` answers. */

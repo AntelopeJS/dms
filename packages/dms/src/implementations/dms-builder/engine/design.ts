@@ -63,6 +63,7 @@ import {
   themeMigration,
 } from "./design-migration-apply";
 import { applyMergePatch, mergeTokens } from "./design-patch";
+import type { DesignSystem } from "./design-systems";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
@@ -149,14 +150,16 @@ export function compileProjectDesign(
   return isCompiled(compiled) ? compiled : undefined;
 }
 
-/** What a read adds to the design it reads: where the editor writes, and the mockup's draft. */
-export type DesignReadContext = Pick<DesignStructure, "edits" | "draft">;
-
+/**
+ * The design system `system` as `GetDesign` answers it. `themeLayer` says
+ * whether to list the theme the frontend layer still holds, which only an
+ * update of the platform's system with no mockup moves.
+ */
 export async function getDesign(
-  directory: string,
-  context: DesignReadContext,
+  system: DesignSystem,
+  themeLayer: boolean,
 ): Promise<OpResult<DesignStructure>> {
-  const files = readDesignFiles(directory);
+  const files = readDesignFiles(system.directory);
   let source: DesignSource | undefined;
   const compiled = compileOver(dmsDefaultDesign(), () => {
     source = readDesign(files.directory);
@@ -166,17 +169,16 @@ export async function getDesign(
   const read = readDocument(files);
   if (read.kind === "problem") return fileProblem(read.problem);
   const structure: Omit<DesignStructure, "editable" | "document" | "reason"> = {
+    system: { name: system.name, platform: system.platform },
     directory: files.directory,
     exists: files.texts.has(THEME_FILE),
     compiled: compiledValues(compiled),
     version: files.version,
-    ...context,
   };
-  const themeLayer =
-    directory === designDirectory()
-      ? await pendingThemeLayer(files.directory, source)
-      : undefined;
-  if (themeLayer !== undefined) structure.themeLayer = themeLayer;
+  const pending = themeLayer
+    ? await pendingThemeLayer(files.directory, source)
+    : undefined;
+  if (pending !== undefined) structure.themeLayer = pending;
   return {
     ok: true,
     data:
@@ -432,24 +434,6 @@ function designUpdated(
   };
 }
 
-/**
- * What writing `texts` over `files` changes, compiled over the DMS default,
- * or the issues of a design that does not compile.
- */
-export function designChange(
-  files: DesignFiles,
-  texts: ReadonlyMap<string, string | null>,
-): DesignUpdated | OpResult<never> {
-  const dms = dmsDefaultDesign();
-  const after = compileOver(dms, () => parseTexts(texts));
-  if (!isCompiled(after)) return invalidConfig(designIssues(after));
-  return designUpdated(
-    texts,
-    compileOver(dms, () => parseTexts(files.texts)),
-    after,
-  );
-}
-
 function updatedResult(
   plan: PlannedUpdate,
   changes: FileChange[],
@@ -471,7 +455,7 @@ function updatedResult(
   return result;
 }
 
-/** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */
+/** Applies `update` to the design system in `directory`, named `label` in the log. */
 export async function updateDesign(
   directory: string,
   label: string,
