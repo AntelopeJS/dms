@@ -10,6 +10,7 @@ import AtomVariants from "./AtomVariants.vue";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
 import ComponentCardPreview from "./ComponentCardPreview.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
+import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import ProjectCardBody from "./ProjectCardBody.vue";
 import CanvasNameTile from "./CanvasNameTile.vue";
 import ReachTint from "./ReachTint.vue";
@@ -18,8 +19,9 @@ import ReachTint from "./ReachTint.vue";
  * One card of the Components canvas: its name above it, drawn at its own
  * size on the screen however far the canvas is zoomed out, as the Overview
  * draws a page's title, and its components on a surface in the project's
- * design, light or dark with the canvas. The page count shows while the card
- * is hovered, focused or selected. A click on a sample picks its variant and
+ * design, light or dark with the canvas: the card's box binds the canvas's
+ * scheme, its label above it stays in the user's own. The page count shows
+ * while the card is hovered, focused or selected. A click on a sample picks its variant and
  * state, anywhere else the card. The only ring is the card's own, for its
  * selection, its chain or the pointer, an outline of its surface that
  * follows the surface's corner at a fixed distance, whatever the project's
@@ -61,6 +63,7 @@ const width = computed(() =>
     ? "w-160"
     : WIDTH[props.card.kind],
 );
+const surface = injectDesignSurface();
 const titleOf = useCardTitle();
 const title = computed(() => titleOf(props.card));
 const isAtom = computed(
@@ -108,8 +111,10 @@ const isAtom = computed(
     </div>
     <div
       class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
-      :class="isAtom ? 'p-3' : 'p-5'"
+      :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
+      :style="surface.binding.value.style"
       data-dms-component-card-body
+      data-dms-design-surface
     >
       <AtomVariants
         v-if="isAtom && card.family"

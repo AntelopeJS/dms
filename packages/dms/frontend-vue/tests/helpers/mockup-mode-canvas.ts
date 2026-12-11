@@ -36,12 +36,18 @@ type SizeCallback = (entries: unknown[]) => void;
 const sizeCallbacks: SizeCallback[] = [];
 
 class FakeResizeObserver {
+  private readonly callback: SizeCallback;
+
   constructor(callback: SizeCallback) {
+    this.callback = callback;
     sizeCallbacks.push(callback);
   }
   observe(): void {}
   unobserve(): void {}
-  disconnect(): void {}
+  disconnect(): void {
+    const at = sizeCallbacks.indexOf(this.callback);
+    if (at >= 0) sizeCallbacks.splice(at, 1);
+  }
 }
 
 const LAYOUT = [

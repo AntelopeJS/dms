@@ -367,7 +367,7 @@ describe("the shape of a card", () => {
 });
 
 describe("a dark canvas", () => {
-  it("draws the ground under the lane and card titles in the dark scheme, as the titles are (fails when light titles sit on the editor's light ground)", async () => {
+  it("draws the cards in the dark scheme and leaves the ground and the lane titles in the user's preference (fails when the whole canvas darkens, which puts light titles on a dark ground the user's preference did not ask for)", async () => {
     find(
       "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]",
     )?.click();
@@ -375,9 +375,16 @@ describe("a dark canvas", () => {
 
     const ground = find("[data-dms-components-viewport]");
     const title = find("[data-dms-components-lane-title]");
+    const cards = [
+      ...viewer.host.querySelectorAll("[data-dms-component-card-body]"),
+    ];
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(ground?.classList.contains("dark")).toBe(true);
-    expect(title?.closest(".dark")).toBe(ground);
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.map((card) => card.classList.contains("dark"))).toEqual(
+      cards.map(() => true),
+    );
+    expect(ground?.classList.contains("dark")).toBe(false);
+    expect(title?.closest(".dark")).toBeNull();
   });
 });
 

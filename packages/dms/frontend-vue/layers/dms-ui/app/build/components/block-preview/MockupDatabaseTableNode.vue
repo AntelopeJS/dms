@@ -10,6 +10,7 @@ export const TABLE_FOCUS: InjectionKey<
 <script setup lang="ts">
 import { Handle, Position } from "@vue-flow/core";
 import { computed, inject, ref } from "vue";
+import { injectDesignSurface } from "../../composables/block-preview/useDesignSurface";
 import {
   handleId,
   NODE_HANDLE,
@@ -28,7 +29,8 @@ import {
  * source one, the key column the target one, and the node itself a target
  * for a table with no key. Open, the table is ringed in the primary colour;
  * linked to the open one, it stays lit with the columns that carry the
- * relation tinted; apart from it, it fades.
+ * relation tinted; apart from it, it fades. The box is drawn in the canvas
+ * scheme of the surface it sits under, whatever the preference around it.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
 
@@ -46,6 +48,7 @@ const ICON_CLASSES: Record<ExplorerColumnRole, string> = {
   plain: "text-dimmed",
 };
 
+const surface = injectDesignSurface();
 const focuses = inject(
   TABLE_FOCUS,
   ref<ReadonlyMap<string, TableFocus>>(new Map()),
@@ -71,7 +74,9 @@ const rows = computed(() => {
         ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
         : 'border-accented',
       { 'opacity-45': focus?.state === 'faded' },
+      surface.binding.value.class,
     ]"
+    :style="surface.binding.value.style"
     :data-dms-mockup-database-node="data.table.name"
     :data-open="isOpen || undefined"
     :data-focus="focus?.state"

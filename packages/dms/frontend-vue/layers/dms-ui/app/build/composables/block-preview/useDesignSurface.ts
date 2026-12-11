@@ -31,10 +31,27 @@ export interface DesignSurface {
   }>;
 }
 
-const DESIGN_SURFACE: InjectionKey<DesignSurface> = Symbol("design-surface");
+const DESIGN_SURFACE: InjectionKey<Pick<DesignSurface, "binding">> =
+  Symbol("design-surface");
 
 /** The attribute of the stylesheet that draws the shown design's atom settings on the design surfaces. */
 const SURFACE_RULES_ATTRIBUTE = "data-dms-design-surface-rules";
+
+/** What a surface binds to draw the design in `scheme`: its variables of that scheme and its scheme class. */
+export function surfaceBinding(
+  scheme: Readonly<Ref<DesignScheme>>,
+  values: Readonly<Ref<DesignValues | undefined>>,
+): DesignSurface["binding"] {
+  return computed(() => ({
+    class: { dark: scheme.value === "dark" },
+    style: values.value?.[scheme.value] ?? {},
+  }));
+}
+
+/** Provides the binding the items of a canvas draw the design with, to the components under it. */
+export function provideSurfaceBinding(binding: DesignSurface["binding"]): void {
+  provide(DESIGN_SURFACE, { binding });
+}
 
 function useSurfaceRules(css: Readonly<Ref<string>>): void {
   const sheet = shallowRef<HTMLStyleElement>();
@@ -80,10 +97,7 @@ export function useDesignSurface(
   const surface: DesignSurface = {
     scheme: canvasScheme,
     values,
-    binding: computed(() => ({
-      class: { dark: canvasScheme.value === "dark" },
-      style: values.value?.[canvasScheme.value] ?? {},
-    })),
+    binding: surfaceBinding(canvasScheme, values),
   };
   provide(DESIGN_SURFACE, surface);
   return surface;

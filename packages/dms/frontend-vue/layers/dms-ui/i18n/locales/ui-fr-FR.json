@@ -1023,6 +1023,7 @@
       "overview_show_all": "Afficher toutes les pages",
       "overview_stale": "À actualiser",
       "overview_fit": "Ajuster à toutes les pages",
+      "database_fit": "Ajuster toutes les tables",
       "page_fit": "Ajuster la page au canevas",
       "components_fit": "Ajuster à toutes les cartes",
       "components_focus_fit": "Recadrer le composant et ses liens",

@@ -2,6 +2,7 @@
 import { h, inject, type FunctionalComponent } from "vue";
 import { drawComposition } from "../../../../composition/drawComposition";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
+import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import type { CardReach } from "../../../../utils/canvasReach";
 import { compositionCardId } from "../../../../utils/designComposition";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
@@ -15,7 +16,8 @@ import ReachTint from "./ReachTint.vue";
  * place of its label while the canvas is zoomed out past the tile zoom. One a
  * sketch was converted into, which no file defines yet, is marked to compose,
  * with a way to ask the agent to compose it when the open mockup has the
- * sketch.
+ * sketch. Each card's box binds the canvas's scheme, its label above it stays
+ * in the user's own.
  */
 const props = defineProps<{
   compositions: readonly ProjectComposition[];
@@ -25,6 +27,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [name: string] }>();
 const project = inject(COMPONENTS_PROJECT, undefined);
+const surface = injectDesignSurface();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -77,7 +80,10 @@ Drawn.props = ["composition"];
       </div>
       <div
         class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
+        :class="surface.binding.value.class"
+        :style="surface.binding.value.style"
         data-dms-component-card-body
+        data-dms-design-surface
       >
         <div
           v-if="composition.pending"

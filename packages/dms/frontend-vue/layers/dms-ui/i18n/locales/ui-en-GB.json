@@ -1023,6 +1023,7 @@
       "overview_show_all": "Show all pages",
       "overview_stale": "To refresh",
       "overview_fit": "Fit every page",
+      "database_fit": "Fit all tables",
       "page_fit": "Fit the page to the canvas",
       "components_fit": "Fit every card",
       "components_focus_fit": "Fit the component and its links",

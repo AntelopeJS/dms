@@ -345,10 +345,7 @@ onMounted(async () => {
       :is-open="camera.isOpen.value"
       :claims-key="onKey"
       :takes-focus="false"
-      :class="surface.binding.value.class"
-      :style="surface.binding.value.style"
       data-dms-focus-stage
-      data-dms-design-surface
     >
       <div
         ref="content"
@@ -398,6 +395,9 @@ onMounted(async () => {
               <div
                 v-else-if="node"
                 class="bg-default ring-primary flex items-center gap-3 rounded-lg px-5 py-4 ring-2"
+                :class="surface.binding.value.class"
+                :style="surface.binding.value.style"
+                data-dms-design-surface
               >
                 <UIcon
                   :name="GRAPH_KIND_ICON[node.kind]"
@@ -458,8 +458,11 @@ onMounted(async () => {
               <DmsRowButton
                 v-else
                 class="bg-default ring-default hover:bg-default hover:ring-accented w-56 gap-2 rounded-md px-3 py-2 text-xs ring-1"
+                :class="surface.binding.value.class"
+                :style="surface.binding.value.style"
                 :data-reached="reach?.has(entry.id) || undefined"
                 :data-dms-focus-node="entry.id"
+                data-dms-design-surface
                 @click="go(entry.id, column.nodes)"
               >
                 <UIcon
