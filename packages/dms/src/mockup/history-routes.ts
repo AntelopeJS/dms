@@ -32,6 +32,7 @@ import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
 import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { parseSpec } from "./parse-spec";
+import { BACKEND_PHRASES } from "./summary-phrases";
 import {
   deleteVersion,
   type DesignUse,
@@ -360,7 +361,7 @@ function restoreVersion(
     if (refused) return { ok: false, errors: [refused], warnings: [] };
     const written = await write(version.spec, {
       by: "you",
-      summary: `Restored version ${version.seq}`,
+      ...BACKEND_PHRASES.restored(version.seq),
       sealed: true,
       parent: version.seq,
     });
@@ -458,12 +459,13 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionAnswer> {
       await this.assertOwner();
       const { version, state } = await compiledOf(rawName, rawSeq);
-      const { seq, at, by, summary, pages, spec, design } = version;
+      const { seq, at, by, summary, phrases, pages, spec, design } = version;
       return {
         seq,
         at,
         by,
         summary,
+        ...(phrases && { phrases }),
         ...(pages && { pages }),
         ...(design && {
           design: await designUseReader(projectRootOf(mockupsDir))(design),

@@ -37,13 +37,12 @@ import {
 } from "./history";
 import type { JsonObject } from "./model";
 import { queued } from "./queue";
+import { BACKEND_PHRASES, type SummaryPhrase } from "./summary-phrases";
 
 export type { DesignUse } from "./history";
 
 const BLOBS_DIRECTORY = "blobs";
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-const FIRST_STATE = "First recorded state";
-const OUTSIDE_CHANGE = "Changed outside the editor";
 
 const filesSchema = z.object({
   files: z.record(z.string().min(1), z.string().regex(SHA256_HEX)),
@@ -88,6 +87,8 @@ export interface DesignVersionAnswer {
   at: string;
   by: MockupAuthor;
   summary: string;
+  /** The summary as phrases a viewer words in its own language, when the version has them. */
+  phrases?: SummaryPhrase[];
   parent?: number;
   /** The system's newest version after the files were kept: the version is the system as it is when equal. */
   current: number;
@@ -103,6 +104,8 @@ export interface DesignVersionAnswer {
 export interface DesignWrite {
   by: MockupAuthor;
   summary: string;
+  /** The phrases of `summary`, when it is made of some. */
+  phrases?: SummaryPhrase[];
   /** The write group of a gesture: its writes fold into one version while it stays the newest. */
   group?: MockupWriteGroup;
 }
@@ -205,7 +208,9 @@ async function keepIn(
     {
       by: "disk",
       sealed: true,
-      summary: newest ? OUTSIDE_CHANGE : FIRST_STATE,
+      ...(newest
+        ? BACKEND_PHRASES.outsideChange()
+        : BACKEND_PHRASES.firstState()),
     },
   );
   const kept = recorded ?? newest;
@@ -240,7 +245,7 @@ export function keepDesign(
 export function recordDesignWrite(
   projectRoot: string,
   system: DesignSystemName,
-  { by, summary, group }: DesignWrite,
+  { by, summary, phrases, group }: DesignWrite,
   before?: ReadonlyMap<string, Buffer>,
 ): Promise<void> {
   return locked(projectRoot, system, async (directory) => {
@@ -248,6 +253,7 @@ export function recordDesignWrite(
     await recordFiles(directory, currentFiles(projectRoot, system), {
       by,
       summary,
+      ...(phrases && { phrases }),
       ...(group === undefined ? { sealed: true } : { group }),
     });
   });
@@ -351,6 +357,7 @@ export async function designVersionAnswer(
       at: version.at,
       by: version.by,
       summary: version.summary,
+      ...(version.phrases && { phrases: version.phrases }),
       ...(version.parent !== undefined && { parent: version.parent }),
       current: current.seq,
       ...compiled.data,
@@ -397,7 +404,7 @@ export function restoreDesignVersion(
       {
         by: "you",
         sealed: true,
-        summary: `Restored version ${seq}`,
+        ...BACKEND_PHRASES.restored(seq),
         parent: seq,
       },
     );

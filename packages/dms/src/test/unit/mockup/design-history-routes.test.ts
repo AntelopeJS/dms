@@ -147,6 +147,48 @@ describe("[unit] the recording of the writes of a design system", function () {
     expect(folderExists(designPath("theme.json"))).to.equal(false);
   });
 
+  it("lists the phrases a write sent beside its action, and the backend's own for the first recorded state (fails when the body's phrases are dropped before the history)", async () => {
+    const phrases = [{ kind: "radius", values: { from: 8, to: 12 } }];
+    await owner().patch(MOCKUP_DESIGN_API, { ...radius(0.5), phrases });
+    await owner().patch(MOCKUP_DESIGN_API, radius(1));
+
+    const listed = z
+      .object({
+        versions: z.array(
+          z.object({
+            phrases: z
+              .array(z.object({ kind: z.string() }).passthrough())
+              .optional(),
+          }),
+        ),
+      })
+      .parse((await owner().get(HISTORY)).data).versions;
+
+    expect(listed.map(({ phrases: kept }) => kept)).to.deep.equal([
+      undefined,
+      phrases,
+      [{ kind: "first_state" }],
+    ]);
+  });
+
+  it("refuses phrases that are not kinds with values of text or numbers, and writes nothing (fails when the body's phrases go unchecked)", async () => {
+    const malformed = [
+      [{ kind: "Radius 8" }],
+      [{ kind: "radius", values: { from: { deep: 1 } } }],
+      [{ kind: "radius", values: { "bad key": 1 } }],
+      [{ kind: "radius", values: { from: "x".repeat(201) } }],
+      Array.from({ length: 21 }, () => ({ kind: "undo" })),
+    ];
+    for (const phrases of malformed) {
+      const answer = await owner().patch(MOCKUP_DESIGN_API, {
+        ...radius(0.5),
+        phrases,
+      });
+      expect(answer.status).to.equal(400);
+    }
+    expect(folderExists(designPath("theme.json"))).to.equal(false);
+  });
+
   it("records nothing for a stale write, nor for a write to a mockup none has (fails when a refused write is kept)", async () => {
     const stale = await owner().patch(MOCKUP_DESIGN_API, {
       ...radius(1),

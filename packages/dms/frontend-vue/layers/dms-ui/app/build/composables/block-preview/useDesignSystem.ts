@@ -31,7 +31,8 @@ import {
   patchOf,
   prunedPatch,
 } from "../../utils/designSystemEdits";
-import { designAction } from "../../utils/designSystemLabels";
+import { designAction, writePhrases } from "../../utils/designSystemLabels";
+import type { SummaryPhrase } from "../../utils/mockupVersions";
 import {
   type PreviewedDesign,
   previewedAssets,
@@ -396,13 +397,17 @@ export function useDesignSystem(options: DesignSystemOptions) {
   async function send(
     patch: DesignPatch,
     query: string,
-    write: { action: string; version: string },
+    write: {
+      action: string;
+      version: string;
+      phrases?: readonly SummaryPhrase[];
+    },
   ) {
-    const { action, version } = write;
+    const { action, version, phrases } = write;
     const answer = parseWritten(
       await options.authFetch(`${DESIGN_API}${query}`, {
         method: "PATCH",
-        body: { action, ...patch, expectedVersion: version },
+        body: { action, phrases, ...patch, expectedVersion: version },
       }),
     );
     if (answer?.ok) return true;
@@ -418,6 +423,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     change: DesignChange,
     patch: DesignPatch,
     undone: boolean,
+    taken?: readonly SummaryPhrase[],
   ): Promise<PatchEntry | undefined> {
     const before = snapshot.value?.document;
     const version = snapshot.value?.version;
@@ -431,14 +437,21 @@ export function useDesignSystem(options: DesignSystemOptions) {
           target.logoUrl(slot, mode, options.logoUrl(slot, mode)),
         );
     const action = designAction(change, undone);
-    if (!(await send(patch, query, { action, version }))) return;
+    const phrases = writePhrases(change, before, undone, taken);
+    if (!(await send(patch, query, { action, version, phrases }))) return;
     if (!(await load()) || !snapshot.value?.document) return;
     if (target.place() !== place) return;
     status.value = "ready";
     problem.value = undefined;
     last.value = { kind: change.kind, undone };
     const inverse = inverseOf(snapshot.value.document, before, logo);
-    return { change, forward: patch, inverse, target: place };
+    return {
+      change,
+      forward: patch,
+      inverse,
+      target: place,
+      ...(!undone && phrases && { phrases }),
+    };
   }
 
   function queued(task: () => Promise<void>): Promise<void> {

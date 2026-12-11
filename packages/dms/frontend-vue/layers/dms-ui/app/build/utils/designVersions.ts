@@ -26,6 +26,16 @@ const summarySchema = z.object({
   at: z.string(),
   by: z.enum(["ai", "you", "disk"]),
   summary: z.string(),
+  phrases: z
+    .array(
+      z.object({
+        kind: z.string(),
+        values: z
+          .record(z.string(), z.union([z.string(), z.number()]))
+          .optional(),
+      }),
+    )
+    .optional(),
   parent: z.number().optional(),
 });
 const listSchema = z.object({

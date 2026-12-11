@@ -79,6 +79,26 @@ afterEach(() => {
 });
 
 describe("the history of a design system: the list", () => {
+  it("keeps the phrases a version was recorded with, and none for one without (fails when the list drops the phrases the panel words)", async () => {
+    const { system, versions, history } = editor();
+    await system.load();
+    history.record(
+      "you",
+      "Design system mode: Set the corner radius to 12 px",
+      [{ kind: "radius", values: { from: 8, to: 12 } }],
+    );
+    await system.load();
+    versions.toggle();
+    await settle();
+
+    expect(versions.versions.value.map(({ phrases }) => phrases)).toEqual([
+      [{ kind: "radius", values: { from: 8, to: 12 } }],
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it("reads the list when the panel opens and not before (fails when the history is read at once, or never)", async () => {
     const { system, versions, requests } = editor();
     await system.load();

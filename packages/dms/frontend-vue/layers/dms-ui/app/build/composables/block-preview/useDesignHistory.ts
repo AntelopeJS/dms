@@ -1,12 +1,15 @@
 import { computed, shallowRef, watch } from "vue";
 import type { DesignChange, DesignPatch } from "../../utils/designSystemEdits";
 import { mergedPatch } from "../../utils/designSystemEdits";
+import type { SummaryPhrase } from "../../utils/mockupVersions";
 
 /** A write the history can take back: the change, what made it, and what undoes it. */
 export interface PatchEntry {
   change: DesignChange;
   forward: DesignPatch;
   inverse: DesignPatch;
+  /** The phrases the write sent beside its action, which its undo names. */
+  phrases?: readonly SummaryPhrase[];
   gesture?: string;
   /** Where it was written: the system read, the only place it is replayed into. */
   target: string;
@@ -76,6 +79,7 @@ export function historyMoves(
     change: DesignChange,
     patch: DesignPatch,
     undone: boolean,
+    taken?: readonly SummaryPhrase[],
   ) => Promise<PatchEntry | undefined>,
   queued: (task: () => Promise<void>) => Promise<void>,
   place: () => string,
@@ -89,7 +93,12 @@ export function historyMoves(
       queued(async () => {
         const entry = current(history.lastUndo());
         if (!entry) return;
-        const taken = await write(entry.change, entry.inverse, true);
+        const taken = await write(
+          entry.change,
+          entry.inverse,
+          true,
+          entry.phrases,
+        );
         if (taken && entry.target === place()) history.undone(entry);
       }),
     redo: () =>
@@ -97,7 +106,12 @@ export function historyMoves(
         const entry = current(history.lastRedo());
         if (!entry) return;
         const written = await write(entry.change, entry.forward, false);
-        if (written) history.redone({ ...entry, inverse: written.inverse });
+        if (written)
+          history.redone({
+            ...entry,
+            inverse: written.inverse,
+            phrases: written.phrases,
+          });
       }),
   };
 }
