@@ -1,5 +1,4 @@
 import { parseArgs } from "node:util";
-import { chromium } from "playwright-core";
 
 const DEFAULT_BASE_URL = "http://localhost:3001";
 const DEFAULT_TABS = 8;
@@ -229,7 +228,15 @@ function report(options, streams, tabs, probes) {
 }
 
 const options = readOptions();
-const browser = await chromium.launch({ channel: options.channel });
+/** Loads playwright-core on demand: it is an optional dependency, so an install may skip it.
+ * @param {string | undefined} channel
+ */
+async function launchChromium(channel) {
+  const { chromium } = await import("playwright-core");
+  return chromium.launch({ channel });
+}
+
+const browser = await launchChromium(options.channel);
 try {
   const context = await browser.newContext();
   const streams = trackStreams(context, options.baseUrl);
