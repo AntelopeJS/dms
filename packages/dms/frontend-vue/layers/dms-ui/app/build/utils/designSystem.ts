@@ -113,7 +113,6 @@ const answerSchema = z.object({
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
     componentsCss: z.string(),
-    projectDirectory: z.string().optional(),
     fingerprint: z.string(),
     project: z
       .object({
@@ -185,8 +184,6 @@ export interface DesignSnapshot {
   projectValues: CompiledValues | undefined;
   /** What the ★ system holds while another system is read. Absent while the read system is the ★. */
   projectDocument: DesignDocument | undefined;
-  /** The project's `design/` directory, which names the project. */
-  projectDirectory: string | undefined;
   /** What the mockup's pages are drawn with of the design system: the system's files, their logo and font files. A capture drawn with another fingerprint shows another design. */
   fingerprint: string;
 }
@@ -208,7 +205,6 @@ export function parseDesignAnswer(
     hostedFonts,
     componentsCss,
     project,
-    projectDirectory,
     fingerprint,
   } = parsed.data.data;
   return {
@@ -227,7 +223,6 @@ export function parseDesignAnswer(
       publicVariables,
       hostedFonts,
       componentsCss,
-      projectDirectory,
       fingerprint,
       projectValues: project && {
         ...project.values,
