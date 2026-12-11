@@ -1,4 +1,12 @@
-import { ref, shallowRef, watch, type Ref, type ShallowRef } from "vue";
+import {
+  computed,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import type { MockupState } from "../../utils/mockup";
 import { useVersionDeletion } from "./useVersionDeletion";
 import {
@@ -7,7 +15,9 @@ import {
   parseRestore,
   parseVersion,
   parseVersionList,
+  type MockupRestoreAnswer,
   type MockupVersion,
+  type MockupVersionDesign,
   type MockupVersionListEntry,
 } from "../../utils/mockupVersions";
 
@@ -41,6 +51,15 @@ export interface MockupVersions {
   isRestoring: Readonly<Ref<boolean>>;
   /** The number of the version whose restore waits for the developer's confirmation. */
   confirming: Ref<number | undefined>;
+  /**
+   * The design version the version to restore recorded, when it is not its
+   * system's newest: the restore may take the design system back to it.
+   */
+  confirmingDesign: ComputedRef<MockupVersionDesign | undefined>;
+  /** Whether the restore takes the design system back too, checked each time the confirmation opens; it matters only with a `confirmingDesign`. */
+  restoresDesign: Ref<boolean>;
+  /** How many restores took the design system back too since the history was created: the design the viewer holds is out of date each time. */
+  designRestorations: Readonly<Ref<number>>;
   /** The number of the version whose deletion waits for the developer's confirmation. */
   confirmingDelete: Ref<number | undefined>;
   toggle: () => void;
@@ -52,6 +71,52 @@ export interface MockupVersions {
   restore: () => Promise<void>;
   /** Deletes the confirmed version; the others keep their numbers. */
   remove: () => Promise<void>;
+}
+
+/** Asks for version `seq` to be restored, the design system taken back to the version it recorded too when `withDesign`; resolves what the restore answered. */
+async function requestRestore(
+  options: MockupVersionsOptions,
+  seq: number,
+  withDesign: boolean,
+): Promise<MockupRestoreAnswer | undefined> {
+  return parseRestore(
+    await options.authFetch(
+      mockupHistoryEndpoint(options.name, `/${seq}/restore`),
+      withDesign
+        ? { method: "POST", body: { design: true } }
+        : { method: "POST" },
+    ),
+  );
+}
+
+/**
+ * What a restore waits for: the version to restore, once the developer
+ * confirms it, and whether it takes the design system back to the version
+ * that version recorded. The choice is offered only when that design version
+ * is not its system's newest, and starts checked each time it is asked for.
+ */
+function useRestoreConfirmation(
+  versions: Readonly<Ref<readonly MockupVersionListEntry[]>>,
+  previewing: Readonly<ShallowRef<MockupVersion | undefined>>,
+) {
+  const confirming = ref<number>();
+  const restoresDesign = ref(true);
+  const confirmingDesign = computed(() => {
+    const seq = confirming.value;
+    if (seq === undefined) return undefined;
+    const design = [...versions.value, previewing.value].find(
+      (version) => version?.seq === seq,
+    )?.design;
+    return design?.current === false ? design : undefined;
+  });
+  watch(
+    confirming,
+    (seq) => {
+      if (seq !== undefined) restoresDesign.value = true;
+    },
+    { flush: "sync" },
+  );
+  return { confirming, confirmingDesign, restoresDesign };
 }
 
 /**
@@ -69,7 +134,9 @@ export function useMockupVersions(
   const previewing = shallowRef<MockupVersion>();
   const hasNewer = ref(false);
   const isRestoring = ref(false);
-  const confirming = ref<number>();
+  const { confirming, confirmingDesign, restoresDesign } =
+    useRestoreConfirmation(versions, previewing);
+  const designRestorations = ref(0);
   let previewedHead: string | undefined;
   let requested = 0;
 
@@ -127,19 +194,16 @@ export function useMockupVersions(
 
   async function restore(): Promise<void> {
     const seq = confirming.value;
+    const takesDesign = confirmingDesign.value && restoresDesign.value;
     confirming.value = undefined;
     if (seq === undefined || isRestoring.value) return;
     isRestoring.value = true;
     try {
-      const answer = parseRestore(
-        await options.authFetch(
-          mockupHistoryEndpoint(options.name, `/${seq}/restore`),
-          { method: "POST" },
-        ),
-      );
+      const answer = await requestRestore(options, seq, !!takesDesign);
       if (answer?.ok) {
         backToCurrent();
         options.onRestored(seq);
+        if (takesDesign) designRestorations.value += 1;
         await load();
       } else {
         options.onRestoreFailed(
@@ -177,6 +241,9 @@ export function useMockupVersions(
     hasNewer,
     isRestoring,
     confirming,
+    confirmingDesign,
+    restoresDesign,
+    designRestorations,
     confirmingDelete: deletion.confirming,
     toggle,
     close,

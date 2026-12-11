@@ -65,6 +65,8 @@ export interface FakeDesign {
   /** Whether the editor writes the mockup's draft, as it does by default: reads then answer the draft over `design/`. */
   drafts: boolean;
   version: number;
+  /** The design system the read stands on, which the answer names; none by default, as for a read of a mockup's draft. */
+  system?: { name: string; platform: boolean };
   writes: DesignWrite[];
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */
@@ -432,6 +434,7 @@ export function snapshotAnswer(design: FakeDesign) {
   return {
     ok: true,
     data: {
+      ...(design.system && { system: design.system }),
       design: {
         exists: true,
         version: `v${design.version}`,

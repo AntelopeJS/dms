@@ -49,6 +49,7 @@ import { useComponentsCanvas } from "./useComponentsCanvas";
 import { useComponentSamples } from "./useComponentSamples";
 import { useDesignCanvas } from "./useDesignCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
+import { useWorkbenchVersions } from "./useWorkbenchVersions";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 import { useMockupViewerTool } from "./useMockupViewerTool";
 import { useSchemeDeclarations } from "./useSchemeDeclarations";
@@ -508,11 +509,12 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   const showInspector = inspectorReveal({ ...mockup, health });
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
   const canvas = useWorkbenchCanvas(mockup, edits, studio);
-  watch(health.isOpen, (isOpen) => {
-    if (isOpen && mockup.history.isOpen.value) mockup.history.close();
-  });
-  watch(mockup.history.isOpen, (isOpen) => {
-    if (isOpen) health.isOpen.value = false;
+  const { designVersions } = useWorkbenchVersions({
+    authFetch: mockup.$authFetch,
+    history: mockup.history,
+    design: studio.design,
+    mode: studio.mode,
+    health,
   });
   const isPageOpen = computed(
     () =>
@@ -526,6 +528,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     ...mockup,
     ...edits,
     health,
+    designVersions,
     isPageOpen,
     ...canvas,
   };
