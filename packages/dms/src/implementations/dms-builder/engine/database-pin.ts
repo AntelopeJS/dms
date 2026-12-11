@@ -4,7 +4,8 @@ import type {
   ImportOverrideInput,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression, SyntaxKind } from "ts-morph";
-import { propertyKey, propertyNamed } from "./modules";
+import { propertyKey } from "./constant-value";
+import { propertyNamed } from "./modules";
 import { moduleConnections, ownModuleId } from "./own-connections";
 import { DATABASE_INTERFACE } from "./interface-ids";
 import {

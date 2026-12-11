@@ -9,7 +9,7 @@ import path from "node:path";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { z } from "zod";
 import { hasUnreadableMember } from "./literal-overrides";
-import { findConfigFile, propertyKey } from "./modules";
+import { findConfigFile } from "./modules";
 import { resolveProjectRoot } from "./project";
 import {
   type ConfigDraft,
@@ -17,8 +17,8 @@ import {
   MODULES,
   objectAt,
   openDraft,
-  stringOf,
 } from "./project-config";
+import { literalString, propertyKey } from "./constant-value";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -106,7 +106,7 @@ function holdsReadWrite(
     .filter(Node.isPropertyAssignment)
     .findLast((property) => propertyKey(property.getNameNode()) === "access")
     ?.getInitializer();
-  return stringOf(access) === "read-write";
+  return literalString(access) === "read-write";
 }
 
 /**
@@ -133,8 +133,8 @@ function mapsToAccess(
     }
     const initializer = property.getInitializer();
     const paths = Node.isArrayLiteralExpression(initializer)
-      ? initializer.getElements().map(stringOf)
-      : [stringOf(initializer)];
+      ? initializer.getElements().map(literalString)
+      : [literalString(initializer)];
     return paths.some((path) => path === undefined || ACCESS_PATH.test(path));
   });
 }
@@ -288,11 +288,9 @@ function configStrings(
     return [textOf(configPath)];
   }
   return draft.file.getDescendants().flatMap((node) => {
-    if (
-      Node.isStringLiteral(node) ||
-      Node.isNoSubstitutionTemplateLiteral(node)
-    ) {
-      return [node.getLiteralValue()];
+    const literal = literalString(node);
+    if (literal !== undefined) {
+      return [literal];
     }
     return Node.isTemplateHead(node) ||
       Node.isTemplateMiddle(node) ||

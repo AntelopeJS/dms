@@ -8,6 +8,7 @@ import {
   type SourceFile,
   ts,
 } from "ts-morph";
+import { literalString, propertyKey } from "./constant-value";
 import { isInsideFolder } from "./file-paths";
 import {
   createProject,
@@ -71,28 +72,7 @@ export function propertyNamed(
     ?.getInitializer();
 }
 
-export function propertyKey(node: Node): string {
-  if (
-    Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
-  ) {
-    return node.getLiteralValue();
-  }
-  return node.getText();
-}
-
-function stringProperty(
-  object: ObjectLiteralExpression,
-  name: string,
-): string | undefined {
-  const value = propertyNamed(object, name);
-  return Node.isStringLiteral(value) ||
-    Node.isNoSubstitutionTemplateLiteral(value)
-    ? value.getLiteralValue()
-    : undefined;
-}
-
-/** A module entry's local root, when its source is a literal local path. */
+/** A module entry's local root, when its source is a local path written as a string. */
 function localRoot(
   entry: Node | undefined,
   projectRoot: string,
@@ -104,10 +84,10 @@ function localRoot(
   if (!Node.isObjectLiteralExpression(source)) {
     return undefined;
   }
-  if (stringProperty(source, "type") !== LOCAL_SOURCE) {
+  if (literalString(propertyNamed(source, "type")) !== LOCAL_SOURCE) {
     return undefined;
   }
-  const relative = stringProperty(source, "path");
+  const relative = literalString(propertyNamed(source, "path"));
   return relative === undefined
     ? undefined
     : path.resolve(projectRoot, relative);

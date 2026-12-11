@@ -6,6 +6,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
+import { literalString } from "./constant-value";
 import type { MappingPlan } from "./map-resources-plan";
 import type { ResourceRecord } from "./resource-index";
 import type { Transaction } from "./writable";
@@ -24,10 +25,7 @@ function relationConfigs(file: SourceFile): ObjectLiteralExpression[] {
 
 function labelText(property: PropertyAssignment): string | undefined {
   const value = property.getInitializer();
-  return Node.isStringLiteral(value) ||
-    Node.isNoSubstitutionTemplateLiteral(value)
-    ? value.getLiteralValue()
-    : value?.getText();
+  return literalString(value) ?? value?.getText();
 }
 
 /** The `keyMapping` objects of the relation columns in `file` pointing at `apiName`. */

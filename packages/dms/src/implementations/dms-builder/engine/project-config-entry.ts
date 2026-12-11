@@ -24,8 +24,8 @@ import {
   refuseUnreadable,
   setProperty,
   soleProperty,
-  stringOf,
 } from "./project-config";
+import { literalString } from "./constant-value";
 import { scaffoldLocalModule } from "./project-scaffold";
 import { isPlainObject } from "./plain-object";
 
@@ -104,9 +104,9 @@ function bindVariables(
       variable,
       `${ENV_OVERRIDES}.${variable}`,
     )?.getInitializer();
-    if (current !== undefined && stringOf(current) !== target) {
+    if (current !== undefined && literalString(current) !== target) {
       refuse(
-        `${variable} already supplies ${stringOf(current) ?? current.getText()}; choose another variable for ${target}`,
+        `${variable} already supplies ${literalString(current) ?? current.getText()}; choose another variable for ${target}`,
       );
     }
     setProperty(draft, [ENV_OVERRIDES], variable, target);
@@ -202,7 +202,7 @@ function mergeOverrides(
 
 function existingStrings(initializer: Node, id: string): string[] {
   const elements = Node.isArrayLiteralExpression(initializer)
-    ? initializer.getElements().map(stringOf)
+    ? initializer.getElements().map(literalString)
     : [undefined];
   return elements.map(
     (element) =>

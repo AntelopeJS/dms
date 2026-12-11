@@ -14,7 +14,8 @@ import {
   SyntaxKind,
 } from "ts-morph";
 import { hasUnreadableMember, shorthandNamed } from "./literal-overrides";
-import { configObject, propertyKey } from "./modules";
+import { literalString, propertyKey } from "./constant-value";
+import { configObject } from "./modules";
 import { indentationText, resolveProjectRoot } from "./project";
 import { keyText, literalText } from "./project-config-text";
 import type { Scaffold } from "./project-scaffold";
@@ -324,13 +325,6 @@ export function setProperty(
   replace(draft, initializer.getStart(), initializer.getEnd(), text);
 }
 
-export function stringOf(node: Node | undefined): string | undefined {
-  return Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
-    ? node.getLiteralValue()
-    : undefined;
-}
-
 /** Where `key` of the object at `path` sits: by its key path in a module's entry, else from the root. */
 function locate(path: string[], key: string): string {
   const [head, module, ...inside] = path;
@@ -359,7 +353,7 @@ export function existingOverrides(
       .filter(Node.isPropertyAssignment)
       .map((property) => ({
         interface: propertyKey(property.getNameNode()),
-        source: stringOf(property.getInitializer()),
+        source: literalString(property.getInitializer()),
       }));
   }
   return Node.isArrayLiteralExpression(initializer)
@@ -371,9 +365,9 @@ export function overrideOf(element: Node): ImportOverrideInput {
   const entry = plainObject(element, [], IMPORT_OVERRIDES);
   return {
     interface:
-      stringOf(propertyNamed(entry, "interface")?.getInitializer()) ?? "",
-    source: stringOf(propertyNamed(entry, "source")?.getInitializer()),
-    id: stringOf(propertyNamed(entry, "id")?.getInitializer()),
+      literalString(propertyNamed(entry, "interface")?.getInitializer()) ?? "",
+    source: literalString(propertyNamed(entry, "source")?.getInitializer()),
+    id: literalString(propertyNamed(entry, "id")?.getInitializer()),
   };
 }
 

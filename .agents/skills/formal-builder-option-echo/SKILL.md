@@ -1,6 +1,6 @@
 ---
 name: formal-builder-option-echo
-description: Round-trip property check of the builder options of a page, a block and a category (GetPageStructure, ConfigurePage, SetPageBlocks, ConfigureCategory, ListCategories), generated with fast-check over the ways an author writes an option. Use when a change touches a file in its coverage record, or when a change to how the builder reads or writes page, category or block options needs proof that echoing what it read leaves the source as written.
+description: Round-trip property check of the builder options of a page, a block, a category and a module (GetPageStructure, ListPages, ConfigurePage, SetPageBlocks, ConfigureCategory, ListCategories), generated with fast-check over the ways an author writes an option. Use when a change touches a file in its coverage record, or when a change to how the builder reads or writes page, category, block or module options needs proof that echoing what it read leaves the source as written.
 ---
 
 # Formal check: builder option echo
@@ -29,11 +29,11 @@ It prints nothing when the file passes, and takes about 1 minute with the build 
 - Exit 1: `BROKEN BuilderOptionEchoIsNoop`. The output holds the failing test. A property failure prints the shrunk counterexample, the options with the form of each, and the lines the echo changed. A finding that no longer reproduces names itself: the defect is fixed, so delete it from the findings test and from this file.
 - Exit 2: the build failed.
 
-The seed is fixed (`SEED`), so a run is repeatable. To search wider, raise `RUNS` for one run: 100 sets take 3 minutes and held at the sync commit.
+A pull request runs a fixed seed, so a run is repeatable. `DMS_PROPERTY_SEED=random` draws a new seed and generates 48 sets (85 s for the test file); the nightly tier of `ci.yml` sets it on the `test:builder` shards. A failure prints its seed, and `DMS_PROPERTY_SEED=<seed>` replays it.
 
 ## What the property covers
 
-Each generated set has a page (`displayName`, then optionally `icon`, `order`, `hidden`, `description`), the `title` and optionally `fetchUrl` of a `KpiCard` block, and a category (`displayName`, then optionally `icon`, `order`). Each option holds a string, a number or a boolean and is written as:
+Each generated set has a page (`displayName`, then optionally `icon`, `order`, `hidden`, `description`), the `title` and optionally `fetchUrl` of a `KpiCard` block, a category (`displayName`, then optionally `icon`, `order`), and a `RegisterModule` call (`title`, then optionally `defaultCategory.displayName`). Each option holds a string, a number or a boolean and is written as:
 
 - a literal;
 - a constant of the same file, or of an imported file, by name;
@@ -45,11 +45,11 @@ Each generated set has a page (`displayName`, then optionally `icon`, `order`, `
 
 The property then:
 
-1. reads the page with `GetPageStructure` and the category with `ListCategories`, and asks that each option written in a readable form reads as its value;
+1. reads the page with `GetPageStructure` and `ListPages`, and the category, the module's root and its default category with `ListCategories`, and asks that each option written in a readable form reads as its value;
 2. sends the page options back through `ConfigurePage`, then again with the icon as `null` when it read as nothing, the way an editor clears a field;
 3. sends the page options and the blocks as read through `SetPageBlocks`;
 4. sends the category through `ConfigureCategory`, and again with the icon as `null` when it read as nothing;
-5. asks after each save that `board/page.ts` and `board/category.ts` are byte-identical to what was generated.
+5. asks after each save that `board/page.ts`, `board/category.ts` and `board/module.ts` are byte-identical to what was generated.
 
 The generated text follows the builder's own layout: one option per line in a page or category, a block on one line when it fits in 80 columns (a block option stays at four characters so it does), and one option per line otherwise. A block made of literals alone is re-emitted in that layout, so a different layout would be a change the property is not asking about.
 
@@ -71,13 +71,15 @@ F2 and F3 leave the page working and change its text, which the promise rules ou
 
 At the parent of #927 (`13c899f86`) the property fails on its first generated set: the category's `order` written as a shorthand reads as nothing, as before #969. That run could not use the category echo of a parent, which `ConfigureCategory` refused as "not supported in v1", so the scratch copy dropped `parent` from that call. The run was a scratch worktree, not a CI step.
 
+On `main` at `f3c3031b4` with #994 reverted, the property fails on its first generated set: a module `title` written as an import reads as the module's id.
+
 ## Real bug or modeling error
 
 A counterexample is a modeling error when the generated source is not what the builder writes, or when the form cannot hold the value (a boolean enum, a template over a number): the property then fails on a source the author could not have written. Check the printed source first. When it is a real option echoed unchanged, replay it: write the printed files to an app folder (`createFixture`, `app.write`), run the failing step, and read the file. Add the case to the findings test, and exclude its shape from `OPTIONS` only after it is recorded there. Never narrow the generator to make a failure pass.
 
 ## Changing the check
 
-- A new form or option: add it to `OptionForm` and `writeOption`, or to `OPTIONS`, then rerun with a larger `RUNS`.
+- A new form or option: add it to `OptionForm` and `writeOption`, or to `OPTIONS`, then rerun with `DMS_PROPERTY_SEED=random`.
 - A fixed finding: delete it from the findings test and from this file, drop its exclusion from `OPTIONS` or `isRead`, and rerun.
 - After you confirm that the check describes the code at a newer commit, move the sync commit forward. Do it only then.
 
