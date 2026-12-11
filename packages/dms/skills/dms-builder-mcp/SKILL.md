@@ -83,7 +83,7 @@ Spacing has no token. The space between blocks is the `gap` of a `Grid` (default
 The live dashboard is built from the platform's design system, marked ★. A wish for the dashboard itself names no `mockup`, and `design_update` writes the ★ system. A brand or theming wish made while the user works on a mockup (one they name, or one in `mockups/` under review) names it, and writes the system that mockup uses:
 
 1. Call `design_get` with `mockup` first. When it answers `not_found`, the mockup does not exist yet: write its spec first (**dms-mockup**), then the wish. Without `design_update` among your tools, list the wish in your report for the build.
-2. Pass the same `mockup` to `design_update`. Each write is kept as a version of the system, which the user can restore from the viewer's history.
+2. Pass the same `mockup` to `design_update`. Each write is kept as a version of the system, and the user can restore an earlier version from the viewer's history.
 3. Tell the user where the change shows, from `system` in `design_get`'s answer. With `system.platform: true`, the live dashboard changes at once, for every user. Otherwise only the mockups that use `system.name` change, and the live dashboard keeps the ★ system.
 
 No tool moves the ★. The platform owner moves it from a system's Design system screen in the viewer.
