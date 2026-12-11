@@ -14,7 +14,11 @@ import {
   previewDocument,
 } from "../../implementations/dms-builder/engine/design-preview";
 import { resolveProjectPath } from "../../config";
-import { type DesignOperations, designHistoryOperations } from "../../mockup";
+import {
+  BUILDER_SYSTEMS,
+  type DesignOperations,
+  designHistoryOperations,
+} from "../../mockup";
 
 /** The design routes' operations on the builder engine itself, without the interface in between. */
 export const ENGINE_DESIGN: DesignOperations = {
@@ -30,4 +34,5 @@ export const ENGINE_DESIGN: DesignOperations = {
   setEdits: SetDesignEdits,
   fingerprint: async (mockup) => designFingerprint(mockup),
   history: designHistoryOperations(resolveProjectPath),
+  systems: BUILDER_SYSTEMS,
 };

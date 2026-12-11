@@ -64,6 +64,17 @@ const VIOLET = {
   theme: { roles: { primary: "violet" } },
 };
 
+const GREEN = {
+  action: "Try green",
+  theme: { roles: { primary: "green" } },
+};
+
+/** Starts the draft of `shop` as the AI tools do, with the engine: a route write to a mockup that holds no draft writes its design system instead. */
+async function startDraft(update = VIOLET): Promise<void> {
+  const started = await ENGINE_DESIGN.update(update, { mockup: "shop" });
+  expect(started.ok, JSON.stringify(started)).to.equal(true);
+}
+
 describe("[unit] mockup design routes on a mockup's draft", function () {
   this.timeout(OP_TIMEOUT);
   const served = serveMockupRoutes(
@@ -78,31 +89,28 @@ describe("[unit] mockup design routes on a mockup's draft", function () {
     createMockup("shop");
   });
 
-  afterEach(() => {
-    destroyDesignFixture();
-  });
+  afterEach(destroyDesignFixture);
 
   async function read(url: string) {
     return readAnswer.parse((await served().owner.get(url)).data).data;
   }
 
-  it("writes ?mockup= to the draft and reads it with what design/ draws under it; a route that drops the mockup writes design/ and fails it", async () => {
+  it("writes ?mockup= to a draft the mockup holds and reads it with what design/ draws under it; a route that drops the mockup writes design/ and fails it", async () => {
     const { owner } = served();
     const before = await read(SHOP);
     expect(before.design.draft?.exists).to.equal(false);
     expect(before.project).to.equal(undefined);
-
+    await startDraft(GREEN);
     const written = await owner.patch(SHOP, {
       ...VIOLET,
-      expectedVersion: before.design.version,
+      expectedVersion: (await read(SHOP)).design.version,
     });
     expect(written.status, JSON.stringify(written.data)).to.equal(200);
-
     const after = await read(SHOP);
     expect(after.design.compiled.colors.primary).to.equal("violet");
     expect(after.design.draft?.changes).to.deep.equal(["/theme/roles/primary"]);
-    expect(after.project?.values.light["--ui-color-primary-500"]).to.not.equal(
-      undefined,
+    expect(after.project?.values.light["--ui-color-primary-500"]).to.be.a(
+      "string",
     );
     expect(after.project?.document?.theme).to.not.have.nested.property(
       "roles.primary",
@@ -117,7 +125,7 @@ describe("[unit] mockup design routes on a mockup's draft", function () {
 
   it("previews and exports over the draft", async () => {
     const { owner } = served();
-    await owner.patch(SHOP, VIOLET);
+    await startDraft();
 
     const preview = previewAnswer.parse(
       (await owner.post(`${MOCKUP_DESIGN_API}/preview?mockup=shop`, {})).data,
@@ -140,7 +148,7 @@ describe("[unit] mockup design routes on a mockup's draft", function () {
 
   it("applies the draft to design/, and restores it", async () => {
     const { owner } = served();
-    await owner.patch(SHOP, VIOLET);
+    await startDraft();
 
     const applied = await owner.post(
       `${MOCKUP_DESIGN_API}/draft/apply?mockup=shop`,
@@ -165,7 +173,7 @@ describe("[unit] mockup design routes on a mockup's draft", function () {
 
   it("switches to direct edits only once the draft is discarded", async () => {
     const { owner } = served();
-    await owner.patch(SHOP, VIOLET);
+    await startDraft();
 
     const refused = await owner.put(`${MOCKUP_DESIGN_API}/edits`, {
       edits: "direct",

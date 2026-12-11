@@ -22,7 +22,11 @@ import {
   MAX_FILE_BYTES,
   templateUsages,
 } from "../../../implementations/dms-builder/engine/code-usages";
-import { designHistoryOperations, MOCKUP_DESIGN_API } from "../../../mockup";
+import {
+  BUILDER_SYSTEMS,
+  designHistoryOperations,
+  MOCKUP_DESIGN_API,
+} from "../../../mockup";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -220,6 +224,7 @@ describe("[unit] mockup design routes, code usages", () => {
       setEdits: () => Promise.reject(new Error("unused")),
       fingerprint: () => Promise.reject(new Error("unused")),
       history: designHistoryOperations(resolveProjectPath),
+      systems: BUILDER_SYSTEMS,
     },
   );
 

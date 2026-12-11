@@ -72,7 +72,9 @@ const refusal = z.object({
 
 const readAnswer = z.object({
   data: z.object({
-    system: z.object({ name: z.string(), platform: z.boolean() }).optional(),
+    system: z
+      .object({ name: z.string(), platform: z.boolean(), seq: z.number() })
+      .optional(),
   }),
 });
 
@@ -144,7 +146,8 @@ describe("[unit] the recording of the writes of a design system", function () {
   });
 
   it("records nothing for a write to a mockup's draft, nor for a refused write", async () => {
-    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
+    await ENGINE_DESIGN.update(radius(0.5), { mockup: "shop" });
+    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.75));
     await owner().patch(MOCKUP_DESIGN_API, {
       ...radius(1),
       expectedVersion: "stale",
@@ -265,7 +268,7 @@ describe("[unit] reading and restoring the versions of a design system", functio
     const withoutDraft = readAnswer.parse(
       (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
     );
-    await owner().patch(`${MOCKUP_DESIGN_API}?mockup=shop`, radius(0.5));
+    await ENGINE_DESIGN.update(radius(0.5), { mockup: "shop" });
     const withDraft = readAnswer.parse(
       (await owner().get(`${MOCKUP_DESIGN_API}?mockup=shop`)).data,
     );
@@ -273,10 +276,12 @@ describe("[unit] reading and restoring the versions of a design system", functio
     expect(plain.data.system).to.deep.equal({
       name: "default",
       platform: true,
+      seq: 1,
     });
     expect(withoutDraft.data.system).to.deep.equal({
       name: "default",
       platform: true,
+      seq: 1,
     });
     expect(withDraft.data.system).to.equal(undefined);
   });

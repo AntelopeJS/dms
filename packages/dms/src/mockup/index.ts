@@ -38,6 +38,8 @@ export * from "./definitions-watch";
 export * from "./design-history";
 export * from "./design-import";
 export * from "./design-routes";
+export * from "./design-system-routes";
+export * from "./design-systems";
 export * from "./example";
 export * from "./compile-modules";
 export * from "./built-relation";

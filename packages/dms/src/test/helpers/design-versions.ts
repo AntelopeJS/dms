@@ -58,6 +58,11 @@ export function blobNames(root: string, system: string): string[] {
   return fs.existsSync(directory) ? fs.readdirSync(directory).sort() : [];
 }
 
+/** The text the file at `file` holds. */
+export function readTextFile(file: string): string {
+  return fs.readFileSync(file, "utf8");
+}
+
 /** Whether a folder exists at `directory`. */
 export function folderExists(directory: string): boolean {
   return fs.existsSync(directory);

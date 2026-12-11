@@ -61,6 +61,8 @@ export interface DesignHistoryOperations {
     write: DesignWrite,
     run: () => Promise<OpResult<Result>>,
   ): Promise<OpResult<Result>>;
+  /** {@link recordDesignWrite} for a write that has no earlier state to keep, a failure of which only logs a warning: the write it follows stands. */
+  record(system: DesignSystemName, write: DesignWrite): Promise<void>;
   /** The number of the newest version of `system`, after {@link keepDesign}. */
   newest(system: DesignSystemName): Promise<number>;
   list(system: DesignSystemName): Promise<MockupVersionSummary[]>;
@@ -492,6 +494,10 @@ export function designHistoryOperations(
     },
     write: (system, write, run) =>
       writeWithHistory(projectRoot(), system, write, run),
+    record: (system, write) =>
+      keepingDesignHistory(system, () =>
+        recordDesignWrite(projectRoot(), system, write),
+      ),
     newest: async (system) => (await keepDesign(projectRoot(), system)).seq,
     list: (system) => listDesignVersions(projectRoot(), system),
     read: (system, seq) => designVersionAnswer(projectRoot(), system, seq),
