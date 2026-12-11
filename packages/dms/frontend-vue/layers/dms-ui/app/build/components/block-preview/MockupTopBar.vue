@@ -131,7 +131,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   const groups: DropdownMenuItem[][] = [
     [
       {
-        label: t("dms.mockup.health.count", { count: health.count.value }),
+        label: t("dms.mockup.health.menu"),
+        slot: "health",
         icon: HEALTH_ICON[healthTone.value ?? "clean"],
         "data-dms-mockup-health": "",
         onSelect: () => {
@@ -348,6 +349,22 @@ function onReselect(value: string | number): void {
           :ui="CHIP_UI"
         >
           <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+            <template #health-label>
+              <span class="flex items-center gap-2">
+                {{ t("dms.mockup.health.menu") }}
+                <UBadge
+                  v-if="health.count.value > 0"
+                  :color="healthTone ?? 'warning'"
+                  variant="solid"
+                  size="sm"
+                  class="rounded-full"
+                  data-dms-mockup-health-bubble
+                  :data-dms-mockup-health-bubble-tone="healthTone ?? 'warning'"
+                >
+                  {{ health.count.value }}
+                </UBadge>
+              </span>
+            </template>
             <UButton
               size="sm"
               color="neutral"

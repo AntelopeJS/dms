@@ -1815,7 +1815,7 @@
       "shortcut_group_components_canvas": "Components canvas",
       "shortcut_group_components_focus": "Components Focus",
       "health": {
-        "count": "Health · {count}",
+        "menu": "Health",
         "title": "Health · {count}",
         "description": "Alerts, never blocking. Contrast is measured on the design system's compiled values, in light and dark, and the text on a fill also at increased contrast.",
         "scheme_increased": "{scheme}, increased contrast",
