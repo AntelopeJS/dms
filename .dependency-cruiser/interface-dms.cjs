@@ -24,6 +24,7 @@ const tiers = [
     "internal/component-slots.ts",
   ],
   ["component.ts"],
+  ["component-filter.ts"],
   ["permissions.ts"],
   ["permissions-resolver.ts", "tenant-scoped-model.ts"],
   ["db/", "request-tenant.ts"],
