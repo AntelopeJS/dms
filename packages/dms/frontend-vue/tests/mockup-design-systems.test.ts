@@ -224,7 +224,7 @@ describe("picking a system for this mockup", () => {
       designRequests().filter((request) => !request.startsWith("GET")),
     ).toEqual([]);
     expect(design.moved).toEqual([]);
-    expect(design.systems.find((system) => system.platform)?.name).toBe(
+    expect(design.systems?.find((system) => system.platform)?.name).toBe(
       "default",
     );
   });
