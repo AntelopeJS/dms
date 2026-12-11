@@ -15,8 +15,12 @@ import {
 } from "ts-morph";
 import { buildCatalog } from "./catalog";
 import { getBooleanProperty, getObjectProperty } from "./literals";
-import { isNumber } from "./scalar-guards";
-import { literalScalar, literalString } from "./constant-value";
+import {
+  literalScalar,
+  literalString,
+  numberConstant,
+  stringConstant,
+} from "./constant-value";
 import {
   isLiteralObject,
   type LiteralObject,
@@ -274,11 +278,11 @@ export function readDataApiFieldAspects(
       }
       return route;
     });
-    const order = literalScalar(getObjectProperty(columnArg, "order"));
+    const order = numberConstant(getObjectProperty(columnArg, "order"));
     const result: ResourceFieldStructure = {
       name,
       dataType,
-      label: literalString(getObjectProperty(columnArg, "name")) ?? name,
+      label: stringConstant(getObjectProperty(columnArg, "name")) ?? name,
       listable,
       selectable,
       searchable: prop.getDecorator("Searchable") !== undefined,
@@ -287,7 +291,7 @@ export function readDataApiFieldAspects(
       access: accessMode(prop),
       required: prop.getDecorator("Optional") === undefined,
       indexed: indexedNames.has(name),
-      order: isNumber(order) ? order : undefined,
+      order,
       exported: exported !== undefined,
       archiveField: prop.getDecorator("ArchiveField") !== undefined,
       ...presentation,
