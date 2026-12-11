@@ -14393,6 +14393,7 @@
           "button"
         ]
       },
+      "sample": {},
       "config": {
         "align": {
           "type": "string",
@@ -16044,6 +16045,7 @@
           "PeriodSelector"
         ]
       },
+      "sample": {},
       "initialChildren": [
         {
           "id": "live",
@@ -16132,6 +16134,7 @@
           "button"
         ]
       },
+      "sample": {},
       "config": {
         "id": {
           "type": "string",
@@ -16493,6 +16496,7 @@
         "level": "atom",
         "madeOf": []
       },
+      "sample": {},
       "config": {
         "label": {
           "type": "string",

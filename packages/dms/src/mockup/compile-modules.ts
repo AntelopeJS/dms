@@ -2,9 +2,12 @@ import {
   type CompositionDefinitions,
   NO_DEFINITIONS,
 } from "../utils/named-compositions";
+import { resolveProjectPath } from "../config";
+import { listDesignSystems } from "../implementations/dms-builder/engine/design-systems";
 import { type CompiledSpec, compileSpec } from "./compile";
 import { targetModule } from "./extensions";
 import type {
+  MockupIssue,
   MockupName,
   MockupSpec,
   MockupSpecPage,
@@ -12,6 +15,7 @@ import type {
 } from "./model";
 import { type ModuleLoader, loadModuleContext } from "./module-context";
 import { compileModules } from "./module-states";
+import { userText } from "./warning-text";
 
 /** The full ids of the pages the spec's pages extend, each once, in the spec's order. */
 function extensionTargets(
@@ -47,6 +51,34 @@ function withoutCoveredTargets(
   });
 }
 
+/** What a compile reads of the project beyond the spec: the root of the project, the current one by default, and its named compositions, none by default. */
+export interface CompileProject {
+  definitions?: CompositionDefinitions;
+  root?: string;
+}
+
+/** An issue when the spec's `design` names a design system the project at `projectRoot` does not list: the mockup draws with the platform system until it names a listed one. */
+function designIssues(
+  { design }: MockupSpec,
+  projectRoot: string,
+): MockupIssue[] {
+  if (design === undefined) return [];
+  const systems: string[] = listDesignSystems(projectRoot).map(
+    ({ name }) => name,
+  );
+  if (systems.includes(design)) return [];
+  return [
+    {
+      path: "/design",
+      message: `no design system is named "${design}": the design systems are ${systems.join(", ")}, and the mockup draws with the platform system`,
+      ...userText(
+        `No design system is named "${design}"`,
+        "Name a design system of the project",
+      ),
+    },
+  ];
+}
+
 /** The loader of a compile whose state a viewer draws: the dashboard's real settings, the pages of the installed modules and the custom components of the project's modules are read along with the rest. */
 export const loadForViewer: ModuleLoader = (modules, targets) =>
   loadModuleContext(modules, {
@@ -58,12 +90,15 @@ export const loadForViewer: ModuleLoader = (modules, targets) =>
 /**
  * {@link compileSpec} with the spec's `modules` read against what the project
  * holds: their states, an issue for an id the catalog lacks, and a warning for
- * each catalog module the project does not run. The pages the spec extends are
+ * each catalog module the project does not run. A `design` the project lists
+ * no system of is an issue too. The pages the spec extends are
  * read from the registries as the real dashboard serves them. `load` reads the
  * catalog, the runtime and the registries once, where the spec is read; by
  * default it leaves the real settings and the pages of the installed modules
  * unread, which only a viewer's state carries ({@link loadForViewer}).
- * `definitions` holds the named compositions its Composition blocks may use.
+ * `project` holds the named compositions its Composition blocks may use, and
+ * the root of the project whose design systems the spec's `design` is read
+ * against.
  */
 export async function compileSpecWithModules(
   name: MockupName,
@@ -71,7 +106,10 @@ export async function compileSpecWithModules(
   now: number = Date.now(),
   load: ModuleLoader = (modules, targets) =>
     loadModuleContext(modules, { targets }),
-  definitions: CompositionDefinitions = NO_DEFINITIONS,
+  {
+    definitions = NO_DEFINITIONS,
+    root = resolveProjectPath(),
+  }: CompileProject = {},
 ): Promise<CompiledSpec> {
   const listed = spec.modules ?? [];
   const context = await load(listed, extensionTargets(spec.pages));
@@ -103,7 +141,7 @@ export async function compileSpecWithModules(
     ...(modulePages.length > 0 && { modulePages }),
     ...(moduleComponents.length > 0 && { moduleComponents }),
     ...(absentModules.length > 0 && { absentModules }),
-    issues: [...compiled.issues, ...issues],
+    issues: [...compiled.issues, ...issues, ...designIssues(spec, root)],
     warnings: [
       ...withoutCoveredTargets(compiled.warnings, spec, missing),
       ...warnings,

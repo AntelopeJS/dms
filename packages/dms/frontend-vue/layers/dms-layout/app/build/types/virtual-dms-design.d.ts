@@ -22,11 +22,11 @@ declare module "virtual:dms-design/public" {
 declare module "vite/types/customEvent.d.ts" {
   import type {
     DmsDesignChange,
-    DmsDesignDraftChange,
+    DmsDesignSystemChange,
   } from "#dms-layout/app/build/types/dms-design";
 
   interface CustomEventMap {
     "dms:design-changed": DmsDesignChange;
-    "dms:design-draft-changed": DmsDesignDraftChange;
+    "dms:design-system-changed": DmsDesignSystemChange;
   }
 }

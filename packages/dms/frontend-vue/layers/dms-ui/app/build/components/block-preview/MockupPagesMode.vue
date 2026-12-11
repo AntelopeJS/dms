@@ -247,10 +247,11 @@ function tune(): void {
       />
       <MockupDatabase
         v-if="database.isOpen.value"
-        v-model:scheme="canvasScheme"
         class="absolute inset-0 z-40"
         :database="database"
         :values="canvasValues"
+        :scheme="canvasScheme"
+        :tool="viewerTool"
       />
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome

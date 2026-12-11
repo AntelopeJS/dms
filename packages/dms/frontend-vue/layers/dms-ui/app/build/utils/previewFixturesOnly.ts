@@ -46,7 +46,7 @@ const PREVIEW_ROUTE = "dms-preview";
 /**
  * Where the dashboard's own scripts, styles, fonts and images are served,
  * under the app's `base`: `assets/` and `images/` built, the others in
- * development, the fonts and logos of a mockup's design draft
+ * development, the fonts and logos of the design systems
  * (`@dms-design/`) among them.
  */
 const ASSET_PATHS = [

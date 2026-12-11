@@ -69,7 +69,7 @@ describe("Overview arrows", () => {
     expect(both?.from).toBe("d");
   });
 
-  it("keeps every arrow, plain at rest, and the arrows of the page in focus focused and drawn last while the others dim (fails when an arrow is hidden or a focus emphasises the wrong arrows)", () => {
+  it("keeps every arrow, at rest while no page is picked, and the arrows of the page picked lit and drawn last while the others fade (fails when an arrow is hidden or a pick lights the wrong arrows)", () => {
     const arrows = overviewArrows(
       [
         { id: "a", rect: rect(0, 0) },
@@ -81,31 +81,19 @@ describe("Overview arrows", () => {
         { id: "b", links: ["form"] },
       ],
     );
-    const shown = (focus: string | undefined) =>
-      shownArrows(arrows, focus).map(
-        ({ from, to, emphasis }) => `${emphasis}:${from}>${to}`,
+    const shown = (picked: string | undefined) =>
+      shownArrows(arrows, picked).map(
+        ({ from, to, state }) => `${state}:${from}>${to}`,
       );
 
     expect(shown(undefined)).toEqual([
-      "plain:a>b",
-      "plain:a>form",
-      "plain:b>form",
+      "rest:a>b",
+      "rest:a>form",
+      "rest:b>form",
     ]);
-    expect(shown("c")).toEqual([
-      "dimmed:a>b",
-      "dimmed:a>form",
-      "dimmed:b>form",
-    ]);
-    expect(shown("form")).toEqual([
-      "dimmed:a>b",
-      "focused:a>form",
-      "focused:b>form",
-    ]);
-    expect(shown("b")).toEqual([
-      "dimmed:a>form",
-      "focused:a>b",
-      "focused:b>form",
-    ]);
+    expect(shown("c")).toEqual(["faded:a>b", "faded:a>form", "faded:b>form"]);
+    expect(shown("form")).toEqual(["faded:a>b", "lit:a>form", "lit:b>form"]);
+    expect(shown("b")).toEqual(["faded:a>form", "lit:a>b", "lit:b>form"]);
   });
 });
 
@@ -187,17 +175,17 @@ describe("Overview arrows in the viewer", () => {
         []),
     ].map(
       (path) =>
-        `${path.getAttribute("data-emphasis")}:${path.getAttribute("data-kind")}:${path.getAttribute("data-dms-mockup-overview-arrow")}`,
+        `${path.getAttribute("data-state")}:${path.getAttribute("data-kind")}:${path.getAttribute("data-dms-mockup-overview-arrow")}`,
     );
   const frame = (id: string) =>
     viewer?.host.querySelector<HTMLElement>(
       `[data-dms-mockup-overview-frame="${id}"]`,
     );
 
-  it("draws every arrow at rest, and brings out a hovered or picked page's arrows while the others dim (fails when an arrow is hidden at rest or a focus hides one)", async () => {
+  it("draws every arrow at rest, leaves them at rest while a page is hovered, and lights a clicked page's arrows while the others fade (fails when a hover lights arrows, an arrow is hidden at rest or a click hides one)", async () => {
     expect(drawn()).toEqual([
-      "plain:link:orders>order",
-      "plain:link:report>orders",
+      "rest:link:orders>order",
+      "rest:link:report>orders",
     ]);
     expect(
       viewer?.host.querySelector("[data-dms-mockup-overview-links]"),
@@ -206,16 +194,16 @@ describe("Overview arrows in the viewer", () => {
     frame("order")?.dispatchEvent(new PointerEvent("pointerenter"));
     await flush();
     expect(drawn()).toEqual([
-      "dimmed:link:report>orders",
-      "focused:link:orders>order",
+      "rest:link:orders>order",
+      "rest:link:report>orders",
     ]);
 
     frame("order")?.dispatchEvent(new PointerEvent("pointerleave"));
     frame("report")?.click();
     await flush();
     expect(drawn()).toEqual([
-      "dimmed:link:orders>order",
-      "focused:link:report>orders",
+      "faded:link:orders>order",
+      "lit:link:report>orders",
     ]);
   });
 

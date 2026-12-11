@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { defined } from "./helpers/defined";
-import { healthItem, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
+import { HEALTH_ITEM, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import {
   flush,
   mockupState,
@@ -146,18 +146,17 @@ describe("the top bar", () => {
     ]);
   });
 
-  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths and the design edits switch, in the menu on a page (fails when an item is missing or out of its group)", async () => {
+  it("lists Health, History, Export PDF, my agent and the shortcuts, then the two widths, in the menu on a page (fails when an item is missing or out of its group)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
-      healthItem(0),
+      HEALTH_ITEM,
       MENU_ITEM.history,
       MENU_ITEM.exportPdf,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
-      MENU_ITEM.designEdits,
     ]);
   });
 
@@ -270,6 +269,36 @@ describe("the top bar: the count on the more button", () => {
     expect(more()?.getAttribute("data-dms-mockup-health-tone")).toBe("error");
     expect(chip()?.getAttribute("data-chip")).toBe("error");
   });
+
+  const bubble = () => find("[data-dms-mockup-health-bubble]");
+
+  it("draws no bubble in the Health row of a clean mockup, and keeps the count out of the row's label (fails when a bare number or a green bubble sits by the label)", async () => {
+    await mountBuilder();
+
+    expect(bubble()).toBeNull();
+    expect(find("[data-dms-mockup-health]")?.textContent?.trim()).toBe(
+      "dms.mockup.health.menu",
+    );
+  });
+
+  it("draws the Health row's bubble orange for warnings alone and red once one finding is an error (fails when the row shows a bare number or the tone ignores the severity)", async () => {
+    await mountBuilder({
+      warnings: [WARNING, { ...WARNING, path: "/pages/1" }],
+    });
+    expect(bubble()?.textContent?.trim()).toBe("2");
+    expect(bubble()?.getAttribute("data-dms-mockup-health-bubble-tone")).toBe(
+      "warning",
+    );
+    expect(bubble()?.getAttribute("color")).toBe("warning");
+    expect(bubble()?.className).toContain("rounded-full");
+
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 5, warnings: [WARNING], issues: [ISSUE] }),
+    );
+    expect(bubble()?.textContent?.trim()).toBe("2");
+    expect(bubble()?.getAttribute("color")).toBe("error");
+  });
 });
 
 describe("the top bar: the PDF export", () => {
@@ -371,6 +400,40 @@ describe("the top bar: the way back", () => {
   );
 });
 
+describe("the top bar: the way back from the deep view of Components", () => {
+  const back = () => defined(find("[data-dms-mockup-back]"));
+  const DEEP = { name: "demo", focus: "block:TableView" };
+
+  it("reads Components in the Components tab while its deep view is open, and leaves the deep view without leaving the editor (fails when it keeps linking to the mockups, or closes a page)", async () => {
+    await mountBuilder({}, DEEP);
+    tab("mode_components").click();
+    await flush();
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("components");
+    expect(back().textContent?.trim()).toBe("dms.mockup.back_components");
+    expect(back().hasAttribute("to")).toBe(false);
+
+    back().click();
+    await flush();
+
+    expect(runtime.route.query.focus).toBeUndefined();
+    expect(runtime.pushes).toEqual([]);
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(back().getAttribute("to")).toBe("/mockups");
+  });
+
+  it("keeps linking to the mockups on the other tabs, though a deep view is open behind (fails when the back button leaves a deep view the tab does not show)", async () => {
+    await mountBuilder({}, DEEP);
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    tab("mode_design").click();
+    await flush();
+
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
+    expect(runtime.route.query.focus).toBe("block:TableView");
+  });
+});
+
 describe("the top bar: picking the Diagram tab again", () => {
   it("closes the open page, back to the diagram (fails when the tab does nothing for the item already selected)", async () => {
     await mountBuilder();
@@ -406,12 +469,11 @@ describe("the top bar over the Overview", () => {
 
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(items()).toEqual([
-      healthItem(0),
+      HEALTH_ITEM,
       MENU_ITEM.history,
       MENU_ITEM.exportPdf,
       MENU_ITEM.ownAgent,
       MENU_ITEM.shortcuts,
-      MENU_ITEM.designEdits,
     ]);
   });
 });

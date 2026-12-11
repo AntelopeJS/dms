@@ -10,7 +10,10 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import {
+  COMPONENT_PREVIEWS,
+  PREVIEW_TILE_ZOOM,
+} from "../../../../composables/block-preview/componentPreviews";
 import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
 import { createMountQueue } from "../../../../utils/mountQueue";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
@@ -53,7 +56,7 @@ import CompositionLinks from "./CompositionLinks.vue";
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
-  /** The chain of the card hovered, else the one selected. */
+  /** The chain of the card selected. */
   chain: CompositionChain | undefined;
   /** The card the chain is of. */
   focused: string | undefined;
@@ -67,7 +70,6 @@ const props = defineProps<{
   /** What the block cards draw their live previews with. */
   samples: ComponentSamples;
 }>();
-const hovered = defineModel<string | undefined>("hovered");
 /** How many elements a hovered "Apply to" choice would change are off screen. */
 const offscreen = defineModel<number>("offscreen", { default: 0 });
 const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
@@ -98,8 +100,6 @@ const LANES: readonly Card["lane"][] = [
   "organism",
   "project",
 ];
-/** Below this zoom every card shows its name tile in place of its components and its label. */
-const TILE_ZOOM = 0.35;
 const project = inject(COMPONENTS_PROJECT, undefined);
 const compositions = computed(() => project?.compositions.value ?? []);
 const marks = computed(
@@ -111,7 +111,9 @@ const marks = computed(
       ]),
     ),
 );
-const isTile = computed(() => props.canvas.camera.value.zoom < TILE_ZOOM);
+const isTile = computed(
+  () => props.canvas.camera.value.zoom < PREVIEW_TILE_ZOOM,
+);
 const usedOf = (composition: ProjectComposition): number =>
   project?.usedOf(composition) ?? 0;
 const shown = computed(() =>
@@ -235,8 +237,6 @@ function isDimmed(card: Card): boolean {
     :is-open="canvas.isOpen.value && !isCovered"
     :claims-key="focus.onKey"
     :takes-focus="false"
-    :class="surface.binding.value.class"
-    :style="surface.binding.value.style"
     data-dms-components-viewport
     data-dms-design-components
     @pointerdown="onPointerDown"
@@ -248,7 +248,6 @@ function isDimmed(card: Card): boolean {
       :data-tile="isTile || undefined"
       :style="reachTint"
       data-dms-components-world
-      data-dms-design-surface
       v-bind="SPACE_PANS"
     >
       <CompositionLinks
@@ -302,7 +301,6 @@ function isDimmed(card: Card): boolean {
                 :reach="reached?.cards.get(card.id)"
                 :is-dimmed="isDimmed(card)"
                 @select="select(card, $event)"
-                @hover="hovered = $event ? card.id : undefined"
               />
             </template>
           </div>

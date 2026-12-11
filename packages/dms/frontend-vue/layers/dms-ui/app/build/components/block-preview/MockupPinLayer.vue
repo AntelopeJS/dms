@@ -179,7 +179,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
         class="pointer-events-auto absolute z-10"
         :style="cardStyle(draft)"
         @save="pins.saveDraft"
-        @close="pins.discardDraft"
+        @close="pins.cancelDraft"
       />
     </template>
   </div>

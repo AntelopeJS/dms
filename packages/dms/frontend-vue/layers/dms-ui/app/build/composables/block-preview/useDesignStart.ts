@@ -65,6 +65,7 @@ function refused(message: string) {
 
 async function readImport(
   authFetch: AuthFetch,
+  query: string,
   format: string,
   files: readonly SourceFile[],
   mapping: ReadonlyMap<string, string>,
@@ -76,7 +77,7 @@ async function readImport(
     };
   }
   const answer = parseImport(
-    await authFetch(`${DESIGN_API}/import`, {
+    await authFetch(`${DESIGN_API}/import${query}`, {
       method: "POST",
       body: {
         format,
@@ -92,13 +93,14 @@ async function readImport(
 
 async function readDmsDefault(
   authFetch: AuthFetch,
+  query: string,
   now: DesignSnapshot | undefined,
 ): Promise<Reading> {
   const current = now?.document;
   if (!current) return { problem: "the design system cannot be edited here" };
   const document = dmsDefaultDocument(current);
   const answer = parsePreview(
-    await authFetch(`${DESIGN_API}/preview`, {
+    await authFetch(`${DESIGN_API}/preview${query}`, {
       method: "POST",
       body: documentPatch(current, document),
     }).catch((error: unknown) => refused(thrownMessage.parse(error))),
@@ -139,8 +141,14 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
     problem.value = undefined;
     const reading =
       shown.kind === "import"
-        ? await readImport(authFetch, shown.format, files.value, mapping.value)
-        : await readDmsDefault(authFetch, design.snapshot.value);
+        ? await readImport(
+            authFetch,
+            design.query,
+            shown.format,
+            files.value,
+            mapping.value,
+          )
+        : await readDmsDefault(authFetch, design.query, design.snapshot.value);
     if (id !== asked) return;
     if ("problem" in reading) {
       status.value = "failed";
@@ -171,7 +179,7 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
   }
 
   watch([start, side, after], () => {
-    design.showDraft(
+    design.showUnwritten(
       start.value && side.value === "after" ? after.value?.values : undefined,
     );
   });

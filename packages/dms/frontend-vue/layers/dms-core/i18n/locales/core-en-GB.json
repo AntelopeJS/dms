@@ -873,6 +873,7 @@
         "capture_design_missing": "Give the fingerprint of the design the image was drawn with in the design query",
         "capture_not_found": "This mockup has no captured image",
         "composition_not_found": "This named composition does not exist",
+        "design_system_not_found": "This design system does not exist",
         "component_exists": "A reusable component already has this name",
         "not_custom_section": "Only a custom zone (a sketch) or a Composition that draws its own tree converts into a reusable component",
         "components_link_out": "design/components leads out of the design directory through a link",

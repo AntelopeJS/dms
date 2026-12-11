@@ -327,6 +327,7 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["button", "LiveToggle", "PeriodSelector"],
   },
+  sample: {},
   initialChildren: toolbarControls(undefined, undefined).map(
     ({ id, type, options }) => ({ id, type, options }),
   ),

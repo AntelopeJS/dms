@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
-import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
+import { systemFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { fixturesOnlyPolicy } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
@@ -146,37 +146,37 @@ describe("a preview drawn on fixtures", () => {
     expect(admits(images, "data:image/png;base64,AA==")).toBe(true);
   });
 
-  it("loads the faces, fonts and logos of the mockup's design draft that the editor sends it (fails when the policy blocks the draft's files)", () => {
+  it("loads the faces, fonts and logos of the mockup's design system that the editor sends it (fails when the policy blocks the system's files)", () => {
     const policy = mountEmbed(true) ?? "";
-    const faces = draftFileUrl("/", "demo", "faces.css");
+    const faces = systemFileUrl("/", "summer", "faces.css");
     expect(admits(sourcesOf(policy, "style-src"), faces)).toBe(true);
     expect(
       admits(
         sourcesOf(policy, "font-src"),
-        draftFileUrl("/", "demo", "fonts/inter.woff2"),
+        systemFileUrl("/", "summer", "fonts/inter.woff2"),
       ),
     ).toBe(true);
     expect(
       admits(
         sourcesOf(policy, "img-src"),
-        draftFileUrl("/", "demo", "brand/logo.svg"),
+        systemFileUrl("/", "summer", "brand/logo.svg"),
       ),
     ).toBe(true);
   });
 
-  it("loads the draft's logo and faces and the dashboard's assets under the app's base, as the development server serves them there (fails when the policy allows them at the origin's root only, which shows an uploaded logo as its alt text in the page frame)", () => {
+  it("loads the system's logo and faces and the dashboard's assets under the app's base, as the development server serves them there (fails when the policy allows them at the origin's root only, which shows an uploaded logo as its alt text in the page frame)", () => {
     const base = "/admin/";
     const policy = fixturesOnlyPolicy(window.location, base);
     expect(
       admits(
         sourcesOf(policy, "img-src"),
-        draftFileUrl(base, "demo", "brand/default-light-1a2b3c4d.svg"),
+        systemFileUrl(base, "summer", "brand/default-light-1a2b3c4d.svg"),
       ),
     ).toBe(true);
     expect(
       admits(
         sourcesOf(policy, "style-src"),
-        draftFileUrl(base, "demo", "faces.css"),
+        systemFileUrl(base, "summer", "faces.css"),
       ),
     ).toBe(true);
     expect(

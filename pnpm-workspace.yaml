@@ -21,6 +21,10 @@ minimumReleaseAgeExclude:
   - "@antelopejs/*"
   - "@antelopejs/interface-*"
 overrides:
+  # The core preview that holds AntelopeJS/antelopejs#662, until a stable
+  # release holds it (ANT-4196): a page written into a local module while a
+  # watched project restarts reloads that module.
+  "@antelopejs/core": 1.25.6-next.630.g98feb7f
   # unstorage, under the Vue layer's @nuxt/fonts, peers ioredis ^5 and would
   # pull a second copy beside the ioredis 6 that interface-redis 0.1 needs.
   "unstorage>ioredis": ^6.1.1

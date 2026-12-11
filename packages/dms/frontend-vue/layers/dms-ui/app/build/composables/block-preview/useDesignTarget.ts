@@ -1,9 +1,9 @@
 import { computed, type Ref } from "vue";
-import type { PreviewDraftAssets } from "../../utils/blockPreviewVariables";
+import type { PreviewSystemAssets } from "../../utils/blockPreviewVariables";
 import {
   type DesignScheme,
   type DesignSnapshot,
-  draftFileUrl,
+  systemFileUrl,
 } from "../../utils/designSystem";
 import { logoTiles, previewLogos } from "../../utils/designLogos";
 import type { DesignLogoSlot } from "../../utils/designSystemEdits";
@@ -11,10 +11,11 @@ import { ownLogo } from "../../utils/designSystemView";
 
 /**
  * Where the editor of `mockup` reads and writes the design system: every
- * read names the mockup, so it reads the mockup's draft when one stands,
- * and a write names it while the project's edits are drafts. While a draft
- * stands, its fonts and logos are drawn from where the development server
- * serves the draft under the app's `base`.
+ * read and every write names the mockup, so the development server answers
+ * with the named system the mockup uses. Fonts and logos are drawn from where
+ * the development server serves that folder under the app's `base` while the
+ * mockup reads a system that is not the ★ platform one, and from the
+ * dashboard's own stylesheet, with nothing to add, while it reads the ★.
  */
 export function useDesignTarget(
   mockup: string,
@@ -22,40 +23,42 @@ export function useDesignTarget(
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
   const readQuery = `?mockup=${encodeURIComponent(mockup)}`;
-  const isDraft = computed(() => snapshot.value?.edits === "draft");
-  const draftLogo = (
+  const served = computed((): ((file: string) => string) | undefined => {
+    const system = snapshot.value?.system;
+    return system && !system.platform
+      ? (file) => systemFileUrl(base, system.name, file)
+      : undefined;
+  });
+  const servedLogo = (
     slot: DesignLogoSlot,
     scheme: DesignScheme,
   ): string | undefined => {
-    const file = snapshot.value?.draft
-      ? ownLogo(snapshot.value.document, slot, scheme)
-      : undefined;
-    return file && draftFileUrl(base, mockup, file);
+    const file = ownLogo(snapshot.value?.document, slot, scheme);
+    return file && served.value?.(file);
   };
-  const assets = computed((): PreviewDraftAssets | undefined => {
+  const assets = computed((): PreviewSystemAssets | undefined => {
     const current = snapshot.value;
-    if (!current?.draft) return undefined;
-    const faces = `${draftFileUrl(base, mockup, "faces.css")}?v=${current.version}`;
+    const faces = served.value?.("faces.css");
+    if (!current || !faces) return undefined;
     const logo = previewLogos(
       logoTiles(
         (slot, scheme) => ownLogo(current.document, slot, scheme) !== undefined,
-        draftLogo,
+        servedLogo,
       ),
     );
-    return logo ? { faces, logo } : { faces };
+    const versioned = `${faces}?v=${current.version}`;
+    return logo ? { faces: versioned, logo } : { faces: versioned };
   });
   return {
     readQuery,
-    /** The query of a write: the mockup's draft while the edits are drafts, `design/` otherwise. */
-    writeQuery: () => (isDraft.value ? readQuery : ""),
-    isDraft,
+    place: () => snapshot.value?.system.name ?? "",
     assets,
-    /** Where the logo of `slot` in `scheme` is served: the draft's while a draft stands, else `project`. */
+    /** Where the logo of `slot` in `scheme` is served: the folder the snapshot reads when the development server serves it, else `project`. */
     logoUrl: (
       slot: DesignLogoSlot,
       scheme: DesignScheme,
       project: string | undefined,
-    ) => (snapshot.value?.draft ? draftLogo(slot, scheme) : project),
+    ) => (served.value ? servedLogo(slot, scheme) : project),
   };
 }
 

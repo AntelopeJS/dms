@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { dotGridStyle } from "../layers/dms-ui/app/entries/utils/dotGrid";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
-import { flush } from "./helpers/mockup-runtime";
+import { CUSTOMERS } from "./helpers/mockup-entities";
+import { flush, mockupPage, mockupState } from "./helpers/mockup-runtime";
 import {
   BOARD_SIZE,
   CANVAS_SIZE,
@@ -87,7 +88,7 @@ describe("the toolbar of each tab", () => {
     },
   );
 
-  it("gives Components' Focus view the Components toolbar's controls, its own fit label and no comment tool or design chip (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
+  it("gives Components' Focus view the Components toolbar's controls and design chip, its own fit label and no comment tool (fails when Focus floats the bar without its zoom, or draws the comment tool)", async () => {
     tab = await mountTab("components", undefined, CANVAS_BLOCKS);
     await tab.openFocus("block:SearchToolbar");
     const toolbar = toolbarOf(tab, "components");
@@ -97,7 +98,7 @@ describe("the toolbar of each tab", () => {
       expect(toolbar?.querySelector(selector), selector).not.toBeNull();
     }
     expect(toolbar?.querySelector(COMMENT)).toBeNull();
-    expect(toolbar?.querySelector("[data-dms-design-chip]")).toBeNull();
+    expect(toolbar?.querySelector("[data-dms-design-chip]")).not.toBeNull();
     expect(toolbar?.getAttribute("data-dms-mockup-zoom-scope")).toBe(
       "components-focus",
     );
@@ -133,6 +134,50 @@ describe("the toolbar of each tab", () => {
       expect(tab.camera().zoom).toBe(1);
     },
   );
+});
+
+describe("the tool across the tabs and the DB explorer", () => {
+  const HAND = "[data-dms-canvas-tool-hand]";
+  const POINTER = "[data-dms-canvas-tool-pointer]";
+  const DATABASE =
+    '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]';
+  const PAGES = '[data-dms-mockup-view] [aria-label="dms.mockup.view_pages"]';
+
+  const pressed = (
+    mounted: MountedTab,
+    mode: CanvasTab | "pages",
+    tool: string,
+  ) =>
+    toolbarOf(mounted, mode)?.querySelector(tool)?.getAttribute("aria-pressed");
+
+  it("keeps the Hand from Pages into the DB explorer, and a Select chosen there on Pages, Components and Design after it closes (fails when the explorer keeps a tool of its own, or a tab resets the choice)", async () => {
+    tab = await mountTab("components");
+    await tab.viewer.publish(
+      "state",
+      mockupState({ pages: [mockupPage()], entities: [CUSTOMERS] }),
+    );
+    await click(tab, PAGES);
+    toolbarOf(tab, "pages")?.querySelector<HTMLElement>(HAND)?.click();
+    await settle();
+
+    await click(tab, DATABASE);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await settle();
+    expect(pressed(tab, "pages", HAND)).toBe("true");
+
+    toolbarOf(tab, "pages")?.querySelector<HTMLElement>(POINTER)?.click();
+    await settle();
+    await click(tab, PAGES);
+    expect(pressed(tab, "pages", POINTER)).toBe("true");
+
+    await tab.open("components");
+    expect(pressed(tab, "components", POINTER)).toBe("true");
+    expect(pressed(tab, "components", HAND)).toBe("false");
+
+    await tab.open("design");
+    expect(pressed(tab, "design", POINTER)).toBe("true");
+    expect(pressed(tab, "design", HAND)).toBe("false");
+  });
 });
 
 describe("the Design system canvas", () => {

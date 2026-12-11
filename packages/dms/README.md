@@ -77,24 +77,24 @@ export class SalesPage extends PageController("sales", {
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported | Tested with |
-| ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/core`                          | `~1.25.0` | `1.25.5`    |
-| `@antelopejs/dms-design`                    | `~0.0.2`  | `0.0.2`     |
-| `@antelopejs/dms-eslint-plugin`             | `~0.0.2`  | `0.0.2`     |
-| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
-| `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
-| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
-| `@antelopejs/interface-data-api`            | `~0.8.4`  | `0.8.4`     |
-| `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
-| `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
-| `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
-| `@antelopejs/interface-dms`                 | `~0.18.1` | `0.18.1`    |
-| `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
-| `@antelopejs/interface-dms-builder`         | `~0.6.8`  | `0.6.8`     |
-| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
-| `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
-| `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`     |
+| Package                                     | Supported | Tested with                |
+| ------------------------------------------- | --------- | -------------------------- |
+| `@antelopejs/core`                          | `~1.25.0` | `1.25.6-next.630.g98feb7f` |
+| `@antelopejs/dms-design`                    | `~0.0.2`  | `0.0.2`                    |
+| `@antelopejs/dms-eslint-plugin`             | `~0.0.2`  | `0.0.2`                    |
+| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`                    |
+| `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`                    |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`                    |
+| `@antelopejs/interface-data-api`            | `~0.8.4`  | `0.8.4`                    |
+| `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`                    |
+| `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`                    |
+| `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`                    |
+| `@antelopejs/interface-dms`                 | `~0.19.0` | `0.19.0`                   |
+| `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`                    |
+| `@antelopejs/interface-dms-builder`         | `~0.7.0`  | `0.7.0`                    |
+| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`                    |
+| `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`                   |
+| `@antelopejs/interface-redis`               | `~0.1.0`  | `0.1.0`                    |
 
 <!-- antelopejs-docs-compat:end -->
 

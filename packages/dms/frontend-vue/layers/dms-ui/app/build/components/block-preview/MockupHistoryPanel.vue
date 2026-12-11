@@ -5,8 +5,9 @@ import { groupVersionsByDay } from "../../utils/mockupVersionDays";
 import { layoutVersionGraph } from "../../utils/mockupVersionGraph";
 import type {
   MockupVersionAuthor,
-  MockupVersionListEntry,
+  MockupVersionSummary,
 } from "../../utils/mockupVersions";
+import { versionSummaryText } from "../../utils/versionSummary";
 import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
@@ -17,15 +18,25 @@ import MockupDrawerToggle from "./MockupDrawerToggle.vue";
  * back. The newest one is the mockup as it is, so it offers neither, and it
  * cannot be deleted. Each version draws in a lane of a git-style graph: a
  * restore starts a new lane off the version it restored, and a version made
- * from another than the one just before it says so.
+ * from another than the one just before it says so. A design system's
+ * versions draw in it too: they carry no page counts or comments, take their
+ * own title and cannot be deleted.
  */
-const props = defineProps<{
-  versions: readonly MockupVersionListEntry[];
-  /** The number of the version the canvas previews. */
-  previewing?: number;
-  isLoading: boolean;
-  hasFailed: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** The versions, with how many comments were pinned on each when it has any. */
+    versions: readonly (MockupVersionSummary & { comments?: number })[];
+    /** The number of the version the canvas previews. */
+    previewing?: number;
+    isLoading: boolean;
+    hasFailed: boolean;
+    /** What the panel is titled; "History" when it names none. */
+    title?: string;
+    /** Whether a version other than the newest offers Delete. */
+    canDelete?: boolean;
+  }>(),
+  { canDelete: true },
+);
 const emit = defineEmits<{
   preview: [seq: number];
   restore: [seq: number];
@@ -45,7 +56,7 @@ const COUNT_KINDS = [
   { kind: "removed", tone: "text-error", key: "history_pages_removed" },
 ] as const;
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const newest = computed(() => props.versions[0]?.seq);
 const graph = computed(() => layoutVersionGraph(props.versions));
 const days = computed(() =>
@@ -66,7 +77,7 @@ function commentsLabel(count: number): string {
   return t("dms.mockup.history_comments", { count }, count);
 }
 
-function pageCounts(version: MockupVersionListEntry) {
+function pageCounts(version: MockupVersionSummary) {
   return COUNT_KINDS.flatMap(({ kind, tone, key }) => {
     const count = version.pages?.[kind] ?? 0;
     return count > 0
@@ -80,7 +91,7 @@ function pageCounts(version: MockupVersionListEntry) {
   <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-history-panel>
     <header class="border-default flex items-center gap-2 border-b px-3 py-2">
       <h2 class="text-highlighted flex-1 text-sm font-semibold">
-        {{ t("dms.mockup.history") }}
+        {{ title ?? t("dms.mockup.history") }}
       </h2>
       <UButton
         size="xs"
@@ -194,7 +205,7 @@ function pageCounts(version: MockupVersionListEntry) {
                 class="text-default line-clamp-3 font-medium"
                 data-dms-mockup-version-summary
               >
-                {{ version.summary }}
+                {{ versionSummaryText(version, t, te) }}
               </p>
               <p
                 class="text-muted text-2xs mt-0.5 flex flex-wrap items-center gap-x-1.5"
@@ -281,6 +292,7 @@ function pageCounts(version: MockupVersionListEntry) {
                   {{ t("dms.mockup.history_restore") }}
                 </UButton>
                 <UButton
+                  v-if="canDelete"
                   size="xs"
                   color="error"
                   variant="ghost"

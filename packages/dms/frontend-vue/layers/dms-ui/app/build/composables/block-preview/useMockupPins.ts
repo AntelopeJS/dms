@@ -87,7 +87,7 @@ export interface MockupPins {
   /** Drops the pin being written where the armed tool was clicked. */
   place: (client: ClientPoint) => void;
   saveDraft: (text: string) => Promise<void>;
-  discardDraft: () => void;
+  cancelDraft: () => void;
   /** Starts following a pointer pressed on a pin: a drag moves it, a click opens its card. */
   press: (id: string, event: PointerEvent) => void;
   /** Opens the card of a note, or closes it when it is open. */
@@ -447,7 +447,7 @@ export function useMockupPins(options: PinsOptions): MockupPins {
     hover: placing.hover,
     place: placing.place,
     saveDraft: placing.saveDraft,
-    discardDraft: () => {
+    cancelDraft: () => {
       placing.draft.value = undefined;
     },
     press: pressing.press,

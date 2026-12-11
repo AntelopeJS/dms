@@ -1,44 +1,54 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
+import type { DesignSystems } from "../../../composables/block-preview/useDesignSystems";
 import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
 import { brandName } from "../../../utils/designSystemView";
 import MockupShortcutTip from "../MockupShortcutTip.vue";
-import type { DesignStart } from "../../../utils/designImport";
-import DesignSeedApply from "./DesignSeedApply.vue";
-import DesignSeedModal from "./DesignSeedModal.vue";
-import DesignStartList from "./start/DesignStartList.vue";
+import DesignSystemRows from "./DesignSystemRows.vue";
 
 /**
- * The project's design system as one chip of the floating toolbar, "Aa" with
- * the primary colour's dot; its tooltip and accessible name say the project's
- * name. Its popover keeps apart what this view alone sees, light or dark
- * for the canvas, from what it writes for every page of the project, the
- * primary colour, offers the starting points, and leads to the Design
- * system mode for the rest.
+ * The design system this mockup uses, as one chip of the floating toolbar:
+ * "Aa" with a few swatches of its colours, its name, and ★ when the
+ * dashboard draws it. Its popover picks the system for this mockup, makes a
+ * new one, blank or from a logo, or a copy of this one, keeps the canvas's
+ * light or dark, and leads to the Design system mode. Nothing is edited
+ * here: the colours and the starting points are the Design system mode's.
  */
-const props = defineProps<{ design: DesignSystem; scheme: DesignScheme }>();
+const props = defineProps<{
+  design: DesignSystem;
+  systems: DesignSystems;
+  scheme: DesignScheme;
+}>();
 const emit = defineEmits<{
   open: [];
   scheme: [scheme: DesignScheme];
-  start: [start: DesignStart];
   logo: [];
 }>();
 const { t } = useI18n();
+const K = "dms.mockup.design_system";
 
 const isOpen = ref(false);
-const seedHex = ref<string>();
-const { snapshot, shown, isEditable } = props.design;
+const isNewOpen = ref(false);
+const { snapshot, shown } = props.design;
+const { current, isBusy } = props.systems;
 const name = computed(
   () =>
-    brandName(snapshot.value?.document) ?? t("dms.mockup.design_system.name"),
+    current.value?.name ??
+    brandName(snapshot.value?.document) ??
+    t(`${K}.name`),
 );
-const primary = computed(() => shown.value?.light["--ui-color-primary-500"]);
+const swatches = computed(() =>
+  (["primary", "secondary", "neutral"] as const).map((role) => ({
+    role,
+    color: shown.value?.light[`--ui-color-${role}-500`],
+  })),
+);
 const schemes = computed(() =>
   DESIGN_SCHEMES.map((value) => ({
     value,
     icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
-    label: t(`dms.mockup.design_system.scheme_${value}`),
+    label: t(`${K}.scheme_${value}`),
   })),
 );
 const schemeModel = computed({
@@ -47,24 +57,30 @@ const schemeModel = computed({
     emit("scheme", value === "dark" ? "dark" : "light"),
 });
 
+watch(isOpen, (open) => {
+  if (open) props.systems.load().catch(() => undefined);
+  else isNewOpen.value = false;
+});
+
 function openDesign(): void {
   isOpen.value = false;
   emit("open");
 }
 
-function applySeed(hex: string): void {
+async function createBlank(): Promise<void> {
+  await props.systems.create();
   isOpen.value = false;
-  seedHex.value = hex;
 }
 
-function pickStart(start: DesignStart): void {
+async function createFromLogo(): Promise<void> {
+  const created = await props.systems.create();
   isOpen.value = false;
-  emit("start", start);
+  if (created !== undefined) emit("logo");
 }
 
-function pickLogo(): void {
+async function duplicate(): Promise<void> {
+  await props.systems.duplicate();
   isOpen.value = false;
-  emit("logo");
 }
 </script>
 
@@ -78,9 +94,7 @@ function pickLogo(): void {
       'data-dms-chrome': '',
     }"
   >
-    <MockupShortcutTip
-      :label="t('dms.mockup.design_system.chip_hint', { name })"
-    >
+    <MockupShortcutTip :label="t(`${K}.chip_hint`, { name })">
       <UButton
         size="md"
         color="neutral"
@@ -88,54 +102,114 @@ function pickLogo(): void {
         trailing-icon="i-ph-caret-up"
         :loading="!snapshot"
         class="gap-1.5"
-        :aria-label="t('dms.mockup.design_system.chip_hint', { name })"
+        :aria-label="t(`${K}.chip_hint`, { name })"
         data-dms-design-chip
       >
-        <span class="relative font-serif text-base leading-none font-semibold">
-          Aa
+        <span class="font-serif text-base leading-none font-semibold">Aa</span>
+        <span
+          class="flex items-center -space-x-1"
+          aria-hidden="true"
+          data-dms-design-chip-swatches
+        >
           <span
-            class="ring-default absolute -end-1 -bottom-0.5 size-2 rounded-full ring-1"
-            :style="{ background: primary }"
-            aria-hidden="true"
+            v-for="swatch in swatches"
+            :key="swatch.role"
+            class="ring-default size-3 rounded-full ring-1"
+            :style="{ background: swatch.color }"
+            :data-dms-design-chip-swatch="swatch.role"
           />
+        </span>
+        <span
+          class="max-w-32 truncate text-sm font-medium"
+          data-dms-design-chip-name
+        >
+          {{ name }}
+        </span>
+        <span
+          v-if="current?.platform"
+          class="text-warning"
+          aria-hidden="true"
+          data-dms-design-chip-star
+        >
+          ★
         </span>
       </UButton>
     </MockupShortcutTip>
     <template #content>
-      <div class="flex w-72 flex-col gap-4 p-4" data-dms-design-chip-panel>
-        <h3 class="text-highlighted text-sm font-semibold">
-          {{ t("dms.mockup.design_system.chip_title") }}
-        </h3>
-        <section class="flex flex-col gap-1.5">
+      <div class="flex w-80 flex-col gap-3 p-3" data-dms-design-chip-panel>
+        <section class="flex flex-col gap-1">
+          <h3 class="text-highlighted px-2 text-sm font-semibold">
+            {{ t(`${K}.chip_title`) }}
+          </h3>
+          <DesignSystemRows :systems="systems" />
+        </section>
+        <section class="border-default flex flex-col gap-0.5 border-t pt-2">
+          <DmsRowButton
+            class="gap-2 rounded-md px-2 py-1.5"
+            :disabled="isBusy"
+            :aria-expanded="isNewOpen"
+            data-dms-design-system-new
+            @click="isNewOpen = !isNewOpen"
+          >
+            <UIcon name="i-ph-plus" class="text-muted size-4 shrink-0" />
+            <span class="text-highlighted flex-1 text-sm font-medium">
+              {{ t(`${K}.new_system`) }}
+            </span>
+            <UIcon
+              :name="isNewOpen ? 'i-ph-caret-up' : 'i-ph-caret-down'"
+              class="text-muted size-4 shrink-0"
+            />
+          </DmsRowButton>
+          <div
+            v-if="isNewOpen"
+            class="flex flex-col gap-0.5 ps-6"
+            data-dms-design-system-new-options
+          >
+            <DmsRowButton
+              class="gap-2 rounded-md px-2 py-1.5"
+              :disabled="isBusy"
+              data-dms-design-system-new-blank
+              @click="createBlank"
+            >
+              <UIcon name="i-ph-file" class="text-muted size-4 shrink-0" />
+              <span class="text-highlighted text-sm">
+                {{ t(`${K}.new_blank`) }}
+              </span>
+            </DmsRowButton>
+            <DmsRowButton
+              class="gap-2 rounded-md px-2 py-1.5"
+              :disabled="isBusy"
+              data-dms-design-system-new-logo
+              @click="createFromLogo"
+            >
+              <UIcon name="i-ph-image" class="text-muted size-4 shrink-0" />
+              <span class="text-highlighted text-sm">
+                {{ t(`${K}.start_logo`) }}
+              </span>
+            </DmsRowButton>
+          </div>
+          <DmsRowButton
+            class="gap-2 rounded-md px-2 py-1.5"
+            :disabled="isBusy || !current"
+            data-dms-design-system-duplicate
+            @click="duplicate"
+          >
+            <UIcon name="i-ph-copy" class="text-muted size-4 shrink-0" />
+            <span class="text-highlighted flex-1 text-sm font-medium">
+              {{ t(`${K}.duplicate`) }}
+            </span>
+          </DmsRowButton>
+        </section>
+        <section class="border-default flex flex-col gap-1.5 border-t pt-3">
           <p class="text-muted text-xs font-medium">
-            {{ t("dms.mockup.design_system.this_view") }}
+            {{ t(`${K}.this_view`) }}
           </p>
           <DmsSegmentedControl
             v-model="schemeModel"
             :items="schemes"
             size="sm"
             block
-            :aria-label="t('dms.mockup.design_system.canvas_scheme')"
-          />
-        </section>
-        <section class="flex flex-col gap-1.5">
-          <p class="text-muted text-xs font-medium">
-            {{ t("dms.mockup.design_system.every_page") }}
-          </p>
-          <DesignSeedApply
-            :design="design"
-            :disabled="!isEditable"
-            @apply="applySeed"
-          />
-        </section>
-        <section class="-mx-2 flex flex-col gap-1">
-          <p class="text-muted px-2 text-xs font-medium">
-            {{ t("dms.mockup.design_system.starts_title") }}
-          </p>
-          <DesignStartList
-            :disabled="!isEditable"
-            @logo="pickLogo"
-            @pick="pickStart"
+            :aria-label="t(`${K}.canvas_scheme`)"
           />
         </section>
         <UButton
@@ -143,18 +217,11 @@ function pickLogo(): void {
           variant="outline"
           icon="i-ph-palette"
           block
-          :label="t('dms.mockup.design_system.open')"
+          :label="t(`${K}.open`)"
           data-dms-design-open
           @click="openDesign"
         />
       </div>
     </template>
   </UPopover>
-  <DesignSeedModal
-    v-if="seedHex"
-    :design="design"
-    :hex="seedHex"
-    :scheme="scheme"
-    @close="seedHex = undefined"
-  />
 </template>

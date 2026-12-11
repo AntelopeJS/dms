@@ -90,7 +90,7 @@ export type PreviewLocaleSetter = (
 
 interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
-  /** The dashboard's branding, whose logo a mockup's draft draws over in the preview. */
+  /** The dashboard's branding, whose logo a mockup's system draws over in the preview. */
   brand?: { logo?: DmsBrandingLogo };
   initialState: PreviewState | undefined;
   setLocale: PreviewLocaleSetter;

@@ -4,12 +4,10 @@ import type { ComponentCard } from "../../../../utils/designComposition";
 /**
  * The body of a block type's or a module component's card, whose name its
  * label shows: its icon and its description as registered, the module a
- * module component comes from, and a mark on one that declares no level yet.
+ * module component comes from.
  */
 const props = defineProps<{ card: ComponentCard }>();
-const { t } = useI18n();
 const { processI18n } = useTranslation();
-const K = "dms.mockup.design_system";
 </script>
 
 <template>
@@ -38,14 +36,6 @@ const K = "dms.mockup.design_system";
           icon="i-ph-puzzle-piece"
           :label="processI18n(props.card.module.title)"
           data-dms-component-card-module
-        />
-        <UBadge
-          v-if="props.card.isUntagged"
-          color="warning"
-          variant="soft"
-          size="sm"
-          :label="t(`${K}.untagged`)"
-          data-dms-component-card-untagged
         />
       </div>
     </div>

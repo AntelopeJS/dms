@@ -1,8 +1,10 @@
 import { vi } from "vitest";
+import type { CanvasView } from "../../layers/dms-ui/app/components/flow-canvas/canvasCamera";
 import type {
   MockupEntityState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { FakeDesign } from "./mockup-design-backend";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
 import { mountDrawers, unmountDrawers } from "./mockup-drawers";
 import {
@@ -130,6 +132,16 @@ export async function pickSize(index: number): Promise<void> {
   await flush();
 }
 
+const VIEWPORT =
+  /translate\(([-\d.e]+)(?:px)?,\s*([-\d.e]+)(?:px)?\)\s*scale\(([-\d.e]+)\)/;
+
+/** Where the diagram's Vue Flow looks from. */
+export function diagramView(): CanvasView {
+  const style = find(".vue-flow__transformationpane")?.style.transform ?? "";
+  const [, x, y, zoom] = VIEWPORT.exec(style) ?? [];
+  return { x: Number(x), y: Number(y), zoom: Number(zoom) };
+}
+
 /** The tables the diagram draws, by name. */
 export const drawnTables = () =>
   all("[data-dms-mockup-database-node]").map(
@@ -163,7 +175,10 @@ export const cellsOf = (row: Element | null | undefined) =>
     .map((cell) => cell.textContent?.trim() ?? "")
     .filter((cell) => cell !== "");
 
-export async function mount(state: Partial<MockupState>): Promise<void> {
+export async function mount(
+  state: Partial<MockupState>,
+  design?: FakeDesign,
+): Promise<void> {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -172,16 +187,30 @@ export async function mount(state: Partial<MockupState>): Promise<void> {
       disconnect() {}
     },
   );
-  mountedRuntime = stubMockupRuntime({ spec: mockupSpec(), blocks: [] });
+  mountedRuntime = stubMockupRuntime({
+    spec: mockupSpec(),
+    blocks: [],
+    ...(design && { design }),
+  });
   mountedViewer = await mountViewer();
   await mountDrawers();
   await viewer().publish("state", mockupState({ pages: PAGES, ...state }));
   await viewer().say({ type: "ready" });
 }
 
-export async function openExplorer(state: Partial<MockupState>): Promise<void> {
-  await mount(state);
+/** Waits for the diagram's pane, which Vue Flow reports a timer after it draws it, and which the shared toolbar waits for. */
+export async function diagramReady(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await flush();
+}
+
+export async function openExplorer(
+  state: Partial<MockupState>,
+  design?: FakeDesign,
+): Promise<void> {
+  await mount(state, design);
   await click(DATABASE_SEGMENT);
+  await diagramReady();
 }
 
 export async function openData(state: Partial<MockupState>): Promise<void> {

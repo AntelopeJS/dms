@@ -873,6 +873,7 @@
         "capture_design_missing": "Indiquez l'empreinte du design avec lequel l'image a été dessinée dans le paramètre design",
         "capture_not_found": "Cette maquette n'a aucune image capturée",
         "composition_not_found": "Cette composition nommée n'existe pas",
+        "design_system_not_found": "Ce design system n'existe pas",
         "component_exists": "Un composant réutilisable porte déjà ce nom",
         "not_custom_section": "Seule une zone personnalisée (un sketch) ou une Composition qui dessine son propre arbre se convertit en composant réutilisable",
         "components_link_out": "design/components mène hors du dossier design par un lien",

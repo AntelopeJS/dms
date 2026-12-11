@@ -4,6 +4,7 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -41,22 +42,8 @@ const {
   copy,
   showsShortcuts,
   showsAgent,
+  components,
 } = props.workbench;
-const { design } = props.workbench;
-const { presentError } = useApiErrorPresenter();
-
-/** Switches where the editor writes the design system; a refusal, while drafts are pending, says which draft to apply or discard. */
-async function setEdits(isDirect: boolean): Promise<void> {
-  await design.setEdits(isDirect ? "direct" : "draft");
-  const refusal = design.editsRefusal.value;
-  if (!refusal) return;
-  presentError(refusal, {
-    fallbackKey: design.draftState.value
-      ? "dms.mockup.design_edits_refused_own"
-      : "dms.mockup.design_edits_refused_other",
-    params: { title: title.value },
-  });
-}
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
@@ -129,7 +116,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   const groups: DropdownMenuItem[][] = [
     [
       {
-        label: t("dms.mockup.health.count", { count: health.count.value }),
+        label: t("dms.mockup.health.menu"),
+        slot: "health",
         icon: HEALTH_ICON[healthTone.value ?? "clean"],
         "data-dms-mockup-health": "",
         onSelect: () => {
@@ -185,17 +173,49 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       })),
     );
   }
-  settings.push({
-    type: "checkbox",
-    label: t("dms.mockup.design_edits_direct"),
-    icon: "i-ph-lightning",
-    checked: design.edits.value === "direct",
-    disabled: mode.value === "pages" || design.edits.value === undefined,
-    "data-dms-mockup-design-edits": "",
-    onUpdateChecked: (checked: boolean) => void setEdits(checked),
-  });
-  groups.push(settings);
+  if (settings.length > 0) groups.push(settings);
   return groups;
+});
+
+/** Where the back button leads, by what is on screen: a page open in the builder, the deep view of Components, or neither. */
+type MockupBack = "diagram" | "components" | "mockups";
+
+interface BackTarget {
+  label: string;
+  tip: string;
+  shortcut?: MockupShortcutId;
+  to?: string;
+  leave?: () => void;
+}
+
+const backState = computed<MockupBack>(() => {
+  if (mode.value === "components" && components.focusNode.value !== undefined) {
+    return "components";
+  }
+  return isPageOpen.value ? "diagram" : "mockups";
+});
+const back = computed<BackTarget>(() => {
+  const targets: Record<MockupBack, BackTarget> = {
+    diagram: {
+      label: t("dms.mockup.back_diagram"),
+      tip: t("dms.mockup.close_page"),
+      shortcut: "close_page",
+      leave: closePage,
+    },
+    components: {
+      label: t("dms.mockup.back_components"),
+      tip: t("dms.mockup.design_system.focus_exit"),
+      leave: () => {
+        components.focusNode.value = undefined;
+      },
+    },
+    mockups: {
+      label: t("dms.mockup.back"),
+      tip: t("dms.mockup.back_hint"),
+      to: MOCKUPS_PATH,
+    },
+  };
+  return targets[backState.value];
 });
 
 /** The Diagram tab picked while a page is open: the page closes, back to the diagram. */
@@ -210,32 +230,18 @@ function onReselect(value: string | number): void {
     data-dms-mockup-topbar
   >
     <div class="flex min-w-0 items-center gap-2">
-      <MockupShortcutTip
-        v-if="isPageOpen"
-        :label="t('dms.mockup.close_page')"
-        shortcut="close_page"
-      >
+      <MockupShortcutTip :label="back.tip" :shortcut="back.shortcut">
         <UButton
+          :key="backState"
           size="sm"
           color="neutral"
           variant="ghost"
           icon="i-ph-arrow-left"
-          data-dms-mockup-back="diagram"
-          @click="closePage()"
+          :to="back.to"
+          :data-dms-mockup-back="backState"
+          @click="back.leave?.()"
         >
-          {{ t("dms.mockup.back_diagram") }}
-        </UButton>
-      </MockupShortcutTip>
-      <MockupShortcutTip v-else :label="t('dms.mockup.back_hint')">
-        <UButton
-          size="sm"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-arrow-left"
-          :to="MOCKUPS_PATH"
-          data-dms-mockup-back="mockups"
-        >
-          {{ t("dms.mockup.back") }}
+          {{ back.label }}
         </UButton>
       </MockupShortcutTip>
       <span class="text-dimmed" aria-hidden="true">/</span>
@@ -319,6 +325,22 @@ function onReselect(value: string | number): void {
           :ui="CHIP_UI"
         >
           <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+            <template #health-label>
+              <span class="flex items-center gap-2">
+                {{ t("dms.mockup.health.menu") }}
+                <UBadge
+                  v-if="health.count.value > 0"
+                  :color="healthTone ?? 'warning'"
+                  variant="solid"
+                  size="sm"
+                  class="rounded-full"
+                  data-dms-mockup-health-bubble
+                  :data-dms-mockup-health-bubble-tone="healthTone ?? 'warning'"
+                >
+                  {{ health.count.value }}
+                </UBadge>
+              </span>
+            </template>
             <UButton
               size="sm"
               color="neutral"

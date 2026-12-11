@@ -123,7 +123,7 @@ describe("storing the image of the first page of a past version", () => {
 });
 
 describe("storing the image of the first page drawn with CSS variables the editor has not written", () => {
-  it("sends nothing while the previews draw with variables, and the capture without them once they are gone (fails when a draft of the design system is sent as the image of the first page)", async () => {
+  it("sends nothing while the previews draw with variables, and the capture without them once they are gone (fails when a design not written yet is sent as the image of the first page)", async () => {
     await openBoard(3);
     previewVariablesOf(viewer).value = { light: { "--ui-bg": "#fdf6e3" } };
     await flush();

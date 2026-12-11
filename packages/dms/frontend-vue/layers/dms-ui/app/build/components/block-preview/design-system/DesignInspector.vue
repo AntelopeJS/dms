@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
+import type { DesignSystems } from "../../../composables/block-preview/useDesignSystems";
 import { useDesignRoleColors } from "../../../composables/block-preview/useDesignRoleColors";
 import {
   DESIGN_ROLES,
@@ -32,11 +33,11 @@ import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignNeutral from "./DesignNeutral.vue";
+import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedApply from "./DesignSeedApply.vue";
 import DesignSeedModal from "./DesignSeedModal.vue";
-import DesignDraftChip from "./DesignDraftChip.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
@@ -44,20 +45,30 @@ import type { DesignStart } from "../../../utils/designImport";
  * The Design system inspector, at two levels. Simple opens on the logo, then
  * the seed colour, the roles, the neutral, the fonts, radius and density, and
  * the brand vision; Advanced lists every public variable. Each change is
- * written to `design/` at once: there is no Save. The header offers the
- * starting points, and a design system from a logo. The footer says what was
- * written last, or why a write failed, and exports the design system.
+ * written to the system at once: there is no Save. The header offers the
+ * starting points, and a design system from a logo, and, on a design system
+ * that keeps versions, opens its history. The footer says what was written
+ * last, or why a write failed, and exports the design system. The header
+ * names the system read with its version and a ★ badge when the dashboard
+ * draws it: then it says every change is live, and a system that is not the
+ * ★ can become it after a confirmation.
  */
 const props = defineProps<{
   design: DesignSystem;
+  systems: DesignSystems;
   /** Every tile of the logo section: the logo each draws, its own or the one it follows. */
   logos: readonly LogoTile[];
   /** Every variable the design draws in each scheme, which the logo tiles draw their background with. */
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
-const emit = defineEmits<{ start: [start: DesignStart]; logo: [] }>();
+const emit = defineEmits<{
+  start: [start: DesignStart];
+  logo: [];
+  history: [];
+}>();
 const isStartsOpen = ref(false);
+const isPlatformAsked = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -67,6 +78,7 @@ const openRole = ref<DesignRole>();
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
 
 const document = computed(() => snapshot.value?.document);
+const system = props.systems.current;
 const isLocked = computed(
   () => !isEditable.value || status.value === "writing",
 );
@@ -111,6 +123,11 @@ function pickLogo(): void {
   emit("logo");
 }
 
+function setPlatform(): void {
+  isPlatformAsked.value = false;
+  if (system.value) void props.systems.setPlatform(system.value.name);
+}
+
 function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
@@ -137,17 +154,26 @@ function commitVision(): void {
         <UIcon name="i-ph-palette" class="text-muted size-4" />
         <h2
           class="text-highlighted min-w-0 flex-1 truncate text-sm font-semibold"
+          data-dms-design-system-name
         >
-          {{ brandName(document) ?? t(`${K}.name`) }}
+          {{ system?.name ?? brandName(document) ?? t(`${K}.name`) }}
         </h2>
+        <span
+          v-if="system"
+          class="text-muted font-mono text-xs"
+          data-dms-design-system-version
+        >
+          v{{ system.seq }}
+        </span>
         <UBadge
-          v-if="design.edits.value === 'direct'"
+          v-if="system?.platform"
           size="sm"
           color="neutral"
           variant="soft"
-          class="font-mono"
-          label="design/"
-        />
+          data-dms-design-system-platform
+        >
+          ★ {{ t(`${K}.platform`) }}
+        </UBadge>
         <UPopover
           v-model:open="isStartsOpen"
           :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
@@ -174,9 +200,55 @@ function commitVision(): void {
         </UPopover>
         <MockupDrawerToggle :label="t(`${K}.inspector_close`)" />
       </div>
-      <div v-if="design.draftState.value" class="flex">
-        <DesignDraftChip :design="design" :is-locked="isLocked" />
+      <div
+        v-if="system?.platform"
+        class="border-default bg-elevated text-default rounded-md border px-3 py-2 text-xs"
+        role="note"
+        data-dms-design-live
+      >
+        {{ t(`${K}.live_notice`) }}
       </div>
+      <div v-if="system" class="flex flex-wrap items-center gap-2">
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="outline"
+          class="rounded-md"
+          icon="i-ph-clock-counter-clockwise"
+          :label="t(`${K}.history`)"
+          data-dms-design-history-open
+          @click="emit('history')"
+        />
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="outline"
+          class="rounded-md"
+          icon="i-ph-copy"
+          :disabled="systems.isBusy.value"
+          :label="t(`${K}.duplicate`)"
+          data-dms-design-duplicate
+          @click="systems.duplicate()"
+        />
+        <UButton
+          v-if="!system.platform"
+          size="xs"
+          color="neutral"
+          variant="outline"
+          class="rounded-md"
+          icon="i-ph-star"
+          :disabled="systems.isBusy.value"
+          :label="t(`${K}.set_platform`)"
+          data-dms-design-set-platform
+          @click="isPlatformAsked = true"
+        />
+      </div>
+      <DesignPlatformConfirm
+        v-if="isPlatformAsked && system"
+        :name="system.name"
+        @confirm="setPlatform"
+        @cancel="isPlatformAsked = false"
+      />
       <DmsSegmentedControl
         v-model="levelModel"
         :items="levels"

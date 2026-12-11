@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { ENTITIES } from "./helpers/mockup-database";
-import { healthItem, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
+import { HEALTH_ITEM, MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { defined } from "./helpers/defined";
 import { fakeDesign } from "./helpers/mockup-design-backend";
@@ -277,7 +277,7 @@ describe("the Health findings", () => {
 
     const entry = find("[data-dms-mockup-health]");
     expect(entry?.getAttribute("data-menu-icon")).toBe("i-ph-x-circle");
-    expect(entry?.getAttribute("data-menu-item")).toBe(healthItem(2));
+    expect(entry?.getAttribute("data-menu-item")).toBe(HEALTH_ITEM);
     expect(
       find("[data-dms-mockup-more]")?.getAttribute(
         "data-dms-mockup-health-tone",
@@ -289,7 +289,7 @@ describe("the Health findings", () => {
     await mount();
 
     expect(find("[data-dms-mockup-health]")?.textContent).toContain(
-      "dms.mockup.health.count 1",
+      "dms.mockup.health.menu",
     );
     await openHealth();
     expect(
@@ -332,7 +332,7 @@ describe("the Health findings", () => {
     await mount(design);
 
     expect(find("[data-dms-mockup-health]")?.textContent).toContain(
-      "dms.mockup.health.count 2",
+      "dms.mockup.health.menu",
     );
     expect(design.previews.at(-1)?.tokens?.light).toEqual({
       ui: { "on-primary": null },

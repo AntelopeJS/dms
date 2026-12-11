@@ -20,6 +20,7 @@ import {
   specSchema,
 } from "./model";
 import { readSpecSource, withSpecLock } from "./source";
+import { BACKEND_PHRASES } from "./summary-phrases";
 
 /** A spec page, as written, that extends a built page and records no version of it. */
 const unrecordedExtensionSchema = z.object({
@@ -164,7 +165,7 @@ async function emptyExtension(
     }
     const written = await write(next, {
       by: "you",
-      summary: `Synced ${sync.pageId} from the build`,
+      ...BACKEND_PHRASES.synced(sync.pageId),
     });
     return written.ok
       ? { ok: true, url: mockupUrl(name, sync.pageId) }

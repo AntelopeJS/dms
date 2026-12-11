@@ -8,7 +8,12 @@ import {
   provide,
   watch,
 } from "vue";
-import { FLOW_FIT_OPTIONS } from "../../../components/flow-canvas/useVueFlowCamera";
+import type { CanvasCamera } from "../../../components/flow-canvas/canvasCamera";
+import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
+import {
+  FLOW_FIT_OPTIONS,
+  useVueFlowCamera,
+} from "../../../components/flow-canvas/useVueFlowCamera";
 import {
   focusOf,
   isolatedTables,
@@ -19,12 +24,10 @@ import {
   TABLE_NODE_TYPE,
 } from "../../utils/mockupDiagram";
 import type { DrawerInstance } from "../../../composables/containers/types";
-import type { DesignScheme } from "../../utils/designSystem";
 import type { JsonObject } from "../../utils/json";
 import type { ExplorerTable } from "../../utils/mockupSchema";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
 import MockupDatabaseTableDrawer from "./MockupDatabaseTableDrawer.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupDatabaseTableNode, {
   TABLE_FOCUS,
 } from "./MockupDatabaseTableNode.vue";
@@ -37,17 +40,20 @@ import MockupDatabaseTableNode, {
  * fade, and the arcs attached to it turn primary and thicker while the rest
  * fade. A click on the canvas closes it, a double-click on a table opens its
  * columns and rows in a drawer, and the legend names the two icons that mark
- * a column's role. A pill at the top names the table that is open, or the one
- * the diagram is isolated on: it offers to inspect the open table, as a
- * double-click does, and to isolate it, which removes the tables apart from it
- * from the canvas, the minimap and the arcs, until it shows all the tables
- * again. The toolbar holds the canvas scheme button, which writes the scheme
- * every mockup canvas shares. The drawer closes with the diagram.
+ * a column's role. Isolating the table that is open, which the explorer's pill
+ * offers, removes the tables apart from it from the canvas, the minimap and
+ * the arcs, until it shows all the tables again, and the pill's Inspect is
+ * `inspect`, as a double-click is. It reads the viewer's `tool`, so the Hand
+ * chosen on another canvas pans here, and draws no toolbar of its own: it
+ * gives its `camera` to the viewer's shared toolbar once its pane is ready
+ * and takes it back when it unmounts. The drawer closes with the diagram.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
   /** The fixture rows of each table, by table name. */
   rows: Record<string, JsonObject[]>;
+  /** The viewer's tool, which the diagram reads. */
+  tool: CanvasTool;
 }>();
 
 const table = defineModel<string | undefined>("table", { required: true });
@@ -55,7 +61,10 @@ const table = defineModel<string | undefined>("table", { required: true });
 const isolated = defineModel<string | undefined>("isolated", {
   required: true,
 });
-const scheme = defineModel<DesignScheme>("scheme", { required: true });
+/** The diagram's camera, set once its pane is ready and cleared when it unmounts. */
+const camera = defineModel<CanvasCamera | undefined>("camera", {
+  required: true,
+});
 
 const { t } = useI18n();
 const { open: openDrawer } = useDrawer();
@@ -66,13 +75,6 @@ const EDGE_TYPES = {
 };
 
 const shown = computed(() => isolatedTables(props.tables, isolated.value));
-const schemeLabel = computed(() =>
-  t(
-    scheme.value === "dark"
-      ? "dms.mockup.canvas_to_light"
-      : "dms.mockup.canvas_to_dark",
-  ),
-);
 
 provide(
   TABLE_FOCUS,
@@ -102,6 +104,7 @@ function fit(): void {
 
 function onPaneReady(store: VueFlowStore): void {
   flow = store;
+  camera.value = useVueFlowCamera(store);
   fit();
 }
 
@@ -123,11 +126,6 @@ watch(
 
 function onNodesInitialized(): void {
   if (isFitPending) fitWhenMeasured();
-}
-
-/** Isolates the open table, or shows every table again while one is isolated. */
-function toggleIsolation(): void {
-  isolated.value = isolated.value === undefined ? table.value : undefined;
 }
 
 function open({ node }: NodeMouseEvent): void {
@@ -180,7 +178,12 @@ watch([() => props.tables, () => props.rows], () => {
   if (inspected) inspect(inspected.name);
 });
 
-onBeforeUnmount(() => inspected?.drawer.close());
+onBeforeUnmount(() => {
+  camera.value = undefined;
+  inspected?.drawer.close();
+});
+
+defineExpose({ inspect });
 </script>
 
 <template>
@@ -192,6 +195,8 @@ onBeforeUnmount(() => inspected?.drawer.close());
         :node-types="NODE_TYPES"
         :edge-types="EDGE_TYPES"
         :fit-view-on-init="false"
+        :controls="false"
+        :tool="tool"
         :nodes-connectable="false"
         :elements-selectable="false"
         @pane-ready="onPaneReady"
@@ -200,61 +205,6 @@ onBeforeUnmount(() => inspected?.drawer.close());
         @node-double-click="({ node }: NodeMouseEvent) => inspect(node.id)"
         @pane-click="table = undefined"
       >
-        <template #top-center>
-          <div
-            v-if="table !== undefined || isolated !== undefined"
-            class="border-default bg-elevated/90 text-default mt-12 flex items-center gap-1 rounded-md border py-1 pr-1 pl-3 text-sm shadow-sm"
-            role="group"
-            :aria-label="t('dms.mockup.database_selection')"
-            data-dms-mockup-database-selection
-          >
-            <UIcon name="i-ph-table" class="text-primary size-4" />
-            <span class="font-mono text-xs">{{ table ?? isolated }}</span>
-            <span class="bg-accented mx-1 h-4 w-px" aria-hidden="true" />
-            <UButton
-              v-if="table !== undefined"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              icon="i-ph-sidebar-simple"
-              :label="t('dms.mockup.database_inspect')"
-              data-dms-mockup-database-inspect
-              @click="inspect(table)"
-            />
-            <UButton
-              size="xs"
-              color="neutral"
-              :variant="isolated === undefined ? 'ghost' : 'soft'"
-              icon="i-ph-crosshair"
-              :label="
-                t(
-                  isolated === undefined
-                    ? 'dms.mockup.database_isolate'
-                    : 'dms.mockup.database_show_all',
-                )
-              "
-              :aria-pressed="isolated !== undefined"
-              :data-dms-mockup-database-isolate="
-                isolated === undefined ? 'off' : 'on'
-              "
-              @click="toggleIsolation"
-            />
-          </div>
-        </template>
-        <template #toolbar>
-          <MockupShortcutTip :label="schemeLabel" shortcut="canvas_scheme">
-            <UButton
-              size="sm"
-              color="neutral"
-              :variant="scheme === 'dark' ? 'soft' : 'ghost'"
-              :icon="scheme === 'dark' ? 'i-ph-moon' : 'i-ph-sun'"
-              :aria-label="schemeLabel"
-              :aria-pressed="scheme === 'dark'"
-              :data-dms-canvas-scheme="scheme"
-              @click="scheme = scheme === 'dark' ? 'light' : 'dark'"
-            />
-          </MockupShortcutTip>
-        </template>
         <template #bottom-left>
           <div
             class="border-default bg-elevated/90 text-muted text-2xs flex gap-3 rounded-md border px-2.5 py-1.5 font-mono font-medium"

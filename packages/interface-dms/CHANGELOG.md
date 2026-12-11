@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.19.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.18.1...interface-v0.19.0)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Add assertUserDataContract, a contract test for USER_DELETED erasure and the tenant export ([#1745](https://github.com/AntelopeJS/dms/pull/1745))
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### 🏡 Chore
+
+- **deps:** Move tooling-configs to stable ~0.11.1 and unblock the bot PRs ([#1718](https://github.com/AntelopeJS/dms/pull/1718))
+- **knip:** Check the Vue layer and the playground, and fail on findings ([#1731](https://github.com/AntelopeJS/dms/pull/1731))
+
+### ✅ Tests
+
+- **e2e:** Read the e2e performance limits from guardrails.budgets.json ([#1715](https://github.com/AntelopeJS/dms/pull/1715))
+
+#### ⚠️ Breaking Changes
+
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#1771](https://github.com/AntelopeJS/dms/pull/1771))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.18.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.18.0...interface-v0.18.1)

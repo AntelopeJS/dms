@@ -95,7 +95,7 @@ export function shownCapture(
 /**
  * What a page is drawn with of the design system: the fingerprint of the
  * design the dashboard's stylesheet holds, and the CSS variables a frame
- * draws over it, which a design not written yet, or a mockup's draft, changes.
+ * draws over it, which a design not written yet, or a system other than the ★, changes.
  */
 export interface DrawnDesign {
   fingerprint: string;

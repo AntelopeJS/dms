@@ -12,14 +12,14 @@ const props = defineProps<{
   /**
    * A list of cards in the inspector, "Made of" or "Used by": each row names a
    * card and its level, an atom says how far its settings reach, and a click
-   * goes to that card on the canvas. Hovering a row lights it on the canvas.
+   * goes to that card on the canvas.
    */
   title: string;
   cards: readonly ComponentCard[];
   /** What each atom offers to tune, for how far its settings reach. */
   catalog: (atom: AtomName) => AtomCatalogEntry;
 }>();
-const emit = defineEmits<{ go: [card: string]; hover: [card?: string] }>();
+const emit = defineEmits<{ go: [card: string] }>();
 const { t } = useI18n();
 const titleOf = useCardTitle();
 const K = "dms.mockup.design_system";
@@ -49,10 +49,6 @@ const rows = computed(() =>
         class="focus-visible:bg-elevated group/link w-auto gap-2.5 rounded-lg px-2 py-1.5"
         :data-dms-component-link-to="card.id"
         @click="emit('go', card.id)"
-        @pointerenter="emit('hover', card.id)"
-        @pointerleave="emit('hover')"
-        @focus="emit('hover', card.id)"
-        @blur="emit('hover')"
       >
         <span
           class="bg-elevated text-toned flex size-7 shrink-0 items-center justify-center rounded-lg"

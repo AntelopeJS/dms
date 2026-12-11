@@ -33,7 +33,7 @@ import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
-import MockupOverviewSelection from "./MockupOverviewSelection.vue";
+import MockupSelectionPill from "./MockupSelectionPill.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
@@ -66,12 +66,13 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * fitted on them, until Show all pages or Escape brings every page back.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
- * link to. Every arrow shows at all times, quiet and dashed under the frames
- * and their titles. While a page is hovered or picked, its arrows light up,
- * solid and over the titles, the pages at their other end are outlined, and
- * the other arrows dim. They are laid out once per layout, in the frames' own
- * pixels, so a pan or a zoom moves them with the frames. A pan or a zoom
- * redraws none of this: the camera is written straight onto the canvas, as a
+ * link to. Every arrow shows at all times, a thin line with a small head under
+ * the frames and their titles. While a page is picked, its arrows light up
+ * over the titles, the pages at their other end are outlined, and the other
+ * arrows fade; a hover lights none. They are laid out once per layout, in
+ * the frames' own pixels, so a pan or a zoom moves them with the frames. A
+ * pan or a zoom redraws none of this: the camera is written straight onto
+ * the canvas, as a
  * transform, the dot grid and the CSS custom property `--dms-zoom`, which
  * the pieces drawn at their own size on the screen scale by, and
  * `--dms-section-scale`, which a section's title does. It stays mounted
@@ -204,22 +205,21 @@ const raised = computed(
     )?.page,
 );
 
-const focus = computed(() => hovered.value ?? picked.value);
 const shown = computed(() =>
-  shownArrows(props.overview.arrows.value, focus.value),
+  shownArrows(props.overview.arrows.value, picked.value),
 );
 const quietArrows = computed(() =>
-  shown.value.filter((arrow) => arrow.emphasis !== "focused"),
+  shown.value.filter((arrow) => arrow.state !== "lit"),
 );
 const litArrows = computed(() =>
-  shown.value.filter((arrow) => arrow.emphasis === "focused"),
+  shown.value.filter((arrow) => arrow.state === "lit"),
 );
-/** The pages at the other end of the arrows of the page in focus, which are marked as it is. */
+/** The pages at the other end of the arrows of the page picked, which are marked as it is. */
 const linked = computed(
   () =>
     new Set(
       litArrows.value.map((arrow) =>
-        arrow.from === focus.value ? arrow.to : arrow.from,
+        arrow.from === picked.value ? arrow.to : arrow.from,
       ),
     ),
 );
@@ -422,18 +422,15 @@ function onPointerDown(event: PointerEvent): void {
       />
     </div>
     <template #screen>
-      <div
+      <MockupSelectionPill
         v-if="selected && !pins.isPlacing.value"
-        class="pointer-events-none absolute inset-x-0 top-3 z-40 flex justify-center"
-      >
-        <MockupOverviewSelection
-          :title="selected.title"
-          :icon="iconById.get(selected.id)"
-          :is-isolated="overview.isolated.value !== undefined"
-          @open="emit('open', selected.id)"
-          @isolate="toggleIsolation"
-        />
-      </div>
+        tab="overview"
+        :title="selected.title"
+        :icon="iconById.get(selected.id)"
+        :is-isolated="overview.isolated.value !== undefined"
+        @action="emit('open', selected.id)"
+        @isolate="toggleIsolation"
+      />
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"

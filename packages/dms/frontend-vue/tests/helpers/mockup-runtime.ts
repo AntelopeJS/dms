@@ -21,6 +21,7 @@ import {
   type ShallowRef,
 } from "vue";
 import { vi, type Mock } from "vitest";
+import { z } from "zod";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
@@ -297,7 +298,10 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       const answered = intercept(url, init);
       if (answered) return answered;
     }
-    if (url.startsWith("/api/mockup-design")) return design.answer(url, init);
+    if (url.startsWith("/api/mockup-design")) {
+      design.mockupDesign = z.string().safeParse(file.spec.design).data;
+      return design.answer(url, init);
+    }
     if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push(uploadOf(init));

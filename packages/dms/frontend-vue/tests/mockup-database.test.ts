@@ -36,11 +36,8 @@ import {
 } from "./helpers/mockup-drawers";
 import { flush, mockupState } from "./helpers/mockup-runtime";
 
-/** The viewer's own toolbar: the diagram of the explorer draws the shared one too, which stays while the explorer shows. */
-const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
-
 const DRAWER = "[data-dms-mockup-database-drawer]";
-const SELECTION = "[data-dms-mockup-database-selection]";
+const SELECTION = "[data-dms-selection-pill]";
 const COLUMN = "[data-dms-mockup-database-drawer-column]";
 const ROW = "[data-dms-mockup-database-drawer-row]";
 const ROWS_TAB = "[data-dms-mockup-database-drawer-tabs] [data-value=rows]";
@@ -82,18 +79,6 @@ describe("the Pages / Database switch of the top bar", () => {
     expect(find("[data-dms-mockup-database-close]")).toBeNull();
     expect(find("[data-dms-mockup-database-json-toggle]")).toBeNull();
     expect(find("[data-dms-mockup-database-source]")).toBeNull();
-  });
-
-  it("hides the viewer toolbar while the explorer shows, and brings it back with the pages (fails when the viewer toolbar floats over the explorer)", async () => {
-    await mount({ entities: ENTITIES });
-    expect(find(VIEWER_TOOLBAR)).not.toBeNull();
-
-    await click(DATABASE_SEGMENT);
-    expect(find(VIEWER_TOOLBAR)).toBeNull();
-    expect(find("[data-dms-canvas-toolbar]")).not.toBeNull();
-
-    await click(PAGES_SEGMENT);
-    expect(find(VIEWER_TOOLBAR)).not.toBeNull();
   });
 
   it("closes the explorer when the state on screen loses its data model (fails when the explorer stays over a mockup with nothing to explore)", async () => {

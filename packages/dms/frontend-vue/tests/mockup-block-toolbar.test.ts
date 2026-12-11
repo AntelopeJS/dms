@@ -195,3 +195,31 @@ describe("where the toolbar of the selected block sits", () => {
     );
   });
 });
+
+describe("the Tune button of the toolbar", () => {
+  it("is an icon with the atom's name as its accessible name and its tooltip, and no text beside it (fails when the label stays written in the toolbar)", async () => {
+    await viewer.say({
+      type: "select",
+      path: "block-0",
+      atom: { atom: "button", variant: "neutral-outline" },
+    });
+    await viewer.say({
+      type: "layout",
+      blocks: [
+        { path: "block-0", rect: { x: 0, y: 600, width: 100, height: 60 } },
+      ],
+    });
+    await flush();
+
+    const tune = viewer.host.querySelector<HTMLElement>(
+      "[data-dms-mockup-tune]",
+    );
+    expect(tune).not.toBeNull();
+    expect(tune?.textContent?.trim()).toBe("");
+    const name = tune?.getAttribute("aria-label");
+    expect(name).toContain("tune_atom");
+    expect(tune?.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+      name,
+    );
+  });
+});

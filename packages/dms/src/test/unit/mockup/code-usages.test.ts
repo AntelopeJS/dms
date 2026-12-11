@@ -11,14 +11,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
-import { getBuilderConfig, setBuilderConfig } from "../../../config";
+import {
+  getBuilderConfig,
+  resolveProjectPath,
+  setBuilderConfig,
+} from "../../../config";
 import {
   type CodeUsages,
   CodeUsageScanner,
   MAX_FILE_BYTES,
   templateUsages,
 } from "../../../implementations/dms-builder/engine/code-usages";
-import { MOCKUP_DESIGN_API } from "../../../mockup";
+import {
+  BUILDER_SYSTEMS,
+  designHistoryOperations,
+  MOCKUP_DESIGN_API,
+} from "../../../mockup";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 import { itOnPosix } from "../../helpers/posix";
 
@@ -210,11 +218,9 @@ describe("[unit] mockup design routes, code usages", () => {
       usages: () => Promise.resolve(FOUND),
       compile: () => Promise.reject(new Error("unused")),
       export: () => Promise.reject(new Error("unused")),
-      apply: () => Promise.reject(new Error("unused")),
-      discard: () => Promise.reject(new Error("unused")),
-      restore: () => Promise.reject(new Error("unused")),
-      setEdits: () => Promise.reject(new Error("unused")),
       fingerprint: () => Promise.reject(new Error("unused")),
+      history: designHistoryOperations(resolveProjectPath),
+      systems: BUILDER_SYSTEMS,
     },
   );
 
