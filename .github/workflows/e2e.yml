@@ -46,9 +46,17 @@ jobs:
       - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --add-reporter=blob
         env:
           DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
+          # Shard 1 takes fewer journeys: its command-line journeys run on it too.
+          DMS_E2E_FIRST_SHARD_EXTRA: 150
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
       - if: success() || failure()
         run: node e2e/timings-summary.mjs "$DMS_E2E_RUNS"
+      # After the Playwright suite: alone on a fresh runner, the mockup-custom-module
+      # journey hits the dev-watcher race AntelopeJS/antelopejs#662 fixes in most runs.
+      - if: (success() || failure()) && matrix.shard == 1
+        uses: ./.github/actions/node-test
+        with:
+          file: e2e/integration/journeys.test.mjs
       - if: success() || failure()
         run: pnpm exec tsc --noEmit -p e2e
       - if: ${{ !cancelled() }}
@@ -74,21 +82,11 @@ jobs:
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
 
-  # The node:test files, which open no tab, beside the Playwright shards, one
-  # job each: each starts its own runs of the playground.
+  # The e2e kit's node:test file, beside the Playwright shards.
   # It restores the shards' caches and saves none: it installs no Chromium.
-  journeys:
-    name: journeys (${{ matrix.suite }})
+  kit:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - suite: kit
-            file: packages/dms/e2e/run.test.mjs
-          - suite: command-line
-            file: e2e/integration/journeys.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,63 +110,17 @@ jobs:
         env:
           DMS_PREBUILT: "1"
       - uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
-      - name: Build what the Playwright global setup builds, which the journeys start from
+      - name: Build what the Playwright global setup builds, which the kit's runs start from
         run: |
           pnpm --dir packages/dms build
           pnpm --dir packages/dms/playground build
-      - name: Run the node:test file, once more in the merge queue
-        id: journeys
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          TEST_FILE: ${{ matrix.file }}
-        run: |
-          command=(node --test "$TEST_FILE")
-          if "${command[@]}" 2>&1 | tee "$RUNNER_TEMP/journeys-attempt-1.log"; then
-            exit 0
-          fi
-          if [[ "$EVENT" != merge_group ]]; then
-            exit 1
-          fi
-          echo "::warning::$TEST_FILE failed in the merge queue. It runs once more: a pass marks a flaky test, a second failure fails the job."
-          "${command[@]}"
-          echo "flaky=true" >> "$GITHUB_OUTPUT"
-      - name: Annotate the flaky tests
-        if: ${{ !cancelled() && steps.journeys.outputs.flaky == 'true' }}
-        continue-on-error: true
-        env:
-          GH_REPO: ${{ github.repository }}
-          TEST_FILE: ${{ matrix.file }}
-        run: |
-          node --input-type=module - <<'JS'
-          import { appendFileSync, readFileSync } from "node:fs";
-          import { isAbsolute, relative, sep } from "node:path";
-          import { fileURLToPath } from "node:url";
-
-          const lines = readFileSync(`${process.env.RUNNER_TEMP}/journeys-attempt-1.log`, "utf8")
-            .replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]/g, "")
-            .split(/\r?\n/);
-          const locate = (raw) => {
-            const path = raw.startsWith("file://") ? fileURLToPath(raw) : raw;
-            return (isAbsolute(path) ? relative(process.cwd(), path) : path).split(sep).join("/");
-          };
-          const failing = lines.findIndex((line) => /^✖ failing tests:\s*$/.test(line));
-          const tests = new Set();
-          for (let index = failing + 1; failing !== -1 && index < lines.length; index += 1) {
-            const location = /^test at (.+):\d+:\d+$/.exec(lines[index]);
-            const failed = location && /^✖ (.+?)(?: \([\d.]+m?s\))?$/.exec(lines[index + 1] ?? "");
-            if (failed) tests.add(`${locate(location[1])} > ${failed[1]}`);
-          }
-          const names = tests.size === 0 || tests.size > 10 ? [process.env.TEST_FILE] : [...tests];
-          const messages = names.map((name) => `${process.env.GH_REPO}: ${name} passed only on its merge-queue retry.`);
-          const escape = (message) => message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-          for (const message of messages) console.log(`::warning title=Flaky test::${escape(message)}`);
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY, messages.map((message) => `- Flaky test: \`\` ${message} \`\`\n`).join(""));
-          JS
+      - uses: ./.github/actions/node-test
+        with:
+          file: packages/dms/e2e/run.test.mjs
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-evidence-journeys-${{ matrix.suite }}
+          name: e2e-evidence-kit
           path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs
