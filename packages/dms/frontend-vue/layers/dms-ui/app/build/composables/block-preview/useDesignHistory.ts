@@ -1,7 +1,6 @@
 import { computed, shallowRef, watch } from "vue";
 import type { DesignChange, DesignPatch } from "../../utils/designSystemEdits";
 import { mergedPatch } from "../../utils/designSystemEdits";
-import { joinedPhrases } from "../../utils/designSystemLabels";
 import type { SummaryPhrase } from "../../utils/mockupVersions";
 
 /** A write the history can take back: the change, what made it, and what undoes it. */
@@ -21,7 +20,6 @@ function joinedEntry(first: PatchEntry, next: PatchEntry): PatchEntry {
     ...next,
     forward: mergedPatch(first.forward, next.forward),
     inverse: mergedPatch(next.inverse, first.inverse),
-    phrases: joinedPhrases(first.phrases, next.phrases),
   };
 }
 

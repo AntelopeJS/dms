@@ -188,25 +188,6 @@ export function undoPhrases(
 }
 
 /**
- * The phrases of two writes of one gesture joined into one entry: those of
- * `next`, with the `from` of `first` where both move the same value, so an
- * undo names the whole gesture.
- */
-export function joinedPhrases(
-  first: readonly SummaryPhrase[] | undefined,
-  next: readonly SummaryPhrase[] | undefined,
-): SummaryPhrase[] | undefined {
-  if (next === undefined) return undefined;
-  return next.map((each, index) => {
-    const start = first?.[index];
-    const from = start?.values?.from;
-    return start?.kind === each.kind && from !== undefined && each.values
-      ? { ...each, values: { ...each.values, from } }
-      : each;
-  });
-}
-
-/**
  * The phrases a write sends beside its action: those of `change` made over
  * `before`, or, for the undo of a write whose phrases were `taken`, those of
  * that undo.
