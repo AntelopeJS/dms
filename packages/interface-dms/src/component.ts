@@ -43,6 +43,7 @@ import {
 import {
   appendChildWatch,
   buildWatchAction,
+  chainFilters,
   createFilterChain,
   mergeWatchesIntoOptions,
   spliceChildWatches,
@@ -500,10 +501,31 @@ export class ComponentBuilder<T = unknown> extends Component<T> {
     return this;
   }
 
+  /**
+   * Sets the component's one module filter. A second call replaces the first.
+   * A built-in block's own filters, such as the `edit` grant of a `Matrix` or
+   * `FullAgenda`, run before it. {@link chainFilter} adds a filter after it
+   * instead.
+   */
   onFilter(callback: ComponentFilter<T>): this {
     this._userOnFilter = callback;
     this.installFilterChain();
     return this;
+  }
+
+  /**
+   * Adds a module filter after the component's own filters: a built-in block's
+   * (such as the `edit` grant of a `Matrix` or `FullAgenda`) and the one an
+   * earlier `onFilter` or `chainFilter` set. It receives the options they
+   * returned, so it cannot drop a grant. Each filter runs once, in the order
+   * added. A later `onFilter` replaces every filter added this way; the block's
+   * own filters stay.
+   */
+  chainFilter(callback: ComponentFilter<T>): this {
+    const previous = this._userOnFilter;
+    return this.onFilter(
+      previous ? chainFilters(this, [previous, callback]) : callback,
+    );
   }
 
   /** @internal A built-in block's own filter, which runs before `onFilter`'s. */

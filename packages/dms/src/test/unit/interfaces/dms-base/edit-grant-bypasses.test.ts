@@ -37,6 +37,7 @@ const PLANNER_PERMISSION = `${PAGE_PERMISSION}.planner`;
 const RENAMED_AGENDA_PERMISSION = `${PAGE_PERMISSION}.renamedAgenda`;
 const RENAMED_GRID_PERMISSION = `${PAGE_PERMISSION}.renamedGrid`;
 const CHAINED_GRID_PERMISSION = `${PAGE_PERMISSION}.chainedGrid`;
+const METHOD_CHAINED_GRID_PERMISSION = `${PAGE_PERMISSION}.methodChainedGrid`;
 const EDIT = "edit";
 const LIST = "list";
 const MODULE_TITLE = "Set by the module";
@@ -83,12 +84,12 @@ function chainOnFilterAsDmsSaasDoes<T extends object>(
   );
 }
 
-function appendToSearchPlaceholder(
-  suffix: string,
-): ComponentFilter<{ searchPlaceholder?: string }> {
+function appendSuffixThenSaveUrl<
+  T extends { saveUrl?: string; searchPlaceholder?: string },
+>(suffix: string): ComponentFilter<T> {
   return (_permissions, options) => ({
     ...options,
-    searchPlaceholder: `${options.searchPlaceholder ?? ""}${suffix}`,
+    searchPlaceholder: `${options.searchPlaceholder ?? ""}${suffix}${options.saveUrl ?? ""}`,
   });
 }
 
@@ -172,10 +173,14 @@ class TargetsPage extends PageController(
   static chainedGrid = chainOnFilterAsDmsSaasDoes(
     chainOnFilterAsDmsSaasDoes(
       Matrix(MATRIX_OPTIONS),
-      appendToSearchPlaceholder("a"),
+      appendSuffixThenSaveUrl("a"),
     ),
-    appendToSearchPlaceholder("b"),
+    appendSuffixThenSaveUrl("b"),
   );
+
+  static methodChainedGrid = Matrix(MATRIX_OPTIONS)
+    .chainFilter(appendSuffixThenSaveUrl("a"))
+    .chainFilter(appendSuffixThenSaveUrl("b"));
 }
 
 const Saving = z.object({
@@ -402,6 +407,20 @@ describe("[unit] interfaces/dms-base — edit grant under a module's onFilter", 
         `${CHAINED_GRID_PERMISSION}.${LIST}`,
       ]),
       "chainedGrid",
+      Saving,
+    );
+
+    expect(served).to.not.have.property("saveUrl");
+    expect(served.searchPlaceholder).to.equal("ab");
+  });
+
+  it("runs the filters chainFilter adds on a Matrix once each, in order, after its edit grant (fails when a chained filter runs before the grant, runs twice, or replaces the one before it)", async () => {
+    const served = componentOptions(
+      await servedLayout([
+        METHOD_CHAINED_GRID_PERMISSION,
+        `${METHOD_CHAINED_GRID_PERMISSION}.${LIST}`,
+      ]),
+      "methodChainedGrid",
       Saving,
     );
 
