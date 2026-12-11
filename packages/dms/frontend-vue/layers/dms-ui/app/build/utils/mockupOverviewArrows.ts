@@ -1,4 +1,5 @@
 import type { PreviewRect } from "./blockPreviewMessages";
+import type { MockupLinkState } from "./canvasLinks";
 import type { MockupPageState } from "./mockup";
 import type { OverviewFrame } from "./mockupOverview";
 
@@ -141,36 +142,27 @@ export function isolatedPages(
   return kept;
 }
 
-/**
- * How the Overview draws an arrow: `focused` when it touches the page in
- * focus, hovered or picked, `dimmed` when another page is in focus, else
- * `plain`.
- */
-export type OverviewArrowEmphasis = "plain" | "focused" | "dimmed";
-
-/** An arrow of the Overview with its emphasis. */
+/** An arrow of the Overview with how it is drawn. */
 export interface ShownArrow extends OverviewArrow {
-  emphasis: OverviewArrowEmphasis;
+  state: MockupLinkState;
 }
 
 /**
- * Every arrow of the Overview, each with its emphasis for the page in
- * `focus`, the focused ones last so they are drawn over the others.
+ * Every arrow of the Overview, each with its state for the page `picked`:
+ * lit when it touches it, faded when it does not, at rest while no page is
+ * picked. The lit ones come last, so they are drawn over the others.
  */
 export function shownArrows(
   arrows: readonly OverviewArrow[],
-  focus: string | undefined,
+  picked: string | undefined,
 ): ShownArrow[] {
-  const emphasisOf = (arrow: OverviewArrow): OverviewArrowEmphasis => {
-    if (focus === undefined) return "plain";
-    return arrow.from === focus || arrow.to === focus ? "focused" : "dimmed";
+  const stateOf = (arrow: OverviewArrow): MockupLinkState => {
+    if (picked === undefined) return "rest";
+    return arrow.from === picked || arrow.to === picked ? "lit" : "faded";
   };
-  const shown = arrows.map((arrow) => ({
-    ...arrow,
-    emphasis: emphasisOf(arrow),
-  }));
+  const shown = arrows.map((arrow) => ({ ...arrow, state: stateOf(arrow) }));
   return [
-    ...shown.filter((arrow) => arrow.emphasis !== "focused"),
-    ...shown.filter((arrow) => arrow.emphasis === "focused"),
+    ...shown.filter((arrow) => arrow.state !== "lit"),
+    ...shown.filter((arrow) => arrow.state === "lit"),
   ];
 }

@@ -7,23 +7,24 @@ import { arcPath, type RelationFocus } from "../../utils/mockupDiagram";
 /**
  * The edge of a relation: an arc from the relation column's row to the
  * target's key row, with the column's name over it on a halo of the canvas'
- * colour, so that the name reads over the line it labels. Attached to the
- * open table, the arc turns primary and thicker and its name primary too;
- * apart from it, the arc and its name fade.
+ * colour, so that the name reads over the line it labels. It is drawn as
+ * every link of the canvases is (`MockupLinkHeads`): one pixel wide in the
+ * border colour, ending in a small head. Attached to the table a click
+ * opened, the arc, its head and its name turn primary; apart from it, they
+ * fade.
  */
 const props = defineProps<EdgeProps>();
 
 const arc = computed(() => arcPath(props));
 const focus = computed((): RelationFocus | undefined => props.data?.focus);
-const arcStyle = computed(() =>
-  focus.value === "active"
-    ? {
-        ...props.style,
-        stroke: "var(--ui-color-primary-500)",
-        strokeWidth: 2,
-      }
-    : props.style,
-);
+const arcStyle = computed(() => ({
+  ...props.style,
+  stroke:
+    focus.value === "active"
+      ? "var(--ui-primary)"
+      : "var(--ui-border-accented)",
+  strokeWidth: 1,
+}));
 const label = computed(() => (isString(props.label) ? props.label : undefined));
 </script>
 

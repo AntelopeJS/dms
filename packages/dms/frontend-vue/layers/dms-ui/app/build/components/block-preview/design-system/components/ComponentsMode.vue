@@ -73,9 +73,9 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * The Components mode: a canvas of cards by level, linked by composition,
  * and the inspector at the right, where the Design system mode has its own.
  * Atoms are tuned in the inspector and every card made of them follows. The
- * chain of the card hovered, on the canvas or in the inspector, else of the
- * one selected, lights up both ways; while a choice of "Apply to" is
- * hovered, what it would change is tinted instead, and the inspector offers
+ * chain of the card selected lights up both ways, and a hover lights none;
+ * while a choice of "Apply to" is hovered, what it would change is tinted
+ * instead, and the inspector offers
  * to fit what is off screen. Usages come from the mockup's spec and from the
  * project's own Vue code, which the dev server counts again after each hot
  * update and each time the window takes the focus back. A request to the
@@ -105,8 +105,6 @@ const tuning = useComponentsDesign(design);
 useDesignSurface(props.workbench);
 useForcedStates();
 
-const hovered = ref<string>();
-const linkHovered = ref<string>();
 const reach = shallowRef<ReachTest>();
 const offscreen = ref(0);
 const canvasView =
@@ -212,9 +210,7 @@ provide(COMPONENTS_PROJECT, {
   },
   compose,
 });
-const focused = computed(
-  () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
-);
+const focused = computed(() => canvas.selected.value?.card);
 const chain = computed(() =>
   focused.value ? canvas.cards.value.chain(focused.value) : undefined,
 );
@@ -373,7 +369,6 @@ async function ask(request: AgentRequest): Promise<void> {
       />
       <ComponentsCanvas
         ref="canvasView"
-        v-model:hovered="hovered"
         v-model:offscreen="offscreen"
         :canvas="canvas"
         :chain="chain"
@@ -419,7 +414,6 @@ async function ask(request: AgentRequest): Promise<void> {
         @select="select"
         @preview="reach = $event"
         @fit-reach="canvasView?.fitReach()"
-        @hover="linkHovered = $event"
         @go-to="goTo($event)"
         @ask="ask($event)"
       />

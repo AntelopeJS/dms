@@ -45,7 +45,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [pick?: { variant: RegistryVariant; state: SampleState }];
-  hover: [isIn: boolean];
 }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -80,8 +79,6 @@ const isAtom = computed(
     :aria-label="title"
     :aria-current="isSelected || undefined"
     @click.stop="emit('select')"
-    @pointerenter="emit('hover', true)"
-    @pointerleave="emit('hover', false)"
   >
     <div
       class="dms-component-card-label absolute bottom-full left-0 origin-bottom-left"

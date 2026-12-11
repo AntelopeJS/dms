@@ -6,6 +6,7 @@ import {
   nextTick,
   onMounted,
   shallowRef,
+  useId,
   useTemplateRef,
   watch,
   type FunctionalComponent,
@@ -45,10 +46,12 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import { isFieldKey } from "../../../../../components/flow-canvas/canvasKeys";
+import { linkHead, type MockupLinkState } from "../../../../utils/canvasLinks";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
 import MockupCanvasClose from "../../MockupCanvasClose.vue";
+import MockupLinkHeads from "../../MockupLinkHeads.vue";
 import MockupShortcutTip from "../../MockupShortcutTip.vue";
 import ComponentCard from "./ComponentCard.vue";
 import ReachTint from "./ReachTint.vue";
@@ -56,9 +59,10 @@ import ReachTint from "./ReachTint.vue";
 /**
  * Focus, the Components mode's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
- * right, a column per step, each link drawn. It is drawn on a pannable,
- * zoomable canvas of its own (`MockupCanvas`, with the `camera` the toolbar
- * drives), which frames the node and its nearest columns as it opens and when
+ * right, a column per step, each link drawn as every link of the canvases
+ * is (`MockupLinkHeads`), lit where it touches the node. It is drawn on a
+ * pannable, zoomable canvas of its own (`MockupCanvas`, with the `camera`
+ * the toolbar drives), which frames the node and its nearest columns as it opens and when
  * the node changes, and which a fit frames again. Left and Right follow a
  * link, Up and Down go through the column the node was picked in, Alt with
  * Left or Right walks the path, a round Back button at the top start steps
@@ -177,7 +181,14 @@ const canvasView =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("canvasView");
 const stage = computed(() => canvasView.value?.viewport ?? null);
 const content = useTemplateRef<HTMLElement>("content");
-const links = shallowRef<string[]>([]);
+/** A drawn link of Focus, named `<part>><whole>`. */
+interface FocusLink {
+  key: string;
+  d: string;
+  state: MockupLinkState;
+}
+const links = shallowRef<FocusLink[]>([]);
+const headsId = useId();
 
 function drawLinks(): void {
   const root = content.value;
@@ -193,18 +204,20 @@ function drawLinks(): void {
     );
   }
   const at = (column: number, id: string) => placed.get(`${column}/${id}`);
-  const paths: string[] = [];
+  const paths: FocusLink[] = [];
   for (const { part, whole } of focusLinks(props.graph, columns.value)) {
     const from = at(part.at, part.id);
     const to = at(whole.at, whole.id);
     if (!from || !to) continue;
-    paths.push(
-      focusLinkPath(
+    paths.push({
+      key: `${part.id}>${whole.id}`,
+      d: focusLinkPath(
         rectIn(from, root),
         rectIn(to, root),
         part.at === whole.at ? part.at : undefined,
       ),
-    );
+      state: part.at === 0 || whole.at === 0 ? "lit" : "rest",
+    });
   }
   links.value = paths;
 }
@@ -320,14 +333,15 @@ Drawn.props = ["entry"];
           class="pointer-events-none absolute inset-0 size-full overflow-visible"
           aria-hidden="true"
         >
+          <MockupLinkHeads :id="headsId" />
           <path
-            v-for="(path, index) in links"
-            :key="index"
-            :d="path"
-            fill="none"
-            stroke="var(--ui-primary)"
-            stroke-opacity="0.5"
-            stroke-width="1.5"
+            v-for="path in links"
+            :key="path.key"
+            class="dms-mockup-link"
+            :d="path.d"
+            :marker-end="linkHead(headsId, path.state)"
+            :data-state="path.state"
+            :data-dms-focus-link="path.key"
           />
         </svg>
         <template v-for="column in columns" :key="column.at">

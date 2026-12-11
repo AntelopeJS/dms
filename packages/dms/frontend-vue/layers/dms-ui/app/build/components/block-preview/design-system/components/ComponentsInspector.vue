@@ -69,7 +69,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [next: ComponentsSelection | undefined];
-  hover: [card?: string];
   /** What a hovered "Apply to" choice would change, or none once it is left. */
   preview: [test: ReachTest | undefined];
   /** Fit the canvas to everything the hovered choice would change. */
@@ -307,7 +306,6 @@ watch(card, () => {
             :cards="parts"
             :catalog="tuning.catalog"
             @go="emit('select', { card: $event })"
-            @hover="emit('hover', $event)"
           />
           <p
             v-if="card.lane !== 'project'"
@@ -332,7 +330,6 @@ watch(card, () => {
             :cards="users"
             :catalog="tuning.catalog"
             @go="emit('select', { card: $event })"
-            @hover="emit('hover', $event)"
           />
         </div>
       </div>

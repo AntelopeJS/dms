@@ -325,14 +325,19 @@ export function isolatedTables(
   );
 }
 
+/** The size of a relation's head, in widths of its line: Vue Flow draws its closed arrow 5 units long in a 20-unit box, so the head is 4 widths long, near the 5 of the other canvases' links. */
+const RELATION_HEAD = 16;
+
 /** How a relation's edge stands to the open table: attached to it, or apart from it. */
 export type RelationFocus = "active" | "faded";
 
 /**
  * The edge of each relation column whose target is a table: from the
  * column's own row, on the side facing the target, to the target's key row,
- * or to the node when it has no key, labelled with the column's name. With
- * a table `open`, each edge's `data.focus` says whether it is attached to it.
+ * or to the node when it has no key, labelled with the column's name, with
+ * the small closed head every link of the canvases ends in: the border colour,
+ * or the primary colour on an edge attached to the table `open`. With a table
+ * open, each edge's `data.focus` says whether it is attached to it.
  */
 export function relationEdges(
   tables: readonly ExplorerTable[],
@@ -358,7 +363,12 @@ export function relationEdges(
       ),
       type: RELATION_EDGE_TYPE,
       label: column.name,
-      markerEnd: { type: MarkerType.ArrowClosed },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: RELATION_HEAD,
+        height: RELATION_HEAD,
+        color: attached ? "var(--ui-primary)" : "var(--ui-border-accented)",
+      },
       data: {
         focus:
           focus.size === 0
