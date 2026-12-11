@@ -1,5 +1,5 @@
 import { Logging } from "@antelopejs/interface-core/logging";
-import { GetClient } from "@antelopejs/interface-redis";
+import type { GetClient } from "@antelopejs/interface-redis";
 import { fireAndForget } from "@antelopejs/interface-dms/utils/fire-and-forget";
 import {
   InMemoryBroker,
@@ -11,6 +11,12 @@ import {
 } from "./broker";
 
 type RedisClient = Awaited<ReturnType<typeof GetClient>>;
+
+/** Loads the optional redis interface on first use, so a module whose install skipped it still loads. */
+const getSharedClient = async (): Promise<RedisClient> => {
+  const { GetClient: getClient } = await import("@antelopejs/interface-redis");
+  return getClient();
+};
 
 const REDIS_CHANNEL = "dms:realtime";
 const SCAN_BATCH_SIZE = 100;
@@ -94,7 +100,7 @@ export class RedisBroker implements RealtimeBroker {
 
   /** @param resolveClient Answers the shared Redis client; defaults to the redis interface's. */
   constructor(
-    private readonly resolveClient: () => Promise<RedisClient> = GetClient,
+    private readonly resolveClient: () => Promise<RedisClient> = getSharedClient,
   ) {}
 
   private async ensureInit(): Promise<void> {
