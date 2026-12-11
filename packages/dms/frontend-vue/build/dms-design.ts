@@ -1,16 +1,11 @@
 import {
   existsSync,
-  type FSWatcher,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   realpathSync,
-  rmSync,
   statSync,
-  watch,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -35,6 +30,7 @@ import {
 } from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 import { fontFaces } from "./dms-design-faces.ts";
+import { folderWatch } from "./dms-design-folder-watch.ts";
 import {
   reportDraftChange,
   serveDesignDrafts,
@@ -59,7 +55,6 @@ const STYLESHEET = normalizePath(
 );
 const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
-const CREATION_MARKER = "dms-design-created";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const INLINE_LOGO_LIMIT = 512 * 1024;
@@ -309,92 +304,6 @@ function designFile(designPath: string, file: string): string | undefined {
   return path.startsWith(`${designPath}/`)
     ? path.slice(designPath.length + 1)
     : undefined;
-}
-
-/** What {@link folderWatch} asks of the context of a build hook. */
-interface WatchContext {
-  addWatchFile(file: string): void;
-  readonly environment: { readonly logger: { warn(message: string): void } };
-}
-
-/** The watch {@link folderWatch} gives a plugin. */
-interface FolderWatch {
-  /** Makes the build in `context` watch the folder, one that does not exist yet included. */
-  readonly add: (context: WatchContext) => void;
-  /** Ends the watch for the folder's creation or removal until a build adds it again. */
-  readonly pause: () => void;
-  /** Ends the watch for the folder's creation or removal and removes its marker. */
-  readonly close: () => void;
-}
-
-/**
- * The watch of a `directory` for a watching build, one that does not exist yet
- * included.
- *
- * The build also watches a marker file in a folder of its own in the system's
- * temporary folder. A watch of the parent folder of `directory` writes the
- * marker each time `directory` appears or goes away after the build added it,
- * since a bundler can lose the watch of a folder deleted while it rebuilds, as
- * rolldown does on Windows. A failure of the watch or the write goes to the
- * logger of the build as a warning and ends that watch too.
- */
-function folderWatch(directory: string): FolderWatch {
-  let marker: string | undefined;
-  let watcher: FSWatcher | undefined;
-  let warn: ((message: string) => void) | undefined;
-  let existed = false;
-  const stop = (): void => {
-    watcher?.close();
-    watcher = undefined;
-  };
-  const failed = (error: Error): void => {
-    stop();
-    warn?.(`${directory} is not watched: ${error.message}`);
-  };
-  const attempt = (action: () => void): void => {
-    try {
-      action();
-    } catch (error) {
-      failed(error instanceof Error ? error : new Error(String(error)));
-    }
-  };
-  const changed = (file: string): void => {
-    const exists = existsSync(directory);
-    if (exists === existed) return;
-    existed = exists;
-    attempt(() => writeFileSync(file, String(Date.now())));
-  };
-  const add = (context: WatchContext): void => {
-    context.addWatchFile(directory);
-    existed = existsSync(directory);
-    const { logger } = context.environment;
-    warn = (message) => logger.warn(message);
-    attempt(() => {
-      if (marker === undefined) {
-        const file = join(
-          mkdtempSync(join(tmpdir(), "dms-design-created-")),
-          CREATION_MARKER,
-        );
-        writeFileSync(file, "");
-        marker = file;
-      }
-      context.addWatchFile(marker);
-      if (watcher !== undefined) return;
-      const file = marker;
-      watcher = watch(dirname(directory), { persistent: false }, () => {
-        changed(file);
-      });
-      watcher.on("error", failed);
-      changed(file);
-    });
-  };
-  const close = (): void => {
-    stop();
-    if (marker === undefined) return;
-    rmSync(dirname(marker), { recursive: true, force: true });
-    marker = undefined;
-  };
-  return { add, pause: stop, close };
 }
 
 /** The module lookups of a Vite environment's module graph that {@link staleModules} reads. */
