@@ -92,6 +92,21 @@ describe("the selection pill on the Components tab", () => {
     expect(rightDrawer()).toBeNull();
   });
 
+  it("offers no Inspect once the deep view walks from the selected card to a page, which keeps the card selected (fails when Inspect stays and opens that card under the page's name)", async () => {
+    await select("block:KpiCard");
+    await click(isolate());
+    expect(inspect()).not.toBeNull();
+
+    await click(
+      find('[data-dms-focus-column="1"] [data-dms-focus-node="page:orders"]'),
+    );
+
+    expect(center()).toBe("page:orders");
+    expect(selectedCard()).toBe("block:KpiCard");
+    expect(pill()?.textContent).toContain("Orders");
+    expect(inspect()).toBeNull();
+  });
+
   it("unfolds the inspector from a folded rail with Inspect (fails when Inspect does nothing while the drawer is folded)", async () => {
     await select("block:TableView");
     await click(

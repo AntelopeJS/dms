@@ -391,7 +391,7 @@ async function ask(request: AgentRequest): Promise<void> {
         :title="pill.title"
         :icon="pill.icon"
         :is-isolated="focusNode !== undefined"
-        :has-action="canvas.selected.value !== undefined"
+        :has-action="pill.id === selectedCard"
         @action="inspectorDrawer.collapsed.value = false"
         @isolate="isolatePill"
       />
