@@ -122,7 +122,11 @@ const hmrMessage = z.object({
   type: z.string(),
   event: z.string().optional(),
   data: z
-    .object({ file: z.string().optional(), mockup: z.string().optional() })
+    .object({
+      file: z.string().optional(),
+      mockup: z.string().optional(),
+      system: z.string().optional(),
+    })
     .optional(),
   updates: z.array(z.object({ path: z.string() })).optional(),
 });
@@ -152,12 +156,17 @@ export function color(hex: string, extensions?: JsonObject): Json {
   };
 }
 
-export function design(light: JsonObject, theme: JsonObject = {}): void {
-  writeJson("design/theme.json", {
+/** Writes the design system in the project's `folder`: `design`, the default, or `design-systems/<name>`. */
+export function design(
+  light: JsonObject,
+  theme: JsonObject = {},
+  folder = "design",
+): void {
+  writeJson(`${folder}/theme.json`, {
     resolver: "tokens/design.resolver.json",
     ...theme,
   });
-  writeJson("design/tokens/design.resolver.json", {
+  writeJson(`${folder}/tokens/design.resolver.json`, {
     version: "2025.10",
     modifiers: {
       theme: {
@@ -167,7 +176,7 @@ export function design(light: JsonObject, theme: JsonObject = {}): void {
     },
     resolutionOrder: [{ $ref: "#/modifiers/theme" }],
   });
-  writeJson("design/tokens/light.tokens.json", light);
+  writeJson(`${folder}/tokens/light.tokens.json`, light);
 }
 
 export async function serve(): Promise<ViteDevServer> {
