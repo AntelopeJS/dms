@@ -1,7 +1,9 @@
+import type { JsonValue } from "./json";
+
 /**
  * The levels of the design system, from the smallest part up. The mockup's
- * Components tab files every block type and custom component in the lane of
- * its level.
+ * Components tab files every block type and reusable custom component in the
+ * lane of its level.
  */
 export const COMPONENT_LEVELS = ["atom", "molecule", "organism"] as const;
 
@@ -45,8 +47,13 @@ export type DesignAtom = (typeof DESIGN_ATOMS)[number];
  * ```
  *
  * The Components tab draws an arrow from each part to the component made of
- * it. A custom component that declares no `level` is listed with the
- * organisms, marked as untagged.
+ * it.
+ *
+ * A custom component is reusable when its `.meta()` declares a `level` or a
+ * `sample`, and the tab lists it only when it declares both. One that declares
+ * neither is not listed. One that declares only one of them is left out, and a
+ * warning names the field it lacks. Every block type declares a `level` and a
+ * `sample`.
  */
 export interface ComponentAnatomy {
   /** Its level in the design system, the lane the Components tab lists it in. */
@@ -60,6 +67,14 @@ export interface ComponentAnatomy {
 }
 
 /**
+ * What the Components tab draws a custom component with: the options it is
+ * given over its defaults.
+ */
+export interface ComponentSample {
+  options?: { [key: string]: JsonValue };
+}
+
+/**
  * What a component shows of itself: its name, description and icon in the
  * roles editor and the mockup, and its {@link ComponentAnatomy} in the
  * mockup's Components tab.
@@ -68,4 +83,6 @@ export interface ComponentMetadata extends ComponentAnatomy {
   name: string;
   description?: string;
   icon?: string;
+  /** What the Components tab draws a reusable custom component with, next to its `level`. */
+  sample?: ComponentSample;
 }

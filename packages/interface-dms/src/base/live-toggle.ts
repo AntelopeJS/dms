@@ -122,4 +122,5 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["segmented", "button"],
   },
+  sample: {},
 });
