@@ -7,6 +7,7 @@ import type {
   MockupVersionAuthor,
   MockupVersionSummary,
 } from "../../utils/mockupVersions";
+import { versionSummaryText } from "../../utils/versionSummary";
 import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
@@ -55,7 +56,7 @@ const COUNT_KINDS = [
   { kind: "removed", tone: "text-error", key: "history_pages_removed" },
 ] as const;
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const newest = computed(() => props.versions[0]?.seq);
 const graph = computed(() => layoutVersionGraph(props.versions));
 const days = computed(() =>
@@ -204,7 +205,7 @@ function pageCounts(version: MockupVersionSummary) {
                 class="text-default line-clamp-3 font-medium"
                 data-dms-mockup-version-summary
               >
-                {{ version.summary }}
+                {{ versionSummaryText(version, t, te) }}
               </p>
               <p
                 class="text-muted text-2xs mt-0.5 flex flex-wrap items-center gap-x-1.5"

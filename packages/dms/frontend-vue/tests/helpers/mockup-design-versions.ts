@@ -2,6 +2,7 @@ import {
   DESIGN_API,
   type DesignDocument,
 } from "../../layers/dms-ui/app/entries/utils/designSystem";
+import type { SummaryPhrase } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
 import {
   fakeComponentsCss,
   fakeValues,
@@ -15,6 +16,7 @@ export interface FakeDesignVersion {
   at: string;
   by: "ai" | "you" | "disk";
   summary: string;
+  phrases?: SummaryPhrase[];
   parent?: number;
   document: DesignDocument;
   /** The data URL of each file of `brand/`, by the path the document names it by. */
@@ -34,7 +36,11 @@ export interface FakeDesignHistory {
   /** What `restore` answers instead of making a version, as the builder refuses a version that no longer compiles. */
   refusal?: string;
   /** Records a version of the design system as `design/` holds it, as an edit would. */
-  record: (by: FakeDesignVersion["by"], summary: string) => FakeDesignVersion;
+  record: (
+    by: FakeDesignVersion["by"],
+    summary: string,
+    phrases?: SummaryPhrase[],
+  ) => FakeDesignVersion;
   /** The answer to a history route, or undefined for another URL. */
   answer: (url: string, init?: Init) => Promise<object> | undefined;
 }
@@ -128,12 +134,13 @@ export function fakeDesignHistory(
     platform,
     versions,
     requests: [],
-    record: (by, summary) => {
+    record: (by, summary, phrases) => {
       const version: FakeDesignVersion = {
         seq: (history.versions[0]?.seq ?? 0) + 1,
         at: AT(11, 10 + history.versions.length),
         by,
         summary,
+        ...(phrases && { phrases }),
         parent: history.versions[0]?.seq,
         document: design.document,
         logos: history.versions[0]?.logos ?? {},
@@ -148,8 +155,22 @@ export function fakeDesignHistory(
     },
   };
 
-  function summaryOf({ seq, at, by, summary, parent }: FakeDesignVersion) {
-    return { seq, at, by, summary, ...(parent !== undefined && { parent }) };
+  function summaryOf({
+    seq,
+    at,
+    by,
+    summary,
+    phrases,
+    parent,
+  }: FakeDesignVersion) {
+    return {
+      seq,
+      at,
+      by,
+      summary,
+      ...(phrases && { phrases }),
+      ...(parent !== undefined && { parent }),
+    };
   }
 
   function route(rest: string, init?: Init) {

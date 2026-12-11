@@ -31,6 +31,16 @@ import {
 
 export const writeBody = z.object({
   action: z.string().default(""),
+  phrases: z
+    .array(
+      z.object({
+        kind: z.string(),
+        values: z
+          .record(z.string(), z.union([z.string(), z.number()]))
+          .optional(),
+      }),
+    )
+    .optional(),
   theme: group.optional(),
   tokens: z
     .object({
