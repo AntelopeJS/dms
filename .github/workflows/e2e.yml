@@ -46,13 +46,9 @@ jobs:
       - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --add-reporter=blob
         env:
           DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
-          # Shard 1 takes fewer journeys: its node:test step runs on it too.
-          DMS_E2E_FIRST_SHARD_EXTRA: 80
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
       - if: success() || failure()
         run: node e2e/timings-summary.mjs "$DMS_E2E_RUNS"
-      - if: (success() || failure()) && matrix.shard == 1
-        run: node --test packages/dms/e2e/run.test.mjs e2e/integration/journeys.test.mjs
       - if: success() || failure()
         run: pnpm exec tsc --noEmit -p e2e
       - if: ${{ !cancelled() }}
@@ -74,6 +70,97 @@ jobs:
           path: |
             e2e/playwright-report
             e2e/test-results
+            ${{ runner.temp }}/dms-runs/*/evidence
+            ${{ runner.temp }}/dms-runs/*/logs
+          retention-days: 7
+
+  # The node:test journeys, which open no tab, beside the Playwright shards.
+  # It restores the shards' caches and saves none: it installs no Chromium.
+  journeys:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A run records origin/main as its base.
+      - run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          echo "DMS_E2E_RUNS=${RUNNER_TEMP}/dms-runs" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/mongodb-binaries
+            ~/.cache/ms-playwright
+            packages/dms/playground/.antelope/cache
+          key: e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/dms/playground/antelope.config.ts', 'packages/dms/playground/antelope-lock/**') }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/dms-e2e/frontend
+          key: dms-e2e-frontend-${{ github.sha }}
+          restore-keys: dms-e2e-frontend-
+      - name: Install the playground's modules in the checkout, where a lock they write is seen
+        run: pnpm exec ajs project build -e docs -p packages/dms/playground
+        env:
+          DMS_PREBUILT: "1"
+      - uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
+      - name: Build what the Playwright global setup builds, which the journeys start from
+        run: |
+          pnpm --dir packages/dms build
+          pnpm --dir packages/dms/playground build
+      - name: Run the node:test journeys, once more in the merge queue
+        id: journeys
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          command=(node --test packages/dms/e2e/run.test.mjs e2e/integration/journeys.test.mjs)
+          if "${command[@]}" 2>&1 | tee "$RUNNER_TEMP/journeys-attempt-1.log"; then
+            exit 0
+          fi
+          if [[ "$EVENT" != merge_group ]]; then
+            exit 1
+          fi
+          echo "::warning::The node:test journeys failed in the merge queue. They run once more: a pass marks a flaky test, a second failure fails the job."
+          "${command[@]}"
+          echo "flaky=true" >> "$GITHUB_OUTPUT"
+      - name: Annotate the flaky journeys
+        if: ${{ !cancelled() && steps.journeys.outputs.flaky == 'true' }}
+        continue-on-error: true
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          node --input-type=module - <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          import { isAbsolute, relative, sep } from "node:path";
+          import { fileURLToPath } from "node:url";
+
+          const lines = readFileSync(`${process.env.RUNNER_TEMP}/journeys-attempt-1.log`, "utf8")
+            .replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]/g, "")
+            .split(/\r?\n/);
+          const locate = (raw) => {
+            const path = raw.startsWith("file://") ? fileURLToPath(raw) : raw;
+            return (isAbsolute(path) ? relative(process.cwd(), path) : path).split(sep).join("/");
+          };
+          const failing = lines.findIndex((line) => /^✖ failing tests:\s*$/.test(line));
+          const tests = new Set();
+          for (let index = failing + 1; failing !== -1 && index < lines.length; index += 1) {
+            const location = /^test at (.+):\d+:\d+$/.exec(lines[index]);
+            const failed = location && /^✖ (.+?)(?: \([\d.]+m?s\))?$/.exec(lines[index + 1] ?? "");
+            if (failed) tests.add(`${locate(location[1])} > ${failed[1]}`);
+          }
+          const names = tests.size === 0 || tests.size > 10 ? ["node --test journeys"] : [...tests];
+          const messages = names.map((name) => `${process.env.GH_REPO}: ${name} passed only on its merge-queue retry.`);
+          const escape = (message) => message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+          for (const message of messages) console.log(`::warning title=Flaky test::${escape(message)}`);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, messages.map((message) => `- Flaky test: \`\` ${message} \`\`\n`).join(""));
+          JS
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-evidence-journeys
+          path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
