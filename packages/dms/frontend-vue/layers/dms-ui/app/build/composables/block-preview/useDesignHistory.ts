@@ -10,7 +10,7 @@ export interface PatchEntry {
   forward: DesignPatch;
   inverse: DesignPatch;
   gesture?: string;
-  /** Where it was written: the write query of `design/` or of the mockup's draft, the only target it is replayed into. */
+  /** Where it was written: the mockup's draft or the system read, the only place it is replayed into. */
   target: string;
 }
 
@@ -27,12 +27,22 @@ function joinedEntry(first: PatchEntry, next: PatchEntry): PatchEntry {
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
 export type DesignHistory = ReturnType<typeof useDesignHistory>;
 
-/** The history, emptied whenever `edits` says the editor writes elsewhere: Direct to Draft or back. */
-export function useDesignHistory(edits: () => DesignEdits | undefined) {
+/**
+ * The history, emptied whenever `edits` says the editor writes elsewhere,
+ * Direct to Draft or back, and whenever the system the editor reads changes,
+ * so an undo never lands on another system.
+ */
+export function useDesignHistory(
+  edits: () => DesignEdits | undefined,
+  system: () => string | undefined,
+) {
   const undoStack = shallowRef<readonly DesignEntry[]>([]);
   const redoStack = shallowRef<readonly DesignEntry[]>([]);
-  watch(edits, (now, before) => {
-    if (before === undefined || now === before) return;
+  watch([edits, system], ([now, nowSystem], [before, beforeSystem]) => {
+    const isMoved =
+      (before !== undefined && now !== before) ||
+      (beforeSystem !== undefined && nowSystem !== beforeSystem);
+    if (!isMoved) return;
     undoStack.value = [];
     redoStack.value = [];
   });
@@ -86,11 +96,11 @@ export function historyMoves(
   ) => Promise<PatchEntry | undefined>,
   drafts: DraftActions,
   queued: (task: () => Promise<void>) => Promise<void>,
-  writeQuery: () => string,
+  place: () => string,
 ) {
   const current = (entry: DesignEntry | undefined) => {
-    if (entry !== undefined && entry.target !== writeQuery()) history.clear();
-    return entry?.target === writeQuery() ? entry : undefined;
+    if (entry !== undefined && entry.target !== place()) history.clear();
+    return entry?.target === place() ? entry : undefined;
   };
   return {
     undo: () =>
@@ -101,7 +111,7 @@ export function historyMoves(
           "draft" in entry
             ? await drafts.draftEntry(entry, true)
             : await write(entry.change, entry.inverse, true);
-        if (taken && entry.target === writeQuery()) history.undone(entry);
+        if (taken && entry.target === place()) history.undone(entry);
       }),
     redo: () =>
       queued(async () => {
@@ -109,7 +119,7 @@ export function historyMoves(
         if (!entry) return;
         if ("draft" in entry) {
           const taken = await drafts.draftEntry(entry, false);
-          if (taken && entry.target === writeQuery()) history.redone(entry);
+          if (taken && entry.target === place()) history.redone(entry);
           return;
         }
         const written = await write(entry.change, entry.forward, false);

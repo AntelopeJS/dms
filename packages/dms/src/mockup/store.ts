@@ -36,7 +36,7 @@ import {
 import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
-  projectDefinitions,
+  projectCompile,
   readSpecFile,
   recordDiskText,
   withSpecLock,
@@ -337,7 +337,7 @@ export class MockupStore {
       read.spec,
       now,
       this.loadModules,
-      await projectDefinitions(this.mockupsDir),
+      await projectCompile(this.mockupsDir),
     );
     const relations = await builtRelations(
       name,

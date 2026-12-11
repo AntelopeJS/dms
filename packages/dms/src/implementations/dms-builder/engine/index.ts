@@ -17,11 +17,18 @@ export * from "./database-connection";
 export * from "./database-connection-remove";
 export * from "./database-pin";
 export * from "./database-repair";
-export { designDirectoryFor } from "./design-draft";
-export { compiledValues, compileProjectDesign } from "./design";
+export { designDirectoryFor, mockupDesignRead } from "./design-draft";
+export { designEdits } from "./design-draft-files";
+export {
+  compiledValues,
+  compileProjectDesign,
+  getDesign,
+  updateDesign,
+} from "./design";
 export { downloadGoogleFonts } from "./design-google-fonts";
 export * from "./design-logos";
 export * from "./design-systems";
+export * from "./design-systems-writes";
 export * from "./design-systems-migration";
 export * from "./dms-database";
 export * from "./driver-packages";

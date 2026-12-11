@@ -30,6 +30,8 @@ const PICK = {
 interface Call {
   call: string;
   ok: boolean;
+  /** Where the fake server wrote a PATCH: the mockup's draft or `design/`. */
+  target?: "draft" | "design";
 }
 
 /** The editor's design system over `design`, every request it sends recorded with whether it was answered ok. */
@@ -44,6 +46,7 @@ function editor(design: FakeDraftDesign) {
       calls.push({
         call: `${init?.method ?? "GET"} ${url}`,
         ok: ANSWER.parse(answer).ok !== false,
+        ...(init?.method === "PATCH" && { target: design.wrote.at(-1) }),
       });
       return structuredClone(answer);
     },
@@ -55,6 +58,7 @@ function editor(design: FakeDraftDesign) {
       logoUrl: () => undefined,
       mockup: "demo",
       base: "/",
+      specDesign: () => undefined,
     }),
   );
   if (!system) throw new Error("the design system did not start");
@@ -81,11 +85,7 @@ function picker(next: () => number) {
   };
 }
 
-/** Where a request wrote: the mockup's draft or `design/`. */
-const targetOf = (call: string) =>
-  call.includes("mockup=") ? "draft" : "design";
-
-type Entry = { kind: "patch"; target: string } | { kind: "draft" };
+type Entry = { kind: "patch"; target?: string } | { kind: "draft" };
 
 const OPERATIONS = [
   "write",
@@ -140,19 +140,21 @@ async function tunedThenUndone(
   await project.scope.run(() => tune(project.system));
   await settle();
   const before = project.calls.length;
+  const draftWrites = direct.draftVersion;
   await project.system.undo();
   await settle();
   const directUndo = patches(project.calls.slice(before));
+  const draftWritesByUndo = direct.draftVersion - draftWrites;
   project.scope.stop();
-  return { draftUndo, directUndo, draftAppeared: direct.draft !== undefined };
+  return { draftUndo, directUndo, draftWritesByUndo };
 }
 
 const UNDONE_INTO_THE_DRAFT = [
-  { call: "PATCH /api/mockup-design?mockup=demo", ok: true },
+  { call: "PATCH /api/mockup-design?mockup=demo", ok: true, target: "draft" },
 ];
 
 describe("the design history, when another tab or an agent moves where the editor writes", () => {
-  it("does not undo into the mockup's draft a change written to design/ before another tab switched to drafts (fails when the entry is recorded after the switch is read)", async () => {
+  it("records no entry for a write that landed in the draft once another tab switched to drafts, so an undo writes nothing (fails when the entry is recorded after the switch is read)", async () => {
     const design = fakeDraftDesign();
     design.edits = "direct";
     const { system, calls } = editor(design);
@@ -167,12 +169,8 @@ describe("the design history, when another tab or an agent moves where the edito
     await settle();
 
     expect(system.edits.value).toBe("draft");
-    expect(
-      patches(calls.slice(before)).filter(({ call }) =>
-        call.includes("mockup="),
-      ),
-    ).toEqual([]);
-    expect(design.draft).toBeUndefined();
+    expect(patches(calls.slice(before))).toEqual([]);
+    expect(design.wrote).toEqual(["draft"]);
   });
 
   it("undoes a Tuner pick into the target it was written to: the draft in Draft mode, and not the draft once another tab switched a Direct editor to drafts (fails when a pick is recorded without its target)", async () => {
@@ -182,7 +180,7 @@ describe("the design history, when another tab or an agent moves where the edito
 
     expect(undone.draftUndo).toEqual(UNDONE_INTO_THE_DRAFT);
     expect(undone.directUndo).toEqual([]);
-    expect(undone.draftAppeared).toBe(false);
+    expect(undone.draftWritesByUndo).toBe(0);
   });
 
   it("undoes a pad gesture's atoms change into the target it was written to: the draft in Draft mode, and not the draft once another tab switched a Direct editor to drafts (fails when an atoms change is recorded without its target)", async () => {
@@ -192,7 +190,7 @@ describe("the design history, when another tab or an agent moves where the edito
 
     expect(undone.draftUndo).toEqual(UNDONE_INTO_THE_DRAFT);
     expect(undone.directUndo).toEqual([]);
-    expect(undone.draftAppeared).toBe(false);
+    expect(undone.draftWritesByUndo).toBe(0);
   });
 
   it("keeps the history over reads that leave the target as it was", async () => {
@@ -235,11 +233,13 @@ async function perform(
     toDirect: () => system.setEdits("direct"),
     apply: () => system.applyDraft(),
     discard: () => system.discardDraft(),
-    elsewhereDraft: () => {
+    elsewhereDraft: async () => {
       design.edits = "draft";
+      await system.load();
     },
-    elsewhereDirect: () => {
+    elsewhereDirect: async () => {
       if (!design.draft) design.edits = "direct";
+      await system.load();
     },
   };
   await moves[operation]();
@@ -253,7 +253,7 @@ function brokenReplay(
 ): string | undefined {
   const wrote = patch?.call ?? moved?.call;
   if (!top) return `wrote ${wrote} with no entry`;
-  if (top.kind === "patch" && (!patch || targetOf(patch.call) !== top.target)) {
+  if (top.kind === "patch" && (!patch || patch.target !== top.target)) {
     return `of an entry written to ${top.target} wrote ${wrote}`;
   }
   if (top.kind === "draft" && !moved) return `of a draft entry wrote ${wrote}`;
@@ -274,7 +274,7 @@ function judged(
   );
   const recorded =
     operation === "write" && patch?.ok
-      ? { kind: "patch" as const, target: targetOf(patch.call) }
+      ? { kind: "patch" as const, target: patch.target }
       : (operation === "apply" || operation === "discard") && moved?.ok
         ? { kind: "draft" as const }
         : undefined;
@@ -329,7 +329,7 @@ async function failuresOf(seed: number, elsewhere: boolean): Promise<string[]> {
 
 describe("the design history over random runs", () => {
   for (const elsewhere of [false, true]) {
-    it(`replays each entry only into the target it was written to, over ${SEEDS} random runs of ${STEPS} steps${elsewhere ? ", other tabs switching too" : ""} (fails when undo or redo writes into another target)`, async () => {
+    it(`replays each entry only into the target it was written to, over ${SEEDS} random runs of ${STEPS} steps${elsewhere ? ", other tabs switching and the editor reading it" : ""} (fails when undo or redo writes into another target)`, async () => {
       const failures: string[] = [];
       for (let seed = 1; seed <= SEEDS; seed += 1) {
         failures.push(...(await failuresOf(seed, elsewhere)));

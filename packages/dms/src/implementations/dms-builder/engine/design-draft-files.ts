@@ -9,6 +9,7 @@ import {
   LAYOUT_FILES,
 } from "./design-system-files";
 import { jsonObjectSchema, jsonValue } from "./design-update";
+import { type DesignSystemName, mockupDesignSystem } from "./design-systems";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { resolveProjectPath } from "./project";
 
@@ -71,6 +72,22 @@ export function hasMockup(mockup: string): boolean {
     MOCKUP_NAME.test(mockup) &&
     fs.existsSync(path.join(mockupsDirectory(), mockup, SPEC_FILE))
   );
+}
+
+/**
+ * The design system `mockup` draws with, read from its spec: the one its
+ * `design` names when the project lists it, else the platform system.
+ * Undefined when no mockup has the name.
+ */
+export function designSystemOfMockup(
+  mockup: string,
+): DesignSystemName | undefined {
+  if (!hasMockup(mockup)) return undefined;
+  const spec = readJson(
+    path.join(mockupsDirectory(), mockup, SPEC_FILE),
+    jsonObjectSchema,
+  );
+  return mockupDesignSystem(resolveProjectPath(), spec ?? {});
 }
 
 export function staleError(

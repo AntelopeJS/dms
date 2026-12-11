@@ -20,23 +20,47 @@ const K = "dms.mockup.design_system";
 const { status, problem, last, isEditable, snapshot, draftSettings } =
   props.design;
 
+function systemFolder(name: string | undefined): string {
+  return name === undefined || name === "default"
+    ? "design/"
+    : `design-systems/${name}/`;
+}
+
+/**
+ * What the status says once nothing is being written: where changes go, or
+ * the last change and where it went. `folder` is the design system's folder,
+ * undefined while the mockup's draft stands in front of it.
+ */
+function settled(folder: string | undefined): string {
+  const change = last.value;
+  if (!change) {
+    return folder === undefined
+      ? t(`${K}.source_draft`)
+      : t(`${K}.source`, { folder });
+  }
+  const what = t(`${K}.change_${change.kind}`);
+  if (change.undone) return t(`${K}.undone`, { what });
+  if (change.kind === "apply_draft" || change.kind === "discard_draft")
+    return t(`${K}.done_${change.kind}`);
+  return folder === undefined
+    ? t(`${K}.written_draft`, { what })
+    : t(`${K}.written`, { what, folder });
+}
+
 const text = computed(() => {
   if (status.value === "failed")
     return t(`${K}.write_failed`, { error: problem.value ?? "" });
   if (status.value === "writing") return t(`${K}.writing`);
   if (!isEditable.value)
     return t(`${K}.not_editable`, { reason: snapshot.value?.reason ?? "" });
-  const draft = snapshot.value?.edits === "draft";
+  const draft = snapshot.value?.draft?.exists === true;
   if (draft && draftSettings.value.length > 0 && !last.value?.undone) {
     const settings = draftSettings.value.map(({ key }) => settingName(key, t));
     return t(`${K}.draft_settings`, { settings: settings.join(", ") });
   }
-  if (!last.value) return t(draft ? `${K}.source_draft` : `${K}.source`);
-  const what = t(`${K}.change_${last.value.kind}`);
-  if (last.value.undone) return t(`${K}.undone`, { what });
-  if (last.value.kind === "apply_draft" || last.value.kind === "discard_draft")
-    return t(`${K}.done_${last.value.kind}`);
-  return t(draft ? `${K}.written_draft` : `${K}.written`, { what });
+  return settled(
+    draft ? undefined : systemFolder(snapshot.value?.system?.name),
+  );
 });
 </script>
 

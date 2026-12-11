@@ -5,7 +5,11 @@ import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-
 import { useDesignVersions } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignVersions";
 import { brandName } from "../layers/dms-ui/app/entries/utils/designSystemView";
 import { fakeDesign } from "./helpers/mockup-design-backend";
-import { fakeDesignHistory, V1_LOGO } from "./helpers/mockup-design-versions";
+import {
+  fakeDesignHistory,
+  V1_LOGO,
+  WRITTEN_VARIABLES,
+} from "./helpers/mockup-design-versions";
 
 const READ = "GET /api/mockup-design?mockup=demo";
 const LIST = "GET /api/mockup-design/systems/omnitec/history";
@@ -126,7 +130,7 @@ describe("the history of a design system: Aperçu", () => {
   it("draws the version through the design's own chain, its values, rules, brand and logos, and gives the written design back on leaving (fails when a surface keeps the written design, or the preview is never dropped)", async () => {
     const { system, versions } = await opened();
     expect(system.shown.value?.light[PRIMARY]).toBe(V3_PRIMARY);
-    expect(system.previewVariables.value).toEqual({});
+    expect(system.previewVariables.value).toEqual(WRITTEN_VARIABLES);
 
     await versions.preview(1);
 
@@ -149,8 +153,10 @@ describe("the history of a design system: Aperçu", () => {
     expect(system.shown.value?.light[PRIMARY]).toBe(V3_PRIMARY);
     expect(system.shownCss.value).toContain('"padX":"emerald"');
     expect(brandName(system.shownDocument.value)).toBe("Omnitec Labs");
-    expect(system.logoUrl("default", "light")).toBeUndefined();
-    expect(system.previewVariables.value).toEqual({});
+    expect(system.logoUrl("default", "light")).toBe(
+      "/@dms-design/systems/omnitec/brand/logo-v3.svg",
+    );
+    expect(system.previewVariables.value).toEqual(WRITTEN_VARIABLES);
   });
 
   it("locks the design: not editable, nothing to undo or redo, and every write refused (fails when a write, an undo or a redo lands under a version that is only being looked at)", async () => {

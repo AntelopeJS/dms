@@ -31,14 +31,14 @@ export type PreviewDraftLogos = {
   collapsed?: Record<PreviewTheme, string>;
 };
 
-const DRAFT_URL =
-  /^\/(?:[\w-]+\/)*@dms-design\/drafts\/[a-z0-9][a-z0-9-]{0,63}\//u;
+const SERVED_URL =
+  /^\/(?:[\w-]+\/)*@dms-design\/(?:drafts|systems)\/[a-z0-9][a-z0-9-]{0,63}\//u;
 const FACES_URL = new RegExp(
-  `${DRAFT_URL.source}faces\\.css(?:\\?v=[\\w-]{1,64})?$`,
+  `${SERVED_URL.source}faces\\.css(?:\\?v=[\\w-]{1,64})?$`,
   "u",
 );
 const LOGO_URL = new RegExp(
-  `${DRAFT_URL.source}brand\\/[A-Za-z0-9][\\w.-]{0,199}$`,
+  `${SERVED_URL.source}brand\\/[A-Za-z0-9][\\w.-]{0,199}$`,
   "u",
 );
 /** An image a version of the design system holds, drawn from its own bytes while the version is previewed: an `<img>` runs no script of it. */
@@ -66,7 +66,7 @@ function isDraftLogos(value: unknown): value is PreviewDraftLogos {
   );
 }
 
-/** Whether `value` is what a draft's assets may be: same-origin URLs of the drafts the development server serves, and image data URLs for the logos, nothing else. */
+/** Whether `value` is what a draft's or a system's assets may be: same-origin URLs of the drafts and the design systems the development server serves, and image data URLs for the logos, nothing else. */
 export function isPreviewDraftAssets(
   value: unknown,
 ): value is PreviewDraftAssets {

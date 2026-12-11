@@ -333,6 +333,7 @@ describe("the draft as the Design system mode shows it", () => {
   it("remembers that the notice was closed for this project, not for every project of the browser (fails when the key names no project)", async () => {
     localStorage.clear();
     await openDesign();
+    await pickPalette("primary", "violet");
     find("[data-dms-design-draft-notice-close]")?.click();
     await settle();
 

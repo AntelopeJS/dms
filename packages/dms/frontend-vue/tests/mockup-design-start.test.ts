@@ -36,12 +36,23 @@ function sentVariables() {
   return viewer.posted.filter((message) => message.type === "variables");
 }
 
-async function pickFromChip(start: string): Promise<void> {
-  find("[data-dms-design-chip]")?.click();
-  await settle();
+async function openInspectorStarts(): Promise<HTMLElement | undefined> {
   find(
-    `[data-dms-design-chip-panel] [data-dms-design-start="${start}"]`,
+    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
   )?.click();
+  await settle();
+  find("[data-dms-design-starts-open]")?.click();
+  await settle();
+  return findAll("[data-dms-design-starts]").find(
+    (list) => list.closest("[data-dms-design-inspector]") !== null,
+  );
+}
+
+async function pickFromInspector(start: string): Promise<void> {
+  const list = await openInspectorStarts();
+  list
+    ?.querySelector<HTMLElement>(`[data-dms-design-start="${start}"]`)
+    ?.click();
   await settle();
 }
 
@@ -101,11 +112,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("an import from the design system chip", () => {
+describe("an import from the design system inspector", () => {
   beforeEach(() => mount());
 
   it("shows the placed values first with their place and confidence, the values without a place in a group closed until opened, the palettes and what it left out, and writes nothing (fails when unplaced rows fill the table or the screen writes design/)", async () => {
-    await pickFromChip("import-tailwind");
+    await pickFromInspector("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
 
     expect(runtime.design.imports).toEqual([
@@ -147,7 +158,7 @@ describe("an import from the design system chip", () => {
   });
 
   it("sends each place the person picks back with the source, and forgets one set back to the import's own (fails when a pick is lost or the proposal is sent back as input)", async () => {
-    await pickFromChip("import-tailwind");
+    await pickFromInspector("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
     await openUnplaced();
 
@@ -171,7 +182,7 @@ describe("an import from the design system chip", () => {
   });
 
   it("draws the after side in the page previews while it shows, and the design as it is on Before (fails when the previews never see the import, or keep it)", async () => {
-    await pickFromChip("import-tailwind");
+    await pickFromInspector("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
     await waitPosts();
 
@@ -193,7 +204,7 @@ describe("an import from the design system chip", () => {
   });
 
   it("applies the import as one history entry, and one undo of the design history gives the design back (fails when Apply writes more than one entry)", async () => {
-    await pickFromChip("import-tailwind");
+    await pickFromInspector("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
 
     find("[data-dms-design-start-apply]")?.click();
@@ -226,7 +237,7 @@ describe("an import from the design system chip", () => {
   });
 
   it("closes on Cancel with nothing written and the previews back on the design (fails when Cancel leaves the import drawn)", async () => {
-    await pickFromChip("import-tailwind");
+    await pickFromInspector("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
 
     find("[data-dms-design-start-cancel]")?.click();
@@ -242,7 +253,7 @@ describe("an import from the design system chip", () => {
 describe("the start screen in the editor chrome", () => {
   beforeEach(() => mount());
 
-  it("marks the start screen and both lists of starting points as editor chrome, which they leave the editor root for (fails when a dialog or popover drawn outside the root is left unmarked)", async () => {
+  it("marks the chip's popover, the starts popover and the start screen as editor chrome, which they leave the editor root for (fails when a dialog or popover drawn outside the root is left unmarked)", async () => {
     find("[data-dms-design-chip]")?.click();
     await settle();
     expect(
@@ -276,7 +287,7 @@ describe("a starting point", () => {
   );
 
   it("previews the DMS default, then writes it in one entry: roles gone, brand kept (fails when a starting point keeps the project's roles)", async () => {
-    await pickFromChip("dms-default");
+    await pickFromInspector("dms-default");
 
     expect(runtime.design.previews.at(-1)).toMatchObject({
       theme: { roles: null },
@@ -293,12 +304,11 @@ describe("a starting point", () => {
   });
 
   it("offers the DMS default and the three imports, and no Blank start (fails when the list offers a start the DMS default already covers)", async () => {
-    find("[data-dms-design-chip]")?.click();
-    await settle();
+    const list = await openInspectorStarts();
 
-    const starts = findAll(
-      "[data-dms-design-chip-panel] [data-dms-design-start]",
-    ).map((start) => start.getAttribute("data-dms-design-start"));
+    const starts = [
+      ...(list?.querySelectorAll("[data-dms-design-start]") ?? []),
+    ].map((start) => start.getAttribute("data-dms-design-start"));
     expect(starts).toEqual([
       "dms-default",
       "import-tailwind",
@@ -311,31 +321,19 @@ describe("a starting point", () => {
 describe("a design system from a logo", () => {
   const PROMPT = `${K}.logo_prompt demo`;
 
-  async function openInspectorStarts(): Promise<HTMLElement | undefined> {
-    find(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-    )?.click();
-    await settle();
-    find("[data-dms-design-starts-open]")?.click();
-    await settle();
-    return findAll("[data-dms-design-starts]").find(
-      (list) => list.closest("[data-dms-design-inspector]") !== null,
-    );
-  }
-
   function expectLogoFirst(list: HTMLElement | null | undefined): void {
     const first = list?.querySelector("li");
     expect(first?.querySelector("[data-dms-design-from-logo]")).not.toBeNull();
     expect(first?.textContent).toContain(`${K}.start_logo_hint`);
   }
 
-  it("comes first in both lists of starting points, with its hint (fails when it moves below a starting point or loses its hint)", async () => {
+  it("comes first in the inspector's list of starting points, with its hint, and the chip lists no starting point (fails when it moves below a starting point or loses its hint, or the chip edits)", async () => {
     await mount();
     find("[data-dms-design-chip]")?.click();
     await settle();
-    expectLogoFirst(
+    expect(
       find("[data-dms-design-chip-panel] [data-dms-design-starts]"),
-    );
+    ).toBeNull();
 
     expectLogoFirst(await openInspectorStarts());
   });
@@ -356,10 +354,9 @@ describe("a design system from a logo", () => {
 
   it("without an assistant, shows the prompt to copy with the line to attach the logo, and writes nothing (fails when the dialog drops the line or copies it with the prompt)", async () => {
     await mount();
-    find("[data-dms-design-chip]")?.click();
-    await settle();
+    const list = await openInspectorStarts();
 
-    find("[data-dms-design-chip-panel] [data-dms-design-from-logo]")?.click();
+    list?.querySelector<HTMLElement>("[data-dms-design-from-logo]")?.click();
     await settle();
 
     expect(find("[data-dms-mockup-prompt]")?.textContent?.trim()).toBe(PROMPT);

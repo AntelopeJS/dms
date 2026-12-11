@@ -12,7 +12,7 @@ export interface DmsDesignLogo {
   readonly dark?: string;
 }
 
-/** The brand of the project's `design/`: the application name and the logo of each slot. */
+/** The brand of the project's platform design system: the application name and the logo of each slot. */
 export interface DmsDesignBrand {
   readonly name?: string;
   readonly logo?: {
@@ -24,7 +24,7 @@ export interface DmsDesignBrand {
   };
 }
 
-/** The default export of `virtual:dms-design`: the design system the DMS compiles from its default and the project's `design/`. */
+/** The default export of `virtual:dms-design`: the design system the DMS compiles from its default and the project's platform design system, `design/` for `default`, else `design-systems/<name>/`. */
 export interface DmsDesign {
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
@@ -70,10 +70,16 @@ export interface DmsDesignPublic {
   readonly aliases: Readonly<Record<string, string>>;
 }
 
-/** What the development server sends with `dms:design-changed`, after a file of the project's `design/` changed. */
+/** What the development server sends with `dms:design-changed`, after a file of the platform design system's folder changed, or `design-systems/platform.json` moved the platform. */
 export interface DmsDesignChange {
-  /** The file, relative to `design/`, with `/` separators. */
+  /** The file, relative to the platform system's folder, with `/` separators; `platform.json` when the platform moved. */
   readonly file: string;
+}
+
+/** What the development server sends with `dms:design-system-changed`, after a file of a design system's folder changed. */
+export interface DmsDesignSystemChange {
+  /** The name of the design system: `default` for `design/`. */
+  readonly system: string;
 }
 
 /** What the development server sends with `dms:design-draft-changed`, after a file of a mockup's design draft changed. */

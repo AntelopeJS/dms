@@ -10,6 +10,9 @@ export const DESIGN_DIRECTORY = "design";
 /** The project folder that holds every design system but `default`, one folder each, laid out like `design/`. */
 export const DESIGN_SYSTEMS_DIRECTORY = "design-systems";
 
+/** The file of `design-systems/` that names the platform system. */
+export const PLATFORM_FILE = "platform.json";
+
 const MAX_NAME_LENGTH = 64;
 
 /** The name of a design system: the slug of a mockup name, so it is a safe folder name. */
@@ -31,6 +34,8 @@ export interface DesignSystem {
   platform: boolean;
 }
 
+const platformFileSchema = z.strictObject({ platform: designSystemNameSchema });
+
 function systemsDirectory(root: string): string {
   return path.join(root, DESIGN_SYSTEMS_DIRECTORY);
 }
@@ -45,17 +50,46 @@ export function designSystemDirectory(
     : path.join(systemsDirectory(root), name);
 }
 
+/** Where the project at `root` names its platform system: `design-systems/platform.json`. */
+export function platformFilePath(root: string): string {
+  return path.join(systemsDirectory(root), PLATFORM_FILE);
+}
+
+/** The name `platform.json` holds, or undefined when the file is absent, is not a regular file, or does not hold a valid name. */
+function namedPlatform(root: string): DesignSystemName | undefined {
+  const file = platformFilePath(root);
+  try {
+    if (!fs.lstatSync(file).isFile()) return undefined;
+    const parsed = platformFileSchema.safeParse(
+      JSON.parse(fs.readFileSync(file, "utf8")),
+    );
+    return parsed.success ? parsed.data.platform : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isRealFolder(directory: string): boolean {
+  try {
+    return fs.lstatSync(directory).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The design systems of the project: `default` first, whether or not
  * `design/` exists (it then compiles to the DMS default), then each folder of
  * `design-systems/` whose name is valid, by name. A file or a link there is
- * not a system. Reads the project at `root`, the current project by default.
+ * not a system, and a `design-systems/` reached through a link holds none. The platform system is the one `design-systems/platform.json`
+ * names when it lists it, else `default`. Reads the project at `root`, the
+ * current project by default.
  */
 export function listDesignSystems(
   root: string = resolveProjectPath(),
 ): DesignSystem[] {
   const directory = systemsDirectory(root);
-  const named = fs.existsSync(directory)
+  const named = isRealFolder(directory)
     ? fs
         .readdirSync(directory, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
@@ -67,11 +101,46 @@ export function listDesignSystems(
         })
         .sort()
     : [];
-  return [DEFAULT_DESIGN_SYSTEM, ...named].map((name) => ({
+  const names = [DEFAULT_DESIGN_SYSTEM, ...named];
+  const wanted = namedPlatform(root);
+  const platform =
+    wanted !== undefined && names.includes(wanted)
+      ? wanted
+      : DEFAULT_DESIGN_SYSTEM;
+  return names.map((name) => ({
     name,
     directory: designSystemDirectory(name, root),
-    platform: name === DEFAULT_DESIGN_SYSTEM,
+    platform: name === platform,
   }));
+}
+
+/** The name of the platform system of the project at `root`, the current project by default: the one the live dashboard is built from. */
+export function platformDesignSystem(
+  root: string = resolveProjectPath(),
+): DesignSystemName {
+  return (
+    listDesignSystems(root).find((system) => system.platform)?.name ??
+    DEFAULT_DESIGN_SYSTEM
+  );
+}
+
+/**
+ * The design system a mockup draws with: the one its spec's `design` names
+ * when the project at `root` lists it, else the platform system.
+ */
+export function mockupDesignSystem(
+  root: string,
+  spec: { readonly design?: unknown },
+): DesignSystemName {
+  const named = designSystemNameSchema.safeParse(spec.design);
+  const systems = listDesignSystems(root);
+  const found = named.success
+    ? systems.find((system) => system.name === named.data)
+    : undefined;
+  return (
+    (found ?? systems.find((system) => system.platform))?.name ??
+    DEFAULT_DESIGN_SYSTEM
+  );
 }
 
 function isTaken(name: string): boolean {

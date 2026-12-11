@@ -205,7 +205,7 @@ async function compileVersion(
     read.spec,
     undefined,
     loadForViewer,
-    definitionsOfVersion(version, definitions),
+    { definitions: definitionsOfVersion(version, definitions) },
   );
   const source: BatchSource = {
     fixtures: compiled.fixtures,

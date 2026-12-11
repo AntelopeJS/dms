@@ -14,7 +14,7 @@ const POLL_MS = 500;
  *
  * @param {Ctx} ctx
  * @param {string} name
- * @param {{ title: string, categories?: unknown[], pages: unknown[] }} spec
+ * @param {{ title: string, design?: string, categories?: unknown[], pages: unknown[] }} spec
  */
 export function writeSpec(ctx, name, spec) {
   const folder = join(ctx.state.runPlayground ?? ctx.state.playground, "mockups", name);

@@ -185,7 +185,7 @@ function closeNotice(): void {
           </div>
           <div
             v-if="
-              design.edits.value === 'draft' &&
+              design.draftState.value?.exists &&
               snapshot?.projectDirectory &&
               !isNoticeSeen
             "
@@ -264,6 +264,7 @@ function closeNotice(): void {
         v-model:scheme="canvasScheme"
         :canvas-values="canvasValues"
         :design="design"
+        :systems="workbench.designSystems"
         :logos="logos"
         @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"

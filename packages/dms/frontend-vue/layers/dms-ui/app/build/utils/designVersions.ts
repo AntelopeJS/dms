@@ -10,7 +10,7 @@ import {
   designDocumentSchema,
   designPreviewSchema,
   designRefusalSchema,
-  type DesignSystemInfo,
+  type DesignSystemRef,
 } from "./designSystem";
 import type { DesignLogoSlot } from "./designSystemEdits";
 import { ownLogo } from "./designSystemView";
@@ -48,7 +48,7 @@ const restoredSchema = z.object({
 
 /** A design system's versions, newest first, and the system they belong to. */
 export interface DesignVersionList {
-  system: DesignSystemInfo;
+  system: DesignSystemRef;
   versions: MockupVersionSummary[];
 }
 

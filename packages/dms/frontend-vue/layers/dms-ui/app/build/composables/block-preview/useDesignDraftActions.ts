@@ -21,7 +21,7 @@ export type DraftAction = "apply" | "discard" | "restore";
 export interface DraftEntry {
   draft: Exclude<DraftAction, "restore">;
   keep?: DesignOverlapChoices;
-  /** The write query of the mockup's draft it moved: the only target it is replayed into. */
+  /** Where the mockup's draft it moved was written: the only place it is replayed into. */
   target: string;
 }
 
@@ -89,9 +89,9 @@ export function useDraftActions(context: DraftActionContext) {
 
   const draftDone = (made: Omit<DraftEntry, "target">) =>
     context.queued(async () => {
-      const entry = { ...made, target: context.target.writeQuery() };
+      const entry = { ...made, target: context.target.place() };
       const taken = await draftEntry(entry, false);
-      if (taken && entry.target === context.target.writeQuery()) {
+      if (taken && entry.target === context.target.place()) {
         context.history.done(entry);
       }
     });

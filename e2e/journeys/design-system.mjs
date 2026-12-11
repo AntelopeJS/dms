@@ -181,7 +181,7 @@ export const journeys = [
           { critical: true },
         );
 
-        await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-expanded]').click();
+        await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-controls="dms-design-role-secondary"]').click();
         await tab.page.locator('[data-dms-design-role-row="secondary"] [data-dms-design-palette="rose"]').click();
         const written = await status(tab.page, "Written");
         await ctx.verify("picking a palette for a role writes it to design/theme.json", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);

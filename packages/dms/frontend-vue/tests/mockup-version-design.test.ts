@@ -5,6 +5,7 @@ import {
   fakeDesignHistory,
   type FakeDesignHistory,
   V1_LOGO,
+  WRITTEN_VARIABLES,
 } from "./helpers/mockup-design-versions";
 import {
   flush,
@@ -135,7 +136,7 @@ describe("a past mockup version drawn with its design version", () => {
     await click("[data-dms-mockup-back-to-current]");
     await settleVariables();
 
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
   });
 
   it("lets go of the design version when the panel closes (fails when closing the history leaves the old design on the pages)", async () => {
@@ -149,7 +150,7 @@ describe("a past mockup version drawn with its design version", () => {
     await click("[data-dms-mockup-history-close]");
     await settleVariables();
 
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
   });
 
   it("draws nothing new for a version made with the design as it is now (fails when a version whose design version is the newest is drawn as a past design)", async () => {
@@ -168,7 +169,7 @@ describe("a past mockup version drawn with its design version", () => {
     expect(designs.requests).toContain(
       "GET /api/mockup-design/systems/omnitec/history/3",
     );
-    expect(previewVariablesOf(viewer).value).toEqual({});
+    expect(previewVariablesOf(viewer).value).toEqual(WRITTEN_VARIABLES);
   });
 
   it("asks the design routes nothing for a version that recorded no design version (fails when every preview reads a design history)", async () => {
@@ -179,7 +180,7 @@ describe("a past mockup version drawn with its design version", () => {
     await settleVariables();
 
     expect(designs.requests).toEqual([]);
-    expect(previewVariablesOf(viewer).value).toEqual({});
+    expect(previewVariablesOf(viewer).value).toEqual(WRITTEN_VARIABLES);
   });
 });
 

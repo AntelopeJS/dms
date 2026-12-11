@@ -73,6 +73,12 @@ import {
   DEFAULT_DESIGN_SYSTEM,
   type DesignSystemName,
 } from "../implementations/dms-builder/engine/design-systems";
+import {
+  BUILDER_SYSTEMS,
+  type DesignSystemEntry,
+  type DesignSystemOperations,
+  type DesignSystemSummary,
+} from "./design-systems";
 import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
 import { nameOf, notFound, seqOf } from "./refusals";
 import {
@@ -140,17 +146,17 @@ export interface DesignPaletteAnswer {
  */
 export interface MockupDesignAnswer {
   design: DesignStructure;
-  /** The design system the read stands on, when it reads a system's folder and not a mockup's draft. */
-  system?: { name: string; platform: boolean };
+  /** The design system the read stands on, when it reads a system's folder and not a mockup's draft, with its newest version number. */
+  system?: DesignSystemEntry;
   publicVariables: DesignPreview["publicVariables"];
   hostedFonts: string[];
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
   componentsCss: DesignPreview["componentsCss"];
-  /** What `design/` holds and compiles to, when the read is a mockup's draft: what the dashboard's stylesheet draws under it, and what the draft's changes are made from. */
+  /** What the platform system holds and compiles to, when the folder read is not its own (a mockup's draft, or a system that is not the platform's): what the dashboard's stylesheet draws under it, and what a draft's changes are made from. */
   project?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
     document?: DesignDocument;
   };
-  /** The project's `design/`, which names the project whatever mockup is read. */
+  /** The folder of the project's platform system, which names the project whatever mockup is read. */
   projectDirectory: string;
   /** What the pages of the mockup read are drawn with of the design system, as {@link DesignOperations.fingerprint} answers it. */
   fingerprint: string;
@@ -191,6 +197,8 @@ export interface DesignOperations {
   fingerprint: (mockup?: string) => Promise<string>;
   /** The versions kept of each design system. */
   history: DesignHistoryOperations;
+  /** The design systems the project lists. */
+  systems: DesignSystemOperations;
 }
 
 /** The builder's design operations. */
@@ -211,6 +219,7 @@ export const BUILDER_DESIGN: DesignOperations = {
     return designFingerprint(mockup);
   },
   history: designHistoryOperations(resolveProjectPath),
+  systems: BUILDER_SYSTEMS,
 };
 
 const applyInput = z.strictObject({
@@ -258,7 +267,8 @@ function badRequest(error: z.ZodError): HTTPResult {
   return new HTTPResult(HTTP_BAD_REQUEST, { message: error.message });
 }
 
-function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
+/** `body` as JSON read against `schema`, or a 400. */
+export function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
   const json = jsonText.safeParse(body.toString("utf8"));
   if (!json.success) throw badRequest(json.error);
   const result = schema.safeParse(json.data);
@@ -276,27 +286,59 @@ function projectOf(
     : { values, increasedContrast };
 }
 
+/** The platform system of the project: the one the live dashboard is built from. */
+async function platformOf(design: DesignOperations): Promise<DesignSystemName> {
+  return (
+    (await design.systems.list()).find(({ platform }) => platform)?.name ??
+    DEFAULT_DESIGN_SYSTEM
+  );
+}
+
+/** The design system a read of `mockup` stands on: `design/`'s with no mockup, the mockup's own while it holds no draft, none while it does. */
+async function systemRead(
+  design: DesignOperations,
+  mockup: string | undefined,
+): Promise<DesignSystemSummary | undefined> {
+  if (mockup === undefined) {
+    return (await design.systems.list()).find(
+      ({ name }) => name === DEFAULT_DESIGN_SYSTEM,
+    );
+  }
+  const reading = await design.systems.reading(mockup);
+  return reading && !reading.draft ? reading : undefined;
+}
+
 /**
- * Applies the design_update `body` carries to `design/`, or to `mockup`'s
- * draft, and keeps a write to `design/` as a version of the default system by
- * the viewer: a draft is not a design system, so a write to one keeps none.
+ * Applies the design_update `body` carries to `design/` with no `mockup`, to
+ * `mockup`'s draft while it holds one, and else to the design system the
+ * mockup draws with. A write to a design system is kept as a version of that
+ * system by the viewer: a draft is not a design system, so a write to one
+ * keeps none.
  */
-function writeAndKeep(
+async function writeAndKeep(
   design: DesignOperations,
   mockup: string | undefined,
   body: Buffer,
 ): Promise<OpResult<DesignUpdated>> {
   const { group, ...input } = parsed(writeInput, body);
   const [update, opts] = designUpdateArgs(input);
-  if (mockup !== undefined) return design.update(update, { ...opts, mockup });
+  const reading =
+    mockup === undefined ? undefined : await design.systems.reading(mockup);
+  if (mockup !== undefined && (reading === undefined || reading.draft)) {
+    return design.update(update, { ...opts, mockup });
+  }
+  const system = reading?.name ?? DEFAULT_DESIGN_SYSTEM;
   return design.history.write(
-    DEFAULT_DESIGN_SYSTEM,
+    system,
     {
       by: "you",
       summary: update.action,
       ...(group !== undefined && { group }),
     },
-    () => design.update(update, opts),
+    () =>
+      reading === undefined
+        ? design.update(update, opts)
+        : design.systems.write(system, update, opts),
   );
 }
 
@@ -332,13 +374,19 @@ export function registerDesignRoutes(
         projectDirectory: answer.data.directory,
         fingerprint: await design.fingerprint(mockup),
       };
-      if (answer.data.draft?.exists) {
-        const project = await design.get();
+      const standing = await systemRead(design, mockup);
+      if (standing) {
+        data.system = {
+          name: standing.name,
+          platform: standing.platform,
+          seq: await design.history.newest(standing.name),
+        };
+      }
+      if (!standing?.platform) {
+        const project = await design.systems.read(await platformOf(design));
         if (!project.ok) return project;
         data.project = projectOf(project.data);
         data.projectDirectory = project.data.directory;
-      } else {
-        data.system = design.history.system(DEFAULT_DESIGN_SYSTEM);
       }
       return { ...answer, data };
     }
