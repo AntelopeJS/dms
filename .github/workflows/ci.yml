@@ -153,6 +153,7 @@ jobs:
       - env:
           SUITE: ${{ matrix.suite }}
           DMS_TEST_DURATIONS: ${{ runner.temp }}/builder-durations.json
+          DMS_PROPERTY_SEED: ${{ (needs.select.outputs.tier == 'nightly' || inputs.nightly) && 'random' || '' }}
         run: |
           case "$SUITE" in
             builder:*)
