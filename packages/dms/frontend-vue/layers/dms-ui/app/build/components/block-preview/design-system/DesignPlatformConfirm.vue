@@ -28,7 +28,7 @@ const K = "dms.mockup.design_system";
           @click="emit('cancel')"
         />
         <UButton
-          color="neutral"
+          color="primary"
           :label="t(`${K}.set_platform`)"
           data-dms-design-platform-set
           @click="emit('confirm')"

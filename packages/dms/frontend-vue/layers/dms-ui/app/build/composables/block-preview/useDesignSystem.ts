@@ -110,7 +110,7 @@ export interface DesignSystemOptions {
   /** The app's base URL, under which the development server serves the drafts' and the systems' files. */
   base: string;
   /** The design system the mockup's `spec.json` names, if any: the editor reads the design again whenever it changes. */
-  specDesign: () => string | undefined;
+  specDesign?: () => string | undefined;
 }
 
 /** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
@@ -419,8 +419,10 @@ function useDesignReads(
     [system, () => designSystemRevision(system.value)],
     ([now], [before]) => (now === before ? reload() : undefined),
   );
-  watch(options.specDesign, (named) =>
-    named === undefined || named !== system.value ? reload() : undefined,
+  watch(
+    () => options.specDesign?.(),
+    (named) =>
+      named === undefined || named !== system.value ? reload() : undefined,
   );
   return { status, problem, fail, load, system };
 }

@@ -60,6 +60,20 @@ export function brandDocument(
 
 /** The logo files of the first and the third version, as data URLs of valid base64; the tests compare the first's. */
 export const V1_LOGO = "data:image/svg+xml;base64,djE=";
+const SERVED_LOGO = "/@dms-design/systems/omnitec/brand/logo-v3.svg";
+
+/** What the page previews are sent while nothing is previewed and the fake's system `omnitec`, which is not the platform's, is written: no variable, and the files of its own folder, which the dashboard's stylesheet does not draw. */
+export const WRITTEN_VARIABLES = {
+  light: {},
+  dark: {},
+  assets: {
+    faces: "/@dms-design/systems/omnitec/faces.css?v=v1",
+    logo: {
+      default: { light: SERVED_LOGO, dark: SERVED_LOGO },
+      collapsed: { light: SERVED_LOGO, dark: SERVED_LOGO },
+    },
+  },
+};
 const V3_LOGO = "data:image/svg+xml;base64,djM=";
 
 const AT = (day: number, hour: number): string =>

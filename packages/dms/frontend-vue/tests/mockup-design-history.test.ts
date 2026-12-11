@@ -5,6 +5,7 @@ import {
   fakeDesignHistory,
   type FakeDesignHistory,
   V1_LOGO,
+  WRITTEN_VARIABLES,
 } from "./helpers/mockup-design-versions";
 import { previewVariablesOf } from "./helpers/mockup-workbench";
 import {
@@ -148,7 +149,7 @@ describe("the Design system mode: Aperçu", () => {
     await click("[data-dms-mockup-back-to-current]");
     await wait();
 
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
   });
 
   it("goes back to the inspector's design with the written design when the panel closes (fails when closing the panel leaves the banner and the old version on the canvas)", async () => {
@@ -176,7 +177,7 @@ describe("the Design system mode: Aperçu", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 250));
 
-    expect(variables.value).toEqual({});
+    expect(variables.value).toEqual(WRITTEN_VARIABLES);
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
   });
 });

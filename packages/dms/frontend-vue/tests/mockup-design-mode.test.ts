@@ -109,7 +109,9 @@ async function pickPalette(role: string, palette: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  runtime = stubMockupRuntime({ design: fakeDesign() });
+  const design = fakeDesign();
+  design.systems = [{ name: "default", platform: true, seq: 1 }];
+  runtime = stubMockupRuntime({ design });
   viewer = await mountViewer({ UColorPicker });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });

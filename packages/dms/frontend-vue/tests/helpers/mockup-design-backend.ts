@@ -140,6 +140,8 @@ export function merged(
 export function snapshotAnswer(design: FakeDesign) {
   const hasDraft = design.drafts && design.version > 1;
   const system = design.system ?? readSystem(design);
+  const isOffPlatform =
+    design.system === undefined && system?.platform === false;
   const platformDocument = design.project;
   return {
     ok: true,
@@ -160,7 +162,7 @@ export function snapshotAnswer(design: FakeDesign) {
           draft: { exists: hasDraft, changes: [], overlaps: [] },
         }),
       },
-      ...((hasDraft || (system && !system.platform)) && {
+      ...((hasDraft || isOffPlatform) && {
         project: {
           values: fakeValues(platformDocument),
           increasedContrast: fakeValues(platformDocument),
