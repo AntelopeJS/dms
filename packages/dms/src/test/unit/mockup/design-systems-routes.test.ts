@@ -72,6 +72,11 @@ const historyList = z.object({
   versions: z.array(z.object({ seq: z.number(), summary: z.string() })),
 });
 
+const notFoundAnswer = z.object({
+  ok: z.literal(false),
+  error: z.object({ code: z.string() }),
+});
+
 const previewAnswer = z.object({
   ok: z.literal(true),
   data: z.object({ values: z.object({ light: values }) }),
@@ -457,6 +462,23 @@ describe("[unit] the design a mockup reads", function () {
       "2rem",
     );
     expect(await radiusOf(`${MOCKUP_DESIGN_API}/preview`)).to.equal("0.5rem");
+  });
+
+  it("answers not_found for a mockup nobody has on every route that takes ?mockup=, rather than the platform's design (fails when a route falls back to the platform system)", async () => {
+    const ghost = "?mockup=ghost";
+    const answers = [
+      await owner().get(`${MOCKUP_DESIGN_API}${ghost}`),
+      await owner().post(`${MOCKUP_DESIGN_API}/preview${ghost}`, {}),
+      await owner().get(`${MOCKUP_DESIGN_API}/export${ghost}`),
+      await owner().patch(`${MOCKUP_DESIGN_API}${ghost}`, radius(1)),
+    ];
+
+    for (const answer of answers) {
+      expect(notFoundAnswer.parse(answer.data).error.code).to.equal(
+        "not_found",
+      );
+    }
+    expect(folderExists(designPath(""))).to.equal(false);
   });
 
   it("prints the platform system and the system the mockup reads in its fingerprint (fails when only the platform system or only design/ is printed)", async () => {
