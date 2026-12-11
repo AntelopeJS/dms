@@ -6,7 +6,7 @@ import {
   type Ref,
   watch,
 } from "vue";
-import { type CanvasCards } from "../../utils/designComposition";
+import type { CanvasCards } from "../../utils/designComposition";
 import type { DesignScheme } from "../../utils/designSystem";
 import { specDesign } from "../../utils/mockupSpec";
 import { selfContained } from "../../utils/schemeDeclarations";

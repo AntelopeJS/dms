@@ -107,13 +107,17 @@ export type DesignOverlapChoices = Record<string, "project" | "draft">;
 /** A mockup's draft of the design system: whether it holds one, the pointers of the values it changes, and its overlaps. */
 export type DesignDraftState = z.infer<typeof draftSchema>;
 
-const systemSchema = z.object({
+const systemRefSchema = z.object({
   name: z.string(),
   platform: z.boolean(),
-  seq: z.number(),
 });
 
-/** A named design system of the project: its name, whether it is the ★ platform system the real dashboard draws, and its newest version number. */
+/** A design system by its name, and whether it is the ★ platform system the real dashboard draws. */
+export type DesignSystemRef = z.infer<typeof systemRefSchema>;
+
+const systemSchema = systemRefSchema.extend({ seq: z.number() });
+
+/** A named design system of the project: its name, whether it is the ★ platform system, and its newest version number. */
 export type DesignSystemInfo = z.infer<typeof systemSchema>;
 
 const answerSchema = z.object({

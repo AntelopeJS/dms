@@ -446,7 +446,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
     target,
     draft,
   );
-  const history = useDesignHistory(() => snapshot.value?.edits, system);
+  const history = useDesignHistory(
+    () => snapshot.value?.edits,
+    () => system.value,
+  );
   let writes: Promise<void> = Promise.resolve();
 
   async function send(

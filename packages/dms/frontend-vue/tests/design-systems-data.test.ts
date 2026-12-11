@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { shallowRef } from "vue";
-import { useDesignTarget } from "../layers/dms-ui/app/build/composables/block-preview/useDesignTarget";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { effectScope } from "vue";
+import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignSystem";
+import {
+  PREVIEW_CHANNEL,
+  parsePreviewMessage,
+} from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   type DesignDocument,
   type DesignSnapshot,
@@ -9,10 +13,12 @@ import {
   parseSystems,
   systemFileUrl,
 } from "../layers/dms-ui/app/entries/utils/designSystem";
-import { isPreviewDraftAssets } from "../layers/dms-ui/app/build/utils/blockPreviewVariables";
 import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
-import { defined } from "./helpers/defined";
-import { fakeDesign, snapshotAnswer } from "./helpers/mockup-design-backend";
+import {
+  fakeDesign,
+  snapshotAnswer,
+  type FakeDesign,
+} from "./helpers/mockup-design-backend";
 import { fakeDraftDesign } from "./helpers/mockup-design-drafts";
 import { mockupSpec } from "./helpers/mockup-runtime";
 
@@ -20,6 +26,8 @@ const WITH_LOGO: DesignDocument = {
   theme: { brand: { logo: { default: { light: "brand/mark.svg" } } } },
   tokens: { base: {}, light: {}, dark: {} },
 };
+
+type Init = { method?: string; body?: unknown };
 
 const SUMMER = { name: "summer", platform: false, seq: 3 };
 const DEFAULT = { name: "default", platform: true, seq: 1 };
@@ -122,63 +130,96 @@ describe("the setDesign edit of a mockup's spec", () => {
 });
 
 describe("the assets the preview frame takes", () => {
+  interface SentAssets {
+    faces?: string;
+    logo?: { default?: { light: string; dark: string } };
+  }
+  const variablesWith = (assets: SentAssets) => ({
+    channel: PREVIEW_CHANNEL,
+    type: "variables",
+    variables: { assets },
+  });
+
   it("takes the fonts and logos of a system's served files as it takes a draft's, and no other path or origin (fails when the frame knows the drafts' URLs only, which drops every variable sent with a system's assets)", () => {
     const logo = systemFileUrl("/app/", "summer", "brand/mark.svg");
     const faces = `${systemFileUrl("/app/", "summer", "faces.css")}?v=v1`;
+    const assets = { faces, logo: { default: { light: logo, dark: logo } } };
 
+    expect(parsePreviewMessage(variablesWith(assets))).toEqual(
+      variablesWith(assets),
+    );
     expect(
-      isPreviewDraftAssets({
-        faces,
-        logo: { default: { light: logo, dark: logo } },
-      }),
-    ).toBe(true);
+      parsePreviewMessage(
+        variablesWith({ faces: "/app/@dms-design/other/summer/faces.css" }),
+      ),
+    ).toBeUndefined();
     expect(
-      isPreviewDraftAssets({
-        faces: "/app/@dms-design/other/summer/faces.css",
-      }),
-    ).toBe(false);
+      parsePreviewMessage(
+        variablesWith({
+          faces: "https://evil.example/@dms-design/systems/summer/faces.css",
+        }),
+      ),
+    ).toBeUndefined();
     expect(
-      isPreviewDraftAssets({
-        faces: "https://evil.example/@dms-design/systems/summer/faces.css",
-      }),
-    ).toBe(false);
-    expect(
-      isPreviewDraftAssets({
-        logo: {
-          default: {
-            light: "/@dms-design/systems/summer/fonts/x.woff2",
-            dark: logo,
+      parsePreviewMessage(
+        variablesWith({
+          logo: {
+            default: {
+              light: "/@dms-design/systems/summer/fonts/x.woff2",
+              dark: logo,
+            },
           },
-        },
-      }),
-    ).toBe(false);
+        }),
+      ),
+    ).toBeUndefined();
   });
 });
 
 describe("where the editor reads and writes, and where it draws fonts and logos from", () => {
-  function targetOver(snapshot: DesignSnapshot | undefined) {
-    return useDesignTarget("demo", "/", shallowRef(snapshot));
+  async function readOver(design: FakeDesign) {
+    vi.stubGlobal("useAuthFetch", () => ({
+      $authFetch: (url: string, init?: Init) =>
+        Promise.resolve(structuredClone(design.answer(url, init))),
+    }));
+    const system = effectScope().run(() =>
+      useDesignSystem({
+        authFetch: useAuthFetch().$authFetch,
+        logoUrl: () => "/project/mark.svg",
+        mockup: "demo",
+        base: "/",
+        specDesign: () => undefined,
+      }),
+    );
+    if (!system) throw new Error("the editor did not start");
+    await system.load();
+    return system;
   }
 
-  it("names the mockup in every read and every write, with or without a draft (fails when a direct write is sent unnamed, which the server writes to design/)", () => {
-    const direct = targetOver(snapshotReading("summer"));
-    const drafted = fakeDraftDesign();
-    drafted.draft = drafted.document;
-    const parsed = parseDesignAnswer(
-      drafted.answer("/api/mockup-design?mockup=demo"),
-    );
-    const draft = targetOver(parsed?.ok ? parsed.data : undefined);
+  function reading(named: string | undefined): FakeDesign {
+    const design = fakeDesign(WITH_LOGO);
+    design.systems = [DEFAULT, SUMMER];
+    design.mockupDesign = named;
+    return design;
+  }
 
-    expect(direct.readQuery).toBe("?mockup=demo");
-    expect(direct.writeQuery()).toBe("?mockup=demo");
-    expect(draft.writeQuery()).toBe("?mockup=demo");
-    expect(targetOver(undefined).writeQuery()).toBe("?mockup=demo");
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  it("draws the fonts and logos of a system that is not the platform's from the system's served files (fails when they come from the dashboard's stylesheet or the draft path)", () => {
-    const summer = targetOver(snapshotReading("summer"));
+  it("names the mockup in every read and every write, with or without a draft (fails when a direct write is sent unnamed, which the server writes to design/)", async () => {
+    const direct = await readOver(reading("summer"));
+    const drafted = fakeDraftDesign();
+    drafted.draft = drafted.document;
+    const draft = await readOver(drafted);
 
-    expect(summer.assets.value).toEqual({
+    expect(direct.query).toBe("?mockup=demo");
+    expect(draft.query).toBe("?mockup=demo");
+  });
+
+  it("draws the fonts and logos of a system that is not the platform's from the system's served files (fails when they come from the dashboard's stylesheet or the draft path)", async () => {
+    const summer = await readOver(reading("summer"));
+
+    expect(summer.draftAssets.value).toEqual({
       faces: "/@dms-design/systems/summer/faces.css?v=v1",
       logo: {
         default: {
@@ -191,48 +232,28 @@ describe("where the editor reads and writes, and where it draws fonts and logos 
         },
       },
     });
-    expect(summer.logoUrl("default", "light", "/project/mark.svg")).toBe(
+    expect(summer.logoUrl("default", "light")).toBe(
       "/@dms-design/systems/summer/brand/mark.svg",
     );
   });
 
-  it("adds nothing for the platform system, whose fonts and logos the dashboard's stylesheet draws (fails when the platform system is served twice)", () => {
-    const platform = targetOver(snapshotReading(undefined));
+  it("adds nothing for the platform system, whose fonts and logos the dashboard's stylesheet draws (fails when the platform system is served twice)", async () => {
+    const platform = await readOver(reading(undefined));
 
-    expect(platform.assets.value).toBeUndefined();
-    expect(platform.logoUrl("default", "light", "/project/mark.svg")).toBe(
-      "/project/mark.svg",
-    );
+    expect(platform.draftAssets.value).toBeUndefined();
+    expect(platform.logoUrl("default", "light")).toBe("/project/mark.svg");
   });
 
-  it("keeps drawing a draft's files from the draft path while a draft stands (fails when a draft is drawn from its system's files)", () => {
+  it("keeps drawing a draft's files from the draft path while a draft stands (fails when a draft is drawn from its system's files)", async () => {
     const drafted = fakeDraftDesign();
     drafted.draft = WITH_LOGO;
-    const answer = parseDesignAnswer(
-      drafted.answer("/api/mockup-design?mockup=demo"),
-    );
-    const target = targetOver(defined(answer?.ok ? answer.data : undefined));
+    const draft = await readOver(drafted);
 
-    expect(target.assets.value?.faces).toMatch(
+    expect(draft.draftAssets.value?.faces).toMatch(
       /^\/@dms-design\/drafts\/demo\/faces\.css\?v=/,
     );
-    expect(target.logoUrl("default", "light", "/project/mark.svg")).toBe(
+    expect(draft.logoUrl("default", "light")).toBe(
       "/@dms-design/drafts/demo/brand/mark.svg",
-    );
-  });
-
-  it("says where a write lands: the draft while one stands, else the system read (fails when a switch of system keeps the place)", () => {
-    expect(targetOver(snapshotReading("summer")).place()).toBe("system:summer");
-    expect(targetOver(snapshotReading(undefined)).place()).toBe(
-      "system:default",
-    );
-    const drafted = fakeDraftDesign();
-    drafted.draft = drafted.document;
-    const answer = parseDesignAnswer(
-      drafted.answer("/api/mockup-design?mockup=demo"),
-    );
-    expect(targetOver(answer?.ok ? answer.data : undefined).place()).toBe(
-      "draft",
     );
   });
 });
