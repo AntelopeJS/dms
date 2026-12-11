@@ -6,6 +6,6 @@
     "baseUrl": "../../dist/test/reload-host"
   },
   "dependencies": {
-    "@antelopejs/interface-dms": "~0.18.0"
+    "@antelopejs/interface-dms": "~0.19.0"
   }
 }

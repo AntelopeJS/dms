@@ -89,7 +89,7 @@ export class SalesPage extends PageController("sales", {
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`                    |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`                    |
 | `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`                    |
-| `@antelopejs/interface-dms`                 | `~0.18.1` | `0.18.1`                   |
+| `@antelopejs/interface-dms`                 | `~0.19.0` | `0.19.0`                   |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`                    |
 | `@antelopejs/interface-dms-builder`         | `~0.6.8`  | `0.6.8`                    |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`                    |
