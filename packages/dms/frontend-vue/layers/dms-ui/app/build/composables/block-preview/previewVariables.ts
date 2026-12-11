@@ -98,8 +98,8 @@ export function applySystemFaces(
 const SIDEBAR_LOGO_SLOTS = ["default", "collapsed"] as const;
 
 interface DrawnLogo {
-  own: DmsLogoSources;
-  drawn: DmsLogoSources | undefined;
+  projectLogo: DmsLogoSources;
+  systemLogo: DmsLogoSources | undefined;
 }
 
 const drawnLogos = new WeakMap<
@@ -129,15 +129,16 @@ export function applySystemLogo(
     const standing = logo[slot];
     const before = slots[slot];
     const isOurs =
-      before?.drawn !== undefined && sameSources(standing, before.drawn);
-    const own = isOurs ? before.own : { ...standing };
+      before?.systemLogo !== undefined &&
+      sameSources(standing, before.systemLogo);
+    const projectLogo = isOurs ? before.projectLogo : { ...standing };
     const files = system?.[slot];
     if (files) {
       logo[slot] = { ...files };
-      slots[slot] = { own, drawn: { ...files } };
+      slots[slot] = { projectLogo, systemLogo: { ...files } };
       continue;
     }
-    if (isOurs) logo[slot] = { ...own };
-    slots[slot] = { own, drawn: undefined };
+    if (isOurs) logo[slot] = { ...projectLogo };
+    slots[slot] = { projectLogo, systemLogo: undefined };
   }
 }
