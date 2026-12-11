@@ -118,12 +118,26 @@ function writeTokens(tokensFile: string | undefined, css: string): string {
   return tokensFile;
 }
 
-/** `file` relative to the platform system's folder, `platform.json` for the file that names it, or undefined for a file that is neither. */
-function platformFile(projectRoot: string, file: string): string | undefined {
+/**
+ * `file` relative to the platform system's folder, or to the folder the
+ * outputs were compiled from when the ★ has left it; `platform.json` for the
+ * file that names the ★; undefined for a file that is none of them.
+ */
+function platformFile(
+  projectRoot: string,
+  compiledFrom: string,
+  file: string,
+): string | undefined {
   if (isPlatformFile(projectRoot, file)) return PLATFORM_FILE;
   if (systemOfFile(projectRoot, file) === undefined) return undefined;
-  const { directory } = platformFolder(projectRoot);
-  return designFile(normalizePath(directory), file);
+  for (const { directory } of [
+    platformFolder(projectRoot),
+    { directory: compiledFrom },
+  ]) {
+    const relative = designFile(normalizePath(directory), file);
+    if (relative !== undefined) return relative;
+  }
+  return undefined;
 }
 
 /**
@@ -277,7 +291,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     hotUpdate({ file, timestamp, modules }) {
       if (reportDraftChange(this.environment, projectRoot, file)) return;
-      const changedFile = platformFile(projectRoot, file);
+      const changedFile = platformFile(projectRoot, outputs.from(), file);
       if (changedFile === undefined) {
         reportSystemChange(this.environment, projectRoot, file);
         return undefined;

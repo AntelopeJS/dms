@@ -242,6 +242,8 @@ interface OutputsCompiler {
   readonly forget: () => void;
   /** The code of `output`; throws the problems of a design system the DMS cannot read. */
   readonly code: (output: Output) => string;
+  /** The folder the outputs were last compiled from. */
+  readonly from: () => string;
   /** Compiles again, once for each `timestamp`, and answers the outputs whose code changed. */
   readonly refresh: (timestamp: number) => readonly Output[];
 }
@@ -281,6 +283,7 @@ export function outputsCompiler(projectRoot: string): OutputsCompiler {
       }
       return compiled[output];
     },
+    from: () => compiledFrom,
     refresh(timestamp) {
       if (compiledAt !== timestamp) {
         const before = compiled;
