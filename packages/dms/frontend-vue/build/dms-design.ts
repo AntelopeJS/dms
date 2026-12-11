@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 import { normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 import { folderWatch } from "./dms-design-folder-watch.ts";
-import { reportDraftChange, watchDrafts } from "./dms-design-drafts.ts";
 import { watchFolders } from "./dms-design-folders-watch.ts";
 import {
   type Mode,
@@ -173,8 +172,7 @@ function platformFile(
  *   the ★ moved to a system created after the start needs no restart.
  * - The development server serves, for every design system (`default` being
  *   `design/`), `<base>@dms-design/systems/<name>/faces.css` and its
- *   `brand/<file>` and `fonts/<file>`, as it serves a mockup's draft under
- *   `<base>@dms-design/drafts/<mockup>/`: logo and font types only, no link.
+ *   `brand/<file>` and `fonts/<file>`: logo and font types only, no link.
  * - A watching build, such as the e-mail bundle the development dashboard
  *   renders, watches the ★ folder, one created after it started, or deleted
  *   and created again, included, and compiles it again when one of its files
@@ -184,9 +182,6 @@ function platformFile(
  *   once deleted or created after the start, so a folder created again
  *   updates the outputs, whatever it holds as it appears and whatever is
  *   written into it as it does.
- * - On a change to a file of a mockup's design draft
- *   (`mockups/<name>/design-draft/`), made by any process, the development
- *   server sends `dms:design-draft-changed` with the mockup's name.
  * - On a change to a file of the ★ folder, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
@@ -249,7 +244,6 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         join(projectRoot, DESIGN_DIRECTORY),
         join(projectRoot, SYSTEMS_DIRECTORY),
       ]);
-      watchDrafts(server.watcher, projectRoot);
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
@@ -283,7 +277,6 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       }
     },
     hotUpdate({ file, timestamp, modules }) {
-      if (reportDraftChange(this.environment, projectRoot, file)) return;
       const changedFile = platformFile(projectRoot, outputs.from(), file);
       if (changedFile === undefined) {
         reportSystemChange(this.environment, projectRoot, file);

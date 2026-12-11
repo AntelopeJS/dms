@@ -2,7 +2,6 @@ import { existsSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Connect, normalizePath } from "vite";
-import { draftFolders } from "./dms-design-drafts.ts";
 import { serveFolders } from "./dms-design-folders.ts";
 import {
   DESIGN_DIRECTORY,
@@ -173,8 +172,7 @@ export function systemsDirectory(projectRoot: string): string {
 /**
  * Serves the files of `design/brand/` and `design/fonts/` that stay in their
  * folder, those of `<name>/brand/` and `<name>/fonts/` of `design-systems/`
- * that do too, and the mockups' drafts and every design system under
- * `@dms-design/`.
+ * that do too, and every design system under `@dms-design/systems/`.
  */
 export function serveDesignFiles(
   served: readonly string[],
@@ -187,10 +185,7 @@ export function serveDesignFiles(
     systemsDirectory(projectRoot),
     base,
   );
-  const folders = serveFolders(
-    [draftFolders(projectRoot), systemFolders(projectRoot)],
-    base,
-  );
+  const folders = serveFolders([systemFolders(projectRoot)], base);
   return (request, response, next) =>
     refuse(request, response, () =>
       refuseSystems(request, response, () => folders(request, response, next)),
