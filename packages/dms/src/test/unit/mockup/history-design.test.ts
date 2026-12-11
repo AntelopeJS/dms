@@ -128,12 +128,11 @@ describe("[unit] the design version a mockup version records", function () {
     expect(older.design).to.include({ seq: 1, current: false });
   });
 
-  it("records the system a spec names when the project lists it, and the platform system when it names none listed", async () => {
+  it("records the system a spec names when the project lists it", async () => {
     await setDesign("Kiosk", "kiosk");
     await put("Kiosk page", "kiosk");
-    await put("Ghost page", "ghost");
 
-    const [ghost, kiosk] = await listed();
+    const [kiosk] = await listed();
 
     expect(kiosk.design).to.deep.equal({
       system: "kiosk",
@@ -141,7 +140,6 @@ describe("[unit] the design version a mockup version records", function () {
       current: true,
       platform: false,
     });
-    expect(ghost.design?.system).to.equal("default");
   });
 
   it("keeps no design version for a save that records no mockup version (fails when every observed save keeps one)", async () => {

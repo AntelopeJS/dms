@@ -337,7 +337,10 @@ export class MockupStore {
       read.spec,
       now,
       this.loadModules,
-      await projectDefinitions(this.mockupsDir),
+      {
+        definitions: await projectDefinitions(this.mockupsDir),
+        root: projectRootOf(this.mockupsDir),
+      },
     );
     const relations = await builtRelations(
       name,

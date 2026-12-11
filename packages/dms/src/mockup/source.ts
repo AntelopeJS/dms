@@ -370,7 +370,7 @@ export async function recordDiskText(
     read.spec,
     undefined,
     undefined,
-    definitions,
+    { definitions, root: projectRootOf(mockupsDir) },
   );
   if (issues.length) return undefined;
   const spec = jsonObjectSchema.parse(JSON.parse(text));
@@ -391,13 +391,10 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     const read = parseSpec(JSON.stringify(spec));
     const definitions = await projectDefinitions(mockupsDir);
     const { issues, warnings, uses } = read.ok
-      ? await compileSpecWithModules(
-          name,
-          read.spec,
-          undefined,
-          undefined,
+      ? await compileSpecWithModules(name, read.spec, undefined, undefined, {
           definitions,
-        )
+          root: projectRootOf(mockupsDir),
+        })
       : { issues: read.issues, warnings: [], uses: [] };
     if (issues.length) {
       return {
