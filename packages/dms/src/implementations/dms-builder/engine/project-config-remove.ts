@@ -3,7 +3,7 @@ import type {
   RemoveModuleStep,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type ObjectLiteralExpression } from "ts-morph";
-import { propertyKey } from "./modules";
+import { literalString, propertyKey } from "./constant-value";
 import {
   type ConfigDraft,
   ENV_OVERRIDES,
@@ -13,7 +13,6 @@ import {
   propertyNamed,
   refuse,
   replace,
-  stringOf,
 } from "./project-config";
 import {
   mayNameSource,
@@ -71,7 +70,7 @@ function variablesSupplying(draft: ConfigDraft, id: string): string[] {
   return (overrides?.getProperties() ?? [])
     .filter(Node.isPropertyAssignment)
     .filter((property) =>
-      stringOf(property.getInitializer())?.startsWith(prefix),
+      literalString(property.getInitializer())?.startsWith(prefix),
     )
     .map((property) => propertyKey(property.getNameNode()));
 }
@@ -112,9 +111,10 @@ function connectionElements(
     .filter(Node.isObjectLiteralExpression)
     .filter(
       (element) =>
-        stringOf(propertyNamed(element, "interface")?.getInitializer()) ===
+        literalString(propertyNamed(element, "interface")?.getInitializer()) ===
           step.interface &&
-        stringOf(propertyNamed(element, "id")?.getInitializer()) === step.id,
+        literalString(propertyNamed(element, "id")?.getInitializer()) ===
+          step.id,
     );
 }
 

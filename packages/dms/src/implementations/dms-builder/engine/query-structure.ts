@@ -16,7 +16,7 @@ import {
   type ParameterDeclaration,
   SyntaxKind,
 } from "ts-morph";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import {
   getQueryTemplate,
   parseModelMethod,
@@ -202,7 +202,7 @@ function getDecoratorPath(
   name: string,
 ): string | undefined {
   const decorator = method.getDecorator(name);
-  return stringLiteralValue(decorator?.getCallExpression()?.getArguments()[0]);
+  return literalString(decorator?.getCallExpression()?.getArguments()[0]);
 }
 
 function modelParameter(
@@ -278,8 +278,7 @@ function booleanParam(node: BinaryExpression): QueryArg | undefined {
   if (
     node.getOperatorToken().getKind() === SyntaxKind.EqualsEqualsEqualsToken &&
     Node.isIdentifier(left) &&
-    Node.isStringLiteral(right) &&
-    right.getLiteralValue() === "true"
+    literalString(right) === "true"
   ) {
     return { kind: "param", name: left.getText(), coerce: "boolean" };
   }
@@ -418,11 +417,11 @@ function routeParams(
       .getDecorator("Parameter")
       ?.getCallExpression()
       ?.getArguments();
-    const name = stringLiteralValue(args?.[0]);
+    const name = literalString(args?.[0]);
     if (!name) {
       continue;
     }
-    const source = stringLiteralValue(args?.[1]) ?? "query";
+    const source = literalString(args?.[1]) ?? "query";
     params.push({
       name,
       in: isParamSource(source) ? source : "query",

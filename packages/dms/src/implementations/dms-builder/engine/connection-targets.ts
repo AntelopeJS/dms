@@ -6,8 +6,8 @@ import type {
 import { Node, type ObjectLiteralExpression } from "ts-morph";
 import { localPackageName } from "./dms-database";
 import { hasUnreadableMember } from "./literal-overrides";
-import { propertyKey } from "./modules";
-import { MODULES, stringOf } from "./project-config";
+import { MODULES } from "./project-config";
+import { literalString, propertyKey } from "./constant-value";
 import { readableConfig, writtenModules } from "./project-config-readers";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
@@ -200,7 +200,7 @@ function writtenSourceDriver(source: Node | typeof UNKNOWN): Identity {
     if (member === undefined) {
       continue;
     }
-    const value = member === UNKNOWN ? undefined : stringOf(member);
+    const value = member === UNKNOWN ? undefined : literalString(member);
     if (value === undefined) {
       return UNKNOWN;
     }
@@ -211,7 +211,7 @@ function writtenSourceDriver(source: Node | typeof UNKNOWN): Identity {
 
 /** The driver an entry of `antelope.config.ts` is, by its version string's id or its `source`. */
 function writtenDriver(id: string, entry: Node | undefined): Identity {
-  if (stringOf(entry) !== undefined) {
+  if (literalString(entry) !== undefined) {
     return driverNamed(id);
   }
   if (!Node.isObjectLiteralExpression(entry) || hasUnreadableMember(entry)) {

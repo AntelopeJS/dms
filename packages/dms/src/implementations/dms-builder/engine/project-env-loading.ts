@@ -4,6 +4,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from "ts-morph";
+import { literalString } from "./constant-value";
 import type { ConfigDraft } from "./project-config";
 
 const LOAD_ENV_FILE = "loadEnvFile";
@@ -118,11 +119,9 @@ function namesProjectEnv(
   node: Node | undefined,
   followed = 0,
 ): boolean {
-  if (
-    Node.isStringLiteral(node) ||
-    Node.isNoSubstitutionTemplateLiteral(node)
-  ) {
-    return ENV_FILE_NAMES.has(node.getLiteralValue());
+  const written = literalString(node);
+  if (written !== undefined) {
+    return ENV_FILE_NAMES.has(written);
   }
   if (Node.isIdentifier(node)) {
     return (
@@ -134,12 +133,13 @@ function namesProjectEnv(
     return false;
   }
   const [directory, name, ...rest] = node.getArguments();
+  const envFile = literalString(name);
   return (
     rest.length === 0 &&
     directory !== undefined &&
     CONFIG_DIRECTORIES.has(directory.getText()) &&
-    Node.isStringLiteral(name) &&
-    ENV_FILE_NAMES.has(name.getLiteralValue())
+    envFile !== undefined &&
+    ENV_FILE_NAMES.has(envFile)
   );
 }
 
@@ -166,11 +166,11 @@ function dotenvLoadsProjectEnv(
 }
 
 function requiresDotenv(call: CallExpression, pattern: RegExp): boolean {
-  const [argument] = call.getArguments();
+  const module = literalString(call.getArguments()[0]);
   return (
     calleeName(call) === "require" &&
-    Node.isStringLiteral(argument) &&
-    pattern.test(argument.getLiteralValue())
+    module !== undefined &&
+    pattern.test(module)
   );
 }
 

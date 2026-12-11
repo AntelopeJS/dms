@@ -6,7 +6,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import type { SourceFile } from "ts-morph";
 import { buildPageBlocks } from "./block-tree";
-import { importedConstants } from "./config-literal";
+import { importedConstants } from "./constant-value";
 import { buildQueryStructures } from "./query-structure";
 import type { PageRecord } from "./scan";
 import { findPageRecord, sectionOf } from "./source-index";

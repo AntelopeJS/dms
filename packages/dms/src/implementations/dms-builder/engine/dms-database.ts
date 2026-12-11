@@ -9,8 +9,8 @@ import {
   objectAt,
   propertyNamed,
   refuse,
-  stringOf,
 } from "./project-config";
+import { literalString } from "./constant-value";
 import {
   moduleEntries,
   readableConfig,
@@ -30,7 +30,7 @@ function propertyText(
   owner: ObjectLiteralExpression,
   name: string,
 ): string | undefined {
-  return stringOf(propertyNamed(owner, name)?.getInitializer());
+  return literalString(propertyNamed(owner, name)?.getInitializer());
 }
 
 /** The `name` in the `package.json` of the folder `local`, relative to the project; nothing when it has none. */

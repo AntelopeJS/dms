@@ -13,7 +13,7 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import { describeValue } from "./describe-value";
-import { stringLiteralValue } from "./literals";
+import { literalString } from "./constant-value";
 import { isPlainObject } from "./plain-object";
 import {
   parameterNames,
@@ -136,7 +136,7 @@ function sideParams(chain: RawChain): ConfigObject | undefined {
   if (chain.terminalName !== "sum" || chain.terminalArgs.length !== 1) {
     return undefined;
   }
-  const field = stringLiteralValue(chain.terminalArgs[0]);
+  const field = literalString(chain.terminalArgs[0]);
   return field === undefined
     ? undefined
     : { op: "sum", field, ...whereParams(chain.filters) };

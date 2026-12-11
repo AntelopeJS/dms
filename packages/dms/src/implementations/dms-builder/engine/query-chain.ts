@@ -5,7 +5,8 @@ import {
   Node,
   SyntaxKind,
 } from "ts-morph";
-import { stringLiteralValue } from "./literals";
+import { literalScalar, literalString } from "./constant-value";
+import { isNumber, isString } from "./scalar-guards";
 
 /** The comparison operators a filter may use, shared by validation and read-back. */
 export const FILTER_OPS = new Set<FilterOp>([
@@ -97,25 +98,19 @@ function readValue(node: Node, params: Set<string>): RawValue | undefined {
       ? { kind: "param", name: node.getText() }
       : undefined;
   }
-  if (Node.isStringLiteral(node) || Node.isNumericLiteral(node)) {
-    return { kind: "literal", value: node.getLiteralValue() };
-  }
-  if (Node.isTrueLiteral(node)) {
-    return { kind: "literal", value: true };
-  }
-  if (Node.isFalseLiteral(node)) {
-    return { kind: "literal", value: false };
-  }
-  if (node.getKind() === SyntaxKind.NullKeyword) {
-    return { kind: "literal", value: null };
+  const literal = literalScalar(node);
+  if (literal !== undefined) {
+    return { kind: "literal", value: literal };
   }
   if (Node.isNewExpression(node)) {
     const callee = node.getExpression();
-    const inner = node.getArguments()?.[0];
-    if (Node.isIdentifier(callee) && callee.getText() === "Date" && inner) {
-      if (Node.isStringLiteral(inner) || Node.isNumericLiteral(inner)) {
-        return { kind: "literal", value: inner.getLiteralValue() };
-      }
+    const date = literalScalar(node.getArguments()?.[0]);
+    if (
+      Node.isIdentifier(callee) &&
+      callee.getText() === "Date" &&
+      (isString(date) || isNumber(date))
+    ) {
+      return { kind: "literal", value: date };
     }
   }
   return undefined;
@@ -163,7 +158,7 @@ export function readFilter(
   ) {
     return undefined;
   }
-  const field = stringLiteralValue(keyCall.getArguments()[0]);
+  const field = literalString(keyCall.getArguments()[0]);
   if (field === undefined) {
     return undefined;
   }
