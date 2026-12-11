@@ -62,8 +62,8 @@ import ReachTint from "./ReachTint.vue";
  * right, a column per step, each link drawn as every link of the canvases
  * is (`MockupLinkHeads`), lit where it touches the node. It is drawn on a
  * pannable, zoomable canvas of its own (`MockupCanvas`, with the `camera`
- * the toolbar drives), which frames the node and its nearest columns as it opens and when
- * the node changes, and which a fit frames again. Left and Right follow a
+ * the toolbar drives), which frames the node and its nearest columns as it
+ * opens and when the node changes, and which a fit frames again. Left and Right follow a
  * link, Up and Down go through the column the node was picked in, Alt with
  * Left or Right walks the path, a round Back button at the top start steps
  * back along it, and Escape or the round ✕ at the top end returns to the

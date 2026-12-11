@@ -71,8 +71,8 @@ import MockupSyncButton from "./MockupSyncButton.vue";
  * over the titles, the pages at their other end are outlined, and the other
  * arrows fade; a hover lights none. They are laid out once per layout, in
  * the frames' own pixels, so a pan or a zoom moves them with the frames. A
- * pan or a zoom
- * redraws none of this: the camera is written straight onto the canvas, as a
+ * pan or a zoom redraws none of this: the camera is written straight onto
+ * the canvas, as a
  * transform, the dot grid and the CSS custom property `--dms-zoom`, which
  * the pieces drawn at their own size on the screen scale by, and
  * `--dms-section-scale`, which a section's title does. It stays mounted
