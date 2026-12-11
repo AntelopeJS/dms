@@ -502,7 +502,7 @@ export function registerDesignHistoryRoutes(
     platform: boolean;
   } {
     const system = history.system(raw);
-    if (!system) throw notFound("version");
+    if (!system) throw notFound("designSystem");
     return system;
   }
 

@@ -219,7 +219,7 @@ describe("[unit] reading and restoring the versions of a design system", functio
     });
   });
 
-  it("answers 404 for an unknown, an invalid or an unlisted system, and for a version it does not hold", async () => {
+  it("answers 404 for an unknown, an invalid or an unlisted system, and for a version it does not hold, each naming what it did not find (fails when a missing system says a version is missing)", async () => {
     await owner().patch(MOCKUP_DESIGN_API, radius(0.5));
     const ghost = `${MOCKUP_DESIGN_API}/systems/ghost/history`;
     const invalid = `${MOCKUP_DESIGN_API}/systems/Not%20Valid/history`;
@@ -237,6 +237,14 @@ describe("[unit] reading and restoring the versions of a design system", functio
     );
 
     expect(statuses).to.deep.equal([404, 404, 404, 404, 404, 404, 404]);
+    const unknownSystem = await owner().get(ghost);
+    const unknownVersion = await owner().get(`${HISTORY}/9`);
+    expect(unknownSystem.data).to.deep.equal({
+      message: "$dms.refusals.mockup.design_system_not_found",
+    });
+    expect(unknownVersion.data).to.deep.equal({
+      message: "$dms.refusals.mockup.version_not_found",
+    });
   });
 
   it("refuses to restore a version that no longer compiles, and keeps the files", async () => {

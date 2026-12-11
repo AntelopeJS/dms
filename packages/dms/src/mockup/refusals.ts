@@ -21,6 +21,7 @@ const NOT_FOUND_KEYS = {
   export: "$dms.refusals.mockup.export_not_found",
   capture: "$dms.refusals.mockup.capture_not_found",
   composition: "$dms.refusals.mockup.composition_not_found",
+  designSystem: "$dms.refusals.mockup.design_system_not_found",
   connection: "$dms.refusals.mockup.connection_not_found",
 } as const;
 
