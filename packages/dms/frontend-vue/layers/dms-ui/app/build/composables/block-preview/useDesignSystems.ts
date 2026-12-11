@@ -4,7 +4,6 @@ import {
   type DesignSystemInfo,
   parseCreatedSystem,
   parseSystems,
-  refusalText,
 } from "../../utils/designSystem";
 import type { DesignSystem } from "./useDesignSystem";
 import type { MockupSpecEditor } from "./useMockupSpec";
@@ -28,8 +27,6 @@ export interface DesignSystemsOptions {
  * again once the spec is saved, and a system made is selected at once.
  */
 export function useDesignSystems(options: DesignSystemsOptions) {
-  const { t } = useI18n();
-  const toast = useToast();
   const presenter = useApiErrorPresenter();
   const { design, editor } = options;
   const listed = shallowRef<readonly DesignSystemInfo[]>([]);
@@ -91,10 +88,8 @@ export function useDesignSystems(options: DesignSystemsOptions) {
     );
     if (!answer) return undefined;
     if (!answer.ok) {
-      toast.add({
-        color: "error",
-        title: t("dms.mockup.design_system.systems_failed"),
-        description: refusalText(answer.error),
+      presenter.presentError(answer.error, {
+        fallbackKey: "dms.mockup.design_system.systems_failed",
       });
       return undefined;
     }
