@@ -154,11 +154,21 @@ jobs:
           SUITE: ${{ matrix.suite }}
           DMS_TEST_DURATIONS: ${{ runner.temp }}/builder-durations.json
         run: |
-          if [[ "$SUITE" == builder:* ]]; then
-            export DMS_TEST_SHARD="${SUITE#builder:}"
-            SUITE=builder:shard
-          fi
-          pnpm --dir packages/dms "test:${SUITE}"
+          case "$SUITE" in
+            builder:*)
+              DMS_TEST_SHARD="${SUITE#builder:}" pnpm --dir packages/dms test:builder:shard
+              ;;
+            integration:*)
+              # Every shard runs setup.test.js, whose root hook waits for the API.
+              cd packages/dms
+              setup=dist/test/integration/setup.test.js
+              files=$(node scripts/test-files.mjs dist/test/integration --shard="${SUITE#integration:}")
+              DMS_TEST_DIR=dist/test/integration pnpm exec ajs module test . -f "$setup" ${files//"-f $setup"/} --timeout 30000
+              ;;
+            *)
+              pnpm --dir packages/dms "test:${SUITE}"
+              ;;
+          esac
       - if: ${{ !cancelled() }}
         uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
       - if: ${{ !cancelled() && runner.os == 'Linux' && startsWith(matrix.suite, 'builder:') }}

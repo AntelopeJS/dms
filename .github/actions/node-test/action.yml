@@ -1,0 +1,63 @@
+name: Run a node:test file, once more in the merge queue
+description: >
+  Runs node --test on a file. In the merge queue a failed run goes once more,
+  and a pass on that retry writes the Flaky test annotation ci-node.yml writes
+  for its own test steps.
+
+inputs:
+  file:
+    description: The node:test file
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        TEST_FILE: ${{ inputs.file }}
+      run: |
+        command=(node --test "$TEST_FILE")
+        if "${command[@]}" 2>&1 | tee "$RUNNER_TEMP/node-test-attempt-1.log"; then
+          exit 0
+        fi
+        if [[ "$EVENT" != merge_group ]]; then
+          exit 1
+        fi
+        echo "::warning::$TEST_FILE failed in the merge queue. It runs once more: a pass marks a flaky test, a second failure fails the job."
+        "${command[@]}"
+        echo "flaky=true" >> "$GITHUB_OUTPUT"
+
+    - if: steps.run.outputs.flaky == 'true'
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_REPO: ${{ github.repository }}
+        TEST_FILE: ${{ inputs.file }}
+      run: |
+        node --input-type=module - <<'JS'
+        import { appendFileSync, readFileSync } from "node:fs";
+        import { isAbsolute, relative, sep } from "node:path";
+        import { fileURLToPath } from "node:url";
+
+        const lines = readFileSync(`${process.env.RUNNER_TEMP}/node-test-attempt-1.log`, "utf8")
+          .replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]/g, "")
+          .split(/\r?\n/);
+        const locate = (raw) => {
+          const path = raw.startsWith("file://") ? fileURLToPath(raw) : raw;
+          return (isAbsolute(path) ? relative(process.cwd(), path) : path).split(sep).join("/");
+        };
+        const failing = lines.findIndex((line) => /^✖ failing tests:\s*$/.test(line));
+        const tests = new Set();
+        for (let index = failing + 1; failing !== -1 && index < lines.length; index += 1) {
+          const location = /^test at (.+):\d+:\d+$/.exec(lines[index]);
+          const failed = location && /^✖ (.+?)(?: \([\d.]+m?s\))?$/.exec(lines[index + 1] ?? "");
+          if (failed) tests.add(`${locate(location[1])} > ${failed[1]}`);
+        }
+        const names = tests.size === 0 || tests.size > 10 ? [process.env.TEST_FILE] : [...tests];
+        const messages = names.map((name) => `${process.env.GH_REPO}: ${name} passed only on its merge-queue retry.`);
+        const escape = (message) => message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+        for (const message of messages) console.log(`::warning title=Flaky test::${escape(message)}`);
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, messages.map((message) => `- Flaky test: \`\` ${message} \`\`\n`).join(""));
+        JS
