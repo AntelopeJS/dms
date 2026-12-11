@@ -5,6 +5,7 @@ import {
   Node,
   type ObjectLiteralExpression,
 } from "ts-morph";
+import { booleanConstant } from "./constant-value";
 
 export function getObjectProperty(
   obj: ObjectLiteralExpression,
@@ -21,17 +22,7 @@ export function getBooleanProperty(
   obj: ObjectLiteralExpression,
   name: string,
 ): boolean | undefined {
-  const init = getObjectProperty(obj, name);
-  if (!init) {
-    return undefined;
-  }
-  if (Node.isTrueLiteral(init)) {
-    return true;
-  }
-  if (Node.isFalseLiteral(init)) {
-    return false;
-  }
-  return undefined;
+  return booleanConstant(getObjectProperty(obj, name));
 }
 
 export function getIdentifierProperty(
