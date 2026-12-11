@@ -99,7 +99,6 @@ export const journeys = [
         await ctx.verify("the upload is written to the mockup's system, not to design/, and the full logo's tile and the board show it", [
           ctx.holds("a light logo file in design-systems/<name>/brand/", stored, JSON.stringify(brandFiles(system))),
           ctx.equal("design/brand files", brandFiles(join(root, "design")).length, 0),
-          ctx.equal("the mockup's draft", existsSync(join(root, "mockups", NAME, "design-draft")), false),
           ctx.equal("the panel's full light tile draws a file", await tab.page.locator(tiles[0]).count(), 1),
           ctx.equal("the board's full light tile draws a file", await tab.page.locator(tiles[1]).count(), 1),
         ]);

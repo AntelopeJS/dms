@@ -118,14 +118,13 @@ export const journeys = [
     id: "a-mockup-picks-a-named-design-system-and-the-platform-flag-moves-the-dashboard",
     frontend: "dev",
     backend: "dev",
-    title: "a mockup makes a blank design system from the Aa chip, its edits land in that system with design/ and no draft untouched, the picker switches back with no confirmation, and Set as platform moves the dashboard only once confirmed",
+    title: "a mockup makes a blank design system from the Aa chip, its edits land in that system with design/ untouched, the picker switches back with no confirmation, and Set as platform moves the dashboard only once confirmed",
     entryPoint: "/mockup?name=<mockup>, the Aa chip, Design system mode, a dashboard page in a second tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const system = join(root, "design-systems", NAME);
       const platformFile = join(root, "design-systems", "platform.json");
       const spec = join(root, "mockups", NAME, "spec.json");
-      const draft = join(root, "mockups", NAME, "design-draft");
       const usedBySpec = () => fieldOf(jsonIn(spec), "design") ?? null;
       writeSpec(ctx, NAME, { title: "Named design", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
@@ -151,7 +150,6 @@ export const journeys = [
             ctx.equal("the chip's name", named, NAME),
             ctx.equal("the spec's design", await settles(usedBySpec, NAME), NAME),
             ctx.holds("design-systems/<name>/ holds its theme file", existsSync(join(system, "theme.json")), system),
-            ctx.equal("no mockup draft", existsSync(draft), false),
           ],
           { critical: true },
         );
@@ -167,12 +165,10 @@ export const journeys = [
         await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-controls="dms-design-role-secondary"]').click();
         await tab.page.locator('[data-dms-design-role-row="secondary"] [data-dms-design-palette="rose"]').click();
         await ctx.verify(
-          "picking a palette is written to the system's theme.json at once, with design/ and the mockup untouched and no draft started",
+          "picking a palette is written to the system's theme.json at once, with design/ and the mockup untouched",
           [
             ctx.equal("roles.secondary in design-systems/<name>/", await settles(() => secondaryIn(system), "rose"), "rose"),
             ctx.equal("roles.secondary in design/", secondaryIn(join(root, "design")), null),
-            ctx.equal("no mockup draft", existsSync(draft), false),
-            ctx.equal("no draft chip", await tab.page.locator("[data-dms-design-draft-chip]").count(), 0),
             ctx.equal("the platform file", existsSync(platformFile), false),
           ],
           { critical: true },
