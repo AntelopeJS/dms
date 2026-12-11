@@ -10,7 +10,10 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import {
+  COMPONENT_PREVIEWS,
+  PREVIEW_TILE_ZOOM,
+} from "../../../../composables/block-preview/componentPreviews";
 import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
 import { createMountQueue } from "../../../../utils/mountQueue";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
@@ -97,8 +100,6 @@ const LANES: readonly Card["lane"][] = [
   "organism",
   "project",
 ];
-/** Below this zoom every card shows its name tile in place of its components and its label. */
-const TILE_ZOOM = 0.35;
 const project = inject(COMPONENTS_PROJECT, undefined);
 const compositions = computed(() => project?.compositions.value ?? []);
 const marks = computed(
@@ -110,7 +111,9 @@ const marks = computed(
       ]),
     ),
 );
-const isTile = computed(() => props.canvas.camera.value.zoom < TILE_ZOOM);
+const isTile = computed(
+  () => props.canvas.camera.value.zoom < PREVIEW_TILE_ZOOM,
+);
 const usedOf = (composition: ProjectComposition): number =>
   project?.usedOf(composition) ?? 0;
 const shown = computed(() =>

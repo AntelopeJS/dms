@@ -291,7 +291,7 @@ describe("the keyboard after each action in Focus", () => {
 
   it("follows a link with the arrows after a click on a node, which the re-render removes (fails when the keyboard falls to the page)", async () => {
     await useButton(
-      '[data-dms-focus-column="-1"] [data-dms-focus-node="block:SearchToolbar"]',
+      '[data-dms-focus-column="-1"] [data-dms-focus-node="block:SearchToolbar"] [data-dms-component-card]',
     );
     expect(center()).toBe("block:SearchToolbar");
     await pressWhereFocused("ArrowLeft");

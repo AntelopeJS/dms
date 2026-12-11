@@ -2,21 +2,25 @@
 import { useResizeObserver } from "@vueuse/core";
 import {
   computed,
-  h,
   nextTick,
   onMounted,
+  provide,
   shallowRef,
   useId,
   useTemplateRef,
   watch,
-  type FunctionalComponent,
 } from "vue";
+import {
+  COMPONENT_PREVIEWS,
+  PREVIEW_TILE_ZOOM,
+} from "../../../../composables/block-preview/componentPreviews";
+import type { ComponentSamples } from "../../../../composables/block-preview/useComponentSamples";
+import { createMountQueue } from "../../../../utils/mountQueue";
 import { rectIn } from "../../../../composables/block-preview/componentsReach";
 import type { FocusCamera } from "../../../../composables/block-preview/useComponentsCanvas";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
 import type { OverviewFrame } from "../../../../utils/mockupOverview";
-import { drawComposition } from "../../../../composition/drawComposition";
 import type { CardReach } from "../../../../utils/canvasReach";
 import {
   focusCenter,
@@ -54,7 +58,7 @@ import MockupCanvasClose from "../../MockupCanvasClose.vue";
 import MockupLinkHeads from "../../MockupLinkHeads.vue";
 import MockupShortcutTip from "../../MockupShortcutTip.vue";
 import ComponentCard from "./ComponentCard.vue";
-import ReachTint from "./ReachTint.vue";
+import FocusComposition from "./FocusComposition.vue";
 
 /**
  * Focus, the Components mode's second view: the node in focus at its natural
@@ -84,6 +88,8 @@ const props = defineProps<{
   camera: FocusCamera;
   /** The viewer's tool: a left drag pans while its Hand is chosen or Space is held. */
   tool: CanvasTool;
+  /** What the block cards draw their live previews with. */
+  samples: ComponentSamples;
 }>();
 const center = defineModel<string>("center", { required: true });
 const emit = defineEmits<{
@@ -125,10 +131,11 @@ const heading = (at: number) =>
   );
 const titleOf = useCardTitle();
 const card = computed(() => props.cards.byId(center.value));
-const composition = computed(() => {
-  const name = compositionOfCard(center.value);
+const compositionNamed = (id: string) => {
+  const name = compositionOfCard(id);
   return props.compositions.find((entry) => entry.name === name);
-});
+};
+const composition = computed(() => compositionNamed(center.value));
 
 const label = (entry: GraphNode) => {
   const found = props.cards.byId(entry.id);
@@ -180,6 +187,13 @@ function showKeyboard(): void {
 const canvasView =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("canvasView");
 const stage = computed(() => canvasView.value?.viewport ?? null);
+provide(COMPONENT_PREVIEWS, {
+  sampleOf: (type) => props.samples.byType.value.get(type),
+  blockTypes: props.samples.blockTypes,
+  root: stage,
+  isTile: computed(() => props.camera.camera.value.zoom < PREVIEW_TILE_ZOOM),
+  queue: createMountQueue(),
+});
 const content = useTemplateRef<HTMLElement>("content");
 /** A drawn link of Focus, named `<part>><whole>`. */
 interface FocusLink {
@@ -288,14 +302,6 @@ onMounted(async () => {
   lay();
   props.camera.fitAll();
 });
-
-const Drawn: FunctionalComponent<{ entry: ProjectComposition }> = ({
-  entry,
-}) =>
-  entry.tree === undefined
-    ? h("p", { class: "text-warning text-sm" }, entry.invalid)
-    : drawComposition(entry.tree, resolveDmsComponent);
-Drawn.props = ["entry"];
 </script>
 
 <template>
@@ -363,26 +369,12 @@ Drawn.props = ["entry"];
                 :is-dimmed="false"
                 @select="$event && emit('pick', center, $event)"
               />
-              <article
+              <FocusComposition
                 v-else-if="composition"
-                class="w-136"
-                :aria-label="composition.name"
-              >
-                <p class="text-highlighted pb-2 text-xs font-medium">
-                  {{ composition.name }}
-                </p>
-                <div
-                  class="bg-default text-default ring-primary relative isolate min-h-48 overflow-hidden rounded-lg p-5 shadow-sm ring-2"
-                >
-                  <div class="pointer-events-none">
-                    <Drawn :entry="composition" />
-                  </div>
-                  <ReachTint
-                    v-if="reach?.get(center)"
-                    :reach="reach.get(center)!"
-                  />
-                </div>
-              </article>
+                :entry="composition"
+                :reach="reach?.get(center)"
+                :is-center="true"
+              />
               <div
                 v-else-if="node"
                 class="bg-default ring-primary flex items-center gap-3 rounded-lg px-5 py-4 ring-2"
@@ -404,33 +396,63 @@ Drawn.props = ["entry"];
           </section>
           <section
             v-else
-            class="flex w-56 shrink-0 flex-col gap-2"
+            class="flex shrink-0 flex-col gap-10"
+            :class="column.at < 0 ? 'items-end' : 'items-start'"
             :data-dms-focus-column="column.at"
           >
             <h3 class="text-muted px-1 text-xs font-medium">
               {{ heading(column.at) }}
             </h3>
-            <DmsRowButton
-              v-for="entry in column.nodes"
-              :key="entry.id"
-              class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
-              :data-reached="reach?.has(entry.id) || undefined"
-              :data-dms-focus-node="entry.id"
-              @click="go(entry.id, column.nodes)"
-            >
-              <UIcon
-                :name="GRAPH_KIND_ICON[entry.kind]"
-                class="text-muted size-4 shrink-0"
-              />
-              <span class="flex min-w-0 flex-col">
-                <span class="text-highlighted truncate font-medium">
-                  {{ label(entry) }}
+            <template v-for="entry in column.nodes" :key="entry.id">
+              <div
+                v-if="props.cards.byId(entry.id)"
+                :data-dms-focus-node="entry.id"
+              >
+                <ComponentCard
+                  :card="props.cards.byId(entry.id)!"
+                  :pages="0"
+                  :variant="variant"
+                  :focused-cell="undefined"
+                  :is-selected="false"
+                  :reach="reach?.get(entry.id)"
+                  :is-linked="false"
+                  :is-dimmed="false"
+                  @select="go(entry.id, column.nodes)"
+                />
+              </div>
+              <div
+                v-else-if="compositionNamed(entry.id)"
+                class="cursor-pointer"
+                :data-dms-focus-node="entry.id"
+                @click="go(entry.id, column.nodes)"
+              >
+                <FocusComposition
+                  :entry="compositionNamed(entry.id)!"
+                  :reach="reach?.get(entry.id)"
+                  :is-center="false"
+                />
+              </div>
+              <DmsRowButton
+                v-else
+                class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
+                :data-reached="reach?.has(entry.id) || undefined"
+                :data-dms-focus-node="entry.id"
+                @click="go(entry.id, column.nodes)"
+              >
+                <UIcon
+                  :name="GRAPH_KIND_ICON[entry.kind]"
+                  class="text-muted size-4 shrink-0"
+                />
+                <span class="flex min-w-0 flex-col">
+                  <span class="text-highlighted truncate font-medium">
+                    {{ label(entry) }}
+                  </span>
+                  <span class="text-muted truncate">
+                    {{ t(`${K}.focus_kind_${entry.kind}`) }}
+                  </span>
                 </span>
-                <span class="text-muted truncate">
-                  {{ t(`${K}.focus_kind_${entry.kind}`) }}
-                </span>
-              </span>
-            </DmsRowButton>
+              </DmsRowButton>
+            </template>
           </section>
         </template>
       </div>
@@ -456,7 +478,7 @@ Drawn.props = ["entry"];
 </template>
 
 <style scoped>
-[data-dms-focus-center] :deep([data-dms-canvas-tile]) {
+[data-dms-focus-node] :deep([data-dms-canvas-tile]) {
   display: none;
 }
 
