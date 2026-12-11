@@ -281,6 +281,16 @@ export function projectDefinitions(
   return readDefinitions(projectRootOf(mockupsDir));
 }
 
+/** What a compile of a mockup of `mockupsDir` reads of its project: the project's root, and its named compositions as they are now. */
+export async function projectCompile(
+  mockupsDir: string,
+): Promise<{ root: string; definitions: Map<string, DefinitionRead> }> {
+  return {
+    root: projectRootOf(mockupsDir),
+    definitions: await projectDefinitions(mockupsDir),
+  };
+}
+
 /** The named compositions a spec was compiled against, and those it uses. */
 interface CompiledUses {
   definitions: CompositionDefinitions;
@@ -364,13 +374,13 @@ export async function recordDiskText(
 ): Promise<MockupVersion | undefined> {
   const read = parseSpec(text);
   if (!read.ok) return undefined;
-  const definitions = await projectDefinitions(mockupsDir);
+  const project = await projectCompile(mockupsDir);
   const { issues, uses } = await compileSpecWithModules(
     name,
     read.spec,
     undefined,
     undefined,
-    { definitions, root: projectRootOf(mockupsDir) },
+    project,
   );
   if (issues.length) return undefined;
   const spec = jsonObjectSchema.parse(JSON.parse(text));
@@ -379,22 +389,22 @@ export async function recordDiskText(
     name,
     spec,
     { by: "disk", at },
-    {
-      definitions,
-      used: uses,
-    },
+    { definitions: project.definitions, used: uses },
   );
 }
 
 function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
   return async (spec, meta) => {
     const read = parseSpec(JSON.stringify(spec));
-    const definitions = await projectDefinitions(mockupsDir);
+    const project = await projectCompile(mockupsDir);
     const { issues, warnings, uses } = read.ok
-      ? await compileSpecWithModules(name, read.spec, undefined, undefined, {
-          definitions,
-          root: projectRootOf(mockupsDir),
-        })
+      ? await compileSpecWithModules(
+          name,
+          read.spec,
+          undefined,
+          undefined,
+          project,
+        )
       : { issues: read.issues, warnings: [], uses: [] };
     if (issues.length) {
       return {
@@ -431,7 +441,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
         name,
         jsonObjectSchema.parse(JSON.parse(text)),
         meta,
-        { definitions, used: uses },
+        { definitions: project.definitions, used: uses },
       ),
     );
     return { ok: true, digest, warnings };
