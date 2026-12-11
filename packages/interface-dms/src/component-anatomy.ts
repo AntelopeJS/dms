@@ -43,6 +43,7 @@ export type DesignAtom = (typeof DESIGN_ATOMS)[number];
  *   name: "Seat quota",
  *   level: "molecule",
  *   madeOf: ["Banner", "button"],
+ *   sample: { options: { seats: 8, limit: 10 } },
  * });
  * ```
  *
@@ -52,8 +53,8 @@ export type DesignAtom = (typeof DESIGN_ATOMS)[number];
  * A custom component is reusable when its `.meta()` declares a `level` or a
  * `sample`, and the tab lists it only when it declares both. One that declares
  * neither is not listed. One that declares only one of them is left out, and a
- * warning names the field it lacks. Every block type declares a `level` and a
- * `sample`.
+ * warning names the field it lacks. Every DMS block type declares a `level`
+ * and a `sample`.
  */
 export interface ComponentAnatomy {
   /** Its level in the design system, the lane the Components tab lists it in. */
