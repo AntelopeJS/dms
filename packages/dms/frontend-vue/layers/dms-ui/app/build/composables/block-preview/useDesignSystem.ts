@@ -153,24 +153,24 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
  * the design system comes before both: it is what every one of them draws
  * while it shows, and nothing written is drawn under it.
  */
-function useDesignDraft(
+function useUnwrittenDesign(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
   target: DesignTarget,
   previewed: Readonly<Ref<PreviewedDesign | undefined>>,
 ) {
-  const draft = shallowRef<CompiledValues>();
-  const draftCss = shallowRef<string>();
+  const unwritten = shallowRef<CompiledValues>();
+  const unwrittenCss = shallowRef<string>();
   const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
   let generation = 0;
 
   const shown = computed(
-    () => previewed.value?.values ?? draft.value ?? snapshot.value?.values,
+    () => previewed.value?.values ?? unwritten.value ?? snapshot.value?.values,
   );
   const shownCss = computed(
     () =>
       previewed.value?.componentsCss ??
-      draftCss.value ??
+      unwrittenCss.value ??
       snapshot.value?.componentsCss ??
       "",
   );
@@ -202,8 +202,8 @@ function useDesignDraft(
     async ({ patch, asked }) => {
       const result = await compiled(options, patch, target.writeQuery());
       if (result && asked === generation) {
-        draft.value = result.values;
-        draftCss.value = result.componentsCss;
+        unwritten.value = result.values;
+        unwrittenCss.value = result.componentsCss;
       }
     },
   );
@@ -233,16 +233,16 @@ function useDesignDraft(
     /** Drops what a change being made drew, and any preview still on its way. */
     drop: () => {
       generation += 1;
-      draft.value = undefined;
-      draftCss.value = undefined;
+      unwritten.value = undefined;
+      unwrittenCss.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
     show: (
       values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
     ) => {
       generation += 1;
-      draftCss.value = undefined;
-      draft.value = values && {
+      unwrittenCss.value = undefined;
+      unwritten.value = values && {
         ...values,
         increasedContrast: values.increasedContrast ?? values,
       };
@@ -339,7 +339,7 @@ function useDesignReads(
   options: DesignSystemOptions,
   snapshot: Ref<DesignSnapshot | undefined>,
   target: DesignTarget,
-  drawn: Pick<ReturnType<typeof useDesignDraft>, "loaded" | "settle">,
+  drawn: Pick<ReturnType<typeof useUnwrittenDesign>, "loaded" | "settle">,
 ) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
@@ -392,7 +392,7 @@ function useDesignReads(
  * The mockup's design system in the mockup editor: what its folder holds and
  * compiles to, its changes written through design_update in turn, each
  * against the version read last, with an undo and redo of their own, and
- * what a change being made would draw (see {@link useDesignDraft}).
+ * what a change being made would draw (see {@link useUnwrittenDesign}).
  * Undoing a logo change sends its files back.
  */
 export function useDesignSystem(options: DesignSystemOptions) {
@@ -400,12 +400,12 @@ export function useDesignSystem(options: DesignSystemOptions) {
   const last = shallowRef<LastWrite>();
   const previewed = shallowRef<PreviewedDesign>();
   const target = useDesignTarget(options.mockup, options.base, snapshot);
-  const draft = useDesignDraft(options, snapshot, target, previewed);
+  const unwritten = useUnwrittenDesign(options, snapshot, target, previewed);
   const { status, problem, fail, load, system } = useDesignReads(
     options,
     snapshot,
     target,
-    draft,
+    unwritten,
   );
   const history = useDesignHistory(() => system.value);
   let writes: Promise<void> = Promise.resolve();
@@ -464,7 +464,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
-      .finally(draft.drop);
+      .finally(unwritten.drop);
     return writes;
   }
 
@@ -485,12 +485,12 @@ export function useDesignSystem(options: DesignSystemOptions) {
     query: target.readQuery,
     /** The fonts and logos of the system as the development server serves them, while the mockup reads a system that is not the ★; none while it reads the ★. */
     systemAssets: target.assets,
-    ...draft.views,
+    ...unwritten.views,
     ...shownVersion(options, target, snapshot, previewed, { history, load }),
     load,
-    preview: draft.preview,
+    preview: unwritten.preview,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
-    showDraft: draft.show,
+    showUnwritten: unwritten.show,
     /** What the system with `patch` over it compiles to, nothing written and nothing drawn. */
     compile: (patch: DesignPatch) =>
       compile(options, patch, target.writeQuery()),
