@@ -410,20 +410,24 @@ describe("what a MongoDB check sends of this computer", function () {
   });
 
   it("lets the mechanisms that use the URL's user name and password through (fails on a refusal so wide that it turns away the mechanisms that use the URL's credentials)", async () => {
-    for (const mechanism of [
-      "SCRAM-SHA-256",
-      "scram-sha-1",
-      "PLAIN",
-      "DEFAULT",
-    ]) {
-      const answer = await checkDatabase(
-        "mongodb",
-        `mongodb://app:pw@127.0.0.1:1/shop?authMechanism=${mechanism}&directConnection=true`,
-        200,
-      );
-      expect(answer.reason, mechanism).to.equal(
-        "Nothing is listening at this host and port.",
-      );
+    const server = await silentServer();
+    try {
+      for (const mechanism of [
+        "SCRAM-SHA-256",
+        "scram-sha-1",
+        "PLAIN",
+        "DEFAULT",
+      ]) {
+        const before = server.connections();
+        await checkDatabase(
+          "mongodb",
+          `mongodb://app:pw@127.0.0.1:${server.port}/shop?authMechanism=${mechanism}&directConnection=true`,
+          TIMEOUT_MS,
+        );
+        expect(server.connections(), mechanism).to.be.greaterThan(before);
+      }
+    } finally {
+      await server.close();
     }
   }).timeout(PROCESS_TIMEOUT_MS);
 });

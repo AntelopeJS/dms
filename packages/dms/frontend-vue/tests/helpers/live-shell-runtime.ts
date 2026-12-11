@@ -40,7 +40,21 @@ const shellModules = import.meta.glob<object>([
   "../../layers/dms-ui/app/composables/useFileReadUrls.ts",
 ]);
 
+function initialNavigation(): Promise<void> {
+  return new Promise((resolve) => {
+    document.addEventListener("inertia:navigate", () => resolve(), {
+      once: true,
+    });
+  });
+}
+
+async function flushInertiaHead(): Promise<void> {
+  if (vi.isFakeTimers()) return;
+  await new Promise((resolve) => setTimeout(resolve, 1));
+}
+
 export async function installShellRuntime(path = "/") {
+  const navigated = initialNavigation();
   const inertiaApp = vue.createApp(InertiaApp, {
     initialPage: {
       component: "Fixture",
@@ -54,6 +68,8 @@ export async function installShellRuntime(path = "/") {
     resolveComponent: async () => ({ render: () => null }),
   });
   inertiaApp.mount(document.createElement("div"));
+  await navigated;
+  await flushInertiaHead();
   const app = vue.createApp({ render: () => null });
   const runtime = browserRuntime(app);
   engine.useDmsRuntimeConfig().public.dms = {
