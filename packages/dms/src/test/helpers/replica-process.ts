@@ -1,11 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { bin } from "@antelopejs/core/package.json";
-import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { setTimeout } from "node:timers/promises";
+import { z } from "zod";
 import {
   HARNESS_MODULES,
   UNREACHABLE_CLIENT_BASE_URL,
@@ -29,19 +28,17 @@ export const LEASE = {
   pollEveryMs: 250,
 };
 
-function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer();
-    server.once("error", fail);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port =
-        address !== null && !isString(address) ? address.port : undefined;
-      server.close(() =>
-        port ? done(port) : fail(new Error("No free port was assigned")),
-      );
-    });
-  });
+const PortKit = z.object({
+  restartablePort: z.function({
+    input: [z.array(z.number())],
+    output: z.promise(z.number()),
+  }),
+});
+
+/** A port the e2e kit allocator gives, which a restart can listen on again. */
+function replicaPort(): Promise<number> {
+  const kit = PortKit.parse(require(join(MODULE_ROOT, "e2e/processes.mjs")));
+  return kit.restartablePort([]);
 }
 
 /**
@@ -165,7 +162,7 @@ export class ReplicaProcess {
     options: ReplicaOptions = {},
   ): Promise<ReplicaProcess> {
     const directory = await mkdtemp(join(tmpdir(), "dms-replica-"));
-    const port = await freePort();
+    const port = await replicaPort();
     await writeFile(
       join(directory, "antelope.config.ts"),
       `export default ${JSON.stringify(projectConfig(database, options, port, directory))};\n`,

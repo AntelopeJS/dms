@@ -28,7 +28,7 @@ const KILL_POLL_MS = 10;
 const STOP_GRACE_MS = 10_000;
 const LISTEN_STATE = "0A";
 const HEX = 16;
-const EPHEMERAL_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range";
+export const EPHEMERAL_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range";
 const FIRST_UNPRIVILEGED_PORT = 1024;
 const LAST_PORT = 65_535;
 const RESTARTABLE_PORT_ATTEMPTS = 100;
@@ -112,7 +112,7 @@ function canListen(port) {
  *
  * @returns {{ low: number, high: number } | null} Its first and last port
  */
-function ephemeralRange() {
+export function ephemeralRange() {
   if (!existsSync(EPHEMERAL_RANGE_FILE)) return null;
   const [low, high] = readFileSync(EPHEMERAL_RANGE_FILE, "utf8")
     .trim()

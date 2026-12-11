@@ -7,6 +7,8 @@ const MOCKUP = "section-title";
 const VIEWPORT = { width: 1280, height: 900 };
 const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
+/** The profile write that stores the picked language; a navigation before it lands reverts the interface. */
+const PROFILE_PATH = "/settings/user/profile";
 const POLL_MS = 250;
 /** A key the dashboard's own locale files translate, as a built page's category title is. */
 const SECTION_KEY = "$menu.section.settings";
@@ -46,7 +48,13 @@ for (const { locale, language, label } of LABELS) {
       await adminPage.setViewportSize(VIEWPORT);
       await adminPage.goto("/page-access/access-empty-layout");
       await adminPage.getByRole("combobox", { name: "Language" }).click();
+      const stored = adminPage.waitForResponse(
+        (response) =>
+          response.url().includes(PROFILE_PATH) &&
+          response.request().method() === "POST",
+      );
       await adminPage.getByRole("option", { name: language }).click();
+      await stored;
       await expect(
         adminPage.getByRole("combobox", { name: /Langue|Language/ }),
       ).toContainText(language);
@@ -81,9 +89,13 @@ for (const { locale, language, label } of LABELS) {
         `/mockup?name=${MOCKUP}-${locale.slice(0, 2)}&page=home`,
       );
       const frame = await drawnPreview(adminPage);
-      const titles = await frame.locator(SECTION_TITLE).allTextContents();
-      expect(titles.map((title) => title.trim())).toContain(label);
-      expect(titles.some((title) => title.includes("$"))).toBe(false);
+      await expect(async () => {
+        const titles = (
+          await frame.locator(SECTION_TITLE).allTextContents()
+        ).map((title) => title.trim());
+        expect(titles).toContain(label);
+        expect(titles.some((title) => title.includes("$"))).toBe(false);
+      }).toPass({ timeout: FRAME_TIMEOUT_MS });
     });
   });
 }

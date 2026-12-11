@@ -7,8 +7,8 @@ import test from "node:test";
 import {
   EPHEMERAL_RANGE_FILE,
   ephemeralRange,
-} from "./helpers/ephemeral-range.mjs";
-import { restartablePort } from "./processes.mjs";
+  restartablePort,
+} from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { assertFrontendBound } from "./frontend-bound.mjs";
 
