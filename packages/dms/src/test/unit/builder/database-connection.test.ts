@@ -362,6 +362,48 @@ function readsTheWiringOfAConfigWrittenByHand(): void {
     );
   });
 
+  it("reads a constant naming another source as naming no driver of this connection", async () => {
+    await withFileEdited(
+      app.root,
+      "antelope.config.ts",
+      (config) =>
+        `const ELSEWHERE = "elsewhere-driver";\n${config.replace(
+          /modules: \{/,
+          `modules: {\n    other: { importOverrides: [{ interface: "${DATABASE}", source: ELSEWHERE }] },`,
+        )}`,
+      () => {
+        expect(connectionWiring("erp")?.ownsDriver).to.equal(true);
+      },
+    );
+  });
+
+  it("reads a module entry held in a string constant as naming no driver", async () => {
+    await withFileEdited(
+      app.root,
+      "antelope.config.ts",
+      (config) =>
+        `const PINNED = "^1.0.0";\n${config.replace(/modules: \{/, "modules: {\n    pinned: PINNED,")}`,
+      () => {
+        expect(connectionWiring("erp")?.ownsDriver).to.equal(true);
+      },
+    );
+  });
+
+  it("reads a constant naming the driver as a module that reads through it", async () => {
+    await withFileEdited(
+      app.root,
+      "antelope.config.ts",
+      (config) =>
+        `const DRIVER = "builder-db-erp";\n${config.replace(
+          /modules: \{/,
+          `modules: {\n    other: { importOverrides: [{ interface: "${DATABASE}", source: DRIVER }] },`,
+        )}`,
+      () => {
+        expect(connectionWiring("erp")?.ownsDriver).to.equal(false);
+      },
+    );
+  });
+
   it("keeps a driver a module written as a shorthand may read through", async () => {
     await withFileEdited(
       app.root,
