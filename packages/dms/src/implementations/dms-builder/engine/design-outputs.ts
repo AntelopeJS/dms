@@ -100,17 +100,19 @@ export function exportDesign(
   directory: string = designDirectory(),
 ): OpResult<DesignExport> {
   const files = readDesignFiles(directory);
-  if (files.refused) return fileProblem(files.refused);
+  if (files.refused) return fileProblem(files.refused, files.directory);
   const compiled = compileOver(dmsDefaultDesign(), () =>
     readDesign(files.directory),
   );
-  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  if (!isCompiled(compiled)) {
+    return invalidConfig(designIssues(compiled, files.directory));
+  }
   let dtcg: string | undefined;
   try {
     dtcg = exportDtcg((file) => readDesignFile(files, file));
   } catch (error) {
     if (error instanceof DesignError) {
-      return invalidConfig(designIssues(error.issues));
+      return invalidConfig(designIssues(error.issues, files.directory));
     }
     throw error;
   }

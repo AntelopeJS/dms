@@ -56,6 +56,15 @@ export function designSystemDirectory(
     : path.join(systemsDirectory(root), name);
 }
 
+/** The project-relative folder of the design system in `directory`: `design`, or `design-systems/<name>` for a named one. */
+export function systemFolder(directory: string | undefined): string {
+  const name = path.basename(directory ?? "");
+  return path.basename(path.dirname(directory ?? "")) ===
+    DESIGN_SYSTEMS_DIRECTORY
+    ? `${DESIGN_SYSTEMS_DIRECTORY}/${name}`
+    : DESIGN_DIRECTORY;
+}
+
 /** Where the project at `root` names its platform system: `design-systems/platform.json`. */
 export function platformFilePath(root: string): string {
   return path.join(systemsDirectory(root), PLATFORM_FILE);
