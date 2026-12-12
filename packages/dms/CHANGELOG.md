@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.28.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.28.0...v0.28.1)
+
+### 🩹 Fixes
+
+- **deps:** Accept @antelopejs/dms-frontend 0.12 ([#1777](https://github.com/AntelopeJS/dms/pull/1777))
+- **dms:** Read a constant imported from another file in the project config ([#1781](https://github.com/AntelopeJS/dms/pull/1781))
+
+### 💅 Refactors
+
+- **dms:** Route every agent block write through one blockWriteIssues gate ([#1780](https://github.com/AntelopeJS/dms/pull/1780))
+
+### ✅ Tests
+
+- **dms:** Guard report-only builder readers against option spelling ([#1779](https://github.com/AntelopeJS/dms/pull/1779))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.28.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.27.0...v0.28.0)
