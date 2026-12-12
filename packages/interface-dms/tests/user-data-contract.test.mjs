@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
@@ -235,7 +235,7 @@ await test('fails "erased" when store writes nothing; fails an implementation th
       store: async () => {},
     }),
   );
-  assert.match(result, /store\(\) wrote no row naming the user/);
+  assert.match(result, /store\(\) wrote no row or file naming the user/);
 });
 
 await test('fails "none" whose store writes a row naming the user; fails an implementation that trusts the declaration', async () => {
@@ -388,4 +388,119 @@ await test("hands USER_DELETED the user it stored; fails an implementation that 
       reason: "self",
     },
   ]);
+});
+
+const freshFolder = () => mkdtemp(join(tmpdir(), "user-data-contract-"));
+
+await test("passes an erased module that keeps its data only in files; fails an implementation that counts only table rows as proof that store wrote something", async () => {
+  const folder = await freshFolder();
+  const conversation = join(folder, "conversation.json");
+  onUserDeleted(() => rm(conversation, { force: true }));
+  await assertUserDataContract({
+    userData: "erased",
+    tables: [],
+    files: [folder],
+    /** @param {Subject} subject */
+    store: async ({ userId }) => {
+      await writeFile(conversation, JSON.stringify({ owner: userId }));
+    },
+  });
+  assert.ok(true);
+});
+
+await test("names <file>:<line> of the one line a USER_DELETED handler leaves in a nested file, in another case; fails an implementation that scans only tables, reads only the top level of a folder, compares case-sensitively, or reports the file without its line", async () => {
+  const folder = await freshFolder();
+  const file = join(folder, "transcripts", "2026", "session.jsonl");
+  const result = await failureOf(
+    assertUserDataContract({
+      userData: "erased",
+      tables: [],
+      files: [folder],
+      /** @param {Subject} subject */
+      store: async ({ email }) => {
+        await mkdir(join(folder, "transcripts", "2026"), { recursive: true });
+        await writeFile(
+          file,
+          [
+            '{"role":"system"}',
+            JSON.stringify({ role: "user", from: email.toUpperCase() }),
+            '{"role":"assistant"}',
+          ].join("\n"),
+        );
+      },
+    }),
+  );
+  assert.ok(
+    result.includes(
+      `${file}:2 still names the deleted user after USER_DELETED`,
+    ),
+    result,
+  );
+  assert.ok(!result.includes(`${file}:1`), result);
+  assert.ok(!result.includes(`${file}:3`), result);
+});
+
+await test("names the path of a file or folder called after the user, and not the entries under that folder; fails an implementation that reads only file contents or matches the user against the full path", async () => {
+  const folder = await freshFolder();
+  let file = "";
+  let userFolder = "";
+  const result = await failureOf(
+    assertUserDataContract({
+      userData: "erased",
+      tables: [],
+      files: [folder],
+      /** @param {Subject} subject */
+      store: async ({ userId }) => {
+        file = join(folder, `changes-${userId}.json`);
+        await writeFile(file, "{}");
+        userFolder = join(folder, userId);
+        await mkdir(userFolder);
+        await writeFile(join(userFolder, "attachment.txt"), "{}");
+      },
+    }),
+  );
+  assert.ok(
+    result.includes(`${file} still names the deleted user after USER_DELETED`),
+    result,
+  );
+  assert.ok(
+    result.includes(
+      `${userFolder} still names the deleted user after USER_DELETED`,
+    ),
+    result,
+  );
+  assert.ok(!result.includes(join(userFolder, "attachment.txt")), result);
+});
+
+await test('fails "none" whose store writes a file naming the user; fails an implementation that scans files only after USER_DELETED', async () => {
+  const folder = await freshFolder();
+  const file = join(folder, "notes.txt");
+  onUserDeleted(() => rm(file, { force: true }));
+  const result = await failureOf(
+    assertUserDataContract({
+      userData: "none",
+      tables: [],
+      files: [folder],
+      /** @param {Subject} subject */
+      store: async ({ userId }) => {
+        await writeFile(file, `owner: ${userId}`);
+      },
+    }),
+  );
+  assert.ok(
+    result.includes(
+      `${file}:1 names the user although the contract declares userData: "none"`,
+    ),
+    result,
+  );
+});
+
+await test('passes "none" declaring a path that never exists; fails an implementation that throws on a missing path', async () => {
+  const folder = await freshFolder();
+  await assertUserDataContract({
+    userData: "none",
+    tables: [],
+    files: [join(folder, "not-created-yet"), join(folder, "gone.json")],
+  });
+  assert.ok(true);
 });

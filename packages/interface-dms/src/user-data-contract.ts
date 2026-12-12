@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { text as readText } from "node:stream/consumers";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import {
@@ -28,25 +29,38 @@ export interface UserDataSubject {
 type ModuleTables = readonly (typeof Table)[];
 
 /**
+ * Every path, absolute or relative to the working directory as `fs` resolves
+ * it, of a file or a folder where the module writes data outside its tables.
+ * A folder counts with every file and folder under it, at any depth. A path
+ * left out is never scanned.
+ */
+type ModuleFiles = readonly string[];
+
+/**
  * What a module declares about the data it keeps on users.
  *
  * - `userData: "erased"`: the module keeps data about users. `store` writes
- *   every kind of row the module keeps about a user, through the module's own
- *   code as in production, so the check can prove `Hook.USER_DELETED` removes
- *   each of them.
+ *   every kind of row and file the module keeps about a user, through the
+ *   module's own code as in production, so the check can prove
+ *   `Hook.USER_DELETED` removes each of them.
  * - `userData: "none"`: the module keeps nothing about users. `store` is
- *   optional: give it to write the module's rows anyway, and the check fails
- *   when one of them names the user.
+ *   optional: give it to write the module's rows and files anyway, and the
+ *   check fails when one of them names the user.
+ *
+ * `files` is optional: a module that keeps user data in files lists them there
+ * so the check scans them like it scans `tables`.
  */
 export type UserDataContract =
   | {
       userData: "erased";
       tables: ModuleTables;
+      files?: ModuleFiles;
       store(subject: UserDataSubject): Promise<void>;
     }
   | {
       userData: "none";
       tables: ModuleTables;
+      files?: ModuleFiles;
       store?(subject: UserDataSubject): Promise<void>;
     };
 
@@ -81,42 +95,109 @@ function isFields(value: JsonValue): value is { [key: string]: JsonValue } {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Every location in `value` whose key or text holds one of `needles`. */
-function findNeedles(
-  value: JsonValue,
-  needles: readonly string[],
-  path: string,
-): string[] {
-  const holdsNeedle = (text: string) => {
+/** Whether a text holds the user's id or email, ignoring case. */
+type NamesUser = (text: string) => boolean;
+
+function namesUserOf(subject: UserDataSubject): NamesUser {
+  const needles = [subject.userId, subject.email].map((needle) =>
+    needle.toLowerCase(),
+  );
+  return (text) => {
     const lowered = text.toLowerCase();
     return needles.some((needle) => lowered.includes(needle));
   };
-  if (isText(value)) return holdsNeedle(value) ? [path] : [];
+}
+
+/** Every location in `value` whose key or text names the user. */
+function findNeedles(
+  value: JsonValue,
+  namesUser: NamesUser,
+  path: string,
+): string[] {
+  if (isText(value)) return namesUser(value) ? [path] : [];
   if (Array.isArray(value)) {
     return value.flatMap((item, index) =>
-      findNeedles(item, needles, `${path}[${index}]`),
+      findNeedles(item, namesUser, `${path}[${index}]`),
     );
   }
   if (!isFields(value)) return [];
   return Object.entries(value).flatMap(([key, item]) => [
-    ...(holdsNeedle(key) ? [`${path}.${key}`] : []),
-    ...findNeedles(item, needles, `${path}.${key}`),
+    ...(namesUser(key) ? [`${path}.${key}`] : []),
+    ...findNeedles(item, namesUser, `${path}.${key}`),
   ]);
+}
+
+/** What `read` resolves to, or `absent` when it fails because the path does not exist. */
+async function whenPresent<T>(read: () => Promise<T>, absent: T): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return absent;
+    }
+    throw error;
+  }
+}
+
+interface ScannedEntry {
+  path: string;
+  isFile: boolean;
+}
+
+/** The file at `location`, or every file and folder under it. A missing path holds nothing. */
+function entriesAt(location: string): Promise<ScannedEntry[]> {
+  return whenPresent(async () => {
+    const info = await stat(location);
+    if (!info.isDirectory()) {
+      return [{ path: location, isFile: info.isFile() }];
+    }
+    const entries = await readdir(location, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    return entries.map((entry) => ({
+      path: join(entry.parentPath, entry.name),
+      isFile: entry.isFile(),
+    }));
+  }, []);
+}
+
+function readTextIfPresent(path: string): Promise<string> {
+  return whenPresent(() => readFile(path, "utf8"), "");
+}
+
+/** The path of each entry whose name names the user, and `<path>:<line>` of each line of a file that does. */
+async function findInFiles(
+  locations: readonly string[],
+  namesUser: NamesUser,
+): Promise<string[]> {
+  const found: string[] = [];
+  for (const location of locations) {
+    for (const { path, isFile } of await entriesAt(location)) {
+      if (namesUser(basename(path))) found.push(path);
+      if (!isFile) continue;
+      const lines = (await readTextIfPresent(path)).split("\n");
+      lines.forEach((line, index) => {
+        if (namesUser(line)) found.push(`${path}:${index + 1}`);
+      });
+    }
+  }
+  return found;
 }
 
 async function locateUser(
   tables: readonly ScannedTable[],
+  files: ModuleFiles,
   subject: UserDataSubject,
 ): Promise<string[]> {
-  const needles = [subject.userId, subject.email].map((needle) =>
-    needle.toLowerCase(),
-  );
+  const namesUser = namesUserOf(subject);
   const found: string[] = [];
   for (const { tableName, table } of tables) {
     for (const row of await readRows(table, CROSS_INSTANCE)) {
-      found.push(...findNeedles(row, needles, tableName));
+      found.push(...findNeedles(row, namesUser, tableName));
     }
   }
+  found.push(...(await findInFiles(files, namesUser)));
   return found;
 }
 
@@ -186,14 +267,18 @@ async function checkTenantExport(
  * suite, the one `ajs module test` boots with the DMS, MongoDB and the module.
  *
  * The check stores a made-up user through `contract.store`, scans every table
- * of `contract.tables` for the user's id and email (in keys, strings, nested
- * objects and arrays, ignoring case), runs the tenant data export, fires
+ * of `contract.tables` and every file and folder of `contract.files` for the
+ * user's id and email (in keys, strings, nested objects and arrays, in file
+ * names and in file text, ignoring case), runs the tenant data export, fires
  * `Hook.USER_DELETED` and scans again. It throws one `Error` listing every
- * finding, one per line, and resolves when there are none:
+ * finding, one per line, and resolves when there are none. A table finding
+ * reads `<table>.<field>`. A file finding reads `<path>:<line>` for a line of
+ * text that names the user, or `<path>` when the file or folder name does. A
+ * declared path that does not exist holds nothing.
  *
- * - `userData: "erased"` and no row names the user after `store`: the check
- *   proves nothing.
- * - `userData: "none"` and a row names the user after `store`.
+ * - `userData: "erased"` and no row or file names the user after `store`: the
+ *   check proves nothing.
+ * - `userData: "none"` and a row or file names the user after `store`.
  * - A row of a tenant-schema table is missing from the tenant export.
  * - A location still names the user after `Hook.USER_DELETED`.
  *
@@ -209,14 +294,15 @@ export async function assertUserDataContract(
     tenantId: DEFAULT_TENANT_ID,
   };
   const tables = contract.tables.map(describeTable);
+  const files = contract.files ?? [];
   const findings: string[] = [];
 
   await contract.store?.(subject);
 
-  const stored = await locateUser(tables, subject);
+  const stored = await locateUser(tables, files, subject);
   if (contract.userData === "erased" && stored.length === 0) {
     findings.push(
-      "store() wrote no row naming the user, so the check proves nothing",
+      "store() wrote no row or file naming the user, so the check proves nothing",
     );
   }
   if (contract.userData === "none") {
@@ -236,7 +322,7 @@ export async function assertUserDataContract(
     reason: "self",
   });
 
-  for (const location of await locateUser(tables, subject)) {
+  for (const location of await locateUser(tables, files, subject)) {
     findings.push(
       `${location} still names the deleted user after USER_DELETED`,
     );
