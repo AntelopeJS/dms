@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, defineAsyncComponent } from "vue";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { componentSettings } from "../../utils/designComponents";
 import { registryVariantOf } from "../../utils/designTuner";
@@ -12,12 +12,15 @@ import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
-import MockupDatabase from "./MockupDatabase.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupRightDrawer from "./MockupRightDrawer.vue";
+
+const MockupDatabase = defineAsyncComponent(
+  () => import("./MockupDatabase.vue"),
+);
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 

@@ -1,0 +1,258 @@
+import { FEATURE_AREAS, type PlaygroundFeature } from "./types";
+
+const AREA = FEATURE_AREAS.agenda;
+const ROOT = "/agenda";
+
+const PAGES = {
+  team: `${ROOT}/agenda-team`,
+  boxed: `${ROOT}/agenda-boxed`,
+  embedded: `${ROOT}/agenda-embedded`,
+  planning: `${ROOT}/agenda-planning`,
+  roster: `${ROOT}/agenda-roster`,
+  leave: `${ROOT}/agenda-leave`,
+  bookings: `${ROOT}/agenda-bookings`,
+};
+
+function feature(name: string, api: string, demo: string): PlaygroundFeature {
+  return { area: AREA, feature: name, api, demo };
+}
+
+/** The FullAgenda block's features, page by page. */
+export const AGENDA_FEATURES: PlaygroundFeature[] = [
+  feature(
+    "An agenda filling a full page",
+    "DefaultLayout({ fullWidth: true, fillHeight: true }), height: fill",
+    PAGES.team,
+  ),
+  feature(
+    "Month, week, day and list views",
+    'views: ["month", "week", "day", "list"]',
+    PAGES.team,
+  ),
+  feature(
+    "Events dragged and resized, saved at once, with an undo",
+    "saveUrl, undoSeconds",
+    PAGES.team,
+  ),
+  feature(
+    "A click on an empty slot creates an event",
+    'create: { trigger: "click" }',
+    PAGES.team,
+  ),
+  feature(
+    "Event details in a drawer",
+    'details: { container: "drawer" }',
+    PAGES.team,
+  ),
+  feature(
+    "A recurring event, an occurrence or the series edited",
+    'events[].recurrence, recurringEdit: "ask"',
+    PAGES.team,
+  ),
+  feature(
+    "A series kept at its wall clock in its own zone",
+    'events[].recurrence.timeZone: "Europe/Brussels"',
+    PAGES.team,
+  ),
+  feature(
+    "Sidebar: mini calendar, legend with toggles and counts, tip",
+    "sidebar: { sections, tip }, legend: { toggles, counts }",
+    PAGES.team,
+  ),
+  feature(
+    "Search on the server, ICS export",
+    "search (q), toolbar.exportIcs",
+    PAGES.team,
+  ),
+  feature(
+    "Conflicts detected on events changed meanwhile",
+    'conflicts: "detect", AgendaChange.revision, conflicts[{ current }], overwrite',
+    PAGES.team,
+  ),
+  feature(
+    "A refusal shown under the field it is about",
+    "errors[{ index, message, field, retryable }]",
+    PAGES.team,
+  ),
+  feature(
+    "Other tabs read the events again after a save",
+    "realtimeTopic + PublishMessage in the save route",
+    PAGES.team,
+  ),
+  feature(
+    "An agenda in a fixed time zone",
+    'timeZone: "Europe/Brussels"',
+    PAGES.team,
+  ),
+  feature(
+    "An agenda in a boxed page, the sidebar on the right",
+    'DefaultLayout({ fullWidth: false }), sidebar: { position: "right" }',
+    PAGES.boxed,
+  ),
+  feature(
+    "Details in a drawer, the form at once",
+    "details: { editDirectly: true }",
+    PAGES.boxed,
+  ),
+  feature(
+    "Toolbar facets filtered on the server",
+    "facets [{ id, field, options }] (facet_<id>=a,b)",
+    PAGES.boxed,
+  ),
+  feature(
+    "Actions on an event and in the toolbar",
+    "eventActions [{ target, visibleWhen, permission }], toolbarActions",
+    PAGES.boxed,
+  ),
+  feature(
+    "Stacked overlaps, week numbers, tooltips",
+    'overlap: "stack", weekNumbers, tooltips',
+    PAGES.boxed,
+  ),
+  feature(
+    "A view of three days, a week without Sunday",
+    'views: [{ type: "days", duration: 3 }], hiddenDays: [0]',
+    PAGES.boxed,
+  ),
+  feature(
+    "An agenda in a narrow grid column",
+    "Grid › GridRow, FullAgenda in a column",
+    PAGES.embedded,
+  ),
+  feature(
+    "An agenda in a modal and in a drawer",
+    'target: { type: "modal" | "drawer", component: FullAgenda(…) }',
+    PAGES.embedded,
+  ),
+  feature("An agenda without a toolbar", "toolbar: false", PAGES.embedded),
+  feature(
+    "A read-only agenda from a route",
+    "FullAgenda({ fetchUrl }) without saveUrl",
+    PAGES.embedded,
+  ),
+  feature(
+    "A timeline by slot: a row per person, a column per slot of the day",
+    'views: [{ type: "timeline", scale: "slot", duration: 7 }], slots',
+    PAGES.planning,
+  ),
+  feature(
+    "A task that outlasts the day runs on into the next day's first slots",
+    "slots, events[].start / end across two days",
+    PAGES.planning,
+  ),
+  feature(
+    "People in groups by trade, declared in the options",
+    "resources [{ id, label, description, group }], resourceGroups",
+    PAGES.planning,
+  ),
+  feature(
+    "A one-day view with a column per person, three at once",
+    'views: [{ type: "resources", resourcesAtOnce: 3 }]',
+    PAGES.planning,
+  ),
+  feature(
+    "The sidebar lists the people and picks the ones shown",
+    'sidebar: { sections: ["resources"] }',
+    PAGES.planning,
+  ),
+  feature(
+    "A task moved across people, a double booking refused",
+    "AgendaEventPatch.resourceIds, errors[{ index, message }]",
+    PAGES.planning,
+  ),
+  feature(
+    "The form assigns a task to people",
+    'fields: [{ id: "resourceIds" }]',
+    PAGES.planning,
+  ),
+  feature(
+    "A timeline by day over three weeks, opening on the current weeks",
+    'views: [{ type: "timeline", scale: "day", duration: 21 }]',
+    PAGES.roster,
+  ),
+  feature(
+    "People and stores served by the events route, a store folded",
+    "AgendaData.resources, resourceGroups[{ collapsed }]",
+    PAGES.roster,
+  ),
+  feature(
+    "A store whose rows are read-only",
+    "resources[{ editable: false }]",
+    PAGES.roster,
+  ),
+  feature(
+    "Shifts titled by their hours, absences over several days",
+    "timed events, allDay events with start and end days, eventContent.time: false",
+    PAGES.roster,
+  ),
+  feature(
+    "A legend above the views, no sidebar",
+    "sidebar: false, legend: { toggles: true }",
+    PAGES.roster,
+  ),
+  feature(
+    "A read-only agenda with its details in a popover",
+    'create: false, details: { container: "popover" }',
+    PAGES.roster,
+  ),
+  feature(
+    "A year planner: a row per month, a cell per day",
+    'views: ["year", "month", "list"]',
+    PAGES.leave,
+  ),
+  feature(
+    "Changes kept until the user saves, with a save bar, Ctrl+S and an undo",
+    'saveMode: "staged", undoSeconds',
+    PAGES.leave,
+  ),
+  feature(
+    "A review of each change, before and after, before it is saved",
+    "review: true",
+    PAGES.leave,
+  ),
+  feature(
+    "A leave drafted by dragging across empty days",
+    'create: { trigger: "drag" }',
+    PAGES.leave,
+  ),
+  feature(
+    "A refusal listed in the review, an overlapping leave of one person",
+    "errors[{ index, message, field }] on a request of several changes",
+    PAGES.leave,
+  ),
+  feature(
+    "A link proposes a slot: the form of a new event opens on it, filled in",
+    "propose: { param, url }, AgendaProposal, toolbarActions linking to ?plan=next",
+    PAGES.bookings,
+  ),
+  feature(
+    "A proposal route with nothing to propose answers its message",
+    "propose.url answering a 404 with { message }",
+    PAGES.bookings,
+  ),
+  feature(
+    "A field picks a record of another source, searched as you type",
+    'fields: [{ kind: "relation", relation: { searchUrl, keyMapping } }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "The details name the related record, not its id",
+    "relation.searchUrl read with ?ids=, relation.keyMapping.value as idKey",
+    PAGES.bookings,
+  ),
+  feature(
+    "A refusal shown under a relation field",
+    'errors[{ index, message, field: "guestId", retryable: false }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "An event action run from the keyboard with Shift and a letter",
+    'eventActions[{ shortcut: "I", visibleWhen }]',
+    PAGES.bookings,
+  ),
+  feature(
+    "The period printed on an A4 landscape sheet",
+    "toolbar: { print: true }",
+    PAGES.bookings,
+  ),
+];

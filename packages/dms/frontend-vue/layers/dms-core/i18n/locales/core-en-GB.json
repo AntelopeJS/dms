@@ -428,6 +428,7 @@
       "invalid_file_name": "A file name can’t contain slashes or control characters.",
       "unsafe_path": "Use a relative path without “..”, backslashes or control characters.",
       "invalid_duration": "Enter a duration such as 1h30m or 01:30.",
+      "invalid_time": "Enter a time such as 09:30.",
       "range_incomplete": "Pick the end of the range too.",
       "invalid_json": "This isn’t valid JSON.",
       "key_missing": "Give every value a name.",
@@ -449,7 +450,9 @@
       "tableview": "📄 TableView",
       "tab": "🗂️ Tab",
       "global": "🌐 Global",
-      "livetoggle": "📡 Live toggle"
+      "livetoggle": "📡 Live toggle",
+      "agenda": "📅 Agenda",
+      "matrix": "🧮 Matrix"
     },
     "chart": {
       "no_data": "No data",
@@ -910,6 +913,17 @@
         "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
         "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
         "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
+      },
+      "agenda": {
+        "not_a_save_request": "This is not a save request.",
+        "day_invalid": "\"{name}\" must be a day such as 2026-12-08, not \"{text}\".",
+        "time_zone_invalid": "\"tz\" must be an IANA time zone such as Europe/Brussels, not \"{text}\"."
+      },
+      "matrix": {
+        "not_a_save_request": "This is not a save request.",
+        "filter_invalid": "The filter \"{name}\" must name a column and hold a mode and a value, such as \"is:paid\", not \"{text}\".",
+        "page_invalid": "\"{name}\" must be a whole number, and \"limit\" at least 1, not \"{text}\".",
+        "sort_direction_invalid": "The sort direction must be \"asc\" or \"desc\", not \"{text}\"."
       }
     }
   }

@@ -12,6 +12,7 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 import { CUSTOMERS } from "./helpers/mockup-entities";
 import {
   mountOverviewViewer,
@@ -185,6 +186,7 @@ describe("the Hand in the Overview", () => {
     await click(
       '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
     );
+    await flushLoaded();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
     await release();
     await press("Escape");

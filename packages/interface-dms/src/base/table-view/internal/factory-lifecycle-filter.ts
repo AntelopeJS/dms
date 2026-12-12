@@ -10,6 +10,7 @@ import {
 import { resolveTableViewTabs } from "./tabs";
 import { resolveTableViewViews } from "./views";
 import { type TableViewColumnValues, withColumnValues } from "./column-values";
+import { serveTableViewEmbeds, type TableViewEmbeds } from "./embedded-blocks";
 
 type FilterArguments = Parameters<
   Parameters<ComponentBuilder<TableViewOptionsSerialized>["onFilter"]>[0]
@@ -22,6 +23,8 @@ interface FilterDeclarations<T extends object> {
   >["custom"];
   declaredTabs: TableViewOptions<T>["tabs"];
   declaredViews: TableViewOptions<T>["views"];
+  /** What the options embed besides the custom buttons and row actions. */
+  declaredEmbeds: TableViewEmbeds<T>;
   meta: TableViewMeta;
   /** Whether the controller mounts a `new` route: without it nobody can add. */
   hasNewEndpoint: boolean;
@@ -39,6 +42,7 @@ export async function filterTableViewOptions<T extends object>(
     declaredCustomRowActions,
     declaredTabs,
     declaredViews,
+    declaredEmbeds,
     meta,
     hasNewEndpoint,
     columnValues,
@@ -62,6 +66,7 @@ export async function filterTableViewOptions<T extends object>(
       declaredCustomRowActions,
       options.rowActions?.custom,
       permissionId,
+      context,
     ),
     controllerRules: meta.controllerRowActionRules,
   });
@@ -88,15 +93,22 @@ export async function filterTableViewOptions<T extends object>(
     permissionId,
   );
 
-  const served: TableViewOptionsSerialized = {
-    ...options,
-    enableTableExport: options.enableTableExport && grants.export,
-    formComponents: adaptedFormComponents,
-    rowActions: adaptedRowActions,
-    customButtons: adaptedCustomButtons,
-    tabs: adaptedTabs,
-    views: adaptedViews,
-  };
+  const served = await serveTableViewEmbeds(
+    declaredEmbeds,
+    {
+      ...options,
+      enableTableExport: options.enableTableExport && grants.export,
+      formComponents: adaptedFormComponents,
+      inlineEdit: grants.edit ? options.inlineEdit : undefined,
+      rowActions: adaptedRowActions,
+      customButtons: adaptedCustomButtons,
+      tabs: adaptedTabs,
+      views: adaptedViews,
+    },
+    permissions,
+    permissionId,
+    context,
+  );
   return columnValues
     ? withColumnValues(columnValues, served, permissions, context)
     : served;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useMockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import {
   SIDE_PANEL_ROOM_CLASS,
@@ -12,7 +12,6 @@ import MockupOwnAgentModal from "../../mockups/MockupOwnAgentModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 import MockupViewerDialogs from "./MockupViewerDialogs.vue";
-import DesignStartModal from "./design-system/start/DesignStartModal.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -63,6 +62,10 @@ const props = defineProps<{
   initialTenant?: string;
 }>();
 
+const DesignStartModal = defineAsyncComponent(
+  () => import("./design-system/start/DesignStartModal.vue"),
+);
+
 const workbench = useMockupWorkbench(props);
 const {
   mode,
@@ -88,6 +91,11 @@ watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
 const isMounted = ref(false);
 onMounted(() => (isMounted.value = true));
 const drawn = computed(() => drawnModes(opened.value, isMounted.value));
+const hasOpenedDesignStart = ref(designStart.isOpen.value);
+watch(
+  () => designStart.isOpen.value,
+  (isOpen) => (hasOpenedDesignStart.value ||= isOpen),
+);
 </script>
 
 <template>
@@ -125,6 +133,7 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
     />
     <MockupOwnAgentModal v-model:open="showsAgent" :prompts="prompts" />
     <DesignStartModal
+      v-if="hasOpenedDesignStart"
       :flow="designStart"
       :design="design"
       :scheme="canvasScheme"

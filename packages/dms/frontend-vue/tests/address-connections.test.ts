@@ -89,3 +89,16 @@ it("rejects Escape wired to a different key or allowed to close the enclosing fo
   expect(document.activeElement).toBe(street);
   host.removeEventListener("keydown", escaped);
 });
+
+it("keeps the country trigger free of an aria-label that would hide its content, 'Show options' being its description", async () => {
+  await mountAddress();
+  const trigger = defined(
+    host.querySelector<HTMLButtonElement>(
+      '[id="street.countryCode"][aria-haspopup="listbox"]',
+    ),
+  );
+  expect(trigger.getAttribute("aria-label")).toBeNull();
+  expect(trigger.getAttribute("aria-description")).toBe(
+    t("dms.a11y.show_options"),
+  );
+});

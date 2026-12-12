@@ -3,7 +3,7 @@ import test from "node:test";
 import { COMPONENT_LEVELS, DESIGN_ATOMS } from "../dist/component-anatomy.js";
 import { ListBlockTypes } from "../dist/base/block-types.js";
 
-const EXPECTED_BLOCK_TYPES = 42;
+const EXPECTED_BLOCK_TYPES = 44;
 const levels = COMPONENT_LEVELS.map(String);
 const atoms = DESIGN_ATOMS.map(String);
 

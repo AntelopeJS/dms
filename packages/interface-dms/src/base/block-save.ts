@@ -1,0 +1,84 @@
+/**
+ * What a block that writes through a route of its own posts and reads back:
+ * its changes, the refusals of some of them by place, the conflicts of the
+ * ones that moved meanwhile, and the question the route may ask before it
+ * writes. Every such block (a matrix, an agenda) shares this protocol, so one
+ * save core in the dashboard serves them all; a block adds its own fields to
+ * the request and the response.
+ *
+ * This module imports types alone, so the dashboard's layer keeps a copy.
+ *
+ * @packageDocumentation
+ */
+import type { BlockText } from "./types/composed-text";
+
+/** When a block's changes reach its save route. `staged` keeps them until the user saves. */
+export type BlockSaveMode = "immediate" | "staged";
+
+/** `detect`: each change carries what it replaces (`previous`), and the route answers a conflict when that moved meanwhile. `overwrite`: the route writes without checking. */
+export type BlockConflictMode = "overwrite" | "detect";
+
+/** The options that a block writing through a save route shares with the other such blocks. */
+export interface BlockSaveOptions {
+  /** When changes reach the save route: at once (`immediate`, the default) or when the user saves (`staged`). */
+  saveMode?: BlockSaveMode;
+  /** In `staged` mode, lists the changes, what each replaces and what it writes, before they are written. Defaults to `false`. */
+  review?: boolean;
+  /** Seconds an Undo stays offered after a change is written. Defaults to 6. `0` offers none. */
+  undoSeconds?: number;
+  /** Defaults to `overwrite`. */
+  conflicts?: BlockConflictMode;
+}
+
+/** What a block posts to its save route. A block adds its own fields (the range it shows, its query). */
+export interface BlockSaveRequest<Change> {
+  changes: Change[];
+  /** The user accepted the route's `confirm` question: the route writes without asking it again. */
+  force?: boolean;
+  /** The user chose Overwrite on a conflict: the route writes these changes over what moved meanwhile. It still asks its `confirm` question unless `force` is set too. */
+  overwrite?: boolean;
+  /** The block's conflicts mode. Absent reads as `overwrite`. */
+  conflicts?: BlockConflictMode;
+}
+
+/** Why the route did not write a change. */
+export interface BlockSaveRefusal {
+  /** The change, by its place in the request's `changes`. */
+  index: number;
+  message: BlockText;
+  /** The field the refusal is about: a form shows the message under it. */
+  field?: string;
+  /** `false`: sending the same change again cannot succeed, so the block offers no Retry. */
+  retryable?: boolean;
+  /** `notFound`: what the change edits no longer exists, so the block drops the change. */
+  code?: "refused" | "notFound";
+}
+
+/** A change made over a value that moved since the block read it (`conflicts: "detect"`). */
+export interface BlockSaveConflict<Current = unknown> {
+  /** The change, by its place in the request's `changes`. */
+  index: number;
+  /** What the route stores now. Discard shows it. */
+  current: Current;
+  message?: BlockText;
+}
+
+/** A question the route asks before it writes. */
+export interface BlockSaveConfirm {
+  title: BlockText;
+  message?: BlockText;
+  confirmLabel?: BlockText;
+}
+
+/**
+ * What a save route answers. A `confirm` answer writes nothing: the block asks the user, then posts the same changes again with `force`, or takes them back. A change named in neither `errors` nor `conflicts` counts as written. A non-2xx answer refuses every change of the request. A block adds its own fields (the rows or events it wrote).
+ */
+export interface BlockSaveResponse<Current = unknown> {
+  errors?: BlockSaveRefusal[];
+  conflicts?: BlockSaveConflict<Current>[];
+  confirm?: BlockSaveConfirm;
+  /** A toast after the save, in place of the count of changes saved. */
+  message?: BlockText;
+  /** The `message` toast stays until the user closes it. */
+  messageStays?: boolean;
+}

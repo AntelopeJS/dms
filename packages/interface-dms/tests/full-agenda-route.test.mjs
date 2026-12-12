@@ -1,0 +1,412 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { IsHTTPResult } from "@antelopejs/interface-api";
+import {
+  applyAgendaPatch,
+  applyAgendaRecurringChange,
+  isAgendaConflict,
+  readAgendaQuery,
+  readAgendaSaveRequest,
+} from "../dist/base/full-agenda.js";
+
+const BAD_REQUEST = 400;
+const ZONE = "Europe/Brussels";
+
+/** @param {Record<string, string> | string} query */
+const read = (query) => readAgendaQuery(new URLSearchParams(query));
+
+/**
+ * @param {() => unknown} attempt
+ * @param {string} key
+ * @param {unknown} params
+ */
+function assertRefused(attempt, key, params) {
+  let error;
+  try {
+    attempt();
+  } catch (thrown) {
+    error = thrown;
+  }
+  assert.ok(IsHTTPResult(error), "The input was accepted");
+  assert.equal(error.getStatus(), BAD_REQUEST);
+  assert.deepEqual(JSON.parse(error.getBody()), {
+    message: `$dms.refusals.agenda.${key}`,
+    ...(params && { params }),
+  });
+}
+
+const request = {
+  changes: [],
+  from: "2026-12-07",
+  to: "2026-12-13",
+  view: "week",
+};
+
+/** A weekday standup at 09:00 in Brussels, from Monday 2 November 2026. */
+const standup = {
+  id: "standup",
+  title: "Standup",
+  start: "2026-11-02T09:00:00+01:00",
+  end: "2026-11-02T09:15:00+01:00",
+  recurrence: {
+    frequency: "weekly",
+    weekdays: [1, 2, 3, 4, 5],
+    exceptions: ["2026-11-11", "2026-12-25"],
+    timeZone: ZONE,
+  },
+};
+
+/** A weekly review on Mondays at 10:00 in Brussels, ten in all, from 5 October 2026. */
+const review = {
+  id: "review",
+  title: "Review",
+  start: "2026-10-05T10:00:00+02:00",
+  end: "2026-10-05T11:00:00+02:00",
+  recurrence: { frequency: "weekly", count: 10, timeZone: ZONE },
+};
+
+const options = { id: "split", timeZone: ZONE };
+
+await test("reads every part of the query an agenda sends (fails a reader that drops the zone, the view, a facet or the search)", () => {
+  const query = read(
+    "from=2026-12-07&to=2026-12-13&view=week&tz=America%2FNew_York&q=%20Design%20&facet_room=a,b&facet_kind=",
+  );
+
+  assert.deepEqual(query, {
+    from: "2026-12-07",
+    to: "2026-12-13",
+    view: "week",
+    timeZone: "America/New_York",
+    search: "Design",
+    facets: { room: ["a", "b"] },
+  });
+});
+
+await test("reads a query of the days alone as no view, no zone, no search and no facet (fails a reader that invents a default)", () => {
+  assert.deepEqual(read({ from: "2026-12-07", to: "2026-12-07", q: "  " }), {
+    from: "2026-12-07",
+    to: "2026-12-07",
+    facets: {},
+  });
+});
+
+await test("refuses a missing day, a day off the calendar and an unknown zone (fails a reader that checks the pattern alone or trusts tz)", () => {
+  assertRefused(() => read({ to: "2026-12-07" }), "day_invalid", {
+    name: "from",
+    text: "",
+  });
+  assertRefused(
+    () => read({ from: "2026-12-07", to: "2026-02-30" }),
+    "day_invalid",
+    { name: "to", text: "2026-02-30" },
+  );
+  assertRefused(
+    () => read({ from: "2026-12-07", to: "2026-12-07", tz: "Mars/Olympus" }),
+    "time_zone_invalid",
+    { text: "Mars/Olympus" },
+  );
+});
+
+await test("reads a save request with its changes and flags (fails a reader that drops the occurrence, the scope or overwrite)", () => {
+  const body = {
+    ...request,
+    overwrite: true,
+    conflicts: "detect",
+    changes: [
+      {
+        kind: "create",
+        tempId: "t1",
+        patch: { title: "New", start: "2026-12-08" },
+      },
+      {
+        kind: "move",
+        id: "standup",
+        occurrence: "2026-12-08",
+        scope: "occurrence",
+        revision: "3",
+        patch: {
+          start: "2026-12-08T10:00:00+01:00",
+          location: null,
+          data: { room: null },
+        },
+      },
+    ],
+  };
+
+  assert.deepEqual(readAgendaSaveRequest(body), body);
+});
+
+await test("refuses a body that is no save request (fails a reader that accepts an update with no id, an occurrence off the calendar, an unknown kind or no range)", () => {
+  const change = { kind: "update", id: "a", patch: { title: "A" } };
+  for (const body of [
+    undefined,
+    { ...request, changes: [{ kind: "update", patch: {} }] },
+    { ...request, changes: [{ ...change, occurrence: "2026-13-01" }] },
+    { ...request, changes: [{ ...change, kind: "copy" }] },
+    { ...request, changes: [{ ...change, scope: "following" }] },
+    { changes: [change] },
+  ]) {
+    assertRefused(() => readAgendaSaveRequest(body), "not_a_save_request");
+  }
+});
+
+await test("answers a conflict on a revision that moved under detect, unless the user chose Overwrite (fails a check that reads force as overwrite or ignores the mode)", () => {
+  const change = { kind: "move", id: "a", revision: "1" };
+  const stored = { revision: "2" };
+  const detect = { ...request, conflicts: "detect" };
+
+  assert.equal(isAgendaConflict(detect, change, stored), true);
+  assert.equal(
+    isAgendaConflict({ ...detect, force: true }, change, stored),
+    true,
+  );
+  assert.equal(
+    isAgendaConflict({ ...detect, overwrite: true }, change, stored),
+    false,
+  );
+  assert.equal(isAgendaConflict(request, change, stored), false);
+  assert.equal(isAgendaConflict(detect, change, { revision: "1" }), false);
+  assert.equal(
+    isAgendaConflict(detect, { kind: "move", id: "a" }, stored),
+    false,
+  );
+});
+
+await test("sets a patch on an event: an absent field kept, null cleared, data merged by key (fails a patch that copies null or replaces data whole)", () => {
+  const event = {
+    id: "a",
+    title: "A",
+    start: "2026-12-08",
+    end: "2026-12-09",
+    location: "Room 1",
+    data: { room: "r1", kind: "meeting" },
+  };
+
+  assert.deepEqual(
+    applyAgendaPatch(event, {
+      title: "B",
+      end: null,
+      data: { room: null, owner: "ann" },
+    }),
+    {
+      id: "a",
+      title: "B",
+      start: "2026-12-08",
+      location: "Room 1",
+      data: { kind: "meeting", owner: "ann" },
+    },
+  );
+});
+
+await test("splits one occurrence off a series at its own wall clock (fails a split that keeps the series' first date or drops the exception)", () => {
+  const written = applyAgendaRecurringChange(
+    standup,
+    {
+      kind: "move",
+      id: "standup",
+      occurrence: "2026-12-08",
+      scope: "occurrence",
+      patch: { title: "Long standup", end: "2026-12-08T09:45:00+01:00" },
+    },
+    options,
+  );
+
+  assert.deepEqual(written.removed, []);
+  assert.deepEqual(written.events[0].recurrence.exceptions, [
+    "2026-11-11",
+    "2026-12-25",
+    "2026-12-08",
+  ]);
+  assert.deepEqual(written.events[1], {
+    id: "split",
+    title: "Long standup",
+    start: "2026-12-08T09:00:00+01:00",
+    end: "2026-12-08T09:45:00+01:00",
+  });
+});
+
+await test("deletes one occurrence as an exception of the series (fails a delete that removes the series or detaches an event)", () => {
+  const written = applyAgendaRecurringChange(
+    standup,
+    { kind: "delete", id: "standup", occurrence: "2026-12-08" },
+    options,
+  );
+
+  assert.deepEqual(written.removed, []);
+  assert.equal(written.events.length, 1);
+  assert.ok(written.events[0].recurrence.exceptions.includes("2026-12-08"));
+});
+
+await test("moves a whole series to a new time of day across a clock change (fails a move that adds the occurrence's offset to the series' first start)", () => {
+  const written = applyAgendaRecurringChange(
+    review,
+    {
+      kind: "move",
+      id: "review",
+      occurrence: "2026-11-02",
+      scope: "series",
+      patch: {
+        start: "2026-11-02T14:00:00+01:00",
+        end: "2026-11-02T15:00:00+01:00",
+      },
+    },
+    options,
+  );
+
+  assert.deepEqual(written, {
+    events: [
+      {
+        ...review,
+        start: "2026-10-05T14:00:00+02:00",
+        end: "2026-10-05T15:00:00+02:00",
+      },
+    ],
+    removed: [],
+  });
+});
+
+await test("moves a series by days with its weekdays, exceptions and last day (fails a move that shifts the start alone)", () => {
+  const series = {
+    id: "gym",
+    title: "Gym",
+    start: "2026-11-02",
+    allDay: true,
+    recurrence: {
+      frequency: "weekly",
+      exceptions: ["2026-11-09"],
+      until: "2026-12-28",
+      timeZone: ZONE,
+    },
+  };
+
+  const [moved] = applyAgendaRecurringChange(
+    series,
+    {
+      kind: "move",
+      id: "gym",
+      occurrence: "2026-11-16",
+      scope: "series",
+      patch: { start: "2026-11-18" },
+    },
+    options,
+  ).events;
+
+  assert.equal(moved.start, "2026-11-04");
+  assert.deepEqual(moved.recurrence.exceptions, ["2026-11-11"]);
+  assert.equal(moved.recurrence.until, "2026-12-30");
+});
+
+await test("keeps the days of a series before changeableFrom under the split-off id (fails a split that rewrites the past, loses the count or gives the changed days a new id)", () => {
+  const written = applyAgendaRecurringChange(
+    review,
+    {
+      kind: "move",
+      id: "review",
+      occurrence: "2026-11-30",
+      scope: "series",
+      patch: {
+        start: "2026-11-30T16:00:00+01:00",
+        end: "2026-11-30T17:00:00+01:00",
+      },
+    },
+    { ...options, changeableFrom: "2026-11-25" },
+  );
+
+  assert.deepEqual(written, {
+    events: [
+      {
+        ...review,
+        start: "2026-11-30T16:00:00+01:00",
+        end: "2026-11-30T17:00:00+01:00",
+        recurrence: { ...review.recurrence, count: 2 },
+      },
+      {
+        ...review,
+        id: "split",
+        recurrence: { ...review.recurrence, until: "2026-11-24" },
+      },
+    ],
+    removed: [],
+  });
+});
+
+await test("changes the whole series when changeableFrom is on or before its first day (fails a split that leaves an empty history)", () => {
+  const written = applyAgendaRecurringChange(
+    review,
+    {
+      kind: "update",
+      id: "review",
+      occurrence: "2026-10-12",
+      scope: "series",
+      patch: { title: "Weekly review" },
+    },
+    { ...options, changeableFrom: "2026-10-05" },
+  );
+
+  assert.deepEqual(written, {
+    events: [{ ...review, title: "Weekly review" }],
+    removed: [],
+  });
+});
+
+await test("deletes a series from changeableFrom by keeping its history and removing its id (fails a delete that loses the past)", () => {
+  const written = applyAgendaRecurringChange(
+    standup,
+    {
+      kind: "delete",
+      id: "standup",
+      occurrence: "2026-12-08",
+      scope: "series",
+    },
+    { ...options, changeableFrom: "2026-12-01" },
+  );
+
+  assert.deepEqual(written.removed, ["standup"]);
+  assert.equal(written.events.length, 1);
+  assert.equal(written.events[0].id, "split");
+  assert.equal(written.events[0].recurrence.until, "2026-11-30");
+  assert.deepEqual(written.events[0].recurrence.exceptions, ["2026-11-11"]);
+});
+
+await test("writes nothing when the series ended before changeableFrom (fails a helper that answers the series unchanged as written)", () => {
+  assert.deepEqual(
+    applyAgendaRecurringChange(
+      review,
+      {
+        kind: "update",
+        id: "review",
+        occurrence: "2026-11-30",
+        scope: "series",
+        patch: { title: "Late" },
+      },
+      { ...options, changeableFrom: "2027-01-04" },
+    ),
+    { events: [], removed: [] },
+  );
+});
+
+await test("writes a change of an event with no recurrence as one event (fails a helper that splits or excepts a plain event)", () => {
+  const meeting = { id: "m", title: "Meeting", start: "2026-12-08" };
+
+  assert.deepEqual(
+    applyAgendaRecurringChange(
+      meeting,
+      {
+        kind: "update",
+        id: "m",
+        occurrence: "2026-12-08",
+        patch: { title: "Sync" },
+      },
+      options,
+    ),
+    { events: [{ ...meeting, title: "Sync" }], removed: [] },
+  );
+  assert.deepEqual(
+    applyAgendaRecurringChange(
+      meeting,
+      { kind: "delete", id: "m", occurrence: "2026-12-08" },
+      options,
+    ),
+    { events: [], removed: ["m"] },
+  );
+});

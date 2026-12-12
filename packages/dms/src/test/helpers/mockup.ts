@@ -31,10 +31,12 @@ const docsExamplesSchema = z.record(
 const PAGES_PER_SPEC = 50;
 
 /**
- * Specs with one page per docs example whose block needs no controller,
- * titled by the example's key, as many as the page limit takes. The docs
- * keep their frame `width` and the `factory` that built a tree on its root;
- * neither is part of a node.
+ * Specs with one page per docs example whose block needs no controller and
+ * that no factory function built, titled by the example's key, as many as
+ * the page limit takes. A factory serialized the options of such an example
+ * (`Matrix`, `TableView.fromSource`), and a spec writes the options of a block
+ * as its schema declares them. The docs keep their frame `width`, which is
+ * not part of a node.
  */
 export function docsExamplesSpecTexts(): string[] {
   const examples = docsExamplesSchema.parse(
@@ -43,9 +45,13 @@ export function docsExamplesSpecTexts(): string[] {
     ),
   );
   const pages = Object.entries(examples)
-    .filter(([, example]) => !GetBlockType(example.type)?.controllerArg)
+    .filter(
+      ([, example]) =>
+        example.factory === undefined &&
+        !GetBlockType(example.type)?.controllerArg,
+    )
     .map(([key, example], index) => {
-      const { width: _width, factory: _factory, ...node } = example;
+      const { width: _width, ...node } = example;
       return {
         id: `example-${index}`,
         title: key,

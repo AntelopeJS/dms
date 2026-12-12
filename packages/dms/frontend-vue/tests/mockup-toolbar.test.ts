@@ -13,6 +13,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import type { MockupSettings } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 
@@ -204,6 +205,7 @@ describe("the toolbar of a mockup with no pages", () => {
     await click(
       '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     );
+    await flushLoaded();
     expect(
       find('[data-dms-mockup-mode-view="design"] [data-dms-canvas-tools]'),
     ).not.toBeNull();

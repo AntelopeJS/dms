@@ -23,8 +23,6 @@ import {
 import { vi, type Mock } from "vitest";
 import { z } from "zod";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
-import { isJsonObject } from "../../layers/dms-ui/app/entries/utils/json";
-import type { RealtimeFeed } from "../../layers/dms-core/app/entries/utils/realtimeFeeds";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
   ApiErrorPresenter,
@@ -47,6 +45,7 @@ import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/moc
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
 import { type FakeDesign, fakeDesign } from "./mockup-design-backend";
+import { FakeMockupFeed, fakeMockupFeeds } from "./mockup-feed-backend";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
   FakePageCaptures,
@@ -59,6 +58,7 @@ import {
 } from "./mockup-notes-backend";
 import { type CaptureUpload, uploadOf } from "./mockup-capture-upload";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
+import { loadViewerParts } from "./mockup-viewer-parts";
 import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
 import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
@@ -67,55 +67,6 @@ import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/Status
 const PUBLIC_COMPONENTS = { DmsCardPanel, DmsSegmentedControl, DmsStatusPill };
 
 export { annotation };
-
-/**
- * The feed a mockup viewer follows on the tab's realtime engine, driven by
- * the test as the backend would: `open` and `error` are the session it rides
- * opening and going, any other type an event of the mockup.
- */
-export class FakeMockupFeed {
-  static instances: FakeMockupFeed[] = [];
-  /** How many times the viewer asked for the events again, which sends the state whole. */
-  reattached = 0;
-  isClosed = false;
-
-  constructor(private readonly feed: RealtimeFeed) {
-    FakeMockupFeed.instances.push(this);
-  }
-
-  get url(): string {
-    return this.feed.url;
-  }
-
-  /** The viewer the feed names, as the backend reads it from the body. */
-  get viewer(): JsonValue | undefined {
-    return this.feed.body?.viewer;
-  }
-
-  emit(type: string, data: Parameters<typeof JSON.stringify>[0]): void {
-    if (type === "open" || type === "error") {
-      this.feed.onConnection?.(type === "open");
-      return;
-    }
-    const payload: unknown = JSON.parse(JSON.stringify(data));
-    if (isJsonObject(payload)) this.feed.onEvent(type, payload);
-  }
-}
-
-/** The tab's realtime engine as far as a mockup viewer follows it. */
-export const fakeMockupFeeds = {
-  follow: (feed: RealtimeFeed) => {
-    const fake = new FakeMockupFeed(feed);
-    return {
-      reattach: () => {
-        fake.reattached += 1;
-      },
-      stop: () => {
-        fake.isClosed = true;
-      },
-    };
-  },
-};
 
 export { UButton, UDropdownMenu, UIcon, UInput } from "./mockup-ui-stubs";
 
@@ -493,6 +444,7 @@ export async function createViewerApp(
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const { default: MockupLayout } =
     await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
+  await loadViewerParts();
   const app = createApp(
     options.inLayout
       ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }

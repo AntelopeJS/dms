@@ -25,6 +25,7 @@
   "settings-roles-unsaved-changes.spec.ts › an administrator who leaves the role editor with unsaved changes can keep editing, or discard them so the role is stored unchanged": 17,
   "table-view-grouped-order.spec.ts › a grouped table opens on the first status its badge declares, and its last page ends on the last one": 16,
   "table-view-grouped-pinned-rows.spec.ts › a grouped table leads with the rows pinnedRows accepts, in a group of their own that folds": 15.8,
+  "table-view-inline-edit.spec.ts › a user edits a price in the grid with the keyboard, and the new price survives a reload": 15,
   "table-view-saved-views-save-and-delete.spec.ts › a user saves the Failing filter as a named view, finds it after a reload and in a second tab, reopens it, and deletes it": 16.9,
   "zz-journeys.spec.ts › auth › base-written-data-upgrade": 72,
   "zz-journeys.spec.ts › auth › database-down-unavailable": 120.4,

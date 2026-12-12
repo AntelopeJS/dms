@@ -1,0 +1,60 @@
+import { HTTPResult } from "@antelopejs/interface-api";
+import type {
+  BlockSaveConflict,
+  BlockSaveRefusal,
+} from "@antelopejs/interface-dms/base/block-save";
+import type { AgendaEvent } from "@antelopejs/interface-dms/base/full-agenda-types";
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+const JSON_TYPE = "application/json";
+
+/** Why the route does not write a change, and the form field it is about. */
+export interface AgendaRefusal {
+  message: string;
+  field?: string;
+  retryable?: boolean;
+}
+
+/** A 400 naming what the request got wrong, as the playground's routes answer. */
+export function badRequest(message: string): HTTPResult {
+  return new HTTPResult(
+    HTTP_BAD_REQUEST,
+    JSON.stringify({ message }),
+    JSON_TYPE,
+  );
+}
+
+/** A 404 naming what an action asked for and the route no longer holds. */
+export function missing(message: string): HTTPResult {
+  return new HTTPResult(HTTP_NOT_FOUND, JSON.stringify({ message }), JSON_TYPE);
+}
+
+/** The `id` an event action names in its URL (`?id={{row.id}}`). */
+export function actionId(params: URLSearchParams): string {
+  const id = params.get("id");
+  if (!id) throw badRequest("Expected ?id=<event id>.");
+  return id;
+}
+
+/** A change the route refuses, with the reason the block shows. */
+export function refused(
+  index: number,
+  refusal: AgendaRefusal,
+): BlockSaveRefusal {
+  return { ...refusal, index, code: "refused" };
+}
+
+/** A change made on an event gone since the user read it. */
+export function notFound(index: number, message: string): BlockSaveRefusal {
+  return { index, message, code: "notFound" };
+}
+
+/** A change made on an event that moved since the user read it. */
+export function conflict(
+  index: number,
+  message: string,
+  current: AgendaEvent,
+): BlockSaveConflict<AgendaEvent> {
+  return { index, message, current };
+}

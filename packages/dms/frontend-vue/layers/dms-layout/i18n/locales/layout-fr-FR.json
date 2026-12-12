@@ -643,6 +643,14 @@
           "livetoggle": {
             "title": "Direct / Pause",
             "description": "Pages avec un bouton Direct / Pause."
+          },
+          "agenda": {
+            "title": "Agenda",
+            "description": "Pages avec un agenda, tant qu’il a le focus."
+          },
+          "matrix": {
+            "title": "Matrix",
+            "description": "Grilles modifiables avec des modifications non enregistrées."
           }
         }
       },

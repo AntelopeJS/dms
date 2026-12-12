@@ -644,7 +644,7 @@ const addFormOptions = computed(() => {
     :portal="false"
     :ignore-filter="true"
     :ui="{ content: 'z-50' }"
-    :aria-label="t('dms.a11y.show_options')"
+    :aria-description="t('dms.a11y.show_options')"
     :title="notFoundTitle"
     @update:open="onOpen"
     @update:model-value="handleUpdateModelValue"

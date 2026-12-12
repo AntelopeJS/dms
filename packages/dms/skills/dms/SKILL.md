@@ -29,6 +29,18 @@ skill (shipped with `@antelopejs/core`).
   `@RegisterPage()`. Its **static fields are blocks** — `Form`, `TableView`, `Grid`, `KpiCard`,
   `ChartCard`, … — fluent builders producing a serializable description; every block type is
   registered in the block catalog (`ListBlockTypes()`). Each field and `.child()` is a permission.
+- **Use `FullAgenda` for any calendar screen.** Meetings, appointments and shifts are a `FullAgenda`
+  (`/base/full-agenda`) over a module route that answers `AgendaData` (`fetchUrl`, read with `from`,
+  `to`, `view` and `tz`, parsed by `readAgendaQuery`) and a save route that receives `{ changes }`
+  (`saveUrl`). Only a role holding the agenda's `edit` action is served `saveUrl`, and the save route
+  guards itself with `@AuthUserWithPermission(Page.agenda.editAction)`. An event or toolbar action
+  that writes names `permission: "edit"`, and its route guards itself with `editAction` too. Never
+  draw a calendar in a custom component. The save route reads its body with `readAgendaSaveRequest`, writes a change of a recurring event with `applyAgendaRecurringChange`
+  and checks `isAgendaConflict`. It loops over `changes`, answers refusals and
+  conflicts by `index`, and publishes on the block's `realtimeTopic` itself, because a save
+  publishes nothing (`docs/04.components/15.full-agenda.md`, `16.full-agenda-save-route.md`, `17.full-agenda-booking.md`, `18.full-agenda-routes.md`). Plan
+  events on people, rooms or vehicles with the `resources` and `timeline` views: a `resources` list
+  (option or route), `resourceIds` on each event, and `slots` for a timeline by named part of the day.
 - **Blocks fetch their own data** through URLs (`fetchUrl`, `submitUrl`), usually routes declared
   with `@Get` / `@Post` on the same page class, served under `/dms/pages<slug>` (name them with
   `pageRoutePath(slug, route)`); a plain `Controller` the frontend calls sits under

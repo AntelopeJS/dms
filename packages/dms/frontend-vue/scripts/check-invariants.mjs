@@ -11,7 +11,7 @@ import { assertDmsComponents } from "./check-dms-components.mjs";
 import { assertAtomKeysDocumented, assertCardFrames } from "./check-atoms.mjs";
 import "./test-atoms.mjs";
 import { assertPublicComponentsGenerated } from "./public-components.mjs";
-import { assertCompositionAtomsCopied } from "./composition-atoms.mjs";
+import { assertInterfaceCopies } from "./interface-copies.mjs";
 import "./test-public-components.mjs";
 import "./test-dms-components.mjs";
 import "./check-autoimport-boundaries.mjs";
@@ -575,7 +575,7 @@ const CHECKS = [
       }),
   ],
   ["public component contracts", assertPublicComponentsGenerated],
-  ["composition atom contracts", assertCompositionAtomsCopied],
+  ["interface contract copies", assertInterfaceCopies],
 ];
 
 for (const [name, check] of CHECKS) {

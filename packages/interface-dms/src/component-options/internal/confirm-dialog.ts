@@ -1,3 +1,4 @@
+import type { Component } from "../../component";
 import type {
   ActionConfirm,
   ActionConfirmSerialized,
@@ -26,4 +27,15 @@ export function serializeActionConfirm(
 ): ActionConfirmSerialized | undefined {
   if (!confirm) return undefined;
   return isConfirmFrom(confirm) ? confirm : serializeConfirmDialog(confirm);
+}
+
+/**
+ * The block a confirmation's dialog draws (`component`).
+ *
+ * @internal
+ */
+export function confirmBlock(
+  confirm: ActionConfirm | undefined,
+): Component | undefined {
+  return confirm && !isConfirmFrom(confirm) ? confirm.component : undefined;
 }

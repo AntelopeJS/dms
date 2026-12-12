@@ -22,6 +22,7 @@ import type {
   TableViewTabSerialized,
   TableViewViewsSerialized,
   TableViewRowClick,
+  TableViewInlineEditOption,
   TableViewColumnsOptions,
   TableViewTab,
   TableViewViewsOptions,
@@ -113,7 +114,7 @@ export interface TableViewOptionsSerialized extends Omit<
 export interface TableViewOptions<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
-> {
+> extends TableViewInlineEditOption {
   /**
    * Heading above the table: a text, or an i18n key with `$`. A table view
    * that sets none takes its page's title when it is the only table view
@@ -135,8 +136,7 @@ export interface TableViewOptions<
    */
   maxHeight?: string;
   /**
-   * What runs the row's click action: a double-click by default, a single
-   * click with `"single"`. See {@link TableViewRowClick}.
+   * What runs the row's click action. See {@link TableViewRowClick}.
    * @example "single"
    */
   rowClick?: TableViewRowClick;

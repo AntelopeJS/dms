@@ -205,6 +205,14 @@
         "move": "Drag to reorder, or use the arrow keys",
         "disabled": "Clear the search, filters and tab to reorder",
         "error": "The new order could not be saved"
+      },
+      "inline_edit": {
+        "cell": "{column} of {row}",
+        "start": "Edit {cell}",
+        "hint": "Click to edit",
+        "saving": "Saving…",
+        "not_saved": "Not saved: click to try again",
+        "error": "The change could not be saved"
       }
     },
     "table_form": {
@@ -539,6 +547,53 @@
         "l": {
           "description": "Switch the page between Live and Pause"
         }
+      },
+      "agenda": {
+        "t": {
+          "description": "Go to today"
+        },
+        "previous": {
+          "description": "Previous period"
+        },
+        "next": {
+          "description": "Next period"
+        },
+        "m": {
+          "description": "Month view"
+        },
+        "w": {
+          "description": "Week view"
+        },
+        "d": {
+          "description": "Day view"
+        },
+        "l": {
+          "description": "List view"
+        },
+        "y": {
+          "description": "Year view"
+        },
+        "n": {
+          "description": "New event",
+          "condition": "The agenda can create events"
+        },
+        "delete": {
+          "description": "Delete the event that has the focus",
+          "condition": "An event has the focus and can be deleted"
+        },
+        "meta_s": {
+          "description": "Save the changes an agenda keeps",
+          "condition": "The agenda saves when the user asks (saveMode staged)"
+        },
+        "shift_letter": {
+          "description": "Run the event action set to that letter",
+          "condition": "An event has the focus and the action is offered on it"
+        }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Save the edits of a Matrix"
+        }
       }
     },
     "notifications": {
@@ -762,6 +817,34 @@
       "instant_hint": "Changes on this page are saved as soon as you make them",
       "not_saved": "Not saved",
       "retry": "Retry"
+    },
+    "block_save": {
+      "saved_toast": "{count} change saved | {count} changes saved",
+      "not_saved_toast": "{count} change wasn't saved | {count} changes weren't saved",
+      "failed": "Couldn't save “{title}”",
+      "retry": "Retry",
+      "undo": "Undo",
+      "undone": "Changes undone",
+      "undo_failed": "Couldn't undo the changes",
+      "confirm": "Continue",
+      "conflict_title": "“{title}” was changed meanwhile",
+      "conflict_description": "Someone else changed it since you opened the page. Overwrite their change with yours, or discard yours.",
+      "overwrite": "Overwrite",
+      "discard": "Discard",
+      "gone": "“{title}” no longer exists",
+      "unaddressed": "This change follows a new item the server has not named yet. Reload the page and make the change again.",
+      "save_label": "Save {count} change | Save {count} changes",
+      "edits_count": "{count} edit | {count} edits",
+      "discard_all": "Discard all",
+      "review": {
+        "title": "Review {count} change | Review {count} changes",
+        "description": "These changes will be saved as listed.",
+        "back": "Keep editing",
+        "change": "Change",
+        "values": "Before and after"
+      },
+      "status_refused": "Not saved",
+      "status_conflict": "Changed by someone else meanwhile"
     },
     "blocks": {
       "empty": "Nothing to show yet",
@@ -1862,6 +1945,156 @@
     },
     "drawer": {
       "resize": "Resize the drawer"
+    },
+    "agenda": {
+      "action_edit": "Edit events",
+      "views": {
+        "day": "Day",
+        "week": "Week",
+        "days": "Days",
+        "month": "Month",
+        "list": "List",
+        "resources": "Resources",
+        "timeline": "Timeline",
+        "year": "Year"
+      },
+      "toolbar": {
+        "view": "View",
+        "today": "Today",
+        "previous": "Previous period",
+        "next": "Next period",
+        "pick_date": "{period}, go to a date",
+        "search": "Search events",
+        "new": "New event",
+        "refresh": "Refresh",
+        "export_ics": "Export as .ics",
+        "print": "Print this period",
+        "sidebar": "Show or hide the sidebar",
+        "loading": "Loading events",
+        "empty": "No events in this period",
+        "stale_error": "The agenda could not be refreshed: what it shows may be out of date.",
+        "window_failed_week": "This week could not be read.",
+        "window_failed_day": "This day could not be read.",
+        "window_failed": "This period could not be read.",
+        "retry": "Retry"
+      },
+      "sidebar": {
+        "label": "Agenda sidebar",
+        "close": "Close the sidebar",
+        "fold": "Fold the sidebar",
+        "mini_calendar": "Calendar",
+        "calendars": "Calendars",
+        "calendar_count": "{name}, {count} event | {name}, {count} events",
+        "resources": "Resources",
+        "upcoming": "Upcoming",
+        "upcoming_empty": "Nothing coming up"
+      },
+      "details": {
+        "close": "Close",
+        "when": "When",
+        "edit": "Edit",
+        "save": "Save",
+        "create": "Create",
+        "cancel": "Cancel",
+        "apply": "Apply",
+        "delete": "Delete",
+        "delete_title": "Delete this event?",
+        "delete_description": "“{title}” will be removed from the agenda.",
+        "recurring": "Repeats",
+        "recurring_title": "Recurring event",
+        "recurring_update": "Change this occurrence only, or every occurrence of the series?",
+        "recurring_delete": "Delete this occurrence only, or the whole series?",
+        "scope_occurrence": "This occurrence",
+        "scope_occurrence_hint": "The other occurrences stay as they are.",
+        "scope_series": "The whole series",
+        "scope_series_hint": "Every occurrence of the event changes.",
+        "status_tentative": "Tentative",
+        "status_cancelled": "Cancelled",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "form": {
+        "title": "Title",
+        "calendarId": "Calendar",
+        "resourceIds": "Resources",
+        "allDay": "All day",
+        "start": "Start",
+        "end": "End",
+        "location": "Place",
+        "description": "Description",
+        "start_time": "Start time",
+        "end_time": "End time",
+        "required": "Required",
+        "invalid_date": "Not a valid date",
+        "time_required": "Time required",
+        "end_before_start": "The end must come after the start",
+        "time": "Time"
+      },
+      "timeline": {
+        "label": "Timeline",
+        "resources": "Resources",
+        "fold_group": "Fold {name}",
+        "unfold_group": "Unfold {name}",
+        "read_only": "Read-only resource"
+      },
+      "grid": {
+        "all_day": "All day",
+        "week_short": "W{week}",
+        "event": "Event",
+        "new_event": "New event",
+        "day_range": "{start} to {end}",
+        "tentative": "tentative",
+        "cancelled": "cancelled",
+        "now": "Now"
+      },
+      "month": {
+        "more": "+{count} more",
+        "more_label": "{count} more event on {day} | {count} more events on {day}",
+        "day_label": "{day}, events: {count}",
+        "open_week": "Open week {week}",
+        "week_number": "Week number"
+      },
+      "year": {
+        "month": "Month",
+        "day_events": "{day}, {events}"
+      },
+      "list": {
+        "label": "Events by day",
+        "today": "Today",
+        "all_day": "All day",
+        "from": "From {time}",
+        "until": "Until {time}",
+        "empty": "No events in this period"
+      },
+      "drag": {
+        "started": "Dragging {title}. Escape cancels.",
+        "moved": "{title} moved to {when}",
+        "resized": "{title} now {when}",
+        "picked": "Range picked: {when}",
+        "cancelled": "Drag cancelled"
+      },
+      "propose": {
+        "failed": "No slot could be proposed."
+      },
+      "a11y": {
+        "event": "{title}, {when}",
+        "event_calendar": "{title}, {when}, calendar {calendar}",
+        "timed": "{day} {start} to {end}",
+        "timed_days": "{from} {start} to {to} {end}",
+        "all_day": "{day}, all day",
+        "days": "{from} to {to}, all day",
+        "state_staged": "not saved yet",
+        "state_saving": "saving",
+        "state_conflict": "changed meanwhile by someone else"
+      }
+    },
+    "matrix": {
+      "action_edit": "Edit cells",
+      "cell_label": "{column} of {row}",
+      "cell_value": "{column} of {row}: {value}",
+      "saving": "Saving",
+      "staged": "Changed, not saved yet. Was {value}",
+      "save_failed": "The changes couldn't be saved"
     }
   }
 }

@@ -23,13 +23,40 @@ type Manifest = Map<string, ManifestEntry>;
 /**
  * Lazy components that always load together, and the chunk the code only
  * they load goes to: the mockup page's component and layout, and the preview
- * frame's.
+ * frame's. A surface `within` another is a part the other loads on demand:
+ * the code it shares with that surface stays in that surface's chunk.
  */
 const SURFACES = [
   {
     chunk: "mockup-viewer",
     roots:
       /[\\/]layers[\\/]dms-(?:ui[\\/]app[\\/]components[\\/]block-preview[\\/]MockupViewer|layout[\\/]app[\\/]custom-layouts[\\/]MockupLayout)\.vue$/,
+  },
+  {
+    chunk: "mockup-viewer-components",
+    within: "mockup-viewer",
+    roots:
+      /[\\/]block-preview[\\/]design-system[\\/]components[\\/]ComponentsMode\.vue$/,
+  },
+  {
+    chunk: "mockup-viewer-design",
+    within: "mockup-viewer",
+    roots: /[\\/]block-preview[\\/]design-system[\\/]MockupDesignMode\.vue$/,
+  },
+  {
+    chunk: "mockup-viewer-database",
+    within: "mockup-viewer",
+    roots: /[\\/]block-preview[\\/]MockupDatabase\.vue$/,
+  },
+  {
+    chunk: "mockup-viewer-design-start",
+    within: "mockup-viewer",
+    roots: /[\\/]design-system[\\/]start[\\/]DesignStartModal\.vue$/,
+  },
+  {
+    chunk: "mockup-viewer-inspector-controls",
+    within: "mockup-viewer",
+    roots: /[\\/]block-preview[\\/]MockupInspectorRangeOrSwitch\.vue$/,
   },
   {
     chunk: "block-preview",
@@ -41,6 +68,13 @@ const SURFACES = [
 type SurfaceChunk = (typeof SURFACES)[number]["chunk"];
 
 const SURFACE_CHUNKS = new Set<string>(SURFACES.map(({ chunk }) => chunk));
+
+/**
+ * The SFC export helper every component imports. Left to Rolldown it lands in
+ * the chunk of one component, and each page that draws any component then
+ * loads that component's script and stylesheet with it.
+ */
+const EXPORT_HELPER = /plugin-vue:export-helper/;
 
 const QUERY_OR_HASH = /[?#].*$/;
 
@@ -61,10 +95,11 @@ function staticClosure(
 
 /**
  * The chunk of each module of `ids` that only one surface loads: reached
- * statically from that surface's roots and from no other lazily loaded
- * module. A module any other page or surface also loads is left out, so a
- * page loads a surface's chunk only when it loads that surface, and then
- * loads all of it anyway.
+ * statically from that surface's roots and not from the surface it is a part
+ * of, nor from a lazily loaded module the surface and its parts do not reach.
+ * A module any other page or surface also loads is left out, so a page loads
+ * a surface's chunk only when it loads that surface, and then loads all of it
+ * anyway.
  */
 export function surfaceChunks(
   ids: readonly string[],
@@ -73,17 +108,30 @@ export function surfaceChunks(
   const lazy = ids.filter(
     (id) => (graph.getModuleInfo(id)?.dynamicImporters.length ?? 0) > 0,
   );
-  const chunks = new Map<string, SurfaceChunk>();
-  for (const { chunk, roots } of SURFACES) {
-    const own = staticClosure(
-      graph,
+  const rootsOf = (chunk: SurfaceChunk) =>
+    SURFACES.filter((surface) => surface.chunk === chunk).flatMap(({ roots }) =>
       ids.filter((id) => roots.test(id)),
     );
+  const chunks = new Map<string, SurfaceChunk>();
+  for (const surface of SURFACES) {
+    const parent =
+      "within" in surface
+        ? staticClosure(graph, rootsOf(surface.within))
+        : new Set<string>();
+    const parts = SURFACES.filter(
+      (part) => "within" in part && part.within === surface.chunk,
+    ).flatMap(({ chunk }) => rootsOf(chunk));
+    const own = new Set(
+      [...staticClosure(graph, rootsOf(surface.chunk))].filter(
+        (id) => !parent.has(id),
+      ),
+    );
+    const reached = staticClosure(graph, [...own, ...parts]);
     const elsewhere = staticClosure(
       graph,
-      lazy.filter((id) => !own.has(id)),
+      lazy.filter((id) => !reached.has(id)),
     );
-    for (const id of own) if (!elsewhere.has(id)) chunks.set(id, chunk);
+    for (const id of own) if (!elsewhere.has(id)) chunks.set(id, surface.chunk);
   }
   return chunks;
 }
@@ -137,6 +185,11 @@ export function viewerChunks(): VitePlugin {
             output: {
               codeSplitting: {
                 groups: [
+                  {
+                    name: "vue-export-helper",
+                    test: EXPORT_HELPER,
+                    priority: 2,
+                  },
                   {
                     name: (id: string, graph: ModuleGraph) => {
                       chunks ??= surfaceChunks(candidates, graph);

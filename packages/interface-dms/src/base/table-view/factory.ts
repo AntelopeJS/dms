@@ -35,6 +35,8 @@ import { tableViewFromSource } from "./source";
 import { validateTableViewOptions } from "./internal/validation";
 import { tableViewCreated } from "./internal/factory-lifecycle-created";
 import { filterTableViewOptions } from "./internal/factory-lifecycle-filter";
+import { tableViewEmbeddedBlocks } from "./internal/embedded-blocks";
+import { declareEmbeddedBlocks } from "../../page/internal/embedded-blocks";
 import {
   prepareTableViewSerialization,
   serializeTableView,
@@ -142,6 +144,7 @@ export function TableView<T extends ControllerClass>(
     if (id) builder.button(id, { permission, permissionId });
   }
   declareTabNavBadges(builder, options.tabs, controller);
+  declareEmbeddedBlocks(builder, tableViewEmbeddedBlocks(options));
 
   registerTableViewActions(builder, {
     ...capabilities,
@@ -173,7 +176,7 @@ export function TableView<T extends ControllerClass>(
         parentPage,
       );
     })
-    .onFilter((permissions, options, permissionId, context) => {
+    .blockFilter((permissions, options, permissionId, context) => {
       return filterTableViewOptions(served.declarations, [
         permissions,
         options,

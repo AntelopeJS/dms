@@ -205,6 +205,14 @@
         "move": "Glisser pour réordonner, ou utiliser les flèches",
         "disabled": "Effacez la recherche, les filtres et l’onglet pour réordonner",
         "error": "Le nouvel ordre n’a pas pu être enregistré"
+      },
+      "inline_edit": {
+        "cell": "{column} de {row}",
+        "start": "Modifier {cell}",
+        "hint": "Cliquer pour modifier",
+        "saving": "Enregistrement…",
+        "not_saved": "Non enregistré : cliquer pour réessayer",
+        "error": "La modification n’a pas pu être enregistrée"
       }
     },
     "table_form": {
@@ -539,6 +547,53 @@
         "l": {
           "description": "Basculer la page entre Direct et Pause"
         }
+      },
+      "agenda": {
+        "t": {
+          "description": "Aller à aujourd’hui"
+        },
+        "previous": {
+          "description": "Période précédente"
+        },
+        "next": {
+          "description": "Période suivante"
+        },
+        "m": {
+          "description": "Vue mois"
+        },
+        "w": {
+          "description": "Vue semaine"
+        },
+        "d": {
+          "description": "Vue jour"
+        },
+        "l": {
+          "description": "Vue liste"
+        },
+        "y": {
+          "description": "Vue année"
+        },
+        "n": {
+          "description": "Nouvel événement",
+          "condition": "L’agenda peut créer des événements"
+        },
+        "delete": {
+          "description": "Supprimer l’événement qui a le focus",
+          "condition": "Un événement a le focus et peut être supprimé"
+        },
+        "meta_s": {
+          "description": "Enregistrer les modifications qu’un agenda garde",
+          "condition": "L’agenda enregistre à la demande de l’utilisateur (saveMode staged)"
+        },
+        "shift_letter": {
+          "description": "Lancer l’action d’événement réglée sur cette lettre",
+          "condition": "Un événement a le focus et l’action lui est proposée"
+        }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Enregistrer les modifications d'une Matrix"
+        }
       }
     },
     "notifications": {
@@ -762,6 +817,34 @@
       "instant_hint": "Les modifications de cette page sont enregistrées dès que vous les faites",
       "not_saved": "Non enregistré",
       "retry": "Réessayer"
+    },
+    "block_save": {
+      "saved_toast": "{count} modification enregistrée | {count} modifications enregistrées",
+      "not_saved_toast": "{count} modification n’a pas été enregistrée | {count} modifications n’ont pas été enregistrées",
+      "failed": "Impossible d’enregistrer {title}",
+      "retry": "Réessayer",
+      "undo": "Annuler",
+      "undone": "Modifications annulées",
+      "undo_failed": "Impossible d’annuler les modifications",
+      "confirm": "Continuer",
+      "conflict_title": "{title} a été modifié entre-temps",
+      "conflict_description": "Quelqu’un d’autre l’a modifié depuis l’ouverture de la page. Écrasez sa modification avec la vôtre, ou abandonnez la vôtre.",
+      "overwrite": "Écraser",
+      "discard": "Abandonner",
+      "gone": "{title} n’existe plus",
+      "unaddressed": "Cette modification suit un nouvel élément que le serveur n’a pas encore nommé. Rechargez la page et refaites la modification.",
+      "save_label": "Enregistrer {count} modification | Enregistrer {count} modifications",
+      "edits_count": "{count} modification | {count} modifications",
+      "discard_all": "Tout abandonner",
+      "review": {
+        "title": "Vérifier {count} modification | Vérifier {count} modifications",
+        "description": "Ces modifications seront enregistrées telles que listées.",
+        "back": "Continuer à modifier",
+        "change": "Modification",
+        "values": "Avant et après"
+      },
+      "status_refused": "Non enregistré",
+      "status_conflict": "Modifié par quelqu’un d’autre entre-temps"
     },
     "blocks": {
       "empty": "Rien à afficher pour l'instant",
@@ -1862,6 +1945,156 @@
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"
+    },
+    "agenda": {
+      "action_edit": "Modifier les événements",
+      "views": {
+        "day": "Jour",
+        "week": "Semaine",
+        "days": "Jours",
+        "month": "Mois",
+        "list": "Liste",
+        "resources": "Ressources",
+        "timeline": "Chronologie",
+        "year": "Année"
+      },
+      "toolbar": {
+        "view": "Vue",
+        "today": "Aujourd’hui",
+        "previous": "Période précédente",
+        "next": "Période suivante",
+        "pick_date": "{period}, aller à une date",
+        "search": "Rechercher un événement",
+        "new": "Nouvel événement",
+        "refresh": "Actualiser",
+        "export_ics": "Exporter en .ics",
+        "print": "Imprimer cette période",
+        "sidebar": "Afficher ou masquer le panneau latéral",
+        "loading": "Chargement des événements",
+        "empty": "Aucun événement sur cette période",
+        "stale_error": "L’agenda n’a pas pu être actualisé : ce qu’il affiche n’est peut-être plus à jour.",
+        "window_failed_week": "Cette semaine n’a pas pu être lue.",
+        "window_failed_day": "Ce jour n’a pas pu être lu.",
+        "window_failed": "Cette période n’a pas pu être lue.",
+        "retry": "Réessayer"
+      },
+      "sidebar": {
+        "label": "Panneau latéral de l’agenda",
+        "close": "Fermer le panneau",
+        "fold": "Replier le panneau",
+        "mini_calendar": "Calendrier",
+        "calendars": "Calendriers",
+        "calendar_count": "{name}, {count} événement | {name}, {count} événements",
+        "resources": "Ressources",
+        "upcoming": "À venir",
+        "upcoming_empty": "Rien de prévu"
+      },
+      "details": {
+        "close": "Fermer",
+        "when": "Quand",
+        "edit": "Modifier",
+        "save": "Enregistrer",
+        "create": "Créer",
+        "cancel": "Annuler",
+        "apply": "Appliquer",
+        "delete": "Supprimer",
+        "delete_title": "Supprimer cet événement ?",
+        "delete_description": "« {title} » sera retiré de l’agenda.",
+        "recurring": "Récurrent",
+        "recurring_title": "Événement récurrent",
+        "recurring_update": "Modifier cette occurrence seulement, ou toutes les occurrences de la série ?",
+        "recurring_delete": "Supprimer cette occurrence seulement, ou toute la série ?",
+        "scope_occurrence": "Cette occurrence",
+        "scope_occurrence_hint": "Les autres occurrences restent inchangées.",
+        "scope_series": "Toute la série",
+        "scope_series_hint": "Toutes les occurrences de l’événement changent.",
+        "status_tentative": "Provisoire",
+        "status_cancelled": "Annulé",
+        "yes": "Oui",
+        "no": "Non"
+      },
+      "form": {
+        "title": "Titre",
+        "calendarId": "Calendrier",
+        "resourceIds": "Ressources",
+        "allDay": "Toute la journée",
+        "start": "Début",
+        "end": "Fin",
+        "location": "Lieu",
+        "description": "Description",
+        "start_time": "Heure de début",
+        "end_time": "Heure de fin",
+        "required": "Obligatoire",
+        "invalid_date": "Date non valide",
+        "time_required": "Heure requise",
+        "end_before_start": "La fin doit venir après le début",
+        "time": "Heure"
+      },
+      "timeline": {
+        "label": "Chronologie",
+        "resources": "Ressources",
+        "fold_group": "Replier {name}",
+        "unfold_group": "Déplier {name}",
+        "read_only": "Ressource en lecture seule"
+      },
+      "grid": {
+        "all_day": "Journée",
+        "week_short": "S{week}",
+        "event": "Événement",
+        "new_event": "Nouvel événement",
+        "day_range": "du {start} au {end}",
+        "tentative": "provisoire",
+        "cancelled": "annulé",
+        "now": "Maintenant"
+      },
+      "month": {
+        "more": "+{count} de plus",
+        "more_label": "{day} : {count} de plus | {day} : {count} de plus",
+        "day_label": "{day}, événements : {count}",
+        "open_week": "Ouvrir la semaine {week}",
+        "week_number": "Numéro de semaine"
+      },
+      "year": {
+        "month": "Mois",
+        "day_events": "{day}, {events}"
+      },
+      "list": {
+        "label": "Événements par jour",
+        "today": "Aujourd’hui",
+        "all_day": "Toute la journée",
+        "from": "À partir de {time}",
+        "until": "Jusqu’à {time}",
+        "empty": "Aucun événement sur cette période"
+      },
+      "drag": {
+        "started": "Déplacement de {title}. Échap annule.",
+        "moved": "{title} déplacé : {when}",
+        "resized": "{title} redimensionné : {when}",
+        "picked": "Plage choisie : {when}",
+        "cancelled": "Déplacement annulé"
+      },
+      "propose": {
+        "failed": "Aucun créneau n’a pu être proposé."
+      },
+      "a11y": {
+        "event": "{title}, {when}",
+        "event_calendar": "{title}, {when}, calendrier {calendar}",
+        "timed": "{day} de {start} à {end}",
+        "timed_days": "du {from} {start} au {to} {end}",
+        "all_day": "{day}, toute la journée",
+        "days": "du {from} au {to}, toute la journée",
+        "state_staged": "pas encore enregistré",
+        "state_saving": "enregistrement en cours",
+        "state_conflict": "modifié entre-temps par quelqu’un d’autre"
+      }
+    },
+    "matrix": {
+      "action_edit": "Modifier les cellules",
+      "cell_label": "{column} de {row}",
+      "cell_value": "{column} de {row} : {value}",
+      "saving": "Enregistrement",
+      "staged": "Modifiée, pas encore enregistrée. Valait {value}",
+      "save_failed": "Les modifications n'ont pas pu être enregistrées"
     }
   }
 }
