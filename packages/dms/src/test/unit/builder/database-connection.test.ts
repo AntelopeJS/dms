@@ -1,14 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
-import type { ProjectConfigStep } from "@antelopejs/interface-dms-builder";
 import { ConfigureProject } from "../../../implementations/dms-builder";
 import {
   connectionDetails,
   connectionWiring,
   setConnectionUrl,
   removeDatabaseConnection,
-  configureProjectWithVariables,
   projectVariable,
 } from "../../../implementations/dms-builder/engine";
 import {
@@ -21,63 +19,17 @@ import { gitInit } from "./helpers/processes";
 import { builderRecord, moduleFolderExists } from "./helpers/module-manifest";
 import { projectFile, withFileEdited } from "./helpers/project-files";
 import { defined } from "../../helpers/defined";
+import {
+  connect,
+  DATABASE,
+  PASSWORD,
+  tablesEntry,
+  URL,
+} from "./helpers/database-connection-fixture";
 
 const OP_TIMEOUT = 120_000;
-const CATALOG = "@antelopejs/interface-database-catalog";
-const DATABASE = "@antelopejs/interface-database";
-const PASSWORD = "s3cret-pw";
-const URL = `postgres://reader:${PASSWORD}@db.example:5432/erp?sslmode=require`;
 
 let app: Fixture;
-
-function connectSteps(
-  connection: string,
-  tables: ProjectConfigStep,
-): ProjectConfigStep[] {
-  const driver = `builder-db-${connection}`;
-  const catalog = {
-    importOverrides: [{ interface: CATALOG, source: driver, id: connection }],
-  };
-  return [
-    {
-      op: "AddModule",
-      id: driver,
-      entry: {
-        source: {
-          type: "package",
-          package: "@antelopejs/postgres",
-          version: "^0.2.1",
-        },
-        config: { mode: "external" },
-        env: { url: `BUILDER_DB_${connection.toUpperCase()}_URL` },
-        exportPriority: { [DATABASE]: -1 },
-      },
-    },
-    tables,
-    { op: "ConfigureModule", id: "dms-builder", entry: catalog },
-    { op: "ConfigureModule", id: "dms-assistant", entry: catalog },
-  ];
-}
-
-function tablesEntry(connection: string) {
-  return {
-    importOverrides: [
-      { interface: DATABASE, source: `builder-db-${connection}` },
-    ],
-  };
-}
-
-function connect(connection: string, tables: ProjectConfigStep): void {
-  expectOk(
-    configureProjectWithVariables(connectSteps(connection, tables), [
-      {
-        name: `BUILDER_DB_${connection.toUpperCase()}_URL`,
-        value: URL,
-      },
-    ]),
-    `connecting ${connection}`,
-  );
-}
 
 function editsTheConnectionUrl(): void {
   it("answers what the connection wired, and its details without the password", () => {

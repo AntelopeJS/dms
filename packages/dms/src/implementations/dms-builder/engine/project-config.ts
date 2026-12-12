@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import type {
   ConfigValue,
   ImportOverrideInput,
@@ -189,13 +190,53 @@ function configIndent(file: SourceFile): string | undefined {
     );
 }
 
+const IMPORT_SUFFIXES = ["", ".ts", ".tsx", ".mts", ".cts", "/index.ts"];
+
+/**
+ * Copies the files the configuration imports by a relative path from disk into its in-memory
+ * project, so a constant imported from another file reads as it does when declared in the
+ * configuration's own file.
+ */
+function loadImportedFiles(project: Project, file: SourceFile): void {
+  const pending = [file];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const from = path.dirname(next.getFilePath());
+    const specifiers = [
+      ...next.getImportDeclarations(),
+      ...next.getExportDeclarations(),
+    ].flatMap((declaration) => {
+      const specifier = declaration.getModuleSpecifierValue();
+      return specifier?.startsWith(".") ? [specifier] : [];
+    });
+    for (const specifier of specifiers) {
+      const base = path.resolve(from, specifier.replace(/\.[cm]?js$/, ""));
+      for (const suffix of IMPORT_SUFFIXES) {
+        const candidate = base + suffix;
+        if (
+          project.getSourceFile(candidate) ||
+          !fs.existsSync(candidate) ||
+          !fs.statSync(candidate).isFile()
+        ) {
+          continue;
+        }
+        pending.push(
+          project.createSourceFile(
+            candidate,
+            fs.readFileSync(candidate, "utf8"),
+          ),
+        );
+        break;
+      }
+    }
+  }
+}
+
 /** Opens the configuration for editing, refusing one the builder cannot edit safely. */
 export function openDraft(configPath: string): ConfigDraft {
   const before = fs.readFileSync(configPath, "utf8");
-  const file = new Project({ useInMemoryFileSystem: true }).createSourceFile(
-    configPath,
-    before,
-  );
+  const project = new Project({ useInMemoryFileSystem: true });
+  const file = project.createSourceFile(configPath, before);
+  loadImportedFiles(project, file);
   const draft: ConfigDraft = {
     path: configPath,
     before,
