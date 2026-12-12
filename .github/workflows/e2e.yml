@@ -2,15 +2,10 @@ name: e2e
 
 on:
   workflow_call:
-    inputs:
-      runner:
-        description: The runner label, computed once by ci.yml's select job
-        required: true
-        type: string
 
 jobs:
   e2e:
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -85,7 +80,7 @@ jobs:
   # The e2e kit's node:test file, beside the Playwright shards.
   # It restores the shards' caches and saves none: it installs no Chromium.
   kit:
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,7 +124,7 @@ jobs:
   e2e-report:
     needs: e2e
     if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
