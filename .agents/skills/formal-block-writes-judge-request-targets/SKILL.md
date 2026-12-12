@@ -66,7 +66,8 @@ None stand. The check passes on `next` at the sync commit.
 
 | Part of the check | Code |
 | --- | --- |
-| The judge | `packages/dms/src/implementations/dms-builder/engine/request-targets.ts` (`requestRefusal`, `patchRequestIssues`, `draftRequestIssues`) |
+| The gate every tool calls | `packages/dms/src/implementations/dms-builder/engine/block-write-checks.ts` (`blockWriteIssues`, `draftWriteIssues`, `blockWriteRefusal`) |
+| The judge | `packages/dms/src/implementations/dms-builder/engine/request-targets.ts` (`requestTargetIssues`) |
 | `builder_add_block`, `builder_configure_block` | `packages/dms/src/mcp/tools/builder-pages.ts` |
 | `builder_compose_page` | `packages/dms/src/mcp/tools/builder-compose.ts` |
 | `mockup_apply_to_page` | `packages/dms/src/mcp/tools/mockup-apply-to-page.ts` (`judgedWriter`), `packages/dms/src/mockup/apply-to-page.ts` |
@@ -90,4 +91,4 @@ The check leaves out:
 
 On the code before #1074 (`e5f20b212^`), with the test and `block-requests.ts` copied in, eleven tests fail: all the refusal tests, for `builder_add_block`, `builder_compose_page`, `builder_configure_block` and `mockup_apply_to_page` on each block type they reach. Every write is accepted and the project's files change.
 
-On the current code, a scratch change that makes `requestRefusal` return `undefined` (`if (targets.length >= 0) return undefined;` in place of the length test) fails the six tests of `builder_add_block` and `builder_compose_page`; `builder_configure_block` and `mockup_apply_to_page` keep refusing, since they judge a patch and a draft through `patchRequestIssues` and `draftRequestIssues`. Dropping the scratch change puts the check back to passing.
+On the current code, a scratch change that makes `blockWriteIssues` return no issue (`if (pointer.length >= 0) return [];` as its first line) fails the same eleven refusal tests, one `BROKEN` line per tool, since all four tools judge their blocks through that one gate. Dropping the scratch change puts the check back to passing.
