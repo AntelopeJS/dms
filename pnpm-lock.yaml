@@ -19,8 +19,8 @@ importers:
         specifier: workspace:*
         version: link:packages/dms
       '@antelopejs/dms-frontend':
-        specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        specifier: ~0.12.0
+        version: 0.12.0(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -177,7 +177,7 @@ importers:
         version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
       '@antelopejs/mongodb':
         specifier: ~1.9.0
-        version: 1.9.0(socks@2.8.11)
+        version: 1.9.1(socks@2.8.11)
       '@antelopejs/mysql':
         specifier: ~0.2.13
         version: 0.2.13(@types/node@26.6.11)
@@ -515,8 +515,8 @@ importers:
         specifier: 1.25.6-next.630.g98feb7f
         version: 1.25.6-next.630.g98feb7f(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        specifier: ~0.12.0
+        version: 0.12.0(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@26.6.11))
@@ -612,8 +612,8 @@ importers:
         specifier: workspace:*
         version: link:../../dms-eslint-plugin
       '@antelopejs/dms-frontend':
-        specifier: ~0.11.19
-        version: 0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
+        specifier: ~0.12.0
+        version: 0.12.0(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -748,9 +748,9 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-frontend@0.11.21':
-    resolution: {integrity: sha512-XdSP2DXglCgAgNunT2W9EUqe6ZS7bIuAd51GlVp8aTOGzLeBNFknn4omq51RahAjU6GCZHxvVdR35ad4ZaWK8w==}
-    engines: {node: '>=20.19.0'}
+  '@antelopejs/dms-frontend@0.12.0':
+    resolution: {integrity: sha512-UCMKGkAvtaIKjUR8+rD22imNKHTL+wrHQ3t1OPdaVv5tbJ7qul7B8/SBuN+Zao5RmrHcrmhn05HRbh/Jk97KFg==}
+    engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
       '@antelopejs/core': 1.25.6-next.630.g98feb7f
@@ -823,8 +823,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/mongodb@1.9.0':
-    resolution: {integrity: sha512-9YyuHfzq3VYBZUO7FIxCSAUF3eT945lBaoRWFRwI4OrwlLKoX7/85paf0Wzy0VvcVvq6wqJkxmRTS5z97z2KyQ==}
+  '@antelopejs/mongodb@1.9.1':
+    resolution: {integrity: sha512-/ffvLjxPnV7XcLrAPRiXirlJN+eCxizqatBonSC1RNtV3Id+3LaMRy6WkyMJNlTdrF2u0xbHnMKwcXRyuAuEtg==}
     engines: {node: '>=20.19.0'}
 
   '@antelopejs/mysql@0.2.13':
@@ -7701,7 +7701,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.11.21(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.12.0(@antelopejs/core@1.25.6-next.630.g98feb7f(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.25.6-next.630.g98feb7f(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.27
@@ -7794,7 +7794,7 @@ snapshots:
       rethinkdb-ts: 3.0.0
     optional: true
 
-  '@antelopejs/mongodb@1.9.0(socks@2.8.11)':
+  '@antelopejs/mongodb@1.9.1(socks@2.8.11)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)

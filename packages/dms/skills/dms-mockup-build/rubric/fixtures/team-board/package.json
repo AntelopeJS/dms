@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@antelopejs/core": "~1.25.0",
+    "@antelopejs/core": "~1.26.0",
     "@antelopejs/interface-dms": "~0.19.0"
   }
 }
