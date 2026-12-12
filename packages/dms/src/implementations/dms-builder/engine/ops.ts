@@ -33,16 +33,11 @@ import { contentVersion, pageVersion } from "./page-structure";
 import { parseBlockPath } from "./paths";
 import { moduleMismatch } from "./modules";
 import { blockPatch, pruningOrphans, writePatch } from "./options-patch";
-import {
-  type PatchedOptions,
-  patchRequestIssues,
-  requestIssues,
-  requestRefusal,
-} from "./request-targets";
+import { blockWriteIssues, blockWriteRefusal } from "./block-write-checks";
+import { type PatchedOptions } from "./request-targets";
 import { resourceRefResolver } from "./resource-index";
 import { type PageRecord } from "./scan";
 import { findPageRecord } from "./source-index";
-import { tableViewOptionIssues } from "./table-view-checks";
 import {
   createImportCollector,
   InvalidValueError,
@@ -319,20 +314,19 @@ export function configureBlock(
   const resolved = resolveBlockTarget(cls, parsed.segments);
   const refused =
     opts?.agent === true
-      ? requestRefusal([
-          ...patchRequestIssues(
-            patchedOptions(resolved),
+      ? blockWriteRefusal(
+          blockWriteIssues(
+            resolved.ok ? typedBlock(resolved.target) : {},
             patch,
-            opts.replace ?? false,
+            {
+              kind: "patch",
+              current: patchedOptions(resolved),
+              replace: opts.replace ?? false,
+              block: "/path",
+            },
+            "/patch",
           ),
-          ...(resolved.ok
-            ? tableViewOptionIssues(
-                typedBlock(resolved.target),
-                patch,
-                "/patch",
-              )
-            : []),
-        ])
+        )
       : undefined;
   if (refused) {
     return refused;
@@ -533,10 +527,9 @@ export function addBlock(
   }
   const refused =
     opts?.agent === true
-      ? requestRefusal([
-          ...requestIssues(input.config, "/config"),
-          ...tableViewOptionIssues(input, input.config, "/config"),
-        ])
+      ? blockWriteRefusal(
+          blockWriteIssues(input, input.config, { kind: "new" }, "/config"),
+        )
       : undefined;
   if (refused) {
     return refused;

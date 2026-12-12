@@ -65,6 +65,7 @@ export * from "./query-preview";
 export * from "./query-structure";
 export * from "./query-template-emit";
 export * from "./query-template";
+export * from "./block-write-checks";
 export * from "./request-targets";
 export * from "./resource-emit";
 export * from "./resource-index";
