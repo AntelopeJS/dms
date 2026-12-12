@@ -43,6 +43,7 @@ export function blockWriteIssues(
  *
  * @param blocks The draft's blocks
  * @param live The live page's blocks the draft is written over
+ * @param pointer Where `blocks` sits in the draft
  */
 export function draftWriteIssues(
   blocks: readonly BlockDraft[],
