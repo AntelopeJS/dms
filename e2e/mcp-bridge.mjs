@@ -12,6 +12,9 @@ import { join, posix } from "node:path";
 /** The launcher the project's `.mcp.json` runs, relative to the project root. */
 export const BRIDGE_LAUNCHER = posix.join("node_modules", ".cache", "dms", "mcp-bridge.cjs");
 
+/** The credential file the serving backend publishes, relative to the project root. */
+export const BRIDGE_CREDENTIAL = posix.join("node_modules", ".cache", "dms", "mcp.json");
+
 const ANSWER_TIMEOUT_MS = 180_000;
 const OWNER_ONLY_MODE = 0o600;
 const CREDENTIAL_ATTEMPTS = 3;
@@ -102,7 +105,7 @@ export function textOf(value) {
  * @returns {{ url: string, token: string }} The route and the token
  */
 function publishedCredential(projectRoot, apiUrl) {
-  const read = parseJson(readFileSync(join(projectRoot, "node_modules", ".cache", "dms", "mcp.json"), "utf8"));
+  const read = parseJson(readFileSync(join(projectRoot, BRIDGE_CREDENTIAL), "utf8"));
   const route = textOf(fieldOf(read, "url"));
   const token = textOf(fieldOf(read, "token"));
   if (route === "" || token === "") throw new Error("the bridge credential file holds no url and token");
