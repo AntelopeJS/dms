@@ -44,8 +44,7 @@ import {
 } from "./ops-blocks";
 import { isIdentifier, parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
-import { requestIssues } from "./request-targets";
-import { tableViewOptionIssues } from "./table-view-checks";
+import { blockWriteIssues } from "./block-write-checks";
 import { findResourceRecord } from "./resource-index";
 import { findCategoryRecord } from "./source-index";
 import { stageQuery } from "./query-ops-emit";
@@ -273,8 +272,7 @@ function stageEntry(
   }
   if (staging.agent) {
     staging.issues.push(
-      ...requestIssues(config, `${pointer}/config`),
-      ...tableViewOptionIssues(block, config, `${pointer}/config`),
+      ...blockWriteIssues(block, config, { kind: "new" }, `${pointer}/config`),
     );
   }
   const add: AddBlockInput = {

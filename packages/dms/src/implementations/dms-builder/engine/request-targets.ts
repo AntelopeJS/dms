@@ -1,11 +1,9 @@
 import { ownValue } from "../../../utils/own-value";
 import { isDeepStrictEqual } from "node:util";
 import type {
-  BlockDraft,
   BlockNode,
   ConfigObject,
   ConfigValue,
-  OpResult,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import { HttpMethod } from "@antelopejs/interface-dms/base/types";
@@ -235,33 +233,6 @@ function issuesOf(targets: readonly UrlTarget[]): ValidationIssue[] {
     }));
 }
 
-/** The `invalid_config` refusal of `issues`, or `undefined` when there are none. */
-export function requestRefusal(
-  issues: ValidationIssue[],
-): OpResult<never> | undefined {
-  return issues.length === 0
-    ? undefined
-    : { ok: false, error: { code: "invalid_config", issues } };
-}
-
-/**
- * The issues of block options an agent writes whole: each URL that sends a
- * request outside the page's own data API, or a link that would run a script.
- *
- * A block an agent builds runs in the owner's browser with the owner's
- * session, so one posting to an owner-only route (`/api/builder/database/*`,
- * the assistant's settings) would act for the owner.
- *
- * @param config The options as the engine writes them
- * @param pointer Where `config` sits in the operation's input
- */
-export function requestIssues(
-  config: ConfigObject,
-  pointer: string,
-): ValidationIssue[] {
-  return issuesOf(urlTargets(config, pointer));
-}
-
 /** Whether a patch writes a key some URL rule reads, at its top level or anywhere under it. */
 function touchesUrls(patch: ConfigObject): boolean {
   return (
@@ -304,91 +275,107 @@ export interface PatchedOptions {
 }
 
 /**
- * The issues of a patch an agent writes into a block's options, judged on the
- * options the patch is merged into, since a patch merges key by key: a patch
- * of `fetchUrlMethod` alone turns the block's `fetchUrl` into a write. Only
- * the URLs the patch writes or turns into a request are judged, so a block
- * whose author pointed it elsewhere can still be edited. A patch touching a
- * URL of a block whose options cannot be read is refused at `/path`.
+ * What the options a block write sends land on, and where the write names the
+ * block, for a refusal of the block itself:
  *
- * @param current The block's options, or `undefined` when they cannot be read
- * @param patch The options the call writes
- * @param replace Whether the patch replaces the options instead of merging
+ * - `new`: a block written whole, with no live block under it.
+ * - `patch`: a patch merged into the live block's options, or replacing them
+ *   (`current` is `undefined` when the builder cannot read them).
+ * - `draft`: a block of a whole-page draft written over the live block of its
+ *   name, if any.
  */
-export function patchRequestIssues(
-  current: PatchedOptions | undefined,
+export type BlockWriteBase =
+  | { kind: "new" }
+  | {
+      kind: "patch";
+      current: PatchedOptions | undefined;
+      replace: boolean;
+      block: string;
+    }
+  | { kind: "draft"; live: BlockNode | undefined; block: string };
+
+/**
+ * Judged on the options the patch is merged into, since a patch merges key by
+ * key: a patch of `fetchUrlMethod` alone turns the block's `fetchUrl` into a
+ * write. Only the URLs the patch writes or turns into a request are judged, so
+ * a block whose author pointed it elsewhere can still be edited.
+ */
+function patchIssues(
   patch: ConfigObject,
+  current: PatchedOptions | undefined,
   replace: boolean,
+  block: string,
+  pointer: string,
 ): ValidationIssue[] {
   if (!touchesUrls(patch)) return [];
   if (
     current === undefined ||
     (!replace && readsCodeOption(patch, current.locked))
   ) {
-    return [{ pointer: "/path", message: UNREADABLE_BLOCK }];
+    return [{ pointer: block, message: UNREADABLE_BLOCK }];
   }
   const merged = replace ? patch : { ...current.config, ...patch };
-  return issuesOf(urlTargets(merged, "/patch").filter(patchedBy(patch)));
-}
-
-interface DraftJudgement {
-  targets: UrlTarget[];
-  unreadable: string[];
-}
-
-function judgeDraftBlocks(
-  blocks: readonly BlockDraft[],
-  live: readonly BlockNode[],
-  pointer: string,
-  out: DraftJudgement,
-): DraftJudgement {
-  blocks.forEach((block, index) => {
-    const at = `${pointer}/${index}`;
-    const current = live.find(({ name }) => name === block.name);
-    if (block.preserve !== true) {
-      const config = plainOptions(block.config);
-      const before = plainOptions(current?.config);
-      const changed = Object.fromEntries(
-        Object.entries(config).filter(
-          ([key, value]) => !isDeepStrictEqual(value, before[key]),
-        ),
-      );
-      if (readsCodeOption(changed, Object.keys(current?.lockedOptions ?? {}))) {
-        out.unreadable.push(at);
-      }
-      out.targets.push(
-        ...urlTargets(config, `${at}/config`).filter(patchedBy(changed)),
-      );
-    }
-    judgeDraftBlocks(
-      block.children ?? [],
-      current?.children ?? [],
-      `${at}/children`,
-      out,
-    );
-  });
-  return out;
+  return issuesOf(urlTargets(merged, pointer).filter(patchedBy(patch)));
 }
 
 /**
- * The request-target issues of a whole-page draft, as `mockup_apply_to_page`
- * writes one: each block it writes is judged as {@link patchRequestIssues}
- * judges a patch, on the URLs whose value differs from the live block's or
- * that its changes turn into a request, so a block kept as written passes.
- *
- * @param blocks The draft's blocks
- * @param live The live page's blocks the draft is written over
+ * Judged as a patch of the options whose value differs from the live block's,
+ * so a block kept as written passes.
  */
-export function draftRequestIssues(
-  blocks: readonly BlockDraft[],
-  live: readonly BlockNode[],
+function draftIssues(
+  config: ConfigObject,
+  live: BlockNode | undefined,
+  block: string,
+  pointer: string,
 ): ValidationIssue[] {
-  const { targets, unreadable } = judgeDraftBlocks(blocks, live, "/blocks", {
-    targets: [],
-    unreadable: [],
-  });
+  const written = plainOptions(config);
+  const before = plainOptions(live?.config);
+  const changed = Object.fromEntries(
+    Object.entries(written).filter(
+      ([key, value]) => !isDeepStrictEqual(value, before[key]),
+    ),
+  );
+  const unreadable = readsCodeOption(
+    changed,
+    Object.keys(live?.lockedOptions ?? {}),
+  )
+    ? [{ pointer: block, message: UNREADABLE_BLOCK }]
+    : [];
   return [
-    ...unreadable.map((pointer) => ({ pointer, message: UNREADABLE_BLOCK })),
-    ...issuesOf(targets),
+    ...unreadable,
+    ...issuesOf(urlTargets(written, pointer).filter(patchedBy(changed))),
   ];
+}
+
+/**
+ * The issues of block options an agent writes: each URL that sends a request
+ * outside the page's own data API, or a link that would run a script.
+ *
+ * A block an agent builds runs in the owner's browser with the owner's
+ * session, so one posting to an owner-only route (`/api/builder/database/*`,
+ * the assistant's settings) would act for the owner.
+ *
+ * @param config The options the write sends
+ * @param base What they land on
+ * @param pointer Where `config` sits in the operation's input
+ */
+export function requestTargetIssues(
+  config: ConfigObject,
+  base: BlockWriteBase,
+  pointer: string,
+): ValidationIssue[] {
+  switch (base.kind) {
+    case "new":
+      return issuesOf(urlTargets(config, pointer));
+    case "patch":
+      return patchIssues(
+        config,
+        base.current,
+        base.replace,
+        base.block,
+        pointer,
+      );
+    case "draft":
+      return draftIssues(config, base.live, base.block, pointer);
+  }
 }

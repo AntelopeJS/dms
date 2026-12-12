@@ -11,8 +11,8 @@ import { defineTool, jsonResult, textResult } from "../tool";
 import { mockupArgument, withMockup } from "./mockup-support";
 
 /**
- * `base`, refusing a draft whose blocks send requests outside the page's
- * data API before it writes it, as builder_add_block refuses one block.
+ * `base`, refusing a draft with a block the builder's block checks refuse
+ * before it writes it, as builder_add_block refuses one block.
  *
  * @param base The writer the judged drafts go to
  */
@@ -21,15 +21,13 @@ export function judgedWriter(base: LivePageWriter): LivePageWriter {
     ...base,
     async setPageBlocks(ref, draft, opts) {
       const live = await base.pageStructure(ref);
-      const { draftRequestIssues } =
+      const { blockWriteRefusal, draftWriteIssues } =
         await import("../../implementations/dms-builder/engine");
-      const issues = draftRequestIssues(
-        draft.blocks,
-        live.ok ? live.data.blocks : [],
+      return (
+        blockWriteRefusal(
+          draftWriteIssues(draft.blocks, live.ok ? live.data.blocks : []),
+        ) ?? base.setPageBlocks(ref, draft, opts)
       );
-      return issues.length > 0
-        ? { ok: false, error: { code: "invalid_config", issues } }
-        : base.setPageBlocks(ref, draft, opts);
     },
   };
 }
