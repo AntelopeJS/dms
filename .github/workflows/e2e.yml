@@ -41,17 +41,9 @@ jobs:
       - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --add-reporter=blob
         env:
           DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
-          # Shard 1 takes fewer journeys: its command-line journeys run on it too.
-          DMS_E2E_FIRST_SHARD_EXTRA: 150
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
       - if: success() || failure()
         run: node e2e/timings-summary.mjs "$DMS_E2E_RUNS"
-      # After the Playwright suite: alone on a fresh runner, the mockup-custom-module
-      # journey hits the dev-watcher race AntelopeJS/antelopejs#662 fixes in most runs.
-      - if: (success() || failure()) && matrix.shard == 1
-        uses: ./.github/actions/node-test
-        with:
-          file: e2e/integration/journeys.test.mjs
       - if: success() || failure()
         run: pnpm exec tsc --noEmit -p e2e
       - if: ${{ !cancelled() }}
@@ -77,11 +69,21 @@ jobs:
             ${{ runner.temp }}/dms-runs/*/logs
           retention-days: 7
 
-  # The e2e kit's node:test file, beside the Playwright shards.
-  # It restores the shards' caches and saves none: it installs no Chromium.
-  kit:
+  # The node:test files beside the Playwright shards: the e2e kit's own tests,
+  # and the journeys that open no tab, whose page_verify calls need Chromium.
+  # Each restores the shards' caches and saves none.
+  node-test:
+    name: ${{ matrix.suite }}
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: kit
+            file: packages/dms/e2e/run.test.mjs
+          - suite: journeys
+            file: e2e/integration/journeys.test.mjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,22 +102,24 @@ jobs:
           path: ~/.cache/dms-e2e/frontend
           key: dms-e2e-frontend-${{ github.sha }}
           restore-keys: dms-e2e-frontend-
+      - if: matrix.suite == 'journeys'
+        run: pnpm exec playwright install --only-shell chromium
       - name: Install the playground's modules in the checkout, where a lock they write is seen
         run: pnpm exec ajs project build -e docs -p packages/dms/playground
         env:
           DMS_PREBUILT: "1"
       - uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
-      - name: Build what the Playwright global setup builds, which the kit's runs start from
+      - name: Build what the Playwright global setup builds, which the runs start from
         run: |
           pnpm --dir packages/dms build
           pnpm --dir packages/dms/playground build
       - uses: ./.github/actions/node-test
         with:
-          file: packages/dms/e2e/run.test.mjs
+          file: ${{ matrix.file }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-evidence-kit
+          name: e2e-evidence-${{ matrix.suite }}
           path: |
             ${{ runner.temp }}/dms-runs/*/evidence
             ${{ runner.temp }}/dms-runs/*/logs
