@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.29.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.28.1...v0.29.0)
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#1785](https://github.com/AntelopeJS/dms/pull/1785))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1786](https://github.com/AntelopeJS/dms/pull/1786))
+
 ## v0.28.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.28.0...v0.28.1)
