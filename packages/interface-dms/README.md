@@ -58,15 +58,15 @@ export class SalesPage extends PageController("sales", {
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported                 | Tested with               |
-| ------------------------------------------- | ------------------------- | ------------------------- |
-| `@antelopejs/interface-api`                 | `~0.4.0`                  | `0.4.0`                   |
-| `@antelopejs/interface-api-util`            | `0.3.5-next.106.g7f801c4` | `0.3.5-next.106.g7f801c4` |
-| `@antelopejs/interface-core`                | `~0.5.2`                  | `0.5.4`                   |
-| `@antelopejs/interface-data-api`            | `0.8.5-next.186.g4b29104` | `0.8.5-next.186.g4b29104` |
-| `@antelopejs/interface-database`            | `~0.4.5`                  | `0.4.6`                   |
-| `@antelopejs/interface-database-decorators` | `0.5.6-next.179.g98af44a` | `0.5.6-next.179.g98af44a` |
-| `@antelopejs/interface-file-storage`        | `~0.1.10`                 | `0.1.10`                  |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
+| `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
+| `@antelopejs/interface-data-api`            | `~0.9.0`  | `0.9.0`     |
+| `@antelopejs/interface-database`            | `~0.4.5`  | `0.4.6`     |
+| `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
+| `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
 
 <!-- antelopejs-docs-compat:end -->
 
