@@ -115,7 +115,7 @@
     "2fa": "^0.1.2",
     "@antelopejs/dms-design": "workspace:~",
     "@antelopejs/dms-eslint-plugin": "workspace:~",
-    "@antelopejs/interface-api": "~0.3.6",
+    "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "~0.8.4",

@@ -45,7 +45,7 @@
     "zod": "^4.5.0"
   },
   "peerDependencies": {
-    "@antelopejs/interface-api": "~0.3.5",
+    "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "~0.8.2",
@@ -54,7 +54,7 @@
     "@antelopejs/interface-file-storage": "~0.1.10"
   },
   "devDependencies": {
-    "@antelopejs/interface-api": "~0.3.6",
+    "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-data-api": "~0.8.4",
