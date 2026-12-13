@@ -57,7 +57,7 @@ Do not run these locally. Read their result on your pull request (`ci.yml`, plan
 - `backend`: the unit suite, the integration shards and the builder shards, Windows on the nightly tier.
 - Windows runs only in the nightly, never on a pull request or in the merge queue: it is slow, it costs more, and two of the four known flaky tests are Windows-only. A Windows-only break merges green. The Gardener reads every nightly at 05:45 and files a task, so the break is seen the next morning. Do not add a Windows job to a pull request workflow.
 - `frontend-test` and `frontend-verify`: the whole vitest suite in three shards, and `ajs dms verify-source` (the client, SSR and e-mail builds and vue-tsc).
-- `e2e / e2e`, `e2e / kit` and `e2e / e2e-report` (`e2e.yml`): the Playwright suite of `e2e/` in nine shards, with the command-line journeys after it on shard 1, the kit's `run.test.mjs` in a job of its own, and the merged report, the same jobs on pull requests and in the merge queue.
+- `e2e / e2e`, `e2e / kit`, `e2e / journeys` and `e2e / e2e-report` (`e2e.yml`): the Playwright suite of `e2e/` in nine shards, the kit's `run.test.mjs` and the command-line journeys of `e2e/integration/journeys.test.mjs` in a job each beside them, and the merged report, the same jobs on pull requests and in the merge queue.
 - `formal` and `formal-generated`: every formal check the plan selects, their full configurations on the nightly run.
 - `docs-playground` and `dependents`: the playground image in the queue and nightly, and the dependent DMS modules' typecheck nightly.
 - `verdict` and `ubuntu`: the aggregators that fail when any job above failed.
