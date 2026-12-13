@@ -79,14 +79,14 @@ importers:
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
-        specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.5-next.106.g7f801c4
+        version: 0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
         specifier: ~0.8.4
-        version: 0.8.4(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
+        version: 0.8.4(@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
         specifier: ~0.4.6
         version: 0.4.6(@antelopejs/interface-core@0.5.4)
@@ -584,14 +584,14 @@ importers:
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
-        specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.5-next.106.g7f801c4
+        version: 0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
         specifier: ~0.8.4
-        version: 0.8.4(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
+        version: 0.8.4(@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
         specifier: ~0.4.6
         version: 0.4.6(@antelopejs/interface-core@0.5.4)
@@ -652,14 +652,14 @@ importers:
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util':
-        specifier: ~0.3.3
-        version: 0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+        specifier: 0.3.5-next.106.g7f801c4
+        version: 0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core':
         specifier: ~0.5.2
         version: 0.5.4
       '@antelopejs/interface-data-api':
         specifier: ~0.8.4
-        version: 0.8.4(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
+        version: 0.8.4(@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
       '@antelopejs/interface-database':
         specifier: ~0.4.6
         version: 0.4.6(@antelopejs/interface-core@0.5.4)
@@ -760,6 +760,12 @@ packages:
     peerDependencies:
       '@antelopejs/interface-api': '>=0.3.3 <0.4.0'
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
+
+  '@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4':
+    resolution: {integrity: sha512-zFUrr1ks1m9xJiY897ipSIzz3lbX+FW8xhN/fGX+c/ogqUhjE1sS0UoyBkSJ+t8HpNzLP5K82jOFmgITI4qdww==}
+    peerDependencies:
+      '@antelopejs/interface-api': ~0.4.0
+      '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/interface-api@0.3.6':
     resolution: {integrity: sha512-vl9aGJq7QeWrpHlr//WicyAe9DZ2c0wLoUuQlEQn9rO/odu8+UsrtWNdAJmcgv0cBwtpNgRTsHsOO7vSgIbwAQ==}
@@ -7732,7 +7738,7 @@ snapshots:
       '@antelopejs/interface-api': 0.3.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
+  '@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
@@ -7749,10 +7755,10 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-data-api@0.8.4(@antelopejs/interface-api-util@0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))':
+  '@antelopejs/interface-data-api@0.8.4(@antelopejs/interface-api-util@0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database-decorators@0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.4)
-      '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
+      '@antelopejs/interface-api-util': 0.3.5-next.106.g7f801c4(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-core': 0.5.4
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-database-decorators': 0.5.5(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.4))
