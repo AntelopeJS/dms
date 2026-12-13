@@ -25,8 +25,8 @@ function imagesReady(page, count) {
 
 /** The mockup whose page 2 is drawn again, taller or shorter, after its stored capture went stale. */
 const TAKEOVER_MOCKUP = "overview-takeover";
-/** How many times the takeover is measured: each run changes the page, so its stored capture is stale again. */
-const TAKEOVER_RUNS = 5;
+/** How many times the takeover is measured: each run changes the page, so its stored capture is stale again, the first growing the frame and the second shrinking it. */
+const TAKEOVER_RUNS = 2;
 /** How long the frame is sampled after a hard load at most, in milliseconds: the live frame takes over from the capture in the first seconds. */
 const TAKEOVER_SAMPLE_MS = 25_000;
 /** How long the frame is still sampled once its live frame said its page is drawn, in milliseconds: the page's own height reaches the frame in it. */
