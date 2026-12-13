@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.19.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.19.0...interface-v0.19.1)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Scan the files a module declares in assertUserDataContract ([#1782](https://github.com/AntelopeJS/dms/pull/1782))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.19.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.18.1...interface-v0.19.0)
