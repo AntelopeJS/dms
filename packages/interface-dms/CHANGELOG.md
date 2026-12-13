@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.20.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.19.1...interface-v0.20.0)
+
+### 🩹 Fixes
+
+- Dms, dms-frontend and api ready to release together on… ([#1790](https://github.com/AntelopeJS/dms/pull/1790))
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#1794](https://github.com/AntelopeJS/dms/pull/1794))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.19.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.19.0...interface-v0.19.1)
