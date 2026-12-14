@@ -71,6 +71,8 @@ interface OverviewOptions {
   name: string;
   /** Whether the Overview is on screen: the mockup's home, while no page is open. */
   isOpen: Readonly<Ref<boolean>>;
+  /** Whether another view covers the canvas, the DB explorer: while it does, no page is drawn live. */
+  isCovered: Readonly<Ref<boolean>>;
   /** The pages to lay out, in the sidebar's order: a previewed version's while one is. A table's generated form pages, which no spec page holds, are left out. */
   pages: ComputedRef<readonly MockupPageState[]>;
   /** The sidebar's sections, a row of frames each. */
@@ -282,7 +284,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   });
   const captured = useOverviewCaptures(options, drawnOf);
   const { slots, background, booted } = useLiveSlots(
-    isOpen,
+    { isOpen, isCovered: options.isCovered },
     { frames, picked, captured },
     camera,
     isMoving,

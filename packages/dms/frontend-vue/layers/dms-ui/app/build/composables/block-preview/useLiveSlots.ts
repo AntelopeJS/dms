@@ -21,6 +21,12 @@ interface SlotViewport {
   hasSize: Readonly<Ref<boolean>>;
 }
 
+/** Whether the overview's canvas is on screen: open, while no page is, and not covered by another view, such as the DB explorer. */
+interface SlotCanvas {
+  isOpen: Readonly<Ref<boolean>>;
+  isCovered: Readonly<Ref<boolean>>;
+}
+
 /** What the live slots are handed out by: where each frame sits, which is picked, which still need an image, and which lack the other scheme's. */
 interface LiveSlotPages {
   frames: ComputedRef<OverviewFrame[]>;
@@ -44,7 +50,10 @@ interface LiveSlotPages {
  * booting holds the main thread for a whole frame or more; they follow the
  * camera once it rests. While the overview is closed, a page is open and the
  * slots stay as they are too, iframes booted and all, so coming back to the
- * overview draws no boot; they follow the camera again once it opens.
+ * overview draws no boot; they follow the camera again once it opens. While
+ * something covers the canvas (`isCovered`), whether the overview is open or
+ * a page is, no slot holds a page, so no iframe stays loaded under it; once
+ * it is gone, the pool grows again one iframe at a time.
  *
  * Once no page above needs an image in the scheme the dashboard is in, and the
  * camera rests, and the tab is not hidden, the slots the pages above leave free
@@ -55,7 +64,7 @@ interface LiveSlotPages {
  * same image the live frame would, and after the picked page.
  */
 export function useLiveSlots(
-  isOpen: Readonly<Ref<boolean>>,
+  { isOpen, isCovered }: SlotCanvas,
   { frames, picked, captured }: LiveSlotPages,
   camera: Readonly<Ref<CanvasView>>,
   isMoving: Readonly<Ref<boolean>>,
@@ -68,6 +77,7 @@ export function useLiveSlots(
   watch(
     [
       isOpen,
+      isCovered,
       frames,
       camera,
       isMoving,
@@ -82,6 +92,12 @@ export function useLiveSlots(
       visibility,
     ],
     () => {
+      if (isCovered.value) {
+        if (slots.value.length > 0) slots.value = [];
+        if (background.value.size > 0) background.value = new Set();
+        if (booted.value.size > 0) booted.value = new Set();
+        return;
+      }
       if (!isOpen.value) return;
       if (!viewport.hasSize.value || isMoving.value) return;
       if (!captured.isSettled.value) return;
