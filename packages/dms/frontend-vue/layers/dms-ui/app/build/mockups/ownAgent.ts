@@ -35,12 +35,7 @@ export const AGENT_INSTALLS = [
 
 /** What a prompt of the own-agent panel asks for. */
 export type OwnAgentPromptKind =
-  | "draft"
-  | "create"
-  | "modify"
-  | "build"
-  | "resolve"
-  | "resolve-page";
+  "draft" | "create" | "modify" | "build" | "resolve" | "resolve-page";
 
 /** One prompt of the own-agent panel, ready to copy into the developer's coding agent. */
 export interface OwnAgentPrompt {

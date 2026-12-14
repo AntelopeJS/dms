@@ -175,8 +175,7 @@ it("asks for the description first and the title after it, then the files (fails
     Boolean(
       earlier &&
       later &&
-      earlier.compareDocumentPosition(later) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
 
   expect(follows(order[0] ?? null, order[1] ?? null)).toBe(true);

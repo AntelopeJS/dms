@@ -84,7 +84,9 @@ async function create(): Promise<void> {
     if (created.ownAgentPrompt !== undefined) {
       ownAgentDraft.offer(created.name, created.ownAgentPrompt);
     }
-    await router.push(`${VIEWER_PATH}?name=${encodeURIComponent(created.name)}`);
+    await router.push(
+      `${VIEWER_PATH}?name=${encodeURIComponent(created.name)}`,
+    );
   } catch (error) {
     presentError(error, { fallbackKey: "dms.mockup.new_failed" });
   } finally {
@@ -106,11 +108,7 @@ async function create(): Promise<void> {
       <component :is="signIn" v-if="signIn" />
     </div>
 
-    <form
-      class="space-y-5"
-      data-dms-mockup-new-page
-      @submit.prevent="create"
-    >
+    <form class="space-y-5" data-dms-mockup-new-page @submit.prevent="create">
       <UFormField :label="t('dms.mockup.new_description_label')">
         <UTextarea
           v-model="description"

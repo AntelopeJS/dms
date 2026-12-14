@@ -55,7 +55,9 @@ it("shows the database section and hands the request to the assistant once sign-
   assistant.isAvailable = true;
   await vi.waitFor(() => expect(root.querySelector(DATABASE)).not.toBeNull());
 
-  expect(root.querySelector("[data-dms-mockup-new-database-source]")).not.toBeNull();
+  expect(
+    root.querySelector("[data-dms-mockup-new-database-source]"),
+  ).not.toBeNull();
   expect(root.querySelector("[data-dms-mockup-new-description]")).toBe(
     description,
   );

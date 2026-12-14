@@ -13,9 +13,9 @@ const DESCRIPTION = "[data-dms-mockup-new-description]";
 
 const field = (root: HTMLElement, selector: string) => {
   const found = root.querySelector(selector);
-  if (
-    !(found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement)
-  ) {
+  if (!(
+    found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement
+  )) {
     throw new TypeError(`no field ${selector}`);
   }
   return found;
@@ -81,7 +81,10 @@ it("redirects again when a link to /mockups?new=1 is followed while the list is 
   await mountCards([built], {}, { query: { new: "1" } });
   expect(replaceRoute).toHaveBeenCalledTimes(1);
 
-  await replaceRoute({ path: "/mockups", query: { new: "1", title: "Second" } });
+  await replaceRoute({
+    path: "/mockups",
+    query: { new: "1", title: "Second" },
+  });
   await nextTick();
 
   expect(replaceRoute).toHaveBeenLastCalledWith({

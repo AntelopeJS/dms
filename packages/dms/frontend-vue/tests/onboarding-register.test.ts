@@ -332,7 +332,9 @@ it("opens the first accessible page from the Ready step in production, under the
 it("sends the owner to the New mockup page from the Ready step in development, under a label that says so (fails on a main button that still opens the dashboard in development)", async () => {
   vi.stubEnv("DEV", true);
   const container = await mountReady();
-  expect(container.textContent).toContain("page.onboarding.ready.submit_mockup");
+  expect(container.textContent).toContain(
+    "page.onboarding.ready.submit_mockup",
+  );
   button(container, "page.onboarding.ready.submit_mockup").click();
   await settle();
   expect(redirect).toHaveBeenCalledExactlyOnceWith("/mockups/new");

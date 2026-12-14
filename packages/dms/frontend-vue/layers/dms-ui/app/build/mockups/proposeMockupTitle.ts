@@ -24,7 +24,8 @@ export function proposeMockupTitle(description: string): string {
     if (kept.length >= MAX_PROPOSED_TITLE_WORDS) break;
     const next = length + (kept.length > 0 ? 1 : 0) + word.length;
     if (next > MAX_PROPOSED_TITLE_LENGTH) {
-      if (kept.length === 0) kept.push(word.slice(0, MAX_PROPOSED_TITLE_LENGTH));
+      if (kept.length === 0)
+        kept.push(word.slice(0, MAX_PROPOSED_TITLE_LENGTH));
       break;
     }
     kept.push(word);
