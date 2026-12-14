@@ -311,6 +311,7 @@ function usePageCanvas(
     zoom: size.zoom,
     scale: size.scale,
     fitScale: size.fitScale,
+    wholePageScale: size.wholePageScale,
   });
   const pageCamera = cameraOfPage(pageZoom, size.scale, elements.canvas);
   const input = useCanvasInput({

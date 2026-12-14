@@ -41,6 +41,27 @@ export function fillingHeight(visible: number, scale: number): number {
   return Math.floor(visible / scale);
 }
 
+/** The least zoom the whole-page fit goes down to. */
+export const WHOLE_PAGE_MIN_ZOOM = 0.1;
+
+/**
+ * The largest zoom, never above 100%, at which a frame of `frame` pixels shows
+ * whole in a canvas of `canvas` pixels, its width and its full height. It stops
+ * at {@link WHOLE_PAGE_MIN_ZOOM}: below it the page overflows the canvas and
+ * the caller aligns it to the top. A canvas with no size yet gives 100%.
+ */
+export function wholePageZoom(
+  canvas: { width: number; height: number },
+  frame: { width: number; height: number },
+): number {
+  if (canvas.width <= 0 || canvas.height <= 0) return 1;
+  if (frame.width <= 0 || frame.height <= 0) return 1;
+  return Math.max(
+    WHOLE_PAGE_MIN_ZOOM,
+    Math.min(1, canvas.width / frame.width, canvas.height / frame.height),
+  );
+}
+
 /** The icon a page shows above its Overview frame: its own, else a file, as the preview's sidebar draws it. */
 export function mockupPageIcon(page: Pick<MockupPageState, "icon">): string {
   return page.icon ?? PAGE_ICON;

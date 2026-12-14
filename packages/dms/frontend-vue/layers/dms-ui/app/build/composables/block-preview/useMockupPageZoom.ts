@@ -25,6 +25,8 @@ interface PageZoomOptions {
   scale: Readonly<Ref<number>>;
   /** The zoom that fits the frame's width in the canvas. */
   fitScale: Readonly<Ref<number>>;
+  /** The zoom that shows the whole page, its width and its height, in the canvas. */
+  wholePageScale: Readonly<Ref<number>>;
 }
 
 /** What zooms the page view: the shared input handler's wheel and pinch over the canvas, the preview's forwarded pinch, and the buttons and the shortcuts. */
@@ -35,7 +37,7 @@ export interface MockupPageZoom {
   step: (direction: 1 | -1) => void;
   /** Zooms to 100%, around the middle of the canvas. */
   reset: () => void;
-  /** Fits the frame's width in the canvas again, and follows the canvas from then on. */
+  /** Zooms to the largest level, up to 100% and down to 10%, that shows the whole page, from its top. */
   fit: () => void;
   /** Zooms by the wheel turn the preview forwarded, around the pointer it was over. */
   zoomFromFrame: (message: PreviewZoomMessage) => void;
@@ -105,7 +107,15 @@ export function useMockupPageZoom(options: PageZoomOptions): MockupPageZoom {
     step: (direction) => zoomTo(options.scale.value * ZOOM_STEP ** direction),
     reset: () => zoomTo(1),
     fit: () => {
-      options.zoom.value = undefined;
+      options.zoom.value = options.wholePageScale.value;
+      detach(
+        nextTick(() => {
+          const element = options.canvas.value;
+          if (!element) return;
+          element.scrollLeft = 0;
+          element.scrollTop = 0;
+        }),
+      );
     },
     zoomFromFrame: (message) => {
       const current = view();
