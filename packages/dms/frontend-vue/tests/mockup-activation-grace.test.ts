@@ -23,6 +23,7 @@ async function openPage(): Promise<MockupActivation> {
           capture: ref(undefined),
           isRequested: ref(true),
           isSettled: ref(true),
+          isObscured: ref(false),
         });
         return () => null;
       },
@@ -88,6 +89,7 @@ describe("the grace of a swap", () => {
             capture: ref(undefined),
             isRequested: ref(true),
             isSettled: ref(true),
+            isObscured: ref(false),
           });
           return () => null;
         },
@@ -122,6 +124,7 @@ describe("the grace of a swap", () => {
             capture: ref(undefined),
             isRequested: ref(true),
             isSettled: ref(true),
+            isObscured: ref(false),
           });
           return () => null;
         },

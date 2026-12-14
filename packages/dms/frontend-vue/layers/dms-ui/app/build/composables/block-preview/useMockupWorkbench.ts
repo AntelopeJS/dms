@@ -243,6 +243,7 @@ function useWorkbenchActivation(
     document: mockup.previewSrc,
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
     isSettled: overview.isSettled,
+    isObscured: mockup.database.isOpen,
     variables: previewVariables,
     design: design.writtenDesign,
     scheme: canvasScheme,

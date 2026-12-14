@@ -38,6 +38,8 @@ interface ActivationOptions {
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it: the frame boots once it is idle. */
   isSettled: Readonly<Ref<boolean>>;
+  /** Whether another view is drawn over the page view, the DB explorer: the frame drops its document meanwhile, and the page renders again behind its capture once the view is gone. */
+  isObscured: Readonly<Ref<boolean>>;
 }
 
 /** Calls `task` when the browser is idle, and answers the call that takes it back. */
@@ -66,7 +68,9 @@ function whenIdle(task: () => void): () => void {
  * {@link DRAWN_ACK_TIMEOUT_MS} after it was handed the render (`posted`), so
  * a render still waiting for its data never uncovers the page drawn before.
  * A page with no capture shows nothing in the frame's place until the frame
- * fades in.
+ * fades in. While another view is drawn over the page view, the frame has no
+ * document, so it holds no memory there; once the view is gone, the page
+ * renders in a new document, behind its capture.
  */
 export function useMockupActivation(options: ActivationOptions) {
   const state = shallowRef<Activation>({ phase: "idle" });
@@ -81,10 +85,10 @@ export function useMockupActivation(options: ActivationOptions) {
   }
 
   watch(
-    [options.scope, options.document],
-    ([scope, document]) =>
+    [options.scope, options.document, options.isObscured],
+    ([scope, document, isObscured]) =>
       send(
-        scope === undefined
+        scope === undefined || isObscured
           ? { type: "close" }
           : { type: "open", scope, document },
       ),
@@ -183,8 +187,8 @@ export function useMockupActivation(options: ActivationOptions) {
     image: computed(() =>
       isCovered.value ? options.capture.value : undefined,
     ),
-    /** Whether the frame has its document: a page is open, or the Overview settled and the browser is idle. */
-    isBooted,
+    /** Whether the frame has its document: a page is open, or the Overview settled and the browser is idle, and no view is drawn over the page view. */
+    hasDocument: computed(() => isBooted.value && !options.isObscured.value),
   };
 }
 
