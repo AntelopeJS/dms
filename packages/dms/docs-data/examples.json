@@ -1012,10 +1012,11 @@
             "options": {
               "title": "Revenue",
               "icon": "i-ph-currency-eur",
-              "staticValue": 148210,
+              "staticValue": 14821000,
               "staticDelta": 12.4,
               "valueFormat": "currency",
-              "currencyCode": "EUR"
+              "currencyCode": "EUR",
+              "unit": "minor"
             }
           },
           {
@@ -1143,9 +1144,10 @@
         },
         {
           "label": "Budget",
-          "value": 18450,
+          "value": 1845000,
           "type": "money",
           "currency": "EUR",
+          "unit": "minor",
           "detail": "excluding VAT"
         },
         {
@@ -1167,10 +1169,11 @@
     "options": {
       "title": "Monthly revenue",
       "icon": "i-ph-currency-eur",
-      "staticValue": 148210,
+      "staticValue": 14821000,
       "staticDelta": 12.4,
       "valueFormat": "currency",
       "currencyCode": "EUR",
+      "unit": "minor",
       "compareLabel": "vs last month",
       "showSparkline": true,
       "staticSparkline": [96, 104, 101, 118, 126, 121, 137, 148]
@@ -1416,9 +1419,10 @@
             },
             {
               "label": "Budget",
-              "value": 18450,
+              "value": 1845000,
               "type": "money",
               "currency": "EUR",
+              "unit": "minor",
               "detail": "excluding VAT"
             },
             {
@@ -1462,6 +1466,7 @@
       "description": "Revenue over the last 30 days",
       "valueFormat": "currency",
       "currencyCode": "EUR",
+      "unit": "minor",
       "showRank": true,
       "showBar": true,
       "showDelta": true,
@@ -1470,28 +1475,28 @@
           "id": "panel",
           "title": "Panel 410 Wp",
           "description": "Monocrystalline",
-          "value": 38420,
+          "value": 3842000,
           "delta": 8.2
         },
         {
           "id": "inverter",
           "title": "Hybrid inverter 6 kW",
           "description": "Inverters",
-          "value": 22960,
+          "value": 2296000,
           "delta": 3.1
         },
         {
           "id": "battery",
           "title": "Home battery 10 kWh",
           "description": "Storage",
-          "value": 18310,
+          "value": 1831000,
           "delta": -2.4
         },
         {
           "id": "wallbox",
           "title": "Wallbox 11 kW",
           "description": "EV charging",
-          "value": 6180,
+          "value": 618000,
           "delta": 12.7
         }
       ]
@@ -1520,10 +1525,11 @@
         "options": {
           "title": "Outstanding",
           "icon": "i-ph-receipt",
-          "staticValue": 4120,
+          "staticValue": 412000,
           "staticDelta": -12,
           "valueFormat": "currency",
           "currencyCode": "EUR",
+          "unit": "minor",
           "invert": true
         }
       }
@@ -2991,8 +2997,9 @@
             "componentName": "dms-input-number",
             "options": {
               "min": 0,
-              "step": 0.01,
-              "suffix": "€"
+              "step": 1,
+              "suffix": "€",
+              "unit": "minor"
             },
             "children": []
           },
@@ -3309,8 +3316,9 @@
             "componentName": "dms-input-number",
             "options": {
               "min": 0,
-              "step": 0.01,
-              "suffix": "€"
+              "step": 1,
+              "suffix": "€",
+              "unit": "minor"
             },
             "children": []
           },
@@ -3633,8 +3641,9 @@
             "componentName": "dms-input-number",
             "options": {
               "min": 0,
-              "step": 0.01,
-              "suffix": "€"
+              "step": 1,
+              "suffix": "€",
+              "unit": "minor"
             },
             "children": []
           },
@@ -3827,12 +3836,13 @@
             "componentName": "dms-input-number",
             "options": {
               "min": 0,
-              "step": 0.01
+              "step": 1,
+              "unit": "minor"
             },
             "children": []
           },
           "type": "price",
-          "defaultValue": 18450
+          "defaultValue": 1845000
         },
         {
           "id": "percentage",
@@ -4153,7 +4163,7 @@
           "price": {
             "anyOf": [
               {
-                "type": "number",
+                "type": "integer",
                 "minimum": 0
               },
               {
@@ -5802,7 +5812,8 @@
                 "componentName": "dms-input-number",
                 "options": {
                   "min": 0,
-                  "step": 0.01
+                  "step": 1,
+                  "unit": "minor"
                 },
                 "children": []
               },
@@ -5813,10 +5824,12 @@
               "componentName": "dms-input-number",
               "options": {
                 "min": 0,
-                "step": 0.01
+                "step": 1,
+                "unit": "minor"
               },
               "children": []
-            }
+            },
+            "unit": "minor"
           },
           "accessorKey": "lifetimeRevenue",
           "listable": true,
