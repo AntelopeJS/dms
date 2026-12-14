@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.31.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.0...v0.31.1)
+
+### 🩹 Fixes
+
+- **dms:** Send a member denied the homepage to the first page they can open ([#1837](https://github.com/AntelopeJS/dms/pull/1837))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.30.0...v0.31.0)
