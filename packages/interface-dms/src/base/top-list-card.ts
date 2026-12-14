@@ -15,11 +15,12 @@ import {
 import {
   type BlockLinkAction,
   blockActionsOption,
+  blockMoneyUnitOption,
   blockRealtimeTopicOption,
 } from "./display";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 import { blockTextSchema } from "./internal/composed-text";
-import type { BaseComponentProps, EnumOption } from "./types";
+import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import type { BlockText } from "./types/composed-text";
 import { HttpMethod } from "./types/http";
 
@@ -83,6 +84,12 @@ export interface TopListCardProps extends BaseComponentProps {
    * `currency` of the DMS module config, EUR when it sets none.
    */
   currencyCode?: string;
+  /**
+   * How each row's value stores an amount when `valueFormat` is
+   * `"currency"` (see {@link MoneyUnit}): `"minor"` by default, so 12840000
+   * reads "€128,400"; `"major"` reads 128400 the same way.
+   */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
   /**
    * Unit written right after each formatted value: `" ms"` makes 1864
@@ -199,6 +206,7 @@ export const TopListCardSchema = z.object({
       ),
     { label: "Currency", group: "appearance" },
   ),
+  unit: blockMoneyUnitOption(),
   valueSuffix: ui(
     z
       .string()

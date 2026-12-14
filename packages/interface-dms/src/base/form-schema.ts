@@ -6,7 +6,12 @@ import { getDataTypeId } from "./data-types/core";
 import type { DefaultDataTypes } from "./data-types/default-types";
 import type { CompanyNumberCountry } from "./data-types/default/options";
 import type * as RelationPickers from "./form-relation-options";
-import type { AxeOrientation, DefaultValue, EnumOption } from "./types";
+import type {
+  AxeOrientation,
+  DefaultValue,
+  EnumOption,
+  MoneyUnit,
+} from "./types";
 import "./internal/form-block-schema";
 import {
   FormBuilder,
@@ -281,6 +286,16 @@ export namespace FormComponents {
      * `currency`, else EUR.
      */
     currency?: string;
+    /**
+     * How a price field stores its amount (see {@link MoneyUnit}); the price
+     * type always sets it. With `"minor"`, the value, `min`, `max` and `step`
+     * are whole numbers of minor units, and the field shows and reads the
+     * amount in the main unit of `currency` (1234 shows 12.34 in EUR): an
+     * amount typed with more decimals than the currency has is refused under
+     * the field, never rounded. `"major"`, or left out, the field holds the
+     * number as typed.
+     */
+    unit?: MoneyUnit;
     /**
      * `InputNumber` only. By default (`true`) a value typed outside `min` /
      * `max` is clamped into range when the field loses focus. `false` keeps
