@@ -12,6 +12,8 @@ import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 const NAME = "named-design";
 const DASHBOARD_PAGE = "/foundations/foundations-feedback";
 const POLL_MS = 250;
+/** The rail of the Design system tab's settings panel, which names the system read. */
+const RAIL = '[data-dms-mockup-mode-view="design"] [data-dms-drawer="left"] [data-dms-drawer-rail-label]';
 
 /**
  * The JSON a file holds, or null when there is no such file.
@@ -119,7 +121,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "a mockup makes a blank design system from the Aa chip, its edits land in that system with design/ untouched, the picker switches back with no confirmation, and Set as platform moves the dashboard only once confirmed",
-    entryPoint: "/mockup?name=<mockup>, the Aa chip, Design system mode, a dashboard page in a second tab",
+    entryPoint: "/mockup?name=<mockup>, the Aa chip, Design system tab, a dashboard page in a second tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const system = join(root, "design-systems", NAME);
@@ -155,11 +157,11 @@ export const journeys = [
         );
 
         await openDesignMode(tab.page);
-        await ctx.verify("the Design system tab names the system, as no platform", [
-          ctx.equal("the header's name", (await tab.page.locator("[data-dms-design-system-name]").textContent())?.trim(), NAME),
+        await ctx.verify("the Design system tab names the system on its panel's rail and its board, as no platform", [
+          ctx.holds("the rail's name", ((await tab.page.locator(RAIL).textContent()) ?? "").includes(NAME), "rail"),
+          ctx.equal("the board's name", (await tab.page.locator("[data-dms-design-board] header h2").textContent())?.trim(), NAME),
           ctx.holds("the header shows a version", (await tab.page.locator("[data-dms-design-system-version]").textContent())?.trim().startsWith("v") === true, "version"),
           ctx.equal("the ★ badge", await tab.page.locator("[data-dms-design-system-platform]").count(), 0),
-          ctx.equal("the live box", await tab.page.locator("[data-dms-design-live]").count(), 0),
         ]);
 
         await tab.page.locator('[data-dms-design-role-row="secondary"] button[aria-controls="dms-design-role-secondary"]').click();
@@ -192,6 +194,7 @@ export const journeys = [
         await openChip(tab.page);
         await tab.page.locator("[data-dms-design-open]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.waitForSelector("[data-dms-design-board]", { timeout: MODE_TIMEOUT_MS });
+        await tab.page.locator("[data-dms-design-menu-open]").click();
         await tab.page.locator("[data-dms-design-set-platform]").click();
         await tab.page.locator("[data-dms-design-platform-confirm]").waitFor({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("asking for the platform changes nothing before the confirmation", [
@@ -203,11 +206,11 @@ export const journeys = [
         await tab.page.locator("[data-dms-design-platform-set]").click();
         const moved = await settles(() => fieldOf(jsonIn(platformFile), "platform") ?? null, NAME);
         const after = await dashboardTurnsRose(dashboard);
-        await tab.page.locator("[data-dms-design-live]").waitFor({ timeout: MODE_TIMEOUT_MS });
+        await tab.page.locator("[data-dms-design-system-platform]").waitFor({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("the confirmation makes the system the platform, and the open dashboard takes its palette", [
           ctx.equal("platform.json's platform", moved, NAME),
           ctx.equal("the ★ badge", await tab.page.locator("[data-dms-design-system-platform]").count(), 1),
-          ctx.equal("the live box", await tab.page.locator("[data-dms-design-live]").count(), 1),
+          ctx.equal("the live notice", await tab.page.locator("[data-dms-design-live]").count(), 0),
           ctx.holds("the dashboard's secondary is the rose palette's", after.secondary === after.rose && after.secondary !== before.secondary, JSON.stringify({ before, after })),
           ctx.equal("design/ untouched", secondaryIn(join(root, "design")), null),
         ]);

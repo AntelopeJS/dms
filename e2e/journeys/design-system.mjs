@@ -20,7 +20,7 @@ function cardSurface() {
     .trim();
 }
 
-const GROUPS = ["brand", "logos", "colours", "shape", "typography", "components"];
+const GROUPS = ["brand", "logos", "colours", "shape", "typography"];
 const SEED = "#0a7fc0";
 const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
 
@@ -71,7 +71,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard",
-    entryPoint: "/mockup?name=<mockup>, Design system mode, over a design/ that sets ui.radius",
+    entryPoint: "/mockup?name=<mockup>, Design system tab, over a design/ that sets ui.radius",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "chrome-radius";
@@ -154,8 +154,8 @@ export const journeys = [
     id: "design-system-mode-edits-a-role-with-undo-and-redo",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's Design system mode shows every group of the design system and writes a role's palette to design/ at once, and undo and redo take it back and again",
-    entryPoint: "/mockup?name=<mockup>, Design system mode",
+    title: "the mockup editor's Design system tab shows every group of the design system and writes a role's palette to design/ at once, and undo and redo take it back and again",
+    entryPoint: "/mockup?name=<mockup>, Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "design-mode";
@@ -175,7 +175,7 @@ export const journeys = [
           { inspector: INSPECTOR },
         );
         await ctx.verify(
-          "the Design system mode draws every group of the design system and the Simple inspector",
+          "the Design system tab draws every group of the design system on its board and the Simple settings",
           [ctx.equal("board groups", shown.groups.join(), GROUPS.join()), ctx.equal("role cards", shown.roles, 7), ctx.equal("inspector sections", shown.inspector.join(), INSPECTOR.join())],
           { critical: true },
         );

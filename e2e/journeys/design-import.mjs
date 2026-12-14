@@ -37,14 +37,14 @@ function primaryOnDisk(root) {
   return existsSync(file) ? fieldOf(fieldOf(JSON.parse(readFileSync(file, "utf8")), "roles"), "primary") : null;
 }
 
-/** The mockup editor's Design system mode, starting from a theme imported through its mapping screen. */
+/** The mockup editor's Design system tab, starting from a theme imported through its mapping screen. */
 export const journeys = [
   {
     id: "design-system-mode-imports-a-theme-then-undoes-it",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's Design system mode imports a shadcn theme through its mapping screen, writes nothing before Apply, writes it in one history entry, and one undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Design system mode, Start from, Tailwind or shadcn CSS",
+    title: "the mockup editor's Design system tab imports a shadcn theme through its mapping screen, writes nothing before Apply, writes it in one history entry, and one undo takes it back",
+    entryPoint: "/mockup?name=<mockup>, Design system tab, the … menu, Start from, Tailwind or shadcn CSS",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "design-import";
@@ -55,7 +55,7 @@ export const journeys = [
         await tab.signIn("admin");
         await tab.goto(`/mockup?name=${name}&page=home`);
         await openDesignMode(tab.page);
-        await tab.page.locator("[data-dms-design-starts-open]").click();
+        await tab.page.locator("[data-dms-design-menu-open]").click();
         await tab.page.locator('[data-dms-design-start="import-tailwind"]').click();
         await tab.page.locator("[data-dms-design-import-paste]").fill(SHADCN);
         await tab.page.locator("[data-dms-design-import-read]").click();

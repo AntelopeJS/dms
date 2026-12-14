@@ -13,7 +13,7 @@ const PILLS = 6;
 const TILE_ZOOM = 0.35;
 const ZOOMS = [1, 0.5, 0.37, 0.3, 0.15, 0.07];
 const PREFIXES = ["kpi", "order", "customer", "loyalty", "stock", "support"];
-/** A desktop window, wide enough beside the outline and the inspector for the organisms to fit at the left of the opening. */
+/** A desktop window. */
 const DESKTOP = { width: 1920, height: 1080 };
 
 const LONG = "e2e-support-sla-breaches-by-region-and-quarters-with-escalations";
@@ -97,14 +97,14 @@ const collisions = (page) =>
     return { labels: labels.length, onLabel, onCard, tiles: document.querySelectorAll("[data-dms-canvas-tile]").length, overflowing };
   });
 
-/** The project's compositions on the Components canvas: a grid of cards, no label collision at any zoom, name tiles, reach from data. */
+/** The project's compositions on the Design system canvas: a grid of cards, no label collision at any zoom, name tiles, reach from data. */
 export const journeys = [
   {
     id: "components-mode-lays-the-compositions-out-in-a-grid",
     frontend: "dev",
     backend: "dev",
-    title: "Components mode opens on the project end at half size or closer, lays 24 compositions out whole five to a row, draws no label or title over another at any zoom, shows name tiles below the tile zoom, and tints a composition reached by a badge change from its tree, off screen ones counted",
-    entryPoint: "/mockup?name=<mockup>&mode=components",
+    title: "the Design system tab opens on the board and every lane at once, lays 24 compositions out whole five to a row, draws no label or title over another at any zoom, shows name tiles below the tile zoom, and tints a composition reached by a badge change from its tree, off screen ones counted",
+    entryPoint: "/mockup?name=<mockup>&mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const mockup = "components-grid";
@@ -115,7 +115,7 @@ export const journeys = [
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
         await tab.page.setViewportSize(DESKTOP);
-        await tab.goto(`/mockup?name=${mockup}&mode=components`);
+        await tab.goto(`/mockup?name=${mockup}&mode=design`);
         const card = tab.page.locator("[data-dms-project-grid] [data-dms-component-card]");
         await card.first().waitFor({ timeout: WAIT_MS });
         await tab.page.waitForTimeout(1500);
@@ -124,24 +124,23 @@ export const journeys = [
           const cards = [...document.querySelectorAll("[data-dms-project-grid] [data-dms-component-card]")];
           const firstTop = cards[0]?.getBoundingClientRect().top;
           const view = document.querySelector("[data-dms-components-viewport]")?.getBoundingClientRect();
-          /** @param {string} lane */
-          const shown = (lane) => {
-            const box = document.querySelector(`[data-dms-components-lane="${lane}"]`)?.getBoundingClientRect();
-            return !!box && !!view && box.right > view.left && box.left < view.right;
+          /** @param {string} selector */
+          const shown = (selector) => {
+            const box = document.querySelector(selector)?.getBoundingClientRect();
+            return !!box && !!view && box.right > view.left && box.left < view.right && box.bottom > view.top && box.top < view.bottom;
           };
+          const lanes = ["atom", "molecule", "organism", "project"].map((lane) => shown(`[data-dms-components-lane="${lane}"]`));
           const zoom = parseFloat(getComputedStyle(document.querySelector("[data-dms-components-world]") ?? document.body).getPropertyValue("--dms-zoom")) || 1;
-          return { cards: cards.length, firstRow: cards.filter((entry) => entry.getBoundingClientRect().top === firstTop).length, project: shown("project"), organism: shown("organism"), atom: shown("atom"), zoom, drawn: document.querySelectorAll("[data-dms-project-composition-sample]").length };
+          return { cards: cards.length, firstRow: cards.filter((entry) => entry.getBoundingClientRect().top === firstTop).length, board: shown("[data-dms-design-frame]"), lanes, zoom, tiles: document.querySelectorAll("[data-dms-canvas-tile]").length };
         });
         await ctx.verify(
-          "the canvas opens on the organisms and the project at half size or closer, its compositions drawn whole, five to a row",
+          "the canvas opens on the board and every lane at once, the compositions as name tiles, five to a row",
           [
             ctx.equal("composition cards", layout.cards, COUNT),
             ctx.equal("cards in the first row", layout.firstRow, 5),
-            ctx.holds("the project lane is in view", layout.project, JSON.stringify(layout)),
-            ctx.holds("the organisms are in view", layout.organism, JSON.stringify(layout)),
-            ctx.holds("the atoms are not", !layout.atom, JSON.stringify(layout)),
-            ctx.holds("at half size or closer, so no name tile", layout.zoom >= 0.5, JSON.stringify(layout)),
-            ctx.equal("compositions drawn", layout.drawn, COUNT),
+            ctx.holds("the board is in view", layout.board, JSON.stringify(layout)),
+            ctx.holds("every lane is in view", layout.lanes.every(Boolean), JSON.stringify(layout)),
+            ctx.holds("under the tile zoom, so a name tile each", layout.zoom < TILE_ZOOM && layout.tiles >= COUNT, JSON.stringify(layout)),
           ],
           { critical: true },
         );

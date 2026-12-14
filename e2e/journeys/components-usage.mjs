@@ -166,7 +166,7 @@ const onScreen = (page, selector) =>
       () => false,
     );
 
-/** The title of the To create card on the Components canvas. */
+/** The title of the To create card on the Design system canvas. */
 const CARD_TITLE = '[data-dms-component-card="to_create"] [data-dms-component-card-title]';
 
 /**
@@ -202,8 +202,8 @@ export const journeys = [
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
     frontend: "dev",
     backend: "dev",
-    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, and counts a component added to the code after the dev server's reload, which keeps the mode and the selection",
-    entryPoint: "/mockup?name=<mockup>, Pages then Components mode",
+    title: "a click on a button in a page offers to tune it, which opens the Design system tab on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, and counts a component added to the code after the dev server's reload, which keeps the tab and the selection",
+    entryPoint: "/mockup?name=<mockup>, Pages then the Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-usage";
@@ -219,7 +219,7 @@ export const journeys = [
         await ctx.verify("a click on a button of a block offers to tune it on the block's toolbar", [ctx.holds("the toolbar names the button", (picked.tune ?? "").length > 0, picked.tune ?? picked.seen)], { critical: true });
         await tab.page.locator("[data-dms-mockup-tune]").click({ timeout: MODE_TIMEOUT_MS });
         const landed = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
-        await ctx.verify("Tune opens the Components mode on the button's card, its variant in the inspector", [
+        await ctx.verify("Tune opens the Design system tab on the button's card, its variant in the inspector", [
           ctx.holds("the Buttons card is selected", landed, "selection"),
           ctx.holds("the inspector tunes a variant", await tab.page.locator("[data-dms-components-tuner]").isVisible(), "tuner"),
         ]);
@@ -239,7 +239,7 @@ export const journeys = [
         await tab.page.locator("[data-dms-component-go-to]").first().click({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("Go to opens the block in Pages, selected", [ctx.holds("the block is selected", await shows(tab.page, "[data-dms-mockup-selection]"), "selection")]);
 
-        await switchMode(tab.page, "Components");
+        await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, '[data-dms-component-card="to_create"]');
         const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
         const sketchShown = await shows(tab.page, "[data-dms-design-to-create]");
@@ -247,7 +247,7 @@ export const journeys = [
         const light = await toCreateContrast(tab.page);
         await tab.page.keyboard.press("Shift+D");
         const darkened = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=components] [data-dms-components-viewport]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
+          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=design] [data-dms-components-viewport]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
             () => true,
             () => false,
@@ -255,7 +255,7 @@ export const journeys = [
         const stillListed = await shows(tab.page, "[data-dms-design-to-create]");
         const dark = await toCreateContrast(tab.page);
         await ctx.verify("To create lists the mockup's sketch, readable on a light and a dark canvas", [
-          ctx.holds("selecting the card through its outline row brings it on screen", inView, "camera"),
+          ctx.holds("selecting the card from its address brings it on screen", inView, "camera"),
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
           ctx.holds("AA on the light canvas", light.sketch >= AA, light.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the light canvas", light.title >= AA, light.title.toFixed(2)),
@@ -269,7 +269,7 @@ export const journeys = [
         const onSketch = await shows(tab.page, "[data-dms-mockup-selection]");
         await ctx.verify("its Go to selects the sketch on its page", [ctx.holds("the sketch is selected", onSketch && new URL(tab.page.url()).searchParams.get("page") === "home", tab.page.url())]);
 
-        await switchMode(tab.page, "Components");
+        await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
 
         const reloaded = tab.page.waitForEvent("load", { timeout: RELOAD_WAIT_MS }).then(
@@ -280,10 +280,10 @@ export const journeys = [
         writeFileSync(probe, '<template>\n  <UButton label="One" />\n  <UButton color="neutral" variant="ghost" label="Two" />\n</template>\n');
         const counted = await buttonsCounted(ctx, buttons + 2);
         const didReload = await reloaded;
-        const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="components"]');
+        const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="design"]');
         const selectionKept = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
         await ctx.verify(
-          "the dev server's reload keeps Components mode and the Buttons selection, from the URL",
+          "the dev server's reload keeps the Design system tab and the Buttons selection, from the URL",
           [
             ctx.holds("the dev server reloaded the page", didReload, "load event"),
             ctx.holds("mode and selection come back", modeKept && selectionKept, `mode ${String(modeKept)}, selection ${String(selectionKept)}, ${tab.page.url()}`),

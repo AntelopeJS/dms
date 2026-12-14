@@ -78,8 +78,8 @@ export const journeys = [
     id: "an-uploaded-logo-shows-in-the-previewed-pages-sidebar",
     frontend: "dev",
     backend: "dev",
-    title: "the full logo uploaded in the Design system mode of a mockup on a system that is not the platform one lands in that system and loads in the sidebar of the previewed page from its served path, and the folded sidebar draws it too",
-    entryPoint: "/mockup?name=<mockup>, Design system mode, the full logo's light tile, then Pages mode",
+    title: "the full logo uploaded in the Design system tab of a mockup on a system that is not the platform one lands in that system and loads in the sidebar of the previewed page from its served path, and the folded sidebar draws it too",
+    entryPoint: "/mockup?name=<mockup>, Design system tab, the full logo's light tile, then Pages",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const system = join(root, "design-systems", SYSTEM);
