@@ -36,12 +36,15 @@ import type {
   SiteLayoutPayload,
   ModuleCatalogEntry,
   PageResponsePayload,
+  PageResponsePayloadArguments,
+  HomepageStandIn,
 } from "./types";
 import {
   buildSiteLayoutPayload,
   PAGE_LAYOUT_SLUG_PARAMETER,
   pageQueryOf,
   buildPagePayload,
+  buildHomepageStandIn,
 } from "./payloads";
 import { HTTP_FORBIDDEN, ERROR_UNAUTHORIZED, moduleRegistry } from "./state";
 import {
@@ -187,10 +190,10 @@ export class DMSController extends Controller("/dms") {
     @TenantScopedModel(RoleModel) roleModel: RoleModel,
     @TenantScopedModel(TenantMemberModel) memberModel: TenantMemberModel,
     @IfAuthUser() user: User | undefined,
-  ): Promise<PageResponsePayload> {
+  ): Promise<PageResponsePayload | HomepageStandIn> {
     const pagePath = queryText(this.pagePath);
     assert(pagePath, 400, "error.path_required");
-    const payload = await buildPagePayload(
+    const request = [
       pagePath,
       user,
       memberModel,
@@ -198,7 +201,10 @@ export class DMSController extends Controller("/dms") {
       getRequestTenantId(requestContext),
       this.sharedPage !== OMIT_SHARED_PAGE_QUERY_VALUE,
       requestContext,
-    );
+    ] satisfies PageResponsePayloadArguments;
+    const standIn = await buildHomepageStandIn(...request);
+    if (standIn) return standIn;
+    const payload = await buildPagePayload(...request);
     await assertPageSessionAccepted(payload, !!user, this.authorization);
     return payload;
   }
