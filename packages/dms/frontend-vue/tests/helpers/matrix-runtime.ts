@@ -59,7 +59,10 @@ export function matrixColumn(
 /** The columns of the inventory grid every Matrix test draws. */
 export const COLUMNS = [
   matrixColumn("name", "string", "dms-input-text", { header: "Name" }),
-  matrixColumn("price", "price", "dms-input-number", { header: "Price" }),
+  matrixColumn("price", "price", "dms-input-number", {
+    header: "Price",
+    options: { unit: "major" },
+  }),
   matrixColumn("stock", "number", "dms-input-number", {
     header: "Stock",
     editable: false,
