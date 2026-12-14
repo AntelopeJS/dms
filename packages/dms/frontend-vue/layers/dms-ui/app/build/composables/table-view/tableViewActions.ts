@@ -118,10 +118,24 @@ export function useTableViewRowCommands<T extends Data>(
     | "rowActions"
     | "filterState"
     | "deferred"
+    | "refresh"
   >,
 ) {
-  const { enableTableExport, tableProps, archiveMode } = scope.configuration;
+  const {
+    enableTableExport,
+    enableTableImport,
+    tableProps,
+    archiveMode,
+    location,
+  } = scope.configuration;
   const { t } = scope.tabs;
+  const { refreshAfterWrite } = scope.refresh;
+  const { openImport } = useTableViewImport({
+    location,
+    onImported: async () => {
+      await refreshAfterWrite();
+    },
+  });
   const { rowSelect } = scope.urlFilters;
   const { deleteRowsAction, archiveRowsAction, restoreRowsAction } =
     scope.rowActions;
@@ -135,6 +149,13 @@ export function useTableViewRowCommands<T extends Data>(
         label: t("dms.button.export_data"),
         icon: "i-ph-export",
         onSelect: () => deferred.handleExportTable(),
+      });
+    }
+    if (enableTableImport) {
+      items.push({
+        label: t("dms.button.import_data"),
+        icon: "i-ph-upload-simple",
+        onSelect: () => openImport(),
       });
     }
 

@@ -145,6 +145,7 @@ export const useTableViewConfig = <T extends Data>(
     caption: config.caption,
     labelKey: config.labelKey,
     enableTableExport: config.enableTableExport,
+    enableTableImport: config.enableTableImport,
     archiveMode: config.archiveMode,
     defaultFilters: config.defaultFilters,
     customButtons: config.customButtons,
