@@ -80,6 +80,7 @@ function treeOf(pages: Record<string, PageSpec>): SiteLayoutTree {
 
 interface RuntimeState {
   path: string;
+  homepage: string;
   metadata: { fullId: string; hasAccess: boolean } | undefined;
   tree: SiteLayoutTree | undefined;
   isOwner: boolean;
@@ -103,6 +104,7 @@ const showDmsError = vi.fn(({ statusCode }: { statusCode: number }) => {
 });
 const state: RuntimeState = {
   path: "/",
+  homepage: "/",
   metadata: undefined,
   tree: undefined,
   isOwner: false,
@@ -161,7 +163,7 @@ function installRuntime(): void {
     validateRequiredQueryParams: vi.fn(),
     useDefinedFunctions: () => ({ getFunction: () => undefined }),
     useDmsRoute: () => ({ path: state.path, query: {} }),
-    useHomepage: () => "/",
+    useHomepage: () => state.homepage,
     useI18n: () => ({ t: i18n.global.t }),
     useIsOwner: () => computed(() => state.isOwner),
     useToast: () => ({ add: vi.fn() }),
@@ -217,6 +219,7 @@ beforeEach(() => {
   navigateDms.mockClear();
   showDmsError.mockClear();
   state.path = "/";
+  state.homepage = "/";
   state.metadata = undefined;
   state.tree = treeOf(BUILT_IN);
   state.isOwner = false;
@@ -253,37 +256,60 @@ describe("a homepage without a page, in a project with no page of its own", () =
     expect(showDmsError).not.toHaveBeenCalled();
   });
 
-  it("shows anyone else a neutral screen without a button (fails on the owner's button reaching a member)", async () => {
-    const { host } = await renderPage();
-    expect(screenOf(host)?.getAttribute("data-dms-homepage-empty")).toBe(
-      "empty",
-    );
-    expect(host.querySelector("[data-title]")?.textContent).toBe(
-      "Rien à afficher pour l’instant",
-    );
-    expect(host.querySelector("a")).toBeNull();
+  it("sends anyone else to the first page they can open, settings (fails on an empty screen for a member who can open settings)", async () => {
+    const { host, errors } = await renderPage();
+    expect(errors).toEqual([]);
+    expect(navigateDms).toHaveBeenCalledWith("/settings", { replace: true });
+    expect(screenOf(host)).toBeNull();
   });
 
-  it("shows the owner the neutral screen in a production build (fails on a create-mockup button outside development, where mockups do not exist)", async () => {
+  it("sends the owner to settings in a production build (fails on a create-mockup button outside development, where mockups do not exist)", async () => {
     vi.stubEnv("DEV", false);
     state.isOwner = true;
     const { host } = await renderPage();
-    expect(screenOf(host)?.getAttribute("data-dms-homepage-empty")).toBe(
-      "empty",
-    );
-    expect(host.querySelector("a")).toBeNull();
+    expect(navigateDms).toHaveBeenCalledWith("/settings", { replace: true });
+    expect(screenOf(host)).toBeNull();
   });
 
   it("speaks English to an English viewer (fails on a hard-coded French title)", async () => {
+    state.isOwner = true;
     i18n.global.locale.value = "en";
     try {
       const { host } = await renderPage();
       expect(host.querySelector("[data-title]")?.textContent).toBe(
-        "Nothing to show yet",
+        "Your back office is empty",
       );
     } finally {
       i18n.global.locale.value = "fr";
     }
+  });
+});
+
+describe("a module page as the homepage, denied to the viewer", () => {
+  it("sends the viewer to settings, the first page they can open, and draws none of the page (fails on staying at the denied address)", async () => {
+    state.homepage = "/modules/api/overview";
+    state.path = "/modules/api/overview";
+    state.metadata = { fullId: "api.overview", hasAccess: false };
+    state.tree = treeOf({
+      ...BUILT_IN,
+      modules: {
+        slug: "/modules",
+        children: {
+          api: {
+            slug: "/modules/api",
+            hasAccess: false,
+            children: {
+              overview: { slug: "/modules/api/overview", hasAccess: false },
+            },
+          },
+        },
+      },
+    });
+    const { host, errors } = await renderPage();
+    expect(errors).toEqual([]);
+    expect(navigateDms).toHaveBeenCalledWith("/settings", { replace: true });
+    expect(screenOf(host)).toBeNull();
+    expect(host.querySelector(".dms-page-stack")).toBeNull();
   });
 });
 
@@ -318,12 +344,12 @@ describe("a homepage without a page, in a project with pages", () => {
     expect(navigateDms).toHaveBeenCalledWith("/reports", { replace: true });
   });
 
-  it("says no page is open to the viewer when none is (fails on the empty-project screen, which blames the project)", async () => {
+  it("says no page is open to the viewer when none is, settings included (fails on the empty-project screen, which blames the project)", async () => {
     state.tree = treeOf({
       ...BUILT_IN,
+      settings: { slug: "/settings", hasAccess: false },
       reports: { slug: "/reports", hasAccess: false },
     });
-    state.isOwner = true;
     const { host, errors } = await renderPage();
     expect(errors).toEqual([]);
     expect(screenOf(host)?.getAttribute("data-dms-homepage-empty")).toBe(
