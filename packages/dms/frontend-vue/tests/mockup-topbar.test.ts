@@ -92,7 +92,7 @@ const tab = (value: string) =>
   );
 
 describe("the top bar", () => {
-  it("holds the way back, the title, the view tabs, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
+  it("holds the way back, the title, the view tabs, Search, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
@@ -110,6 +110,7 @@ describe("the top bar", () => {
       "dms.mockup.mode_design",
     ]);
     expect(controlsOf(right ?? bar)).toEqual([
+      "data-dms-mockup-search",
       "data-dms-mockup-preview-toggle",
       "data-dms-mockup-build",
       "data-dms-mockup-build-menu",
@@ -139,6 +140,7 @@ describe("the top bar", () => {
 
     expect(bar.querySelector("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(controlsOf(bar.children[2] ?? bar)).toEqual([
+      "data-dms-mockup-search",
       "data-dms-mockup-build",
       "data-dms-mockup-build-menu",
       "data-dms-mockup-more",
