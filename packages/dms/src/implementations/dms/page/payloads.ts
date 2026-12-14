@@ -27,6 +27,7 @@ import type {
   PagePayload,
   PageResponsePayloadArguments,
   PageResponsePayload,
+  HomepageStandIn,
   NavigationEntry,
   RequestAccessContext,
   AccessFlag,
@@ -41,6 +42,8 @@ import {
 import { resolveDynamicChildren, addAccessToTree } from "./dynamic-menu";
 import { resolveQuickActionTarget } from "./quick-action-access";
 import { publicSiteLayoutOnly } from "./public-layout";
+import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
+import { getConfig, homepageOf } from "../../../config";
 
 export const PAGE_LAYOUT_SLUG_PARAMETER = "slug";
 
@@ -118,6 +121,49 @@ export function resolveModuleAddressSlug(path: string): string | undefined {
   return landingSlug === path ? undefined : landingSlug;
 }
 
+function normalizePageSlug(slug: string): string {
+  return `/${slug.replace(/^\/+|\/+$/g, "")}`;
+}
+
+/**
+ * What the homepage address answers when no page is served there: no route,
+ * and an empty page in the default dashboard layout. The dashboard then answers
+ * from the site layout, with the first page the person can open or a screen
+ * saying why there is none, instead of a 404 whose way home leads back to it.
+ * `undefined` at any other address, and at a homepage a page serves.
+ */
+export async function buildHomepageStandIn(
+  ...arguments_: PageResponsePayloadArguments
+): Promise<HomepageStandIn | undefined> {
+  const [
+    slug,
+    user,
+    memberModel,
+    roleModel,
+    tenantId,
+    includeShared,
+    requestContext,
+  ] = arguments_;
+  const normalizedSlug = normalizePageSlug(slug);
+  if (
+    normalizedSlug !== normalizePageSlug(homepageOf(getConfig())) ||
+    resolveServedPageSlug(normalizedSlug)
+  ) {
+    return undefined;
+  }
+  const context = await buildAccessContext(
+    user,
+    memberModel,
+    roleModel,
+    tenantId,
+  );
+  const layout = { layout: DefaultLayout(), components: {} };
+  const navBadges = await resolvePageNavBadges(user, context, requestContext);
+  if (!includeShared) return { layout, navBadges };
+  const shared = await buildSiteLayoutFor(user, tenantId, context);
+  return { layout, navBadges, shared };
+}
+
 export function resolveServedPageSlug(path: string): string | undefined {
   return resolveRegisteredPageSlug(path) ?? resolveModuleAddressSlug(path);
 }
@@ -142,7 +188,7 @@ export async function buildPagePayload(
     includeShared = true,
     requestContext,
   ] = arguments_;
-  const normalizedSlug = `/${slug.replace(/^\/+|\/+$/g, "")}`;
+  const normalizedSlug = normalizePageSlug(slug);
   const registeredSlug = resolveServedPageSlug(normalizedSlug);
   assert(registeredSlug, 404, "error.page_not_found");
   const handler = GetPageLayoutBySlug(registeredSlug);

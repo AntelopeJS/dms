@@ -59,6 +59,7 @@ function pageNode(id: string, spec: PageSpec): SiteLayoutTree {
   return {
     id,
     fullId: id,
+    displayName: id,
     fullSlug: spec.slug,
     layoutUrl: `${spec.slug}/pagelayout`,
     hasAccess: spec.hasAccess,
@@ -68,7 +69,13 @@ function pageNode(id: string, spec: PageSpec): SiteLayoutTree {
 
 /** A menu tree of the given pages, each under the root. */
 function treeOf(pages: Record<string, PageSpec>): SiteLayoutTree {
-  return { id: "root", fullId: "root", ...childrenOf(pages) };
+  return {
+    id: "root",
+    fullId: "root",
+    displayName: "root",
+    fullSlug: "",
+    ...childrenOf(pages),
+  };
 }
 
 interface RuntimeState {

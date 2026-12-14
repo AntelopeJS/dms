@@ -25,6 +25,7 @@ function node(id: string, spec: NodeSpec): SiteLayoutTree {
   return {
     id,
     fullId: id,
+    displayName: id,
     fullSlug: spec.slug ?? "",
     layoutUrl: spec.slug ? `${spec.slug}/pagelayout` : undefined,
     hasAccess: spec.hasAccess,
@@ -135,9 +136,7 @@ describe("the homepage strings", () => {
     );
 
   it("exist in both locales (fails on a key added to one locale only, or left blank)", () => {
-    expect(filledKeys(fr.page.homepage)).toEqual(
-      filledKeys(en.page.homepage),
-    );
+    expect(filledKeys(fr.page.homepage)).toEqual(filledKeys(en.page.homepage));
     expect(filledKeys(en.page.homepage)).toHaveLength(8);
   });
 
