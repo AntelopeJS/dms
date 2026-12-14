@@ -34,7 +34,8 @@ import MockupDatabaseTableNode, {
  * point at one left of the one they point at, and an arc per relation. A
  * click on a table opens it: it is lit in the primary colour, the tables a
  * relation links to it have their linking columns tinted, no table fades,
- * and the arcs attached to it turn primary and thicker while the rest fade. A click on the canvas closes it, a double-click on a table opens it
+ * and the arcs attached to it turn primary and thicker while the rest fade.
+ * A click on the canvas closes it, a double-click on a table opens it
  * and emits `inspect`, which asks for the panel that lists its columns and
  * rows, and the legend names the two icons that mark a column's role.
  * Isolating the table that is open, which the explorer's pill offers, removes

@@ -33,9 +33,11 @@ import type {
 } from "../../../../utils/designRegistry";
 import { atomKey } from "../../../../utils/designComponents";
 import { compositionMarks } from "../../../../utils/compositionMarks";
-import { isPanPress } from "../../../../../components/flow-canvas/useCanvasInput";
+import {
+  CANVAS_CHROME_SELECTOR,
+  isPanPress,
+} from "../../../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
-import { isBareCanvasPress } from "../../../../utils/componentsCanvasPress";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
@@ -82,6 +84,8 @@ const reachTint = computed(() => ({
 
 /** The cards are drawn to look at: Space over their buttons holds the Hand. */
 const SPACE_PANS = { [SPACE_PANS_ATTRIBUTE]: "" };
+/** What a press keeps the selection on: a card or composition, the canvas chrome, or a control. Anywhere else is bare canvas. */
+const OWN_PRESS = `[data-dms-component-card], ${CANVAS_CHROME_SELECTOR}, button, a, input, textarea, select, [role="button"]`;
 const COLUMN_GAP = 200;
 /** The width of one column of cards in each lane; a long lane takes several. */
 const LANE_WIDTH: Record<Card["lane"], number> = {
@@ -201,7 +205,9 @@ function select(
 function onPointerDown(event: PointerEvent): void {
   focusByPointer(viewport.value);
   if (isPanPress(event, props.tool)) return;
-  if (isBareCanvasPress(event.target)) props.canvas.select(undefined);
+  if (event.target instanceof Element && !event.target.closest(OWN_PRESS)) {
+    props.canvas.select(undefined);
+  }
 }
 
 function onDoubleClick(event: MouseEvent): void {

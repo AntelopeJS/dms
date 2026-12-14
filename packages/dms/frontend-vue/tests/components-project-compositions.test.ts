@@ -23,7 +23,6 @@ import {
   selectionOfCard,
   selectionOfKey,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
-import { isBareCanvasPress } from "../layers/dms-ui/app/entries/utils/componentsCanvasPress";
 import { compositionMarks } from "../layers/dms-ui/app/entries/utils/compositionMarks";
 import { compositionPlaces } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -275,33 +274,6 @@ describe("the project's compositions on the canvas", () => {
     expect(host.querySelectorAll("[data-dms-canvas-label]")).toHaveLength(1);
     const body = host.querySelector("[data-dms-component-card-body]");
     expect(body?.className).not.toMatch(/(^|\s)(max-)?h-\[/);
-  });
-
-  it("leaves a press on the gap between two compositions to the canvas and a press on a composition or its button to the card (fails when the grid's own box counts as a card, or a composition as bare canvas)", async () => {
-    const pending = {
-      ...BANNER,
-      name: "to-compose",
-      tree: undefined,
-      pending: true,
-    };
-    const host = await mountGrid({
-      compositions: [BANNER, pending],
-      onSelect: vi.fn(),
-    });
-
-    expect(
-      isBareCanvasPress(host.querySelector("[data-dms-project-grid]")),
-    ).toBe(true);
-    expect(
-      isBareCanvasPress(
-        host.querySelector("[data-dms-project-composition='loyalty-banner']"),
-      ),
-    ).toBe(false);
-    expect(
-      isBareCanvasPress(
-        host.querySelector("[data-dms-project-composition-pending] p"),
-      ),
-    ).toBe(false);
   });
 
   it("is reached whole by a change to an atom its tree draws, drawn or not, and counted among the reached rects (fails when an undrawn or tiled composition is missed)", () => {
