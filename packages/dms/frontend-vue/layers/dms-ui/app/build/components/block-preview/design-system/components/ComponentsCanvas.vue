@@ -24,7 +24,10 @@ import { useComponentsFocus } from "../../../../composables/block-preview/useCom
 import { useDesignBoardFrame } from "../../../../composables/block-preview/useDesignBoardFrame";
 import type { HealthFocus } from "../../../../composables/block-preview/useDesignHealth";
 import { SPACE_PANS_ATTRIBUTE } from "../../../../composables/block-preview/useMockupViewerTool";
-import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import {
+  injectDesignSurface,
+  useSurfaceStyleRule,
+} from "../../../../composables/block-preview/useDesignSurface";
 import type {
   ComponentCard as Card,
   CompositionChain,
@@ -103,6 +106,9 @@ const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
+useSurfaceStyleRule(
+  "[data-dms-components-world] [data-dms-component-card-body]",
+);
 const reachTint = computed(() => ({
   "--dms-reach-tint": surface.binding.value.class.dark ? "16%" : "20%",
 }));

@@ -108,7 +108,6 @@ const isAtom = computed(
     <div
       class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
       :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
-      :style="surface.binding.value.style"
       data-dms-component-card-body
       data-dms-design-surface
     >

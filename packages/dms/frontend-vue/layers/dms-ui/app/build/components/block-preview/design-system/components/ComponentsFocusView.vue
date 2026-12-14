@@ -18,7 +18,10 @@ import type { ComponentSamples } from "../../../../composables/block-preview/use
 import { createMountQueue } from "../../../../utils/mountQueue";
 import { rectIn } from "../../../../composables/block-preview/componentsReach";
 import type { FocusCamera } from "../../../../composables/block-preview/useComponentsCanvas";
-import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import {
+  injectDesignSurface,
+  useSurfaceStyleRule,
+} from "../../../../composables/block-preview/useDesignSurface";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
 import type { OverviewFrame } from "../../../../utils/mockupOverview";
 import type { CardReach } from "../../../../utils/canvasReach";
@@ -96,6 +99,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
+useSurfaceStyleRule("[data-dms-focus-view] [data-dms-component-card-body]");
 
 const place = shallowRef<FocusPlace>(focusOn(center.value));
 watch(center, (id) => {
