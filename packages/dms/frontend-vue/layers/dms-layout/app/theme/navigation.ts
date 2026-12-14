@@ -260,7 +260,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
 const dashboardSidebarTheme = {
   slots: {
     root: "min-w-15",
-    header: "h-(--dms-sidebar-brand-height) px-1.5",
+    header: "h-(--dms-sidebar-brand-height) px-2.5",
     body: "no-scrollbar gap-3.5 px-2.5 pt-1 pb-3",
     footer:
       "flex-col items-stretch gap-1.5 px-2.5 pt-2 pb-2.5 lg:border-t lg:border-default",
