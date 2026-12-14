@@ -184,6 +184,7 @@ function minorCases(): void {
     expect(refused.data).to.deep.equal({
       code: "invalid_field_types",
       fields: ["total"],
+      messages: { total: "$dms.field_errors.too_many_decimals" },
     });
     expect(await countRawDocuments(COLLECTION, { title: "Foxtrot" })).to.equal(
       0,
@@ -199,6 +200,7 @@ function minorCases(): void {
     expect(editRefused.data).to.deep.equal({
       code: "invalid_field_types",
       fields: ["total"],
+      messages: { total: "$dms.field_errors.too_many_decimals" },
     });
   });
 }
