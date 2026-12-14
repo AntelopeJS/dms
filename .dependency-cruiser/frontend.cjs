@@ -41,6 +41,17 @@ module.exports = {
         : [];
     }),
     {
+      name: "frontend-workbench-no-design-values",
+      severity: "error",
+      from: {
+        path: `^${frontend}/layers/dms-ui/app/build/composables/block-preview/useMockupWorkbench\\.ts$`,
+      },
+      to: {
+        path: `^${frontend}/layers/dms-ui/app/build/utils/designComponents\\.ts$`,
+        reachable: true,
+      },
+    },
+    {
       name: "frontend-no-dms-source",
       severity: "error",
       from: { path: `^${frontend}/` },

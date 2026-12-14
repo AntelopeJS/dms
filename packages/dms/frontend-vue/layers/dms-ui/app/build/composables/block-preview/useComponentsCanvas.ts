@@ -9,7 +9,7 @@ import {
 import type { OverviewFrame } from "../../utils/mockupOverview";
 import { focusFit } from "../../utils/componentsFocus";
 import type { RegistryVariant, SampleState } from "../../utils/designRegistry";
-import type { AtomName } from "../../utils/designComponents";
+import type { AtomName } from "../../utils/atomKey";
 import { COMPONENT_NAME_PATTERN } from "../../utils/mockupComponents";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { ViewportRoom } from "../../utils/canvasRoom";

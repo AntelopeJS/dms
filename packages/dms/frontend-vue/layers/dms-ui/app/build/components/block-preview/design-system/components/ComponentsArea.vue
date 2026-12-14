@@ -33,7 +33,7 @@ import {
   componentsGraph,
   GRAPH_KIND_ICON,
 } from "../../../../utils/componentsGraph";
-import { atomKey } from "../../../../utils/designComponents";
+import { atomKey } from "../../../../utils/atomKey";
 import {
   type ProjectComposition,
   usedElsewhere,
