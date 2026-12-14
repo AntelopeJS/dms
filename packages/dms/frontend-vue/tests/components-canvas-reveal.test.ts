@@ -6,6 +6,7 @@ import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes"
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
+import { openSearch, pickInSearch } from "./helpers/mockup-search-pick";
 
 function makeCanvas() {
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
@@ -60,7 +61,7 @@ describe("the camera of the Design system canvas on a selection", () => {
   const card = (id: string) =>
     tab?.find(`[data-dms-component-card="${id}"]`)?.click();
 
-  it("stays where it is on a click on a card, and fits the card the quick jump selects (fails when a click on the canvas fits the camera, or the quick jump stops fitting)", async () => {
+  it("stays where it is on a click on a card, and fits the card the search selects (fails when a click on the canvas fits the camera, or a pick in the search stops fitting)", async () => {
     tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
       cardLayout: true,
     });
@@ -71,17 +72,10 @@ describe("the camera of the Design system canvas on a selection", () => {
     expect(tab.camera()).toEqual(before);
     expect(tab.find("[data-dms-component-card][data-selected]")).not.toBeNull();
 
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-    );
-    await tab.measure();
-    const field = tab.find("[data-dms-quick-jump-input]");
-    if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-    field.value = "Table view";
-    field.dispatchEvent(new Event("input"));
-    await tab.measure();
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    await pickInSearch(
+      tab.viewer.host,
+      await openSearch(tab.viewer.host),
+      "Table view",
     );
     await tab.measure();
     expect(tab.camera()).not.toEqual(before);

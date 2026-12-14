@@ -91,7 +91,8 @@ function atomsOf(node: MockupSpecNode): Found[] {
   }
 }
 
-function eachNode(
+/** Calls `visit` for each node of the spec, page after page, each parent before its children. */
+export function eachNode(
   spec: MockupSpecDocument,
   visit: (node: MockupSpecNode, pointer: string, page: MockupSpecPage) => void,
 ): void {

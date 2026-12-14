@@ -4,7 +4,7 @@ import { resolveOptionalI18nKey } from "../layers/dms-core/app/composables/trans
 import {
   COMMAND_PALETTE_SEARCH_TEXT_KEY,
   hideSearchTextMatches,
-} from "../layers/dms-layout/app/composables/useCommandPaletteSources";
+} from "../layers/dms-ui/app/utils/commandPaletteSearchText";
 import { defined } from "./helpers/defined";
 
 const MESSAGES = new Map([

@@ -5,6 +5,7 @@ import {
   openComponents as mountComponents,
   settle,
 } from "./helpers/components-focus";
+import { openSearch, pickInSearch } from "./helpers/mockup-search-pick";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -43,21 +44,8 @@ async function useButton(selector: string): Promise<void> {
   await settle();
 }
 
-async function jump(text: string, init: KeyboardEventInit = {}): Promise<void> {
-  window.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-  );
-  await settle();
-  const field = find("[data-dms-quick-jump-input]");
-  if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-  field.focus();
-  field.value = text;
-  field.dispatchEvent(new Event("input"));
-  await settle();
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }),
-  );
-  await settle();
+async function jump(text: string): Promise<void> {
+  await pickInSearch(viewer.host, await openSearch(viewer.host), text);
 }
 
 const center = () =>
@@ -127,64 +115,18 @@ describe("entering Focus", () => {
     expect(center()).toBe("buttons");
   });
 
-  it("opens Focus from the quick jump with Shift+Enter (fails when the quick jump only selects)", async () => {
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-    );
-    await settle();
-    const field = find("[data-dms-quick-jump-input]");
-    if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-    field.value = "Table view";
-    field.dispatchEvent(new Event("input"));
-    await settle();
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Enter",
-        shiftKey: true,
-        bubbles: true,
-      }),
-    );
-    await settle();
-    expect(center()).toBe("block:TableView");
-  });
-
-  it("keeps the keyboard in Focus through the quick jump: Escape gives it back to the stage, and a pick re-centres Focus with the keyboard on the stage (fails when a pick leaves the keyboard on the page or on the hidden canvas)", async () => {
+  it("leaves Focus on a pick in the search and gives the keyboard to the canvas, where Enter opens Focus on the card picked (fails when Focus keeps the card it was on, or the keyboard falls to the page)", async () => {
     await select("block:TableView");
     await onCanvas("Enter");
-    const stage = () => find("[data-dms-focus-stage]");
-    stage()?.focus();
-    const openJump = async () => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "k",
-          metaKey: true,
-          bubbles: true,
-        }),
-      );
-      await settle();
-      const field = find("[data-dms-quick-jump-input]");
-      if (!(field instanceof HTMLInputElement))
-        throw new Error("no quick jump");
-      return field;
-    };
-
-    (await openJump()).dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
-    await settle();
     expect(center()).toBe("block:TableView");
-    expect(document.activeElement).toBe(stage());
 
-    const field = await openJump();
-    field.value = "Search toolbar";
-    field.dispatchEvent(new Event("input"));
-    await settle();
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-    await settle();
+    await jump("Search toolbar");
+
+    expect(find("[data-dms-focus-view]")).toBeNull();
+    expect(selectedCard()).toBe("block:SearchToolbar");
+    expect(document.activeElement).toBe(find("[data-dms-components-viewport]"));
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:SearchToolbar");
-    expect(document.activeElement).toBe(stage());
   });
 
   it("restores Focus from the URL once the compositions are read (fails when a reload drops a composition in focus)", async () => {
@@ -300,14 +242,16 @@ describe("the keyboard after each action in Focus", () => {
     expect(center()).toBe("fields");
   });
 
-  it("follows a link with the arrows after a pick in the quick jump, with Enter in Focus and with Shift+Enter from the Overview", async () => {
+  it("follows a link with the arrows after a pick in the search, with Enter on the canvas it hands the keyboard to (fails when the keyboard stays off the canvas after a pick)", async () => {
     await jump("KPI row");
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:KpiRow");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("block:PeriodSelector");
 
     await inFocus("Escape");
-    await jump("Table view", { shiftKey: true });
+    await jump("Table view");
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:TableView");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("block:SearchToolbar");

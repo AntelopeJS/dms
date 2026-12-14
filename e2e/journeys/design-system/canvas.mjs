@@ -1,8 +1,15 @@
 const SELECT_TIMEOUT_MS = 30_000;
 const LISTED_TIMEOUT_MS = 2_000;
+const SEARCH_DIALOG = "[data-dms-mockup-search-dialog]";
+const COMPONENT_KIND = /^(atom|molecule|organism|composition)$/;
 /** The zoom a card is read at past its name tile. */
 const READABLE_ZOOM = 0.6;
 const ZOOM_STEPS = 80;
+/** How long the camera has to bring a picked card inside the window before the fit tool does. */
+const SETTLE_MS = 3_000;
+
+/** @param {string} text */
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** @param {import("@playwright/test").Page} page */
 const zoomOf = (page) =>
@@ -26,11 +33,69 @@ async function zoomOnto(page, selector) {
 }
 
 /**
+ * Picks the component `name` in the mockup search, which eases the camera onto its card; false, with the search closed
+ * again, when the search lists no component of that name.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} name
+ */
+async function pickInSearch(page, name) {
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.locator(`${SEARCH_DIALOG} input`).fill(name, { timeout: SELECT_TIMEOUT_MS });
+  const item = page
+    .locator(`${SEARCH_DIALOG} [role="option"]`)
+    .filter({ has: page.locator('[data-slot="itemLabelBase"]', { hasText: new RegExp(`^${escapeRegExp(name)}$`) }) })
+    .filter({ has: page.locator('[data-slot="itemLabelSuffix"]', { hasText: COMPONENT_KIND }) })
+    .first();
+  const isListed = await item.waitFor({ timeout: LISTED_TIMEOUT_MS }).then(
+    () => true,
+    () => false,
+  );
+  if (isListed) await item.click({ timeout: SELECT_TIMEOUT_MS });
+  else await page.keyboard.press("Escape");
+  await page.locator(SEARCH_DIALOG).waitFor({ state: "detached", timeout: SELECT_TIMEOUT_MS });
+  return isListed;
+}
+
+/**
+ * Whether what `selector` names lies inside the window, waiting up to `timeout` for it to.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} selector
+ * @param {number} timeout
+ */
+const isInWindow = (page, selector, timeout) =>
+  page
+    .waitForFunction(
+      (target) => {
+        const box = document.querySelector(target)?.getBoundingClientRect();
+        return !!box && box.width > 0 && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+      },
+      selector,
+      { timeout },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+
+/**
+ * Shows everything with the fit tool, then zooms onto what `selector` names until it reads.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} selector
+ */
+async function fitThenZoomOnto(page, selector) {
+  await page.locator("[data-dms-mockup-viewer-toolbar] [data-dms-canvas-fit]").click({ timeout: SELECT_TIMEOUT_MS });
+  await zoomOnto(page, selector);
+}
+
+/**
  * Selects what `selector` names on the Design system canvas wherever the camera is. A click on the canvas leaves the
  * camera where it is, and the canvas opens on everything at once, too small to read, so the card that holds it is
- * first chosen in the quick jump by its name, which eases the camera onto it; for a card the quick jump does not list,
- * such as the project lane's, the fit tool shows everything and the wheel zooms onto it until it reads. The click is
- * then dispatched on the element, since a cell off screen takes no click at a point. Answers once it lies inside the
+ * first chosen in the mockup search by its name, which eases the camera onto it; for a card the search does not list as
+ * a component, such as the project lane's, or a card the camera leaves off the window once it draws it in full, the fit
+ * tool shows everything and the wheel zooms onto it until it reads. The click is then dispatched on the element, since a cell off screen takes no click at a point. Answers once it lies inside the
  * window.
  *
  * @param {import("@playwright/test").Page} page
@@ -40,33 +105,15 @@ export async function selectOnCanvas(page, selector) {
   const card = await page.locator(selector).first().evaluate(
     (element) => {
       const found = element.closest("[data-dms-component-card]");
-      return found ? { id: found.getAttribute("data-dms-component-card") ?? "", name: found.getAttribute("aria-label") ?? "" } : null;
+      return found ? { name: found.getAttribute("aria-label") ?? "" } : null;
     },
     undefined,
     { timeout: SELECT_TIMEOUT_MS },
   );
   if (card !== null) {
-    await page.keyboard.press("ControlOrMeta+k");
-    await page.locator("[data-dms-quick-jump-input]").fill(card.name, { timeout: SELECT_TIMEOUT_MS });
-    const item = page.locator(`[data-dms-quick-jump-item="${card.id}"]`);
-    const isListed = await item.waitFor({ timeout: LISTED_TIMEOUT_MS }).then(
-      () => true,
-      () => false,
-    );
-    if (isListed) await item.click({ timeout: SELECT_TIMEOUT_MS });
-    else {
-      await page.keyboard.press("Escape");
-      await page.locator("[data-dms-mockup-viewer-toolbar] [data-dms-canvas-fit]").click({ timeout: SELECT_TIMEOUT_MS });
-      await zoomOnto(page, selector);
-    }
+    const isListed = await pickInSearch(page, card.name);
+    if (!isListed || !(await isInWindow(page, selector, SETTLE_MS))) await fitThenZoomOnto(page, selector);
   }
   await page.locator(selector).first().dispatchEvent("click", undefined, { timeout: SELECT_TIMEOUT_MS });
-  await page.waitForFunction(
-    (target) => {
-      const box = document.querySelector(target)?.getBoundingClientRect();
-      return !!box && box.width > 0 && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
-    },
-    selector,
-    { timeout: SELECT_TIMEOUT_MS },
-  );
+  if (!(await isInWindow(page, selector, SELECT_TIMEOUT_MS))) throw new Error(`${selector} did not come inside the window`);
 }

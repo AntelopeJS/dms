@@ -134,15 +134,4 @@ describe("the selection pill on the Design system tab", () => {
 
     expect(rightDrawer()).not.toBeNull();
   });
-
-  it("hides while the quick jump is open (fails when the pill stays over the jump's field)", async () => {
-    await select("block:TableView");
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-    );
-    await settle();
-
-    expect(find("[data-dms-quick-jump-input]")).not.toBeNull();
-    expect(pill()).toBeNull();
-  });
 });
