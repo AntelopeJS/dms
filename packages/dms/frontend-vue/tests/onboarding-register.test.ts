@@ -250,6 +250,7 @@ beforeEach(() => {
   vi.stubGlobal("firstAccessiblePagePath", () => "/dashboard");
   vi.stubGlobal("usePostLoginRedirect", redirect);
   vi.stubGlobal("window", { location: { replace: replaceLocation } });
+  vi.stubEnv("DEV", false);
 });
 
 afterEach(() => {
@@ -258,6 +259,7 @@ afterEach(() => {
   mounted.splice(0).forEach((app) => app.unmount());
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.resetAllMocks();
 });
 
@@ -316,12 +318,24 @@ it("opens login without allowing another registration after automatic login fail
   expect(replaceLocation).toHaveBeenCalledExactlyOnceWith("/auth");
 });
 
-it("opens the first accessible page from the Ready step once the session is refreshed", async () => {
+it("opens the first accessible page from the Ready step in production, under the dashboard label (fails on a New mockup page sent to a production owner)", async () => {
   const container = await mountReady();
+  expect(container.textContent).not.toContain(
+    "page.onboarding.ready.submit_mockup",
+  );
   button(container, "page.onboarding.ready.submit").click();
   await settle();
   expect(redirect).toHaveBeenCalledOnce();
   expect(defined(redirect.mock.calls[0])[0]()).toBe("/dashboard");
+});
+
+it("sends the owner to the New mockup page from the Ready step in development, under a label that says so (fails on a main button that still opens the dashboard in development)", async () => {
+  vi.stubEnv("DEV", true);
+  const container = await mountReady();
+  expect(container.textContent).toContain("page.onboarding.ready.submit_mockup");
+  button(container, "page.onboarding.ready.submit_mockup").click();
+  await settle();
+  expect(redirect).toHaveBeenCalledExactlyOnceWith("/mockups/new");
 });
 
 it("opens a next step's page from the Ready step", async () => {
