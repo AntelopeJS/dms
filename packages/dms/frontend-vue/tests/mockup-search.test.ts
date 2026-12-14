@@ -373,15 +373,17 @@ describe("the search shortcut", () => {
   ) =>
     matchShortcuts(new KeyboardEvent("keydown", { key: "k", ...init }), view);
 
-  it("fires on Ctrl K and on Cmd K in the page, the Overview and the database views, and on a bare K in none (fails when the key fires without its modifier)", () => {
-    for (const view of ["current", "overview", "database"] as const) {
+  it("fires on Ctrl K and on Cmd K in the page, the Overview, the preview, the database and the Design system views, and on a bare K in none (fails when the key fires without its modifier)", () => {
+    for (const view of [
+      "current",
+      "overview",
+      "preview",
+      "database",
+      "design",
+    ] as const) {
       expect(press({ ctrlKey: true }, view)).toContain("search");
       expect(press({ metaKey: true }, view)).toContain("search");
     }
     expect(press({}, "current")).not.toContain("search");
-  });
-
-  it("leaves Ctrl K to the Design system tab's own quick jump (fails when the viewer's handler takes the key before the quick jump)", () => {
-    expect(press({ ctrlKey: true }, "design")).not.toContain("search");
   });
 });

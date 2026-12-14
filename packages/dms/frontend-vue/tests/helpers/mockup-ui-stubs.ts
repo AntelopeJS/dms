@@ -316,6 +316,79 @@ export const UIcon: FunctionalComponent = (_props, { attrs }) =>
 const UContainer: FunctionalComponent = (_props, { slots, attrs }) =>
   h("div", attrs, slots.default?.());
 
+interface SearchRow {
+  label: string;
+  onSelect?: (event: Event) => void;
+}
+
+interface SearchProps {
+  open: boolean;
+  searchTerm: string;
+  groups: { items?: SearchRow[] }[];
+  content: { onCloseAutoFocus?: (event: Event) => void };
+}
+
+let isSearchShown = false;
+let searchReturnTo: Element | null = null;
+
+/**
+ * Stands in for Nuxt UI's dashboard search: while `open`, a field and the
+ * rows of its groups whose label holds the term typed, as buttons. A press on
+ * a row runs its `onSelect` and closes the search, then, as the dialog does,
+ * offers the `content`'s `onCloseAutoFocus` the event before the focus goes
+ * back to where it was when the search opened. Escape in the field closes it
+ * with nothing picked.
+ */
+const UDashboardSearch: FunctionalComponent<
+  SearchProps,
+  ["update:open", "update:searchTerm"]
+> = (props, { emit }) => {
+  if (props.open && !isSearchShown) searchReturnTo = document.activeElement;
+  if (!props.open && isSearchShown) {
+    const event = new Event("closeAutoFocus", { cancelable: true });
+    props.content.onCloseAutoFocus?.(event);
+    if (!event.defaultPrevented && searchReturnTo instanceof HTMLElement) {
+      searchReturnTo.focus();
+    }
+  }
+  isSearchShown = props.open;
+  const term = props.searchTerm.trim().toLowerCase();
+  return props.open
+    ? h("div", { "data-dms-mockup-search-dialog": "" }, [
+        h("input", {
+          value: props.searchTerm,
+          onInput: (event: Event) => {
+            if (event.target instanceof HTMLInputElement) {
+              emit("update:searchTerm", event.target.value);
+            }
+          },
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key === "Escape") emit("update:open", false);
+          },
+        }),
+        ...props.groups
+          .flatMap(({ items = [] }) => items)
+          .filter(({ label }) => label.toLowerCase().includes(term))
+          .map((row) =>
+            h(
+              "button",
+              {
+                type: "button",
+                "data-dms-mockup-search-row": row.label,
+                onClick: () => {
+                  row.onSelect?.(new Event("select"));
+                  emit("update:open", false);
+                },
+              },
+              row.label,
+            ),
+          ),
+      ])
+    : null;
+};
+UDashboardSearch.props = ["open", "searchTerm", "groups", "content"];
+UDashboardSearch.emits = ["update:open", "update:searchTerm"];
+
 /** The Nuxt UI components the viewer draws, by the name it registers them under. */
 export const MOCKUP_UI_STUBS = {
   UButton,
@@ -327,6 +400,7 @@ export const MOCKUP_UI_STUBS = {
   USwitch,
   USelect,
   UModal,
+  UDashboardSearch,
   USlideover,
   UIcon,
   UTooltip,

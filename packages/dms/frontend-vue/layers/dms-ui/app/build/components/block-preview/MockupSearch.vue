@@ -6,14 +6,20 @@ import type { MockupWorkbench } from "../../composables/block-preview/useMockupW
  * The search of one mockup, drawn as the dashboard's command palette is, over
  * the mockup's own pages, blocks, components, tables and comments. Ctrl K and
  * the top bar's button open it; the dashboard's palette is not mounted on the
- * viewer's page, so the key has this one alone.
+ * viewer's page, so the key has this one alone. Closed by a pick of a
+ * component, it leaves the keyboard to the Design system canvas.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
-const { isOpen, searchTerm, groups } = props.workbench.search;
+const { isOpen, searchTerm, groups, onCloseAutoFocus } =
+  props.workbench.search;
 const fuse = COMMAND_PALETTE_FUSE_OPTIONS;
-const CONTENT = { "data-dms-chrome": "", "data-dms-mockup-search-dialog": "" };
+const CONTENT = {
+  "data-dms-chrome": "",
+  "data-dms-mockup-search-dialog": "",
+  onCloseAutoFocus,
+};
 </script>
 
 <template>

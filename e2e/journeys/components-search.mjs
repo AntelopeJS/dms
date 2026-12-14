@@ -11,8 +11,9 @@ const WAIT_MS = 30_000;
 const COUNT = 24;
 const USED = [0, 7, 13];
 const PREFIXES = ["kpi", "order", "customer", "loyalty", "stock", "support"];
-const JUMPED = 2;
-const SEARCHED = 22;
+const FIRST = 2;
+const SECOND = 22;
+const THIRD = 5;
 
 /** @param {number} index */
 const nameOf = (index) => `${PREFIXES[index % PREFIXES.length]}-e2e-${String(index).padStart(2, "0")}`;
@@ -22,8 +23,10 @@ const definitionOf = (index) => ({
   tree: { component: "DmsCardPanel", props: { padded: true }, children: [{ component: "DmsSectionHeader", props: { title: `Section ${index}`, size: "card" } }] },
 });
 
+const DIALOG = "[data-dms-mockup-search-dialog]";
+
 const SPEC = {
-  title: "Components quick jump",
+  title: "Components search",
   pages: [{ id: "home", title: "Home", tree: USED.map((index) => ({ type: "Composition", options: { uses: nameOf(index) } })) }],
 };
 
@@ -60,17 +63,30 @@ const landsOn = (page, name) =>
       () => false,
     );
 
-/** The quick jump of the Design system canvas: opened with Cmd or Ctrl and K, it finds a composition by its name and flies the canvas to it. */
+/**
+ * Whether the keyboard is on the Design system canvas, where the arrows walk from the selected card.
+ *
+ * @param {Page} page
+ */
+const isOnCanvas = (page) =>
+  page
+    .waitForFunction(() => document.querySelector("[data-dms-components-viewport]")?.contains(document.activeElement) ?? false, undefined, { timeout: WAIT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+
+/** The mockup search in the Design system tab: Ctrl K opens it alone, finds a composition among 24 by its name and flies the canvas to its card, then hands the keyboard back to the canvas. */
 export const journeys = [
   {
-    id: "components-quick-jump-reaches-a-composition",
+    id: "components-search-reaches-a-composition",
     frontend: "dev",
     backend: "dev",
-    title: "the Design system tab's quick jump opens alone with Cmd or Ctrl and K, gives the focus back to the canvas on Escape, finds a composition among 24 by its name, and flies the canvas to its card, selected and named by the inspector, on Enter and on a click",
+    title: "the mockup search opens alone with Cmd or Ctrl and K in the Design system tab, gives the focus back to the canvas on Escape, finds a composition among 24 by its name, and flies the canvas to its card, selected and named by the inspector, on Enter, on a click and from the top bar's button, with the keyboard back on the canvas each time",
     entryPoint: "/mockup?name=<mockup>&mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const mockup = "components-quick-jump";
+      const mockup = "components-search";
       for (let index = 0; index < COUNT; index += 1) writeDefinition(ctx, nameOf(index), definitionOf(index));
       writeSpec(ctx, mockup, SPEC);
       try {
@@ -85,38 +101,53 @@ export const journeys = [
         const viewport = page.locator("[data-dms-components-viewport]");
         await viewport.focus({ timeout: WAIT_MS });
         await page.keyboard.press("ControlOrMeta+k");
-        await page.locator("[data-dms-quick-jump-input]").waitFor({ timeout: WAIT_MS });
+        await page.locator(DIALOG).waitFor({ timeout: WAIT_MS });
         await page.keyboard.press("Escape");
-        const isBack = await viewport.evaluate((element) => element === document.activeElement);
-        await ctx.verify("Escape closes the quick jump and gives the focus back to the canvas it was on", [
-          ctx.equal("the quick jump closed", await page.locator("[data-dms-quick-jump]").count(), 0),
+        await page.locator(DIALOG).waitFor({ state: "detached", timeout: WAIT_MS });
+        const isBack = await isOnCanvas(page);
+        await ctx.verify("Escape closes the search and gives the focus back to the canvas it was on", [
+          ctx.equal("the search closed", await page.locator(DIALOG).count(), 0),
           ctx.holds("the canvas has the focus again", isBack, String(isBack)),
         ]);
 
-        const jumped = nameOf(JUMPED);
+        const first = nameOf(FIRST);
         await page.keyboard.press("ControlOrMeta+k");
-        const field = page.locator("[data-dms-quick-jump-input]");
+        const field = page.locator(`${DIALOG} input`);
         await field.waitFor({ timeout: WAIT_MS });
         const isFocused = await field.evaluate((element) => element === document.activeElement);
         const dialogs = await page.locator('[role="dialog"]:visible').count();
-        await field.pressSequentially(jumped, { timeout: WAIT_MS });
+        await field.pressSequentially(first, { timeout: WAIT_MS });
+        await page.locator(`${DIALOG} [role="option"]`, { hasText: first }).first().waitFor({ timeout: WAIT_MS });
         await field.press("Enter", { timeout: WAIT_MS });
-        await ctx.verify("Cmd or Ctrl and K opens the quick jump alone, and Enter flies the canvas to the row found", [
+        await page.locator(DIALOG).waitFor({ state: "detached", timeout: WAIT_MS });
+        await ctx.verify("Cmd or Ctrl and K opens the search alone, and Enter flies the canvas to the row found, with the keyboard back on the canvas", [
           ctx.holds("the field has the focus", isFocused, String(isFocused)),
           ctx.equal("dialogs open", dialogs, 1),
-          ctx.holds("its card is selected, in view and in the inspector", await landsOn(page, jumped), jumped),
-          ctx.equal("the quick jump closed", await page.locator("[data-dms-quick-jump]").count(), 0),
+          ctx.holds("its card is selected, in view and in the inspector", await landsOn(page, first), first),
+          ctx.holds("the canvas has the keyboard", await isOnCanvas(page), first),
         ]);
 
-        const searched = nameOf(SEARCHED);
+        const second = nameOf(SECOND);
         await page.keyboard.press("ControlOrMeta+k");
         await field.waitFor({ timeout: WAIT_MS });
-        await field.pressSequentially(searched, { timeout: WAIT_MS });
-        const listed = await page.locator("[data-dms-quick-jump-item]").evaluateAll((items) => items.map((item) => item.getAttribute("data-dms-quick-jump-item")));
-        await page.locator(`[data-dms-quick-jump-item="composition:${searched}"]`).click({ timeout: WAIT_MS });
-        await ctx.verify("a composition is found by its name alone, and a click on its row flies the canvas to it", [
-          ctx.equal("rows found", JSON.stringify(listed), JSON.stringify([`composition:${searched}`])),
-          ctx.holds("its card is selected, in view and in the inspector", await landsOn(page, searched), searched),
+        await field.pressSequentially(second, { timeout: WAIT_MS });
+        const row = page.locator(`${DIALOG} [role="option"]`, { hasText: second }).first();
+        await row.waitFor({ timeout: WAIT_MS });
+        await row.click({ timeout: WAIT_MS });
+        await ctx.verify("a composition is found by its name alone, and a click on its row flies the canvas to it, with the keyboard back on the canvas", [
+          ctx.holds("its card is selected, in view and in the inspector", await landsOn(page, second), second),
+          ctx.holds("the canvas has the keyboard", await isOnCanvas(page), second),
+        ]);
+
+        const third = nameOf(THIRD);
+        await page.locator("[data-dms-mockup-search]").first().click({ timeout: WAIT_MS });
+        await field.waitFor({ timeout: WAIT_MS });
+        await field.pressSequentially(third, { timeout: WAIT_MS });
+        await page.locator(`${DIALOG} [role="option"]`, { hasText: third }).first().waitFor({ timeout: WAIT_MS });
+        await field.press("Enter", { timeout: WAIT_MS });
+        await ctx.verify("a pick in the search the top bar's button opened leaves the keyboard on the canvas, not on the button", [
+          ctx.holds("its card is selected, in view and in the inspector", await landsOn(page, third), third),
+          ctx.holds("the canvas has the keyboard", await isOnCanvas(page), third),
         ]);
       } finally {
         rmSync(join(root, "mockups", mockup), { recursive: true, force: true });

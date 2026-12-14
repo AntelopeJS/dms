@@ -92,7 +92,7 @@ export const MOCKUP_SHORTCUTS = {
   search: {
     group: "panels",
     combos: [{ key: "k", command: true }],
-    views: [...EVERY_VIEW, "preview", "database"],
+    views: [...CANVAS_VIEWS, "database"],
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },

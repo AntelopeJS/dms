@@ -2,6 +2,7 @@
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   provide,
   ref,
   shallowRef,
@@ -28,7 +29,6 @@ import {
 import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGoTo";
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
-import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
 import {
   componentsGraph,
   GRAPH_KIND_ICON,
@@ -40,7 +40,6 @@ import {
 } from "../../../../utils/projectCompositions";
 import {
   cardUsages,
-  compositionCardId,
   compositionOfCard,
   type ComponentCard,
 } from "../../../../utils/designComposition";
@@ -64,7 +63,6 @@ import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
-import ComponentsQuickJump from "./ComponentsQuickJump.vue";
 
 /**
  * The components area of the Design system tab, to the right of its settings
@@ -81,9 +79,10 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * project's named compositions are read again each time the tab opens and
  * the window takes the focus back. Focus shows over the canvas, on the node
  * the URL keeps: the card or composition in focus is the one selected, so the
- * inspector follows it, and a card the inspector or the quick jump selects is
- * taken into focus. Each time the tab shows, the keyboard goes to Focus when
- * it is open, else to the canvas. A sketch converts into a reusable component
+ * inspector follows it, and a card the inspector selects is taken into
+ * focus. Each time the tab shows, and each time the mockup's search closes on
+ * a component it picked, the keyboard goes to Focus when it is open, else to
+ * the canvas. A sketch converts into a reusable component
  * from here as in Pages; a sketch converted shows at once as a composition to
  * compose, which the agent is asked to compose only on the person's request.
  * The canvas's `screen` slot, which floats over it, is filled by the owner.
@@ -145,7 +144,6 @@ const titleOf = useCardTitle();
 const usedOf = (composition: ProjectComposition): number =>
   placesOf(composition.name).length +
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
-const isJumping = ref(false);
 const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
 watch(versions.isOpen, (isHistoryOpen) => {
   if (isHistoryOpen) inspectorDrawer.collapsed.value = false;
@@ -168,24 +166,9 @@ const right = computed(() =>
         close: `${K}.components_inspector_close`,
       },
 );
-const jumpItems = computed(() => [
-  ...canvas.cards.value.list.flatMap((card) =>
-    card.lane === "project"
-      ? []
-      : [{ id: card.id, label: titleOf(card), kind: card.lane }],
-  ),
-  ...compositions.list.value.map((entry) => ({
-    id: compositionCardId(entry.name),
-    label: entry.name,
-    kind: "composition",
-  })),
-]);
 const selectedCard = computed(() =>
   canvas.selected.value ? selectionCard(canvas.selected.value) : undefined,
 );
-useQuickJumpKey(isOpen, () => {
-  isJumping.value = true;
-});
 
 async function giveKeyboard(byPointer = false): Promise<void> {
   await nextTick();
@@ -200,16 +183,12 @@ watch(
   { immediate: true },
 );
 
-/** Selects the card the quick jump chose and gives the keyboard to Focus when it shows, else to the canvas, so the arrows walk on from it. */
-function jumpTo(id: string): void {
-  selectCard(id);
-  detach(giveKeyboard());
-}
+const { takeKeyboard } = props.workbench.search;
+takeKeyboard.value = () => detach(giveKeyboard());
+onBeforeUnmount(() => {
+  takeKeyboard.value = undefined;
+});
 
-function jumpInto(id: string): void {
-  openFocus(id);
-  detach(giveKeyboard());
-}
 provide(COMPONENTS_PROJECT, {
   compositions: compositions.list,
   placesOf,
@@ -297,8 +276,6 @@ function select(next: ComponentsSelection | undefined): void {
   if (focusNode.value && next) openFocus(selectionCard(next));
 }
 
-const selectCard = (id: string) => select(selectionOfCard(id));
-
 function pagesOf(card: ComponentCard): number {
   return new Set(
     cardUsages(card, usages.value).flatMap((usage) =>
@@ -338,12 +315,6 @@ function converted(pointer: string, node: MockupSpecNode): void {
     class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
     data-dms-components-mode
   >
-    <ComponentsQuickJump
-      v-model:open="isJumping"
-      :items="jumpItems"
-      @select="jumpTo($event)"
-      @focus="jumpInto($event)"
-    />
     <div class="relative min-h-0 min-w-0">
       <ComponentsFocusView
         v-if="focusNode"
@@ -380,7 +351,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         <template #screen><slot name="screen" /></template>
       </ComponentsCanvas>
       <MockupSelectionPill
-        v-if="pill && !isJumping"
+        v-if="pill"
         tab="design"
         :title="pill.title"
         :icon="pill.icon"

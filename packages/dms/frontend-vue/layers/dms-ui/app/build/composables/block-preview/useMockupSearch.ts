@@ -1,6 +1,6 @@
 import { useStorage } from "@vueuse/core";
 import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
-import { computed, ref, watch, type Ref } from "vue";
+import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   COMMAND_PALETTE_SEARCH_TEXT_KEY,
@@ -66,6 +66,14 @@ export interface MockupSearch {
   searchTerm: Ref<string>;
   groups: Readonly<Ref<CommandPaletteGroup[]>>;
   open: () => void;
+  /**
+   * What the Design system tab sets while it shows, to take the keyboard for
+   * its canvas once a pick of a component closes the search, where the
+   * dialog would give it back to the control that opened it.
+   */
+  takeKeyboard: Ref<(() => void) | undefined>;
+  /** The dialog's `closeAutoFocus`: after a pick of a component, leaves the keyboard to {@link MockupSearch.takeKeyboard}. */
+  onCloseAutoFocus: (event: Event) => void;
 }
 
 /**
@@ -214,8 +222,20 @@ export function useMockupSearch(
     }),
   );
 
+  const takeKeyboard = shallowRef<() => void>();
+  let isComponentPicked = false;
+
   function select(target: MockupSearchTarget): void {
+    isComponentPicked = target.kind === "component";
     byMockupSearchKind(navigation, target);
+  }
+
+  function onCloseAutoFocus(event: Event): void {
+    const take = isComponentPicked ? takeKeyboard.value : undefined;
+    isComponentPicked = false;
+    if (!take) return;
+    event.preventDefault();
+    take();
   }
 
   const groups = computed((): CommandPaletteGroup[] =>
@@ -239,5 +259,7 @@ export function useMockupSearch(
     open: () => {
       isOpen.value = true;
     },
+    takeKeyboard,
+    onCloseAutoFocus,
   };
 }
