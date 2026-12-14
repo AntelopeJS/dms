@@ -2,16 +2,13 @@
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import MockupBuiltBadge from "./MockupBuiltBadge.vue";
-import MockupCanvasClose from "./MockupCanvasClose.vue";
 import MockupModeBanner from "./MockupModeBanner.vue";
 import MockupPinTray from "./MockupPinTray.vue";
 import MockupResolveBar from "./MockupResolveBar.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
 
 defineProps<{
-  /** A page is on screen: the ✕ shows. */
-  hasOpenPage: boolean;
-  /** On a past version: only the ✕ stays over the canvas. */
+  /** On a past version: nothing but the canvas stays over it. */
   isLocked: boolean;
   pins: MockupPins;
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
@@ -21,23 +18,13 @@ defineProps<{
   built?: { relation: MockupBuiltRelation; isSyncing: boolean };
 }>();
 const emit = defineEmits<{
-  close: [];
   resolve: [];
   copyPrompt: [];
   sync: [];
 }>();
-
-const { t } = useI18n();
 </script>
 
 <template>
-  <MockupCanvasClose
-    v-if="hasOpenPage"
-    :label="t('dms.mockup.close_page')"
-    shortcut="close_page"
-    data-dms-mockup-close-page
-    @close="emit('close')"
-  />
   <template v-if="!isLocked">
     <MockupPinTray :pins="pins" class="absolute start-3 top-3 z-40" />
     <div

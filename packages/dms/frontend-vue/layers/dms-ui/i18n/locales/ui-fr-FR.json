@@ -1798,7 +1798,6 @@
         "keys_climb": "Remonter à la carte, puis à tout le canevas",
         "focus_label": "Focus sur {name}",
         "focus_canvas_label": "Canevas du focus",
-        "focus_back": "Précédent",
         "focus_exit": "Retour à la vue d'ensemble",
         "focus_parts_further": "Fait de, plus bas",
         "focus_users_further": "Utilisé par, plus haut",

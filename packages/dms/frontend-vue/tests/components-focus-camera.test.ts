@@ -203,17 +203,13 @@ describe("the keys in Focus's canvas", () => {
       expect(grab(STAGE)).toBeNull();
     });
 
-    it("leaves Space to a tile node or to the Back arrow, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
+    it("leaves Space to a tile node, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
       await inFocus("Escape");
       await tab.openFocus("block:KpiCard");
       const node = tab.find('[data-dms-focus-node="page:orders"]');
       expect(node?.tagName).toBe("BUTTON");
       node?.focus();
       expect(space(node).defaultPrevented).toBe(false);
-      await inFocus("ArrowRight");
-      const back = tab.find("[data-dms-focus-back]");
-      back?.focus();
-      expect(space(back).defaultPrevented).toBe(false);
       await settle();
       expect(grab(STAGE)).toBeNull();
     });

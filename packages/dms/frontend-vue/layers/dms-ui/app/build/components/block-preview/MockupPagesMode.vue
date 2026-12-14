@@ -44,13 +44,11 @@ const {
   currentPage,
   viewedPage,
   isOverview,
-  isPageOpen,
   health,
   isEmpty,
   pageIndex,
   isVirtual,
   isStoreOpen,
-  closePage,
   database,
   previewSrc,
   tenant,
@@ -256,14 +254,12 @@ function tune(): void {
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome
         v-if="!database.isOpen.value"
-        :has-open-page="isPageOpen"
         :is-locked="isReadOnly"
         :pins="pins"
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
         :built="syncBuild.open.value"
-        @close="closePage"
         @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
         @copy-prompt="copy('resolve-comments')"

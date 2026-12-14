@@ -1798,7 +1798,6 @@
         "keys_climb": "Back up to the card, then the whole canvas",
         "focus_label": "Focus on {name}",
         "focus_canvas_label": "Focus canvas",
-        "focus_back": "Back",
         "focus_exit": "Back to the overview",
         "focus_parts_further": "Made of, further down",
         "focus_users_further": "Used by, further up",
