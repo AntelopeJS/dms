@@ -27,21 +27,17 @@ const BYTES_PER_MIB = 1024 * 1024;
 /** How many reference files one create takes. */
 export const MAX_REFERENCE_FILES = 10;
 
-/** The decoded size of one reference file, in bytes: 5 MiB. */
-export const MAX_REFERENCE_BYTES = 5 * BYTES_PER_MIB;
-
-/** The decoded size of all the reference files of one create, in bytes: 15 MiB. */
-export const MAX_REFERENCE_TOTAL_BYTES = 15 * BYTES_PER_MIB;
+/** The decoded size of one reference file, in bytes: 25 MiB. */
+export const MAX_REFERENCE_BYTES = 25 * BYTES_PER_MIB;
 
 /**
- * The most a create body may weigh: the base64 of {@link MAX_REFERENCE_TOTAL_BYTES}
- * (4 characters per 3 bytes, each file padded to a multiple of 4) plus 1 MiB for
- * the JSON around it. `@antelopejs/interface-api` reads 1 MiB without it.
+ * The most a create body may weigh: the base64 of {@link MAX_REFERENCE_FILES}
+ * files of {@link MAX_REFERENCE_BYTES} each (4 characters per 3 bytes, each
+ * file padded to a multiple of 4) plus 1 MiB for the JSON around them.
+ * `@antelopejs/interface-api` reads 1 MiB without it.
  */
 export const MAX_CREATE_BODY_BYTES =
-  Math.ceil(MAX_REFERENCE_TOTAL_BYTES / 3) * 4 +
-  MAX_REFERENCE_FILES * 4 +
-  BYTES_PER_MIB;
+  MAX_REFERENCE_FILES * Math.ceil(MAX_REFERENCE_BYTES / 3) * 4 + BYTES_PER_MIB;
 
 /** The longest file name a reference is saved under, extension included. */
 const MAX_FILE_NAME_LENGTH = 100;
@@ -127,8 +123,8 @@ function uniqueName(name: string, taken: Set<string>): string {
 /**
  * The files `references` hold, decoded and named safely: a name colliding with
  * an earlier one gets `-2`, `-3`… before its extension. Refused with the
- * reason when there are too many files, one is too big, they weigh too much
- * together, or a name has no safe form with an allowed extension.
+ * reason when there are too many files, one is too big, or a name has no safe
+ * form with an allowed extension.
  */
 export function parseReferences(
   references: ReadonlyArray<z.infer<typeof referenceSchema>>,
@@ -138,7 +134,6 @@ export function parseReferences(
   }
   const taken = new Set<string>();
   const files: ReferenceFile[] = [];
-  let total = 0;
   for (const reference of references) {
     const safe = safeReferenceName(reference.name);
     if (!safe) {
@@ -150,12 +145,6 @@ export function parseReferences(
     if (bytes.length > MAX_REFERENCE_BYTES) {
       return refused(
         `reference "${safe}" is over ${MAX_REFERENCE_BYTES / BYTES_PER_MIB} MiB`,
-      );
-    }
-    total += bytes.length;
-    if (total > MAX_REFERENCE_TOTAL_BYTES) {
-      return refused(
-        `references weigh over ${MAX_REFERENCE_TOTAL_BYTES / BYTES_PER_MIB} MiB together`,
       );
     }
     files.push({ name: uniqueName(safe, taken), bytes });
