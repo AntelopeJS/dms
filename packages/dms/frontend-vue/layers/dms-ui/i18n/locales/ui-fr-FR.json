@@ -1711,7 +1711,6 @@
           "here_hint": "Un changement pour ce seul bloc va dans la page, par l'inspecteur du bloc.",
           "open_inspector": "Ouvrir l'inspecteur du bloc",
           "tokens_hint": "DmsCardPanel ne lit rien de ui.card : ses coins et son relief passent par des tokens du DMS, pour toutes les cartes.",
-          "noted": "Note épinglée sur « {page} » pour l'agent",
           "icon_only": "Celui-ci n'a qu'une icône : il garde sa taille carrée, seul son coin suit. Le pavé et la taille du texte atteignent ceux qui ont un libellé.",
           "apply_to": "Appliquer à",
           "shape": "Forme",
@@ -1816,11 +1815,6 @@
         "in_code": "aucune ligne de code | 1 ligne de code | {count} lignes de code",
         "go_to": "Aller à",
         "page_header": "En-tête de page",
-        "composer": {
-          "placeholder": "Demander un changement sur {subject}…",
-          "label": "Demander à l'agent un changement sur {subject}",
-          "send": "Envoyer à l'agent"
-        },
         "card_to_create": "À créer",
         "to_create_empty": "Rien à créer : chaque partie de la maquette est dessinée par le design system.",
         "to_create_hint": "Les sketches dessinent ce que le design system n'a pas encore. Convertissez chacun en composant réutilisable, puis demandez à l'agent de le composer.",

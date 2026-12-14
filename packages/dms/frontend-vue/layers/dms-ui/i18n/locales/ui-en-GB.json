@@ -1711,7 +1711,6 @@
           "here_hint": "A change for this block alone goes in the page, through the block's inspector.",
           "open_inspector": "Open the block's inspector",
           "tokens_hint": "DmsCardPanel reads nothing from ui.card: its corners and relief go through DMS tokens, for every card.",
-          "noted": "Note pinned on « {page} » for the agent",
           "icon_only": "This one is icon-only: it keeps its square size, only its corner follows. The pad and the text size reach the labelled ones.",
           "apply_to": "Apply to",
           "shape": "Shape",
@@ -1816,11 +1815,6 @@
         "in_code": "no line of code | 1 line of code | {count} lines of code",
         "go_to": "Go to",
         "page_header": "Page header",
-        "composer": {
-          "placeholder": "Ask for a change to {subject}…",
-          "label": "Ask the agent for a change to {subject}",
-          "send": "Send to the agent"
-        },
         "card_to_create": "To create",
         "to_create_empty": "Nothing to create: every part of the mockup is drawn by the design system.",
         "to_create_hint": "Sketches draw what the design system has no component for yet. Convert each one into a reusable component, then ask the agent to compose it.",

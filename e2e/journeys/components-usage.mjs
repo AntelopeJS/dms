@@ -14,7 +14,6 @@ const BUTTON = "Button";
 const PICK_TIMEOUT_MS = 3000;
 const MODE_TIMEOUT_MS = 30_000;
 const SKETCH = "Loyalty banner";
-const REQUEST = "Rounder corners";
 const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
 const POLL_MS = 500;
@@ -98,23 +97,6 @@ async function buttonsCounted(ctx, expected) {
     const answer = await ctx.api("GET the code usages", { method: "GET", path: "/api/mockup-design/usages" });
     const count = itemsOf(fieldOf(answer.body, "usages")).filter((usage) => textOf(fieldOf(usage, "atom")) === "button").length;
     if (count === expected || Date.now() > deadline) return count;
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-}
-
-/**
- * The texts of the mockup's notes, once one carries the composer's request or the wait is over: the composer
- * clears its input before the note is posted.
- *
- * @param {Ctx} ctx
- * @param {string} name
- */
-async function pinnedRequests(ctx, name) {
-  const deadline = Date.now() + MODE_TIMEOUT_MS;
-  for (;;) {
-    const notes = await ctx.api("GET the mockup's notes", { method: "GET", path: `/api/mockup/${name}/annotations` });
-    const texts = itemsOf(fieldOf(notes.body, "annotations")).map((note) => textOf(fieldOf(note, "text")));
-    if (texts.some((text) => text.endsWith(`: ${REQUEST}`)) || Date.now() > deadline) return texts;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
@@ -220,7 +202,7 @@ export const journeys = [
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
     frontend: "dev",
     backend: "dev",
-    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, pins a request to the agent, and counts a component added to the code after the dev server's reload, which keeps the mode and the selection",
+    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, and counts a component added to the code after the dev server's reload, which keeps the mode and the selection",
     entryPoint: "/mockup?name=<mockup>, Pages then Components mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -289,26 +271,6 @@ export const journeys = [
 
         await switchMode(tab.page, "Components");
         await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
-        await tab.page.locator("[data-dms-composer-input]").fill(REQUEST, { timeout: MODE_TIMEOUT_MS });
-        await tab.page.locator("[data-dms-composer-input]").press("Enter", { timeout: MODE_TIMEOUT_MS });
-        const pinned = await tab.page
-          .waitForFunction(
-            () => {
-              const input = document.querySelector("[data-dms-composer-input]");
-              return input instanceof HTMLTextAreaElement && input.value === "";
-            },
-            undefined,
-            { timeout: MODE_TIMEOUT_MS },
-          )
-          .then(
-            () => true,
-            () => false,
-          );
-        const texts = await pinnedRequests(ctx, name);
-        await ctx.verify("a request typed in the composer is pinned for the agent with its subject", [
-          ctx.holds("the composer sent and cleared", pinned, "composer"),
-          ctx.holds("a note carries the request", texts.some((text) => text.endsWith(`: ${REQUEST}`)), texts.join(" | ")),
-        ]);
 
         const reloaded = tab.page.waitForEvent("load", { timeout: RELOAD_WAIT_MS }).then(
           () => true,

@@ -20,12 +20,10 @@ import {
 } from "../../../../utils/designTuner";
 import { atomKey, defaultFillOf } from "../../../../utils/designComponents";
 import type {
-  AgentRequest,
   AtomUsage,
   CompositionPlace,
 } from "../../../../utils/mockupAtomUsage";
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
-import DesignComposer from "../DesignComposer.vue";
 import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
@@ -41,11 +39,10 @@ import VariantTiles from "./VariantTiles.vue";
  * body scrolls through a live tile per variant to switch, then "Apply to",
  * and the Tuner's controls. A molecule or an organism says what it is made
  * of, each part a way to its card: it is tuned through its atoms, never on
- * its own. Both say which cards use them, where the mockup and the project's
- * code use what the current "Apply to" choice reaches, each place of the
- * mockup a way there, and end on a request to the agent about them. A named
- * composition of the project shows what it is, where it is used and its
- * own history.
+ * its own. Both say which cards use them, and where the mockup and the
+ * project's code use what the current "Apply to" choice reaches, each place
+ * of the mockup a way there. A named composition of the project shows what it
+ * is, where it is used and its own history.
  * With nothing selected it says so instead of a header.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
@@ -74,7 +71,6 @@ const emit = defineEmits<{
   /** Fit the canvas to everything the hovered choice would change. */
   fitReach: [];
   goTo: [place: MockupPlace];
-  ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
 const { processI18n } = useTranslation();
@@ -148,10 +144,6 @@ const places = computed((): AtomUsage[] => {
     });
   }
   return card.value ? cardUsages(card.value, props.usages) : [];
-});
-const subject = computed(() => {
-  const label = rungs.value[rung.value]?.label;
-  return label ?? (card.value ? titleOf(card.value) : "");
 });
 
 function element(): HTMLElement | undefined {
@@ -335,16 +327,6 @@ watch(card, () => {
           />
         </div>
       </div>
-    </div>
-    <div
-      v-if="card && card.lane !== 'project'"
-      class="border-default border-t p-3"
-    >
-      <DesignComposer
-        :subject="subject"
-        :icon="card.icon"
-        @send="emit('ask', { subject, text: $event, places })"
-      />
     </div>
     <footer class="border-default flex items-center border-t px-4 py-2.5">
       <DesignWriteStatus :design="design" />

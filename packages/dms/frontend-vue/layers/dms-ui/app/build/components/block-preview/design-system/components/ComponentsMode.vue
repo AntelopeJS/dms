@@ -48,11 +48,9 @@ import {
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import {
   type AtomUsage,
-  type AgentRequest,
   compositionPlaces,
   mockupAtomUsages,
   mockupSketches,
-  requestNote,
   withConvertedSketches,
 } from "../../../../utils/mockupAtomUsage";
 import {
@@ -96,7 +94,6 @@ const {
   design,
   spec,
   mode,
-  session,
   health,
   viewerTool,
 } = props.workbench;
@@ -143,7 +140,6 @@ const elsewhereOf = (name: string) => {
   );
   return composition ? usedElsewhere(composition, props.workbench.name) : [];
 };
-const toast = useToast();
 const { t } = useI18n();
 const titleOf = useCardTitle();
 const usedOf = (composition: ProjectComposition): number =>
@@ -316,17 +312,6 @@ function converted(pointer: string, node: MockupSpecNode): void {
   props.workbench.editing.edit({ kind: "replaceNode", pointer, node });
   listed.read().catch(() => undefined);
 }
-
-async function ask(request: AgentRequest): Promise<void> {
-  const note = spec.value && requestNote(request, spec.value);
-  if (!note) return;
-  await session.addAnnotation(note.draft);
-  if (session.hasRequestFailed.value) return;
-  toast.add({
-    title: t("dms.mockup.design_system.tuner.noted", { page: note.pageTitle }),
-    icon: "i-ph-push-pin",
-  });
-}
 </script>
 
 <template>
@@ -413,7 +398,6 @@ async function ask(request: AgentRequest): Promise<void> {
         @preview="reach = $event"
         @fit-reach="canvasView?.fitReach()"
         @go-to="goTo($event)"
-        @ask="ask($event)"
       />
     </MockupRightDrawer>
     <MockupConvertModal
