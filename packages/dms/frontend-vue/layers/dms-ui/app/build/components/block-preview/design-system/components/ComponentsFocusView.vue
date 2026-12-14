@@ -374,8 +374,6 @@ onMounted(async () => {
                 :focused-cell="undefined"
                 :is-selected="true"
                 :reach="reach?.get(center)"
-                :is-linked="false"
-                :is-dimmed="false"
                 @select="$event && emit('pick', center, $event)"
               />
               <FocusComposition
@@ -430,8 +428,6 @@ onMounted(async () => {
                   :focused-cell="undefined"
                   :is-selected="false"
                   :reach="reach?.get(entry.id)"
-                  :is-linked="false"
-                  :is-dimmed="false"
                   @select="go(entry.id, column.nodes)"
                 />
               </div>

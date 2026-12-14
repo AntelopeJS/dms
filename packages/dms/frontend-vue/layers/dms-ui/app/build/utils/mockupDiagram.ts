@@ -263,16 +263,17 @@ function keyOf(table: ExplorerTable): ExplorerColumn | undefined {
   return table.columns.find((candidate) => candidate.role === "key");
 }
 
-/** How a table stands to the open one: the open table, a table a relation links to it, or one apart from it; the lit ones name the columns that carry such a relation. */
-export type TableFocus =
-  | { state: "open" | "linked"; columns: ReadonlySet<string> }
-  | { state: "faded" };
+/** How a table stands to the open one: the open table, or a table a relation links to it, with the columns that carry such a relation. */
+export interface TableFocus {
+  state: "open" | "linked";
+  columns: ReadonlySet<string>;
+}
 
 /**
  * The focus of each table, by name, when `open` names a table of `tables`:
- * the open table, the tables a relation links to it (either way) with the
- * columns that carry the relation, and the others faded. Empty when nothing
- * is open or `open` names no table.
+ * the open table and the tables a relation links to it (either way) with the
+ * columns that carry the relation. A table apart from it has no entry. Empty
+ * when nothing is open or `open` names no table.
  */
 export function focusOf(
   tables: readonly ExplorerTable[],
@@ -291,20 +292,16 @@ export function focusOf(
     light(target, keyOf(target)?.name);
   }
   return new Map(
-    tables.map((candidate): [string, TableFocus] => {
+    tables.flatMap((candidate): [string, TableFocus][] => {
       const columns = lit.get(candidate.name);
       if (candidate.name === open) {
         return [
-          candidate.name,
-          { state: "open", columns: columns ?? new Set() },
+          [candidate.name, { state: "open", columns: columns ?? new Set() }],
         ];
       }
-      return [
-        candidate.name,
-        columns === undefined
-          ? { state: "faded" }
-          : { state: "linked", columns },
-      ];
+      return columns === undefined
+        ? []
+        : [[candidate.name, { state: "linked", columns }]];
     }),
   );
 }
@@ -320,9 +317,7 @@ export function isolatedTables(
 ): readonly ExplorerTable[] {
   const focus = focusOf(tables, isolated);
   if (focus.size === 0) return tables;
-  return tables.filter(
-    (candidate) => focus.get(candidate.name)?.state !== "faded",
-  );
+  return tables.filter((candidate) => focus.has(candidate.name));
 }
 
 /** The size of a relation's head, in widths of its line: Vue Flow draws its closed arrow 5 units long in a 20-unit box, so the head is 4 widths long, near the 5 of the other canvases' links. */

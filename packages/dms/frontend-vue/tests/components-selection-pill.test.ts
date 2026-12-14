@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openComponents, settle } from "./helpers/components-focus";
+import {
+  LOYALTY_BANNER,
+  openComponents,
+  settle,
+} from "./helpers/components-focus";
 import type { MountedViewer } from "./helpers/mockup-runtime";
 
 let viewer: MountedViewer;
@@ -80,14 +84,14 @@ describe("the selection pill on the Components tab", () => {
 
     viewer.unmount();
     vi.unstubAllGlobals();
-    ({ viewer } = await openComponents({
-      name: "demo",
-      page: "orders",
-      focus: "page:orders",
-    }));
+    ({ viewer } = await openComponents(
+      { name: "demo", page: "orders", focus: "registry:DmsSectionHeader" },
+      [],
+      [LOYALTY_BANNER],
+    ));
 
-    expect(center()).toBe("page:orders");
-    expect(pill()?.textContent).toContain("Orders");
+    expect(center()).toBe("registry:DmsSectionHeader");
+    expect(pill()?.textContent).toContain("DmsSectionHeader");
     expect(inspect()).toBeNull();
     expect(
       find(
@@ -96,18 +100,23 @@ describe("the selection pill on the Components tab", () => {
     ).not.toBeNull();
   });
 
-  it("offers no Inspect once the deep view walks from the selected card to a page, which keeps the card selected (fails when Inspect stays and opens that card under the page's name)", async () => {
-    await select("block:KpiCard");
+  it("offers no Inspect once the deep view walks from the selected card to a node of no card, which keeps the card selected (fails when Inspect stays and opens that card under the node's name)", async () => {
+    viewer.unmount();
+    vi.unstubAllGlobals();
+    ({ viewer } = await openComponents(undefined, [], [LOYALTY_BANNER]));
+    await select("composition:loyalty-banner");
     await click(isolate());
     expect(inspect()).not.toBeNull();
 
     await click(
-      find('[data-dms-focus-column="1"] [data-dms-focus-node="page:orders"]'),
+      find(
+        '[data-dms-focus-column="-1"] [data-dms-focus-node="registry:DmsSectionHeader"]',
+      ),
     );
 
-    expect(center()).toBe("page:orders");
-    expect(selectedCard()).toBe("block:KpiCard");
-    expect(pill()?.textContent).toContain("Orders");
+    expect(center()).toBe("registry:DmsSectionHeader");
+    expect(selectedCard()).toBe("composition:loyalty-banner");
+    expect(pill()?.textContent).toContain("DmsSectionHeader");
     expect(inspect()).toBeNull();
   });
 
