@@ -37,6 +37,9 @@ const DESIGN_SURFACE: InjectionKey<Pick<DesignSurface, "binding">> =
 /** The attribute of the stylesheet that draws the shown design's atom settings on the design surfaces. */
 const SURFACE_RULES_ATTRIBUTE = "data-dms-design-surface-rules";
 
+/** The attribute of a stylesheet that carries a surface's variables for the elements of a canvas. */
+const SURFACE_VARIABLES_ATTRIBUTE = "data-dms-design-surface-variables";
+
 /** What a surface binds to draw the design in `scheme`: its variables of that scheme and its scheme class. */
 export function surfaceBinding(
   scheme: Readonly<Ref<DesignScheme>>,
@@ -53,17 +56,47 @@ export function provideSurfaceBinding(binding: DesignSurface["binding"]): void {
   provide(DESIGN_SURFACE, { binding });
 }
 
-function useSurfaceRules(css: Readonly<Ref<string>>): void {
+/** A stylesheet of the document's head, marked with `attribute`, for as long as the component is mounted in the browser. */
+function useHeadStyle(attribute: string): Readonly<Ref<HTMLStyleElement | undefined>> {
   const sheet = shallowRef<HTMLStyleElement>();
   onMounted(() => {
     const element = globalThis.document.createElement("style");
-    element.setAttribute(SURFACE_RULES_ATTRIBUTE, "");
+    element.setAttribute(attribute, "");
     globalThis.document.head.append(element);
     sheet.value = element;
   });
   onBeforeUnmount(() => sheet.value?.remove());
+  return sheet;
+}
+
+function useSurfaceRules(css: Readonly<Ref<string>>): void {
+  const sheet = useHeadStyle(SURFACE_RULES_ATTRIBUTE);
   watchEffect(() => {
     if (sheet.value) sheet.value.textContent = css.value;
+  });
+}
+
+/**
+ * Draws the design in the provided binding's scheme on every element
+ * `selector` matches, through one rule of a stylesheet of its own: the
+ * browser parses the binding's variables once for all of them, where an
+ * inline style parses them again on each. `selector` names the canvas
+ * around the elements too, so the rule outranks the scheme class each
+ * element carries, as an inline style does.
+ */
+export function useSurfaceStyleRule(selector: string): void {
+  const { binding } = injectDesignSurface();
+  const sheet = useHeadStyle(SURFACE_VARIABLES_ATTRIBUTE);
+  watchEffect(() => {
+    const css = sheet.value?.sheet;
+    if (!css) return;
+    while (css.cssRules.length > 0) css.deleteRule(0);
+    css.insertRule(`${selector} {}`);
+    const rule = css.cssRules[0];
+    if (!(rule instanceof CSSStyleRule)) return;
+    for (const [name, value] of Object.entries(binding.value.style)) {
+      rule.style.setProperty(name, value);
+    }
   });
 }
 
