@@ -2,11 +2,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Controller } from "@antelopejs/interface-api";
-import { DataController } from "@antelopejs/interface-data-api";
+import {
+  type DataControllerInstance,
+  DataController,
+} from "@antelopejs/interface-data-api";
 import type { Parameters } from "@antelopejs/interface-data-api/components";
 import {
   Access,
   AccessMode,
+  Listable,
   ModelReference,
 } from "@antelopejs/interface-data-api/metadata";
 import { Schema } from "@antelopejs/interface-database";
@@ -105,6 +109,83 @@ class LineAPI extends DataController(
   declare plain: number;
 }
 
+const YEN_TABLE = "export-money-yen-lines";
+const MIXED_TABLE = "export-money-mixed-lines";
+
+@RegisterTable(YEN_TABLE, SCHEMA)
+class YenLine extends Table {
+  @Field("number") declare position: number;
+  @Field("string") declare code: string;
+  @Field("number") declare amount: number;
+}
+class YenLineModel extends BasicDataModel(YenLine, YEN_TABLE) {}
+
+@RegisterTable(MIXED_TABLE, SCHEMA)
+class MixedLine extends Table {
+  @Field("number") declare position: number;
+  @Field("string") declare code: string;
+  @Field("number") declare amount: number;
+}
+class MixedLineModel extends BasicDataModel(MixedLine, MIXED_TABLE) {}
+
+const AMOUNT_FROM_CODE = new DefaultDataTypes.PriceType({
+  unit: "minor",
+  currencyFrom: { column: "code" },
+});
+
+class YenLineAPI extends DataController(
+  YenLine,
+  {},
+  Controller("/export-money-yen-test"),
+) {
+  @ModelReference()
+  @Model(YenLineModel)
+  declare model: YenLineModel;
+
+  @Exported()
+  @Access(AccessMode.ReadOnly)
+  declare position: number;
+
+  @Exported()
+  @Listable()
+  @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadOnly)
+  declare code: string;
+
+  @Exported()
+  @Column({ name: "Amount", type: AMOUNT_FROM_CODE })
+  @Access(AccessMode.ReadOnly)
+  declare amount: number;
+}
+
+class MixedLineAPI extends DataController(
+  MixedLine,
+  {},
+  Controller("/export-money-mixed-test"),
+) {
+  @ModelReference()
+  @Model(MixedLineModel)
+  declare model: MixedLineModel;
+
+  @Exported()
+  @Access(AccessMode.ReadOnly)
+  declare position: number;
+
+  @Exported()
+  @Listable()
+  @Column({ name: "Code", type: new DefaultDataTypes.StringType() })
+  @Access(AccessMode.ReadOnly)
+  declare code: string;
+
+  @Exported()
+  @Column({ name: "Amount", type: AMOUNT_FROM_CODE })
+  @Access(AccessMode.ReadOnly)
+  declare amount: number;
+}
+
+const yenController = new YenLineAPI();
+const mixedController = new MixedLineAPI();
+
 const controller = new LineAPI();
 const listParams: Parameters.ListParameters = {
   pluckMode: "export",
@@ -122,15 +203,19 @@ const HEADERS = [
   "plain",
 ];
 
-async function exportedCsv(dir: string): Promise<string[][]> {
+async function exportedCsv(
+  dir: string,
+  exporting: DataControllerInstance = controller,
+  ids?: string[],
+): Promise<string[][]> {
   const filePath = path.join(dir, "lines.csv");
   const writer = getExporter("csv").createWriter(filePath);
   await generateTableViewExport({
-    controller,
+    controller: exporting,
     ctx,
     listParams,
     writer,
-    ids: undefined,
+    ids,
     user: USER,
     reportProgress: async () => {},
   });
@@ -145,6 +230,7 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
   let dir: string;
   let rows: string[][];
   let header: string[];
+  let yenIds: string[];
 
   before(async () => {
     await RegisterSchema(SCHEMA);
@@ -180,6 +266,18 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
         statedMajor: 12.345,
         plain: 0,
       },
+    ]);
+    const yen = new YenLineModel(schema.instance());
+    yenController.model = yen;
+    yenIds = await yen.insert([
+      { position: 0, code: "JPY", amount: 1234 },
+      { position: 1, code: "JPY", amount: 50 },
+    ]);
+    const mixed = new MixedLineModel(schema.instance());
+    mixedController.model = mixed;
+    await mixed.insert([
+      { position: 0, code: "JPY", amount: 1234 },
+      { position: 1, code: "USD", amount: 1234 },
     ]);
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "dms-export-money-"));
     const [first, ...body] = await exportedCsv(dir);
@@ -225,6 +323,24 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
 
   it("leaves a stored value that is no whole number of minor units as stored", () => {
     expect(cell(2, "eur")).to.equal("12.5");
+  });
+
+  it("writes a currencyFrom column in the one currency its rows hold: 1234 is 1234 when every row holds JPY", async () => {
+    const [head, ...body] = await exportedCsv(dir, yenController);
+    const column = (head ?? []).indexOf("amount");
+    expect(body.map((row) => row[column])).to.deep.equal(["1234", "50"]);
+  });
+
+  it("writes a currencyFrom column in the project's currency when its rows hold two", async () => {
+    const [head, ...body] = await exportedCsv(dir, mixedController);
+    const column = (head ?? []).indexOf("amount");
+    expect(body.map((row) => row[column])).to.deep.equal(["12.34", "12.34"]);
+  });
+
+  it("reads the currency of a currencyFrom column over the rows an id selection names", async () => {
+    const [head, ...body] = await exportedCsv(dir, yenController, yenIds);
+    const column = (head ?? []).indexOf("amount");
+    expect(body.map((row) => row[column])).to.deep.equal(["1234", "50"]);
   });
 
   it("shifts digits in the text, where 12.34 * 100 is 1233.9999999999998", () => {

@@ -281,7 +281,6 @@ export async function generateTableViewExport({
   const controllerMetadata = GetDataControllerMeta(controller);
   const selectedFields = getPluckFields(controllerMetadata, listParams);
   const headers = Array.from(selectedFields ?? []);
-  const minorPrices = minorPriceColumns(controller);
 
   writer.writeHeaders(headers);
 
@@ -295,6 +294,7 @@ export async function generateTableViewExport({
       user,
     }),
   );
+  const minorPrices = await minorPriceColumns(controller, query);
 
   const totalRecordsCount = await queryTotal.run();
 
