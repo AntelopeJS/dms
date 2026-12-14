@@ -20,15 +20,12 @@ import {
 } from "../../../../utils/designTuner";
 import { atomKey, defaultFillOf } from "../../../../utils/designComponents";
 import type {
-  AgentRequest,
   AtomUsage,
   CompositionPlace,
 } from "../../../../utils/mockupAtomUsage";
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
-import DesignComposer from "../DesignComposer.vue";
 import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
-import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
@@ -37,16 +34,16 @@ import type { MockupUses } from "../../../../utils/projectCompositions";
 import VariantTiles from "./VariantTiles.vue";
 
 /**
- * The Components mode's inspector, where the Design system mode has its own.
+ * The component inspector of the Design system tab, at the right of its canvas.
  * An atom is tuned here: the variant clicked on the canvas heads it, and its
  * body scrolls through a live tile per variant to switch, then "Apply to",
  * and the Tuner's controls. A molecule or an organism says what it is made
  * of, each part a way to its card: it is tuned through its atoms, never on
- * its own. Both say which cards use them, where the mockup and the project's
- * code use what the current "Apply to" choice reaches, each place of the
- * mockup a way there, and end on a request to the agent about them. A named
- * composition of the project shows what it is, where it is used and its
- * own history.
+ * its own. Both say which cards use them, and where the mockup and the
+ * project's code use what the current "Apply to" choice reaches, each place
+ * of the mockup a way there. A named composition of the project shows what it
+ * is, where it is used and its own history.
+ * With nothing selected it says so instead of a header.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
  */
@@ -74,7 +71,6 @@ const emit = defineEmits<{
   /** Fit the canvas to everything the hovered choice would change. */
   fitReach: [];
   goTo: [place: MockupPlace];
-  ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
 const { processI18n } = useTranslation();
@@ -149,10 +145,6 @@ const places = computed((): AtomUsage[] => {
   }
   return card.value ? cardUsages(card.value, props.usages) : [];
 });
-const subject = computed(() => {
-  const label = rungs.value[rung.value]?.label;
-  return label ?? (card.value ? titleOf(card.value) : "");
-});
 
 function element(): HTMLElement | undefined {
   const current = variant.value;
@@ -204,14 +196,14 @@ watch(card, () => {
       @close="emit('select', undefined)"
     />
     <header
-      v-else
+      v-else-if="card"
       class="border-default flex items-center gap-2.5 border-b px-4 py-3"
     >
       <span
         class="bg-elevated text-toned flex size-8 shrink-0 items-center justify-center rounded-lg"
         aria-hidden="true"
       >
-        <UIcon :name="card?.icon ?? 'i-ph-squares-four'" class="size-4" />
+        <UIcon :name="card.icon" class="size-4" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
         <h2
@@ -219,10 +211,7 @@ watch(card, () => {
           :class="{ 'font-mono': composition }"
           data-dms-components-inspector-title
         >
-          {{
-            composition?.name ??
-            (card ? titleOf(card) : t(`${K}.mode_components`))
-          }}
+          {{ composition?.name ?? titleOf(card) }}
         </h2>
         <p class="text-muted truncate text-xs">
           <template v-if="composition">
@@ -231,15 +220,13 @@ watch(card, () => {
               design/components/{{ composition.name }}.json
             </span>
           </template>
-          <template v-else-if="card">
+          <template v-else>
             {{ t(`${K}.level_${card.lane}`) }} ·
             <span class="text-2xs font-mono">{{ card.source }}</span>
           </template>
-          <template v-else>{{ t(`${K}.canvas_label`) }}</template>
         </p>
       </div>
       <UButton
-        v-if="card"
         size="sm"
         color="neutral"
         variant="ghost"
@@ -248,9 +235,16 @@ watch(card, () => {
         data-dms-components-inspector-close
         @click="emit('select', undefined)"
       />
-      <MockupDrawerToggle :label="t(`${K}.components_inspector_close`)" />
     </header>
-    <div ref="body" class="min-h-0 flex-1 overflow-y-auto">
+    <DmsEmptyState
+      v-if="!card"
+      class="flex-1 content-start"
+      icon="i-ph-cursor-click"
+      :title="t(`${K}.inspector_empty_title`)"
+      :description="t(`${K}.inspector_empty_description`)"
+      data-dms-components-inspector-empty
+    />
+    <div v-else ref="body" class="min-h-0 flex-1 overflow-y-auto">
       <VariantTiles
         v-if="card && isAtom && variant"
         :variant="variant"
@@ -333,16 +327,6 @@ watch(card, () => {
           />
         </div>
       </div>
-    </div>
-    <div
-      v-if="card && card.lane !== 'project'"
-      class="border-default border-t p-3"
-    >
-      <DesignComposer
-        :subject="subject"
-        :icon="card.icon"
-        @send="emit('ask', { subject, text: $event, places })"
-      />
     </div>
     <footer class="border-default flex items-center border-t px-4 py-2.5">
       <DesignWriteStatus :design="design" />

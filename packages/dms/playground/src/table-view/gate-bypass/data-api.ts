@@ -51,7 +51,7 @@ export class gateDemoInvoiceAPI extends DataController(
   @Listable()
   @Column({
     name: "Amount",
-    type: new DefaultDataTypes.PriceType({ min: 0 }),
+    type: new DefaultDataTypes.PriceType({ unit: "minor", min: 0 }),
     description: "Invoice amount",
   })
   @Access(AccessMode.ReadOnly)

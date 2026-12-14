@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
+import type { MinimapCanvas } from "../../composables/block-preview/useCanvasCamera";
 
 /**
- * The Overview's minimap, a component of its own so that a pan or a zoom
- * redraws the minimap alone: the Overview itself draws nothing of the camera.
+ * The minimap of a canvas of the mockup editor, the Overview's pages or the
+ * Design system's board and cards, a component of its own so that a pan or a
+ * zoom redraws the minimap alone: the canvas itself draws nothing of the
+ * camera.
  */
-const props = defineProps<{ overview: MockupOverview }>();
+const props = defineProps<{ canvas: MinimapCanvas }>();
 </script>
 
 <template>
   <DmsCanvasMinimap
-    :frames="props.overview.frames.value"
-    :view="props.overview.camera.value"
-    :viewport="props.overview.viewport.value"
-    :camera="props.overview"
+    :frames="props.canvas.frames.value"
+    :view="props.canvas.camera.value"
+    :viewport="props.canvas.viewport.value"
+    :camera="props.canvas"
   />
 </template>

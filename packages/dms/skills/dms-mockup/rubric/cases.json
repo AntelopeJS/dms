@@ -316,7 +316,7 @@
         },
         {
           "id": "hand-values-kept",
-          "text": "The figures given in the prompt appear in the page's fixtures as written, not replaced by $generate."
+          "text": "The figures given in the prompt appear in the page's fixtures, not replaced by $generate: a count as written, and an amount that a block writes as currency in minor units (184,320 USD as 18432000)."
         },
         {
           "id": "one-patch-per-page",

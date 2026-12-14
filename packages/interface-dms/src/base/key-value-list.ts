@@ -5,11 +5,13 @@ import {
   blockCardOption,
   type BlockItemsSource,
   blockItemsSourceOptions,
+  blockMoneyUnitOption,
 } from "./display";
 import { toneEnum } from "./internal/display";
 import { TONES, type Tone } from "./types/tone";
 import { blockTextSchema } from "./internal/composed-text";
 import type { BaseComponentProps } from "./types";
+import { MONEY_UNITS, type MoneyUnit } from "./types/money";
 import type { BlockText } from "./types/composed-text";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 
@@ -36,7 +38,8 @@ export interface KeyValueListItem {
   /** `$`-prefixed for an i18n key, or a `ComposedText`. */
   label: BlockText;
   /**
-   * Raw value: an ISO date for `date`, a number for `money`. A
+   * Raw value: an ISO date for `date`, a number for `money` (in minor units
+   * unless `unit` says `"major"`). A
    * `ComposedText` is composed in the reader's language and drawn as text,
    * whatever the `type` — its parameters already say how each value is
    * written.
@@ -54,6 +57,8 @@ export interface KeyValueListItem {
   detail?: BlockText;
   /** ISO 4217 code of a `money` value; overrides the list's `currency`. */
   currency?: string;
+  /** How a `money` value is stored (see {@link MoneyUnit}); overrides the list's `unit`. */
+  unit?: MoneyUnit;
   /** Draws a button copying the value as it is shown. */
   copy?: boolean;
   /**
@@ -76,6 +81,11 @@ export interface KeyValueListProps
   columns?: number;
   /** Default ISO 4217 code of `money` values; the project's currency when unset. */
   currency?: string;
+  /**
+   * How `money` values are stored (see {@link MoneyUnit}): `"minor"` by
+   * default, so 129900 reads "€1,299.00"; `"major"` reads 1299 the same way.
+   */
+  unit?: MoneyUnit;
   /** Eyebrow title of the card head. */
   title?: string;
   /** Card surface around the list; turn it off inside a `Card` block. */
@@ -140,6 +150,10 @@ const KeyValueListItemSchema = z.object({
   }),
   detail: ui(blockTextSchema().optional(), { label: "Detail", widget: "text" }),
   currency: ui(z.string().optional(), { label: "Currency", advanced: true }),
+  unit: ui(z.enum(MONEY_UNITS).optional(), {
+    label: "Amount unit",
+    advanced: true,
+  }),
   copy: ui(z.boolean().optional(), { label: "Copy button", widget: "switch" }),
   copyValue: ui(z.string().optional(), {
     label: "Copied text",
@@ -185,6 +199,7 @@ export const KeyValueListSchema = z.object({
       ),
     { label: "Currency", group: "appearance" },
   ),
+  unit: blockMoneyUnitOption(),
   ...blockItemsSourceOptions(),
 }) satisfies BlockOptionsFor<KeyValueListProps>;
 

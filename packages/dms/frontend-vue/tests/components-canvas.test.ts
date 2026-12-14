@@ -23,8 +23,8 @@ let isMounted = false;
 let design: FakeDesign;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
-/** The undo button of the toolbar over the components canvas, which the other tabs have their own of. */
-const UNDO = '[data-dms-mockup-mode-view="components"] [data-dms-canvas-undo]';
+/** The undo button of the toolbar over the Design system canvas, which the other tab has its own of. */
+const UNDO = '[data-dms-mockup-mode-view="design"] [data-dms-canvas-undo]';
 
 async function settle(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
@@ -56,7 +56,7 @@ beforeEach(async () => {
   await viewer.say({ type: "ready" });
   await settle();
   find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_components"]',
+    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
   )?.click();
   await settle();
   find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
@@ -68,7 +68,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("a click on the Components canvas", () => {
+describe("a click on the Design system canvas", () => {
   it("selects the variant's row, the row the only mark, and heads the inspector with it (fails when a click selects the card alone, or rings a cell inside the selected row)", () => {
     expect(selectedCard()).toBe("buttons");
     expect(selectedRow()).toBe("button:neutral-outline");
@@ -82,7 +82,78 @@ describe("a click on the Components canvas", () => {
   });
 });
 
-describe("the keyboard on the Components canvas", () => {
+const press0 = async (target: Element | null, init: PointerEventInit = {}) => {
+  target?.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, button: 0, ...init }),
+  );
+  await settle();
+};
+
+describe("a press on the Design system canvas that lands on no card", () => {
+  it("lets go of the selection when it lands in the gap between two cards of a lane (fails when only a press on the bare viewport or the world deselects)", async () => {
+    expect(selectedCard()).toBe("buttons");
+    const chunk = find("[data-dms-components-lane='atom'] > div");
+    expect(chunk?.querySelector("[data-dms-component-card]")).not.toBeNull();
+
+    await press0(chunk);
+
+    expect(selectedCard()).toBeNull();
+  });
+
+  it("lets go of the selection on the lane's own column, the world and the viewport (fails when one of the canvas's bare surfaces keeps it)", async () => {
+    for (const selector of [
+      "[data-dms-components-lane='atom']",
+      "[data-dms-components-world]",
+      "[data-dms-components-viewport]",
+    ]) {
+      find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+      await settle();
+      expect(selectedCard()).toBe("buttons");
+
+      await press0(find(selector));
+
+      expect(selectedCard(), selector).toBeNull();
+    }
+  });
+
+  it("keeps the selection when it lands on a card or on a control inside one (fails when a press on a card or its button deselects)", async () => {
+    await press0(find("[data-dms-component-card='buttons']"));
+    expect(selectedCard()).toBe("buttons");
+
+    await press0(find("[data-dms-component-card='buttons'] button"));
+    expect(selectedCard()).toBe("buttons");
+  });
+
+  it("keeps the selection when the press starts a pan, the middle button (fails when a pan drag over the gap deselects)", async () => {
+    await press0(find("[data-dms-components-lane='atom'] > div"), {
+      button: 1,
+    });
+
+    expect(selectedCard()).toBe("buttons");
+  });
+});
+
+describe("the cards of the Design system canvas with one selected", () => {
+  it("fade none and outline only the selected one, whatever its chain (fails when a card outside the chain of the selected one takes an opacity class, or a card of its chain a data-linked outline)", () => {
+    const cards = [
+      ...(viewer.host.querySelectorAll<HTMLElement>(
+        "[data-dms-component-card]",
+      ) ?? []),
+    ];
+    expect(cards.length).toBeGreaterThan(1);
+    for (const card of cards) {
+      expect(card.className, card.dataset.dmsComponentCard).not.toMatch(
+        /opacity/,
+      );
+      expect(card.hasAttribute("data-linked")).toBe(false);
+    }
+    expect(
+      cards.filter((card) => card.hasAttribute("data-selected")),
+    ).toHaveLength(1);
+  });
+});
+
+describe("the keyboard on the Design system canvas", () => {
   it("shows the state the keyboard is on by its column's header, and a click lets that mark go (fails when the keyboard's state goes unseen, or a click leaves a cell marked)", async () => {
     await press("Escape");
     await press("Enter");
@@ -281,7 +352,7 @@ function space(target: Element | null | undefined): boolean {
   return event.defaultPrevented;
 }
 
-describe("Space on the Components mode", () => {
+describe("Space on the Design system tab", () => {
   it("is left to a focused button of the inspector, which it presses, and pans only on the canvas itself (fails when Space-to-pan swallows the Space of a fill or role button)", () => {
     expect(space(find("[data-dms-tuner-fill-value='ghost']"))).toBe(false);
     expect(space(find("[data-dms-tuner-role-value='success']"))).toBe(false);
@@ -369,7 +440,7 @@ describe("the shape of a card", () => {
 describe("a dark canvas", () => {
   it("draws the cards in the dark scheme and leaves the ground and the lane titles in the user's preference (fails when the whole canvas darkens, which puts light titles on a dark ground the user's preference did not ask for)", async () => {
     find(
-      "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]",
+      "[data-dms-mockup-mode-view=design] [data-dms-canvas-scheme]",
     )?.click();
     await settle();
 
@@ -399,23 +470,26 @@ describe("the inspector drawer", () => {
     expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
   });
 
-  it("is gone, rail included, with nothing selected, and comes back with the next click on a card (fails when the drawer stays with an empty state or a folded rail)", async () => {
+  it("stays, rail included, with nothing selected and says nothing is selected, then shows the next card clicked (fails when the drawer vanishes with the selection, so the rail cannot be folded or opened, or keeps the old card's header)", async () => {
     await press("Escape");
     await press("Escape");
     expect(selectedCard()).toBeNull();
 
-    expect(drawer()).toBeNull();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(find("[data-dms-components-inspector-empty]")).not.toBeNull();
+    expect(find("[data-dms-components-inspector-title]")).toBeNull();
     expect(find("[data-dms-components-empty]")).toBeNull();
 
     find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
     await settle();
-    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(find("[data-dms-components-inspector-empty]")).toBeNull();
+    expect(find("[data-dms-components-inspector-title]")).not.toBeNull();
   });
 
   it("shows Health in its place while Health is open with nothing selected (fails when Health has no drawer to open in on a bare canvas)", async () => {
     await press("Escape");
     await press("Escape");
-    expect(drawer()).toBeNull();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
 
     find("[data-dms-mockup-health]")?.click();
     await settle();
@@ -428,7 +502,7 @@ describe("the inspector drawer", () => {
 });
 
 describe("the shortcuts sheet", () => {
-  it("lists the Components canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
+  it("lists the Design system canvas's keys, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),
     );

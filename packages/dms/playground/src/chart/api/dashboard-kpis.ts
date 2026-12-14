@@ -48,8 +48,8 @@ const COMPARISON_SEED_OFFSET = 11;
 export const DAILY_METRICS = {
   revenue: {
     seedOffset: 0,
-    range: { min: 5500, max: 9500 },
-    comparisonRange: { min: 5000, max: 11000 },
+    range: { min: 550000, max: 950000 },
+    comparisonRange: { min: 500000, max: 1100000 },
   },
   orders: {
     seedOffset: 34,

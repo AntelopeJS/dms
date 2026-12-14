@@ -148,7 +148,7 @@ export interface FieldSpec extends FieldAspects {
  *
  * - **`list`** — the paginated table listing (`list` + `count`).
  * - **`get`** — read a single row (detail / view).
- * - **`create`** — create a row (`new`).
+ * - **`create`** — create a row (`new`), and import the rows of a CSV file (`import`).
  * - **`edit`** — update a row.
  * - **`delete`** — delete a row.
  * - **`select`** — option lists for relation pickers that reference this resource.

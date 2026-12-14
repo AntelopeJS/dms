@@ -15,6 +15,9 @@ import {
   CURRENCY_FROM_KEY,
   withColumnReference,
 } from "../../internal/column-references";
+import type { MoneyUnit } from "../../types/money";
+
+const TOO_MANY_DECIMALS = "$dms.field_errors.too_many_decimals";
 
 /**
  * The `boolean` data type.
@@ -132,9 +135,21 @@ export class PriceType extends NumberType {
   constructor(options: PriceTypeOptions = {}) {
     super({
       min: options.min ?? 0,
-      step: options.step ?? 0.01,
+      step: options.step ?? (options.unit === "major" ? 0.01 : 1),
       ...options,
     });
+  }
+
+  /** How the amounts are stored: `options.unit`, `"minor"` when it is left out. */
+  get unit(): MoneyUnit {
+    return this.options.unit ?? "minor";
+  }
+
+  getValidation() {
+    const amount = super.getValidation();
+    return this.unit === "minor"
+      ? amount.int({ error: TOO_MANY_DECIMALS })
+      : amount;
   }
 
   protected defaultInputComponent() {
@@ -148,6 +163,7 @@ export class PriceType extends NumberType {
           placeholder: this.options.placeholder,
           suffix: this.options.suffix,
           width: this.options.width,
+          unit: this.unit,
           ...(currency && { currency }),
         },
         CURRENCY_FROM_KEY,

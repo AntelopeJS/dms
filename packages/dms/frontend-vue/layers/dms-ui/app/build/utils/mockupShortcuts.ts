@@ -24,8 +24,8 @@ export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
  * overview; a page as the dashboard runs it, in Preview, where a click
  * reaches the page unless the Comment tool is armed; the DB explorer over the
  * canvas, where no key reaches the page behind it; or the canvas of the
- * Components or the Design system mode, where only the tools, the history,
- * the sheet, the zoom and the canvas scheme act.
+ * Design system mode, where only the tools, the history, the sheet, the zoom
+ * and the canvas scheme act.
  */
 export type MockupView =
   | "current"
@@ -88,6 +88,11 @@ export const MOCKUP_SHORTCUTS = {
     group: "panels",
     combos: [{ key: "?", typed: true }],
     views: [...EVERY_VIEW, "preview", "design"],
+  },
+  search: {
+    group: "panels",
+    combos: [{ key: "k", command: true }],
+    views: [...CANVAS_VIEWS, "database"],
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },

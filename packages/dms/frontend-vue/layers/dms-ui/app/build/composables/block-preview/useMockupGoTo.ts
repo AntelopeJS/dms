@@ -9,7 +9,7 @@ export interface MockupPlace {
 }
 
 /**
- * "Go to" from the Components mode: back to Pages, the page opened, then its
+ * "Go to" from the Design system tab: back to Pages, the page opened, then its
  * block selected once that page is the one shown, since opening a page drops
  * a selection made on another.
  */

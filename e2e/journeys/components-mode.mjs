@@ -30,8 +30,9 @@ const reachMarks = (page) =>
 /**
  * @param {import("@playwright/test").Page} page
  */
-async function openComponentsMode(page) {
-  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Components" }).click();
+async function openDesignSystem(page) {
+  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Design system" }).click();
+  await page.waitForSelector("[data-dms-design-board]", { timeout: MODE_TIMEOUT_MS });
   await page.waitForSelector("[data-dms-component-card]", { timeout: MODE_TIMEOUT_MS });
 }
 
@@ -52,7 +53,7 @@ function cardRadiusOnDisk(root) {
 }
 
 
-/** The corner the card sample draws on the Components canvas, in px. */
+/** The corner the card sample draws on the Design system canvas, in px. */
 function cardSampleCorner() {
   const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
   return sample ? Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) : Number.NaN;
@@ -64,7 +65,7 @@ const FULL_CORNER_PX = 1e6;
 const DISK_POLL_MS = 25;
 
 /**
- * Waits until the card sample on the Components canvas draws the full corner, the last step of a drag across the
+ * Waits until the card sample on the Design system canvas draws the full corner, the last step of a drag across the
  * radius slider: an earlier step drawn on the way does not count.
  *
  * @param {import("@playwright/test").Page} page
@@ -99,7 +100,7 @@ async function settledOnDisk(read, expected) {
   return true;
 }
 
-/** How the selection of the Components canvas is drawn: on the selected card's surface and on the selected variant's sample, each its own corner and its outline, in px. */
+/** How the selection of the Design system canvas is drawn: on the selected card's surface and on the selected variant's sample, each its own corner and its outline, in px. */
 function selectionOutlines() {
   /** @param {Element | null} element */
   const read = (element) => {
@@ -112,8 +113,10 @@ function selectionOutlines() {
       offset: Number.parseFloat(style.outlineOffset),
     };
   };
+  const surface = document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-body]");
   return {
-    card: read(document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-body]")),
+    surfaceCorner: surface ? Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius) : null,
+    card: read(document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-frame]")),
     sample: read(document.querySelector("[data-dms-design-variant][aria-current] [data-dms-workshop-sample] > *")),
   };
 }
@@ -131,26 +134,112 @@ function writeCardRadius(root, rem, cardRadius) {
 }
 
 
-/** The mockup editor's Components mode: tuning an atom, the reach of "Apply to", a drag's writes, and the selection on the canvas. */
+/** How many ctrl+wheel steps the traced zoom takes, one per frame. */
+const TRACED_ZOOM_STEPS = 6;
+
+/**
+ * The elements a few zoom steps of the Design system canvas restyle, read from
+ * a Chrome trace: the backend node ids Chrome resolved a style for, and the
+ * ids of the canvas's labels, cards' surfaces and board.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function zoomRestyles(page) {
+  const cdp = await page.context().newCDPSession(page);
+  /** @param {string} selector */
+  const idsOf = async (selector) => {
+    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector });
+    return Promise.all(nodeIds.map(async (nodeId) => (await cdp.send("DOM.describeNode", { nodeId })).node.backendNodeId));
+  };
+  const labels = await idsOf("[data-dms-components-world] [data-dms-canvas-label]");
+  const surfaces = await idsOf("[data-dms-components-world] :is([data-dms-component-card-body], [data-dms-design-board])");
+  /** @type {unknown[]} */
+  const restyled = [];
+  cdp.on("Tracing.dataCollected", ({ value }) => {
+    for (const event of value) {
+      if (fieldOf(event, "name") === "StyleResolver::ResolveStyle") restyled.push(fieldOf(fieldOf(fieldOf(event, "args"), "data"), "nodeId"));
+    }
+  });
+  const complete = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
+  await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.invalidationTracking"] }, transferMode: "ReportEvents" });
+  await page.evaluate(
+    (steps) =>
+      new Promise((resolve) => {
+        const viewport = document.querySelector("[data-dms-components-viewport]");
+        if (!viewport) return resolve(undefined);
+        const box = viewport.getBoundingClientRect();
+        let step = 0;
+        const tick = () => {
+          if (step === steps) return resolve(undefined);
+          viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: -12, ctrlKey: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, cancelable: true }));
+          step += 1;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    TRACED_ZOOM_STEPS,
+  );
+  await cdp.send("Tracing.end");
+  await complete;
+  await cdp.detach();
+  const ids = new Set(restyled);
+  return { labels: labels.filter((id) => ids.has(id)).length, surfaces: surfaces.length, restyledSurfaces: surfaces.filter((id) => ids.has(id)).length };
+}
+
+/** The mockup editor's Design system tab, on its components: tuning an atom, the reach of "Apply to", a drag's writes, and the selection on the canvas. */
 export const journeys = [
   {
-    id: "components-mode-tunes-a-role-with-reach-and-undo",
+    id: "components-mode-zoom-restyles-no-surface",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's Components mode previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Components mode",
+    title: "a zoom step of the Design system canvas restyles its labels and no card's surface or board, which declare the design's variables and under which Chrome restyles every descendant at each step on some page loads (fails when a zoom step changes a custom property a surface or the board inherits)",
+    entryPoint: "/mockup?name=<mockup>&mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const name = "components-mode";
-      writeSpec(ctx, name, { title: "Components mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      const name = "components-zoom";
+      writeSpec(ctx, name, { title: "Components zoom", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
       try {
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
         await tab.goto(`/mockup?name=${name}&page=home`);
-        await openComponentsMode(tab.page);
+        await openDesignSystem(tab.page);
+        await tab.page.waitForTimeout(1500);
+        const zoom = await zoomRestyles(tab.page);
+        await ctx.verify("the traced zoom restyles the labels it keeps at their screen size, and none of the surfaces and boards that declare the design's variables", [
+          ctx.holds("labels restyled", zoom.labels > 0, JSON.stringify(zoom)),
+          ctx.holds("surfaces found", zoom.surfaces > 1, JSON.stringify(zoom)),
+          ctx.equal("surfaces restyled", zoom.restyledSurfaces, 0),
+        ]);
+      } finally {
+        rmSync(join(root, "mockups", name), { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    id: "components-mode-tunes-a-role-with-reach-and-undo",
+    frontend: "dev",
+    backend: "dev",
+    title: "the mockup editor's Design system tab previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
+    entryPoint: "/mockup?name=<mockup>, Design system tab",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const name = "components-mode";
+      writeSpec(ctx, name, { title: "Design system tab", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      try {
+        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        await tab.goto(`/mockup?name=${name}&page=home`);
+        await openDesignSystem(tab.page);
         const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
-        await ctx.verify("the Components mode draws its lanes", [ctx.equal("lanes", lanes.join(), "atom,molecule,organism,project")], { critical: true });
+        const isBoardFirst = await tab.page.evaluate(() => document.querySelector("[data-dms-components-world]")?.firstElementChild?.hasAttribute("data-dms-design-frame") === true);
+        await ctx.verify(
+          "the Design system tab draws the board first, then its lanes",
+          [ctx.holds("the board's column opens the world", isBoardFirst, "first child of the world"), ctx.equal("lanes", lanes.join(), "atom,molecule,organism,project")],
+          { critical: true },
+        );
 
         await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
         await tab.page.locator("[data-dms-tuner-rung=role]").hover();
@@ -161,11 +250,7 @@ export const journeys = [
         ]);
 
         await tab.page.locator("[data-dms-tuner-rung=role]").click();
-        await tab.page.locator("[data-dms-tuner-radius] input[type=range]").evaluate((input) => {
-          if (!(input instanceof HTMLInputElement)) throw new Error("no radius control");
-          input.value = input.max;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        });
+        await tab.page.locator("[data-dms-tuner-radius] [role=slider]").first().press("End", { timeout: MODE_TIMEOUT_MS });
         const written = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
@@ -192,8 +277,8 @@ export const journeys = [
     id: "components-mode-draws-a-drag-and-writes-it-once",
     frontend: "dev",
     backend: "dev",
-    title: "in the mockup editor's Components mode, a drag of the card's corner redraws the card on the canvas while it lasts and writes design/theme.json once, on release",
-    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected",
+    title: "in the mockup editor's Design system tab, a drag of the card's corner redraws the card on the canvas while it lasts and writes design/theme.json once, on release",
+    entryPoint: "/mockup?name=<mockup>, Design system tab, the card variant selected",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-drag";
@@ -203,7 +288,7 @@ export const journeys = [
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
         await tab.goto(`/mockup?name=${name}&page=home`);
-        await openComponentsMode(tab.page);
+        await openDesignSystem(tab.page);
         await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
         const controls = await tab.page.evaluate(() => ["spacing", "text", "radius"].filter((key) => document.querySelector(`[data-dms-tuner-${key}]`) !== null));
         await ctx.verify("the card's shape offers its corner alone, the one setting a card takes", [ctx.equal("controls", controls.join(), "radius")]);
@@ -258,8 +343,8 @@ export const journeys = [
     id: "components-mode-selection-follows-the-corner",
     frontend: "dev",
     backend: "dev",
-    title: "the Components canvas draws its selection around the selected card and variant at a fixed distance from their own corner, square at radius 0 and round at a large one",
-    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected",
+    title: "the Design system canvas draws its selection around the selected card and variant at a fixed distance from their own corner, square at radius 0 and round at a large one",
+    entryPoint: "/mockup?name=<mockup>, Design system tab, the card variant selected",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-selection";
@@ -274,13 +359,14 @@ export const journeys = [
         ])) {
           writeCardRadius(root, rem, cardRadius);
           await tab.goto(`/mockup?name=${name}&page=home`);
-          await openComponentsMode(tab.page);
+          await openDesignSystem(tab.page);
           await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
           await tab.page.waitForSelector("[data-dms-design-variant='card:default'][aria-current]", { timeout: MODE_TIMEOUT_MS });
           const drawn = await tab.page.evaluate(selectionOutlines);
           const outlined = (/** @type {ReturnType<typeof selectionOutlines>["card"]} */ part) => part !== null && part.outline === "solid" && part.width > 0 && part.offset > 0;
           await ctx.verify(`at a project radius of ${rem}rem and a card corner of ${cardRadius}, the selection is the outline of the selected element, which follows its corner outside it (a ring of a fixed corner fails it)`, [
             ctx.holds("the selected card's surface", outlined(drawn.card), JSON.stringify(drawn.card)),
+            ctx.equal("the card's outline follows its surface's corner", drawn.card?.corner, drawn.surfaceCorner),
             ctx.holds("the selected variant's sample", outlined(drawn.sample), JSON.stringify(drawn.sample)),
           ]);
         }

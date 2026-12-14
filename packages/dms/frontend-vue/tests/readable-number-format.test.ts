@@ -33,7 +33,7 @@ describe("readableNumberFormat", () => {
   });
 
   it("leaves the separators of the other parts alone", () => {
-    expect(formatPrice(7700, "fr-FR")).toBe(`7${NARROW_NBSP}700,00${NBSP}€`);
+    expect(formatPrice(770000, "fr-FR")).toBe(`7${NARROW_NBSP}700,00${NBSP}€`);
     expect(formatPercentage(0.25, "fr-FR")).toBe(
       new Intl.NumberFormat("fr-FR", { style: "percent" }).format(0.25),
     );

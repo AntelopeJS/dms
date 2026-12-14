@@ -92,7 +92,7 @@ afterEach(() => {
 });
 
 describe("the Design system mode", () => {
-  it("draws every group of the design system on its board, and the inspector's sections (fails when a group of C1 is missing)", async () => {
+  it("draws every group of the design system on its board, with no atom samples, and the inspector's sections (fails when a group of C1 is missing or the samples come back)", async () => {
     await openDesign();
 
     const groups = findAll("[data-dms-design-group]").map((group) =>
@@ -104,8 +104,13 @@ describe("the Design system mode", () => {
       "colours",
       "shape",
       "typography",
-      "components",
     ]);
+    expect(find("[data-dms-design-sample]")).toBeNull();
+    expect(
+      find('[data-dms-design-type-card="scale"]')?.classList.contains(
+        "col-span-full",
+      ),
+    ).toBe(true);
     expect(findAll("[data-dms-design-role-card]")).toHaveLength(7);
     expect(find("[data-dms-design-logo]")).not.toBeNull();
     expect(find("[data-dms-design-seed]")).not.toBeNull();

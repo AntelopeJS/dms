@@ -6,7 +6,12 @@ import { getDataTypeId } from "./data-types/core";
 import type { DefaultDataTypes } from "./data-types/default-types";
 import type { CompanyNumberCountry } from "./data-types/default/options";
 import type * as RelationPickers from "./form-relation-options";
-import type { AxeOrientation, DefaultValue, EnumOption } from "./types";
+import type {
+  AxeOrientation,
+  DefaultValue,
+  EnumOption,
+  MoneyUnit,
+} from "./types";
 import "./internal/form-block-schema";
 import {
   FormBuilder,
@@ -275,12 +280,10 @@ export namespace FormComponents {
     placeholder?: string;
     /** Unit written after the field ("days"): an i18n key with `$`, or a literal. */
     suffix?: string;
-    /**
-     * ISO 4217 code ("USD") of the amount a price field holds; read where
-     * the value is written, never by the input. Unset, the DMS config's
-     * `currency`, else EUR.
-     */
+    /** ISO 4217 code of a price field; unset, the DMS config's `currency`, else EUR. */
     currency?: string;
+    /** How a price field stores amounts; `"minor"` shows 1234 as 12.34 in EUR. */
+    unit?: MoneyUnit;
     /**
      * `InputNumber` only. By default (`true`) a value typed outside `min` /
      * `max` is clamped into range when the field loses focus. `false` keeps

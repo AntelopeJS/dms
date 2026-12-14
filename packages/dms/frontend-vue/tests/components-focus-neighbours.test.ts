@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MountedViewer } from "./helpers/mockup-runtime";
 import {
   KPI_CARD_SAMPLE,
+  LOYALTY_BANNER,
   openComponents,
   settle,
 } from "./helpers/components-focus";
@@ -61,12 +62,15 @@ describe("the neighbours of Focus", () => {
     ).not.toBeNull();
   });
 
-  it("keep a compact tile for a node with no rendering, such as a page (fails when a page is drawn as a card or loses its tile)", async () => {
-    await focusOn("block:KpiCard");
+  it("keep a compact tile for a node with no rendering, such as an atom no card draws (fails when it is drawn as a card or loses its tile)", async () => {
+    viewer.unmount();
+    vi.unstubAllGlobals();
+    ({ viewer } = await openComponents(undefined, [], [LOYALTY_BANNER]));
+    await focusOn("composition:loyalty-banner");
 
-    const page = node(1, "page:orders");
-    expect(page?.tagName).toBe("BUTTON");
-    expect(page?.querySelector("[data-dms-component-card]")).toBeNull();
+    const atom = node(-1, "registry:DmsSectionHeader");
+    expect(atom?.tagName).toBe("BUTTON");
+    expect(atom?.querySelector("[data-dms-component-card]")).toBeNull();
   });
 
   it("mount the preview of a block neighbour that has a sample (fails when the previews are not provided to Focus, so the card stays on its text)", async () => {

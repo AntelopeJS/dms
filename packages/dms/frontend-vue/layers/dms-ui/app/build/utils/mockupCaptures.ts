@@ -131,7 +131,20 @@ export function captureKey(
   scheme: SketchScheme,
   sidebar: MockupSidebarExtras = {},
 ): string {
-  return `c${CAPTURE_VERSION}-${textDigest(
+  return designedCaptureKey(
+    pageDrawingDigest(page, locale, scheme, sidebar),
+    design,
+  );
+}
+
+/** The part of {@link captureKey} that `page` makes alone, whatever the design: a design being tried keeps it. */
+export function pageDrawingDigest(
+  page: MockupPageState,
+  locale: string,
+  scheme: SketchScheme,
+  sidebar: MockupSidebarExtras = {},
+): string {
+  return textDigest(
     JSON.stringify([
       page.fixtures ?? null,
       page.options.locale ?? locale,
@@ -141,9 +154,17 @@ export function captureKey(
         { ...NO_MENU, ...sidebarExtras(sidebar) },
         scheme,
       ),
-      design.fingerprint,
-      design.variables,
     ]),
+  );
+}
+
+/** The {@link captureKey} of the page whose {@link pageDrawingDigest} is `digest`, drawn with `design`. */
+export function designedCaptureKey(
+  digest: string,
+  design: DrawnDesign,
+): string {
+  return `c${CAPTURE_VERSION}-${textDigest(
+    JSON.stringify([digest, design.fingerprint, design.variables]),
   )}`;
 }
 

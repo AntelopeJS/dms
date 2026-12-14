@@ -29,8 +29,6 @@ async function mount(card: Card, isSelected: boolean): Promise<void> {
         focusedCell: undefined,
         isSelected,
         reach: reach.value,
-        isLinked: false,
-        isDimmed: false,
       }),
   });
   app.component("UButton", UButton);

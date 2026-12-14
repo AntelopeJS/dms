@@ -118,28 +118,38 @@ export function useTableViewRowCommands<T extends Data>(
     | "rowActions"
     | "filterState"
     | "deferred"
+    | "refresh"
   >,
 ) {
-  const { enableTableExport, tableProps, archiveMode } = scope.configuration;
+  const {
+    enableTableExport,
+    enableTableImport,
+    tableProps,
+    archiveMode,
+    location,
+  } = scope.configuration;
   const { t } = scope.tabs;
+  const { refreshAfterWrite } = scope.refresh;
+  const { openImport } = useTableViewImport({
+    location,
+    onImported: async () => {
+      await refreshAfterWrite();
+    },
+  });
   const { rowSelect } = scope.urlFilters;
   const { deleteRowsAction, archiveRowsAction, restoreRowsAction } =
     scope.rowActions;
   const { showArchived } = scope.filterState;
   const { deferred } = scope;
-  const customNavItems = computed(() => {
-    const items = [];
-
-    if (enableTableExport) {
-      items.push({
-        label: t("dms.button.export_data"),
-        icon: "i-ph-export",
-        onSelect: () => deferred.handleExportTable(),
-      });
-    }
-
-    return items;
-  });
+  const customNavItems = computed(() =>
+    tableTransferItems({
+      canExport: !!enableTableExport,
+      canImport: !!enableTableImport,
+      t,
+      onExport: () => deferred.handleExportTable(),
+      onImport: () => openImport(),
+    }),
+  );
 
   const deselectRows = (ids: string[]) => {
     const removed = new Set(ids);

@@ -5,6 +5,7 @@ import {
   openComponents as mountComponents,
   settle,
 } from "./helpers/components-focus";
+import { openSearch, pickInSearch } from "./helpers/mockup-search-pick";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -43,21 +44,8 @@ async function useButton(selector: string): Promise<void> {
   await settle();
 }
 
-async function jump(text: string, init: KeyboardEventInit = {}): Promise<void> {
-  window.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-  );
-  await settle();
-  const field = find("[data-dms-quick-jump-input]");
-  if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-  field.focus();
-  field.value = text;
-  field.dispatchEvent(new Event("input"));
-  await settle();
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }),
-  );
-  await settle();
+async function jump(text: string): Promise<void> {
+  await pickInSearch(viewer.host, await openSearch(viewer.host), text);
 }
 
 const center = () =>
@@ -112,7 +100,7 @@ describe("entering Focus", () => {
 
     expect(center()).toBe("composition:tier-pill");
     expect(column(-1)).toEqual(["cards", "statuses"]);
-    expect(column(1)).toEqual(["mockup:crm"]);
+    expect(column(1)).toEqual([]);
   });
 
   it("goes into an atom's card with Enter, and opens Focus on it with Enter from a cell (fails when Enter skips the cells of an atom)", async () => {
@@ -127,75 +115,18 @@ describe("entering Focus", () => {
     expect(center()).toBe("buttons");
   });
 
-  it("opens Focus from the outline with a double click and from the quick jump with Shift+Enter, and an outline click in Focus takes that card into focus (fails when the outline or the quick jump only select)", async () => {
-    find('[data-dms-outline-item="composition:tier-pill"]')?.dispatchEvent(
-      new MouseEvent("dblclick", { bubbles: true }),
-    );
-    await settle();
-    expect(center()).toBe("composition:tier-pill");
-
-    find('[data-dms-outline-item="block:KpiRow"]')?.click();
-    await settle();
-    expect(center()).toBe("block:KpiRow");
-
-    await inFocus("Escape");
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
-    );
-    await settle();
-    const field = find("[data-dms-quick-jump-input]");
-    if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
-    field.value = "Table view";
-    field.dispatchEvent(new Event("input"));
-    await settle();
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Enter",
-        shiftKey: true,
-        bubbles: true,
-      }),
-    );
-    await settle();
-    expect(center()).toBe("block:TableView");
-  });
-
-  it("keeps the keyboard in Focus through the quick jump: Escape gives it back to the stage, and a pick re-centres Focus with the keyboard on the stage (fails when a pick leaves the keyboard on the page or on the hidden canvas)", async () => {
+  it("leaves Focus on a pick in the search and gives the keyboard to the canvas, where Enter opens Focus on the card picked (fails when Focus keeps the card it was on, or the keyboard falls to the page)", async () => {
     await select("block:TableView");
     await onCanvas("Enter");
-    const stage = () => find("[data-dms-focus-stage]");
-    stage()?.focus();
-    const openJump = async () => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "k",
-          metaKey: true,
-          bubbles: true,
-        }),
-      );
-      await settle();
-      const field = find("[data-dms-quick-jump-input]");
-      if (!(field instanceof HTMLInputElement))
-        throw new Error("no quick jump");
-      return field;
-    };
-
-    (await openJump()).dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
-    await settle();
     expect(center()).toBe("block:TableView");
-    expect(document.activeElement).toBe(stage());
 
-    const field = await openJump();
-    field.value = "Search toolbar";
-    field.dispatchEvent(new Event("input"));
-    await settle();
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-    await settle();
+    await jump("Search toolbar");
+
+    expect(find("[data-dms-focus-view]")).toBeNull();
+    expect(selectedCard()).toBe("block:SearchToolbar");
+    expect(document.activeElement).toBe(find("[data-dms-components-viewport]"));
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:SearchToolbar");
-    expect(document.activeElement).toBe(stage());
   });
 
   it("restores Focus from the URL once the compositions are read (fails when a reload drops a composition in focus)", async () => {
@@ -237,12 +168,10 @@ describe("the keys in Focus", () => {
     expect(runtime.route.query.focus).toBe("block:TableView");
   });
 
-  it("shows the round Back arrow once the path has a step to go back to, and steps back with it (fails when the arrow shows on the first step or does not walk the path)", async () => {
-    expect(find("[data-dms-focus-back]")).toBeNull();
+  it("steps back along the path with Alt+Left and draws no round Back arrow over the stage (fails when the arrow is drawn again, or the path can no longer be walked back)", async () => {
     await inFocus("ArrowRight");
-    expect(find("[data-dms-focus-back]")?.className).toContain("rounded-full");
-    find("[data-dms-focus-back]")?.click();
-    await settle();
+    expect(find("[data-dms-focus-back]")).toBeNull();
+    await inFocus("ArrowLeft", { altKey: true });
     expect(center()).toBe("block:SearchToolbar");
     expect(find("[data-dms-focus-back]")).toBeNull();
   });
@@ -277,9 +206,24 @@ describe("the keys in Focus", () => {
       "block:ChartCard",
       "composition:tier-pill",
     ]);
-    expect(column(2)).toEqual(["block:KpiRow", "page:orders", "mockup:crm"]);
+    expect(column(2)).toEqual(["block:KpiRow"]);
     expect(column(3)).toEqual(["block:Dashboard"]);
     expect(column(4)).toEqual([]);
+  });
+
+  it("draws components only, no page and no other mockup in any column (fails when a page or a mockup is a node of Focus)", async () => {
+    find('[data-dms-component-card="cards"]')?.dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await settle();
+
+    const nodes = [...viewer.host.querySelectorAll("[data-dms-focus-node]")];
+    expect(nodes.length).toBeGreaterThan(1);
+    for (const node of nodes) {
+      expect(node.getAttribute("data-dms-focus-node")).not.toMatch(
+        /^(page|mockup):/,
+      );
+    }
   });
 });
 
@@ -298,22 +242,16 @@ describe("the keyboard after each action in Focus", () => {
     expect(center()).toBe("fields");
   });
 
-  it("follows a link with the arrows after the Back arrow, which the re-render removes (fails when the keyboard falls to the page)", async () => {
-    await inFocus("ArrowLeft");
-    await useButton("[data-dms-focus-back]");
-    expect(center()).toBe("block:TableView");
-    await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("block:SearchToolbar");
-  });
-
-  it("follows a link with the arrows after a pick in the quick jump, with Enter in Focus and with Shift+Enter from the Overview", async () => {
+  it("follows a link with the arrows after a pick in the search, with Enter on the canvas it hands the keyboard to (fails when the keyboard stays off the canvas after a pick)", async () => {
     await jump("KPI row");
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:KpiRow");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("block:PeriodSelector");
 
     await inFocus("Escape");
-    await jump("Table view", { shiftKey: true });
+    await jump("Table view");
+    await pressWhereFocused("Enter");
     expect(center()).toBe("block:TableView");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("block:SearchToolbar");
@@ -353,9 +291,9 @@ describe("the ways out of Focus", () => {
     await onCanvas("Enter");
   });
 
-  it("names where the top bar's back button returns: Components in Focus, the mockups otherwise (fails when it keeps reading Mockups in Focus)", async () => {
-    expect(back()?.dataset.dmsMockupBack).toBe("components");
-    expect(back()?.textContent).toContain("dms.mockup.back_components");
+  it("names where the top bar's back button returns: Design system in Focus, the mockups otherwise (fails when it keeps reading Mockups in Focus)", async () => {
+    expect(back()?.dataset.dmsMockupBack).toBe("design");
+    expect(back()?.textContent).toContain("dms.mockup.back_design");
 
     await inFocus("Escape");
     expect(back()?.dataset.dmsMockupBack).toBe("mockups");
@@ -363,13 +301,6 @@ describe("the ways out of Focus", () => {
 
   it.each([
     ["Escape", () => inFocus("Escape")],
-    [
-      "the round ✕",
-      async () => {
-        find("[data-dms-focus-exit]")?.click();
-        await settle();
-      },
-    ],
     [
       "the top bar's back button",
       async () => {
@@ -391,13 +322,8 @@ describe("the ways out of Focus", () => {
     },
   );
 
-  it("draws the exit as the builder's round outlined ✕ (fails when Focus keeps a small ghost button)", () => {
-    const exit = find("[data-dms-focus-exit]");
-    expect(exit?.className).toContain("rounded-full");
-    expect(exit?.className).toContain("shadow-md");
-    expect(exit?.getAttribute("aria-label")).toBe(
-      "dms.mockup.design_system.focus_exit",
-    );
+  it("draws no round ✕ over the stage: Escape and the top bar's back button are the ways out (fails when the round exit button is drawn again)", () => {
+    expect(find("[data-dms-focus-exit]")).toBeNull();
   });
 });
 
@@ -444,27 +370,22 @@ describe("the keyboard and the ring when Focus opens", () => {
 });
 
 describe("Focus across a change of mode", () => {
-  it.each(["pages", "design"])(
-    "gives the stage the keyboard back after a round trip through %s, so Left follows a link (fails when the mode switch keeps the keyboard)",
-    async (mode) => {
-      await select("block:TableView");
-      await onCanvas("Enter");
-      const modeButton = (name: string) =>
-        find(
-          `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${name === "pages" ? "view" : "mode"}_${name}"]`,
-        );
-      for (const name of [mode, "components"]) {
-        modeButton(name)?.focus();
-        modeButton(name)?.click();
-        await settle();
-      }
+  it("gives the stage the keyboard back after a round trip through Pages, so Left follows a link (fails when the mode switch keeps the keyboard)", async () => {
+    await select("block:TableView");
+    await onCanvas("Enter");
+    const modeButton = (label: string) =>
+      find(`[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${label}"]`);
+    for (const label of ["view_pages", "mode_design"]) {
+      modeButton(label)?.focus();
+      modeButton(label)?.click();
+      await settle();
+    }
 
-      expect(center()).toBe("block:TableView");
-      expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
-      await pressWhereFocused("ArrowLeft");
-      expect(center()).toBe("block:SearchToolbar");
-    },
-  );
+    expect(center()).toBe("block:TableView");
+    expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
+    await pressWhereFocused("ArrowLeft");
+    expect(center()).toBe("block:SearchToolbar");
+  });
 });
 
 describe("Space held while Focus opens", () => {

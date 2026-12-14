@@ -2,18 +2,21 @@ import { useResizeObserver } from "@vueuse/core";
 import { ref, watch, type Ref } from "vue";
 import type { DesignRole } from "../../utils/designSystem";
 import { rectIn } from "./componentsReach";
-import type { DesignCanvas } from "./useDesignCanvas";
+import type { ComponentsCanvas } from "./useComponentsCanvas";
 import type { HealthFocus } from "./useDesignHealth";
 
 /**
  * The board of the Design system canvas, in the world: its layout size is the
- * canvas's one frame, measured again as it changes and kept while the mode is
- * hidden; and a "Go to" of the Health panel moves the camera to the role
+ * canvas's board frame, measured again as it changes and kept while the tab
+ * is hidden; and a "Go to" of the Health panel moves the camera to the role
  * card it names once the board is drawn and the canvas has a size, the least
  * that shows the card, measured in the world's own pixels.
  */
 export function useDesignBoardFrame(options: {
-  canvas: DesignCanvas;
+  canvas: Pick<
+    ComponentsCanvas,
+    "placeBoard" | "board" | "hasSize" | "revealRect"
+  >;
   /** The element the board is drawn in, placed at the world's origin. */
   frame: Readonly<Ref<HTMLElement | null>>;
   focus: Readonly<Ref<HealthFocus | undefined>>;
@@ -23,11 +26,14 @@ export function useDesignBoardFrame(options: {
   function measure(): void {
     const element = frame.value;
     if (!element) {
-      canvas.place(undefined);
+      canvas.placeBoard(undefined);
       return;
     }
     if (element.offsetWidth === 0) return;
-    canvas.place({ width: element.offsetWidth, height: element.offsetHeight });
+    canvas.placeBoard({
+      width: element.offsetWidth,
+      height: element.offsetHeight,
+    });
   }
 
   useResizeObserver(frame, measure);
@@ -42,7 +48,7 @@ export function useDesignBoardFrame(options: {
     { immediate: true },
   );
   watch(
-    [owed, canvas.frames, canvas.hasSize],
+    [owed, canvas.board, canvas.hasSize],
     () => {
       const board = frame.value;
       if (!owed.value || !board || !canvas.hasSize.value) return;

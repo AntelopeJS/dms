@@ -146,6 +146,11 @@ function definedEntries(obj: ConfigObject): [string, ConfigValue][] {
   return Object.entries(obj).filter(([, value]) => value !== undefined);
 }
 
+function withMoneyUnit(config: ConfigObject | undefined): ConfigObject {
+  const { unit = "minor", ...rest } = config ?? {};
+  return { unit, ...rest };
+}
+
 function dataTypeText(value: DataTypeSentinel, ctx: EmitContext): string {
   const id = value.$dataType;
   const descriptor = buildCatalog().dataTypes.find((type) => type.id === id);
@@ -153,7 +158,8 @@ function dataTypeText(value: DataTypeSentinel, ctx: EmitContext): string {
     throw new UnknownDataTypeError(id);
   }
   ctx.addImport(descriptor.import);
-  const config = isLiteralObject(value.config) ? value.config : undefined;
+  const written = isLiteralObject(value.config) ? value.config : undefined;
+  const config = id === "price" ? withMoneyUnit(written) : written;
   const arg =
     config && definedEntries(config).length > 0
       ? objectValueText(config, ctx)

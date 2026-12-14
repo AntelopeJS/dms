@@ -20,18 +20,20 @@ import {
   unmount,
   viewer,
 } from "./helpers/mockup-database";
-import { findInDrawers } from "./helpers/mockup-drawers";
 import { defined } from "./helpers/defined";
 import { drag } from "./helpers/flow-drag";
 import { flush, mockupState } from "./helpers/mockup-runtime";
 import type { MockupEntityState } from "../layers/dms-ui/app/entries/utils/mockup";
 
-const DRAWER = "[data-dms-mockup-database-drawer]";
+const RIGHT = '[data-dms-drawer="right"]';
+const TITLE = "[data-dms-mockup-inspector-title]";
 const SELECTION = "[data-dms-selection-pill]";
 const INSPECT = "[data-dms-selection-action]";
 const ISOLATE = "[data-dms-selection-isolate]";
 const SCHEME = "[data-dms-canvas-scheme]";
 const EXPLORER = "[data-dms-mockup-database]";
+const STRIP = "[data-dms-mockup-database-view]";
+const DIAGRAM = "[data-dms-mockup-database-diagram]";
 const NODE_BOX = "[data-dms-mockup-database-node]";
 const HAND = "[data-dms-canvas-tool-hand]";
 const POINTER = "[data-dms-canvas-tool-pointer]";
@@ -109,16 +111,15 @@ describe("the DB explorer's selection pill", () => {
     expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("on");
   });
 
-  it("opens the drawer of the selected table with Inspect (fails when Inspect opens nothing or another table's drawer)", async () => {
+  it("unfolds the right panel on the selected table with Inspect (fails when Inspect leaves the panel folded behind its rail, or shows another table)", async () => {
     await openExplorer({ entities: CHAIN });
     await click(node("orders"));
-    expect(findInDrawers(DRAWER)).toBeNull();
+    await click(`${RIGHT} [data-dms-mockup-panel-close="right"]`);
+    expect(find(RIGHT)).toBeNull();
 
     await click(INSPECT);
 
-    expect(findInDrawers('[role="dialog"] h2')?.textContent?.trim()).toBe(
-      "orders",
-    );
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("orders");
   });
 
   it("leaves only the selected table and its neighbours on Isolate, with no arc to a hidden table, and shows all again on a second click (fails when a two-hop table stays, an arc dangles, or the toggle does not restore every table)", async () => {
@@ -285,5 +286,38 @@ describe("the DB explorer's tool", () => {
     await click(PAGES_SEGMENT);
     expect(find(POINTER)?.getAttribute("aria-pressed")).toBe("true");
     expect(find(HAND)?.getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
+describe("the DB explorer's canvas with a table open", () => {
+  it("hangs the pill from the strip's bottom edge: its box is the stage under the Diagram/Data strip, not the section (fails when the pill sits in the unpositioned section, 8px under the strip)", async () => {
+    await openExplorer({ entities: CHAIN });
+    await click(node("orders"));
+
+    const stage = find(SELECTION)?.parentElement?.parentElement;
+    expect(stage?.dataset.dmsMockupDatabaseStage).toBeDefined();
+    expect(stage?.className).toContain("relative");
+    expect(stage?.previousElementSibling).toBe(find(STRIP));
+    expect(stage?.contains(find(DIAGRAM))).toBe(true);
+  });
+
+  it("fades no table on a selection: the open table is ringed, a linked one has its relation rows tinted and a table apart keeps full opacity (fails when a table apart from the open one gets a faded state or an opacity class)", async () => {
+    await openExplorer({ entities: CHAIN });
+    await click(node("orders"));
+
+    const boxes = all(NODE_BOX);
+    expect(boxes.map((box) => box.dataset.dmsMockupDatabaseNode)).toEqual(
+      expect.arrayContaining(["customers", "orders", "invoices", "payments"]),
+    );
+    for (const box of boxes) {
+      expect(box.className).not.toMatch(/opacity/);
+      expect(box.dataset.focus).not.toBe("faded");
+    }
+    const apart = defined(find('[data-dms-mockup-database-node="payments"]'));
+    expect(apart.dataset.focus).toBeUndefined();
+    expect(apart.querySelector("[data-linked]")).toBeNull();
+    const linked = defined(find('[data-dms-mockup-database-node="customers"]'));
+    expect(linked.dataset.focus).toBe("linked");
+    expect(linked.querySelector("[data-linked]")).not.toBeNull();
   });
 });

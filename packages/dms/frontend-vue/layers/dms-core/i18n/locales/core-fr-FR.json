@@ -420,6 +420,7 @@
       "too_short": "Cette valeur est trop courte.",
       "too_small": "Cette valeur est trop petite.",
       "too_large": "Cette valeur est trop grande.",
+      "too_many_decimals": "Ce montant a plus de décimales que sa devise n’en permet.",
       "named_required": "{field} est obligatoire.",
       "named_invalid": "{field} n’est pas valide.",
       "with_values": "{message} : {values}",
@@ -807,7 +808,18 @@
         "count_batch_uri_too_long": "URI de comptage groupé trop longue.",
         "too_many_count_batch_queries": "Trop de requêtes de comptage groupées.",
         "missing_ids": "Identifiants manquants.",
-        "unknown_footer_summary": "Résumé de pied de tableau inconnu : \"{id}\"."
+        "unknown_footer_summary": "Résumé de pied de tableau inconnu : \"{id}\".",
+        "import_refused": "Le fichier a été refusé et aucune ligne n'a été créée. Problèmes trouvés : {count}.",
+        "import_row_refused": "La ligne a été refusée.",
+        "import_unknown_column": "Aucune colonne exportée ne porte ce nom.",
+        "import_duplicate_column": "Cette colonne apparaît plusieurs fois.",
+        "import_malformed_csv": "Cette ligne n'est pas du CSV valide.",
+        "import_no_rows": "Le fichier ne contient aucune ligne à importer.",
+        "import_too_many_rows": "Le fichier contient plus de {max} lignes. Découpez-le et importez les parties une à une.",
+        "import_missing_mandatory": "Une valeur est requise.",
+        "import_invalid_value": "Cette valeur n'est pas acceptée.",
+        "import_not_a_number": "Ce n'est pas un nombre.",
+        "import_too_many_decimals": "Plus de décimales que {currency} n'en admet ({decimals})."
       },
       "file": {
         "not_found": "Fichier introuvable",

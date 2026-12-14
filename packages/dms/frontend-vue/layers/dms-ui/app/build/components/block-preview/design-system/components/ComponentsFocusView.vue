@@ -18,7 +18,10 @@ import type { ComponentSamples } from "../../../../composables/block-preview/use
 import { createMountQueue } from "../../../../utils/mountQueue";
 import { rectIn } from "../../../../composables/block-preview/componentsReach";
 import type { FocusCamera } from "../../../../composables/block-preview/useComponentsCanvas";
-import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import {
+  injectDesignSurface,
+  useSurfaceStyleRule,
+} from "../../../../composables/block-preview/useDesignSurface";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
 import type { OverviewFrame } from "../../../../utils/mockupOverview";
 import type { CardReach } from "../../../../utils/canvasReach";
@@ -31,7 +34,6 @@ import {
   focusOn,
   focusSides,
   FOCUS_CENTER_FRAME,
-  travel,
   visit,
   type FocusPlace,
 } from "../../../../utils/componentsFocus";
@@ -55,14 +57,12 @@ import { linkHead, type MockupLinkState } from "../../../../utils/canvasLinks";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
-import MockupCanvasClose from "../../MockupCanvasClose.vue";
 import MockupLinkHeads from "../../MockupLinkHeads.vue";
-import MockupShortcutTip from "../../MockupShortcutTip.vue";
 import ComponentCard from "./ComponentCard.vue";
 import FocusComposition from "./FocusComposition.vue";
 
 /**
- * Focus, the Components mode's second view: the node in focus at its natural
+ * Focus, the Design system tab's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
  * right, a column per step, each link drawn as every link of the canvases
  * is (`MockupLinkHeads`), lit where it touches the node. It is drawn on a
@@ -70,9 +70,8 @@ import FocusComposition from "./FocusComposition.vue";
  * the toolbar drives), which frames the node and its nearest columns as it
  * opens and when the node changes, and which a fit frames again. Left and Right follow a
  * link, Up and Down go through the column the node was picked in, Alt with
- * Left or Right walks the path, a round Back button at the top start steps
- * back along it, and Escape or the round ✕ at the top end returns to the
- * Overview; a key Focus does not take falls to the canvas, whose arrows pan.
+ * Left or Right walks the path, and Escape returns to the Overview; a key
+ * Focus does not take falls to the canvas, whose arrows pan.
  * What a hovered "Apply to" choice reaches is tinted as on the Overview.
  */
 const props = defineProps<{
@@ -100,6 +99,9 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
+useSurfaceStyleRule(
+  "[data-dms-focus-view] :is([data-dms-component-card-body], [data-dms-component-card-frame])",
+);
 
 const place = shallowRef<FocusPlace>(focusOn(center.value));
 watch(center, (id) => {
@@ -169,10 +171,6 @@ function go(id: string, siblings: readonly GraphNode[]): void {
     id,
     siblings.map((entry) => entry.id),
   );
-}
-
-function step(at: number): void {
-  place.value = travel(place.value, at) ?? place.value;
 }
 
 const taken = new WeakSet<KeyboardEvent>();
@@ -382,8 +380,6 @@ onMounted(async () => {
                 :focused-cell="undefined"
                 :is-selected="true"
                 :reach="reach?.get(center)"
-                :is-linked="false"
-                :is-dimmed="false"
                 @select="$event && emit('pick', center, $event)"
               />
               <FocusComposition
@@ -438,8 +434,6 @@ onMounted(async () => {
                   :focused-cell="undefined"
                   :is-selected="false"
                   :reach="reach?.get(entry.id)"
-                  :is-linked="false"
-                  :is-dimmed="false"
                   @select="go(entry.id, column.nodes)"
                 />
               </div>
@@ -483,23 +477,6 @@ onMounted(async () => {
         </template>
       </div>
     </MockupCanvas>
-    <MockupShortcutTip v-if="place.at > 0" :label="t(`${K}.focus_back`)">
-      <UButton
-        size="xl"
-        color="neutral"
-        variant="outline"
-        icon="i-ph-arrow-left"
-        class="absolute start-3 top-3 z-40 rounded-full shadow-md"
-        :aria-label="t(`${K}.focus_back`)"
-        data-dms-focus-back
-        @click="step(place.at - 1)"
-      />
-    </MockupShortcutTip>
-    <MockupCanvasClose
-      :label="t(`${K}.focus_exit`)"
-      data-dms-focus-exit
-      @close="emit('exit')"
-    />
   </div>
 </template>
 

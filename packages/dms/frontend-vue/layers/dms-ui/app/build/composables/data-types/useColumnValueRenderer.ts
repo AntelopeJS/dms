@@ -4,6 +4,12 @@ import type {
   DataType,
   DataTypeFormatter,
 } from "#dms-core/app/composables/data-types/useDataType";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
+import {
+  amountInMajorUnit,
+  currencyCodeOf,
+  moneyUnitOf,
+} from "#dms-core/app/utils/money";
 import { isNumber, isString } from "#dms-core/app/utils/type-check";
 import { childOf } from "./cellHelpers";
 
@@ -67,6 +73,61 @@ function renderEmptyFallback(
     : fallback;
 }
 
+const PRICE_TYPE_ID = "price";
+
+function displayOptionsOf(
+  display: NonNullable<RenderableColumn["display"]>,
+  typeOptions: ResolvedColumnRenderer["options"],
+): ResolvedColumnRenderer["options"] {
+  const own = display.options;
+  if (!own) return typeOptions;
+  if (display.type !== PRICE_TYPE_ID || own.unit !== undefined) return own;
+  return { ...own, unit: typeOptions?.unit };
+}
+
+function resolveRenderer(column: RenderableColumn): ResolvedColumnRenderer {
+  const typeOptions = column.type?.inputComponent?.options;
+  if (!column.display) return { typeId: column.type?.id, options: typeOptions };
+  const displayOptions = displayOptionsOf(column.display, typeOptions);
+  return {
+    typeId: column.display.type,
+    options: { ...displayOptions, typeOptions, columnType: column.type?.id },
+  };
+}
+
+function priceOptionsOf(
+  column: RenderableColumn,
+): ResolvedColumnRenderer["options"] | null {
+  if (column.display?.type === PRICE_TYPE_ID) {
+    return resolveRenderer(column).options;
+  }
+  if (column.type?.id === PRICE_TYPE_ID) {
+    return column.type.inputComponent?.options;
+  }
+  return null;
+}
+
+/**
+ * A figure over a column's values (the sum of a footer) in the main unit of
+ * its currency when the column is a price kept in minor units, by its type or
+ * its display, so a currency format writes 12.34 for 1234; any other figure
+ * as it is.
+ */
+export function inColumnMainUnit(
+  column: RenderableColumn,
+  value: number,
+): number {
+  const options = priceOptionsOf(column);
+  if (options === null) return value;
+  const unit = isString(options?.unit) ? options.unit : undefined;
+  const currency = isString(options?.currency) ? options.currency : undefined;
+  return amountInMajorUnit(
+    value,
+    moneyUnitOf(unit),
+    currencyCodeOf(currency, useDefaultCurrency()),
+  );
+}
+
 /**
  * Renders a row's value for a column through the formatter of its data type
  * (or of its `display` data type), the way the grid draws its cells. The row
@@ -76,19 +137,6 @@ function renderEmptyFallback(
 export function useColumnValueRenderer() {
   const { getDataType } = useDataTypes();
   const { locale } = useI18n();
-
-  const resolveRenderer = (
-    column: RenderableColumn,
-  ): ResolvedColumnRenderer => {
-    const typeOptions = column.type?.inputComponent?.options;
-    if (!column.display)
-      return { typeId: column.type?.id, options: typeOptions };
-    const displayOptions = column.display.options ?? typeOptions;
-    return {
-      typeId: column.display.type,
-      options: { ...displayOptions, typeOptions, columnType: column.type?.id },
-    };
-  };
 
   const isNumericColumn = (column: RenderableColumn): boolean => {
     const { typeId } = resolveRenderer(column);

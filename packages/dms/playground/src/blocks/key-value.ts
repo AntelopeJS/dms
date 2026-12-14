@@ -80,7 +80,7 @@ export class PageBlocksKeyValue extends PageController(
             { label: "Plan", value: "Business" },
             {
               label: "Next invoice",
-              value: 588,
+              value: 58800,
               type: "money",
               detail: "Oct 31",
             },
@@ -131,7 +131,7 @@ export class PageBlocksKeyValue extends PageController(
         type: "mono",
         copyValue: "https://api.example.com/v1",
       },
-      { label: "Monthly cost", value: 1240.5, type: "money", currency: "USD" },
+      { label: "Monthly cost", value: 124050, type: "money", currency: "USD" },
       {
         label: "Documentation",
         value: "antelopejs.com",
@@ -146,11 +146,11 @@ export class PageBlocksKeyValue extends PageController(
     columns: 3,
     currency: "EUR",
     items: [
-      { label: "Subtotal", value: 490, type: "money" },
-      { label: "VAT 21%", value: 102.9, type: "money" },
-      { label: "Total", value: 592.9, type: "money" },
+      { label: "Subtotal", value: 49000, type: "money" },
+      { label: "VAT 21%", value: 10290, type: "money" },
+      { label: "Total", value: 59290, type: "money" },
       { label: "Paid", value: 0, type: "money" },
-      { label: "Converted", value: 641.2, type: "money", currency: "USD" },
+      { label: "Converted", value: 64120, type: "money", currency: "USD" },
       { label: "Due", value: "2026-10-31", type: "date" },
     ],
   });
@@ -275,7 +275,7 @@ export class PageBlocksKeyValue extends PageController(
         card: false,
         items: [
           { label: "Best day", value: "2026-09-14", type: "date" },
-          { label: "Average basket", value: 185.4, type: "money" },
+          { label: "Average basket", value: 18540, type: "money" },
         ],
       }),
     );

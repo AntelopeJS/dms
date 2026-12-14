@@ -7,6 +7,7 @@ import {
 } from "../../build/composables/blocks/blockDataState";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
+import type { MoneyUnit } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,
@@ -41,6 +42,8 @@ interface Props extends DefaultComponentProps {
   valueFormat?: ValueFormat;
   /** ISO 4217 code of an amount; defaults to the project's currency. */
   currencyCode?: string;
+  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
   /** A rising value is the bad outcome: the delta's colours swap. */
@@ -70,6 +73,10 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const writing = computed(() => ({
+  precision: props.valuePrecision,
+  unit: props.unit,
+}));
 
 const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
@@ -125,7 +132,7 @@ const formatted = computed(() =>
         props.valueFormat,
         locale.value,
         currency.value,
-        props.valuePrecision,
+        writing.value,
       ),
 );
 
@@ -137,7 +144,7 @@ const previousFormatted = computed(() =>
           props.valueFormat,
           locale.value,
           currency.value,
-          props.valuePrecision,
+          writing.value,
         ),
       })
     : null,
@@ -152,6 +159,7 @@ const nestedContext: NestedChartContext = reactive({
   hideLegend: computed(() => !props.showSeriesLegend),
   valueFormat: computed(() => props.valueFormat),
   currencyCode: currency,
+  unit: computed(() => props.unit),
   valuePrecision: computed(() => props.valuePrecision),
 });
 

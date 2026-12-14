@@ -10,6 +10,7 @@ import CommandPaletteAssistantAnswer from "../../build/components/layout/Command
 import { ASSISTANT_MODE_KEY } from "../../build/composables/command-palette/assistantGroups";
 import { useCommandPaletteAssistantMode } from "../../build/composables/command-palette/useCommandPaletteAssistantMode";
 import { SHORTCUTS_PAGE_SHORTCUT } from "#dms-ui/app/entries/composables/global/shortcuts";
+import { COMMAND_PALETTE_FUSE_OPTIONS } from "#dms-ui/app/utils/commandPaletteSearchText";
 
 const { t } = useI18n();
 const appConfig = useDmsAppConfig();

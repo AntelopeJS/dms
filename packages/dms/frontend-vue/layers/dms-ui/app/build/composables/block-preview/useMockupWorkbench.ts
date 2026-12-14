@@ -12,6 +12,7 @@ import { useMockupEditing } from "./useMockupEditing";
 import { useMockupGridLayout } from "./useMockupGridLayout";
 import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
+import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
 import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
 import { inspectorReveal } from "./useMockupPanelReveal";
@@ -19,6 +20,7 @@ import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
 import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
+import { useMockupSearch } from "./useMockupSearch";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
 import { useMockupSession } from "./useMockupSession";
 import { useMockupSidebars } from "./useMockupSidebars";
@@ -77,7 +79,8 @@ function useWorkbenchMockup(
   const replacing = ref<string>();
   const converting = ref<string>();
   const showsShortcuts = ref(false);
-  const showsAgent = ref(false);
+  const ownAgentDraft = useMockupOwnAgentDraft().take(options.name);
+  const showsAgent = ref(ownAgentDraft !== undefined);
 
   const spec = editor.spec;
   const {
@@ -124,6 +127,7 @@ function useWorkbenchMockup(
     pages,
     catalog,
     isOverview,
+    ownAgentDraft,
   });
   return {
     name: options.name,
@@ -162,7 +166,7 @@ type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
-  { design, canvasScheme }: WorkbenchDesign,
+  { design, canvasScheme, mode }: WorkbenchDesign,
   showInspector: () => boolean,
 ) {
   const { state, editor, requestedPage } = mockup;
@@ -207,7 +211,8 @@ function useWorkbenchEditing(
   );
   const overview = useMockupOverview({
     name: options.name,
-    isOpen: mockup.isOverview,
+    isOpen: computed(() => mockup.isOverview.value && mode.value === "pages"),
+    isCovered: mockup.database.isOpen,
     pages: mockup.pages,
     categories: mockup.categories,
     sidebars: mockup.sidebars,
@@ -238,6 +243,7 @@ function useWorkbenchActivation(
     document: mockup.previewSrc,
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
     isSettled: overview.isSettled,
+    isObscured: mockup.database.isOpen,
     variables: previewVariables,
     design: design.writtenDesign,
     scheme: canvasScheme,
@@ -285,6 +291,7 @@ function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   edits: WorkbenchEditing,
   studio: WorkbenchDesign,
+  openSearch: () => void,
 ) {
   const { editing, overview, previewVariables } = edits;
   const { spec, history, viewedPage, isOverview, isReadOnly, database } =
@@ -342,6 +349,7 @@ function useWorkbenchCanvas(
     isReadOnly,
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
+    openSearch,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
     stepBackDatabase: database.stepBack,
@@ -435,7 +443,13 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   });
   const showInspector = inspectorReveal({ ...mockup, health });
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
-  const canvas = useWorkbenchCanvas(mockup, edits, studio);
+  const canvas = useWorkbenchCanvas(mockup, edits, studio, () => search.open());
+  const search = useMockupSearch({
+    ...mockup,
+    ...studio,
+    ...edits,
+    ...canvas,
+  });
   const { designVersions } = useWorkbenchVersions({
     authFetch: mockup.$authFetch,
     history: mockup.history,
@@ -457,6 +471,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     health,
     designVersions,
     isPageOpen,
+    search,
     ...canvas,
   };
 }

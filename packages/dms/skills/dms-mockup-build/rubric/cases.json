@@ -169,7 +169,7 @@
         },
         {
           "id": "keeps-badges-and-prices",
-          "text": "The status columns are sent without a display, or with the badge the Builder proposes, never as display null; the totals, amounts and prices are sent as { kind: \"price\", currency: \"EUR\" }."
+          "text": "The status columns are sent without a display, or with the badge the Builder proposes, never as display null; the totals, amounts and prices are sent as { kind: \"price\", currency: \"EUR\" }, their unit left to the Builder, not copied from the mockup's \"unit\": \"minor\"."
         },
         {
           "id": "table-options-renamed",

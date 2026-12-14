@@ -107,6 +107,7 @@ export class PageDashboardShowcase extends PageController("chart-dashboard", {
           fetchUrl: "/api/dashboard/top-products?limit=25",
           periodScope: SCOPE_ID,
           valueFormat: "currency",
+          unit: "major",
           showSparkline: false,
           showDelta: true,
           highlightTopN: 3,

@@ -3,6 +3,7 @@ import {
   HTTPResult,
   MultiParameter,
   Parameter,
+  RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
@@ -21,6 +22,7 @@ import { AuthUser } from "../../auth";
 import type { User } from "../../auth/db";
 import {
   authorizeAction,
+  getAuthorizedRequestUser,
   LIST_ACTION,
   SELECT_ACTION,
   VIEW_ACTION,
@@ -38,12 +40,14 @@ import {
   restoreRows,
   startExport,
   summarizeWithSearch,
+  type TableViewImportResult,
   type TableViewListPage,
 } from "./data-functions";
 import type { RowBulkOperationParams } from "./internal/data-functions";
 import { withAuditedRows } from "./internal/audit";
 import { withFilePromotion } from "./internal/files";
 import { withColumnConditions } from "./internal/column-conditions";
+import { runImport } from "./internal/import";
 import {
   createGuardedConfirmRoute,
   createGuardedWriteRoute,
@@ -52,6 +56,7 @@ import {
 import {
   extractBulkArgIds,
   extractFromResult,
+  extractImportedIds,
   extractMultiParamId,
   extractSingleParamId,
   withPresenceAcquire,
@@ -296,6 +301,40 @@ function createBatchCountRoute(actionId: string): DataControllerCallback {
   };
 }
 
+/** `DefaultRoutes.New` behind the columns' conditions, the guard and the file promotion. */
+const createRowRoute = withColumnConditions(
+  createGuardedWriteRoute(withFilePromotion(DefaultRoutes.New), "new"),
+  "new",
+);
+
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
+/** The import behind its permission check, which records the user it ran for. */
+const importRoute: DataControllerCallback<
+  unknown,
+  TableViewImportResult,
+  [RequestContext, Parameters.NewParameters, Buffer]
+> = {
+  func: function (
+    this: globalThis.Parameters<typeof listWithSearch>[0] & {
+      constructor: ConstructorParameters<typeof TableViewMeta>[0];
+    },
+    ctx: RequestContext,
+    _params: Parameters.NewParameters,
+    csv: Buffer,
+  ) {
+    return runImport({
+      controller: this,
+      ctx,
+      csv,
+      user: getAuthorizedRequestUser(ctx),
+      createRow: async (body) => createRowRoute.func.call(this, ctx, {}, body),
+    });
+  },
+  args: [Context(), Parameters.New(), RawBody(MAX_IMPORT_BYTES)],
+  method: "post",
+};
+
 function createEditRoute<O, R>(
   baseRoute: DataControllerCallback<
     O,
@@ -360,13 +399,23 @@ export namespace TableViewRoutes {
   );
   export const New = withRealtimeMutation(
     { eventType: "created", extractIds: extractFromResult },
-    withActionCheck(
-      "add",
-      withColumnConditions(
-        createGuardedWriteRoute(withFilePromotion(DefaultRoutes.New), "new"),
-        "new",
-      ),
-    ),
+    withActionCheck("add", createRowRoute),
+  );
+  /**
+   * `POST <location>/import`: creates the rows of a CSV file in the format
+   * the table view's export writes (UTF-8, the BOM optional, one header line
+   * of `@Exported` field keys). Rows only: nothing is edited or deleted. It is
+   * served to whoever may add a row, mounted with `new`, and runs every row
+   * through the table's validators and the `new` route's guards, so a row is
+   * created as one added by hand.
+   *
+   * All or nothing: a file any row of which is refused stores no row, and
+   * answers 400 with `refusals`, each naming its line, its column and its
+   * reason. At most 1,000 rows. Answers `{ created, ids }`.
+   */
+  export const Import = withRealtimeMutation(
+    { eventType: "created", extractIds: extractImportedIds },
+    withActionCheck("add", importRoute),
   );
   /**
    * `PUT <location>/edit?id=<id>`: a partial update of the row whose
@@ -504,6 +553,7 @@ export namespace TableViewRoutes {
     countBatch: CountBatch,
     summary: Summary,
     new: New,
+    import: Import,
     edit: Edit,
     delete: Delete,
     archive: Archive,

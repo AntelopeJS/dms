@@ -17,7 +17,7 @@ const ATOMS = Object.entries(ATOM_CATALOG).flatMap(([atom, entry]) =>
   entry.via === "ui" ? [{ atom, entry }] : [],
 );
 
-/** Every key the Components mode builds from its own data: an atom, a role, a card, a lane, a state, a fill or a key of the canvas. */
+/** Every key the Design system tab builds from the components' own data: an atom, a role, a card, a lane, a state, a fill or a key of the canvas. */
 const KEYS: readonly string[] = [
   ...ATOMS.flatMap(({ atom }) => [
     `${K}.tuner.every_${atom}`,
@@ -36,7 +36,6 @@ const KEYS: readonly string[] = [
   ...buildCanvasCards([], []).list.flatMap((card) =>
     "key" in card.title ? [card.title.key] : [],
   ),
-  `${K}.outline_modules`,
   ...CANVAS_LANES.flatMap((lane) => [
     `${K}.lane_${lane}`,
     `${K}.level_${lane}`,
@@ -58,7 +57,7 @@ const LOCALES = [
   "fr-FR",
 ] satisfies readonly (keyof typeof i18n.global.messages.value)[];
 
-describe("the Components mode's words", () => {
+describe("the Design system tab's component words", () => {
   it.each(LOCALES)(
     "has a string in %s for every key its atoms, roles, cards, lanes, states and keys make (fails when an inspector shows a raw key such as tuner.every_card)",
     (locale) => {

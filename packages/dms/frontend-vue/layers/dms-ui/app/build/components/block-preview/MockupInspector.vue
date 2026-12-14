@@ -32,14 +32,15 @@ import {
 import type { MockupIssue, MockupPageState } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupBuiltBy from "./MockupBuiltBy.vue";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
 import MockupPageInspector from "./MockupPageInspector.vue";
 import MockupSketchStatePicker from "./MockupSketchStatePicker.vue";
 
 /**
- * Edit mode's right panel. A selected block shows its visual options, Content
+ * Edit mode's right panel. Its sticky header names what is selected: the
+ * block, with its breadcrumb trail under it, or with nothing selected the open
+ * page. A selected block shows its visual options, Content
  * and Style, and says its data is sample data; a custom zone offers the AI or a
  * DMS block in its place, and picks the state it is drawn in when it has
  * named states; a custom section, a custom zone or a Composition drawing its
@@ -120,6 +121,12 @@ const trail = computed(() => {
     ? [...path, itemLabel(block.value, props.item)]
     : path;
 });
+const title = computed(() => {
+  if (!node.value) return props.spec.pages[props.page]?.title;
+  return isSketch.value
+    ? t("dms.mockup.sketch_title")
+    : blockName(node.value, props.catalog);
+});
 const hasData = computed(() => {
   const type = block.value;
   if (!type) return false;
@@ -160,27 +167,22 @@ function setOption(key: string, value: JsonValue | undefined): void {
 <template>
   <div class="min-h-0 flex-1 overflow-y-auto" data-dms-mockup-inspector>
     <header
-      class="border-default bg-default sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2"
+      class="border-default bg-default sticky top-0 z-10 space-y-1 border-b px-3 py-2"
     >
-      <h2 class="text-highlighted flex-1 text-sm font-semibold">
-        {{ t("dms.mockup.inspector") }}
+      <h2
+        class="text-highlighted truncate text-sm font-semibold"
+        data-dms-mockup-inspector-title
+      >
+        {{ title }}
       </h2>
-      <MockupDrawerToggle
-        :label="t('dms.mockup.inspector_close')"
-        data-dms-mockup-panel-close="right"
-      />
+      <p
+        v-if="node && selection"
+        class="text-dimmed text-2xs truncate font-mono"
+      >
+        {{ trail.join(" › ") }}
+      </p>
     </header>
     <div v-if="node && selection" class="space-y-4 p-4">
-      <header class="space-y-1">
-        <h2 class="text-highlighted text-sm font-semibold">
-          {{
-            isSketch ? t("dms.mockup.sketch_title") : blockName(node, catalog)
-          }}
-        </h2>
-        <p class="text-dimmed text-2xs truncate font-mono">
-          {{ trail.join(" › ") }}
-        </p>
-      </header>
       <p
         v-if="lockedBy"
         class="bg-elevated text-default flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs"

@@ -42,7 +42,7 @@ const TAKEOVER_PAGE = "page-2";
  * @param {number} extra
  */
 function takeoverSpec(extra) {
-  const orders = { $generate: { rows: 40, fields: { _id: "id", name: "name", since: "date", spent: { money: [50, 9000] } } } };
+  const orders = { $generate: { rows: 40, fields: { _id: "id", name: "name", since: "date", spent: { money: [5000, 900000] } } } };
   const kpi = (/** @type {string} */ title, /** @type {number} */ value) => ({ type: "KpiCard", options: { title, staticValue: value } });
   const table = { type: "TableView", options: { caption: "Orders", fetchUrl: "fixture:orders", columns: { name: { type: "string" }, since: { type: "date" }, spent: { type: "number" } } } };
   const page = (/** @type {string} */ id, /** @type {unknown[]} */ tree) => ({ id, title: id, fixtures: { orders }, tree });

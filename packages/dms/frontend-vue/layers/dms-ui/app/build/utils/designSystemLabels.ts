@@ -61,11 +61,7 @@ function described(change: DesignChange): string {
 
 /** The action design_update logs for `change`, written from the mockup editor's Design system mode, or its undo. */
 export function designAction(change: DesignChange, undone: boolean): string {
-  const mode =
-    change.kind === "atom" || change.kind === "atoms"
-      ? "Components mode"
-      : "Design system mode";
-  const action = `${mode}: ${described(change)}`;
+  const action = `Design system mode: ${described(change)}`;
   return undone ? `Undo: ${action}` : action;
 }
 

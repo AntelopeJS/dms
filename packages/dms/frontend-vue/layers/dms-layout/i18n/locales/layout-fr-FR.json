@@ -111,6 +111,22 @@
       "title": "Rien à afficher pour vous ici",
       "description": "Votre rôle ne vous permet de voir aucune partie de cette page. Demandez l’accès à un propriétaire de l’espace."
     },
+    "homepage": {
+      "owner_empty": {
+        "title": "Votre back office est vide",
+        "description": "Dessinez vos premières pages dans une maquette, puis construisez-les.",
+        "create_mockup": "Créer une maquette",
+        "read_docs": "Lire la documentation"
+      },
+      "empty": {
+        "title": "Rien à afficher pour l’instant",
+        "description": "Ce back office n’a encore aucune page."
+      },
+      "no_access": {
+        "title": "Aucune page ne vous est accessible",
+        "description": "Demandez l’accès à un propriétaire de l’espace."
+      }
+    },
     "settings": {
       "title": "Paramètres",
       "intro": "Votre profil, votre sécurité et vos préférences, ainsi que les personnes et les rôles de cet espace.",

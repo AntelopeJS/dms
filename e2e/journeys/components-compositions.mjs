@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
+import { selectOnCanvas } from "./design-system/canvas.mjs";
 import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -44,14 +45,14 @@ const shows = (page, selector) =>
     () => false,
   );
 
-/** The project's named compositions in Components mode, their uses in the mockup, and the inspector of one. */
+/** The project's named compositions on the Design system canvas, their uses in the mockup, and the inspector of one. */
 export const journeys = [
   {
     id: "components-mode-lists-the-project-compositions",
     frontend: "dev",
     backend: "dev",
-    title: "Components mode draws a named composition of design/components as a card of the project grid with a live preview and its two uses; selecting it opens its inspector with its props, its uses and what builds it, a change to the badges it draws tints its card whole, and the inspector's Go to selects its use on Orders",
-    entryPoint: "/mockup?name=<mockup>, Components mode",
+    title: "the Design system tab draws a named composition of design/components as a card of the project grid with a live preview and its two uses; selecting it opens its inspector with its props, its uses and what builds it, a change to the badges it draws tints its card whole, and the inspector's Go to selects its use on Orders",
+    entryPoint: "/mockup?name=<mockup>, Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const mockup = "components-compositions";
@@ -61,7 +62,8 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 2), 2)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${mockup}&mode=components`);
+        await tab.goto(`/mockup?name=${mockup}&mode=design`);
+        await selectOnCanvas(tab.page, CARD);
         const drawn = await shows(tab.page, `${CARD} [data-dms-project-composition-sample] [data-dms-atom]`);
         const label = drawn ? ((await tab.page.locator(`${CARD} [data-dms-canvas-label]`).first().textContent()) ?? "") : "";
         await ctx.verify(
@@ -72,8 +74,8 @@ export const journeys = [
 
         await tab.page.locator(CARD).dispatchEvent("click");
         const inspected = await shows(tab.page, "[data-dms-composition-inspector]");
-        const outline = await tab.page.locator(`${CARD} [data-dms-component-card-body]`).evaluate((body) => {
-          const style = getComputedStyle(body);
+        const outline = await tab.page.locator(`${CARD} [data-dms-component-card-frame]`).evaluate((frame) => {
+          const style = getComputedStyle(frame);
           return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth), offset: Number.parseFloat(style.outlineOffset) };
         });
         await ctx.verify("the selected composition card is outlined on its surface, as the registry cards are, so the outline follows the surface's corner", [

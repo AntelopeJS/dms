@@ -41,7 +41,7 @@ async function openInspectorStarts(): Promise<HTMLElement | undefined> {
     '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
   )?.click();
   await settle();
-  find("[data-dms-design-starts-open]")?.click();
+  find("[data-dms-design-menu-open]")?.click();
   await settle();
   return findAll("[data-dms-design-starts]").find(
     (list) => list.closest("[data-dms-design-inspector]") !== null,
@@ -264,7 +264,7 @@ describe("the start screen in the editor chrome", () => {
       '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     )?.click();
     await settle();
-    find("[data-dms-design-starts-open]")?.click();
+    find("[data-dms-design-menu-open]")?.click();
     await settle();
     const inspectorList = findAll("[data-dms-design-starts]").find(
       (list) => list.closest("[data-dms-design-inspector]") !== null,

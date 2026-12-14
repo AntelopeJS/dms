@@ -25,6 +25,7 @@ interface NextAction {
 const props = defineProps<ReadyStepProps>();
 
 const LOGIN_PATH = "/auth";
+const MOCKUP_NEW_PATH = "/mockups/new";
 
 const NEXT_ACTIONS: NextAction[] = [
   {
@@ -66,6 +67,11 @@ const { siteLayoutTree } = useSiteLayout();
 const dmsApp = useDmsApp();
 
 const isOpening = ref(false);
+const mainDestination = import.meta.env.DEV ? MOCKUP_NEW_PATH : undefined;
+const mainLabelKey =
+  mainDestination === undefined
+    ? "page.onboarding.ready.submit"
+    : "page.onboarding.ready.submit_mockup";
 
 const languageName = computed(
   () =>
@@ -164,14 +170,14 @@ async function open(destination?: string) {
     </ul>
 
     <UButton
-      :label="$t('page.onboarding.ready.submit')"
+      :label="$t(mainLabelKey)"
       :loading="isOpening"
       trailing-icon="i-ph-arrow-right"
       :ui="{ trailingIcon: 'ms-0' }"
       size="lg"
       class="mt-5.5 justify-center"
       block
-      @click="open()"
+      @click="open(mainDestination)"
     />
 
     <DmsKeyValueList class="mt-4.5" :items="recapItems" />

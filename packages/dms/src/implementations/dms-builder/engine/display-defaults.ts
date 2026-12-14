@@ -99,6 +99,8 @@ function proposedByName(description?: RelationDescription): DisplayDefaults {
         declared,
         isRelation: false,
         enumLike: false,
+        native: description?.columns.find((entry) => entry.name === column)
+          ?.native,
         currency:
           description && declared === "number"
             ? currencyOfComment(

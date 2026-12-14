@@ -115,7 +115,8 @@
       "expect": {
         "skills": ["dms-pages"],
         "acceptable": ["dms", "dms-page-design"],
-        "avoid": ["dms-best-practices"]
+        "avoid": ["dms-best-practices"],
+        "mustMention": ["PriceType", "minor"]
       }
     },
     {

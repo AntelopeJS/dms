@@ -53,7 +53,7 @@ const pageStructure = defineTool({
   name: "builder_page_structure",
   title: "Builder page structure",
   description: withEscalationNote(
-    `Returns a page's block tree (each block's path, type, editability, config) plus a version hash for optimistic concurrency. ${BLOCK_PATH_FORMAT} A mapped TableView reads its tabs from a column (\`tabsFrom: { column }\`), which the DMS reads from the rows when it serves the page. A TableView's \`tabs\`, a select's \`items\` and a price's \`currency\` that a mapping from a connected database wrote before that read \`{ $hidden: n }\`, n the values it read from rows: leave that key out of a patch to keep it. The ones you wrote read as written.`,
+    `Returns a page's block tree (each block's path, type, editability, config) plus a version hash for optimistic concurrency. ${BLOCK_PATH_FORMAT} A mapped TableView reads its tabs from a column (\`tabsFrom: { column }\`), which the DMS reads from the rows when it serves the page. A TableView's \`tabs\`, a select's \`items\` and a price's \`currency\` that a mapping from a connected database wrote before that read \`{ $hidden: n }\`, n the values it read from rows: leave that key out of a patch to keep it. The ones you wrote read as written. A price block states its \`unit\`: \`minor\`, whole cents (1234 is 12.34), or \`major\`, a decimal amount; a new money column stores minor units.`,
   ),
   effect: "read",
   designContext: true,

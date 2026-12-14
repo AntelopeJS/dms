@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { LOYALTY_BANNER } from "./helpers/components-focus";
 import { flush } from "./helpers/mockup-runtime";
 import {
   CANVAS_SIZE,
@@ -51,7 +52,9 @@ const level = () =>
 const FIT_ZOOM = (CANVAS_SIZE.height - 96) / FOCUS_COLUMN.height;
 
 beforeEach(async () => {
-  tab = await mountTab("components", undefined, CANVAS_BLOCKS);
+  tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
+    compositions: [LOYALTY_BANNER],
+  });
   await tab.openFocus("block:SearchToolbar");
 });
 
@@ -92,7 +95,7 @@ describe("the camera of Focus", () => {
     expect(scope()).toBe("components-focus");
     await inFocus("Escape");
     expect(tab.find(STAGE)).toBeNull();
-    expect(scope()).toBe("components");
+    expect(scope()).toBe("design");
   });
 
   it("zooms with a pinch or ctrl+wheel around the pointer (fails when the wheel only scrolls)", async () => {
@@ -203,17 +206,15 @@ describe("the keys in Focus's canvas", () => {
       expect(grab(STAGE)).toBeNull();
     });
 
-    it("leaves Space to a tile node or to the Back arrow, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
+    it("leaves Space to a tile node, which it activates (fails when Space over a button of Focus holds the Hand in place of pressing it)", async () => {
       await inFocus("Escape");
-      await tab.openFocus("block:KpiCard");
-      const node = tab.find('[data-dms-focus-node="page:orders"]');
+      await tab.openFocus("composition:loyalty-banner");
+      const node = tab.find(
+        '[data-dms-focus-node="registry:DmsSectionHeader"]',
+      );
       expect(node?.tagName).toBe("BUTTON");
       node?.focus();
       expect(space(node).defaultPrevented).toBe(false);
-      await inFocus("ArrowRight");
-      const back = tab.find("[data-dms-focus-back]");
-      back?.focus();
-      expect(space(back).defaultPrevented).toBe(false);
       await settle();
       expect(grab(STAGE)).toBeNull();
     });

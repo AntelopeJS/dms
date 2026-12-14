@@ -336,6 +336,21 @@ function locateField(fieldPath: string, opts: MutationOpts | undefined) {
  * itself changes, and options the builder has no aspect for are carried over
  * untouched, so a patch is never what drops a field's `defaultValue`.
  */
+function withKeptMoneyUnit(
+  patched: FieldSpec["dataType"],
+  current: FieldSpec["dataType"],
+): FieldSpec["dataType"] {
+  const unit = current.$dataType === "price" ? current.config?.unit : undefined;
+  if (
+    patched.$dataType !== "price" ||
+    patched.config?.unit !== undefined ||
+    unit === undefined
+  ) {
+    return patched;
+  }
+  return { ...patched, config: { ...patched.config, unit } };
+}
+
 function mergeFieldAspects(
   located: Extract<ReturnType<typeof locateField>, { opened: unknown }>,
   patch: FieldAspectsPatch,
@@ -343,7 +358,9 @@ function mergeFieldAspects(
   const { parsed, current, dataType } = located;
   return {
     name: parsed.field,
-    dataType: patch.dataType ?? dataType,
+    dataType: patch.dataType
+      ? withKeptMoneyUnit(patch.dataType, dataType)
+      : dataType,
     label: patch.label ?? current.label,
     listable: patch.listable ?? current.listable,
     selectable: patch.selectable ?? current.selectable,

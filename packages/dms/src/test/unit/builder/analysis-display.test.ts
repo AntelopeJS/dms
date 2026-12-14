@@ -212,7 +212,10 @@ function pricesMoneyColumns(): void {
     );
     for (const name of names) {
       const display = fieldOf(orders, name).display;
-      expect(display?.value, name).to.deep.equal({ kind: "price" });
+      expect(display?.value, name).to.deep.equal({
+        kind: "price",
+        unit: "major",
+      });
       expect(display?.rule, name).to.equal("D2");
     }
   });
@@ -229,12 +232,15 @@ function pricesMoneyColumns(): void {
     expect(fieldOf(orders, "total").display?.value).to.deep.equal({
       kind: "price",
       currency: "USD",
+      unit: "major",
     });
     expect(fieldOf(orders, "total_amount").display?.value).to.deep.equal({
       kind: "price",
+      unit: "major",
     });
     expect(fieldOf(orders, "subtotal").display?.value).to.deep.equal({
       kind: "price",
+      unit: "major",
     });
   });
 
@@ -248,6 +254,7 @@ function pricesMoneyColumns(): void {
     expect(fieldOf(orders, "total").display?.value).to.deep.equal({
       kind: "price",
       currency: "GBP",
+      unit: "major",
     });
   });
 
@@ -260,6 +267,7 @@ function pricesMoneyColumns(): void {
     );
     expect(fieldOf(mixed, "total").display?.value).to.deep.equal({
       kind: "price",
+      unit: "major",
     });
     const partial = propose(
       [Column("total", "number"), Column("currency", "string")],
@@ -269,6 +277,7 @@ function pricesMoneyColumns(): void {
     );
     expect(fieldOf(partial, "total").display?.value).to.deep.equal({
       kind: "price",
+      unit: "major",
     });
   });
 

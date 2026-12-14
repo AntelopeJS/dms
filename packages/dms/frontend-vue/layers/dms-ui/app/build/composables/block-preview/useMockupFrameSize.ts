@@ -9,7 +9,7 @@ import {
 import { useResizeObserver } from "@vueuse/core";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { MOCKUP_WIDTHS, type MockupWidth } from "../../utils/mockup";
-import { fillingHeight } from "../../utils/mockupFrame";
+import { fillingHeight, wholePageZoom } from "../../utils/mockupFrame";
 
 const FRAME_MIN_HEIGHT_PX = 240;
 
@@ -47,6 +47,18 @@ export function useMockupFrameSize(options: FrameSizeOptions) {
       ? Math.min(1, canvasWidth.value / frameWidth.value)
       : 1,
   );
+  const wholePageScale = computed(() =>
+    wholePageZoom(
+      { width: canvasWidth.value, height: canvasHeight.value },
+      {
+        width: frameWidth.value,
+        height: Math.max(
+          options.reportedHeight.value ?? 0,
+          FRAME_MIN_HEIGHT_PX,
+        ),
+      },
+    ),
+  );
   const scale = computed(() => zoom.value ?? fitScale.value);
   const fillHeight = ref(0);
   watchEffect(() => {
@@ -69,6 +81,7 @@ export function useMockupFrameSize(options: FrameSizeOptions) {
     frameHeight,
     zoom,
     fitScale,
+    wholePageScale,
     scale,
     fillHeight: readonly(fillHeight),
     previewStyle,

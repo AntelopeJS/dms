@@ -71,12 +71,18 @@ const MAPPED_FIELD = z.object({
       }),
       z.object({
         kind: z.literal("price"),
+        unit: z
+          .enum(["minor", "major"])
+          .optional()
+          .describe(
+            "How the column stores its amounts: minor, whole cents, or major, a decimal amount. Left out, minor for an integer column and major otherwise.",
+          ),
         currency: z
           .string()
           .regex(/^[A-Z]{3}$/)
           .optional()
           .describe(
-            "ISO 4217 code of the amount (`USD`). Left out, the field is sent as if it left `display` out: it takes the display the relation's mapping holds or its analysis proposes, a price in the currency the column comment states, else in the one its relation's currency column holds, read from the rows when the page is served, and with neither it is written plain. Send a code to write a price neither holds; a relation with a currency column reads that column instead.",
+            "ISO 4217 code of the amount (`USD`). Left out, the field is sent as if it left `display` out: it takes the display the relation's mapping holds or its analysis proposes, a price in the currency the column comment states, else in the one its relation's currency column holds, read from the rows when the page is served, and with neither it is written plain. Send a code to write a price neither holds; a relation with a currency column reads that column instead. The price's unit comes from `unit`, else from the column's native type.",
           ),
       }),
       CELL_DISPLAY,
@@ -177,17 +183,15 @@ const MAP_RESOURCES_INPUT = z.object({
 type SentDisplay = z.infer<typeof MAPPED_FIELD>["display"];
 type SentResource = z.infer<typeof MAPPED_RESOURCE>;
 
-/**
- * A badge sent without its items, or a price without its currency, is the display the Builder
- * reads itself: left out.
- */
 function displayInput(
   display: SentDisplay,
 ): ColumnDisplay | CellDisplay | null | undefined {
   if (display === undefined || display === null) return display;
   if (!("kind" in display)) return display;
   if (display.kind === "price") {
-    return display.currency === undefined ? undefined : display;
+    return display.currency === undefined && display.unit === undefined
+      ? undefined
+      : display;
   }
   return display.items === undefined
     ? undefined

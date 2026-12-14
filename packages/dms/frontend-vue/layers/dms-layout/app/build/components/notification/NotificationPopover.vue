@@ -2,6 +2,7 @@
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";
 import NotificationCard from "./NotificationCard.vue";
 import { useNavBadges } from "#dms-ui/app/entries/composables/navigation/useNavBadges";
+import { formatBadgeCount } from "./badgeCount";
 import { settleWidgetRequest } from "./widgetRequest";
 import { submittedUrlOf } from "../../utils/submittedUrl";
 import {
@@ -15,8 +16,6 @@ import {
 } from "../pages/settings/notification/notificationDisplay";
 import { DMS_TONE_SOLID, iconWellToneOf } from "#dms-ui/app/entries/utils/tone";
 import DmsRowSkeleton from "#dms-ui/app/entries/components/skeleton/RowSkeleton";
-
-const MAX_DISPLAYED_COUNT = 99;
 
 const POPOVER_SKELETON_LINES = [
   "mt-0.75 mb-1.25 h-2.5 w-2/5",
@@ -58,10 +57,7 @@ const iconWellTone = (notification: UserNotification) =>
 const paramsOf = (notification: UserNotification) =>
   localizeNotificationParams(notification.params, t);
 
-const formatCount = (count: number) =>
-  count > MAX_DISPLAYED_COUNT ? `${MAX_DISPLAYED_COUNT}+` : String(count);
-
-const displayedCount = computed(() => formatCount(unreadCount.value));
+const displayedCount = computed(() => formatBadgeCount(unreadCount.value));
 const badgeToneClass = computed(
   () => DMS_TONE_SOLID[unreadTone.value ?? "neutral"],
 );
@@ -69,7 +65,7 @@ const badgeToneClass = computed(
 watch([unreadCount, unreadTone], ([count, tone]) => {
   setNavBadge(
     NOTIFICATIONS_SETTINGS_PAGE,
-    count > 0 ? formatCount(count) : "",
+    count > 0 ? formatBadgeCount(count) : "",
     tone,
   );
 });

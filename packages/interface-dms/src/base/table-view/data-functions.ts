@@ -9,6 +9,7 @@ import type { TableViewFooterSummary } from "./options";
 import type {
   FooterSummaryValues,
   RowBulkOperationParams,
+  TableViewImportRead,
 } from "./internal/data-functions";
 
 /**
@@ -141,6 +142,40 @@ export const downloadExport =
       exportId: string,
       user?: User,
     ) => void
+  >();
+
+/**
+ * One reason a CSV import file was refused: the spreadsheet line it sits on
+ * (the header is line 1, the first data row line 2), the column the header
+ * names it by when one cell is at fault, and a translation key (or the text a
+ * refusal of the table's own write carried) with its parameters.
+ */
+export type TableViewImportRefusal = {
+  row: number;
+  column?: string;
+  reason: string;
+  params?: Record<string, string | number>;
+};
+
+/** What `TableViewRoutes.Import` answers once every row is stored. */
+export type TableViewImportResult = {
+  created: number;
+  /** The `rowIdKey` value of each created row, in file order. */
+  ids: string[];
+};
+
+/** The most data rows one import file holds; a bigger file is refused whole. */
+export const MAX_IMPORT_ROWS = 1000;
+
+/** @internal */
+export const readImportRows =
+  InterfaceFunction<
+    (
+      thisObj: DataControllerInstance,
+      ctx: RequestContext,
+      csv: Buffer,
+      user?: User,
+    ) => Promise<TableViewImportRead>
   >();
 
 /**

@@ -111,6 +111,22 @@
       "title": "Nothing to show for you here",
       "description": "Your role doesn’t let you see any part of this page. Ask a workspace owner for access."
     },
+    "homepage": {
+      "owner_empty": {
+        "title": "Your back office is empty",
+        "description": "Sketch your first pages in a mockup, then build them.",
+        "create_mockup": "Create a mockup",
+        "read_docs": "Read the documentation"
+      },
+      "empty": {
+        "title": "Nothing to show yet",
+        "description": "This back office has no page yet."
+      },
+      "no_access": {
+        "title": "No page is open to you",
+        "description": "Ask a workspace owner for access."
+      }
+    },
     "settings": {
       "title": "Settings",
       "intro": "Your profile, security and preferences, and the people and roles of this workspace.",

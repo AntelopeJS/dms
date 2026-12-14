@@ -6,6 +6,8 @@ import "./computed";
 import "./conditions";
 import "./tenant-models";
 import "./column-values";
+import "./money";
+import "./import";
 import "./owner-only";
 import "./custom-route";
 import "./module-table";

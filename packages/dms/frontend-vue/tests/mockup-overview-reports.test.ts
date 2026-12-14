@@ -50,6 +50,7 @@ function overviewComponent() {
       built.overview = useMockupOverview({
         name: "demo",
         isOpen: ref(true),
+        isCovered: ref(false),
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
         sidebars: ref(new Map()),

@@ -9,6 +9,7 @@ import type { MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupOwnAgentModal from "../../mockups/MockupOwnAgentModal.vue";
+import MockupSearch from "./MockupSearch.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 import MockupViewerDialogs from "./MockupViewerDialogs.vue";
@@ -49,11 +50,15 @@ import DesignStartModal from "./design-system/start/DesignStartModal.vue";
  * that page with the built page once confirmed (`useMockupSyncFromBuild`).
  * The workbench draws the top bar and, under it, the view of the current
  * mode: Pages, described above, or Design system, the project's design
- * system drawn on a board and tuned from its inspector. The top bar counts
+ * system drawn on a board beside its components and tuned from its settings
+ * panel and its component inspector. Ctrl K and the top bar's search
+ * button open the search of the mockup's pages, blocks, components, tables
+ * and comments, each result going to the thing and selecting it
+ * (`useMockupSearch`). The top bar counts
  * the mockup's health, which its panel lists with "Go to". A mode's view is
  * drawn the first time it is opened and stays mounted, hidden, while another
  * shows, so the page previews of Pages never load again. The mode and the
- * Components selection live in the URL, so a reload reopens them; a mode
+ * component selected live in the URL, so a reload reopens them; a mode
  * other than Pages is drawn once the workbench is mounted in the browser.
  */
 const props = defineProps<{
@@ -123,6 +128,7 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
       @confirm="sections.confirm"
       @pick="editing.replaceWith"
     />
+    <MockupSearch :workbench="workbench" />
     <MockupOwnAgentModal v-model:open="showsAgent" :prompts="prompts" />
     <DesignStartModal
       :flow="designStart"

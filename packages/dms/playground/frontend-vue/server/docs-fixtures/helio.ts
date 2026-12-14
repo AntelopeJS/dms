@@ -105,7 +105,7 @@ export function helioProjects(): FixtureRow[] {
       plannedStart: isoDay((index % 9) - 6 - (index >> 2) * 3),
       capacityKwp:
         capacityKwp === null ? null : Math.round(capacityKwp * 10) / 10,
-      budget: 6_400 + ((index * 3_710) % 58_000),
+      budget: 640_000 + ((index * 371_000) % 5_800_000),
       position: (index + 1) * 1000,
     };
   });
@@ -223,7 +223,7 @@ export function helioCustomers(): FixtureRow[] {
     country: account.country,
     status: pick(ACCOUNT_STATUSES, index),
     signedAt: isoDay(-40 - index * 23),
-    lifetimeRevenue: 7_900 + index * 6_350,
+    lifetimeRevenue: 790_000 + index * 635_000,
     sites: 1 + (index % 4),
     segments: [...pick(SEGMENTS, index)],
     brandColor: pick(BRAND_COLORS, index),

@@ -43,6 +43,7 @@ const {
   showsShortcuts,
   showsAgent,
   components,
+  search,
 } = props.workbench;
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
@@ -177,8 +178,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-/** Where the back button leads, by what is on screen: a page open in the builder, the deep view of Components, or neither. */
-type MockupBack = "diagram" | "components" | "mockups";
+/** Where the back button leads, by what is on screen: a page open in the builder, the Design system canvas from its Focus view, or neither. */
+type MockupBack = "diagram" | "design" | "mockups";
 
 interface BackTarget {
   label: string;
@@ -189,8 +190,8 @@ interface BackTarget {
 }
 
 const backState = computed<MockupBack>(() => {
-  if (mode.value === "components" && components.focusNode.value !== undefined) {
-    return "components";
+  if (mode.value === "design" && components.focusNode.value !== undefined) {
+    return "design";
   }
   return isPageOpen.value ? "diagram" : "mockups";
 });
@@ -202,8 +203,8 @@ const back = computed<BackTarget>(() => {
       shortcut: "close_page",
       leave: closePage,
     },
-    components: {
-      label: t("dms.mockup.back_components"),
+    design: {
+      label: t("dms.mockup.back_design"),
       tip: t("dms.mockup.design_system.focus_exit"),
       leave: () => {
         components.focusNode.value = undefined;
@@ -267,6 +268,20 @@ function onReselect(value: string | number): void {
       />
     </div>
     <div class="flex items-center justify-end gap-2">
+      <MockupShortcutTip
+        :label="t('dms.mockup.search.button')"
+        shortcut="search"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-magnifying-glass"
+          :aria-label="t('dms.mockup.search.button')"
+          data-dms-mockup-search
+          @click="search.open()"
+        />
+      </MockupShortcutTip>
       <MockupShortcutTip
         v-if="!isPageHidden"
         :label="t('dms.mockup.preview_hint')"

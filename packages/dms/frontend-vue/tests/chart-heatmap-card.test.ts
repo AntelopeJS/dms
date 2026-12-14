@@ -53,6 +53,7 @@ async function renderCard(type: ChartType) {
           pageId: "p",
           fetchUrl: "/load",
           valueFormat: "currency",
+          unit: "major",
           currencyCode: "EUR",
           valuePrecision: 0,
         },

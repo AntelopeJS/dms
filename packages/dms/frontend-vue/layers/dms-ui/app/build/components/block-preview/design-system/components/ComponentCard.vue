@@ -21,12 +21,13 @@ import ReachTint from "./ReachTint.vue";
  * draws a page's title, and its components on a surface in the project's
  * design, light or dark with the canvas: the card's box binds the canvas's
  * scheme, its label above it stays in the user's own. The page count shows
- * while the card is hovered, focused or selected. A click on a sample picks its variant and
- * state, anywhere else the card. The only ring is the card's own, for its
- * selection, its chain or the pointer, an outline of its surface that
+ * while the card is hovered, focused or selected. A click on a sample picks
+ * its variant and state, anywhere else the card. The only ring is the card's
+ * own, for its selection or the pointer, an outline of its surface that
  * follows the surface's corner at a fixed distance, whatever the project's
- * radius; what a hovered "Apply to" choice reaches is tinted inside, and the
- * card's name takes the accent. Its name tile replaces the label above it
+ * radius; no card fades or is outlined for the chain of another. What a
+ * hovered "Apply to" choice reaches is tinted inside, and the card's name
+ * takes the accent. Its name tile replaces the label above it
  * while the canvas is zoomed out past the tile zoom.
  */
 const props = defineProps<{
@@ -40,10 +41,6 @@ const props = defineProps<{
   isSelected: boolean;
   /** What a hovered "Apply to" choice would change in it, none when nothing. */
   reach: CardReach | undefined;
-  /** In the chain of the card in focus: its parts or its users. */
-  isLinked: boolean;
-  /** Another card is in focus, and this one is not in its chain. */
-  isDimmed: boolean;
 }>();
 const emit = defineEmits<{
   select: [pick?: { variant: RegistryVariant; state: SampleState }];
@@ -73,11 +70,10 @@ const isAtom = computed(
 
 <template>
   <article
-    class="dms-component-card relative rounded-2xl transition-opacity duration-200"
-    :class="[width, { 'opacity-40': isDimmed }]"
+    class="dms-component-card relative rounded-2xl"
+    :class="width"
     :data-dms-component-card="card.id"
     :data-selected="isSelected || undefined"
-    :data-linked="isLinked || undefined"
     :data-reached="reach ? true : undefined"
     :aria-label="title"
     :aria-current="isSelected || undefined"
@@ -109,27 +105,34 @@ const isAtom = computed(
         </span>
       </div>
     </div>
-    <div
-      class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
-      :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
-      :style="surface.binding.value.style"
-      data-dms-component-card-body
-      data-dms-design-surface
-    >
-      <AtomVariants
-        v-if="isAtom && card.family"
-        :family="card.family"
-        :selected="isSelected ? variant : undefined"
-        :focused="focusedCell"
-        :is-reached="!!reach"
-        @pick="(sample, state) => emit('select', { variant: sample, state })"
-      />
-      <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-      <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
-      <ComponentCardAbout v-else :card="card" />
-      <CanvasNameTile :name="title" />
-      <ReachTint v-if="reach" :reach="reach" />
+    <div class="contents" data-dms-component-card-surface>
+      <div
+        class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
+        :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
+        data-dms-component-card-body
+        data-dms-design-surface
+      >
+        <AtomVariants
+          v-if="isAtom && card.family"
+          :family="card.family"
+          :selected="isSelected ? variant : undefined"
+          :focused="focusedCell"
+          :is-reached="!!reach"
+          @pick="(sample, state) => emit('select', { variant: sample, state })"
+        />
+        <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+        <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
+        <ComponentCardAbout v-else :card="card" />
+        <CanvasNameTile :name="title" />
+        <ReachTint v-if="reach" :reach="reach" />
+      </div>
     </div>
+    <span
+      class="dms-component-card-frame pointer-events-none absolute inset-0 rounded-2xl"
+      :class="surface.binding.value.class"
+      aria-hidden="true"
+      data-dms-component-card-frame
+    />
   </article>
 </template>
 
@@ -139,20 +142,16 @@ const isAtom = computed(
   transform: scale(calc(1 / var(--dms-zoom, 1)));
 }
 
-.dms-component-card-body {
+.dms-component-card-frame {
   outline: calc(var(--dms-line, 1px) * 2) solid transparent;
   outline-offset: calc(var(--dms-line, 1px) * 6);
 }
 
-.dms-component-card:hover .dms-component-card-body {
+.dms-component-card:hover .dms-component-card-frame {
   outline-color: var(--ui-border-accented);
 }
 
-.dms-component-card[data-linked] .dms-component-card-body {
-  outline-color: color-mix(in oklab, var(--ui-primary) 45%, transparent);
-}
-
-.dms-component-card[data-selected] .dms-component-card-body {
+.dms-component-card[data-selected] .dms-component-card-frame {
   outline-width: calc(var(--dms-line, 1px) * 2.5);
   outline-color: var(--ui-primary);
 }

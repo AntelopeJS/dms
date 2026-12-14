@@ -18,10 +18,7 @@ import {
   visit,
   type FocusPlace,
 } from "../layers/dms-ui/app/entries/utils/componentsFocus";
-import type {
-  AtomUsage,
-  CompositionPlace,
-} from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
+import type { CompositionPlace } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import type { ProjectComposition } from "../layers/dms-ui/app/entries/utils/projectCompositions";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
@@ -59,25 +56,10 @@ const PLACES = new Map<string, CompositionPlace[]>([
   ],
 ]);
 
-const USAGES: AtomUsage[] = [
-  {
-    kind: "mockup",
-    atom: "button",
-    variant: "primary",
-    page: "orders",
-    pageTitle: "Orders",
-    block: "b1",
-    blockType: "TableView",
-    pointer: "/0",
-  },
-];
-
 const graph: ComponentsGraph = componentsGraph({
   cards: buildCanvasCards(CANVAS_BLOCKS, []),
   compositions: COMPOSITIONS,
   placesOf: (name) => PLACES.get(name) ?? [],
-  usages: USAGES,
-  openMockup: "shop",
 });
 
 const ids = (nodes: readonly { id: string }[]) => nodes.map((node) => node.id);
@@ -101,17 +83,27 @@ describe("the Components graph", () => {
     expect(graph.node("registry:DmsSectionHeader")?.kind).toBe("registry-atom");
   });
 
-  it("lists a composition's users: pages of the open mockup, the custom components that build it, then the other mockups", () => {
+  it("lists a composition's users: the custom components that build it, and no page or other mockup that places it (fails when a page or a mockup is a node of the graph)", () => {
     expect(ids(graph.users("composition:loyalty-banner"))).toEqual([
-      "page:customers",
-      "page:orders",
       "builder:LoyaltyBanner",
-      "mockup:crm",
     ]);
-    expect(graph.node("page:customers")?.label).toBe("Customers");
+    expect(graph.node("page:customers")).toBeUndefined();
+    expect(graph.node("page:orders")).toBeUndefined();
+    expect(graph.node("mockup:crm")).toBeUndefined();
   });
 
-  it("lists a card's users: molecules, organisms, then compositions and the pages that render it", () => {
+  it("makes no node of a page, whatever renders it (fails when a card or a composition is linked to a page)", () => {
+    const kinds = new Set(
+      [
+        ...ids(graph.users("cards")),
+        ...ids(graph.users("block:TableView")),
+      ].map((id) => graph.node(id)?.kind),
+    );
+    expect(kinds).not.toContain("page");
+    expect(graph.users("block:TableView")).toEqual([]);
+  });
+
+  it("lists a card's users: molecules, organisms, then compositions", () => {
     expect(ids(graph.users("cards"))).toEqual([
       "block:KpiCard",
       "block:Form",
@@ -119,7 +111,6 @@ describe("the Components graph", () => {
       "composition:loyalty-banner",
       "composition:tier-pill",
     ]);
-    expect(ids(graph.users("block:TableView"))).toEqual(["page:orders"]);
   });
 
   it("knows no node the registry and the compositions do not make", () => {
@@ -132,33 +123,20 @@ describe("the Focus sides", () => {
   it("shows the parts and the users of a node, each node once (fails when the walk repeats a node met on a nearer step)", () => {
     const sides = focusSides(graph, "block:SearchToolbar");
     expect(sides.parts.map(ids)).toEqual([["fields", "buttons"]]);
-    expect(sides.users.map(ids)).toEqual([
-      ["block:TableView"],
-      ["page:orders"],
-    ]);
+    expect(sides.users.map(ids)).toEqual([["block:TableView"]]);
   });
 
   it("goes as far as the links go (fails when the walk stops after a fixed number of steps)", () => {
     const sides = focusSides(graph, "statuses");
     expect(sides.users.map(ids)).toEqual([
       ["block:RecordCard", "block:TableView", "composition:tier-pill"],
-      ["page:orders"],
     ]);
   });
 
   it("goes as far as the links go on the parts side too (fails when only the users side is walked in full)", () => {
-    const sides = focusSides(graph, "page:orders");
+    const sides = focusSides(graph, "block:TableView");
     expect(sides.parts.map(ids)).toEqual([
-      ["block:TableView", "composition:loyalty-banner"],
-      [
-        "block:SearchToolbar",
-        "tabs",
-        "tables",
-        "statuses",
-        "buttons",
-        "cards",
-        "registry:DmsSectionHeader",
-      ],
+      ["block:SearchToolbar", "tabs", "tables", "statuses", "buttons"],
       ["fields"],
     ]);
   });
@@ -231,7 +209,7 @@ describe("the Focus keys", () => {
 
   it("stays put on a side with no link", () => {
     expect(keyed(focusOn("buttons"), "ArrowLeft")).toBeUndefined();
-    expect(keyed(focusOn("page:orders"), "ArrowRight")).toBeUndefined();
+    expect(keyed(focusOn("block:TableView"), "ArrowRight")).toBeUndefined();
   });
 });
 
@@ -380,7 +358,6 @@ describe("the Focus links", () => {
     expect(links).toContain("buttons@-1>block:SearchToolbar@-1");
     expect(links).toContain("fields@-2>block:SearchToolbar@-1");
     expect(links).toContain("block:SearchToolbar@-1>block:TableView@0");
-    expect(links).toContain("block:TableView@0>page:orders@1");
   });
 
   it("draws no link across the node in focus, from a part to a user", () => {

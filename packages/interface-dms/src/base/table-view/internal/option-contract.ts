@@ -72,6 +72,8 @@ export interface TableViewOptionsSerialized extends Omit<
   | "emptyStates"
 > {
   enableTableExport: boolean;
+  /** Whether the controller mounts both the `import` and the `new` routes, and the caller may add rows. */
+  enableTableImport: boolean;
   /** Whether the controller declares `@Searchable` fields to search in. */
   searchable: boolean;
   customButtons?: CustomButtonSerialized[];

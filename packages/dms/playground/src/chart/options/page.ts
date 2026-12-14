@@ -270,7 +270,7 @@ export class PageChartOptions extends PageController("chart-options", {
         "datetime",
         ChartArea({
           title: "Datetime axis formatted dd MMM, 6 ticks",
-          fetchUrl: "/api/dashboard/sales",
+          fetchUrl: "/api/dashboard/traffic",
           xaxisType: "datetime",
           xAxis: { datetimeFormat: "dd MMM", tickAmount: DATETIME_TICK_COUNT },
         }),

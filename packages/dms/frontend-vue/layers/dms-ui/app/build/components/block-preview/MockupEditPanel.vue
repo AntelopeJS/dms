@@ -8,7 +8,6 @@ import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupOutlineRow } from "../../utils/mockupOutline";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
 import MockupBlockCatalog from "./MockupBlockCatalog.vue";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 import MockupLayers from "./MockupLayers.vue";
 import MockupPagesList from "./MockupPagesList.vue";
 
@@ -62,11 +61,6 @@ const tab = ref<PanelTab>("add");
       >
         {{ t(`dms.mockup.tab_${entry}`) }}
       </UButton>
-      <MockupDrawerToggle
-        class="mx-1 self-center"
-        :label="t('dms.mockup.edit_panel_close')"
-        data-dms-mockup-panel-close="left"
-      />
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto p-3">
       <template v-if="tab === 'add'">

@@ -271,9 +271,10 @@ export class PageFormProfileEdit extends PageController(
         label: "Annual Salary (USD)",
         description: "Your annual salary in USD",
         type: new DefaultDataTypes.PriceType({
+          unit: "minor",
           min: 0,
-          max: 1000000,
-          step: 1000,
+          max: 100000000,
+          step: 100000,
           placeholder: "Enter salary",
         }),
       },

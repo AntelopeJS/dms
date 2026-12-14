@@ -17,6 +17,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PreviewPageHeader from "../layers/dms-layout/app/entries/components/layout/PreviewPageHeader";
 import PreviewTopBar from "../layers/dms-layout/app/entries/components/layout/PreviewTopBar";
+import { registerHeaderAction } from "../layers/dms-layout/app/composables/useHeaderActions";
 import {
   previewHeader,
   previewNavigation,
@@ -386,7 +387,16 @@ describe("pressing a button of the page header a mockup draws", () => {
 
 describe("the top bar a mockup draws", () => {
   async function mountTopBar(): Promise<void> {
-    app = createApp(PreviewTopBar, { title: "Orders" });
+    registerHeaderAction({
+      id: "dev:mockups",
+      icon: "i-ph-frame-corners-light",
+      label: "Mockups",
+      onSelect: () => void navigateDms("/mockups"),
+    });
+    app = createApp(PreviewTopBar, {
+      title: "Orders",
+      navigation: { sections: [] },
+    });
     install(app);
     app.mount(host);
     await nextTick();

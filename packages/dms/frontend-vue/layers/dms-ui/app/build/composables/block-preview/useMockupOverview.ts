@@ -64,13 +64,17 @@ export interface OverviewReport {
   height?: number;
   /** Where each block of the page sits. */
   blocks?: PreviewBlockRect[];
+  /** Whether the live frame shows the page now: while it does, the frame is as tall as the live page, and once it no longer does, as tall as the image it shows. */
+  isShown?: boolean;
 }
 
 interface OverviewOptions {
   /** The mockup's name, which keeps its camera apart from another mockup's. */
   name: string;
-  /** Whether the Overview is on screen: the mockup's home, while no page is open. */
+  /** Whether the Overview is on screen: the mockup's home, while no page is open and the Pages mode shows. */
   isOpen: Readonly<Ref<boolean>>;
+  /** Whether another view covers the canvas, the DB explorer: while it does, no page is drawn live. */
+  isCovered: Readonly<Ref<boolean>>;
   /** The pages to lay out, in the sidebar's order: a previewed version's while one is. A table's generated form pages, which no spec page holds, are left out. */
   pages: ComputedRef<readonly MockupPageState[]>;
   /** The sidebar's sections, a row of frames each. */
@@ -142,19 +146,71 @@ export interface MockupOverview extends CanvasCamera {
 }
 
 /**
- * Where each frame sits, from the heights the live frames reported, and each
- * page as the pins read it, from the block layouts they reported. Both are
- * kept per page, so they outlive the iframe that reported them.
+ * What the live frames reported of their pages: the height and the block
+ * layout of each, kept per page so they outlive the iframe that reported them,
+ * and the pages a live frame shows now.
  */
-function usePageReports(options: OverviewOptions) {
-  const captured = mockupCaptures(options.name);
-  const pages = computed(() =>
-    options.pages.value.filter((page) => !page.generated),
-  );
+function usePageReports() {
   const heights = shallowRef<ReadonlyMap<string, number>>(new Map());
   const layouts = shallowRef<ReadonlyMap<string, PreviewBlockRect[]>>(
     new Map(),
   );
+  const shown = shallowRef<ReadonlySet<string>>(new Set());
+  function report(
+    page: string,
+    { height, blocks, isShown }: OverviewReport,
+  ): void {
+    if (height !== undefined && heights.value.get(page) !== height) {
+      heights.value = new Map(heights.value).set(page, height);
+    }
+    if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
+      layouts.value = new Map(layouts.value).set(page, blocks);
+    }
+    if (isShown !== undefined && shown.value.has(page) !== isShown) {
+      const next = new Set(shown.value);
+      if (isShown) next.add(page);
+      else next.delete(page);
+      shown.value = next;
+    }
+  }
+  return {
+    heights,
+    layouts,
+    shown,
+    report,
+    drawnOf: (page: string): CapturedLayout => ({
+      height: heights.value.get(page),
+      blocks: layouts.value.get(page),
+    }),
+  };
+}
+
+/**
+ * Where each frame sits, each as tall as the picture it shows: the live page
+ * while a live frame shows it, else the image of the page the frame shows,
+ * drawn from `keys` when there is one, else the height the live frame last
+ * reported; and each page as the pins read it, from the block layouts the
+ * live frames reported, else its image's.
+ */
+function usePageLayout(
+  options: OverviewOptions,
+  reports: ReturnType<typeof usePageReports>,
+  keys: Readonly<Ref<ReadonlyMap<string, string>>>,
+) {
+  const captured = mockupCaptures(options.name);
+  const { heights, layouts, shown } = reports;
+  const pages = computed(() =>
+    options.pages.value.filter((page) => !page.generated),
+  );
+  const heightOf = (page: string) =>
+    (shown.value.has(page) ? heights.value.get(page) : undefined) ??
+    shownCapture(
+      captured.value,
+      page,
+      options.scheme.value,
+      keys.value.get(page),
+    )?.height ??
+    heights.value.get(page);
   const layout = computed(() => {
     const categories = options.categories.value;
     const forest = pageForest(pages.value, {
@@ -181,13 +237,7 @@ function usePageReports(options: OverviewOptions) {
             page,
             ...forest.descendants(page.id).map((child) => child.page),
           ])
-          .map((page) => ({
-            id: page.id,
-            height:
-              heights.value.get(page.id) ??
-              shownCapture(captured.value, page.id, options.scheme.value)
-                ?.height,
-          })),
+          .map((page) => ({ id: page.id, height: heightOf(page.id) })),
       })),
     );
   });
@@ -206,25 +256,12 @@ function usePageReports(options: OverviewOptions) {
       ];
     }),
   );
-  function report(page: string, { height, blocks }: OverviewReport): void {
-    if (height !== undefined && heights.value.get(page) !== height) {
-      heights.value = new Map(heights.value).set(page, height);
-    }
-    if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
-      layouts.value = new Map(layouts.value).set(page, blocks);
-    }
-  }
   return {
     frames,
     labels,
     pages,
     arrows: computed(() => overviewArrows(frames.value, pages.value)),
     canvases,
-    report,
-    drawnOf: (page: string): CapturedLayout => ({
-      height: heights.value.get(page),
-      blocks: layouts.value.get(page),
-    }),
   };
 }
 
@@ -233,16 +270,20 @@ function usePageReports(options: OverviewOptions) {
  * size, on a canvas the camera pans and zooms. A few frames are drawn live,
  * each in one of a few iframes reused across pages. Every page is drawn live
  * once and captured as an image, which its frame keeps showing whenever the
- * page is not live; the heights and block layouts the live frames report
- * outlive them too, so a frame keeps its size, and its pins their blocks,
- * once its iframe draws another page. Isolating a page hides every page its
+ * page is not live. A frame is as tall as the picture it shows: the live page
+ * while its live frame shows it, else its image; the heights and block
+ * layouts the live frames report outlive them, so a page with no image keeps
+ * its size, and its pins their blocks, once its iframe draws another page.
+ * Isolating a page hides every page its
  * arrows do not reach, and the frames left stay where every page's layout
  * put them.
  */
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
-  const laidOut = usePageReports(options);
-  const { canvases, report, drawnOf } = laidOut;
+  const reports = usePageReports();
+  const captured = useOverviewCaptures(options, reports.drawnOf);
+  const laidOut = usePageLayout(options, reports, captured.keys);
+  const { canvases } = laidOut;
   const isolatedPage = ref<string>();
   const kept = computed(() => {
     const page = isolatedPage.value;
@@ -280,9 +321,8 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     picked.value = undefined;
     isolatedPage.value = undefined;
   });
-  const captured = useOverviewCaptures(options, drawnOf);
   const { slots, background, booted } = useLiveSlots(
-    isOpen,
+    { isOpen, isCovered: options.isCovered },
     { frames, picked, captured },
     camera,
     isMoving,
@@ -338,7 +378,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     viewport: viewport.size,
     toFrame: (client) =>
       pageAt(frames.value, camera.value, viewport.toViewport(client)),
-    report,
+    report: reports.report,
     ...moves,
   };
 }

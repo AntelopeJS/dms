@@ -165,7 +165,7 @@ describe("a KPI card bound to a period selector", () => {
   it("shows the comparison value formatted as the value", async () => {
     const html = await render(
       KpiCard,
-      { valueFormat: "currency", currencyCode: "EUR" },
+      { valueFormat: "currency", unit: "major", currencyCode: "EUR" },
       periodState("previous-period"),
     );
     expect(html).toContain("vs €42,900");

@@ -111,12 +111,7 @@ const FIELD_UI = {
 
 <template>
   <div v-if="entry" class="space-y-4 p-4" data-dms-mockup-page-inspector>
-    <header class="space-y-1">
-      <h2 class="text-highlighted text-sm font-semibold">
-        {{ t("dms.mockup.page_inspector", { title: entry.title }) }}
-      </h2>
-      <p class="text-dimmed text-xs">{{ t("dms.mockup.select_hint") }}</p>
-    </header>
+    <p class="text-dimmed text-xs">{{ t("dms.mockup.select_hint") }}</p>
     <UFormField :label="t('dms.mockup.page_title')" :ui="FIELD_UI">
       <UInput
         :model-value="entry.title"

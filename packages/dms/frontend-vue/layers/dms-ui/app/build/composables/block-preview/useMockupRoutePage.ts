@@ -34,7 +34,7 @@ type Query = Record<string, string>;
  */
 const VIEWER_ENTRY_STATE = { dmsMockupViewer: true };
 
-/** The page the viewer shows, the row it shows it on, whether the module store is open, and the editor's mode and Components selection. */
+/** The page the viewer shows, the row it shows it on, whether the module store is open, and the editor's mode and the component selected. */
 export interface MockupRoutePage {
   /** The id of the page asked for, none for the Overview; setting it opens that page on no row. */
   page: WritableComputedRef<string | undefined>;
@@ -50,9 +50,9 @@ export interface MockupRoutePage {
   openStore: () => void;
   /** The editor's mode, `?mode=`, Pages when the URL names none. */
   mode: WritableComputedRef<MockupMode>;
-  /** What the Components mode has selected, `?component=`, as `componentKey` writes it. */
+  /** What the Design system tab has selected, `?component=`, as `componentKey` writes it. */
   component: WritableComputedRef<string | undefined>;
-  /** The node the Components mode's Focus is on, `?focus=`, none in the Overview. */
+  /** The node the Design system tab's Focus is on, `?focus=`, none in the Overview. */
   focus: WritableComputedRef<string | undefined>;
 }
 
@@ -84,8 +84,8 @@ const queryKey = (query: Query): string =>
  * store opened and each return to the Overview is a new entry of the
  * browser's history, so back and forward step through them, in the viewer on
  * screen: Inertia writes its page in each entry it moves to, and the viewer
- * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode, its
- * Components selection and its Focus are `?mode=`, `?component=` and
+ * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode, the
+ * component it has selected and its Focus are `?mode=`, `?component=` and
  * `?focus=`, which a change replaces, so a reload keeps them and back skips
  * them. What one tick writes composes: each navigation starts from the query
  * the last one asked for, not from the URL it has not reached yet, and the

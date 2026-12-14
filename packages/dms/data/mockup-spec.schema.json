@@ -130,7 +130,7 @@
                     "type"
                   ],
                   "additionalProperties": false,
-                  "description": "A plain field. Types: string; number; price (an amount); boolean; date (a string \"Date.parse\" reads, such as 2026-11-13); email; url (an absolute URL).",
+                  "description": "A plain field. Types: string; number; price (a whole number of minor units, cents: 1250 is 12.50); boolean; date (a string \"Date.parse\" reads, such as 2026-11-13); email; url (an absolute URL).",
                   "properties": {
                     "type": {
                       "enum": [
@@ -306,6 +306,201 @@
                 "maximum": 1200,
                 "default": 120,
                 "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+              }
+            }
+          }
+        }
+      }
+    },
+    "topBar": {
+      "type": "object",
+      "required": [
+        "actions"
+      ],
+      "additionalProperties": false,
+      "description": "What the mockup adds to the dashboard's top bar, drawn in every page of the mockup after the header actions of the installed modules.",
+      "properties": {
+        "actions": {
+          "type": "array",
+          "maxItems": 6,
+          "description": "Buttons of the top bar, as registerHeaderAction registers them, in order. Each opens a page of the mockup (target) or a sketch under the button (popover).",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "icon",
+              "label"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "target"
+                ]
+              },
+              {
+                "required": [
+                  "popover"
+                ]
+              }
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "description": "Unique among the top bar's actions."
+              },
+              "icon": {
+                "type": "string",
+                "minLength": 1,
+                "description": "An icon name, e.g. i-ph-tray."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The tooltip and the accessible name of the button."
+              },
+              "badge": {
+                "description": "A dot, or a count of at least 1, drawn on the icon: \"dot\" or an integer.",
+                "oneOf": [
+                  {
+                    "const": "dot"
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                ]
+              },
+              "target": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The page of the mockup the click opens: { \"type\": \"page\", \"url\": \"page:<id>\" }. Not with `popover`.",
+                "properties": {
+                  "type": {
+                    "const": "page"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^page:"
+                  }
+                }
+              },
+              "popover": {
+                "type": "object",
+                "required": [
+                  "html"
+                ],
+                "additionalProperties": false,
+                "description": "The sketch the click opens under the button. Not with `target`.",
+                "properties": {
+                  "html": {
+                    "type": "string",
+                    "maxLength": 524288
+                  },
+                  "css": {
+                    "type": "string",
+                    "maxLength": 524288
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 80,
+                    "maximum": 600,
+                    "default": 240,
+                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dock": {
+      "type": "object",
+      "required": [
+        "widgets"
+      ],
+      "additionalProperties": false,
+      "description": "What the mockup adds to the dashboard's dock, drawn in every page of the mockup after the app widgets of the installed modules.",
+      "properties": {
+        "widgets": {
+          "type": "array",
+          "maxItems": 6,
+          "description": "Chips of the dock, as useAppWidgets().register registers them, in order. A chip unfolds its card (html, css, height) on hover or focus.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "icon",
+              "label",
+              "html"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "description": "Unique among the dock's widgets."
+              },
+              "icon": {
+                "type": "string",
+                "minLength": 1,
+                "description": "An icon name, e.g. i-ph-tray."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The tooltip and the accessible name of the chip."
+              },
+              "badge": {
+                "const": "dot",
+                "description": "A dot drawn on the chip: only \"dot\"."
+              },
+              "html": {
+                "type": "string",
+                "maxLength": 524288,
+                "description": "The card the chip unfolds."
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 80,
+                "maximum": 600,
+                "default": 120,
+                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+              },
+              "popover": {
+                "type": "object",
+                "required": [
+                  "html"
+                ],
+                "additionalProperties": false,
+                "description": "A second sketch the click on the chip opens in a popover above the dock.",
+                "properties": {
+                  "html": {
+                    "type": "string",
+                    "maxLength": 524288
+                  },
+                  "css": {
+                    "type": "string",
+                    "maxLength": 524288
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 80,
+                    "maximum": 600,
+                    "default": 240,
+                    "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+                  }
+                }
               }
             }
           }
@@ -1106,7 +1301,7 @@
                       "money"
                     ],
                     "additionalProperties": false,
-                    "description": "An amount in the range, to the cent.",
+                    "description": "An amount in the range, in whole minor units (cents).",
                     "properties": {
                       "money": {
                         "type": "array",
@@ -3772,6 +3967,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "showDelta": {
                   "type": "boolean",
@@ -8510,6 +8713,13 @@
                       "currency": {
                         "type": "string"
                       },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "minor",
+                          "major"
+                        ]
+                      },
                       "copy": {
                         "type": "boolean"
                       },
@@ -8540,6 +8750,14 @@
                 "currency": {
                   "type": "string",
                   "description": "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -8694,6 +8912,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "showDelta": {
                   "type": "boolean"
@@ -11754,6 +11980,13 @@
                                   },
                                   "currency": {
                                     "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "minor",
+                                      "major"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11778,7 +12011,7 @@
                             ]
                           }
                         ],
-                        "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency? } on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
+                        "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency?, unit? } (unit: \"minor\", whole cents, the default, or \"major\", a decimal amount) on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
                       },
                       "group": {
                         "type": "string",
@@ -12343,6 +12576,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "valueSuffix": {
                   "type": "string",

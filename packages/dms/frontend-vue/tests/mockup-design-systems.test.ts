@@ -104,21 +104,17 @@ describe("the design system chip on each tab", () => {
     expect(named(chip)).toEqual({ name: "default", star: true });
   });
 
-  it.each(["components", "design"] as const)(
-    "shows the name of the system the mockup reads and a ★ when it is the platform's on %s (fails when the chip stays on Pages)",
-    async (name) => {
-      tab = await mountTab("components", undefined, undefined, (design) => {
-        design.systems = [DEFAULT, SUMMER];
-      });
-      await tab.open(name);
+  it("shows the name of the system the mockup reads and a ★ when it is the platform's on the Design system tab (fails when the chip stays on Pages)", async () => {
+    tab = await mountTab("design", undefined, undefined, (design) => {
+      design.systems = [DEFAULT, SUMMER];
+    });
 
-      const chip = tab.find(
-        `[data-dms-mockup-mode-view="${name}"] [data-dms-design-chip]`,
-      );
+    const chip = tab.find(
+      '[data-dms-mockup-mode-view="design"] [data-dms-design-chip]',
+    );
 
-      expect(named(chip)).toEqual({ name: "default", star: true });
-    },
-  );
+    expect(named(chip)).toEqual({ name: "default", star: true });
+  });
 
   it("shows the system the spec names, with no ★ when it is not the platform's (fails when the chip always reads the platform system)", async () => {
     await mount({ named: "summer" });

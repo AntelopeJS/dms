@@ -7,6 +7,7 @@ import {
   formatPrice,
   formatRelativeTime,
   formatTime,
+  type PriceFormatOptions,
 } from "../../utils/formatter";
 import { useDefaultCurrency } from "../useDefaultCurrency";
 import {
@@ -21,11 +22,11 @@ type DateInput = Date | string | number | undefined | null;
  * A number formatter of `useRegionalFormat`: a number is written as a
  * `string`; a value that is not one is returned as is.
  */
-export interface RegionalNumberFormatter {
-  (value: number, options?: Intl.NumberFormatOptions): string;
+export interface RegionalNumberFormatter<Options = Intl.NumberFormatOptions> {
+  (value: number, options?: Options): string;
   (
     value: Parameters<typeof formatNumber>[0],
-    options?: Intl.NumberFormatOptions,
+    options?: Options,
   ): ReturnType<typeof formatNumber>;
 }
 
@@ -40,18 +41,22 @@ export type RegionalFormatLocale = "interface" | "format";
 type NumberFormat = typeof formatNumber;
 
 /** `format` bound to the locale `locale()` answers at each call. */
-function numberFormatter(
-  format: NumberFormat,
+function numberFormatter<Options = Intl.NumberFormatOptions>(
+  format: (
+    value: Parameters<NumberFormat>[0],
+    locale?: string,
+    options?: Options,
+  ) => ReturnType<NumberFormat>,
   locale: () => string,
-): RegionalNumberFormatter {
-  function formatIn(value: number, options?: Intl.NumberFormatOptions): string;
+): RegionalNumberFormatter<Options> {
+  function formatIn(value: number, options?: Options): string;
   function formatIn(
     value: Parameters<NumberFormat>[0],
-    options?: Intl.NumberFormatOptions,
+    options?: Options,
   ): ReturnType<NumberFormat>;
   function formatIn(
     value: Parameters<NumberFormat>[0],
-    options?: Intl.NumberFormatOptions,
+    options?: Options,
   ): ReturnType<NumberFormat> {
     return format(value, locale(), options);
   }
@@ -62,17 +67,17 @@ function numberFormatter(
 function formatProjectPrice(
   value: number,
   locale?: string,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
 ): string;
 function formatProjectPrice(
   value: Parameters<NumberFormat>[0],
   locale?: string,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
 ): ReturnType<NumberFormat>;
 function formatProjectPrice(
   value: Parameters<NumberFormat>[0],
   locale?: string,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
 ): ReturnType<NumberFormat> {
   return formatPrice(value, locale, options, useDefaultCurrency());
 }
@@ -144,6 +149,8 @@ export function useRegionalFormat(options: RegionalFormatOptions = {}) {
     /**
      * An amount, in the project's currency (`currency` of the DMS config,
      * euros when it sets none) unless `options.currency` says otherwise.
+     * The amount counts minor units (cents) unless `options.unit` is
+     * `"major"`: `formatPrice(1234)` writes 12.34.
      */
     formatPrice: formatPriceIn,
     /** A ratio as a percentage (`0.25` → "25%"). */

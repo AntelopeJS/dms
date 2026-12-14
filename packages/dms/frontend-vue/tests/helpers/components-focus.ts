@@ -25,6 +25,15 @@ const COMPOSITIONS = {
   ],
 };
 
+/** A composition that draws an atom no card draws, so Focus has a registry node of its own to show. */
+export const LOYALTY_BANNER = {
+  name: "loyalty-banner",
+  props: {},
+  atoms: ["DmsSectionHeader"],
+  tree: { component: "DmsSectionHeader", children: [] },
+  usedIn: [],
+};
+
 export async function settle(): Promise<void> {
   for (let round = 0; round < 5; round += 1) await flush();
 }
@@ -37,13 +46,14 @@ export const KPI_CARD_SAMPLE = {
 };
 
 /**
- * Mounts the viewer on its Components tab, over the canvas blocks and the
- * `tier-pill` composition. With `samples`, the block cards of those types
- * have a preview to draw.
+ * Mounts the viewer on its Design system tab, over the canvas blocks and the
+ * `tier-pill` composition, and any `extraCompositions`. With `samples`, the
+ * block cards of those types have a preview to draw.
  */
 export async function openComponents(
   query?: Record<string, string>,
   samples: readonly object[] = [],
+  extraCompositions: readonly object[] = [],
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   const runtime = stubMockupRuntime({
     blocks: CANVAS_BLOCKS,
@@ -53,7 +63,9 @@ export async function openComponents(
   vi.stubGlobal("resolveDmsComponent", () => COMPOSITION_ATOM);
   runtime.intercept((url) => {
     if (url.endsWith("/api/mockup-components")) {
-      return Promise.resolve(COMPOSITIONS);
+      return Promise.resolve({
+        compositions: [...COMPOSITIONS.compositions, ...extraCompositions],
+      });
     }
     if (url.endsWith("/schema/samples")) return Promise.resolve({ samples });
     if (url.endsWith("/api/block-preview/types")) return Promise.resolve({});
@@ -65,7 +77,7 @@ export async function openComponents(
   await settle();
   viewer.host
     .querySelector<HTMLElement>(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_components"]',
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     )
     ?.click();
   await settle();

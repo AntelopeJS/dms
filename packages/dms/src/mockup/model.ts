@@ -11,6 +11,7 @@ import {
 } from "./json";
 import { moduleIssues } from "./modules";
 import { specFixturesSchema } from "./tenancy";
+import { chromeIssues, dockSchema, topBarSchema } from "./chrome-model";
 import { headerActionSchema } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
@@ -23,6 +24,7 @@ export * from "./modules";
 export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";
+export * from "./chrome-model";
 import {
   customLayoutSchema,
   MAX_LAYOUTS,
@@ -415,6 +417,8 @@ export const specSchema = z
     fixtures: specFixturesSchema.optional(),
     categories: z.array(categorySchema).optional(),
     sidebar: sidebarSchema.optional(),
+    topBar: topBarSchema.optional(),
+    dock: dockSchema.optional(),
     layouts: z.array(customLayoutSchema).max(MAX_LAYOUTS).optional(),
     modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
     pages: z.array(pageSchema),
@@ -458,6 +462,7 @@ export const specSchema = z
       }
       widgets.add(widget.id);
     });
+    chromeIssues(spec, issue);
     for (const { path, message, title, hint } of moduleIssues(
       spec.modules ?? [],
       spec.pages,

@@ -8,7 +8,7 @@ const VIEWPORT = { width: 1280, height: 900 };
 const PREVIEW_PATH = "/dms-preview";
 const FRAME_TIMEOUT_MS = 30_000;
 const POLL_MS = 250;
-/** The band the canvas chrome (close button, pins, banners) draws over the top of the canvas. */
+/** The band the canvas chrome (pins, banners) draws over the top of the canvas. */
 const CHROME_BAND_PX = 56;
 /** The extended page of the playground: its `content` block is a stack that holds the `tasks` table. */
 const BUILT_PAGE = "library.pages.page-extension";
@@ -88,9 +88,18 @@ const PAGES = [
         type: "sketch",
         options: {
           caption: "Tall sketch",
-          height: 2400,
+          height: 3000,
           html: '<div class="tall">Tall sketch</div>',
-          css: ".tall{height:2400px;padding:24px}",
+          css: ".tall{height:3000px;padding:24px}",
+        },
+      },
+      {
+        type: "sketch",
+        options: {
+          caption: "Second tall sketch",
+          height: 3000,
+          html: '<div class="tall">Second tall sketch</div>',
+          css: ".tall{height:3000px;padding:24px}",
         },
       },
     ],

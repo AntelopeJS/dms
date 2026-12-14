@@ -20,7 +20,6 @@ import {
   type MockupAtomUsage,
   mockupSketches,
   parseCodeUsages,
-  requestNote,
   withConvertedSketches,
 } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -220,73 +219,6 @@ describe("Tune from a page", () => {
       channel: PREVIEW_CHANNEL,
       type: "select",
       path: "block-0",
-    });
-  });
-});
-
-describe("a request to the agent", () => {
-  const spec: MockupSpecDocument = {
-    version: 1,
-    pages: [
-      { id: "home", title: "Home", tree: [] },
-      { id: "orders", title: "Orders", tree: [{ type: "TableView" }] },
-    ],
-  };
-
-  it("pins on the first place of the mockup it is about, past any line of code, else on the first page (fails when a code usage or nothing at all decides the page)", () => {
-    expect(
-      requestNote(
-        {
-          subject: "Neutral, ghost buttons",
-          text: "Rounder",
-          places: [code("neutral-ghost"), mockup("neutral-ghost")],
-        },
-        spec,
-      ),
-    ).toEqual({
-      pageTitle: "Orders",
-      draft: {
-        page: "orders",
-        path: "/pages/0/tree/0",
-        offset: { x: 0.5, y: 0.5 },
-        text: "Neutral, ghost buttons: Rounder",
-      },
-    });
-    expect(
-      requestNote({ subject: "Card", text: "Flatter", places: [] }, spec),
-    ).toEqual({
-      pageTitle: "Home",
-      draft: {
-        page: "home",
-        offset: { x: 0.5, y: 0.5 },
-        text: "Card: Flatter",
-      },
-    });
-    expect(
-      requestNote(
-        { subject: "Card", text: "Flatter", places: [] },
-        { version: 1, pages: [] },
-      ),
-    ).toBeUndefined();
-  });
-
-  it("pins on the first page, as a whole, when the place it is about names a page the spec no longer has (fails when the request is dropped)", () => {
-    expect(
-      requestNote(
-        {
-          subject: "Neutral, ghost buttons",
-          text: "Rounder",
-          places: [{ ...mockup("neutral-ghost"), page: "removed" }],
-        },
-        spec,
-      ),
-    ).toEqual({
-      pageTitle: "Home",
-      draft: {
-        page: "home",
-        offset: { x: 0.5, y: 0.5 },
-        text: "Neutral, ghost buttons: Rounder",
-      },
     });
   });
 });

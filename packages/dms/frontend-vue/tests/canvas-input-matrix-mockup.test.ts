@@ -7,7 +7,6 @@ import {
   type CanvasHarness,
 } from "./helpers/canvas-input";
 import {
-  mountComponentsCanvas,
   mountDesignCanvas,
   mountOverviewCanvas,
   mountPageCanvas,
@@ -21,7 +20,6 @@ interface Canvas {
 const CANVASES: readonly Canvas[] = [
   { name: "the mockup Overview", mount: mountOverviewCanvas },
   { name: "the single page of the mockup", mount: mountPageCanvas },
-  { name: "the Components canvas", mount: mountComponentsCanvas },
   { name: "the Design system canvas", mount: mountDesignCanvas },
 ];
 

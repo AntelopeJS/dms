@@ -22,7 +22,7 @@ interface WorkbenchVersionsOptions {
 
 /**
  * The version histories of the workbench: the design system's, whose panel
- * belongs to the Design system mode (a switch to another mode closes it,
+ * belongs to the Design system tab (a switch to another mode closes it,
  * which ends the preview of a version the page previews would otherwise
  * keep drawing), and the previewed mockup version's design. The right drawer
  * has one slot, so Health, the mockup's history and the design system's

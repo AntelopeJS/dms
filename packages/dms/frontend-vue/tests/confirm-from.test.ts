@@ -238,6 +238,35 @@ describe("confirmFrom on the options and links an answer names", () => {
     );
   });
 
+  it("keeps the unit and the currency of a price field, which the field needs to read the amount", async () => {
+    authFetch.mockResolvedValue({
+      title: "Refund?",
+      fields: [
+        {
+          id: "amount",
+          type: "price",
+          component: {
+            componentName: "dms-input-number",
+            options: { unit: "minor", currency: "EUR", step: 1, onclick: "x" },
+          },
+        },
+      ],
+    });
+    expect(await mountConfirmFrom().confirmFrom("/api/x")).toBe(true);
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fields: [
+          expect.objectContaining({
+            component: {
+              componentName: "dms-input-number",
+              options: { unit: "minor", currency: "EUR", step: 1 },
+            },
+          }),
+        ],
+      }),
+    );
+  });
+
   it.each([
     ["javascript:fetch('/api/x',{method:'POST'})", false],
     [" java\tscript:alert(1)", false],

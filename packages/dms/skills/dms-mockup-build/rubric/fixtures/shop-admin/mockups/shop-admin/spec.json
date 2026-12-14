@@ -108,7 +108,7 @@
               "number": "text",
               "customer": "company",
               "total": {
-                "money": [20, 900]
+                "money": [2000, 90000]
               },
               "status": ["pending", "paid", "shipped", "refunded"],
               "ordered_at": "date"
@@ -139,7 +139,8 @@
                 "sortable": true,
                 "display": {
                   "kind": "price",
-                  "currency": "EUR"
+                  "currency": "EUR",
+                  "unit": "minor"
                 }
               },
               "status": {
@@ -295,7 +296,7 @@
               "_id": "id",
               "reference": "text",
               "amount": {
-                "money": [20, 900]
+                "money": [2000, 90000]
               },
               "paid_at": "date"
             }
@@ -320,7 +321,8 @@
                 "sortable": true,
                 "display": {
                   "kind": "price",
-                  "currency": "EUR"
+                  "currency": "EUR",
+                  "unit": "minor"
                 }
               },
               "paid_at": {
@@ -351,7 +353,7 @@
               "name": "name",
               "image": "text",
               "price": {
-                "money": [5, 300]
+                "money": [500, 30000]
               },
               "stock": {
                 "number": [0, 400]
@@ -383,7 +385,8 @@
                 "sortable": true,
                 "display": {
                   "kind": "price",
-                  "currency": "EUR"
+                  "currency": "EUR",
+                  "unit": "minor"
                 }
               },
               "stock": {

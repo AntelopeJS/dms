@@ -121,16 +121,16 @@ async function designStylesheetApplied(): Promise<void> {
 }
 
 async function openDesignMode(): Promise<void> {
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
-  )?.click();
+  defined(
+    find('[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]'),
+  ).click();
   for (let round = 0; round < 5; round += 1) await flush();
 }
 
 async function openPagesMode(): Promise<void> {
-  find(
-    '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_pages"]',
-  )?.click();
+  defined(
+    find('[data-dms-mockup-mode-switch] [aria-label="dms.mockup.view_pages"]'),
+  ).click();
   for (let round = 0; round < 5; round += 1) await flush();
 }
 

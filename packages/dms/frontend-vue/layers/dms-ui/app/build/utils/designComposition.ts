@@ -1,6 +1,6 @@
 import type { PreviewRect } from "./blockPreviewMessages";
 import type { ComponentLevel } from "./componentAnatomy";
-import type { AtomName } from "./designComponents";
+import type { AtomName } from "./atomKey";
 import { REGISTRY_FAMILIES, type RegistryFamily } from "./designRegistry";
 import type { AtomUsage } from "./mockupAtomUsage";
 import type { MockupBlockType } from "./mockupCatalog";
@@ -74,8 +74,6 @@ export interface CompositionChain {
 export interface CanvasCards {
   list: readonly ComponentCard[];
   links: readonly CompositionLink[];
-  /** The modules that ship a component on the canvas, in the order their first component comes. */
-  modules: readonly CardModule[];
   byId: (id: string) => ComponentCard | undefined;
   /** The cards that draw `id` directly. */
   usersOf: (id: string) => ComponentCard[];
@@ -247,17 +245,9 @@ export function buildCanvasCards(
   );
   const usersOf = (id: string) =>
     list.filter((card) => card.parts.includes(id));
-  const modules = [
-    ...new Map(
-      list.flatMap((card) =>
-        card.module ? [[card.module.id, card.module]] : [],
-      ),
-    ).values(),
-  ];
   return {
     list,
     links,
-    modules,
     byId: (id) => byId.get(id),
     usersOf,
     cardOfAtom: (name) =>
@@ -282,18 +272,6 @@ export function buildCanvasCards(
       };
     },
   };
-}
-
-/** The cards a module filter shows: the module's own cards and what they are made of, all the way down; every card without one. */
-export function cardsOfModule(
-  cards: CanvasCards,
-  module: string | undefined,
-): ReadonlySet<string> | undefined {
-  if (module === undefined) return undefined;
-  const own = cards.list.filter((card) => card.module?.id === module);
-  return new Set(
-    own.flatMap((card) => [card.id, ...cards.chain(card.id).below]),
-  );
 }
 
 /** The usages of the mockup a card stands for: an atom card's variants, or the blocks that render a composed card, one per block. */
