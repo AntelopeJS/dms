@@ -222,10 +222,19 @@ export function useCanvasCamera(
     return bounds && fitCamera(bounds, viewport.room(), fitPadding.value);
   }
 
-  watch([isOpen, viewport.hasSize, () => framesBounds(frames.value)], () => {
-    const next = isFitted.value && isOpen.value ? fitted() : undefined;
-    if (next) jump(next);
-  });
+  watch(
+    [
+      isOpen,
+      viewport.hasSize,
+      () => viewport.size.value.width,
+      () => viewport.size.value.height,
+      () => framesBounds(frames.value),
+    ],
+    () => {
+      const next = isFitted.value && isOpen.value ? fitted() : undefined;
+      if (next) jump(next);
+    },
+  );
 
   function moved(next: CanvasView, isEased = false): void {
     isFitted.value = false;
