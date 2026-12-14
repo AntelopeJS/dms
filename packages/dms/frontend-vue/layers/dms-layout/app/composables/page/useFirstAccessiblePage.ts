@@ -1,38 +1,54 @@
 const SIDEBAR_EXCLUDED_TOP_LEVEL_IDS = new Set(["settings", "modules"]);
 const LAST_RESORT_EXCLUDED_TOP_LEVEL_IDS = new Set(["modules"]);
 
-interface FirstAccessiblePageOptions {
-  excludedTopLevelIds: Set<string>;
+interface NavigablePage {
+  path: string;
+  hasAccess: boolean;
 }
 
-function isNavigablePage(node: SiteLayoutTree): boolean {
-  return (
-    !!node.layoutUrl &&
-    !!node.fullSlug &&
-    !node.fullSlug.includes(":") &&
-    node.hidden !== true
-  );
+/** The path of a page a person can navigate to, or `undefined` for any other node. */
+function navigablePath(node: SiteLayoutTree): string | undefined {
+  const { fullSlug } = node;
+  if (!node.layoutUrl || !fullSlug || fullSlug.includes(":")) {
+    return undefined;
+  }
+  return node.hidden === true ? undefined : fullSlug;
 }
 
-function findFirstAccessiblePage(
+/**
+ * The navigable project pages under `node`, in tree (sidebar) order, a page
+ * before the pages under it. Module roots and the excluded top-level ids are
+ * skipped. A page the viewer cannot open is yielded and descended into all the
+ * same, because a denied category can hold accessible pages.
+ */
+function* navigablePages(
   node: SiteLayoutTree,
-  options: FirstAccessiblePageOptions,
+  excludedTopLevelIds: Set<string>,
   isTopLevel: boolean,
-): string | undefined {
+): Generator<NavigablePage> {
   for (const childId of node.childrenOrders) {
     const child = node.children[childId];
     if (!child || child.isModuleRoot) {
       continue;
     }
-    if (isTopLevel && options.excludedTopLevelIds.has(child.id)) {
+    if (isTopLevel && excludedTopLevelIds.has(child.id)) {
       continue;
     }
-    if (isNavigablePage(child) && child.hasAccess !== false) {
-      return child.fullSlug;
+    const path = navigablePath(child);
+    if (path !== undefined) {
+      yield { path, hasAccess: child.hasAccess !== false };
     }
-    const nested = findFirstAccessiblePage(child, options, false);
-    if (nested) {
-      return nested;
+    yield* navigablePages(child, excludedTopLevelIds, false);
+  }
+}
+
+function firstAccessibleIn(
+  tree: SiteLayoutTree,
+  excludedTopLevelIds: Set<string>,
+): string | undefined {
+  for (const page of navigablePages(tree, excludedTopLevelIds, true)) {
+    if (page.hasAccess) {
+      return page.path;
     }
   }
   return undefined;
@@ -56,17 +72,45 @@ export function firstAccessiblePagePath(
     return undefined;
   }
   return (
-    findFirstAccessiblePage(
-      tree,
-      { excludedTopLevelIds: SIDEBAR_EXCLUDED_TOP_LEVEL_IDS },
-      true,
-    ) ??
-    findFirstAccessiblePage(
-      tree,
-      { excludedTopLevelIds: LAST_RESORT_EXCLUDED_TOP_LEVEL_IDS },
-      true,
-    )
+    firstAccessibleIn(tree, SIDEBAR_EXCLUDED_TOP_LEVEL_IDS) ??
+    firstAccessibleIn(tree, LAST_RESORT_EXCLUDED_TOP_LEVEL_IDS)
   );
+}
+
+/** What the homepage shows when no page the person can open sits at its address. */
+export type HomepageFallback =
+  | { kind: "redirect"; path: string }
+  | { kind: "empty-project" }
+  | { kind: "no-access" };
+
+/**
+ * What the homepage shows when no page the person can open sits at its
+ * address. It walks project pages only: `settings` and `modules` are built in,
+ * never a project page and never a target here, because everyone can open
+ * their settings and a settings fallback would hide the no-access screen.
+ *
+ * - the first project page the person can open: `redirect` to its path;
+ * - no navigable project page at all, or no tree: `empty-project`;
+ * - navigable project pages, none the person can open: `no-access`.
+ */
+export function homepageFallback(
+  tree: SiteLayoutTree | undefined,
+): HomepageFallback {
+  if (!tree) {
+    return { kind: "empty-project" };
+  }
+  let seenPage = false;
+  for (const page of navigablePages(
+    tree,
+    SIDEBAR_EXCLUDED_TOP_LEVEL_IDS,
+    true,
+  )) {
+    if (page.hasAccess) {
+      return { kind: "redirect", path: page.path };
+    }
+    seenPage = true;
+  }
+  return { kind: seenPage ? "no-access" : "empty-project" };
 }
 
 /**
