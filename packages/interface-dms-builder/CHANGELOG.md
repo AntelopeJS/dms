@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.7.0...interface-dms-builder-v0.8.0)
+
+### 🚀 Enhancements
+
+- Mockup UX rework in dms: side panels with a rail that stays, no… ([#1823](https://github.com/AntelopeJS/dms/pull/1823))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1803](https://github.com/AntelopeJS/dms/pull/1803))
+
+#### ⚠️ Breaking Changes
+
+- Mockup UX rework in dms: side panels with a rail that stays, no… ([#1823](https://github.com/AntelopeJS/dms/pull/1823))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.7.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.8...interface-dms-builder-v0.7.0)
