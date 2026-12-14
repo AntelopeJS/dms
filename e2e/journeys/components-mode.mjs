@@ -132,8 +132,89 @@ function writeCardRadius(root, rem, cardRadius) {
 }
 
 
+/** How many ctrl+wheel steps the traced zoom takes, one per frame. */
+const TRACED_ZOOM_STEPS = 6;
+
+/**
+ * The elements a few zoom steps of the Design system canvas restyle, read from
+ * a Chrome trace: the backend node ids Chrome resolved a style for, and the
+ * ids of the canvas's labels, cards' surfaces and board.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function zoomRestyles(page) {
+  const cdp = await page.context().newCDPSession(page);
+  /** @param {string} selector */
+  const idsOf = async (selector) => {
+    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector });
+    return Promise.all(nodeIds.map(async (nodeId) => (await cdp.send("DOM.describeNode", { nodeId })).node.backendNodeId));
+  };
+  const labels = await idsOf("[data-dms-components-world] [data-dms-canvas-label]");
+  const surfaces = await idsOf("[data-dms-components-world] :is([data-dms-component-card-body], [data-dms-design-board])");
+  /** @type {unknown[]} */
+  const restyled = [];
+  cdp.on("Tracing.dataCollected", ({ value }) => {
+    for (const event of value) {
+      if (fieldOf(event, "name") === "StyleResolver::ResolveStyle") restyled.push(fieldOf(fieldOf(fieldOf(event, "args"), "data"), "nodeId"));
+    }
+  });
+  const complete = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
+  await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.invalidationTracking"] }, transferMode: "ReportEvents" });
+  await page.evaluate(
+    (steps) =>
+      new Promise((resolve) => {
+        const viewport = document.querySelector("[data-dms-components-viewport]");
+        if (!viewport) return resolve(undefined);
+        const box = viewport.getBoundingClientRect();
+        let step = 0;
+        const tick = () => {
+          if (step === steps) return resolve(undefined);
+          viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: -12, ctrlKey: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, cancelable: true }));
+          step += 1;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    TRACED_ZOOM_STEPS,
+  );
+  await cdp.send("Tracing.end");
+  await complete;
+  await cdp.detach();
+  const ids = new Set(restyled);
+  return { labels: labels.filter((id) => ids.has(id)).length, surfaces: surfaces.length, restyledSurfaces: surfaces.filter((id) => ids.has(id)).length };
+}
+
 /** The mockup editor's Design system tab, on its components: tuning an atom, the reach of "Apply to", a drag's writes, and the selection on the canvas. */
 export const journeys = [
+  {
+    id: "components-mode-zoom-restyles-no-surface",
+    frontend: "dev",
+    backend: "dev",
+    title: "a zoom step of the Design system canvas restyles its labels and no card's surface or board, which declare the design's variables and under which Chrome restyles every descendant at each step on some page loads (fails when a zoom step changes a custom property a surface or the board inherits)",
+    entryPoint: "/mockup?name=<mockup>&mode=design",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const name = "components-zoom";
+      writeSpec(ctx, name, { title: "Components zoom", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      try {
+        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        await tab.goto(`/mockup?name=${name}&page=home`);
+        await openDesignSystem(tab.page);
+        await tab.page.waitForTimeout(1500);
+        const zoom = await zoomRestyles(tab.page);
+        await ctx.verify("the traced zoom restyles the labels it keeps at their screen size, and none of the surfaces and boards that declare the design's variables", [
+          ctx.holds("labels restyled", zoom.labels > 0, JSON.stringify(zoom)),
+          ctx.holds("surfaces found", zoom.surfaces > 1, JSON.stringify(zoom)),
+          ctx.equal("surfaces restyled", zoom.restyledSurfaces, 0),
+        ]);
+      } finally {
+        rmSync(join(root, "mockups", name), { recursive: true, force: true });
+      }
+    },
+  },
   {
     id: "components-mode-tunes-a-role-with-reach-and-undo",
     frontend: "dev",
