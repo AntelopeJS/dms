@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCanvasCards,
-  cardsOfModule,
   cardUsages,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
 import type { MockupAtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
@@ -90,7 +89,6 @@ describe("the cards of the Components canvas", () => {
       lane: "organism",
       module: { id: "mailing", title: "Mailing" },
     });
-    expect(cards.modules.map((entry) => entry.id)).toEqual(["saas", "mailing"]);
   });
 });
 
@@ -117,15 +115,6 @@ describe("a card's chain", () => {
     expect(links).toContain("segmented>block:PeriodSelector");
     expect(links).toContain("block:PeriodSelector>block:PageToolbar");
     expect(links).not.toContain("buttons>block:Form");
-  });
-});
-
-describe("the module filter", () => {
-  it("shows a module's own cards and what they are made of, all the way down (fails when the filter hides the parts its arrows point from)", () => {
-    expect([...(cardsOfModule(cards, "saas") ?? [])].sort()).toEqual(
-      ["block:KpiCard", "buttons", "cards", "component:SeatQuotaBanner"].sort(),
-    );
-    expect(cardsOfModule(cards, undefined)).toBeUndefined();
   });
 });
 

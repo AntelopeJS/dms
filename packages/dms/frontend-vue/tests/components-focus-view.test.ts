@@ -127,18 +127,7 @@ describe("entering Focus", () => {
     expect(center()).toBe("buttons");
   });
 
-  it("opens Focus from the outline with a double click and from the quick jump with Shift+Enter, and an outline click in Focus takes that card into focus (fails when the outline or the quick jump only select)", async () => {
-    find('[data-dms-outline-item="composition:tier-pill"]')?.dispatchEvent(
-      new MouseEvent("dblclick", { bubbles: true }),
-    );
-    await settle();
-    expect(center()).toBe("composition:tier-pill");
-
-    find('[data-dms-outline-item="block:KpiRow"]')?.click();
-    await settle();
-    expect(center()).toBe("block:KpiRow");
-
-    await inFocus("Escape");
+  it("opens Focus from the quick jump with Shift+Enter (fails when the quick jump only selects)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
     );

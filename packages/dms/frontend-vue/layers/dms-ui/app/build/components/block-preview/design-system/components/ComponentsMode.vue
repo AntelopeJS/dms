@@ -34,7 +34,6 @@ import {
   componentsGraph,
   GRAPH_KIND_ICON,
 } from "../../../../utils/componentsGraph";
-import { outlineComposition } from "../../../../utils/componentsOutline";
 import { atomKey } from "../../../../utils/designComponents";
 import {
   type ProjectComposition,
@@ -42,6 +41,7 @@ import {
 } from "../../../../utils/projectCompositions";
 import {
   cardUsages,
+  compositionCardId,
   compositionOfCard,
   type ComponentCard,
 } from "../../../../utils/designComposition";
@@ -64,7 +64,6 @@ import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
-import ComponentsOutline from "./ComponentsOutline.vue";
 import ComponentsQuickJump from "./ComponentsQuickJump.vue";
 
 /**
@@ -147,17 +146,15 @@ const usedOf = (composition: ProjectComposition): number =>
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
 const isJumping = ref(false);
 const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
-const outlineCompositions = computed(() =>
-  compositions.list.value.map((entry) => outlineComposition(entry, usedOf)),
-);
 const jumpItems = computed(() => [
   ...canvas.cards.value.list.flatMap((card) =>
     card.lane === "project"
       ? []
       : [{ id: card.id, label: titleOf(card), kind: card.lane }],
   ),
-  ...outlineCompositions.value.map((entry) => ({
-    ...entry,
+  ...compositions.list.value.map((entry) => ({
+    id: compositionCardId(entry.name),
+    label: entry.name,
     kind: "composition",
   })),
 ]);
@@ -316,17 +313,9 @@ function converted(pointer: string, node: MockupSpecNode): void {
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto]"
+    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
     data-dms-components-mode
   >
-    <ComponentsOutline
-      v-model:module="canvas.module.value"
-      :cards="canvas.cards.value"
-      :compositions="outlineCompositions"
-      :selected="selectedCard"
-      @select="selectCard"
-      @focus="openFocus($event, true)"
-    />
     <ComponentsQuickJump
       v-model:open="isJumping"
       :items="jumpItems"

@@ -62,8 +62,6 @@ export interface FocusCamera extends CanvasCamera {
 export interface ComponentsCanvas extends CanvasCamera {
   /** The cards the canvas draws, read from the block registry and the installed modules. */
   cards: Readonly<Ref<CanvasCards>>;
-  /** The module whose components alone the canvas and the outline show, none for every card. */
-  module: Ref<string | undefined>;
   /** Whether the Components mode shows: the canvas stays mounted while another mode does. */
   isOpen: Readonly<Ref<boolean>>;
   /** Each card's frame, as the canvas measured it. */
@@ -268,7 +266,6 @@ export function useComponentsCanvas(options: {
       }
     },
     cards: options.cards,
-    module: ref<string>(),
     selected,
     owed,
     select,

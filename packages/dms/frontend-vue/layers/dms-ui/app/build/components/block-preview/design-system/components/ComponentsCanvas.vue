@@ -22,10 +22,9 @@ import type { ComponentsCanvas } from "../../../../composables/block-preview/use
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
 import { SPACE_PANS_ATTRIBUTE } from "../../../../composables/block-preview/useMockupViewerTool";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
-import {
-  cardsOfModule,
-  type ComponentCard as Card,
-  type CompositionChain,
+import type {
+  ComponentCard as Card,
+  CompositionChain,
 } from "../../../../utils/designComposition";
 import type {
   RegistryVariant,
@@ -120,14 +119,10 @@ const isTile = computed(
 );
 const usedOf = (composition: ProjectComposition): number =>
   project?.usedOf(composition) ?? 0;
-const shown = computed(() =>
-  cardsOfModule(props.canvas.cards.value, props.canvas.module.value),
-);
 const columns = computed(() => {
   const lanes = LANES.map((lane) => {
     const cards = props.canvas.cards.value.list.filter(
-      (card) =>
-        card.lane === lane && (!shown.value || shown.value.has(card.id)),
+      (card) => card.lane === lane,
     );
     const across =
       lane === "project" ? 1 : Math.max(1, Math.ceil(cards.length / LANE_ROWS));

@@ -3,40 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import ComponentsQuickJump from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentsQuickJump";
 import { useQuickJumpKey } from "../layers/dms-ui/app/entries/composables/block-preview/useQuickJumpKey";
-import {
-  chipCounts,
-  jumpResults,
-  OTHER_GROUP,
-  type OutlineComposition,
-  type OutlineGroup,
-  outlineGroups,
-} from "../layers/dms-ui/app/entries/utils/componentsOutline";
+import { jumpResults } from "../layers/dms-ui/app/entries/utils/componentsOutline";
 import { UButton, UIcon, UInput } from "./helpers/mockup-runtime";
-
-const row = (
-  label: string,
-  used: number,
-  isInvalid = false,
-): OutlineComposition => ({
-  id: `composition:${label}`,
-  label,
-  used,
-  isInvalid,
-});
-
-const COMPOSITIONS = [
-  row("kpi-revenue-tile", 6),
-  row("kpi-margin-tile", 0),
-  row("order-status-strip", 5),
-  row("order-refund-callout", 1),
-  row("other-tips", 2),
-  row("other-notes", 2),
-  row("legacy-hero", 0, true),
-  row("promo-strip", 1),
-];
-
-const grouped = (groups: readonly OutlineGroup[]) =>
-  groups.map(({ key, items }) => [key, items.map((item) => item.label)]);
 
 let app: App | undefined;
 let mounted: HTMLElement | undefined;
@@ -65,39 +33,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the outline's compositions", () => {
-  it("are grouped by the first word of their name, sorted by name inside each group, those alone with theirs under a catch-all that no prefix can name, and counted per chip (fails when the groups or the chips drift from the names and uses)", () => {
-    expect(
-      grouped(outlineGroups(COMPOSITIONS, { text: "", chip: "all" })),
-    ).toEqual([
-      ["kpi", ["kpi-margin-tile", "kpi-revenue-tile"]],
-      ["order", ["order-refund-callout", "order-status-strip"]],
-      ["other", ["other-notes", "other-tips"]],
-      [OTHER_GROUP, ["legacy-hero", "promo-strip"]],
-    ]);
-    expect(OTHER_GROUP).not.toMatch(/^[a-z0-9]+$/);
-    expect(chipCounts(COMPOSITIONS, "")).toEqual({
-      all: 8,
-      used: 6,
-      unused: 1,
-      invalid: 1,
-    });
-    expect(chipCounts(COMPOSITIONS, "kpi").all).toBe(2);
-  });
-
-  it("keep the group each composition has in the whole list when the search or a chip hides rows, and drop the groups left empty (fails when a filter regroups a composition under the catch-all)", () => {
-    expect(
-      grouped(outlineGroups(COMPOSITIONS, { text: "STRIP", chip: "all" })),
-    ).toEqual([
-      ["order", ["order-status-strip"]],
-      [OTHER_GROUP, ["promo-strip"]],
-    ]);
-    expect(
-      grouped(outlineGroups(COMPOSITIONS, { text: "", chip: "unused" })),
-    ).toEqual([["kpi", ["kpi-margin-tile"]]]);
-  });
-
-  it("offer the quick jump the names that start with the text first, then those that hold it (fails when a match deep in a name outranks one that starts with it)", () => {
+describe("the quick jump's results", () => {
+  it("offer the names that start with the text first, then those that hold it (fails when a match deep in a name outranks one that starts with it)", () => {
     const items = [
       { id: "a", label: "kpi-orders-tile" },
       { id: "b", label: "order-status-strip" },
@@ -158,7 +95,7 @@ describe("the quick jump", () => {
     expect(select).toHaveBeenCalledTimes(1);
   });
 
-  it("opens on Cmd or Ctrl and K while the Components mode shows, and takes the key from the dashboard's palette (fails when the key reaches the page or works in another mode)", async () => {
+  it("opens on Cmd or Ctrl and K while the Design system tab shows, and takes the key from the dashboard's palette (fails when the key reaches the page or works in another tab)", async () => {
     const isActive = ref(true);
     const open = vi.fn();
     await mount(() =>

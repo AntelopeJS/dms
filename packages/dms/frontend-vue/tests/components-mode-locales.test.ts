@@ -36,7 +36,6 @@ const KEYS: readonly string[] = [
   ...buildCanvasCards([], []).list.flatMap((card) =>
     "key" in card.title ? [card.title.key] : [],
   ),
-  `${K}.outline_modules`,
   ...CANVAS_LANES.flatMap((lane) => [
     `${K}.lane_${lane}`,
     `${K}.level_${lane}`,
