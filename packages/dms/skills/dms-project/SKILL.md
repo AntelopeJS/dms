@@ -77,6 +77,14 @@ Amounts the blocks write with no currency of their own (`KpiCard`, `ChartCard`, 
 `currencyCode` off the blocks that follow the project. The DMS refuses to start on a code
 `Intl.NumberFormat` rejects.
 
+Every amount is stored as a whole number of minor units, its decimals given by the currency's
+ISO 4217 code: 1234 is €12.34, ¥1,234 or 1.234 KWD. Write `unit: "minor"` on every `PriceType`,
+and send minor units to the blocks above. A project that stores decimal amounts writes
+`unit: "major"` on each price and on each block that shows them until it migrates its data;
+this release ships no data migration. At startup the DMS logs a warning naming each `TableView`
+price column without a `unit`: write the unit on each one until none is named
+(`docs/components/money`).
+
 The DMS needs an **API** (HTTP server), a **database** (e.g. mongodb), and **auth-jwt**. The DMS's
 `auth.jwtSecret` (its session tokens) and auth-jwt's `secret` are **independent secrets** — set
 both; remaining DMS keys: `docs/02.building/02.configuration.md`. Optional infrastructure (redis,

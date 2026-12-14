@@ -66,6 +66,9 @@ theme colour and stays a block option, as _Tables_ says.
   its currency (a code in a column's comment or name, such as `total_usd`) or the integrator does. A
   `currency` column says the rows carry a currency, never which one: ask the integrator. Otherwise use `valueFormat: "number"`: the default
   currency is the euro, and a wrong symbol is worse than none.
+- A `currency` card reads its figures in minor units (4821000 is €48,210), so a sum over a price
+  column stored in minor units feeds it as it comes. Over a column of decimal amounts, give the
+  card `unit: "major"`, the unit its price column states.
 - Grouping by a foreign key shows ids. Group by the relation's own columns only; a breakdown by
   a related entity's name goes under _Not possible yet_ in your report.
 
@@ -224,8 +227,11 @@ even when it has few distinct values: send `"display": null` on it when the Buil
 one. A money column shows a price only in a known currency: a price with no `currency` draws euros.
 Leave its `display` out when the price the Builder proposes carries a `currency`. When it
 carries none, or the Builder left the column plain, send
-`{ "kind": "price", "currency": "<code>" }` with a code the schema or the integrator names;
-with none, send `"display": null`, which leaves it a number. A relation
+`{ "kind": "price", "currency": "<code>", "unit": "minor" }` with a code the schema or the
+integrator names; with none, send `"display": null`, which leaves it a number. A price stores
+whole minor units (`unit: "minor"`, 1234 is €12.34) or decimal amounts (`"major"`): the Builder
+writes `minor` for a column the database declares an integer and `major` otherwise, so send
+`"unit"` when the schema or the integrator says otherwise, such as cents in a `numeric` column. A relation
 column (a `customer_id`, an `order_id`) is titled by its target ("Customer") and shows the
 target's label, never the raw number: map the target relation with a label first, then send
 the relation column as a relation. Raw id columns stay off the list. A `display` you do send, and the relation's `tabs`, go in `builder_map_resources`.
@@ -288,6 +294,7 @@ table otherwise:
 **Footer totals** (`footer.summary`). When the table has an additive money or quantity column,
 show its `sum`, and a `count` of rows; add a `count` with a `where` on a native enum label when
 that number is what the reader checks ("Refunded"). Never sum a unit price, a rate or a score.
+A price column's sum adds its stored integers and reads like its cells: give it no `format`.
 
 **Row actions.** Details, edit and a download show as icons in the row by default. A download is a custom action (`rowActions.custom`) with a `download`
 target, `{ type: "download", url, filename? }`. Every other action sits in the row's ⋯ menu.
