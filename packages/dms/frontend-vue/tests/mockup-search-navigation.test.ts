@@ -286,9 +286,11 @@ describe("what the search keeps of what was opened", () => {
 
     const [recent, pages] = search.groups.value;
     expect(defined(recent).id).toBe("mockup-search-recent");
-    expect(
-      defined(defined(recent).items).map((item) => item.label),
-    ).toEqual(["orders", "KPI card", "Dashboard"]);
+    expect(defined(defined(recent).items).map((item) => item.label)).toEqual([
+      "orders",
+      "KPI card",
+      "Dashboard",
+    ]);
     expect(defined(pages).id).toBe("mockup-search-pages");
 
     app?.unmount();
@@ -310,9 +312,9 @@ describe("what the search keeps of what was opened", () => {
     const recent = search.groups.value.find(
       ({ id }) => id === "mockup-search-recent",
     );
-    expect(
-      defined(defined(recent).items).map((item) => item.label),
-    ).toEqual(["Orders"]);
+    expect(defined(defined(recent).items).map((item) => item.label)).toEqual([
+      "Orders",
+    ]);
   });
 
   it("lists nothing until it opens, so the index is not built for a search nobody uses (fails when groups are built while it is shut)", async () => {

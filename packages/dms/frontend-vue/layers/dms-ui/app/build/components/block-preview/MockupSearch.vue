@@ -12,8 +12,7 @@ import type { MockupWorkbench } from "../../composables/block-preview/useMockupW
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
-const { isOpen, searchTerm, groups, onCloseAutoFocus } =
-  props.workbench.search;
+const { isOpen, searchTerm, groups, onCloseAutoFocus } = props.workbench.search;
 const fuse = COMMAND_PALETTE_FUSE_OPTIONS;
 const CONTENT = {
   "data-dms-chrome": "",
