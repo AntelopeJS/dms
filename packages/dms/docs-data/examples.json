@@ -5828,8 +5828,7 @@
                 "unit": "minor"
               },
               "children": []
-            },
-            "unit": "minor"
+            }
           },
           "accessorKey": "lifetimeRevenue",
           "listable": true,

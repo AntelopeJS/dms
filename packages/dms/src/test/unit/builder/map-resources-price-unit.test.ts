@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import type {
@@ -67,11 +68,15 @@ function invoicesInput(
   };
 }
 
+const DATA_API = path.join(
+  "modules",
+  MODULE,
+  "src",
+  "shop/invoices/data-api.ts",
+);
+
 function dataApi(): string {
-  return projectFile(
-    app.root,
-    path.join("modules", MODULE, "src", "shop/invoices/data-api.ts"),
-  );
+  return projectFile(app.root, DATA_API);
 }
 
 /** The `@Column` block that declares `column`, from its decorators to its `declare`. */
@@ -179,5 +184,29 @@ describe("mapping a price column states the unit its database column stores", fu
     ).to.deep.equal([]);
     expect(columnCode("forced_major")).to.include('unit: "major"');
     expect(columnCode("forced_minor")).to.include('unit: "minor"');
+  });
+
+  it("gives a price written before units existed its column's native unit on a remap (fails when code with no unit reads back as minor)", async () => {
+    expectOk(await MapResources(invoicesInput()), "MapResources");
+    const stated = /PriceType\(\{ unit: "(?:minor|major)" \}\)/g;
+    fs.writeFileSync(
+      path.join(app.root, DATA_API),
+      dataApi().replaceAll(stated, "PriceType()"),
+    );
+    expect(columnCode("decimal_amount")).to.include("PriceType()");
+
+    const remapped = await MapResources(
+      invoicesInput({
+        fields: FIELDS.map(({ column }): MappedField => ({ column })),
+      }),
+    );
+    expectOk(remapped, "MapResources over code with no unit");
+
+    expect(columnCode("decimal_amount")).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
+    expect(columnCode("cents")).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "minor" })',
+    );
   });
 });

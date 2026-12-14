@@ -44,7 +44,7 @@ export class PageTableViewQueryFilters extends PageController(
     actions: [
       { label: "Pending", to: `${PAGE_PATH}?status=pending` },
       { label: "Completed", to: `${PAGE_PATH}?status=completed` },
-      { label: "Price ≥ 500", to: `${PAGE_PATH}?minPrice=500` },
+      { label: "Price ≥ 500", to: `${PAGE_PATH}?minPrice=50000` },
       { label: "Nobody's tasks", to: `${PAGE_PATH}?email=nobody@example.com` },
       { label: "All tasks", to: PAGE_PATH, variant: "ghost" },
     ],

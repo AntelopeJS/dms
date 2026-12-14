@@ -133,9 +133,13 @@ export function isMoneyName(column: string): boolean {
 
 function priceDisplay(
   currency: string | undefined,
-  unit: MoneyUnit,
+  unit: MoneyUnit | undefined,
 ): ColumnDisplay {
-  return currency ? { kind: PRICE, currency, unit } : { kind: PRICE, unit };
+  return {
+    kind: PRICE,
+    ...(currency !== undefined && { currency }),
+    ...(unit !== undefined && { unit }),
+  };
 }
 
 /** Whether a value is one of the units a price column stores its amounts in. */
@@ -258,7 +262,8 @@ function readsItemsFrom(config: DataTypeValue["config"]): boolean {
  * The display a controller field's DataType was written from, when it is one this module writes:
  * a badge reading its items from the rows answers no item, a price reading its currency from them
  * no currency. A badge or a currency written as values, by a mapping before them, reads back as
- * written. A price reads back its unit, `minor` when the code states none, as the price type reads it.
+ * written. A price reads back the unit its code states; code written before units were stated
+ * reads back none, so a remap picks the unit from the column's native type.
  */
 export function displayOfDataType(
   dataType: DataTypeValue | undefined,
@@ -268,7 +273,7 @@ export function displayOfDataType(
     const unit: unknown = dataType.config?.unit;
     return priceDisplay(
       isCurrencyCode(currency) ? currency : undefined,
-      isMoneyUnit(unit) ? unit : "minor",
+      isMoneyUnit(unit) ? unit : undefined,
     );
   }
   if (dataType?.$dataType !== SELECT) {
