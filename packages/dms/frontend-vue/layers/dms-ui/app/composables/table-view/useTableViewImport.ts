@@ -96,6 +96,7 @@ export const useTableViewImport = (options: UseTableViewImportOptions) => {
         ? processI18n(data.message, data.params)
         : t("dms.table.import.error_title"),
       color: "error",
+      icon: "i-ph-warning-circle",
       blocked: true,
       body: () =>
         h(

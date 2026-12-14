@@ -80,6 +80,7 @@ interface ShownToast {
 interface ShownDialog {
   title: string;
   color: string;
+  icon: string;
   blocked: boolean;
   body: () => VNode;
 }
@@ -176,7 +177,7 @@ describe("the import of a CSV file into a table view", () => {
     expect(onImported).toHaveBeenCalledOnce();
   });
 
-  it("lists the first 20 refusals by line, column and reason, counts the rest and leaves the table alone: a notice that hides the reasons, or an import that refreshes after a refusal, does not", async () => {
+  it("lists the first 20 refusals by line, column and reason, counts the rest and leaves the table alone: a notice that hides the reasons, wears the error colour's delete icon, or refreshes after a refusal, does not", async () => {
     const refusals = Array.from(
       { length: MAX_SHOWN_IMPORT_REFUSALS + 5 },
       (_, index) =>
@@ -204,6 +205,7 @@ describe("the import of a CSV file into a table view", () => {
 
     const shown = lastDialog();
     expect(shown.color).to.equal("error");
+    expect(shown.icon).to.equal("i-ph-warning-circle");
     expect(shown.blocked).to.equal(true);
     expect(shown.title).to.equal(
       "The file was refused and no row was created. Problems found: 25.",
