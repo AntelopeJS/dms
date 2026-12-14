@@ -30,7 +30,6 @@ import {
 } from "./helpers/mockup-database";
 import { mockupState } from "./helpers/mockup-runtime";
 
-
 afterEach(unmount);
 
 describe("the Pages / Database switch of the top bar", () => {
