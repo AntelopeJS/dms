@@ -6,8 +6,8 @@ import type {
   MockupSidebarWidgetState,
 } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
-import { checkSketch, type SketchDrawn } from "./sketch";
-import { userText } from "./warning-text";
+import type { SketchDrawn } from "./sketch";
+import { drawSketch } from "./sketch-draw";
 
 /**
  * The widget the viewer draws for `widget`, under the sketch rules: markup
@@ -20,22 +20,7 @@ function compileWidget(
   issues: MockupIssue[],
   read: SketchDrawn,
 ): MockupSidebarWidgetState {
-  const { html, css } = widget;
-  const checked = checkSketch(css === undefined ? { html } : { html, css });
-  if (checked.ok) read(checked.sketch, `${pointer}/html`, `${pointer}/css`);
-  if (!checked.ok) {
-    for (const { field, what } of checked.refusals) {
-      issues.push({
-        path: `${pointer}/${field}`,
-        message: `a sidebar widget is static HTML and CSS, so it may not hold ${what}`,
-        ...userText(
-          "Sidebar widget holds forbidden markup",
-          "Keep it to static HTML and CSS",
-        ),
-      });
-    }
-  }
-  const drawn = checked.ok ? checked.sketch : { html: "" };
+  const drawn = drawSketch(widget, pointer, "sidebar widget", issues, read);
   const state: MockupSidebarWidgetState = {
     id: widget.id,
     html: drawn.html,

@@ -296,6 +296,48 @@ export interface MockupSidebarState {
   widgets: MockupSidebarWidgetState[];
 }
 
+/** A sketch a click opens in a popover, as the viewer draws it: its markup checked, its height set. */
+export interface MockupPopoverState {
+  /** Empty when the spec's markup or CSS was refused. */
+  html: string;
+  css?: string;
+  height: number;
+}
+
+/** A top bar action as the viewer draws it. */
+export interface MockupTopBarActionState {
+  id: string;
+  icon: string;
+  label: string;
+  badge?: "dot" | number;
+  /** The id of the spec page the click opens: the `<id>` of the spec's `target.url`. */
+  page?: string;
+  popover?: MockupPopoverState;
+}
+
+/** The top bar's actions as the viewer draws them, in order. */
+export interface MockupTopBarState {
+  actions: MockupTopBarActionState[];
+}
+
+/** A dock widget as the viewer draws it: the card its chip unfolds, and the popover a click opens. */
+export interface MockupDockWidgetState {
+  id: string;
+  icon: string;
+  label: string;
+  badge?: "dot";
+  /** Empty when the spec's markup or CSS was refused. */
+  html: string;
+  css?: string;
+  height: number;
+  popover?: MockupPopoverState;
+}
+
+/** The dock's widgets as the viewer draws them, in order. */
+export interface MockupDockState {
+  widgets: MockupDockWidgetState[];
+}
+
 /** A field of an entity as the viewer draws it. */
 export interface MockupEntityField {
   name: string;
@@ -338,6 +380,10 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
   sidebar?: MockupSidebarState;
+  /** The actions the top bar draws beside the dashboard's own header actions, in every page; absent when the spec has none. */
+  topBar?: MockupTopBarState;
+  /** The chips the dock draws beside the installed modules' app widgets, in every page; absent when the spec has none. */
+  dock?: MockupDockState;
   /** The mockup's modules: the catalog modules the project runs, then the spec's own, in its order, those the project does not run marked to install. The module store lists them; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
@@ -367,6 +413,8 @@ export type MockupStateParts = Pick<
   | "title"
   | "categories"
   | "sidebar"
+  | "topBar"
+  | "dock"
   | "modules"
   | "entities"
   | "tenants"
@@ -383,6 +431,8 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.title !== undefined) parts.title = source.title;
   if (source.categories !== undefined) parts.categories = source.categories;
   if (source.sidebar !== undefined) parts.sidebar = source.sidebar;
+  if (source.topBar !== undefined) parts.topBar = source.topBar;
+  if (source.dock !== undefined) parts.dock = source.dock;
   if (source.modules !== undefined) parts.modules = source.modules;
   if (source.entities !== undefined) parts.entities = source.entities;
   if (source.tenants !== undefined) parts.tenants = source.tenants;

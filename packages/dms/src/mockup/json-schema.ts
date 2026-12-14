@@ -44,6 +44,7 @@ import {
   COMPOSITION_NODE,
   COMPOSITION_OPTIONS,
 } from "./json-schema-composition";
+import { DOCK_SCHEMA, TOP_BAR_SCHEMA } from "./json-schema-chrome";
 import { generateDefinition } from "./json-schema-generate";
 import { HEADER_ACTION } from "./json-schema-header";
 import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
@@ -413,6 +414,8 @@ export function buildMockupSchema(
         },
       },
       sidebar: SIDEBAR_SCHEMA,
+      topBar: TOP_BAR_SCHEMA,
+      dock: DOCK_SCHEMA,
       layouts: LAYOUTS_SCHEMA,
       modules: modulesSchema(moduleIds),
       pages: {

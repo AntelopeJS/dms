@@ -1234,6 +1234,8 @@
       "store_no_pages": "Aucune page.",
       "store_settings": "Pages de réglages",
       "store_widgets": "Widgets de la barre latérale",
+      "store_header_actions": "Actions de l'en-tête",
+      "store_app_widgets": "Widgets de l'application",
       "store_owner_only": "Propriétaire uniquement",
       "store_installed": "Installé",
       "store_to_install": "À installer",

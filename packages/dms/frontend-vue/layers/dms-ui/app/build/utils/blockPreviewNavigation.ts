@@ -235,6 +235,31 @@ export interface PreviewSidebarWidget extends PreviewSketch {
   id: string;
 }
 
+/** A button the top bar draws among the header's actions, after the real ones. */
+export interface PreviewTopBarAction {
+  id: string;
+  icon: string;
+  /** The tooltip and the accessible name. */
+  label: string;
+  /** `"dot"`, or the count the button carries (a count past 99 reads `99+`). */
+  badge?: "dot" | number;
+  /** The id of the page a click opens. */
+  page?: string;
+  /** The sketch a click opens under the button, in place of a page. */
+  popover?: PreviewSketch;
+}
+
+/** A chip the dock draws after the registered widgets: its sketch is the card it unfolds. */
+export interface PreviewDockWidget extends PreviewSketch {
+  id: string;
+  icon: string;
+  /** The chip's tooltip and accessible name. */
+  label: string;
+  badge?: "dot";
+  /** The sketch a click opens beside the chip. */
+  popover?: PreviewSketch;
+}
+
 /** The sidebar the preview draws around the blocks, as a dashboard does. */
 export interface PreviewNavigation {
   title?: string;
@@ -257,7 +282,11 @@ export interface PreviewNavigation {
   editable?: boolean;
   /** Sketches the spec adds below the sidebar's own widgets. */
   widgets?: PreviewSidebarWidget[];
-  /** The catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar draws no widget of theirs. */
+  /** Buttons the spec adds to the top bar, after the header actions the installed modules register. */
+  topBarActions?: PreviewTopBarAction[];
+  /** Chips the spec adds to the dock, after the app widgets the installed modules register. */
+  dockWidgets?: PreviewDockWidget[];
+  /** The catalog modules the mockup lacks, neither run by the project nor listed by the spec: the sidebar, the top bar and the dock draw no widget, action or chip of theirs. */
   absentModules?: string[];
   /** SaaS mode: the workspace the switcher widget lists, and a banner above the page. */
   workspace?: PreviewWorkspace;
@@ -265,6 +294,41 @@ export interface PreviewNavigation {
 
 function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
   return isRecord(value) && isString(value.id) && isPreviewSketch(value);
+}
+
+function isOptionalList(
+  value: Parameters<typeof isRecord>[0],
+  isItem: (item: Parameters<typeof isRecord>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isItem));
+}
+
+function isTopBarAction(value: unknown): value is PreviewTopBarAction {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.icon) &&
+    isString(value.label) &&
+    (value.badge === undefined ||
+      value.badge === "dot" ||
+      (isNumber(value.badge) &&
+        Number.isInteger(value.badge) &&
+        value.badge >= 1)) &&
+    isOptionalString(value.page) &&
+    (value.popover === undefined || isPreviewSketch(value.popover))
+  );
+}
+
+function isDockWidget(value: unknown): value is PreviewDockWidget {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.icon) &&
+    isString(value.label) &&
+    (value.badge === undefined || value.badge === "dot") &&
+    isPreviewSketch(value) &&
+    (value.popover === undefined || isPreviewSketch(value.popover))
+  );
 }
 
 type PreviewNavigationPages = Pick<
@@ -275,6 +339,8 @@ type PreviewNavigationPages = Pick<
   | "sections"
   | "settingsNav"
   | "widgets"
+  | "topBarActions"
+  | "dockWidgets"
   | "absentModules"
 >;
 
@@ -302,11 +368,10 @@ function isNavigationPages(value: unknown): value is PreviewNavigationPages {
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
     (value.settingsNav === undefined || isSettingsNav(value.settingsNav)) &&
-    (value.widgets === undefined ||
-      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget))) &&
-    (value.absentModules === undefined ||
-      (Array.isArray(value.absentModules) &&
-        value.absentModules.every(isString)))
+    isOptionalList(value.widgets, isSidebarWidget) &&
+    isOptionalList(value.topBarActions, isTopBarAction) &&
+    isOptionalList(value.dockWidgets, isDockWidget) &&
+    isOptionalList(value.absentModules, isString)
   );
 }
 

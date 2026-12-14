@@ -132,6 +132,8 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
 - `entities` (optional): the app's data model, its tables by name, as _Entities_ says.
 - `fixtures` (optional, top level): `{ tenants }`, the workspaces of SaaS mode, as _Tenants_ says. It takes no other key.
 - `sidebar` (optional): the sidebar widgets, as _Sidebar widgets_ says.
+- `topBar` (optional): the top bar's buttons, as _Top bar actions_ says.
+- `dock` (optional): the dock's chips, as _Dock widgets_ says.
 - `layouts` (optional): up to 10 custom layouts drawn from sketches, as _Layouts_ says.
 - `module` (optional, per page): the module the page is added to, as _Pages of a module_ says.
 - `extends`, `before`, `after` and `order` (optional, per page): the page changes a page the app or a module already has, as _Extending a page_ says.
@@ -1131,6 +1133,57 @@ A layout none of these draws (a kiosk frame, a page with a side panel) is a **cu
         "html": "<div class=\"plan\"><strong>Pro</strong><span>3 of 10 seats left</span></div>",
         "css": ".plan{display:flex;flex-direction:column;gap:4px;padding:10px}",
         "height": 96
+      }
+    ]
+  },
+  "pages": []
+}
+```
+
+## Top bar actions
+
+`topBar.actions` sketches up to 6 buttons of the dashboard's top bar that no module provides yet, such as an inbox or a help button, drawn in order on every page after the dashboard's own header actions. Each is `{ id, icon, label, badge?, target?, popover? }`: `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is unique among the actions, `icon` is an icon name and `label` the tooltip and the accessible name, both required. `badge` is `"dot"` or a count of 1 or more drawn on the icon. A click does one thing, so each action has exactly one of `target` and `popover`, and both or neither is an issue at the action:
+
+- `target` is `{ "type": "page", "url": "page:<id>" }`, as _Header buttons_ says: the click opens that page in the viewer, and an id no page has is an issue at its `url`.
+- `popover` is `{ html, css?, height? }`: the click opens that sketch under the button. `height` is 80 to 600 px (default 240), and `html` and `css` follow the rules of _Sketches_.
+
+An action cannot be selected or commented in the viewer: edit it in `spec.json`.
+
+```json
+{
+  "version": 1,
+  "topBar": {
+    "actions": [
+      { "id": "inbox", "icon": "i-ph-tray", "label": "Inbox", "badge": 3, "target": { "type": "page", "url": "page:inbox" } },
+      {
+        "id": "help",
+        "icon": "i-ph-question",
+        "label": "Help",
+        "popover": { "html": "<p class=\"tip\">Press ? for shortcuts</p>", "css": ".tip{margin:0;padding:.75rem}", "height": 96 }
+      }
+    ]
+  },
+  "pages": []
+}
+```
+
+## Dock widgets
+
+`dock.widgets` sketches up to 6 chips of the dashboard's dock that no module provides yet, such as a sync status, drawn in order on every page after the app widgets of the installed modules. Each is `{ id, icon, label, badge?, html, css?, height?, popover? }`: `id` matches `^[a-z0-9][a-z0-9-]{0,63}$` and is unique among the widgets, `icon` and `label` (the chip's tooltip and accessible name) are required, and `badge` is only `"dot"`. `html`, `css` and `height` are the card the chip unfolds on hover or focus: `height` is 80 to 600 px (default 120), and `html` and `css` follow the rules of _Sketches_. `popover` is `{ html, css?, height? }` too (`height` 80 to 600, default 240): a second sketch the click on the chip opens beside it. A widget cannot be selected or commented in the viewer: edit it in `spec.json`.
+
+```json
+{
+  "version": 1,
+  "dock": {
+    "widgets": [
+      {
+        "id": "sync",
+        "icon": "i-ph-arrows-clockwise",
+        "label": "Sync status",
+        "badge": "dot",
+        "html": "<p class=\"sync\">Last sync 2 min ago</p>",
+        "css": ".sync{margin:0;padding:.625rem}",
+        "popover": { "html": "<p>3 files waiting</p>", "height": 96 }
       }
     ]
   },
