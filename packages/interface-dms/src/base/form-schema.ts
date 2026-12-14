@@ -280,21 +280,9 @@ export namespace FormComponents {
     placeholder?: string;
     /** Unit written after the field ("days"): an i18n key with `$`, or a literal. */
     suffix?: string;
-    /**
-     * ISO 4217 code ("USD") of the amount a price field holds; read where
-     * the value is written, never by the input. Unset, the DMS config's
-     * `currency`, else EUR.
-     */
+    /** ISO 4217 code of a price field; unset, the DMS config's `currency`, else EUR. */
     currency?: string;
-    /**
-     * How a price field stores its amount (see {@link MoneyUnit}); the price
-     * type always sets it. With `"minor"`, the value, `min`, `max` and `step`
-     * are whole numbers of minor units, and the field shows and reads the
-     * amount in the main unit of `currency` (1234 shows 12.34 in EUR): an
-     * amount typed with more decimals than the currency has is refused under
-     * the field, never rounded. `"major"`, or left out, the field holds the
-     * number as typed.
-     */
+    /** How a price field stores amounts; `"minor"` shows 1234 as 12.34 in EUR. */
     unit?: MoneyUnit;
     /**
      * `InputNumber` only. By default (`true`) a value typed outside `min` /
