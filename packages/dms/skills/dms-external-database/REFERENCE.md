@@ -368,7 +368,10 @@ The proposal's values, without their rules, plus what you changed:
   price's currency from the column at map time, so you send no value. Send a display only to
   change it: a price with a `currency` the schema or the integrator names, a badge only over a
   native enum's labels. A proposed price with no `currency` draws euros: send it a `currency`,
-  or `null`. Send `tabs` as a column name (`{ "column": "status" }`). `null` turns either off.
+  or `null`. A price's `unit` follows the column's native type: `minor` (whole minor units) for
+  an integer, `major` (decimal amounts) for a decimal, a float or an unknown type. Send
+  `{ "kind": "price", "currency": "<code>", "unit": "minor" }` when the schema or the
+  integrator says a non-integer column holds cents. Send `tabs` as a column name (`{ "column": "status" }`). `null` turns either off.
 - `category` is the ref `builder_create_category` answered for the page's section, made with
   this call's `module`. Left out, a new page goes in the connection's category.
 - Key columns are added for you.

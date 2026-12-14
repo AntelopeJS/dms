@@ -33,7 +33,7 @@
           "type": "KpiCard",
           "options": {
             "title": "Revenue",
-            "staticValue": 549.5,
+            "staticValue": 54950,
             "staticDelta": 8.1,
             "valueFormat": "currency",
             "currencyCode": "EUR"
