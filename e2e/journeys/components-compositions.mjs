@@ -74,8 +74,8 @@ export const journeys = [
 
         await tab.page.locator(CARD).dispatchEvent("click");
         const inspected = await shows(tab.page, "[data-dms-composition-inspector]");
-        const outline = await tab.page.locator(`${CARD} [data-dms-component-card-body]`).evaluate((body) => {
-          const style = getComputedStyle(body);
+        const outline = await tab.page.locator(`${CARD} [data-dms-component-card-frame]`).evaluate((frame) => {
+          const style = getComputedStyle(frame);
           return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth), offset: Number.parseFloat(style.outlineOffset) };
         });
         await ctx.verify("the selected composition card is outlined on its surface, as the registry cards are, so the outline follows the surface's corner", [

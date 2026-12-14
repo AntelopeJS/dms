@@ -113,8 +113,10 @@ function selectionOutlines() {
       offset: Number.parseFloat(style.outlineOffset),
     };
   };
+  const surface = document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-body]");
   return {
-    card: read(document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-body]")),
+    surfaceCorner: surface ? Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius) : null,
+    card: read(document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-frame]")),
     sample: read(document.querySelector("[data-dms-design-variant][aria-current] [data-dms-workshop-sample] > *")),
   };
 }
@@ -364,6 +366,7 @@ export const journeys = [
           const outlined = (/** @type {ReturnType<typeof selectionOutlines>["card"]} */ part) => part !== null && part.outline === "solid" && part.width > 0 && part.offset > 0;
           await ctx.verify(`at a project radius of ${rem}rem and a card corner of ${cardRadius}, the selection is the outline of the selected element, which follows its corner outside it (a ring of a fixed corner fails it)`, [
             ctx.holds("the selected card's surface", outlined(drawn.card), JSON.stringify(drawn.card)),
+            ctx.equal("the card's outline follows its surface's corner", drawn.card?.corner, drawn.surfaceCorner),
             ctx.holds("the selected variant's sample", outlined(drawn.sample), JSON.stringify(drawn.sample)),
           ]);
         }
