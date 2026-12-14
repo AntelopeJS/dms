@@ -16,7 +16,7 @@ export interface MockupDatabaseChoice {
   screens: string[];
 }
 
-/** What the form collected. Without an assistant, only `title` is asked and sent. */
+/** What the page collected. The database is only asked of, and sent to, an assistant. */
 export interface MockupDraft {
   title: string;
   description: string;
@@ -32,29 +32,53 @@ export interface SubmitDeps {
   t: Translate;
 }
 
+/** What a create answers. */
+export interface SubmittedMockup {
+  /** The name its folder got. */
+  name: string;
+  /**
+   * Without an assistant, the request that draws the mockup, for the developer
+   * to copy into their own coding agent; absent when the assistant took it.
+   */
+  ownAgentPrompt?: string;
+}
+
 /**
- * Creates the mockup `draft` describes and answers the name its folder got.
- * With an assistant, the files are read, the create call carries them and the
- * database, and the assistant is handed the request to fill the mockup in and
- * sends it. Without one, the call carries the title alone. A failed create
+ * Creates the mockup `draft` describes. The files are read and the create call
+ * carries them as references. With an assistant, the call carries the database
+ * too, and the assistant is handed the request to fill the mockup in and sends
+ * it. Without one, the call carries the title and the references alone, and
+ * the answer holds the request for the developer's own agent. A failed create
  * hands the assistant nothing.
  */
 export async function submitMockup(
   deps: SubmitDeps,
   draft: MockupDraft,
-): Promise<string> {
+): Promise<SubmittedMockup> {
   const { fetch, assistant, t } = deps;
   const { title, database } = draft;
-  if (!assistant) return (await createMockup(fetch, { title })).name;
   const references: MockupReference[] = await Promise.all(
     draft.files.map(readReference),
   );
+  const attached = references.length > 0 && { references };
+  if (!assistant) {
+    const created = await createMockup(fetch, { title, ...attached });
+    return {
+      name: created.name,
+      ownAgentPrompt: buildMockupPrompt(t, {
+        name: created.name,
+        title,
+        description: draft.description,
+        references: created.references,
+      }),
+    };
+  }
   const created = await createMockup(fetch, {
     title,
     ...(database && {
       connection: { id: database.connection, access: database.access },
     }),
-    ...(references.length > 0 && { references }),
+    ...attached,
   });
   assistant.startConversation(
     buildMockupPrompt(t, {
@@ -66,5 +90,5 @@ export async function submitMockup(
     }),
     { send: true },
   );
-  return created.name;
+  return { name: created.name };
 }

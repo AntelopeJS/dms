@@ -35,7 +35,12 @@ export const AGENT_INSTALLS = [
 
 /** What a prompt of the own-agent panel asks for. */
 export type OwnAgentPromptKind =
-  "create" | "modify" | "build" | "resolve" | "resolve-page";
+  | "draft"
+  | "create"
+  | "modify"
+  | "build"
+  | "resolve"
+  | "resolve-page";
 
 /** One prompt of the own-agent panel, ready to copy into the developer's coding agent. */
 export interface OwnAgentPrompt {
@@ -52,6 +57,8 @@ export interface OwnAgentMockup {
   resolve: string;
   /** The page on screen, when one is. */
   page?: { title: string };
+  /** The request that draws this mockup from what its author described, listed first. */
+  draft?: string;
 }
 
 /**
@@ -113,7 +120,8 @@ function modifyCommand(t: Translate, mockup: HandoffMockup): string {
  * The prompts the own-agent panel offers. Opened on a mockup, they name it
  * (modify it, build it, resolve its comments, and those of the page on
  * screen); the build and resolve prompts are the ones the viewer's buttons
- * copy. Opened with no mockup, they are the general ones, which name the
+ * copy. A mockup just created without the assistant also lists its `draft`
+ * request first. Opened with no mockup, they are the general ones, which name the
  * placeholder `<name>` and add creating a mockup.
  */
 export function ownAgentPrompts(
@@ -138,8 +146,9 @@ export function ownAgentPrompts(
       },
     ];
   }
-  const { mockup, page } = scope;
+  const { mockup, page, draft } = scope;
   return [
+    ...(draft ? [{ kind: "draft" as const, text: draft }] : []),
     { kind: "modify", text: modifyCommand(t, mockup) },
     { kind: "build", text: scope.build },
     { kind: "resolve", text: scope.resolve },

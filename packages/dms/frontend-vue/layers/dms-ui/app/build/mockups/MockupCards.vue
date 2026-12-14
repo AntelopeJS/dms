@@ -3,7 +3,6 @@ import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import type { TableViewDisplayContext } from "../../composables/table-view/types";
 import DmsTableEmpty from "../components/table/TableEmpty.vue";
 import DmsTablePagination from "../components/table/TablePagination.vue";
-import { useAssistantActions } from "../composables/block-preview/useAssistantActions";
 import { useMockupBuiltSync } from "../composables/block-preview/useMockupBuiltSync";
 import { detach } from "../composables/detach";
 import {
@@ -19,27 +18,22 @@ import {
   releaseVanishedMockupCaptures,
   renameMockup,
 } from "./manage";
-import MockupCreateModal from "./MockupCreateModal.vue";
 import MockupOwnAgentLine from "./MockupOwnAgentLine.vue";
 import MockupOwnAgentModal from "./MockupOwnAgentModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
-import { submitMockup, type MockupDraft } from "./submitMockup";
 
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
  * per mockup. A card opens the mockup's viewer and has a menu to rename, copy
- * or delete it. The new mockup card opens one form, from the current app:
- * with the DMS assistant it asks for a title, a description, files and
- * images, and a database, creates the mockup, hands the assistant a request
- * to fill it in, and opens the viewer; without one it asks for the title
- * alone. A line under the New mockup button opens the own-agent panel, which
- * lists the prompts to copy into a coding agent of the developer's own. Once
- * mounted, it releases the Overview's captures of every mockup
- * the full list no longer names.
+ * or delete it. The new mockup card goes to the New mockup page, at
+ * `/mockups/new`. A line under the New mockup button opens the own-agent
+ * panel, which lists the prompts to copy into a coding agent of the
+ * developer's own. Once mounted, it releases the Overview's captures of every
+ * mockup the full list no longer names.
  *
- * Another page opens the form with a link to `/mockups?new=1`: the form
- * opens once and the query is removed from the address. `title` and
- * `description` prefill its fields:
+ * A link to `/mockups?new=1` still works: the page replaces it with
+ * `/mockups/new`, carrying `title` and `description` as the query that
+ * prefills the page's fields and dropping every other key:
  *
  * ```
  * /mockups?new=1&title=Order%20desk&description=A%20back%20office%20for%20orders
@@ -49,8 +43,9 @@ const props = defineProps<{ context: TableViewDisplayContext }>();
 
 const SKELETON_COUNT = 6;
 const VIEWER_PATH = "/mockup";
-/** The query keys that open the form and prefill it; none stays in the address once the form is open. */
-const NEW_QUERY_KEYS: readonly string[] = ["new", "title", "description"];
+const NEW_PATH = "/mockups/new";
+/** The query keys that go with a link to the New mockup page. */
+const NEW_PREFILL_KEYS = ["title", "description"] as const;
 const NEW_QUERY_VALUE = "1";
 
 const { t } = useI18n();
@@ -60,16 +55,11 @@ const { confirm } = useConfirm();
 const toast = useToast();
 const router = useDmsRouter();
 const route = useDmsRoute();
-const assistant = useAssistantActions();
 
 const builtSync = useMockupBuiltSync();
 const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
-const isNewOpen = ref(false);
-const isCreating = ref(false);
 const isAgentOpen = ref(false);
-/** What the form starts with the next time it opens, from the address. */
-const prefill = shallowRef<{ title?: string; description?: string }>();
 
 const mockups = computed(() =>
   props.context.items.flatMap((row) => parseMockupSummary(row) ?? []),
@@ -82,21 +72,17 @@ function labelOf(mockup: MockupSummary): string {
 }
 
 function newMockup(): void {
-  prefill.value = undefined;
-  isNewOpen.value = true;
+  void router.push(NEW_PATH);
 }
 
 function openFromAddress(): void {
   if (readQueryValue(route.query.new) !== NEW_QUERY_VALUE) return;
-  prefill.value = {
-    title: readQueryValue(route.query.title),
-    description: readQueryValue(route.query.description),
-  };
-  isNewOpen.value = true;
-  const kept = Object.entries(route.query).filter(
-    ([key]) => !NEW_QUERY_KEYS.includes(key),
-  );
-  detach(router.replace({ query: Object.fromEntries(kept) }));
+  const query: Record<string, string> = {};
+  for (const key of NEW_PREFILL_KEYS) {
+    const value = readQueryValue(route.query[key]);
+    if (value !== undefined) query[key] = value;
+  }
+  detach(router.replace({ path: NEW_PATH, query }));
 }
 
 onMounted(openFromAddress);
@@ -108,22 +94,6 @@ function viewerOf(name: string): string {
 
 function open(mockup: MockupSummary): void {
   void router.push(viewerOf(mockup.name));
-}
-
-async function create(draft: MockupDraft): Promise<void> {
-  isCreating.value = true;
-  try {
-    const name = await submitMockup(
-      { fetch: $authFetch, assistant: assistant.value, t },
-      draft,
-    );
-    isNewOpen.value = false;
-    await router.push(viewerOf(name));
-  } catch (error) {
-    presentError(error, { fallbackKey: "dms.mockup.new_failed" });
-  } finally {
-    isCreating.value = false;
-  }
 }
 
 async function resync(
@@ -266,13 +236,6 @@ async function remove(mockup: MockupSummary): Promise<void> {
       v-model:mockup="renaming"
       :saving="isRenaming"
       @submit="rename"
-    />
-    <MockupCreateModal
-      v-model:open="isNewOpen"
-      :saving="isCreating"
-      :has-assistant="assistant !== null"
-      :prefill="prefill"
-      @submit="create"
     />
     <MockupOwnAgentModal v-model:open="isAgentOpen" />
   </div>

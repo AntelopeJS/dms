@@ -130,6 +130,12 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
         () => import("./layers/dms-ui/app/entries/mockups/MockupCards"),
       ),
     );
+    sdk.registerComponent(
+      "MockupNew",
+      lazyComponent(
+        () => import("./layers/dms-ui/app/entries/mockups/MockupNew"),
+      ),
+    );
   }
 
   sdk.registerPlugin(asyncDataScopePlugin, { enforce: "pre" });

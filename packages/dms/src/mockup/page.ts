@@ -105,10 +105,33 @@ export class MockupsPage extends PageController(
 }
 
 /**
- * Registers `/mockup` and `/mockups`. Only called in development, which is
- * why the pages carry no decorator: importing this file registers nothing.
+ * `/mockups/new`: the page that creates a mockup from a description, a title,
+ * files and images, and a database. Hidden and owner-only like the pages
+ * around it, and a child of `/mockups` for its breadcrumb; `?title=` and
+ * `?description=` prefill its fields.
+ */
+export class MockupNewPage extends PageController(
+  "mockups-new",
+  {
+    displayName: "New mockup",
+    urlSlug: "mockups/new",
+    hidden: true,
+    ownerOnly: true,
+    category: pagesCategory,
+    parent: MockupsPage,
+  },
+  DefaultLayout(),
+) {
+  static content = CustomComponent("DmsMockupNew");
+}
+
+/**
+ * Registers `/mockup`, `/mockups` and `/mockups/new`. Only called in
+ * development, which is why the pages carry no decorator: importing this file
+ * registers nothing.
  */
 export function registerMockupPage(): void {
   RegisterPage()(MockupPage);
   RegisterPage()(MockupsPage);
+  RegisterPage()(MockupNewPage);
 }
