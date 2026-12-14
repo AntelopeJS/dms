@@ -240,7 +240,7 @@ describe("a homepage without a page, in a project with no page of its own", () =
     const { host, errors } = await renderPage();
     expect(errors).toEqual([]);
     expect(screenOf(host)?.getAttribute("data-dms-homepage-empty")).toBe(
-      "owner-empty",
+      "empty-project",
     );
     expect(host.querySelector("[data-title]")?.textContent).toBe(
       "Votre back office est vide",

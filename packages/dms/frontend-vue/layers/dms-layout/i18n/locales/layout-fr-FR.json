@@ -118,10 +118,6 @@
         "create_mockup": "Créer une maquette",
         "read_docs": "Lire la documentation"
       },
-      "empty": {
-        "title": "Rien à afficher pour l’instant",
-        "description": "Ce back office n’a encore aucune page."
-      },
       "no_access": {
         "title": "Aucune page ne vous est accessible",
         "description": "Demandez l’accès à un propriétaire de l’espace."
