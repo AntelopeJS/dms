@@ -108,7 +108,9 @@ export function homepageFallback(
     return { kind: "empty-project" };
   }
   const path = firstAccessiblePagePath(tree);
-  return path === undefined ? { kind: "no-access" } : { kind: "redirect", path };
+  return path === undefined
+    ? { kind: "no-access" }
+    : { kind: "redirect", path };
 }
 
 function hasProjectPage(tree: SiteLayoutTree | undefined): boolean {
