@@ -53,11 +53,7 @@ import {
   fetchRowForGuard as fetchRowForGuardHelper,
   rowIdText,
 } from "../../db";
-import {
-  type MinorPriceColumns,
-  minorPriceColumns,
-  withMinorPricesAsDecimals,
-} from "./table-view-export-money";
+import { minorPriceWriter } from "./table-view-export-money";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 
@@ -80,7 +76,7 @@ interface ExportBatch {
   pendingRecordBatch: Stream<unknown>;
   writer: ExportWriter;
   headers: string[];
-  minorPrices: MinorPriceColumns;
+  writePrices: (row: StoredRow) => StoredRow;
 }
 
 async function processBatch({
@@ -90,7 +86,7 @@ async function processBatch({
   pendingRecordBatch,
   writer,
   headers,
-  minorPrices,
+  writePrices,
 }: ExportBatch): Promise<void> {
   const dbResult = await pendingRecordBatch.run();
   const results = await Promise.all(
@@ -104,10 +100,7 @@ async function processBatch({
   Validation.ClearInternal(controllerMetadata, results);
 
   for (const recordData of results) {
-    writer.appendRow(
-      headers,
-      withMinorPricesAsDecimals(recordData, minorPrices),
-    );
+    writer.appendRow(headers, writePrices(recordData));
   }
 }
 
@@ -294,7 +287,7 @@ export async function generateTableViewExport({
       user,
     }),
   );
-  const minorPrices = await minorPriceColumns(controller, ctx, user);
+  const writePrices = await minorPriceWriter(controller, ctx, user);
 
   const totalRecordsCount = await queryTotal.run();
 
@@ -320,7 +313,7 @@ export async function generateTableViewExport({
       pendingRecordBatch,
       writer,
       headers,
-      minorPrices,
+      writePrices,
     });
 
     if (totalRecordsCount > 0) {
