@@ -114,7 +114,9 @@ export class MockupNewPage extends PageController(
   "mockups-new",
   {
     displayName: "New mockup",
+    description: `${TEXTS}.new_page_hint`,
     urlSlug: "mockups/new",
+    icon: MOCKUPS_ICON,
     hidden: true,
     ownerOnly: true,
     category: pagesCategory,

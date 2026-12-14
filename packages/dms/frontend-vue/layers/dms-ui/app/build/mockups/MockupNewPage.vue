@@ -96,15 +96,8 @@ async function create(): Promise<void> {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
-    <header class="space-y-1">
-      <h1 class="text-highlighted text-xl font-semibold">
-        {{ t("dms.mockup.new_title") }}
-      </h1>
-      <p class="text-muted text-sm">{{ t("dms.mockup.new_page_hint") }}</p>
-    </header>
-
-    <div data-dms-mockup-new-assistant-slot>
+  <div class="flex w-full max-w-2xl flex-col gap-6">
+    <div class="empty:hidden" data-dms-mockup-new-assistant-slot>
       <component :is="signIn" v-if="signIn" />
     </div>
 
@@ -137,7 +130,7 @@ async function create(): Promise<void> {
         <MockupCreateDatabase
           v-model:choice="database"
           v-model:pending="isDatabasePending"
-          :enabled="hasAssistant"
+          enabled
         />
         <p
           v-if="isWaitingForDatabase"
