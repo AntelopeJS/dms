@@ -1,7 +1,7 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { z } from "zod";
-import { type AtomName, atomKey } from "./designComponents";
+import { type AtomName, atomKey } from "./atomKey";
 import { isJsonObject } from "./json";
 import {
   builtByOf,

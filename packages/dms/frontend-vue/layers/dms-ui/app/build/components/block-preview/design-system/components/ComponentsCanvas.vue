@@ -36,7 +36,7 @@ import type {
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
-import { atomKey } from "../../../../utils/designComponents";
+import { atomKey } from "../../../../utils/atomKey";
 import { compositionMarks } from "../../../../utils/compositionMarks";
 import {
   CANVAS_CHROME_SELECTOR,

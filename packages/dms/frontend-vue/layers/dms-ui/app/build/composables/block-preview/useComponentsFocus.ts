@@ -14,7 +14,7 @@ import {
 import { CANVAS_ZOOM } from "../../../components/flow-canvas/canvasCamera";
 import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import { framesBounds, outsideView } from "../../utils/mockupOverview";
-import { atomKey } from "../../utils/designComponents";
+import { atomKey } from "../../utils/atomKey";
 import {
   findReach,
   rectIn,

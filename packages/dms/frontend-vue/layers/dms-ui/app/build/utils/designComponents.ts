@@ -5,19 +5,10 @@ import type {
 } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { z } from "zod";
+import { type AtomName, atomKey } from "./atomKey";
 import { DESIGN_ROLES, type DesignDocument } from "./designSystem";
 
-/** An atom the Components canvas draws: the closed list a design system tunes, and the public atoms the blocks render. */
-export type AtomName =
-  | "button"
-  | "badge"
-  | "input"
-  | "tabs"
-  | "card"
-  | "status"
-  | "kpi"
-  | "table"
-  | "segmented";
+export { atomKey, type AtomName };
 
 /** Where an atom's settings go: the design system's atom settings, or nowhere yet. */
 export type AtomReach = "ui" | "none";
@@ -116,10 +107,6 @@ export function defaultFillOf(
   if (!isTunedAtom(atom)) return ATOM_CATALOG[atom].defaultFill;
   return settings[atom]?.["*"]?.fill ?? ATOM_CATALOG[atom].defaultFill;
 }
-
-/** The key of an atom variant: `button:primary-solid`. */
-export const atomKey = (atom: AtomName, variant: string): string =>
-  `${atom}:${variant}`;
 
 type Translate = (key: string, values?: Record<string, string>) => string;
 
