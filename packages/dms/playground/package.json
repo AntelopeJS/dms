@@ -42,7 +42,7 @@
     "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.4.0",
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-data-api": "~0.9.0",
+    "@antelopejs/interface-data-api": "0.9.2-next.192.gecfd5ba",
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-decorators": "~0.6.0",
     "@antelopejs/interface-dms": "workspace:*",

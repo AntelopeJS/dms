@@ -25,6 +25,7 @@ class Event extends Table {
   @Field("string") declare name: string;
   @Field("date") declare startsAt: Date;
   @Field("object") declare period: unknown;
+  @Field("number") declare total: number;
 }
 
 class EventAPI extends DataController(
@@ -46,6 +47,13 @@ class EventAPI extends DataController(
   })
   @Access(AccessMode.ReadWrite)
   declare period: unknown;
+
+  @Column({
+    name: "Total",
+    type: new DefaultDataTypes.PriceType(),
+  })
+  @Access(AccessMode.ReadWrite)
+  declare total: number;
 }
 
 const meta = GetMetadata(EventAPI, DataAPIMeta);
@@ -66,6 +74,23 @@ describe("[unit] interfaces/dms-base — @Column validator", () => {
     );
 
     expect(result).to.include({ success: false });
+  });
+
+  it("names the message key of the rule that refused a price in minor units", async () => {
+    const refused = await defined(meta.fields.total.validator)(12.345);
+
+    expect(refused).to.deep.equal({
+      success: false,
+      message: "$dms.field_errors.too_many_decimals",
+    });
+  });
+
+  it("names no key when the rule that refused has none", async () => {
+    const refused = await defined(meta.fields.startsAt.validator)(
+      "next tuesday",
+    );
+
+    expect(refused).to.deep.equal({ success: false });
   });
 
   it("lets the data API write the parsed values: dates, ranges and null", async () => {

@@ -84,6 +84,8 @@ interface FieldErrorBody {
   params?: unknown;
   code?: unknown;
   fields?: unknown;
+  /** `{ field: message key }` of the fields a rule with its own key refused. */
+  messages?: unknown;
   issues?: unknown;
   errors?: unknown;
 }
@@ -304,7 +306,15 @@ function fromCodedFields(body: FieldErrorBody): ApiFieldError[] | undefined {
   const { code, fields } = body;
   const message = isString(code) ? DATA_API_CODES[code] : undefined;
   if (!message || !Array.isArray(fields)) return undefined;
-  return fields.filter(isString).map((field) => ({ field, message }));
+  const own =
+    isObject(body.messages) && body.messages !== null ? body.messages : {};
+  return fields.filter(isString).map((field) => {
+    const key = Object.hasOwn(own, field) ? own[field] : undefined;
+    return {
+      field,
+      message: isString(key) && isI18nKey(key) ? key : message,
+    };
+  });
 }
 
 function fromText(text: string): ApiFieldError[] {
