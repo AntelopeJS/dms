@@ -34,8 +34,7 @@ afterEach(() => {
 });
 
 describe("Focus in a dark canvas", () => {
-  const SCHEME =
-    "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]";
+  const SCHEME = "[data-dms-mockup-mode-view=design] [data-dms-canvas-scheme]";
   const isDark = (element: Element | null | undefined) =>
     element?.classList.contains("dark") === true;
   const centerBox = () =>

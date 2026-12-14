@@ -347,9 +347,9 @@ describe("the ways out of Focus", () => {
     await onCanvas("Enter");
   });
 
-  it("names where the top bar's back button returns: Components in Focus, the mockups otherwise (fails when it keeps reading Mockups in Focus)", async () => {
-    expect(back()?.dataset.dmsMockupBack).toBe("components");
-    expect(back()?.textContent).toContain("dms.mockup.back_components");
+  it("names where the top bar's back button returns: Design system in Focus, the mockups otherwise (fails when it keeps reading Mockups in Focus)", async () => {
+    expect(back()?.dataset.dmsMockupBack).toBe("design");
+    expect(back()?.textContent).toContain("dms.mockup.back_design");
 
     await inFocus("Escape");
     expect(back()?.dataset.dmsMockupBack).toBe("mockups");
@@ -426,27 +426,22 @@ describe("the keyboard and the ring when Focus opens", () => {
 });
 
 describe("Focus across a change of mode", () => {
-  it.each(["pages", "design"])(
-    "gives the stage the keyboard back after a round trip through %s, so Left follows a link (fails when the mode switch keeps the keyboard)",
-    async (mode) => {
-      await select("block:TableView");
-      await onCanvas("Enter");
-      const modeButton = (name: string) =>
-        find(
-          `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${name === "pages" ? "view" : "mode"}_${name}"]`,
-        );
-      for (const name of [mode, "components"]) {
-        modeButton(name)?.focus();
-        modeButton(name)?.click();
-        await settle();
-      }
+  it("gives the stage the keyboard back after a round trip through Pages, so Left follows a link (fails when the mode switch keeps the keyboard)", async () => {
+    await select("block:TableView");
+    await onCanvas("Enter");
+    const modeButton = (label: string) =>
+      find(`[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${label}"]`);
+    for (const label of ["view_pages", "mode_design"]) {
+      modeButton(label)?.focus();
+      modeButton(label)?.click();
+      await settle();
+    }
 
-      expect(center()).toBe("block:TableView");
-      expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
-      await pressWhereFocused("ArrowLeft");
-      expect(center()).toBe("block:SearchToolbar");
-    },
-  );
+    expect(center()).toBe("block:TableView");
+    expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));
+    await pressWhereFocused("ArrowLeft");
+    expect(center()).toBe("block:SearchToolbar");
+  });
 });
 
 describe("Space held while Focus opens", () => {

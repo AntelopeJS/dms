@@ -300,7 +300,7 @@ describe("isolating a page of the Overview", () => {
     expect(frameIds()).toEqual(["p1", "p3"]);
 
     await driver.click(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_components"]',
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     );
     await driver.click(
       '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.view_pages"]',

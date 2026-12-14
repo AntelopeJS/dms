@@ -152,7 +152,7 @@ describe("Go to", () => {
   it("opens the page, then selects the block once that page is shown (fails when the selection is set before the page switch drops it)", async () => {
     const pageIndex = ref(0);
     const selection = ref<string>();
-    const mode = ref<MockupMode>("components");
+    const mode = ref<MockupMode>("design");
     const spec = ref<MockupSpecDocument>({ version: 1, pages: [] });
     const openPage = vi.fn();
     let goTo: ((place: MockupPlace) => void) | undefined;
@@ -209,8 +209,8 @@ describe("usages from code in the editor", () => {
   });
 });
 
-describe("a refused write in the Components mode", () => {
-  it("says the design system was not written, and why, as the Design system mode does (fails when a stale tab's write is dropped silently)", async () => {
+describe("a refused write in the component inspector", () => {
+  it("says the design system was not written, and why, as the settings panel does (fails when a stale tab's write is dropped silently)", async () => {
     const status = ref<"ready" | "failed">("ready");
     const design = {
       status,

@@ -177,7 +177,6 @@ describe("the Health menu entry and panel", () => {
     ["the Diagram with a page open", undefined, "view_pages", "pages"],
     ["the Diagram's Overview", { name: "demo" }, "view_pages", "pages"],
     ["the Database", undefined, "view_database", "pages"],
-    ["Components", undefined, "mode_components", "components"],
     ["the Design system", undefined, "mode_design", "design"],
   ] as const)(
     "opens from the menu in the right-hand drawer of %s (fails when a tab keeps Health out of its drawer)",

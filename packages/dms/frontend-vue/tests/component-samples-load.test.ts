@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe("the samples of the block cards", () => {
-  it("reads nothing while the editor shows another mode, and both answers once the Components mode first shows (fails when an editor opened on Pages pays for the samples)", async () => {
+  it("reads nothing while the editor shows another mode, and both answers once the Design system tab first shows (fails when an editor opened on Pages pays for the samples)", async () => {
     const { authFetch, isOpen } = mountSamples();
     await nextTick();
     expect(authFetch).not.toHaveBeenCalled();

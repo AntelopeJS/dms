@@ -18,6 +18,8 @@ const K = "dms.mockup.design_system";
 const DEFAULT: FakeSystem = { name: "default", platform: true, seq: 1 };
 const SUMMER: FakeSystem = { name: "summer", platform: false, seq: 3 };
 const INSPECTOR = "[data-dms-design-inspector]";
+const RAIL =
+  '[data-dms-mockup-mode-view="design"] [data-dms-drawer="left"] [data-dms-drawer-rail-label]';
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -101,28 +103,26 @@ describe("where the Design system mode says changes go", () => {
 });
 
 describe("the header of the Design system inspector", () => {
-  it("names the system read with its version and a ★ badge on the platform's alone (fails when the header names the brand, drops the version, or badges every system)", async () => {
+  it("shows the system's version and a ★ badge on the platform's alone, and no name, which the panel's rail carries (fails when the header names the system again, drops the version, or badges every system)", async () => {
     await mount();
     await openDesign();
 
-    expect(
-      inspector("[data-dms-design-system-name]")?.textContent?.trim(),
-    ).toBe("default");
+    expect(inspector("[data-dms-design-system-name]")).toBeNull();
     expect(
       inspector("[data-dms-design-system-version]")?.textContent?.trim(),
     ).toBe("v1");
     expect(
       inspector("[data-dms-design-system-platform]")?.textContent,
     ).toContain(`${K}.platform`);
+    expect(find(RAIL)?.textContent?.trim()).toBe(`${K}.rail default`);
 
     viewer.unmount();
     await mount("summer");
     await openDesign();
 
-    expect(
-      inspector("[data-dms-design-system-name]")?.textContent?.trim(),
-    ).toBe("summer");
+    expect(inspector("[data-dms-design-system-name]")).toBeNull();
     expect(inspector("[data-dms-design-system-platform]")).toBeNull();
+    expect(find(RAIL)?.textContent?.trim()).toBe(`${K}.rail summer`);
   });
 
   it("shows no live notice on the platform system, whose ★ badge is the one signal (fails when the notice is brought back)", async () => {

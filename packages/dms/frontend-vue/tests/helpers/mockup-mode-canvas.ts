@@ -19,7 +19,7 @@ export const CANVAS_SIZE = { width: 1200, height: 800 };
 /** The size the Design system's board lays out at, in the world's own pixels. */
 export const BOARD_SIZE = { width: 1088, height: 1600 };
 
-/** Where the board's role cards lie in the world: the first one well below the first screen of a canvas fitted to the board's width. */
+/** Where the board's role cards lie in the world: the first one well below the first screen of the canvas at 100%. */
 export const ROLE_CARD = {
   primary: { left: 24, top: 1450, width: 240, height: 120 },
 } as const;
@@ -59,12 +59,13 @@ const LAYOUT = [
 
 type Layout = { left: number; top: number; width: number; height: number };
 
-/** Whether the cards of the Components canvas are given a box each, far apart along one row, which they have nowhere else. */
+/** Whether the cards of the Design system canvas are given a box each, far apart along one row, which they have nowhere else. */
 let isCardLayout = false;
 
-const CARD_BOX = { width: 640, height: 400, gap: 1500 } as const;
+/** The box each card of the canvas is given when {@link isCardLayout}: one row, `gap` between the cards' left edges. */
+export const CARD_BOX = { width: 640, height: 400, gap: 1500 } as const;
 
-/** The layout box the page gives an element, which jsdom lays out nowhere: the board's frame and its role cards, and the Components cards when {@link isCardLayout}. */
+/** The layout box the page gives an element, which jsdom lays out nowhere: the board's frame and its role cards, and the cards when {@link isCardLayout}. */
 function layoutOf(element: HTMLElement): Layout | undefined {
   const world = element.closest("[data-dms-components-world]");
   if (isCardLayout && world && element.dataset.dmsComponentCard) {
@@ -119,7 +120,7 @@ function stubLayout(): () => void {
 }
 
 /** A tab of the editor that draws a canvas besides Pages. */
-export type CanvasTab = "components" | "design";
+export type CanvasTab = "design";
 
 /** The editor on a canvas tab, its viewport measured and its camera readable. */
 export interface MountedTab {
@@ -131,7 +132,7 @@ export interface MountedTab {
   camera: () => CameraReading;
   /** Where Focus's canvas looks from, while Focus is open. */
   focusCamera: () => CameraReading;
-  /** Opens Focus on the card `id` of the Components tab, and has the browser report its sizes. */
+  /** Opens Focus on the card `id` of the Design system tab, and has the browser report its sizes. */
   openFocus: (id: string) => Promise<void>;
   find: (selector: string) => HTMLElement | null;
   findAll: (selector: string) => HTMLElement[];
@@ -143,7 +144,6 @@ export interface MountedTab {
 }
 
 const CANVAS_SELECTOR: Record<CanvasTab, string> = {
-  components: "[data-dms-components-viewport]",
   design: "[data-dms-design-canvas]",
 };
 
@@ -169,7 +169,7 @@ export async function mountTab(
   options: {
     /** The project's named compositions the backend lists. */
     compositions?: readonly object[];
-    /** Gives each card of the Components canvas a box of its own, so the camera has something to fit. */
+    /** Gives each card of the Design system canvas a box of its own, so the camera has something to fit. */
     cardLayout?: boolean;
   } = {},
 ): Promise<MountedTab> {
@@ -214,7 +214,7 @@ export async function mountTab(
   }
   async function open(next: CanvasTab | "pages"): Promise<void> {
     find(
-      `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_${next === "pages" ? "pages" : next}"]`,
+      `[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${next === "pages" ? "view_pages" : `mode_${next}`}"]`,
     )?.click();
     for (let round = 0; round < 5; round += 1) await flush();
     await measure();

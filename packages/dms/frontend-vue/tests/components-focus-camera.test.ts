@@ -52,7 +52,7 @@ const level = () =>
 const FIT_ZOOM = (CANVAS_SIZE.height - 96) / FOCUS_COLUMN.height;
 
 beforeEach(async () => {
-  tab = await mountTab("components", undefined, CANVAS_BLOCKS, undefined, {
+  tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
     compositions: [LOYALTY_BANNER],
   });
   await tab.openFocus("block:SearchToolbar");
@@ -95,7 +95,7 @@ describe("the camera of Focus", () => {
     expect(scope()).toBe("components-focus");
     await inFocus("Escape");
     expect(tab.find(STAGE)).toBeNull();
-    expect(scope()).toBe("components");
+    expect(scope()).toBe("design");
   });
 
   it("zooms with a pinch or ctrl+wheel around the pointer (fails when the wheel only scrolls)", async () => {
