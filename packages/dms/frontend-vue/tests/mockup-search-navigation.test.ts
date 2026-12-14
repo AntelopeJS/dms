@@ -8,6 +8,7 @@ import {
   h,
   nextTick,
   ref,
+  shallowRef,
   type App,
 } from "vue";
 import {
@@ -69,7 +70,7 @@ function fakeWorkbench(name = "demo") {
   const selected = ref<{ card: string; composition?: string }>();
   const focusNode = ref<string>("buttons");
   const openId = ref<string>();
-  const spec = ref(SPEC);
+  const spec = shallowRef<MockupSpecDocument | undefined>(SPEC);
   const openPage = (id: string) => {
     if (pageId.value !== id) selection.value = undefined;
     pageId.value = id;
@@ -80,8 +81,8 @@ function fakeWorkbench(name = "demo") {
       Promise.resolve({ compositions: [{ name: "loyalty-banner" }] }),
     spec,
     pages: ref(SPEC.pages.map(({ id, title }) => ({ id, title }))),
-    catalog: { byType: ref(new Map([[KPI.type, KPI]])) },
-    session: { annotations: ref([NOTE]) },
+    catalog: { byType: shallowRef(new Map([[KPI.type, KPI]])) },
+    session: { annotations: shallowRef([NOTE]) },
     mode,
     openPage,
     pageIndex: computed(() =>
@@ -98,7 +99,7 @@ function fakeWorkbench(name = "demo") {
         isOpen.value = !isOpen.value;
       },
       table,
-      tables: ref([
+      tables: shallowRef([
         {
           name: "orders",
           badges: [],
@@ -111,7 +112,7 @@ function fakeWorkbench(name = "demo") {
       },
     },
     components: {
-      cards: ref(buildCanvasCards([KPI], [])),
+      cards: shallowRef(buildCanvasCards([KPI], [])),
       select: (next) => {
         selected.value = next;
       },
@@ -157,7 +158,7 @@ async function mountSearch(
 }
 
 function items(search: MockupSearch): CommandPaletteItem[] {
-  return search.groups.value.flatMap(({ items: found }) => found.flat());
+  return search.groups.value.flatMap(({ items: found }) => found ?? []);
 }
 
 function pick(search: MockupSearch, label: string, suffix?: string) {
@@ -286,9 +287,7 @@ describe("what the search keeps of what was opened", () => {
     const [recent, pages] = search.groups.value;
     expect(defined(recent).id).toBe("mockup-search-recent");
     expect(
-      defined(recent)
-        .items.flat()
-        .map((item) => item.label),
+      defined(defined(recent).items).map((item) => item.label),
     ).toEqual(["orders", "KPI card", "Dashboard"]);
     expect(defined(pages).id).toBe("mockup-search-pages");
 
@@ -312,9 +311,7 @@ describe("what the search keeps of what was opened", () => {
       ({ id }) => id === "mockup-search-recent",
     );
     expect(
-      defined(recent)
-        .items.flat()
-        .map((item) => item.label),
+      defined(defined(recent).items).map((item) => item.label),
     ).toEqual(["Orders"]);
   });
 
