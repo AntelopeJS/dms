@@ -81,7 +81,6 @@ Drawn.props = ["composition"];
       <div
         class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
         :class="surface.binding.value.class"
-        :style="surface.binding.value.style"
         data-dms-component-card-body
         data-dms-design-surface
       >
