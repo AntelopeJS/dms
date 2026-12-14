@@ -20,13 +20,13 @@ import {
   unmount,
   viewer,
 } from "./helpers/mockup-database";
-import { findInDrawers } from "./helpers/mockup-drawers";
 import { defined } from "./helpers/defined";
 import { drag } from "./helpers/flow-drag";
 import { flush, mockupState } from "./helpers/mockup-runtime";
 import type { MockupEntityState } from "../layers/dms-ui/app/entries/utils/mockup";
 
-const DRAWER = "[data-dms-mockup-database-drawer]";
+const RIGHT = '[data-dms-drawer="right"]';
+const TITLE = "[data-dms-mockup-inspector-title]";
 const SELECTION = "[data-dms-selection-pill]";
 const INSPECT = "[data-dms-selection-action]";
 const ISOLATE = "[data-dms-selection-isolate]";
@@ -109,16 +109,15 @@ describe("the DB explorer's selection pill", () => {
     expect(find(ISOLATE)?.dataset.dmsSelectionIsolate).toBe("on");
   });
 
-  it("opens the drawer of the selected table with Inspect (fails when Inspect opens nothing or another table's drawer)", async () => {
+  it("unfolds the right panel on the selected table with Inspect (fails when Inspect leaves the panel folded behind its rail, or shows another table)", async () => {
     await openExplorer({ entities: CHAIN });
     await click(node("orders"));
-    expect(findInDrawers(DRAWER)).toBeNull();
+    await click(`${RIGHT} [data-dms-mockup-panel-close="right"]`);
+    expect(find(RIGHT)).toBeNull();
 
     await click(INSPECT);
 
-    expect(findInDrawers('[role="dialog"] h2')?.textContent?.trim()).toBe(
-      "orders",
-    );
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("orders");
   });
 
   it("leaves only the selected table and its neighbours on Isolate, with no arc to a hidden table, and shows all again on a second click (fails when a two-hop table stays, an arc dangles, or the toggle does not restore every table)", async () => {

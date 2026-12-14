@@ -13,6 +13,7 @@ import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupDatabase from "./MockupDatabase.vue";
+import MockupDatabaseTableInspector from "./MockupDatabaseTableInspector.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
@@ -105,6 +106,21 @@ const right = computed(() =>
         short: "dms.mockup.inspector",
       },
 );
+/** The DB explorer is on its Diagram view: the right panel inspects the selected table. */
+const isTableInspected = computed(
+  () => database.isOpen.value && database.view.value === "diagram",
+);
+const selectedTable = computed(() =>
+  database.tables.value.find(
+    (candidate) => candidate.name === database.table.value,
+  ),
+);
+const selectedRows = computed(() => {
+  const name = selectedTable.value?.name;
+  return name !== undefined && Object.hasOwn(database.rows.value, name)
+    ? (database.rows.value[name] ?? [])
+    : [];
+});
 const tuneLabel = computed(() => {
   const atom = picked.value?.atom.atom;
   return atom
@@ -250,6 +266,7 @@ function tune(): void {
         :values="canvasValues"
         :scheme="canvasScheme"
         :tool="viewerTool"
+        @inspect="panels.reveal('right')"
       />
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome
@@ -267,7 +284,7 @@ function tune(): void {
       <MockupCanvasTools :workbench="workbench" view="pages" />
     </div>
     <MockupRightDrawer
-      v-if="showsRight || health.isOpen.value"
+      v-if="showsRight || isTableInspected || health.isOpen.value"
       :health="health"
       :layout="panels.layouts.right"
       :label="t(right.label)"
@@ -287,6 +304,12 @@ function tune(): void {
         @restore="history.confirming.value = $event"
         @delete="history.confirmingDelete.value = $event"
         @close="history.close"
+      />
+      <MockupDatabaseTableInspector
+        v-else-if="isTableInspected"
+        :key="selectedTable?.name"
+        :table="selectedTable"
+        :rows="selectedRows"
       />
       <MockupInspector
         v-else-if="spec"

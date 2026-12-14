@@ -29,14 +29,12 @@ import {
   viewer,
   cellsOf,
 } from "./helpers/mockup-database";
-import {
-  allInDrawers,
-  clickInDrawers,
-  findInDrawers,
-} from "./helpers/mockup-drawers";
-import { flush, mockupState } from "./helpers/mockup-runtime";
+import { mockupState } from "./helpers/mockup-runtime";
 
-const DRAWER = "[data-dms-mockup-database-drawer]";
+const RIGHT = '[data-dms-drawer="right"]';
+const DRAWER = "[data-dms-mockup-database-inspector]";
+const TITLE = "[data-dms-mockup-inspector-title]";
+const INSPECTOR_EMPTY = "[data-dms-mockup-database-inspector-empty]";
 const SELECTION = "[data-dms-selection-pill]";
 const COLUMN = "[data-dms-mockup-database-drawer-column]";
 const ROW = "[data-dms-mockup-database-drawer-row]";
@@ -145,23 +143,20 @@ describe("the DB explorer's diagram", () => {
   });
 });
 
-describe("the DB explorer's table drawer", () => {
-  it("opens a drawer of the table a double-click lands on, with its columns, types and fixture rows, and a single click opens none (fails when the drawer shows another table, opens on a single click, or lists no row)", async () => {
+describe("the DB explorer's table inspector", () => {
+  it("lists the columns, types and fixture rows of the table a click lands on in the right panel, titled with its name, with no overlay drawer (fails when the panel shows another table, waits for a double-click, or lists no row)", async () => {
     await openExplorer({ entities: ENTITIES });
-    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find(`${RIGHT} ${DRAWER}`)).not.toBeNull();
 
     await click('.vue-flow__node[data-id="orders"]');
-    expect(findInDrawers(DRAWER)).toBeNull();
-
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    expect(findInDrawers('[role="dialog"] h2')?.textContent?.trim()).toBe(
-      "orders",
-    );
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("orders");
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).toBeNull();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     expect(
-      findInDrawers("[data-dms-mockup-database-drawer-facts]")?.textContent,
+      find(`${RIGHT} [data-dms-mockup-database-drawer-facts]`)?.textContent,
     ).toMatch(/dms\.mockup\.database_rows 3.*dms\.mockup\.database_columns 5/s);
     expect(
-      allInDrawers(COLUMN).map((column) => [
+      all(`${RIGHT} ${COLUMN}`).map((column) => [
         column.dataset.dmsMockupDatabaseDrawerColumn,
         cellsOf(column).at(-1),
       ]),
@@ -173,37 +168,71 @@ describe("the DB explorer's table drawer", () => {
       ["placedAt", "date"],
     ]);
 
-    await clickInDrawers(ROWS_TAB);
-    expect(allInDrawers(ROW).map(cellsOf)).toEqual([
+    await click(`${RIGHT} ${ROWS_TAB}`);
+    expect(all(`${RIGHT} ${ROW}`).map(cellsOf)).toEqual([
       ["1042", "c1", "1240", "delivered", "2026-11-02"],
       ["1047", "c2", "860", "in_transit", "2026-11-05"],
       ["2003", "c1", "410", "pending", "2026-11-09"],
     ]);
   });
 
-  it("opens the drawer of the table it lands on, not the one open before (fails when the drawer keeps the first table)", async () => {
+  it("says nothing is selected until a table is, and again once the canvas is clicked (fails when the panel stays empty after a click, keeps the last table after a click of the canvas, or draws no empty state)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    await doubleClick('.vue-flow__node[data-id="customers"]');
 
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)?.textContent).toContain(
+      "dms.mockup.database_inspector_empty_title",
+    );
+    expect(find(`${RIGHT} [data-dms-mockup-database-drawer-facts]`)).toBeNull();
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe(
+      "dms.mockup.database_inspector_empty_title",
+    );
+
+    await click('.vue-flow__node[data-id="orders"]');
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).toBeNull();
+
+    await click(".vue-flow__pane");
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).not.toBeNull();
+    expect(find(`${RIGHT} [data-dms-mockup-database-drawer-facts]`)).toBeNull();
+  });
+
+  it("shows the table of the last click, on the Columns tab, not the one picked before (fails when the panel keeps the first table or the Rows tab of the first)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await click('.vue-flow__node[data-id="orders"]');
+    await click(`${RIGHT} ${ROWS_TAB}`);
+    await click('.vue-flow__node[data-id="customers"]');
+
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("customers");
     expect(
-      allInDrawers(COLUMN).map(
+      all(`${RIGHT} ${COLUMN}`).map(
         (column) => column.dataset.dmsMockupDatabaseDrawerColumn,
       ),
     ).toEqual(["id", "name", "email"]);
-    expect(allInDrawers(DRAWER)).toHaveLength(1);
+    expect(all(`${RIGHT} ${DRAWER}`)).toHaveLength(1);
+  });
+
+  it("unfolds the folded right panel on a double-click of a table, and leaves it folded on a single click (fails when a double-click selects the table behind a rail, or a single click opens the panel)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await click(`${RIGHT} [data-dms-mockup-panel-close="right"]`);
+    expect(find(RIGHT)).toBeNull();
+    expect(find('[data-dms-drawer-rail="right"]')).not.toBeNull();
+
+    await click('.vue-flow__node[data-id="orders"]');
+    expect(find(RIGHT)).toBeNull();
+
+    await doubleClick('.vue-flow__node[data-id="customers"]');
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("customers");
   });
 
   it("says a table with no row has none in its Rows tab (fails when the tab draws an empty grid)", async () => {
     await openExplorer({ entities: [{ ...ORDERS, rows: [] }] });
 
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    await clickInDrawers(ROWS_TAB);
+    await click('.vue-flow__node[data-id="orders"]');
+    await click(`${RIGHT} ${ROWS_TAB}`);
 
     expect(
-      findInDrawers("[data-dms-mockup-database-drawer-empty]")?.textContent,
+      find(`${RIGHT} [data-dms-mockup-database-drawer-empty]`)?.textContent,
     ).toContain("dms.mockup.database_no_rows");
-    expect(allInDrawers(ROW)).toHaveLength(0);
+    expect(all(ROW)).toHaveLength(0);
   });
 
   it("draws a null cell as a dashed chip and a number to the right (fails when a null prints as a bare value)", async () => {
@@ -212,28 +241,27 @@ describe("the DB explorer's table drawer", () => {
       entities: [{ ...ORDERS, rows: [{ ...first, status: null }] }],
     });
 
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    await clickInDrawers(ROWS_TAB);
+    await click('.vue-flow__node[data-id="orders"]');
+    await click(`${RIGHT} ${ROWS_TAB}`);
 
-    const cells = allInDrawers(`${ROW} td`);
+    const cells = all(`${RIGHT} ${ROW} td`);
     expect(cells[3]?.querySelector(".border-dashed")?.textContent?.trim()).toBe(
       "null",
     );
     expect(cells[0]?.classList.contains("text-right")).toBe(true);
   });
+});
 
-  it("closes the drawer on Escape and leaves the explorer open, which the next Escape closes (fails when Escape closes the explorer with the drawer, or the drawer stays)", async () => {
+describe("the DB explorer's table inspector as a panel", () => {
+  it("clears the selection on Escape and leaves the explorer open, which the next Escape closes (fails when Escape closes the explorer with the selection, or the table stays shown)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-
-    await press("Escape");
-
-    expect(findInDrawers(DRAWER)).toBeNull();
-    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    await click('.vue-flow__node[data-id="orders"]');
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("orders");
 
     await press("Escape");
 
     expect(find(SELECTION)).toBeNull();
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).not.toBeNull();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
 
     await press("Escape");
@@ -241,23 +269,24 @@ describe("the DB explorer's table drawer", () => {
     expect(find("[data-dms-mockup-database]")).toBeNull();
   });
 
-  it("closes the drawer with its ✕ and leaves the explorer open (fails when the ✕ does nothing or closes the explorer)", async () => {
+  it("folds on a click of its rail and leaves the explorer and the selected table open (fails when the rail closes the explorer or drops the selection)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    expect(findInDrawers(DRAWER)).not.toBeNull();
+    await click('.vue-flow__node[data-id="orders"]');
 
-    findInDrawers('[aria-label="dms.a11y.close"]')?.click();
-    await flush();
+    await click(`${RIGHT} [data-dms-mockup-panel-close="right"]`);
 
-    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find(RIGHT)).toBeNull();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
-    expect(drawnTables()).toEqual(["customers", "orders"]);
+    expect(find("[data-open]")?.dataset.dmsMockupDatabaseNode).toBe("orders");
+
+    await click('[data-dms-mockup-panel-open="right"]');
+    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe("orders");
   });
 
-  it("follows the spec while open, and closes once its table is gone (fails when the drawer keeps the rows it opened with, or outlives its table)", async () => {
+  it("follows the spec while open, and says nothing is selected once its table is gone (fails when the panel keeps the rows it opened with, or outlives its table)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    await clickInDrawers(ROWS_TAB);
+    await click('.vue-flow__node[data-id="orders"]');
+    await click(`${RIGHT} ${ROWS_TAB}`);
 
     const [first] = ORDERS.rows;
     await viewer().publish(
@@ -267,28 +296,38 @@ describe("the DB explorer's table drawer", () => {
         entities: [CUSTOMERS, { ...ORDERS, rows: [first] }],
       }),
     );
-    expect(allInDrawers(ROW)).toHaveLength(1);
+    expect(all(`${RIGHT} ${ROW}`)).toHaveLength(1);
 
     await viewer().publish(
       "state",
       mockupState({ pages: PAGES, entities: [CUSTOMERS] }),
     );
-    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).not.toBeNull();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
   });
 
-  it("closes the drawer with the diagram, whether the data view or the Pages view replaces it (fails when the drawer outlives the diagram)", async () => {
+  it("leaves the right panel with the diagram, to the Data view and to the Pages view (fails when the table inspector stays over the data or the page's inspector)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    expect(findInDrawers(DRAWER)).not.toBeNull();
+    await click('.vue-flow__node[data-id="orders"]');
+    expect(find(DRAWER)).not.toBeNull();
     await click(DATA_VIEW);
-    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find(DRAWER)).toBeNull();
+    expect(find(RIGHT)).toBeNull();
 
     await click(DIAGRAM_VIEW);
-    await doubleClick('.vue-flow__node[data-id="orders"]');
-    expect(findInDrawers(DRAWER)).not.toBeNull();
+    expect(find(`${RIGHT} ${DRAWER}`)).not.toBeNull();
     await click(PAGES_SEGMENT);
-    expect(findInDrawers(DRAWER)).toBeNull();
+    expect(find(DRAWER)).toBeNull();
+  });
+
+  it("gives the right panel to the history while it is open (fails when the table inspector keeps the panel from the history)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await click('.vue-flow__node[data-id="orders"]');
+
+    await click("[data-dms-mockup-history]");
+
+    expect(find(`${RIGHT} [data-dms-mockup-history-panel]`)).not.toBeNull();
+    expect(find(DRAWER)).toBeNull();
   });
 });
 

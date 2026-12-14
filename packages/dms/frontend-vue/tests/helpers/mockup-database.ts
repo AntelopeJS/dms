@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { defineComponent, h } from "vue";
 import type { CanvasView } from "../../layers/dms-ui/app/components/flow-canvas/canvasCamera";
 import type {
   MockupEntityState,
@@ -6,7 +7,6 @@ import type {
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { FakeDesign } from "./mockup-design-backend";
 import { CUSTOMERS, ORDERS } from "./mockup-entities";
-import { mountDrawers, unmountDrawers } from "./mockup-drawers";
 import {
   flush,
   mockupPage,
@@ -41,6 +41,38 @@ export function partsOf(count: number): MockupEntityState {
   };
 }
 
+interface TabItem {
+  value: string;
+  label: string;
+  badge?: number;
+}
+
+/** Nuxt UI's tabs as a button per item, the badge in the `trailing` slot. */
+const UTabs = defineComponent({
+  props: { modelValue: String, items: { type: Array<TabItem>, default: [] } },
+  emits: ["update:modelValue"],
+  setup(props, { emit, slots, attrs }) {
+    return () =>
+      h(
+        "div",
+        { ...attrs, role: "tablist" },
+        props.items.map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              role: "tab",
+              "aria-selected": String(item.value === props.modelValue),
+              "data-value": item.value,
+              onClick: () => emit("update:modelValue", item.value),
+            },
+            [item.label, slots.trailing?.({ item })],
+          ),
+        ),
+      );
+  },
+});
+
 let mountedRuntime: MockupRuntime | undefined;
 let mountedViewer: MountedViewer | undefined;
 
@@ -58,7 +90,6 @@ export function viewer(): MountedViewer {
 
 /** Unmounts the viewer, and the globals the tests stubbed. */
 export function unmount(): void {
-  unmountDrawers();
   mountedViewer?.unmount();
   mountedViewer = undefined;
   mountedRuntime = undefined;
@@ -190,8 +221,7 @@ export async function mount(
     blocks: [],
     ...(design && { design }),
   });
-  mountedViewer = await mountViewer();
-  await mountDrawers();
+  mountedViewer = await mountViewer({ UTabs });
   await viewer().publish("state", mockupState({ pages: PAGES, ...state }));
   await viewer().say({ type: "ready" });
 }
