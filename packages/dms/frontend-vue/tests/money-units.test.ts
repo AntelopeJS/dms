@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import {
   amountInMajorUnit,
   currencyCodeOf,
@@ -36,6 +37,12 @@ describe("moneyUnitOf", () => {
     expect(moneyUnitOf(undefined)).toBe("minor");
     expect(moneyUnitOf("minor")).toBe("minor");
     expect(moneyUnitOf("major")).toBe("major");
+  });
+
+  it("reads every unit the interface declares as itself (fails when the interface adds or renames a unit the dashboard does not read)", () => {
+    expect(MONEY_UNITS.map((unit) => moneyUnitOf(unit))).toEqual([
+      ...MONEY_UNITS,
+    ]);
   });
 });
 

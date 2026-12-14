@@ -88,7 +88,7 @@ defineSlots<InputNumberSlots>();
 const forwarded = useForwardPropsEmits(props, emits);
 const bounds = computed(() => ({ min: props.min, max: props.max }));
 
-const MAX_FRACTION_DIGITS = 20;
+const FRACTION_DIGITS_KEPT_AS_TYPED = 20;
 const DEFAULT_MINOR_STEP = 1;
 
 const isMinor = computed(() => props.unit === "minor");
@@ -124,7 +124,7 @@ const minorUnitProps = computed(() => ({
   formatOptions: {
     ...props.formatOptions,
     minimumFractionDigits: decimals.value,
-    maximumFractionDigits: MAX_FRACTION_DIGITS,
+    maximumFractionDigits: FRACTION_DIGITS_KEPT_AS_TYPED,
   },
   "onUpdate:modelValue": (value: InputNumberEmits["update:modelValue"][0]) =>
     emits("update:modelValue", optionalNumber(value, inModelUnit)),
