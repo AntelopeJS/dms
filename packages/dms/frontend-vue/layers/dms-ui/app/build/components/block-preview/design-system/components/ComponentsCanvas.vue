@@ -55,8 +55,9 @@ import CompositionLinks from "./CompositionLinks.vue";
  * `status` slot takes that place while the board is not drawn), then a lane
  * per level, atoms, molecules, organisms, then the project's own, each card
  * at its natural size. The camera shows all of it the first time the tab
- * opens and on a fit, with the minimap in the bottom right corner while Focus
- * is not over the canvas; a "Go to" of the Health panel moves it to the role
+ * opens and on a fit, with the minimap in the bottom right corner, above the
+ * toolbar's row so it never covers its zoom and fit, while Focus is not over
+ * the canvas; a "Go to" of the Health panel moves it to the role
  * card of the board it names. A click selects what it lands on and leaves the
  * camera where it is: a card, or the row of the variant whose sample was
  * clicked; a press on bare canvas, off every card and control, the board's
@@ -361,7 +362,7 @@ function onDoubleClick(event: MouseEvent): void {
       <slot name="screen" />
       <MockupOverviewMinimap
         v-if="canvas.isOpen.value && !isCovered"
-        class="absolute right-4 bottom-4 z-50"
+        class="absolute right-4 bottom-20 z-50"
         :canvas="canvas.minimap"
       />
     </template>

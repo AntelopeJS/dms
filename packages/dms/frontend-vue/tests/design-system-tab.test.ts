@@ -192,7 +192,7 @@ describe("the minimap of the Design system canvas", () => {
       .findAll(`${DESIGN} [data-dms-canvas-minimap-frame]`)
       .map((frame) => frame.dataset.dmsCanvasMinimapFrame);
 
-  it("sits in the bottom right corner with the board first and then a rectangle for each card, and the one of the view (fails when the canvas has no minimap, or leaves the board out of it)", async () => {
+  it("sits in the bottom right corner above the toolbar's row, with the board first and then a rectangle for each card, and the one of the view (fails when the canvas has no minimap, sits on the toolbar's row where it covers the zoom and fit, or leaves the board out of it)", async () => {
     const mounted = await mountDesign();
     const cards = mounted
       .findAll(`${DESIGN} [data-dms-component-card]`)
@@ -200,7 +200,7 @@ describe("the minimap of the Design system canvas", () => {
 
     const minimap = inDesign(mounted, MINIMAP);
     expect(minimap).not.toBeNull();
-    expect(minimap?.classList.contains("bottom-4")).toBe(true);
+    expect(minimap?.classList.contains("bottom-20")).toBe(true);
     expect(minimap?.classList.contains("right-4")).toBe(true);
     expect(inDesign(mounted, "[data-dms-canvas-minimap-view]")).not.toBeNull();
     expect(frames(mounted)).toEqual(["board", ...cards]);
