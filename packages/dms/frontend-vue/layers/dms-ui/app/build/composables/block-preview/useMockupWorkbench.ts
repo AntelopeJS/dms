@@ -166,7 +166,7 @@ type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
-  { design, canvasScheme }: WorkbenchDesign,
+  { design, canvasScheme, mode }: WorkbenchDesign,
   showInspector: () => boolean,
 ) {
   const { state, editor, requestedPage } = mockup;
@@ -211,7 +211,7 @@ function useWorkbenchEditing(
   );
   const overview = useMockupOverview({
     name: options.name,
-    isOpen: mockup.isOverview,
+    isOpen: computed(() => mockup.isOverview.value && mode.value === "pages"),
     isCovered: mockup.database.isOpen,
     pages: mockup.pages,
     categories: mockup.categories,
