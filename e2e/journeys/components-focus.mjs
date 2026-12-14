@@ -120,7 +120,7 @@ export const journeys = [
         await page.waitForTimeout(600);
         const drawn = await page.evaluate(() => {
           const nodes = [...document.querySelectorAll("[data-dms-focus-stage] [data-dms-focus-node]")].map((node) => node.getBoundingClientRect());
-          const paths = [...document.querySelectorAll("[data-dms-focus-stage] svg path")].map((path) => path.getBoundingClientRect());
+          const paths = [...document.querySelectorAll("[data-dms-focus-stage] svg path")].filter((path) => !path.closest("marker")).map((path) => path.getBoundingClientRect());
           const world = document.querySelector("[data-dms-focus-stage] [data-dms-canvas-world]");
           return {
             scale: new DOMMatrix(getComputedStyle(world).transform).a,
