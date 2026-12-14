@@ -99,7 +99,9 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
-useSurfaceStyleRule("[data-dms-focus-view] [data-dms-component-card-body]");
+useSurfaceStyleRule(
+  "[data-dms-focus-view] :is([data-dms-component-card-body], [data-dms-component-card-frame])",
+);
 
 const place = shallowRef<FocusPlace>(focusOn(center.value));
 watch(center, (id) => {

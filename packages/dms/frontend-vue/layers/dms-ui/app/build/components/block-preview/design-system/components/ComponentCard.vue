@@ -105,26 +105,34 @@ const isAtom = computed(
         </span>
       </div>
     </div>
-    <div
-      class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
-      :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
-      data-dms-component-card-body
-      data-dms-design-surface
-    >
-      <AtomVariants
-        v-if="isAtom && card.family"
-        :family="card.family"
-        :selected="isSelected ? variant : undefined"
-        :focused="focusedCell"
-        :is-reached="!!reach"
-        @pick="(sample, state) => emit('select', { variant: sample, state })"
-      />
-      <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-      <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
-      <ComponentCardAbout v-else :card="card" />
-      <CanvasNameTile :name="title" />
-      <ReachTint v-if="reach" :reach="reach" />
+    <div class="contents" data-dms-component-card-surface>
+      <div
+        class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
+        :class="[isAtom ? 'p-3' : 'p-5', surface.binding.value.class]"
+        data-dms-component-card-body
+        data-dms-design-surface
+      >
+        <AtomVariants
+          v-if="isAtom && card.family"
+          :family="card.family"
+          :selected="isSelected ? variant : undefined"
+          :focused="focusedCell"
+          :is-reached="!!reach"
+          @pick="(sample, state) => emit('select', { variant: sample, state })"
+        />
+        <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+        <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
+        <ComponentCardAbout v-else :card="card" />
+        <CanvasNameTile :name="title" />
+        <ReachTint v-if="reach" :reach="reach" />
+      </div>
     </div>
+    <span
+      class="dms-component-card-frame pointer-events-none absolute inset-0 rounded-2xl"
+      :class="surface.binding.value.class"
+      aria-hidden="true"
+      data-dms-component-card-frame
+    />
   </article>
 </template>
 
@@ -134,16 +142,16 @@ const isAtom = computed(
   transform: scale(calc(1 / var(--dms-zoom, 1)));
 }
 
-.dms-component-card-body {
+.dms-component-card-frame {
   outline: calc(var(--dms-line, 1px) * 2) solid transparent;
   outline-offset: calc(var(--dms-line, 1px) * 6);
 }
 
-.dms-component-card:hover .dms-component-card-body {
+.dms-component-card:hover .dms-component-card-frame {
   outline-color: var(--ui-border-accented);
 }
 
-.dms-component-card[data-selected] .dms-component-card-body {
+.dms-component-card[data-selected] .dms-component-card-frame {
   outline-width: calc(var(--dms-line, 1px) * 2.5);
   outline-color: var(--ui-primary);
 }

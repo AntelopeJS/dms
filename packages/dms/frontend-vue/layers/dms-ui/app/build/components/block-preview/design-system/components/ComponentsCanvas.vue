@@ -71,10 +71,11 @@ import CompositionLinks from "./CompositionLinks.vue";
  * is hovered, each card tints what it would change, in place of the links of
  * the chain, and how much of it is off screen is reported, for the inspector
  * to offer a fit. The `screen` slot floats over the canvas at its own size.
- * The zoom's `--dms-zoom` and `--dms-line` reach the labels, the cards'
- * frames and their reach marks, never the board or what a card draws, so a
- * zoom step restyles the few elements kept at their screen size, not every
- * element of the world.
+ * The zoom's `--dms-zoom` and `--dms-line` reach the labels and the cards'
+ * frames, never the board's frame or a card's surface, so a zoom step
+ * restyles the few elements kept at their screen size and no element that
+ * declares the design's variables: under such an element, Chrome restyles
+ * every descendant at each step on some page loads.
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
@@ -107,7 +108,7 @@ const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
 useSurfaceStyleRule(
-  "[data-dms-components-world] [data-dms-component-card-body]",
+  "[data-dms-components-world] :is([data-dms-component-card-body], [data-dms-component-card-frame])",
 );
 const reachTint = computed(() => ({
   "--dms-reach-tint": surface.binding.value.class.dark ? "16%" : "20%",
@@ -397,12 +398,7 @@ function onDoubleClick(event: MouseEvent): void {
 }
 
 .dms-components-world
-  :deep(
-    :is(
-      [data-dms-design-board],
-      [data-dms-component-card-body] > :not([data-dms-canvas-mark])
-    )
-  ) {
+  :deep(:is([data-dms-design-frame], [data-dms-component-card-surface])) {
   --dms-zoom: initial;
   --dms-line: initial;
 }
