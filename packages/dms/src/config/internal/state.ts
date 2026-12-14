@@ -362,6 +362,12 @@ let globalFrontendConfig: FrontendConfig = {
 
 export const DEFAULT_CLIENT_BASE_URL = "http://localhost:3001";
 export const DEFAULT_API_BASE_URL = "http://127.0.0.1:5010";
+const DEFAULT_HOMEPAGE = "/";
+
+/** The address the dashboard opens on: `homepage`, else `/`. */
+export function homepageOf(config: Config): string {
+  return config.homepage ?? DEFAULT_HOMEPAGE;
+}
 
 let globalConfig: Config = {
   clientBaseUrl: DEFAULT_CLIENT_BASE_URL,

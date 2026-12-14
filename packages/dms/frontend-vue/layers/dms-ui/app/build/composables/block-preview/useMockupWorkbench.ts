@@ -12,6 +12,7 @@ import { useMockupEditing } from "./useMockupEditing";
 import { useMockupGridLayout } from "./useMockupGridLayout";
 import { useMockupLocks } from "./useMockupLocks";
 import { useMockupOverview } from "./useMockupOverview";
+import { useMockupOwnAgentDraft } from "./useMockupOwnAgentDraft";
 import { useMockupNavigation } from "./useMockupNavigation";
 import { useMockupPageFrame } from "./useMockupPageFrame";
 import { inspectorReveal } from "./useMockupPanelReveal";
@@ -77,7 +78,8 @@ function useWorkbenchMockup(
   const replacing = ref<string>();
   const converting = ref<string>();
   const showsShortcuts = ref(false);
-  const showsAgent = ref(false);
+  const ownAgentDraft = useMockupOwnAgentDraft().take(options.name);
+  const showsAgent = ref(ownAgentDraft !== undefined);
 
   const spec = editor.spec;
   const {
@@ -124,6 +126,7 @@ function useWorkbenchMockup(
     pages,
     catalog,
     isOverview,
+    ownAgentDraft,
   });
   return {
     name: options.name,

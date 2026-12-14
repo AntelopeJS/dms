@@ -8,7 +8,6 @@ import {
   healthKey,
   healthPlace,
 } from "../../utils/designHealth";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
  * The Health panel (D42), the body of the right-hand drawer while Health is
@@ -93,10 +92,6 @@ function message(finding: HealthFinding): string {
         :aria-label="t(`${K}.close`)"
         data-dms-mockup-health-close
         @click="isOpen = false"
-      />
-      <MockupDrawerToggle
-        :label="t(`${K}.hide`)"
-        data-dms-mockup-panel-close="right"
       />
     </header>
     <p class="text-muted px-3 py-2 text-xs">{{ t(`${K}.description`) }}</p>

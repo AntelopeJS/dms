@@ -5,7 +5,6 @@ import {
   formatReferenceSize,
   MAX_REFERENCE_BYTES,
   MAX_REFERENCE_FILES,
-  MAX_REFERENCES_BYTES,
   REFERENCE_ACCEPT,
   type ReferenceProblem,
 } from "./references";
@@ -14,7 +13,7 @@ import {
  * The files and images a new mockup is drawn from: a drop zone that opens
  * the file picker, and the list of what is attached, each with a
  * button to remove it. A file the create API would refuse (its extension, its
- * size, the number of files, the total) is not added, and the reason is read
+ * size, the number of files) is not added, and the reason is read
  * out next to the list.
  */
 const files = defineModel<File[]>("files", { required: true });
@@ -29,7 +28,6 @@ const problems = ref<ReferenceProblem[]>([]);
 const limits = {
   count: String(MAX_REFERENCE_FILES),
   size: String(MAX_REFERENCE_BYTES / BYTES_PER_MIB),
-  total: String(MAX_REFERENCES_BYTES / BYTES_PER_MIB),
 };
 
 function problemText({ kind, name }: ReferenceProblem): string {

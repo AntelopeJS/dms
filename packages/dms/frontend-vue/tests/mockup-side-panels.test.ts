@@ -113,20 +113,21 @@ describe("side drawers of the viewer", () => {
     expect(bandName("right")).toBe("dms.mockup.inspector");
   });
 
-  it("hands the focus to the button that takes the place of the one clicked, since it unmounts (fails when the focus drops to the page body)", async () => {
+  it("keeps the focus on the rail button through a fold and an unfold, since it is one element in both states (fails when the click swaps the button for another and the focus drops to the page body)", async () => {
     await mountReady();
+    const rail = find('[data-dms-mockup-panel-close="left"]');
+    rail?.focus();
+    expect(document.activeElement).toBe(rail);
 
     fold("left");
     await flush();
-    expect(document.activeElement).toBe(
-      find('[data-dms-mockup-panel-open="left"]'),
-    );
+    expect(find('[data-dms-mockup-panel-open="left"]')).toBe(rail);
+    expect(document.activeElement).toBe(rail);
 
     reopen("left");
     await flush();
-    expect(document.activeElement).toBe(
-      find('[data-dms-mockup-panel-close="left"]'),
-    );
+    expect(find('[data-dms-mockup-panel-close="left"]')).toBe(rail);
+    expect(document.activeElement).toBe(rail);
   });
 
   it("remembers in this browser, for every mockup, which drawer is folded and how wide each is (fails when a reload opens a folded drawer or resets a width)", async () => {
@@ -139,13 +140,17 @@ describe("side drawers of the viewer", () => {
       );
     }
     await flush();
-    expect(find('[data-dms-drawer="right"]')?.style.width).toBe("352px");
+    expect(
+      find('[data-dms-drawer="right"] [data-dms-drawer-body]')?.style.width,
+    ).toBe("352px");
     defined(viewer).unmount();
 
     await remount();
 
     expect(rails()).toEqual({ left: true, right: false });
-    expect(find('[data-dms-drawer="right"]')?.style.width).toBe("352px");
+    expect(
+      find('[data-dms-drawer="right"] [data-dms-drawer-body]')?.style.width,
+    ).toBe("352px");
     expect(localStorage.getItem("dms-mockup-left-panel-folded")).toBe("true");
     expect(localStorage.getItem("dms-mockup-right-panel-width")).toBe("352");
   });

@@ -13,6 +13,7 @@ import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupDatabase from "./MockupDatabase.vue";
+import MockupDatabaseTableInspector from "./MockupDatabaseTableInspector.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
@@ -44,13 +45,11 @@ const {
   currentPage,
   viewedPage,
   isOverview,
-  isPageOpen,
   health,
   isEmpty,
   pageIndex,
   isVirtual,
   isStoreOpen,
-  closePage,
   database,
   previewSrc,
   tenant,
@@ -95,16 +94,33 @@ const right = computed(() =>
     ? {
         label: "dms.mockup.history",
         open: "dms.mockup.history_open",
+        close: "dms.mockup.history_hide",
         icon: "i-ph-clock-counter-clockwise",
         short: "dms.mockup.history",
       }
     : {
         label: "dms.mockup.inspector",
         open: "dms.mockup.inspector_open",
+        close: "dms.mockup.inspector_close",
         icon: "i-ph-sliders-horizontal",
         short: "dms.mockup.inspector",
       },
 );
+/** The DB explorer is on its Diagram view: the right panel inspects the selected table. */
+const isTableInspected = computed(
+  () => database.isOpen.value && database.view.value === "diagram",
+);
+const selectedTable = computed(() =>
+  database.tables.value.find(
+    (candidate) => candidate.name === database.table.value,
+  ),
+);
+const selectedRows = computed(() => {
+  const name = selectedTable.value?.name;
+  return name !== undefined && Object.hasOwn(database.rows.value, name)
+    ? (database.rows.value[name] ?? [])
+    : [];
+});
 const tuneLabel = computed(() => {
   const atom = picked.value?.atom.atom;
   return atom
@@ -133,6 +149,7 @@ function tune(): void {
       :layout="panels.layouts.left"
       :label="t('dms.mockup.edit_panel')"
       :open-label="t('dms.mockup.edit_panel_open')"
+      :close-label="t('dms.mockup.edit_panel_close')"
       icon="i-ph-pencil-simple"
       :short-label="t('dms.mockup.edit_panel_short')"
       shortcut="left_panel"
@@ -249,18 +266,17 @@ function tune(): void {
         :values="canvasValues"
         :scheme="canvasScheme"
         :tool="viewerTool"
+        @inspect="panels.reveal('right')"
       />
       <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome
         v-if="!database.isOpen.value"
-        :has-open-page="isPageOpen"
         :is-locked="isReadOnly"
         :pins="pins"
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
         :built="syncBuild.open.value"
-        @close="closePage"
         @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
         @copy-prompt="copy('resolve-comments')"
@@ -268,11 +284,12 @@ function tune(): void {
       <MockupCanvasTools :workbench="workbench" view="pages" />
     </div>
     <MockupRightDrawer
-      v-if="showsRight || health.isOpen.value"
+      v-if="showsRight || isTableInspected || health.isOpen.value"
       :health="health"
       :layout="panels.layouts.right"
       :label="t(right.label)"
       :open-label="t(right.open)"
+      :close-label="t(right.close)"
       :icon="right.icon"
       :short-label="t(right.short)"
       shortcut="right_panel"
@@ -287,6 +304,12 @@ function tune(): void {
         @restore="history.confirming.value = $event"
         @delete="history.confirmingDelete.value = $event"
         @close="history.close"
+      />
+      <MockupDatabaseTableInspector
+        v-else-if="isTableInspected"
+        :key="selectedTable?.name"
+        :table="selectedTable"
+        :rows="selectedRows"
       />
       <MockupInspector
         v-else-if="spec"

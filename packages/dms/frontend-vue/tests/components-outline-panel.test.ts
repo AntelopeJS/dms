@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, type App } from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import ComponentsOutline from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentsOutline";
 import type { OutlineComposition } from "../layers/dms-ui/app/entries/utils/componentsOutline";
 import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
@@ -10,6 +10,7 @@ import {
   UIcon,
   UInput,
 } from "./helpers/mockup-runtime";
+import { MOCKUP_UI_STUBS } from "./helpers/mockup-ui-stubs";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS, MODULE_COMPONENTS } from "./helpers/component-blocks";
 
@@ -78,6 +79,7 @@ async function mount(
   app.component("UDropdownMenu", UDropdownMenu);
   app.component("UIcon", UIcon);
   app.component("UInput", UInput);
+  app.component("UTooltip", MOCKUP_UI_STUBS.UTooltip);
   app.mount(root);
   await nextTick();
   await nextTick();
@@ -116,6 +118,11 @@ beforeEach(() => {
     t: (key: string, values?: Record<string, string | number>) =>
       values ? `${key} ${JSON.stringify(values)}` : key,
   }));
+  vi.stubGlobal("useDmsState", (_key: string, init: () => string) =>
+    ref(init()),
+  );
+  vi.stubGlobal("useDmsCookie", () => ref("other"));
+  vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) => text,
   }));
@@ -369,7 +376,7 @@ describe("the outline under a search", () => {
 describe("the outline's width", () => {
   it("is resized from its edge by the arrows between 220 and 360 pixels and remembered in this browser (fails when the width resets or leaves its bounds)", async () => {
     let root = await mount();
-    const panel = () => find(root, "[data-dms-drawer]");
+    const panel = () => find(root, "[data-dms-drawer-body]");
     expect(panel().style.width).toBe("256px");
     const edge = find(root, "[data-dms-drawer-resize]");
     edge.focus();
@@ -459,11 +466,11 @@ describe("the outline as a tree (verifier v3)", () => {
     at("pointerdown", 100);
     at("pointermove", 140);
     await nextTick();
-    expect(find(root, "[data-dms-drawer]").style.width).toBe("296px");
+    expect(find(root, "[data-dms-drawer-body]").style.width).toBe("296px");
     at("pointercancel", 140);
     at("pointermove", 200);
     await nextTick();
-    expect(find(root, "[data-dms-drawer]").style.width).toBe("296px");
+    expect(find(root, "[data-dms-drawer-body]").style.width).toBe("296px");
     expect(localStorage.getItem(WIDTH_KEY)).toBe("296");
   });
 

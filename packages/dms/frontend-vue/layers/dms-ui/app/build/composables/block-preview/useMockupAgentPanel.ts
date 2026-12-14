@@ -10,6 +10,8 @@ interface AgentPanelOptions {
   /** The page on screen, undefined while the Overview shows every page. */
   viewedPage: Readonly<Ref<{ title: string } | undefined>>;
   isOverview: Readonly<Ref<boolean>>;
+  /** The request that draws the mockup, listed first, when it was just created without the assistant. */
+  draft?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function useMockupAgentPanel(options: AgentPanelOptions) {
       build: options.commandOf("build"),
       resolve: options.commandOf("resolve-comments"),
       ...(page && { page: { title: page.title } }),
+      ...(options.draft !== undefined && { draft: options.draft }),
     });
   });
 

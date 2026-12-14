@@ -47,6 +47,7 @@
         "docs_title": "Lire la documentation",
         "docs_description": "AntelopeJS DMS et le framework Antelope.",
         "submit": "Ouvrir le tableau de bord",
+        "submit_mockup": "Créer votre première maquette",
         "recap_platform": "Plateforme",
         "recap_language": "Langue par défaut"
       }

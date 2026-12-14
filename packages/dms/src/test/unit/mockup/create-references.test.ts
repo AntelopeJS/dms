@@ -7,9 +7,11 @@ import {
   createMockup,
   type JsonObject,
   jsonObjectSchema,
+  MAX_CREATE_BODY_BYTES,
   MAX_REFERENCE_BYTES,
   MAX_REFERENCE_FILES,
   mockupNameSchema,
+  parseReferences,
   parseSpec,
   safeReferenceName,
 } from "../../../mockup";
@@ -264,7 +266,7 @@ describe("[unit] POST /api/mockup: refused references", () => {
     expect(second.status).to.equal(200);
   });
 
-  it("refuses more than the file limit, one file over the size limit, and a total over the total limit (fails an implementation that checks none of them, or checks the encoded size only)", async () => {
+  it("refuses more than the file limit and one file over the size limit (fails an implementation that checks neither, or checks the encoded size only)", async () => {
     const { owner } = served();
     const one = encode("x");
     const tooMany = Array.from(
@@ -275,36 +277,58 @@ describe("[unit] POST /api/mockup: refused references", () => {
       }),
     );
     const big = Buffer.alloc(MAX_REFERENCE_BYTES + 1).toString("base64");
-    const exact = Buffer.alloc(MAX_REFERENCE_BYTES).toString("base64");
-    const total = [
-      ...[0, 1, 2].map((index) => ({ name: `t${index}.pdf`, data: exact })),
-      { name: "t3.pdf", data: one },
-    ];
 
     const answers = await Promise.all(
-      [tooMany, [{ name: "big.pdf", data: big }], total].map((references) =>
+      [tooMany, [{ name: "big.pdf", data: big }]].map((references) =>
         owner.post(MOCKUP_API, { title: "Limits", references }),
       ),
     );
 
-    expect(answers.map(({ status }) => status)).to.deep.equal([400, 400, 400]);
+    expect(answers.map(({ status }) => status)).to.deep.equal([400, 400]);
     expect(await foldersOf(served())).to.deep.equal(["desk"]);
   });
 
-  it("takes files at the limits through the HTTP body limit (fails an implementation whose body limit is the 1 MiB default)", async () => {
+  it("takes one file of exactly the size limit through the HTTP body limit (fails an implementation whose body limit is the 1 MiB default or sized for a smaller file)", async () => {
     const { owner } = served();
     const exact = Buffer.alloc(MAX_REFERENCE_BYTES).toString("base64");
 
     const answer = await owner.post(MOCKUP_API, {
       title: "Heavy",
-      references: ["a", "b", "c"].map((name) => ({
-        name: `${name}.pdf`,
-        data: exact,
-      })),
+      references: [{ name: "a.pdf", data: exact }],
     });
 
     expect(answer.status).to.equal(200);
-    expect(await referencesOf(served(), "heavy")).to.have.length(3);
+    expect(await referencesOf(served(), "heavy")).to.have.length(1);
+  });
+
+  it("sizes the body limit for the file limit of files at the size limit each (fails an implementation that derives the limit from a smaller total)", () => {
+    const encoded = Math.ceil(MAX_REFERENCE_BYTES / 3) * 4;
+    const envelope = JSON.stringify({
+      title: "t".repeat(120),
+      references: Array.from({ length: MAX_REFERENCE_FILES }, () => ({
+        name: `${"n".repeat(96)}.pdf`,
+        data: "",
+      })),
+    }).length;
+
+    expect(MAX_REFERENCE_FILES * encoded + envelope).to.be.at.most(
+      MAX_CREATE_BODY_BYTES,
+    );
+  });
+
+  it("takes ten files of exactly the size limit, with no total over them, and refuses a file one byte over (fails an implementation that keeps a total under ten times the file limit, or a size limit off by one)", () => {
+    const exact = Buffer.alloc(MAX_REFERENCE_BYTES).toString("base64");
+    const over = Buffer.alloc(MAX_REFERENCE_BYTES + 1).toString("base64");
+    const named = (data: string, count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        name: `f${index}.pdf`,
+        data,
+      }));
+
+    expect(parseReferences(named(exact, MAX_REFERENCE_FILES)).ok).to.equal(
+      true,
+    );
+    expect(parseReferences(named(over, 1)).ok).to.equal(false);
   });
 
   it("refuses base64 that is not base64, whole (fails an implementation that decodes leniently and saves garbage)", async () => {

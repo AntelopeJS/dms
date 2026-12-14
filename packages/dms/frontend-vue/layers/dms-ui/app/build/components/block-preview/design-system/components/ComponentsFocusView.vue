@@ -31,7 +31,6 @@ import {
   focusOn,
   focusSides,
   FOCUS_CENTER_FRAME,
-  travel,
   visit,
   type FocusPlace,
 } from "../../../../utils/componentsFocus";
@@ -55,9 +54,7 @@ import { linkHead, type MockupLinkState } from "../../../../utils/canvasLinks";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
-import MockupCanvasClose from "../../MockupCanvasClose.vue";
 import MockupLinkHeads from "../../MockupLinkHeads.vue";
-import MockupShortcutTip from "../../MockupShortcutTip.vue";
 import ComponentCard from "./ComponentCard.vue";
 import FocusComposition from "./FocusComposition.vue";
 
@@ -70,9 +67,8 @@ import FocusComposition from "./FocusComposition.vue";
  * the toolbar drives), which frames the node and its nearest columns as it
  * opens and when the node changes, and which a fit frames again. Left and Right follow a
  * link, Up and Down go through the column the node was picked in, Alt with
- * Left or Right walks the path, a round Back button at the top start steps
- * back along it, and Escape or the round ✕ at the top end returns to the
- * Overview; a key Focus does not take falls to the canvas, whose arrows pan.
+ * Left or Right walks the path, and Escape returns to the Overview; a key
+ * Focus does not take falls to the canvas, whose arrows pan.
  * What a hovered "Apply to" choice reaches is tinted as on the Overview.
  */
 const props = defineProps<{
@@ -169,10 +165,6 @@ function go(id: string, siblings: readonly GraphNode[]): void {
     id,
     siblings.map((entry) => entry.id),
   );
-}
-
-function step(at: number): void {
-  place.value = travel(place.value, at) ?? place.value;
 }
 
 const taken = new WeakSet<KeyboardEvent>();
@@ -483,23 +475,6 @@ onMounted(async () => {
         </template>
       </div>
     </MockupCanvas>
-    <MockupShortcutTip v-if="place.at > 0" :label="t(`${K}.focus_back`)">
-      <UButton
-        size="xl"
-        color="neutral"
-        variant="outline"
-        icon="i-ph-arrow-left"
-        class="absolute start-3 top-3 z-40 rounded-full shadow-md"
-        :aria-label="t(`${K}.focus_back`)"
-        data-dms-focus-back
-        @click="step(place.at - 1)"
-      />
-    </MockupShortcutTip>
-    <MockupCanvasClose
-      :label="t(`${K}.focus_exit`)"
-      data-dms-focus-exit
-      @close="emit('exit')"
-    />
   </div>
 </template>
 

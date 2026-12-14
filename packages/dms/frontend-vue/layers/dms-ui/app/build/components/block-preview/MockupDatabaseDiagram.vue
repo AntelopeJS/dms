@@ -23,11 +23,8 @@ import {
   RELATION_EDGE_TYPE,
   TABLE_NODE_TYPE,
 } from "../../utils/mockupDiagram";
-import type { DrawerInstance } from "../../../composables/containers/types";
-import type { JsonObject } from "../../utils/json";
 import type { ExplorerTable } from "../../utils/mockupSchema";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
-import MockupDatabaseTableDrawer from "./MockupDatabaseTableDrawer.vue";
 import MockupDatabaseTableNode, {
   TABLE_FOCUS,
 } from "./MockupDatabaseTableNode.vue";
@@ -38,22 +35,25 @@ import MockupDatabaseTableNode, {
  * click on a table opens it: it is lit in the primary colour, the tables a
  * relation links to it stay lit with their linking columns tinted, the others
  * fade, and the arcs attached to it turn primary and thicker while the rest
- * fade. A click on the canvas closes it, a double-click on a table opens its
- * columns and rows in a drawer, and the legend names the two icons that mark
- * a column's role. Isolating the table that is open, which the explorer's pill
- * offers, removes the tables apart from it from the canvas, the minimap and
- * the arcs, until it shows all the tables again, and the pill's Inspect is
- * `inspect`, as a double-click is. It reads the viewer's `tool`, so the Hand
- * chosen on another canvas pans here, and draws no toolbar of its own: it
- * gives its `camera` to the viewer's shared toolbar once its pane is ready
- * and takes it back when it unmounts. The drawer closes with the diagram.
+ * fade. A click on the canvas closes it, a double-click on a table opens it
+ * and emits `inspect`, which asks for the panel that lists its columns and
+ * rows, and the legend names the two icons that mark a column's role.
+ * Isolating the table that is open, which the explorer's pill offers, removes
+ * the tables apart from it from the canvas, the minimap and the arcs, until it
+ * shows all the tables again. It reads the viewer's `tool`, so the Hand chosen
+ * on another canvas pans here, and draws no toolbar of its own: it gives its
+ * `camera` to the viewer's shared toolbar once its pane is ready and takes it
+ * back when it unmounts.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
-  /** The fixture rows of each table, by table name. */
-  rows: Record<string, JsonObject[]>;
   /** The viewer's tool, which the diagram reads. */
   tool: CanvasTool;
+}>();
+
+const emit = defineEmits<{
+  /** A table was double-clicked: the panel that shows it should open. */
+  inspect: [];
 }>();
 
 const table = defineModel<string | undefined>("table", { required: true });
@@ -67,7 +67,6 @@ const camera = defineModel<CanvasCamera | undefined>("camera", {
 });
 
 const { t } = useI18n();
-const { open: openDrawer } = useDrawer();
 
 const NODE_TYPES = { [TABLE_NODE_TYPE]: MockupDatabaseTableNode };
 const EDGE_TYPES = {
@@ -132,58 +131,14 @@ function open({ node }: NodeMouseEvent): void {
   table.value = node.id;
 }
 
-/** The drawer on screen, and the name of the table it shows. */
-let inspected: { drawer: DrawerInstance; name: string } | undefined;
-
-/** What the drawer draws of the table `name`; undefined once the tables no longer have it. */
-function drawerContent(name: string) {
-  const shown = props.tables.find((candidate) => candidate.name === name);
-  if (!shown) return undefined;
-  return {
-    title: name,
-    componentOptions: {
-      table: shown,
-      rows: Object.hasOwn(props.rows, name) ? (props.rows[name] ?? []) : [],
-    },
-    componentKey: name,
-  };
+function inspect({ node }: NodeMouseEvent): void {
+  table.value = node.id;
+  emit("inspect");
 }
-
-/** Shows the table `name` in the drawer, opening it when none is, and closes it when the table is gone. */
-function inspect(name: string): void {
-  const content = drawerContent(name);
-  if (!content) {
-    inspected?.drawer.close();
-    return;
-  }
-  if (inspected) {
-    inspected.name = name;
-    inspected.drawer.patch(content);
-    return;
-  }
-  const drawer = openDrawer({
-    direction: "right",
-    icon: "i-ph-table",
-    component: MockupDatabaseTableDrawer,
-    ...content,
-  });
-  const current = { drawer, name };
-  inspected = current;
-  void drawer.result.finally(() => {
-    if (inspected === current) inspected = undefined;
-  });
-}
-
-watch([() => props.tables, () => props.rows], () => {
-  if (inspected) inspect(inspected.name);
-});
 
 onBeforeUnmount(() => {
   camera.value = undefined;
-  inspected?.drawer.close();
 });
-
-defineExpose({ inspect });
 </script>
 
 <template>
@@ -202,7 +157,7 @@ defineExpose({ inspect });
         @pane-ready="onPaneReady"
         @nodes-initialized="onNodesInitialized"
         @node-click="open"
-        @node-double-click="({ node }: NodeMouseEvent) => inspect(node.id)"
+        @node-double-click="inspect"
         @pane-click="table = undefined"
       >
         <template #bottom-left>

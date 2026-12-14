@@ -24,6 +24,8 @@ interface ViewerHandoffOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   catalog: MockupCatalog;
   isOverview: Readonly<Ref<boolean>>;
+  /** The request that draws the mockup, when it was just created without the assistant. */
+  ownAgentDraft?: string;
 }
 
 /**
@@ -91,6 +93,7 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
       commandOf,
       viewedPage: options.currentPage,
       isOverview: options.isOverview,
+      draft: options.ownAgentDraft,
     }),
     /** Asks the assistant to build the custom zone of the block at the spec's `pointer`. */
     handOff: (pointer: string): void => {

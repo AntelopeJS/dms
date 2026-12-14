@@ -31,7 +31,6 @@ import type {
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import MockupDrawer from "../../MockupDrawer.vue";
-import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import OutlineRow from "./OutlineRow.vue";
 
 /**
@@ -262,6 +261,7 @@ function onTreeKey(event: KeyboardEvent): void {
     :layout="drawer"
     :label="t(`${K}.outline`)"
     :open-label="t(`${K}.outline_open`)"
+    :close-label="t(`${K}.outline_close`)"
     icon="i-ph-list-bullets"
     :short-label="t(`${K}.outline`)"
     :resize-label="t(`${K}.outline_resize`)"
@@ -330,10 +330,6 @@ function onTreeKey(event: KeyboardEvent): void {
               </span>
             </UButton>
           </UDropdownMenu>
-          <MockupDrawerToggle
-            :label="t(`${K}.outline_close`)"
-            data-dms-components-outline-close
-          />
         </div>
         <div
           v-if="chip !== 'all' || sort !== 'name' || moduleTitle"

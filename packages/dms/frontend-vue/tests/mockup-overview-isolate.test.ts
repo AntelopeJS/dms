@@ -287,7 +287,7 @@ describe("isolating a page of the Overview", () => {
 
     await driver.click(ACTION);
     expect(driver.overview()).toBeNull();
-    await driver.click("[data-dms-mockup-close-page]");
+    await driver.click('[data-dms-mockup-back="diagram"]');
 
     expect(frameIds()).toEqual(everyPage);
     expect(pill()).toBeNull();

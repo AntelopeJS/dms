@@ -45,9 +45,9 @@ it("takes the extensions the create API stores, in any case, and refuses the oth
   });
 });
 
-it("takes a file of exactly 5 MiB and refuses one byte more (fails on a limit off by one, or one counted in a thousand bytes)", () => {
-  const exact = fileOf("exact.png", 5 * MIB);
-  const over = fileOf("over.png", 5 * MIB + 1);
+it("takes a file of exactly 25 MiB and refuses one byte more (fails on a limit off by one, one counted in a thousand bytes, or the old 5 MiB limit)", () => {
+  const exact = fileOf("exact.png", 25 * MIB);
+  const over = fileOf("over.png", 25 * MIB + 1);
 
   expect(addReferences([], [exact]).files).toEqual([exact]);
   expect(addReferences([], [over])).toEqual({
@@ -69,17 +69,12 @@ it("takes ten files and refuses the eleventh, counting the files already held (f
   expect(checked.problems).toEqual([{ kind: "count", name: "eleventh.png" }]);
 });
 
-it("takes files up to 15 MiB together and refuses the one that goes over, then goes on with the next that fits (fails on a total ignored, one that stops at the first refusal, or one that counts the refused file)", () => {
-  const first = fileOf("first.png", 5 * MIB);
-  const second = fileOf("second.png", 5 * MIB);
-  const third = fileOf("third.png", 5 * MIB - 10);
-  const tooMuch = fileOf("too-much.png", 11);
-  const fits = fileOf("fits.png", 10);
+it("takes ten files of 25 MiB with no total over them (fails on a total cap kept under ten times the file limit)", () => {
+  const files = Array.from({ length: 10 }, (_, index) =>
+    fileOf(`big-${index}.pdf`, 25 * MIB),
+  );
 
-  const checked = addReferences([], [first, second, third, tooMuch, fits]);
-
-  expect(checked.files).toEqual([first, second, third, fits]);
-  expect(checked.problems).toEqual([{ kind: "total", name: "too-much.png" }]);
+  expect(addReferences([], files)).toEqual({ files, problems: [] });
 });
 
 it("reads a file as base64 with no data: prefix, under its own name (fails on a data URL sent as the content, or a name that is lost)", async () => {

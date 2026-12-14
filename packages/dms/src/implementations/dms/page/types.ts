@@ -100,6 +100,9 @@ export interface PageResponsePayload extends Omit<PagePayload, "shared"> {
   shared?: SiteLayoutPayload;
 }
 
+/** A page answer with no page behind it: the homepage when none is served there. */
+export type HomepageStandIn = Omit<PageResponsePayload, "route">;
+
 export type SharedPagePayloadArguments = [
   slug: string,
   user: User | undefined,

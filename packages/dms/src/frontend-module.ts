@@ -9,6 +9,7 @@ import {
   DEFAULT_ACCESS_TOKEN_LIFETIME,
   DEFAULT_API_BASE_URL,
   DEFAULT_CLIENT_BASE_URL,
+  homepageOf,
 } from "./config";
 import { SESSION_HANDOFF_ENDPOINT as sessionHandoffEndpoint } from "./config/session-handoff";
 import { describeEnabledOAuthProviders } from "./routes/oauth-config";
@@ -18,8 +19,6 @@ import { describeEnabledOAuthProviders } from "./routes/oauth-config";
  * (`/auth/establish`). Declared as an establish endpoint of the DMS frontend.
  */
 export const SESSION_HANDOFF_ENDPOINT = sessionHandoffEndpoint;
-
-const DEFAULT_HOMEPAGE = "/";
 
 /**
  * The DMS's own frontend module, from the DMS configuration alone: the
@@ -54,7 +53,7 @@ export const frontendModule: FrontendModuleFunction<Config> = (
         (config.auth?.accessTokenLifetime ?? DEFAULT_ACCESS_TOKEN_LIFETIME) /
         MILLISECONDS_PER_SECOND,
     },
-    homepage: config.homepage ?? DEFAULT_HOMEPAGE,
+    homepage: homepageOf(config),
     ...(config.currency !== undefined && { currency: config.currency }),
     ...(config.loginPrefill && { loginPrefill: { ...config.loginPrefill } }),
     oauthProviders: describeEnabledOAuthProviders(config.auth?.oauth).map(
