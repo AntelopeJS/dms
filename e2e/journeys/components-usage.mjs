@@ -247,7 +247,7 @@ export const journeys = [
         const light = await toCreateContrast(tab.page);
         await tab.page.keyboard.press("Shift+D");
         const darkened = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=design] [data-dms-components-viewport]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
+          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=design] [data-dms-component-card=to_create] [data-dms-component-card-body]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
             () => true,
             () => false,
@@ -259,7 +259,7 @@ export const journeys = [
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
           ctx.holds("AA on the light canvas", light.sketch >= AA, light.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the light canvas", light.title >= AA, light.title.toFixed(2)),
-          ctx.holds("the canvas viewport turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
+          ctx.holds("the To create card turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
           ctx.holds("AA on the dark canvas", dark.sketch >= AA, dark.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the dark canvas", dark.title >= AA, dark.title.toFixed(2)),
         ]);
