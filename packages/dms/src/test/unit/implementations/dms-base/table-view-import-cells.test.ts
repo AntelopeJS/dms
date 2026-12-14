@@ -3,7 +3,7 @@ import { expect } from "chai";
 import {
   decodeCell,
   type ImportColumn,
-} from "../../../../implementations/dms-base/table-view-import-cells";
+} from "../../../../implementations/dms-base/table-view";
 
 const NO_ROW = new Map<string, string>();
 

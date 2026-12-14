@@ -565,6 +565,8 @@ export { resolveBulkRowIds } from "./bulk-selection";
 
 export { readImportRows } from "./table-view-import";
 
+export { decodeCell, type ImportColumn } from "./table-view-import-cells";
+
 export namespace internal {
   export const PublishMutation = publishTableViewMutation;
   export const AcquirePresence = acquireTableViewPresence;

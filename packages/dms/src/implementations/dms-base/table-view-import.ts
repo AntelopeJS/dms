@@ -82,7 +82,7 @@ function breaksWithin(raw: string): number {
 function readCsv(text: string): CsvRead {
   try {
     const entries = CsvEntries.parse(
-      parse(text.replace(BYTE_ORDER_MARK, ""), {
+      parse(text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text, {
         skip_empty_lines: true,
         info: true,
         raw: true,

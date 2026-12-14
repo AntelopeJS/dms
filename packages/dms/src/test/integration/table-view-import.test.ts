@@ -282,6 +282,14 @@ function refusalCases(): void {
     expect((await listAll()).total).to.equal(0);
   });
 
+  it("strips only a leading byte order mark: a file with none keeps the one inside a cell in its value", async () => {
+    const imported = await importCsv(owner, `reference,note\nBOM-1,a${BOM}b`);
+    expect(imported.status, JSON.stringify(imported.data)).to.equal(HTTP_OK);
+    expect(await storedWith({ reference: "BOM-1", note: `a${BOM}b` })).to.equal(
+      1,
+    );
+  });
+
   it("refuses a header that names no exported column, a repeated one and a short line, on the line they sit on", async () => {
     const unknown = await importCsv(owner, "reference,bogus\nA,1");
     expect(parseBody(Refused, unknown).refusals).to.deep.equal([
