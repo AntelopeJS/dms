@@ -1,16 +1,4 @@
 // @vitest-environment jsdom
-/**
- * A price field holding minor units (`unit: "minor"`) shows and reads the
- * amount in the main unit of its currency while its value stays a whole
- * number of minor units: 1234 shows 12.34, 12.35 typed is 1235. An amount
- * typed with more decimals than the currency allows is kept as typed (the
- * input would round it to its format's digits when it commits it), which
- * leaves a fraction of a minor unit that the field refuses under itself and
- * the form refuses on submit. Without a unit, or with `"major"`, the field
- * holds the number as typed.
- *
- * @packageDocumentation
- */
 import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { NumberFieldInput, NumberFieldRoot } from "reka-ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +25,6 @@ let host: HTMLDivElement;
 let inputAttrs: SetupContext["attrs"] = {};
 const reported = new Map<string, string | undefined>();
 
-/** `UInputNumber` drawn by reka's own number field, which does the rounding. */
 const RealNumberField = defineComponent({
   inheritAttrs: false,
   setup:
@@ -85,7 +72,6 @@ async function mount(
   };
 }
 
-/** Vue ignores an event stamped in the millisecond its listener was attached. */
 async function untilListenersAttached() {
   const attached = Date.now();
   while (Date.now() <= attached) {

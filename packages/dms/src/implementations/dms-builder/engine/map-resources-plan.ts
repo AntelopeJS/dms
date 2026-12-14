@@ -368,12 +368,6 @@ function usableDisplay(
   return undefined;
 }
 
-/**
- * The DataType of a controller field drawn with `display`, else the declaration's own: a price
- * writes the currency its column's schema and its relation's currency column call for, and its
- * unit: the display's own, else minor for a column the database declares an integer, major
- * otherwise.
- */
 function displayedDataType(
   plan: FieldPlan,
   column: ColumnDescription,

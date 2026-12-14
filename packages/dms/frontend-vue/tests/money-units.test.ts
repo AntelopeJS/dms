@@ -1,12 +1,3 @@
-/**
- * An amount moves between minor units (cents) and the main unit of its
- * currency by shifting decimal digits, never by multiplying: `12.34 * 100`
- * is `1233.9999999999998`, which a whole-number check would refuse. An amount
- * with more decimals than its currency allows stays a fraction of a minor
- * unit, so it is refused instead of rounded.
- *
- * @packageDocumentation
- */
 import { describe, expect, it } from "vitest";
 import {
   amountInMajorUnit,

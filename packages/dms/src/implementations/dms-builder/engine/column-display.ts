@@ -142,7 +142,6 @@ function priceDisplay(
   };
 }
 
-/** Whether a value is one of the units a price column stores its amounts in. */
 function isMoneyUnit(value: unknown): value is MoneyUnit {
   return MONEY_UNITS.some((unit) => unit === value);
 }
@@ -262,8 +261,8 @@ function readsItemsFrom(config: DataTypeValue["config"]): boolean {
  * The display a controller field's DataType was written from, when it is one this module writes:
  * a badge reading its items from the rows answers no item, a price reading its currency from them
  * no currency. A badge or a currency written as values, by a mapping before them, reads back as
- * written. A price reads back the unit its code states; code written before units were stated
- * reads back none, so a remap picks the unit from the column's native type.
+ * written. A price reads back the unit its code states, or none, and a remap then picks the unit
+ * from the column's native type.
  */
 export function displayOfDataType(
   dataType: DataTypeValue | undefined,

@@ -1,12 +1,3 @@
-/**
- * The amount blocks (KPI card, chart card and its charts, top list, key-value
- * list) read their amounts in minor units unless `unit` says `"major"`: a
- * card holding 123456 writes €1,234.56, in its headline, its comparison, its
- * axis, its tooltip and its list, and an item's own `unit` wins over its
- * list's.
- *
- * @packageDocumentation
- */
 import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

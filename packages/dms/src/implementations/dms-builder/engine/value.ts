@@ -146,7 +146,6 @@ function definedEntries(obj: ConfigObject): [string, ConfigValue][] {
   return Object.entries(obj).filter(([, value]) => value !== undefined);
 }
 
-/** A price's config with its unit stated, first: the unit it carries, else `minor`, the unit of an amount the Builder stores itself. */
 function withMoneyUnit(config: ConfigObject | undefined): ConfigObject {
   const { unit = "minor", ...rest } = config ?? {};
   return { unit, ...rest };

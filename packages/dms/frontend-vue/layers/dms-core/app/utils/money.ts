@@ -2,8 +2,7 @@ import { isNumber, isString } from "./type-check";
 
 /**
  * How an amount is stored: whole minor units (cents) or the main unit as a
- * decimal number. Keep in sync with `MoneyUnit` from
- * `@antelopejs/interface-dms/base/types/money`.
+ * decimal number.
  */
 export type MoneyUnit = "minor" | "major";
 
@@ -64,11 +63,6 @@ export function currencyDecimals(currency: string | undefined): number {
   return decimals;
 }
 
-/**
- * `value` times ten to the `places`, by moving the decimal point of its
- * written form: `12.34` becomes `1234` where `12.34 * 100` is
- * `1233.9999999999998`. A value that is not a finite number is returned as is.
- */
 function shiftDecimalPoint(value: number, places: number): number {
   if (!isNumber(value) || !Number.isFinite(value) || places === 0) return value;
   const [mantissa = "", exponent = "0"] = String(value).split(/e/i);

@@ -17,7 +17,6 @@ import {
 } from "../../internal/column-references";
 import type { MoneyUnit } from "../../types/money";
 
-/** The field error of an amount with a fraction of a minor unit (12.345 in EUR). */
 const TOO_MANY_DECIMALS = "$dms.field_errors.too_many_decimals";
 
 /**

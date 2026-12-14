@@ -44,8 +44,8 @@ export type PriceTypeOptions = NumberTypeOptions & {
    * `min`, `max` and `step` count minor units too, the form field reads and
    * writes the amount in the main unit, and a value with a fraction of a
    * minor unit is refused, never rounded. `"major"` keeps a decimal amount
-   * (12.34) exactly as the price type read it before minor units became the
-   * default. A table column that leaves it out is named in a startup warning.
+   * (12.34) as it is. A table column that leaves it out is named in a startup
+   * warning.
    */
   unit?: MoneyUnit;
 };

@@ -183,10 +183,6 @@ const MAP_RESOURCES_INPUT = z.object({
 type SentDisplay = z.infer<typeof MAPPED_FIELD>["display"];
 type SentResource = z.infer<typeof MAPPED_RESOURCE>;
 
-/**
- * A badge sent without its items, or a price without its currency and its unit, is the display the
- * Builder reads itself: left out.
- */
 function displayInput(
   display: SentDisplay,
 ): ColumnDisplay | CellDisplay | null | undefined {

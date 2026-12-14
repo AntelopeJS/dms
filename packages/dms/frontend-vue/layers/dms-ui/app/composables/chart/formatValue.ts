@@ -96,11 +96,6 @@ function writingOf(
   return isWriting(writing) ? writing : { precision: writing };
 }
 
-/**
- * The number a format writes for `value`: a currency amount is stored in
- * `unit` (minor units by default), so it is brought to the main unit of
- * `currency` first.
- */
 function writtenNumber(
   value: number,
   config: NumberFormatConfig,

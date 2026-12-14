@@ -79,7 +79,6 @@ function dataApi(): string {
   return projectFile(app.root, DATA_API);
 }
 
-/** The `@Column` block that declares `column`, from its decorators to its `declare`. */
 function columnCode(column: string): string {
   const block = dataApi()
     .split("@Column(")

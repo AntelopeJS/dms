@@ -24,22 +24,16 @@ const PriceOptionsSchema = z.object({
 /** The currency of each column that stores minor units, by the field it is exported under. */
 export type MinorPriceColumns = ReadonlyMap<string, string>;
 
-/** The most distinct entries one read of an export's column takes. */
 const MAX_DISTINCT_ENTRIES = 1_000;
 
 const DistinctEntries = z.array(z.unknown());
 
-/** The rows an export reads, as far as a read of one column's distinct values needs. */
 interface DistinctReadable {
   distinct(column: string): {
     slice(start: number, end: number): { run(): Promise<unknown[]> };
   };
 }
 
-/**
- * The text values `column` holds over the rows `query` reads; none when it
- * holds more entries than one read takes.
- */
 async function readDistinctTexts(
   query: DistinctReadable,
   column: string,

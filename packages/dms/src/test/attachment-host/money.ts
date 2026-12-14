@@ -62,7 +62,6 @@ export class MoneyInvoiceController extends DataController(
   @Access(AccessMode.ReadWrite)
   declare title: string;
 
-  /** A price that leaves its unit out: minor units, the default. */
   @Listable()
   @Sortable()
   @Column({
@@ -73,7 +72,6 @@ export class MoneyInvoiceController extends DataController(
   @Access(AccessMode.ReadWrite)
   declare total: number;
 
-  /** A price that stores decimal amounts. */
   @Listable()
   @Sortable()
   @Column({

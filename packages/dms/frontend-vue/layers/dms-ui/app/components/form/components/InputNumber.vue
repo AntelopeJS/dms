@@ -96,12 +96,10 @@ const decimals = computed(() =>
   currencyDecimals(currencyCodeOf(props.currency, useDefaultCurrency())),
 );
 
-/** What the input holds for a value of the model: its amount in the main unit. */
 function inFieldUnit(value: number): number {
   return isMinor.value ? minorToMajor(value, decimals.value) : value;
 }
 
-/** What the model holds for a value of the input: whole minor units, or a fraction of one. */
 function inModelUnit(value: number): number {
   return isMinor.value ? majorToMinor(value, decimals.value) : value;
 }
@@ -118,11 +116,6 @@ const fieldBounds = computed(() => ({
   max: optionalNumber(props.max, inFieldUnit),
 }));
 
-/**
- * A minor amount is drawn in the main unit, with the currency's own
- * decimals shown and as many as typed kept: the input rounds a value to its
- * `formatOptions` when it commits it.
- */
 const minorUnitProps = computed(() => ({
   modelValue: optionalNumber(props.modelValue, inFieldUnit),
   min: fieldBounds.value.min,

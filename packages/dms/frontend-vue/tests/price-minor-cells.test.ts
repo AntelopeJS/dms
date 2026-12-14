@@ -1,13 +1,4 @@
 // @vitest-environment jsdom
-/**
- * A price is stored in minor units unless its type says `unit: "major"`: the
- * cells, read-only fields, display columns, two-line cells and filter chips
- * of a price column all write 1234 euros-cents as "€12.34", with the
- * currency's own decimals (JPY none, KWD three). `unit` is never given to
- * Intl, which has an option of that name and refuses "minor".
- *
- * @packageDocumentation
- */
 import {
   computed,
   createApp,

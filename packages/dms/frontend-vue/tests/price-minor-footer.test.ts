@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-/**
- * A footer figure with an explicit `format` writes the sum of a price column
- * in the main unit of its currency: the `summary` route adds up the stored
- * minor units, and `style: "currency"` on 1234 would otherwise write 1,234.
- * A major column and a column that is no price are written as they are.
- *
- * @packageDocumentation
- */
 import { computed, createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
