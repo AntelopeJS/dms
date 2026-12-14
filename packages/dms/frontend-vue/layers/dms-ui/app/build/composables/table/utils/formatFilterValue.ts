@@ -5,7 +5,8 @@ import { isString } from "#dms-core/app/utils/type-check";
 interface FilterColumn {
   value: string;
   label: string;
-  type?: Pick<DataTypeConfig, "id">;
+  type?: Pick<DataTypeConfig, "id"> &
+    Partial<Pick<DataTypeConfig, "inputComponent">>;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,7 +52,11 @@ export function formatFilterValue(
     ownValue(dataType.formatter, filter.mode) || dataType.formatter.default;
 
   try {
-    const result = formatter(readableValue(filter), locale);
+    const result = formatter(
+      readableValue(filter),
+      locale,
+      column.type.inputComponent?.options,
+    );
     return isString(result) && result !== "" ? result : String(filter.value);
   } catch {
     return String(filter.value);

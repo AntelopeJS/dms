@@ -137,7 +137,7 @@ describe("KeyValueListBlock", () => {
       items: [
         { label: { key: "saas.stats.mrr" }, value: mrr, type: "money" },
         { label: "Seats", value: seats(0), detail: { key: "saas.failed" } },
-        { label: "Next invoice", value: 588, type: "money" },
+        { label: "Next invoice", value: 58800, type: "money" },
         { label: "Plan", value: "$saas.stats.workspaces" },
       ],
     });

@@ -74,6 +74,7 @@ async function renderCards(
     componentId: "card",
     pageId: "precision",
     valueFormat: "currency",
+    unit: "major",
     currencyCode,
     valuePrecision,
     fetchUrl: "/spend",

@@ -192,8 +192,8 @@ const dataType = (
 describe("the price formatter", () => {
   it("writes euros by default and the currency the field states", () => {
     const price = defined(defined(dataTypes.get("price")).formatter).default;
-    expect(price(12, "en-GB", undefined)).toBe("€12.00");
-    expect(price(12, "en-GB", { currency: "USD" })).toBe("US$12.00");
+    expect(price(1200, "en-GB", undefined)).toBe("€12.00");
+    expect(price(1200, "en-GB", { currency: "USD" })).toBe("US$12.00");
   });
 
   it("writes a column's currency into a footer sum and a display cell", async () => {
@@ -217,8 +217,10 @@ describe("the price formatter", () => {
         type: dataType("number"),
         display: { type: "price", options: { currency: "USD" } },
       } satisfies RenderableColumn;
-      expect(text(renderer().renderValue(typed, 5, undefined))).toBe("US$5.00");
-      expect(text(renderer().renderValue(displayed, 5, undefined))).toBe(
+      expect(text(renderer().renderValue(typed, 500, undefined))).toBe(
+        "US$5.00",
+      );
+      expect(text(renderer().renderValue(displayed, 500, undefined))).toBe(
         "US$5.00",
       );
     } finally {

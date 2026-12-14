@@ -1,4 +1,5 @@
 import type { BlockText } from "#dms-core/app/types/composed-text";
+import type { MoneyUnit } from "#dms-core/app/utils/money";
 
 /** Serializable X-axis settings, matching the DMS server contract. */
 export interface ChartXAxis {
@@ -164,5 +165,7 @@ export interface NestedChartContext {
   hideLegend?: boolean;
   valueFormat?: ValueFormat;
   currencyCode?: string;
+  /** How a `"currency"` value is stored: minor units unless `"major"`. */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
 }
