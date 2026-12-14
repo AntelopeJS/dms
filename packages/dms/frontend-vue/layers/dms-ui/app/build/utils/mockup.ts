@@ -13,6 +13,12 @@ import {
   type PreviewPageLayout,
 } from "./previewPageLayout";
 import { isMockupEntities, type MockupEntityState } from "./mockupEntities";
+import {
+  isDock,
+  isTopBar,
+  type MockupDockState,
+  type MockupTopBarState,
+} from "./mockupChrome";
 import { isSidebar, type MockupSidebar } from "./mockupSidebar";
 import {
   isModuleComponent,
@@ -175,6 +181,10 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
   sidebar?: MockupSidebar;
+  /** The buttons the spec adds to the dashboard's header, on every page; absent when it adds none. */
+  topBar?: MockupTopBarState;
+  /** The chips the spec adds to the dashboard's dock, on every page; absent when it adds none. */
+  dock?: MockupDockState;
   /** The mockup's modules: the catalog modules the project runs, then the spec's own; absent when there is none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
@@ -341,6 +351,8 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
   return (
     isRecord(value) &&
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
+    (value.topBar === undefined || isTopBar(value.topBar)) &&
+    (value.dock === undefined || isDock(value.dock)) &&
     (value.modules === undefined || isMockupModules(value.modules)) &&
     (value.entities === undefined || isMockupEntities(value.entities)) &&
     (value.tenants === undefined || isMockupTenants(value.tenants)) &&

@@ -2,6 +2,7 @@ import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import {
   isPreviewTheme,
   type PreviewNode,
+  type PreviewSketch,
   type PreviewTheme,
 } from "./blockPreview";
 import {
@@ -11,6 +12,15 @@ import {
   type PreviewSidebarWidget,
   type PreviewWorkspace,
 } from "./blockPreviewMessages";
+import type {
+  PreviewDockWidget,
+  PreviewTopBarAction,
+} from "./blockPreviewNavigation";
+import type {
+  MockupDockWidgetState,
+  MockupPopoverState,
+  MockupTopBarActionState,
+} from "./mockupChrome";
 import type {
   MockupCategory,
   MockupModule,
@@ -79,9 +89,13 @@ export interface MockupNavigationSource {
   editable?: boolean;
   /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
+  /** Buttons the spec adds to the top bar, after the real header actions. */
+  topBarActions?: readonly MockupTopBarActionState[];
+  /** Chips the spec adds to the dock, after the real app widgets. */
+  dockWidgets?: readonly MockupDockWidgetState[];
   /** The mockup's modules, installed or to install: the Modules button counts them and the store lists them. */
   modules?: readonly MockupModule[];
-  /** The catalog modules the mockup lacks: the sidebar draws no widget of theirs. */
+  /** The catalog modules the mockup lacks: the sidebar, the top bar and the dock draw nothing of theirs. */
   absentModules?: readonly string[];
   /** The dashboard's real settings, whose menu the settings navigation beside a settings page lists. */
   settings?: MockupSettings;
@@ -91,11 +105,41 @@ export interface MockupNavigationSource {
   workspace?: PreviewWorkspace;
 }
 
-/** What the sidebar of one page draws besides its menu, which differs by tenant and by page. */
+/** What the frame of one page draws besides its menu: the sidebar's sketches and workspace, which differ by tenant and by page, and the top bar's and the dock's. */
 export type MockupSidebarExtras = Pick<
   MockupNavigationSource,
-  "widgets" | "workspace"
+  "widgets" | "workspace" | "topBarActions" | "dockWidgets"
 >;
+
+function chromeSketch(sketch: MockupPopoverState): PreviewSketch {
+  return {
+    html: sketch.html,
+    height: sketch.height,
+    ...(sketch.css !== undefined && { css: sketch.css }),
+  };
+}
+
+function topBarAction(action: MockupTopBarActionState): PreviewTopBarAction {
+  return {
+    id: action.id,
+    icon: action.icon,
+    label: action.label,
+    ...(action.badge !== undefined && { badge: action.badge }),
+    ...(action.page !== undefined && { page: action.page }),
+    ...(action.popover && { popover: chromeSketch(action.popover) }),
+  };
+}
+
+function dockWidget(widget: MockupDockWidgetState): PreviewDockWidget {
+  return {
+    ...chromeSketch(widget),
+    id: widget.id,
+    icon: widget.icon,
+    label: widget.label,
+    ...(widget.badge !== undefined && { badge: widget.badge }),
+    ...(widget.popover && { popover: chromeSketch(widget.popover) }),
+  };
+}
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
   return {
@@ -181,16 +225,28 @@ export function mockupNavigation(
 }
 
 /**
- * What the preview's sidebar draws besides its menu: the spec's sketches and,
- * in SaaS mode, the workspace switcher. Empty when there is neither.
+ * What the preview's frame draws besides its menu: the spec's sidebar
+ * sketches, in SaaS mode the workspace switcher, and the top bar's actions and
+ * the dock's chips the spec adds. Each is absent when there is none.
  */
 export function sidebarExtras(
   source: MockupSidebarExtras,
-): Pick<PreviewNavigation, "widgets" | "workspace"> {
+): Pick<
+  PreviewNavigation,
+  "widgets" | "workspace" | "topBarActions" | "dockWidgets"
+> {
   return {
     ...(source.widgets &&
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
+      }),
+    ...(source.topBarActions &&
+      source.topBarActions.length > 0 && {
+        topBarActions: source.topBarActions.map(topBarAction),
+      }),
+    ...(source.dockWidgets &&
+      source.dockWidgets.length > 0 && {
+        dockWidgets: source.dockWidgets.map(dockWidget),
       }),
     ...(source.workspace && { workspace: source.workspace }),
   };
