@@ -530,7 +530,6 @@ const cardUi = atomTheme("card", DMS_CARD)();
         :component-id="component.id"
         :route-params="routeParams"
         :layout-path="component.id"
-        :fills-height="component.id === fillingComponentId"
       />
     </div>
   </TransitionGroup>
