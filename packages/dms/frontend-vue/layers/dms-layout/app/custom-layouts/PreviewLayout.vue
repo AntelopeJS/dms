@@ -114,13 +114,14 @@ const columnClass = computed(() => [
       :navigation="previewNavigation"
     />
     <main
-      class="bg-default min-w-0 flex-1"
+      class="bg-default relative min-w-0 flex-1"
       :class="mainClass"
       data-dms-page-content
     >
       <PreviewTopBar
         v-if="previewNavigation && frame.dashboard"
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
+        :navigation="previewNavigation"
       />
       <div :class="stageClass" data-dms-preview-stage>
         <EmptyLayoutBrand
@@ -171,6 +172,10 @@ const columnClass = computed(() => [
           <LayoutFooter />
         </div>
       </div>
+      <DmsAppWidgetsDock
+        v-if="previewNavigation && frame.dashboard"
+        :navigation="previewNavigation"
+      />
     </main>
   </UDashboardGroup>
 </template>
