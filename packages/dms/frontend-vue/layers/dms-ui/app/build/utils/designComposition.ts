@@ -1,6 +1,6 @@
 import type { PreviewRect } from "./blockPreviewMessages";
 import type { ComponentLevel } from "./componentAnatomy";
-import type { AtomName } from "./designComponents";
+import type { AtomName } from "./atomKey";
 import { REGISTRY_FAMILIES, type RegistryFamily } from "./designRegistry";
 import type { AtomUsage } from "./mockupAtomUsage";
 import type { MockupBlockType } from "./mockupCatalog";

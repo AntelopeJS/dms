@@ -1,4 +1,4 @@
-import type { AtomName } from "./designComponents";
+import type { AtomName } from "./atomKey";
 
 /** One variant of a public atom, as the Design system tab draws it. */
 export interface RegistryVariant {
