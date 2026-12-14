@@ -377,6 +377,7 @@ export function tableViewFromSource(
       pinnedRows: options.pinnedRows,
       customButtons: serializeCustomButtons(declaredCustomButtons),
       enableTableExport: false,
+      enableTableImport: false,
       realtime: false,
       realtimeTopic: options.realtimeTopic,
       liveHold: options.liveHold,

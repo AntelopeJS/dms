@@ -94,6 +94,7 @@ const DATA_API_ENDPOINTS = [
   "count/batch",
   "summary",
   "new",
+  "import",
   "edit",
   "delete",
   "archive",

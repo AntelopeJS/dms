@@ -35,7 +35,7 @@ installed engine doesn't support it — explain the limitation instead of retryi
    (default true), `searchable`, `sortable`, `filterable`, `access`
    (`read`|`readwrite`, default `readwrite`), `required`, `indexed`, `order`. Names
    colliding with a DataController route or model property (`_id`, `model`, `get`,
-   `list`, `select`, `count`, `new`, `edit`, `delete`, `archive`, `restore`,
+   `list`, `select`, `count`, `new`, `import`, `edit`, `delete`, `archive`, `restore`,
    `exportStart`, `exportStatus`, `exportDownload`) are rejected with `invalid_config`.
 
 ## Column presentation

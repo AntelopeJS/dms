@@ -105,6 +105,12 @@ export const extractFromResult: IdExtractor<unknown> = (
 };
 
 /** @internal */
+export const extractImportedIds: IdExtractor<unknown> = (_args, result) => {
+  if (!isFieldBag(result) || !Array.isArray(result.ids)) return [];
+  return result.ids.filter(isString);
+};
+
+/** @internal */
 export const extractSingleParamId: IdExtractor<{ id?: string } | undefined> = (
   args,
 ) => {

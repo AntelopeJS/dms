@@ -136,6 +136,14 @@
         "error_title": "Erreur",
         "retry": "Réessayer"
       },
+      "import": {
+        "success_title": "Import terminé",
+        "success_message": "{count} ligne créée | {count} lignes créées",
+        "error_title": "Échec de l'import",
+        "refusal_line": "Ligne {row} : {reason}",
+        "refusal_line_column": "Ligne {row}, {column} : {reason}",
+        "refusals_more": "et {count} de plus"
+      },
       "view_mode_table": "Vue tableau",
       "view_mode_kanban": "Vue kanban",
       "kanban": {
@@ -266,7 +274,8 @@
       "save_changes": "Enregistrer les modifications",
       "create": "Créer",
       "refresh_data": "Actualiser les données",
-      "export_data": "Exporter les données"
+      "export_data": "Exporter les données",
+      "import_data": "Importer des données"
     },
     "form": {
       "success_title": "Succès",

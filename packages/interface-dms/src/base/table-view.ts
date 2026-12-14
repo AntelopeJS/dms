@@ -11,8 +11,12 @@ export {
   fetchRowForGuard,
   getExportStatus,
   listWithSearch,
+  MAX_IMPORT_ROWS,
+  readImportRows,
   restoreRows,
   startExport,
+  type TableViewImportRefusal,
+  type TableViewImportResult,
   type TableViewListPage,
   validateRowsAgainstRule,
 } from "./table-view/data-functions";

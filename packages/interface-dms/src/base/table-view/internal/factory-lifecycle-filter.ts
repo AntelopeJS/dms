@@ -91,6 +91,7 @@ export async function filterTableViewOptions<T extends object>(
   const served: TableViewOptionsSerialized = {
     ...options,
     enableTableExport: options.enableTableExport && grants.export,
+    enableTableImport: options.enableTableImport && grants.add,
     formComponents: adaptedFormComponents,
     rowActions: adaptedRowActions,
     customButtons: adaptedCustomButtons,

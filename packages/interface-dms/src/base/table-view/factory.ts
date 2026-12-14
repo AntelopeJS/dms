@@ -42,6 +42,20 @@ import {
 } from "./internal/factory-lifecycle-options";
 
 /**
+ * What a controller's mounted routes let its table view serve: the export
+ * needs all its routes, the import needs `import` and the `new` it creates
+ * through.
+ */
+function servedTransfers(endpoints: DataAPIMeta["endpoints"]) {
+  return {
+    isExportEnabled: Object.keys(TableViewRoutes.ExportRoutes).every(
+      (key) => !!endpoints[key],
+    ),
+    isImportEnabled: !!endpoints.import && !!endpoints.new,
+  };
+}
+
+/**
  * A table of the rows `controller` serves.
  *
  * `TableView.fromSource` builds a read-only table over a module's own route,
@@ -89,9 +103,7 @@ export function TableView<T extends ControllerClass>(
 
   stampAttachmentFields(meta, controller.location);
 
-  const isExportEnabled = Object.keys(TableViewRoutes.ExportRoutes).every(
-    (key) => !!endpoints[key],
-  );
+  const { isExportEnabled, isImportEnabled } = servedTransfers(endpoints);
 
   assertArchiveFieldFilter(controller, meta.archiveField);
 
@@ -133,6 +145,7 @@ export function TableView<T extends ControllerClass>(
     forms,
     serializedExpandable,
     isExportEnabled,
+    isImportEnabled,
   });
 
   const isPageMode = options.formContainer?.type === "page";

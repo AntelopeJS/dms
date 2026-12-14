@@ -128,6 +128,7 @@
     "@csstools/css-tokenizer": "^4.0.3",
     "@types/jsonwebtoken": "^9.0.10",
     "archiver": "^7.0.1",
+    "csv-parse": "^6.2.1",
     "csv-stringify": "^6.7.0",
     "defu": "^6.1.4",
     "diff": "^9.0.0",
