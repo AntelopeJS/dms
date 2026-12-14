@@ -28,8 +28,8 @@ import {
  * handles on both sides, as `column::side::kind`: a relation column the
  * source one, the key column the target one, and the node itself a target
  * for a table with no key. Open, the table is ringed in the primary colour;
- * linked to the open one, it stays lit with the columns that carry the
- * relation tinted; apart from it, it fades. The box is drawn in the canvas
+ * linked to the open one, the columns that carry the relation are tinted; no
+ * table fades. The box is drawn in the canvas
  * scheme of the surface it sits under, whatever the preference around it.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
@@ -56,7 +56,7 @@ const focuses = inject(
 const focus = computed(() => focuses.value.get(props.data.table.name));
 const isOpen = computed(() => focus.value?.state === "open");
 const rows = computed(() => {
-  const lit = focus.value?.state === "faded" ? undefined : focus.value?.columns;
+  const lit = focus.value?.columns;
   return props.data.table.columns.map((column) => ({
     column,
     icon: columnIcon(column),
@@ -68,12 +68,11 @@ const rows = computed(() => {
 
 <template>
   <div
-    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
+    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
     :class="[
       isOpen
         ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
         : 'border-accented',
-      { 'opacity-45': focus?.state === 'faded' },
       surface.binding.value.class,
     ]"
     :style="surface.binding.value.style"

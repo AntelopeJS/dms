@@ -10,9 +10,9 @@ import {
  * The pill at the top of a canvas tab while something is picked or isolated:
  * its icon and title, the tab's own action, and Focus, which isolates the
  * pick and, once it has, reads the tab's Show all. It mounts in a box whose
- * top edge is the bottom of the viewer's top bar, so it sits at one height on
- * every tab, below the Database view's strip. A fit keeps the frames clear of
- * it.
+ * top edge is the bottom of the viewer's top bar, or of the Database view's
+ * strip, so it sits at one distance below that edge on every tab. A fit keeps
+ * the frames clear of it.
  */
 const props = withDefaults(
   defineProps<{

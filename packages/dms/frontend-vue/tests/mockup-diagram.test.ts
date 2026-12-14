@@ -373,7 +373,7 @@ describe("the focus of the tables", () => {
     map.get(name)?.state;
   const columnsOf = (map: ReturnType<typeof focusOf>, name: string) => {
     const focus = map.get(name);
-    return focus && focus.state !== "faded" ? [...focus.columns].sort() : [];
+    return focus ? [...focus.columns].sort() : [];
   };
 
   it("is empty when nothing is open (fails when every table is faded without a selection)", () => {
@@ -405,12 +405,12 @@ describe("the focus of the tables", () => {
     expect(columnsOf(focus, "items")).toEqual(["orderId"]);
   });
 
-  it("fades a table two hops away (fails when the focus follows relations transitively)", () => {
+  it("gives a table two hops away no entry, so no node fades (fails when the focus follows relations transitively or keeps a faded state)", () => {
     const focus = focusOf(tables, "customers");
 
     expect(stateOf(focus, "orders")).toBe("linked");
-    expect(stateOf(focus, "items")).toBe("faded");
-    expect(focus.size).toBe(3);
+    expect(focus.has("items")).toBe(false);
+    expect([...focus.keys()].sort()).toEqual(["customers", "orders"]);
   });
 
   it("lights both columns of a self-reference on the open table (fails when the key or the relation column is left plain)", () => {
@@ -419,7 +419,7 @@ describe("the focus of the tables", () => {
 
     expect(stateOf(focus, "tree")).toBe("open");
     expect(columnsOf(focus, "tree")).toEqual(["id", "parentId"]);
-    expect(stateOf(focus, "customers")).toBe("faded");
+    expect(focus.has("customers")).toBe(false);
   });
 
   it("links a keyless target with no column to light (fails when the node throws on a missing key or lights a column that is no key)", () => {

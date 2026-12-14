@@ -20,9 +20,12 @@ import MockupSelectionPill from "./MockupSelectionPill.vue";
  * follow the user's own light or dark preference; the canvas scheme the
  * mockup's other canvases share, with the design system's `values` for it,
  * draws only the table nodes of the diagram, which bind it. The diagram reads
- * the viewer's `tool` and gives its camera to the shared toolbar. Inspect, from
- * the selection pill or a double-click on a table, is `inspect`: the table's
- * columns and rows live in the editor's right panel.
+ * the viewer's `tool` and gives its camera to the shared toolbar. Under the
+ * strip, the diagram or the data sit in a box that positions the selection
+ * pill, so it hangs from the strip's bottom edge as the page pill does from
+ * the top bar. Inspect, from the selection pill or a double-click on a table,
+ * is `inspect`: the table's columns and rows live in the editor's right
+ * panel.
  */
 const props = defineProps<{
   database: MockupDatabase;
@@ -82,72 +85,77 @@ const viewItems = computed(() => [
         :aria-label="t('dms.mockup.database_view')"
       />
     </div>
-    <MockupSelectionPill
-      v-if="
-        view === 'diagram' && (table !== undefined || isolated !== undefined)
-      "
-      tab="database"
-      icon="i-ph-table"
-      :title="table ?? isolated ?? ''"
-      :is-isolated="isolated !== undefined"
-      :has-action="table !== undefined"
-      @action="emit('inspect')"
-      @isolate="toggleIsolation"
-    />
-    <p
-      v-if="database.tables.value.length === 0"
-      class="text-muted flex-1 p-6 text-center text-sm"
-      role="status"
-      data-dms-mockup-database-empty-schema
+    <div
+      class="relative flex min-h-0 flex-1 flex-col"
+      data-dms-mockup-database-stage
     >
-      {{ t("dms.mockup.database_no_tables") }}
-    </p>
-    <MockupDatabaseDiagram
-      v-else-if="view === 'diagram'"
-      v-model:table="table"
-      v-model:isolated="isolated"
-      v-model:camera="camera"
-      :tables="database.tables.value"
-      :tool="tool"
-      @inspect="emit('inspect')"
-    />
-    <template v-else>
-      <div
-        v-if="database.entity.value"
-        class="border-default bg-muted flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
-        data-dms-mockup-database-bar
-      >
-        <span class="text-default font-medium" data-dms-mockup-database-rows>
-          {{
-            t(
-              "dms.mockup.database_rows",
-              { count: database.entity.value.rows.length },
-              database.entity.value.rows.length,
-            )
-          }}
-        </span>
-        <template v-if="database.usedBy.value.length">
-          <span class="text-dimmed">
-            {{ t("dms.mockup.database_used_by") }}
-          </span>
-          <UButton
-            v-for="page in database.usedBy.value"
-            :key="page.id"
-            size="xs"
-            color="neutral"
-            variant="outline"
-            :data-dms-mockup-database-page="page.id"
-            @click="database.openPage(page.id)"
-          >
-            {{ page.title }}
-          </UButton>
-        </template>
-      </div>
-      <MockupDatabaseData
-        v-model:table="table"
-        :tables="database.tables.value"
-        :rows="database.rows.value"
+      <MockupSelectionPill
+        v-if="
+          view === 'diagram' && (table !== undefined || isolated !== undefined)
+        "
+        tab="database"
+        icon="i-ph-table"
+        :title="table ?? isolated ?? ''"
+        :is-isolated="isolated !== undefined"
+        :has-action="table !== undefined"
+        @action="emit('inspect')"
+        @isolate="toggleIsolation"
       />
-    </template>
+      <p
+        v-if="database.tables.value.length === 0"
+        class="text-muted flex-1 p-6 text-center text-sm"
+        role="status"
+        data-dms-mockup-database-empty-schema
+      >
+        {{ t("dms.mockup.database_no_tables") }}
+      </p>
+      <MockupDatabaseDiagram
+        v-else-if="view === 'diagram'"
+        v-model:table="table"
+        v-model:isolated="isolated"
+        v-model:camera="camera"
+        :tables="database.tables.value"
+        :tool="tool"
+        @inspect="emit('inspect')"
+      />
+      <template v-else>
+        <div
+          v-if="database.entity.value"
+          class="border-default bg-muted flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
+          data-dms-mockup-database-bar
+        >
+          <span class="text-default font-medium" data-dms-mockup-database-rows>
+            {{
+              t(
+                "dms.mockup.database_rows",
+                { count: database.entity.value.rows.length },
+                database.entity.value.rows.length,
+              )
+            }}
+          </span>
+          <template v-if="database.usedBy.value.length">
+            <span class="text-dimmed">
+              {{ t("dms.mockup.database_used_by") }}
+            </span>
+            <UButton
+              v-for="page in database.usedBy.value"
+              :key="page.id"
+              size="xs"
+              color="neutral"
+              variant="outline"
+              :data-dms-mockup-database-page="page.id"
+              @click="database.openPage(page.id)"
+            >
+              {{ page.title }}
+            </UButton>
+          </template>
+        </div>
+        <MockupDatabaseData
+          v-model:table="table"
+          :tables="database.tables.value"
+          :rows="database.rows.value"
+        />
+      </template>
+    </div>
   </section>
 </template>
