@@ -34,6 +34,7 @@ import type {
 } from "./model";
 import { pageGraph } from "./page-links";
 import { leadOf, parentsAtLeads, placePages } from "./places";
+import { type ChromeScope, compileDock, compileTopBar } from "./chrome";
 import { compileSidebar } from "./sidebar";
 import {
   type CompositionDefinitions,
@@ -124,6 +125,8 @@ export interface CompiledSpec {
   title?: string;
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
+  topBar?: MockupState["topBar"];
+  dock?: MockupState["dock"];
   modules?: MockupModule[];
   entities?: MockupEntityState[];
   tenants?: MockupTenant[];
@@ -223,6 +226,12 @@ export function compileSpec(
   const compiled = entries.map((entry) => compileEntry(entry, scope));
   compiled.push(...scope.generated);
   const entities = compileEntities(spec);
+  const chrome: ChromeScope = {
+    name,
+    graph: scope.graph,
+    issues: scope.issues,
+    read: vocabularyReader(scope),
+  };
   return {
     title: spec.title,
     categories: spec.categories,
@@ -234,6 +243,12 @@ export function compileSpec(
           vocabularyReader(scope),
         ),
       }),
+    ...(spec.topBar &&
+      spec.topBar.actions.length > 0 && {
+        topBar: compileTopBar(spec.topBar, chrome),
+      }),
+    ...(spec.dock &&
+      spec.dock.widgets.length > 0 && { dock: compileDock(spec.dock, chrome) }),
     ...(entities && { entities }),
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),

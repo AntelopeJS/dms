@@ -23,6 +23,8 @@ const STATE_FIELDS = allFields([
   "specUnreadable",
   "categories",
   "sidebar",
+  "topBar",
+  "dock",
   "modules",
   "entities",
   "tenants",

@@ -10,7 +10,7 @@ export const PAGE_LINK_PREFIX = "page:";
  * `{ type: "page" }` target of a `PageHeaderButton` names it, its `url` a
  * `page:<id>` link.
  */
-const headerActionTargetSchema = z
+export const headerActionTargetSchema = z
   .object({
     type: z.literal("page"),
     url: z.string().startsWith(PAGE_LINK_PREFIX),
