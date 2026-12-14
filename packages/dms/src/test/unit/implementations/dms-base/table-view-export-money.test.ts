@@ -74,7 +74,7 @@ class LineAPI extends DataController(
   @Exported()
   @Column({
     name: "JPY",
-    type: new DefaultDataTypes.PriceType({ currency: "JPY" }),
+    type: new DefaultDataTypes.PriceType({ currency: "jpy" }),
   })
   @Access(AccessMode.ReadOnly)
   declare yen: number;
@@ -235,11 +235,21 @@ async function exportedCsv(
     .map((line) => line.split(","));
 }
 
+async function exportedAmounts(
+  dir: string,
+  exporting: DataControllerInstance,
+  ids?: string[],
+): Promise<string> {
+  const [head, ...body] = await exportedCsv(dir, exporting, ids);
+  const column = (head ?? []).indexOf("amount");
+  return body.map((row) => row[column]).join(" ");
+}
+
 describe("[unit] implementations/dms-base/table-view — export of minor-unit prices", () => {
   let dir: string;
   let rows: string[][];
   let header: string[];
-  let yenIds: string[];
+  let mixedIds: string[];
 
   before(async () => {
     await RegisterSchema(SCHEMA);
@@ -281,13 +291,13 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
     ]);
     const yen = new YenLineModel(schema.instance());
     yenController.model = yen;
-    yenIds = await yen.insert([
+    await yen.insert([
       { position: 0, code: "JPY", amount: 1234 },
       { position: 1, code: "JPY", amount: 50 },
     ]);
     const mixed = new MixedLineModel(schema.instance());
     mixedController.model = mixed;
-    await mixed.insert([
+    mixedIds = await mixed.insert([
       { position: 0, code: "JPY", amount: 1234 },
       { position: 1, code: "USD", amount: 1234 },
     ]);
@@ -308,7 +318,7 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
     expect([...header].sort()).to.deep.equal([...HEADERS].sort());
   });
 
-  it("writes a minor price in the main unit of its currency, with that currency's decimals", () => {
+  it("writes a minor price in the main unit of its currency, with that currency's decimals, a lower-case code included (fails when jpy falls back to the project's two decimals)", () => {
     expect(cell(0, "eur")).to.equal("12.34");
     expect(cell(0, "yen")).to.equal("1234");
     expect(cell(0, "dinar")).to.equal("1.234");
@@ -343,21 +353,18 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
   });
 
   it("writes a currencyFrom column in the one currency its rows hold: 1234 is 1234 when every row holds JPY", async () => {
-    const [head, ...body] = await exportedCsv(dir, yenController);
-    const column = (head ?? []).indexOf("amount");
-    expect(body.map((row) => row[column])).to.deep.equal(["1234", "50"]);
+    expect(await exportedAmounts(dir, yenController)).to.equal("1234 50");
   });
 
   it("writes a currencyFrom column in the project's currency when its rows hold two", async () => {
-    const [head, ...body] = await exportedCsv(dir, mixedController);
-    const column = (head ?? []).indexOf("amount");
-    expect(body.map((row) => row[column])).to.deep.equal(["12.34", "12.34"]);
+    expect(await exportedAmounts(dir, mixedController)).to.equal("12.34 12.34");
   });
 
-  it("reads the currency of a currencyFrom column over the rows an id selection names", async () => {
-    const [head, ...body] = await exportedCsv(dir, yenController, yenIds);
-    const column = (head ?? []).indexOf("amount");
-    expect(body.map((row) => row[column])).to.deep.equal(["1234", "50"]);
+  it("reads the currency of a currencyFrom column over every row the table lists, so the yen row of a mixed table exported alone reads as the table shows it (fails when the export reads only the selected rows)", async () => {
+    const yenRow = mixedIds.slice(0, 1);
+    expect(await exportedAmounts(dir, mixedController, yenRow)).to.equal(
+      "12.34",
+    );
   });
 
   it("shifts digits in the text, where 12.34 * 100 is 1233.9999999999998", () => {

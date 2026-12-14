@@ -2,7 +2,10 @@
 import { computed, createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { TableViewFooterSummaryConfig } from "../layers/dms-ui/app/composables/table-view/types";
+import type {
+  TableViewColumn,
+  TableViewFooterSummaryConfig,
+} from "../layers/dms-ui/app/composables/table-view/types";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
 
 const engine = await import("#dms/frontend-module");
@@ -28,6 +31,7 @@ async function footerSum(
   typeId: string,
   options: Record<string, string> | undefined,
   format: TableViewFooterSummaryConfig["format"],
+  display?: TableViewColumn["display"],
 ): Promise<string> {
   const { useApiData } =
     await import("../layers/dms-core/app/composables/auth/useApiData");
@@ -43,6 +47,7 @@ async function footerSum(
         filterComponents: {},
         inputComponent: options === undefined ? {} : { options },
       },
+      display,
     },
     typeId,
   );
@@ -89,6 +94,12 @@ describe("a footer sum with an explicit format", () => {
         },
       ),
     ).toBe("<p>¥1,234</p>");
+  });
+
+  it("writes a minor price column drawn by another display in the main unit too (fails when the display hides the column's price type)", async () => {
+    expect(
+      await footerSum("price", { unit: "minor" }, EUROS, { type: "two_line" }),
+    ).toBe("<p>€12.34</p>");
   });
 
   it("writes a major price column as it is", async () => {

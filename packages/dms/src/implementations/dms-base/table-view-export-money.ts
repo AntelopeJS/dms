@@ -1,16 +1,16 @@
+import type { RequestContext } from "@antelopejs/interface-api";
 import type { DataControllerInstance } from "@antelopejs/interface-data-api";
 import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { getDataTypeId } from "@antelopejs/interface-dms/base/data-types";
 import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { soleCurrency } from "@antelopejs/interface-dms/base/internal/column-references";
-import {
-  isNumber,
-  isString,
-} from "@antelopejs/interface-dms/utils/internal/type-check";
+import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 import { getConfig } from "../../config";
 import { minorUnitsAsDecimal } from "../../utils";
+import { distinctWithSearch } from "./distinct-values";
 
 const PRICE_TYPE_ID = "price";
 const DEFAULT_CURRENCY = "EUR";
@@ -24,48 +24,45 @@ const PriceOptionsSchema = z.object({
 /** The currency of each column that stores minor units, by the field it is exported under. */
 export type MinorPriceColumns = ReadonlyMap<string, string>;
 
-const MAX_DISTINCT_ENTRIES = 1_000;
-
-const DistinctEntries = z.array(z.unknown());
-
-interface DistinctReadable {
-  distinct(column: string): {
-    slice(start: number, end: number): { run(): Promise<unknown[]> };
-  };
+function withoutQuery(ctx: RequestContext): RequestContext {
+  const url = new URL(ctx.url);
+  url.search = "";
+  return { ...ctx, url };
 }
 
-async function readDistinctTexts(
-  query: DistinctReadable,
+async function currencyHeldBy(
+  controller: DataControllerInstance,
+  ctx: RequestContext,
   column: string,
-): Promise<string[] | undefined> {
-  const held = DistinctEntries.parse(
-    await query
-      .distinct(column)
-      .slice(0, MAX_DISTINCT_ENTRIES + 1)
-      .run(),
+  user: User | undefined,
+): Promise<string | undefined> {
+  const [entry] = await distinctWithSearch(
+    controller,
+    withoutQuery(ctx),
+    [column],
+    user,
   );
-  if (held.length > MAX_DISTINCT_ENTRIES) return undefined;
-  return [...new Set(held.filter(isString))];
+  return entry?.complete ? soleCurrency(entry.values) : undefined;
 }
 
 /**
  * The columns of a table view that store an amount in minor units, each with
- * the currency its amounts are written in: the column's own `currency` when it
- * is a known ISO 4217 code, else
- * the one ISO 4217 code the column `currencyFrom` names holds over the rows
- * `query` reads (one read of its distinct values), else the project's.
+ * the currency its amounts are written in, as the dashboard writes them: the
+ * column's own `currency` when it is a known ISO 4217 code, else the one code
+ * the column `currencyFrom` names holds over every row the caller may list,
+ * else the project's.
  */
 export async function minorPriceColumns(
   controller: DataControllerInstance,
-  query: DistinctReadable,
+  ctx: RequestContext,
+  user: User | undefined,
 ): Promise<MinorPriceColumns> {
   const projectCurrency = getConfig().currency ?? DEFAULT_CURRENCY;
   const columns = new Map<string, string>();
   const referenced = new Map<string, Promise<string | undefined>>();
-  const currencyHeldBy = (column: string): Promise<string | undefined> => {
+  const heldBy = (column: string): Promise<string | undefined> => {
     const held =
-      referenced.get(column) ??
-      readDistinctTexts(query, column).then((values) => soleCurrency(values));
+      referenced.get(column) ?? currencyHeldBy(controller, ctx, column, user);
     referenced.set(column, held);
     return held;
   };
@@ -80,8 +77,10 @@ export async function minorPriceColumns(
     } = PriceOptionsSchema.parse(type.options ?? {});
     if (unit !== "minor") continue;
     const read =
-      soleCurrency(currency === undefined ? undefined : [currency]) ??
-      (currencyFrom && (await currencyHeldBy(currencyFrom.column)));
+      soleCurrency(
+        currency === undefined ? undefined : [currency.toUpperCase()],
+      ) ??
+      (currencyFrom && (await heldBy(currencyFrom.column)));
     columns.set(field, read ?? projectCurrency);
   }
   return columns;

@@ -73,29 +73,52 @@ function renderEmptyFallback(
     : fallback;
 }
 
+const PRICE_TYPE_ID = "price";
+
+function displayOptionsOf(
+  display: NonNullable<RenderableColumn["display"]>,
+  typeOptions: ResolvedColumnRenderer["options"],
+): ResolvedColumnRenderer["options"] {
+  const own = display.options;
+  if (!own) return typeOptions;
+  if (display.type !== PRICE_TYPE_ID || own.unit !== undefined) return own;
+  return { ...own, unit: typeOptions?.unit };
+}
+
 function resolveRenderer(column: RenderableColumn): ResolvedColumnRenderer {
   const typeOptions = column.type?.inputComponent?.options;
   if (!column.display) return { typeId: column.type?.id, options: typeOptions };
-  const displayOptions = column.display.options ?? typeOptions;
+  const displayOptions = displayOptionsOf(column.display, typeOptions);
   return {
     typeId: column.display.type,
     options: { ...displayOptions, typeOptions, columnType: column.type?.id },
   };
 }
 
-const PRICE_TYPE_ID = "price";
+function priceOptionsOf(
+  column: RenderableColumn,
+): ResolvedColumnRenderer["options"] | null {
+  if (column.display?.type === PRICE_TYPE_ID) {
+    return resolveRenderer(column).options;
+  }
+  if (column.type?.id === PRICE_TYPE_ID) {
+    return column.type.inputComponent?.options;
+  }
+  return null;
+}
 
 /**
  * A figure over a column's values (the sum of a footer) in the main unit of
- * its currency when the column is drawn as a price kept in minor units, so a
- * currency format writes 12.34 for 1234; any other figure as it is.
+ * its currency when the column is a price kept in minor units, by its type or
+ * its display, so a currency format writes 12.34 for 1234; any other figure
+ * as it is.
  */
 export function inColumnMainUnit(
   column: RenderableColumn,
   value: number,
 ): number {
-  const { typeId, options } = resolveRenderer(column);
-  if (typeId !== PRICE_TYPE_ID) return value;
+  const options = priceOptionsOf(column);
+  if (options === null) return value;
   const unit = isString(options?.unit) ? options.unit : undefined;
   const currency = isString(options?.currency) ? options.currency : undefined;
   return amountInMajorUnit(

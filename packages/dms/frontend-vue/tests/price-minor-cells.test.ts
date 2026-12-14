@@ -177,6 +177,18 @@ describe("a price drawn by another cell", () => {
     ).toBe("¥1,234");
   });
 
+  it("keeps the column type's unit when a price display only names its currency (fails when a major column divides by 100)", async () => {
+    const { useColumnValueRenderer } =
+      await import("../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer");
+    const { renderValue } = useColumnValueRenderer();
+    const majorInDollars = {
+      accessorKey: "total",
+      type: priceType({ unit: "major", currency: "EUR" }),
+      display: { type: "price", options: { currency: "USD" } },
+    };
+    expect(renderValue(majorInDollars, 12.34, undefined)).toBe("$12.34");
+  });
+
   it("reads the unit of the column's own type in a two-line cell", async () => {
     const twoLine = defined(
       defined(dataTypes.get("two_line")).formatter,

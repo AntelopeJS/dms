@@ -294,7 +294,7 @@ export async function generateTableViewExport({
       user,
     }),
   );
-  const minorPrices = await minorPriceColumns(controller, query);
+  const minorPrices = await minorPriceColumns(controller, ctx, user);
 
   const totalRecordsCount = await queryTotal.run();
 
