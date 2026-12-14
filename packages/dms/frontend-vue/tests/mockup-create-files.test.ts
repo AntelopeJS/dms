@@ -57,7 +57,7 @@ it("lists what is picked with its size, says why a refused file was not added, a
   expect(listed(root)).toEqual(["a.png 2 KB", "b.pdf 3.0 MB"]);
   expect(
     root.querySelector("[data-dms-mockup-new-files-problems]")?.textContent,
-  ).toContain("huge.png was not added: it is over 5 MB.");
+  ).toContain("huge.png was not added: it is over 25 MB.");
 
   const removes = root.querySelectorAll("[data-dms-mockup-new-file-remove]");
   expect(removes[0]?.getAttribute("aria-label")).toBe("Remove a.png");
