@@ -260,7 +260,7 @@ catalog (19 built in, `@antelopejs/interface-dms/base/data-types`): `String`, `N
 `Relation`, `CascaderRelation`, `Address`, `RichText`, `StringTime`,
 `File`, `Image` (each as `<Name>Type`), plus `StatusType` via the `data-types` barrel. The
 same types drive TableView columns and filters — options per type are in
-`docs/components/data-types`. `PriceType` stores whole minor units and always states its unit:
+`docs/components/data-types`. `PriceType` stores whole minor units; write its unit every time:
 `new DefaultDataTypes.PriceType({ currency: "EUR", unit: "minor" })`; its form field reads the
 amount in the main unit (12.34) and sends 1234, and `step` defaults to 1, one cent. Custom types: subclass `DataType`, decorate with
 `@RegisterDataType("id")` (frontend side: `docs/extending-the-dashboard/custom-data-types`).

@@ -227,11 +227,12 @@ even when it has few distinct values: send `"display": null` on it when the Buil
 one. A money column shows a price only in a known currency: a price with no `currency` draws euros.
 Leave its `display` out when the price the Builder proposes carries a `currency`. When it
 carries none, or the Builder left the column plain, send
-`{ "kind": "price", "currency": "<code>", "unit": "minor" }` with a code the schema or the
-integrator names; with none, send `"display": null`, which leaves it a number. A price stores
-whole minor units (`unit: "minor"`, 1234 is €12.34) or decimal amounts (`"major"`): the Builder
-writes `minor` for a column the database declares an integer and `major` otherwise, so send
-`"unit"` when the schema or the integrator says otherwise, such as cents in a `numeric` column. A relation
+`{ "kind": "price", "currency": "<code>" }` with a code the schema or the integrator names;
+with none, send `"display": null`, which leaves it a number. A price stores whole minor units
+(`"unit": "minor"`, 1234 is €12.34) or decimal amounts (`"major"`). The Builder writes `minor`
+for a column the database declares an integer and `major` otherwise: add `"unit"` to the
+display only when the schema or the integrator says otherwise, such as cents in a `numeric`
+column. A relation
 column (a `customer_id`, an `order_id`) is titled by its target ("Customer") and shows the
 target's label, never the raw number: map the target relation with a label first, then send
 the relation column as a relation. Raw id columns stay off the list. A `display` you do send, and the relation's `tabs`, go in `builder_map_resources`.
