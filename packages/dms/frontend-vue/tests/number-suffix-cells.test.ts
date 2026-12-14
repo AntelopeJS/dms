@@ -85,7 +85,7 @@ describe("the numeric data types", () => {
 
   it("write the unit in every place they are drawn", () => {
     expect(draw("number", 12.5, { suffix: "kWp" })).toBe(`12.5${NBSP}kWp`);
-    expect(draw("price", 120, { suffix: "/ month" })).toBe(
+    expect(draw("price", 12000, { suffix: "/ month" })).toBe(
       `€120.00${NBSP}/ month`,
     );
     expect(draw("percentage", 0.25, { suffix: "$x.yield" })).toBe(
@@ -102,8 +102,8 @@ describe("the numeric data types", () => {
     const previous = config.public;
     config.public = { dms: { ...previous.dms, currency: "USD" } };
     try {
-      expect(draw("price", 120, {})).toBe("$120.00");
-      expect(draw("price", 120, { currency: "GBP" })).toBe("£120.00");
+      expect(draw("price", 12000, {})).toBe("$120.00");
+      expect(draw("price", 12000, { currency: "GBP" })).toBe("£120.00");
     } finally {
       config.public = previous;
     }

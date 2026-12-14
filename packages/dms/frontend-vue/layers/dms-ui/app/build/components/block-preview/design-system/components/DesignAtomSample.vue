@@ -104,7 +104,8 @@ const rows = computed(() => [
     :title="s('kpi_title')"
     icon="i-ph-currency-eur"
     value-format="currency"
-    :static-value="18420"
+    unit="minor"
+    :static-value="1842000"
     :static-delta="0.12"
   />
   <UTabs

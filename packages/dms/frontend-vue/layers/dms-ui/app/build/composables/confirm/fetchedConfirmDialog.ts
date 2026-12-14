@@ -20,6 +20,7 @@ const NUMBER_KEYS = [
   "step",
   "clamp",
   "currency",
+  "unit",
   "suffix",
   "width",
 ];

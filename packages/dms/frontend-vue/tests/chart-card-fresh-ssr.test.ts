@@ -61,6 +61,7 @@ const Page = defineComponent({
         componentId: "card",
         pageId: "fresh",
         valueFormat: "currency",
+        unit: "major",
         fetchUrl: "/spend",
       },
       () => h(Chart, { type: "line", componentId: "plot", pageId: "fresh" }),

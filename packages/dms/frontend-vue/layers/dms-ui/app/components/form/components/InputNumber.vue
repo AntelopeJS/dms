@@ -6,7 +6,17 @@ import type {
 } from "@nuxt/ui/components/InputNumber.vue";
 import { computed, nextTick, watch } from "vue";
 import { useForwardPropsEmits } from "reka-ui";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
+import {
+  currencyCodeOf,
+  currencyDecimals,
+  majorToMinor,
+  minorToMajor,
+  type MoneyUnit,
+} from "#dms-core/app/utils/money";
+import { isNumber } from "#dms-core/app/utils/type-check";
 import { useControlError } from "../../../composables/form/useControlError";
+import { moneyAmountError } from "../../../build/composables/form/moneyAmount";
 import {
   BELOW_MIN_MESSAGE,
   numberRangeError,
@@ -43,6 +53,19 @@ interface InputNumberFieldProps extends InputNumberProps {
    * a value is never rewritten (9,692 kept as 9,692 with steps of 100).
    */
   stepSnapping?: boolean;
+  /**
+   * ISO 4217 code of the amount a price field holds; unset, the project's
+   * currency. Read for the decimals of a `"minor"` amount only.
+   */
+  currency?: string;
+  /**
+   * `"minor"`: the value, `min`, `max` and `step` count minor units, and the
+   * field shows and reads the amount in the main unit of `currency` (1234
+   * shows 12.34 in EUR). An amount typed with more decimals than the currency
+   * has is kept as typed and refused under the field, never rounded. Left out
+   * or `"major"`, the field holds the number as typed.
+   */
+  unit?: MoneyUnit;
 }
 
 interface InputNumberAdjustEmits {
@@ -65,14 +88,68 @@ defineSlots<InputNumberSlots>();
 const forwarded = useForwardPropsEmits(props, emits);
 const bounds = computed(() => ({ min: props.min, max: props.max }));
 
+const MAX_FRACTION_DIGITS = 20;
+const DEFAULT_MINOR_STEP = 1;
+
+const isMinor = computed(() => props.unit === "minor");
+const decimals = computed(() =>
+  currencyDecimals(currencyCodeOf(props.currency, useDefaultCurrency())),
+);
+
+/** What the input holds for a value of the model: its amount in the main unit. */
+function inFieldUnit(value: number): number {
+  return isMinor.value ? minorToMajor(value, decimals.value) : value;
+}
+
+/** What the model holds for a value of the input: whole minor units, or a fraction of one. */
+function inModelUnit(value: number): number {
+  return isMinor.value ? majorToMinor(value, decimals.value) : value;
+}
+
+function optionalNumber<Value extends number | null | undefined>(
+  value: Value,
+  convert: (value: number) => number,
+): Value | number {
+  return isNumber(value) ? convert(value) : value;
+}
+
+const fieldBounds = computed(() => ({
+  min: optionalNumber(props.min, inFieldUnit),
+  max: optionalNumber(props.max, inFieldUnit),
+}));
+
+/**
+ * A minor amount is drawn in the main unit, with the currency's own
+ * decimals shown and as many as typed kept: the input rounds a value to its
+ * `formatOptions` when it commits it.
+ */
+const minorUnitProps = computed(() => ({
+  modelValue: optionalNumber(props.modelValue, inFieldUnit),
+  min: fieldBounds.value.min,
+  max: fieldBounds.value.max,
+  step: inFieldUnit(props.step ?? DEFAULT_MINOR_STEP),
+  formatOptions: {
+    ...props.formatOptions,
+    minimumFractionDigits: decimals.value,
+    maximumFractionDigits: MAX_FRACTION_DIGITS,
+  },
+  "onUpdate:modelValue": (value: InputNumberEmits["update:modelValue"][0]) =>
+    emits("update:modelValue", optionalNumber(value, inModelUnit)),
+}));
+
 const inputProps = computed(() => {
   const {
     suffix: _suffix,
     clamp: _clamp,
     width: _width,
+    currency: _currency,
+    unit: _unit,
     onAdjust: _onAdjust,
-    ...rest
+    ...forwardedProps
   } = forwarded.value;
+  const rest = isMinor.value
+    ? { ...forwardedProps, ...minorUnitProps.value }
+    : forwardedProps;
   if (props.clamp) return rest;
   const { min: _min, max: _max, ...unbounded } = rest;
   return {
@@ -111,11 +188,18 @@ function onIncomingText(event: InputEvent): void {
   report(refusesNegative && text.includes("-") ? BELOW_MIN_MESSAGE : undefined);
 }
 
-watch(
+const valueError = computed(
   () =>
-    props.clamp ? undefined : numberRangeError(props.modelValue, bounds.value),
+    (isMinor.value ? moneyAmountError(props.modelValue) : undefined) ??
+    (props.clamp
+      ? undefined
+      : numberRangeError(props.modelValue, bounds.value)),
+);
+
+watch(
+  valueError,
   (message) => {
-    if (!props.clamp) report(message);
+    if (isMinor.value || !props.clamp) report(message);
   },
   { immediate: true },
 );
@@ -147,15 +231,21 @@ async function settle(event: Event): Promise<void> {
   if (!(input instanceof HTMLInputElement)) return;
   await nextTick();
   const typed = parseTypedNumber(text, props.locale ?? locale.value);
-  const kept = settledValue === undefined ? props.modelValue : settledValue;
+  const kept =
+    settledValue === undefined
+      ? optionalNumber(props.modelValue, inFieldUnit)
+      : settledValue;
   const adjustment = numberAdjustment(
     typed,
     kept,
-
-    props.clamp ? bounds.value : {},
+    props.clamp ? fieldBounds.value : {},
   );
   if (!adjustment) return;
-  emits("adjust", adjustment);
+  emits("adjust", {
+    ...adjustment,
+    typed: inModelUnit(adjustment.typed),
+    value: inModelUnit(adjustment.value),
+  });
   redraw(input);
 }
 </script>

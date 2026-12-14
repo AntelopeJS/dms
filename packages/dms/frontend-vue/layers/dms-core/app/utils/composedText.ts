@@ -22,6 +22,7 @@ import {
   formatRelativeDistance,
   readableNumberFormat,
 } from "./formatter";
+import { currencyDecimals, minorToMajor } from "./money";
 import { isNumber, isObject, isString } from "./type-check";
 
 /** `t` as vue-i18n takes it: the key, the named values, the plural count. */
@@ -48,8 +49,6 @@ type ParamFormatter<Param extends ComposedTextTypedParam> = (
   context: ComposedTextContext,
 ) => string;
 
-const DEFAULT_MINOR_DIGITS = 2;
-const DECIMAL_BASE = 10;
 const DEFAULT_DATE_FORMAT: ComposedTextDateFormat = "medium";
 
 const DATE_FORMATS: Record<ComposedTextDateFormat, Intl.DateTimeFormatOptions> =
@@ -96,18 +95,14 @@ function formatMoney(
   param: ComposedTextMoneyParam,
   { locale }: ComposedTextContext,
 ): string {
+  const amount = minorToMajor(param.value, currencyDecimals(param.currency));
   try {
-    const format = readableNumberFormat(locale, {
+    return readableNumberFormat(locale, {
       style: "currency",
       currency: param.currency,
-    });
-    const digits =
-      format.resolvedOptions().maximumFractionDigits ?? DEFAULT_MINOR_DIGITS;
-    return format.format(param.value / DECIMAL_BASE ** digits);
+    }).format(amount);
   } catch {
-    return String(
-      formatNumber(param.value / DECIMAL_BASE ** DEFAULT_MINOR_DIGITS, locale),
-    );
+    return String(formatNumber(amount, locale));
   }
 }
 

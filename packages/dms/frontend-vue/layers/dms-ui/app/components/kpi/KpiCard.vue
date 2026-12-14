@@ -7,6 +7,7 @@ import {
 import DmsStatCell from "../../build/components/stat/StatCell.vue";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
+import type { MoneyUnit } from "#dms-core/app/utils/money";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
@@ -41,6 +42,8 @@ interface Props extends DefaultComponentProps {
   valueFormat?: ValueFormat;
   /** ISO 4217 code of an amount; defaults to the project's currency. */
   currencyCode?: string;
+  /** How an amount is stored with `valueFormat: "currency"`: minor units unless `"major"`. */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
   /** "vs 1 234" next to the change, when the data carries `previousValue`. */
@@ -69,6 +72,10 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
+const writing = computed(() => ({
+  precision: props.valuePrecision,
+  unit: props.unit,
+}));
 
 const { locale, t } = useI18n();
 const { processI18n } = useTranslation();
@@ -117,7 +124,7 @@ const formattedParts = computed(() =>
         props.valueFormat,
         locale.value,
         currency.value,
-        props.valuePrecision,
+        writing.value,
       ),
 );
 
@@ -128,7 +135,7 @@ const previousText = computed(() => {
     props.valueFormat,
     locale.value,
     currency.value,
-    props.valuePrecision,
+    writing.value,
   );
   return t("dms.chart.versus_value", { value: formatted });
 });

@@ -10,7 +10,10 @@ import type {
   TableFooterLegendItem,
   TableFooterTexts,
 } from "../../components/table/TableRoot.vue";
-import { useColumnValueRenderer } from "../data-types/useColumnValueRenderer";
+import {
+  inColumnMainUnit,
+  useColumnValueRenderer,
+} from "../data-types/useColumnValueRenderer";
 import type { TableCountQuery } from "./useTableRows";
 
 export interface TableFooterOptions {
@@ -71,13 +74,15 @@ export function useTableFooter(options: TableFooterOptions) {
     value: number | undefined,
   ) => {
     if (value === undefined) return undefined;
-    if (summary.format) {
-      return readableNumberFormat(locale.value, summary.format).format(value);
-    }
     const column =
       summary.op === "sum"
         ? columns.find((candidate) => candidate.accessorKey === summary.field)
         : undefined;
+    if (summary.format) {
+      return readableNumberFormat(locale.value, summary.format).format(
+        column ? inColumnMainUnit(column, value) : value,
+      );
+    }
     return column
       ? renderValue(column, value, undefined)
       : readableNumberFormat(locale.value).format(value);
