@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
+import { selectOnCanvas } from "./design-system/canvas.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -160,7 +161,7 @@ export const journeys = [
           ctx.equal("tile names past their tile, the 64-character one included", seen.reduce((sum, row) => sum + row.overflowing, 0), 0),
         ]);
 
-        await tab.page.locator('[data-dms-component-card="badges"]').dispatchEvent("click");
+        await selectOnCanvas(tab.page, '[data-dms-component-card="badges"]');
         await tab.page.locator("[data-dms-tuner-rung=atom]").hover({ timeout: WAIT_MS });
         const reached = await tab.page
           .waitForFunction((count) => document.querySelectorAll('[data-dms-project-grid] [data-reached]').length === count, PILLS, { timeout: WAIT_MS })
