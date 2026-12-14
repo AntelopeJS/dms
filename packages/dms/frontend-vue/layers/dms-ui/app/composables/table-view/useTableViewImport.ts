@@ -7,7 +7,6 @@ import { Color } from "../../../../dms-core/app/types/color";
 export const MAX_SHOWN_IMPORT_REFUSALS = 20;
 
 const SUCCESS_DURATION_MS = 5000;
-const REFUSED_DURATION_MS = 60_000;
 const CSV_ACCEPT = ".csv,text/csv";
 
 const MessageParams = z.record(z.string(), z.union([z.string(), z.number()]));
@@ -66,6 +65,7 @@ interface UseTableViewImportOptions {
 export const useTableViewImport = (options: UseTableViewImportOptions) => {
   const { $authFetch } = useAuthFetch();
   const toast = useToast();
+  const { confirm } = useConfirm();
   const { t } = useI18n();
   const { processI18n } = useTranslation();
   const presenter = useApiErrorPresenter();
@@ -81,7 +81,9 @@ export const useTableViewImport = (options: UseTableViewImportOptions) => {
         });
   }
 
-  function showRefused({ data }: z.infer<typeof ImportRefusedFailure>): void {
+  async function showRefused({
+    data,
+  }: z.infer<typeof ImportRefusedFailure>): Promise<void> {
     const lines = data.refusals
       .slice(0, MAX_SHOWN_IMPORT_REFUSALS)
       .map(refusalLine);
@@ -89,18 +91,17 @@ export const useTableViewImport = (options: UseTableViewImportOptions) => {
     if (hidden > 0) {
       lines.push(t("dms.table.import.refusals_more", { count: hidden }));
     }
-    toast.add({
-      color: Color.error,
-      icon: "i-ph-warning-circle",
+    await confirm({
       title: data.message
         ? processI18n(data.message, data.params)
         : t("dms.table.import.error_title"),
-      description: () =>
+      color: "error",
+      blocked: true,
+      body: () =>
         h(
           "div",
           lines.map((line) => h("p", line)),
         ),
-      duration: REFUSED_DURATION_MS,
     });
   }
 
@@ -129,7 +130,7 @@ export const useTableViewImport = (options: UseTableViewImportOptions) => {
     } catch (error) {
       const refused = ImportRefusedFailure.safeParse(error);
       if (refused.success) {
-        showRefused(refused.data);
+        await showRefused(refused.data);
         return;
       }
       presenter.presentError(error, {

@@ -72,12 +72,21 @@ interface ShownToast {
   color: string;
   icon: string;
   title: string;
-  description: string | (() => VNode);
+  description: string;
   duration: number;
+}
+
+/** The dialog the import opens to explain a refused file. */
+interface ShownDialog {
+  title: string;
+  color: string;
+  blocked: boolean;
+  body: () => VNode;
 }
 
 const api = vi.fn();
 const toast = { add: vi.fn((_shown: ShownToast) => ({ id: "toast" })) };
+const confirm = vi.fn(async (_shown: ShownDialog) => true);
 const presentError = vi.fn();
 const onImported = vi.fn();
 let dialog = new FakeDialog();
@@ -90,11 +99,10 @@ function fetchError(status: number, data: RefusedBody) {
   });
 }
 
-/** The lines of the list a toast's description draws. */
-function shownLines(description: ShownToast["description"]): string[] {
-  if (isString(description)) return [description];
-  const { children } = description();
-  if (!Array.isArray(children)) throw new Error("The description has no list");
+/** The lines of the list a dialog's body draws. */
+function shownLines(body: ShownDialog["body"]): string[] {
+  const { children } = body();
+  if (!Array.isArray(children)) throw new Error("The body has no list");
   return children.map((child) =>
     isVNode(child) && isString(child.children) ? child.children : "",
   );
@@ -103,6 +111,12 @@ function shownLines(description: ShownToast["description"]): string[] {
 function lastToast() {
   const [payload] = toast.add.mock.calls.at(-1) ?? [];
   if (!payload) throw new Error("No toast was shown");
+  return payload;
+}
+
+function lastDialog() {
+  const [payload] = confirm.mock.calls.at(-1) ?? [];
+  if (!payload) throw new Error("No dialog was opened");
   return payload;
 }
 
@@ -116,6 +130,7 @@ beforeEach(() => {
   dialog = new FakeDialog();
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: api }));
   vi.stubGlobal("useToast", () => toast);
+  vi.stubGlobal("useConfirm", () => ({ confirm }));
   vi.stubGlobal("useI18n", () => ({ t }));
   vi.stubGlobal("useTranslation", useTranslation);
   vi.stubGlobal("getPluginI18n", () => ({ i18n: i18n.global }));
@@ -127,6 +142,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   api.mockReset();
   toast.add.mockClear();
+  confirm.mockClear();
   presentError.mockReset();
   onImported.mockReset();
 });
@@ -160,7 +176,7 @@ describe("the import of a CSV file into a table view", () => {
     expect(onImported).toHaveBeenCalledOnce();
   });
 
-  it("lists the first 20 refusals by line, column and reason, counts the rest and leaves the table alone: a toast that hides the reasons, or an import that refreshes after a refusal, does not", async () => {
+  it("lists the first 20 refusals by line, column and reason, counts the rest and leaves the table alone: a notice that hides the reasons, or an import that refreshes after a refusal, does not", async () => {
     const refusals = Array.from(
       { length: MAX_SHOWN_IMPORT_REFUSALS + 5 },
       (_, index) =>
@@ -186,12 +202,13 @@ describe("the import of a CSV file into a table view", () => {
 
     await importer().importFile(csvFile("reference,total\nA,12.345"));
 
-    const shown = lastToast();
-    expect(shown.color).to.equal(Color.error);
+    const shown = lastDialog();
+    expect(shown.color).to.equal("error");
+    expect(shown.blocked).to.equal(true);
     expect(shown.title).to.equal(
       "The file was refused and no row was created. Problems found: 25.",
     );
-    const lines = shownLines(shown.description);
+    const lines = shownLines(shown.body);
     expect(lines).to.have.length(MAX_SHOWN_IMPORT_REFUSALS + 1);
     expect(lines[0]).to.equal(
       "Line 3, total: More decimals than EUR allows (2).",
@@ -214,6 +231,7 @@ describe("the import of a CSV file into a table view", () => {
       fallbackKey: "dms.table.import.error_title",
     });
     expect(toast.add).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
     expect(onImported).not.toHaveBeenCalled();
   });
 });
