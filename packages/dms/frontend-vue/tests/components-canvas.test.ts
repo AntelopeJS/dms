@@ -82,6 +82,77 @@ describe("a click on the Components canvas", () => {
   });
 });
 
+const press0 = async (target: Element | null, init: PointerEventInit = {}) => {
+  target?.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, button: 0, ...init }),
+  );
+  await settle();
+};
+
+describe("a press on the Components canvas that lands on no card", () => {
+  it("lets go of the selection when it lands in the gap between two cards of a lane (fails when only a press on the bare viewport or the world deselects)", async () => {
+    expect(selectedCard()).toBe("buttons");
+    const chunk = find("[data-dms-components-lane='atom'] > div");
+    expect(chunk?.querySelector("[data-dms-component-card]")).not.toBeNull();
+
+    await press0(chunk);
+
+    expect(selectedCard()).toBeNull();
+  });
+
+  it("lets go of the selection on the lane's own column, the world and the viewport (fails when one of the canvas's bare surfaces keeps it)", async () => {
+    for (const selector of [
+      "[data-dms-components-lane='atom']",
+      "[data-dms-components-world]",
+      "[data-dms-components-viewport]",
+    ]) {
+      find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
+      await settle();
+      expect(selectedCard()).toBe("buttons");
+
+      await press0(find(selector));
+
+      expect(selectedCard(), selector).toBeNull();
+    }
+  });
+
+  it("keeps the selection when it lands on a card or on a control inside one (fails when a press on a card or its button deselects)", async () => {
+    await press0(find("[data-dms-component-card='buttons']"));
+    expect(selectedCard()).toBe("buttons");
+
+    await press0(find("[data-dms-component-card='buttons'] button"));
+    expect(selectedCard()).toBe("buttons");
+  });
+
+  it("keeps the selection when the press starts a pan, the middle button (fails when a pan drag over the gap deselects)", async () => {
+    await press0(find("[data-dms-components-lane='atom'] > div"), {
+      button: 1,
+    });
+
+    expect(selectedCard()).toBe("buttons");
+  });
+});
+
+describe("the cards of the Components canvas with one selected", () => {
+  it("fade none and outline only the selected one, whatever its chain (fails when a card outside the chain of the selected one takes an opacity class, or a card of its chain a data-linked outline)", () => {
+    const cards = [
+      ...(viewer.host.querySelectorAll<HTMLElement>(
+        "[data-dms-component-card]",
+      ) ?? []),
+    ];
+    expect(cards.length).toBeGreaterThan(1);
+    for (const card of cards) {
+      expect(card.className, card.dataset.dmsComponentCard).not.toMatch(
+        /opacity/,
+      );
+      expect(card.hasAttribute("data-linked")).toBe(false);
+    }
+    expect(
+      cards.filter((card) => card.hasAttribute("data-selected")),
+    ).toHaveLength(1);
+  });
+});
+
 describe("the keyboard on the Components canvas", () => {
   it("shows the state the keyboard is on by its column's header, and a click lets that mark go (fails when the keyboard's state goes unseen, or a click leaves a cell marked)", async () => {
     await press("Escape");

@@ -35,6 +35,7 @@ import { atomKey } from "../../../../utils/designComponents";
 import { compositionMarks } from "../../../../utils/compositionMarks";
 import { isPanPress } from "../../../../../components/flow-canvas/useCanvasInput";
 import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvasTool";
+import { isBareCanvasPress } from "../../../../utils/componentsCanvasPress";
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
@@ -45,8 +46,9 @@ import CompositionLinks from "./CompositionLinks.vue";
 /**
  * The Components mode's canvas, drawn on the mockup's (`MockupCanvas`): a lane
  * per level, atoms, molecules, organisms, then the project's own, each card
- * at its natural size. A click selects what it lands on and the camera fits
- * it: a card, or the row of the variant whose sample was clicked. The arrows
+ * at its natural size. A click selects what it lands on and leaves the camera
+ * where it is: a card, or the row of the variant whose sample was clicked; a
+ * press on bare canvas, off every card and control, clears the selection. The arrows
  * walk the cells of an atom card, then the cards; Enter goes into an atom's
  * card, Escape climbs back to it, then to the whole canvas. Enter on any
  * other card or on a cell, or a double click on a card, asks for Focus.
@@ -58,8 +60,6 @@ const props = defineProps<{
   canvas: ComponentsCanvas;
   /** The chain of the card selected. */
   chain: CompositionChain | undefined;
-  /** The card the chain is of. */
-  focused: string | undefined;
   pagesOf: (card: Card) => number;
   /** What a hovered "Apply to" choice would change, else none. */
   reach: ReachTest | undefined;
@@ -195,15 +195,13 @@ function select(
   card: Card,
   pick?: { variant: RegistryVariant; state: SampleState },
 ): void {
-  props.canvas.select({ card: card.id, ...pick });
+  props.canvas.select({ card: card.id, ...pick }, { reveal: false });
 }
 
 function onPointerDown(event: PointerEvent): void {
   focusByPointer(viewport.value);
   if (isPanPress(event, props.tool)) return;
-  if (event.target === viewport.value || event.target === world.value) {
-    props.canvas.select(undefined);
-  }
+  if (isBareCanvasPress(event.target)) props.canvas.select(undefined);
 }
 
 function onDoubleClick(event: MouseEvent): void {
@@ -213,17 +211,6 @@ function onDoubleClick(event: MouseEvent): void {
       : null;
   const id = card?.dataset.dmsComponentCard;
   if (id) emit("focus", id, true);
-}
-
-function isDimmed(card: Card): boolean {
-  if (reached.value) return !reached.value.cards.has(card.id);
-  const chain = props.chain;
-  return (
-    !!chain &&
-    props.focused !== card.id &&
-    !chain.below.has(card.id) &&
-    !chain.above.has(card.id)
-  );
 }
 </script>
 
@@ -293,13 +280,7 @@ function isDimmed(card: Card): boolean {
                   selected?.card === card.id ? focus.focusedCell() : undefined
                 "
                 :is-selected="selected?.card === card.id"
-                :is-linked="
-                  !reached &&
-                  !!chain &&
-                  (chain.below.has(card.id) || chain.above.has(card.id))
-                "
                 :reach="reached?.cards.get(card.id)"
-                :is-dimmed="isDimmed(card)"
                 @select="select(card, $event)"
               />
             </template>

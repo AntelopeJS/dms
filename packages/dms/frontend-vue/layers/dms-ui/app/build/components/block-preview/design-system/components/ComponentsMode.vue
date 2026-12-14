@@ -202,7 +202,7 @@ provide(COMPONENTS_PROJECT, {
   usedOf,
   selected: computed(() => canvas.selected.value?.composition),
   select: (composition) =>
-    canvas.select({ card: COMPOSITIONS_CARD, composition }),
+    canvas.select({ card: COMPOSITIONS_CARD, composition }, { reveal: false }),
   sketches: computed(() => (spec.value ? mockupSketches(spec.value) : [])),
   goTo,
   convert: (pointer) => {
@@ -373,7 +373,6 @@ async function ask(request: AgentRequest): Promise<void> {
         v-model:offscreen="offscreen"
         :canvas="canvas"
         :chain="chain"
-        :focused="focused"
         :pages-of="pagesOf"
         :reach="reach"
         :tool="viewerTool"

@@ -77,8 +77,11 @@ export interface ComponentsCanvas extends CanvasCamera {
   selected: Readonly<Ref<ComponentsSelection | undefined>>;
   /** The selection the camera still has to fit: the canvas measures it and eases there once it can. */
   owed: Ref<ComponentsSelection | undefined>;
-  /** Selects a card, a variant of an atom and a cell of it, and has the camera fit what is selected. */
-  select: (next: ComponentsSelection | undefined) => void;
+  /** Selects a card, a variant of an atom and a cell of it, and has the camera fit what is selected, unless `reveal` is false: a click on the canvas leaves the camera where it is and drops a fit still owed, which would else jump to a selection no longer held. */
+  select: (
+    next: ComponentsSelection | undefined,
+    options?: { reveal?: boolean },
+  ) => void;
   /** Opens the Components mode on the row of an atom's variant, selected and in focus, in the Overview: where Pages' "Tune" lands. */
   land: (atom: AtomName, variant: string) => void;
   /** The node Focus is on, none in the Overview. */
@@ -231,9 +234,12 @@ export function useComponentsCanvas(options: {
   const selected = ref<ComponentsSelection>();
   const owed = ref<ComponentsSelection>();
 
-  function select(next: ComponentsSelection | undefined): void {
+  function select(
+    next: ComponentsSelection | undefined,
+    { reveal = true }: { reveal?: boolean } = {},
+  ): void {
     selected.value = next && settled(next, selected.value, options.cards.value);
-    owed.value = selected.value;
+    owed.value = reveal ? selected.value : undefined;
     const key = selected.value && componentKey(selected.value);
     if (options.component && options.component.value !== key)
       options.component.value = key;
