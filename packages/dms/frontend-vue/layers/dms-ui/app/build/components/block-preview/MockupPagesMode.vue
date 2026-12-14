@@ -206,10 +206,10 @@ function tune(): void {
             />
             <iframe
               ref="preview"
-              :key="previewSrc"
+              :key="activation.hasDocument.value ? previewSrc : ''"
               class="bg-default ring-default relative block rounded-md ring-1"
               :class="activation.frameClass.value"
-              :src="activation.isBooted.value ? previewSrc : undefined"
+              :src="activation.hasDocument.value ? previewSrc : undefined"
               :title="t('dms.mockup.frame_title')"
               :style="previewStyle"
             />
