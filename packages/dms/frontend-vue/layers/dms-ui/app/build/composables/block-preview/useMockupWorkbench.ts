@@ -211,9 +211,7 @@ function useWorkbenchEditing(
   );
   const overview = useMockupOverview({
     name: options.name,
-    isOpen: computed(
-      () => mockup.isOverview.value && mode.value === "pages",
-    ),
+    isOpen: computed(() => mockup.isOverview.value && mode.value === "pages"),
     isCovered: mockup.database.isOpen,
     pages: mockup.pages,
     categories: mockup.categories,

@@ -204,8 +204,12 @@ function usePageLayout(
   );
   const heightOf = (page: string) =>
     (shown.value.has(page) ? heights.value.get(page) : undefined) ??
-    shownCapture(captured.value, page, options.scheme.value, keys.value.get(page))
-      ?.height ??
+    shownCapture(
+      captured.value,
+      page,
+      options.scheme.value,
+      keys.value.get(page),
+    )?.height ??
     heights.value.get(page);
   const layout = computed(() => {
     const categories = options.categories.value;

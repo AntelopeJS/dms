@@ -157,7 +157,9 @@ describe("the live frames of the Overview while the Design system tab hides it",
     });
     runtime.design.version += 1;
     designApplied();
-    await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
+    await new Promise((resolve) =>
+      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
+    );
     await settle();
     await sayFrom("p1", { type: "resize", height: 800 });
 
