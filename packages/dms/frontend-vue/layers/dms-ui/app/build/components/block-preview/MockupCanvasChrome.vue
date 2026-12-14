@@ -8,7 +8,7 @@ import MockupResolveBar from "./MockupResolveBar.vue";
 import MockupSyncButton from "./MockupSyncButton.vue";
 
 defineProps<{
-  /** On a past version: nothing but the canvas stays over it. */
+  /** On a past version: no chrome shows over the canvas. */
   isLocked: boolean;
   pins: MockupPins;
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
