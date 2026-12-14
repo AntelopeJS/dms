@@ -26,7 +26,11 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { Column, Exported } from "@antelopejs/interface-dms/base/table-view";
 import { expect } from "chai";
 import { generateTableViewExport } from "../../../../implementations/dms-base/table-view";
-import { getExporter, minorUnitsAsDecimal } from "../../../../utils";
+import {
+  decimalAsMinorUnits,
+  getExporter,
+  minorUnitsAsDecimal,
+} from "../../../../utils";
 import { requestContextFixture } from "../../../helpers/request-context";
 import { userFixture } from "../../../helpers/user-fixture";
 import { readText } from "../../../helpers/files";
@@ -245,6 +249,18 @@ async function exportedAmounts(
   return body.map((row) => row[column]).join(" ");
 }
 
+async function storedAfterImport(
+  dir: string,
+  exporting: DataControllerInstance,
+): Promise<number[]> {
+  const [head, ...body] = await exportedCsv(dir, exporting);
+  const amount = (head ?? []).indexOf("amount");
+  const code = (head ?? []).indexOf("code");
+  return body.map((row) =>
+    decimalAsMinorUnits(row[amount] ?? "", row[code] ?? ""),
+  );
+}
+
 describe("[unit] implementations/dms-base/table-view — export of minor-unit prices", () => {
   let dir: string;
   let rows: string[][];
@@ -342,28 +358,32 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
     expect(cell(2, "misspelled")).to.equal("0.01");
   });
 
-  it("leaves a major price and a plain number as stored", () => {
+  it("leaves a major price, a plain number and a value that is no whole number of minor units as stored", () => {
+    expect(cell(2, "eur")).to.equal("12.5");
     expect(cell(0, "statedMajor")).to.equal("12.34");
     expect(cell(2, "statedMajor")).to.equal("12.345");
     expect(cell(0, "plain")).to.equal("1234");
-  });
-
-  it("leaves a stored value that is no whole number of minor units as stored", () => {
-    expect(cell(2, "eur")).to.equal("12.5");
   });
 
   it("writes a currencyFrom column in the one currency its rows hold: 1234 is 1234 when every row holds JPY", async () => {
     expect(await exportedAmounts(dir, yenController)).to.equal("1234 50");
   });
 
-  it("writes a currencyFrom column in the project's currency when its rows hold two", async () => {
-    expect(await exportedAmounts(dir, mixedController)).to.equal("12.34 12.34");
+  it("writes each row of a mixed currencyFrom column in its own row's currency: 1234 yen is 1234, 1234 cents is 12.34 (fails when the table shares one currency)", async () => {
+    expect(await exportedAmounts(dir, mixedController)).to.equal("1234 12.34");
+    expect(await storedAfterImport(dir, mixedController)).to.deep.equal([
+      1234, 1234,
+    ]);
   });
 
   it("reads the currency of a currencyFrom column over every row the table lists, so the yen row of a mixed table exported alone reads as the table shows it (fails when the export reads only the selected rows)", async () => {
+    const dollarRow = mixedIds.slice(1);
+    expect(await exportedAmounts(dir, mixedController, dollarRow)).to.equal(
+      "12.34",
+    );
     const yenRow = mixedIds.slice(0, 1);
     expect(await exportedAmounts(dir, mixedController, yenRow)).to.equal(
-      "12.34",
+      "1234",
     );
   });
 

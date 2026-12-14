@@ -104,22 +104,60 @@ export async function minorPriceColumns(
 }
 
 /**
+ * For each minor-unit price column, the column its rows name their currency in,
+ * by the field it is exported under; a column with a fixed currency has none.
+ */
+export function minorPriceCurrencyColumns(
+  controller: DataControllerInstance,
+): ReadonlyMap<string, string> {
+  const columns = new Map<string, string>();
+  for (const [field, { type }] of Object.entries(
+    getTableViewMetaFor(controller).columns,
+  )) {
+    if (getDataTypeId(type) !== PRICE_TYPE_ID) continue;
+    const { unit = "minor" } = PriceOptionsSchema.parse(type.options ?? {});
+    const from = unit === "minor" ? priceCurrencyColumn(type) : undefined;
+    if (from !== undefined) columns.set(field, from);
+  }
+  return columns;
+}
+
+/**
  * The row with each minor-unit amount written as a plain decimal in the main
  * unit of its currency, so a spreadsheet reads the amount ("12.34" for EUR
- * 1234). A value that is no whole number of minor units, and every other
- * column, stays as stored.
+ * 1234). A `currencyFrom` column reads the currency from its own row when that
+ * row holds a known ISO 4217 code, else from `columns`. A value that is no
+ * whole number of minor units, and every other column, stays as stored.
  */
 export function withMinorPricesAsDecimals(
   row: StoredRow,
   columns: MinorPriceColumns,
+  currencyColumns: ReadonlyMap<string, string> = new Map(),
 ): StoredRow {
   if (columns.size === 0) return row;
   const written: StoredRow = { ...row };
-  for (const [field, currency] of columns) {
+  for (const [field, fallback] of columns) {
     const stored = written[field];
     if (isNumber(stored) && Number.isSafeInteger(stored)) {
-      written[field] = minorUnitsAsDecimal(stored, currency);
+      const source = currencyColumns.get(field);
+      const cell = source === undefined ? undefined : row[source];
+      const code = z.string().safeParse(cell).data;
+      const own = soleCurrency(
+        code === undefined ? undefined : [code.trim().toUpperCase()],
+      );
+      written[field] = minorUnitsAsDecimal(stored, own ?? fallback);
     }
   }
   return written;
+}
+
+/** Writes a row's minor-unit prices as decimals, in each row's own currency. */
+export async function minorPriceWriter(
+  controller: DataControllerInstance,
+  ctx: RequestContext,
+  user: User | undefined,
+): Promise<(row: StoredRow) => StoredRow> {
+  const columns = await minorPriceColumns(controller, ctx, user);
+  const currencyColumns = minorPriceCurrencyColumns(controller);
+  return (row) => withMinorPricesAsDecimals(row, columns, currencyColumns);
 }
