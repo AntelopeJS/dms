@@ -53,6 +53,11 @@ import {
   fetchRowForGuard as fetchRowForGuardHelper,
   rowIdText,
 } from "../../db";
+import {
+  type MinorPriceColumns,
+  minorPriceColumns,
+  withMinorPricesAsDecimals,
+} from "./table-view-export-money";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 
@@ -75,6 +80,7 @@ interface ExportBatch {
   pendingRecordBatch: Stream<unknown>;
   writer: ExportWriter;
   headers: string[];
+  minorPrices: MinorPriceColumns;
 }
 
 async function processBatch({
@@ -84,6 +90,7 @@ async function processBatch({
   pendingRecordBatch,
   writer,
   headers,
+  minorPrices,
 }: ExportBatch): Promise<void> {
   const dbResult = await pendingRecordBatch.run();
   const results = await Promise.all(
@@ -97,7 +104,10 @@ async function processBatch({
   Validation.ClearInternal(controllerMetadata, results);
 
   for (const recordData of results) {
-    writer.appendRow(headers, recordData);
+    writer.appendRow(
+      headers,
+      withMinorPricesAsDecimals(recordData, minorPrices),
+    );
   }
 }
 
@@ -271,6 +281,7 @@ export async function generateTableViewExport({
   const controllerMetadata = GetDataControllerMeta(controller);
   const selectedFields = getPluckFields(controllerMetadata, listParams);
   const headers = Array.from(selectedFields ?? []);
+  const minorPrices = minorPriceColumns(controller);
 
   writer.writeHeaders(headers);
 
@@ -309,6 +320,7 @@ export async function generateTableViewExport({
       pendingRecordBatch,
       writer,
       headers,
+      minorPrices,
     });
 
     if (totalRecordsCount > 0) {
