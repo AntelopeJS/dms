@@ -94,6 +94,7 @@ export class ColumnValueOrderController extends DataController(
   @Column({
     name: "Total",
     type: new DefaultDataTypes.PriceType({
+      unit: "minor",
       currencyFrom: { column: "currency" },
     }),
   })
@@ -156,6 +157,7 @@ export class UnreachableOrderController extends DataController(
   @Column({
     name: "Total",
     type: new DefaultDataTypes.PriceType({
+      unit: "minor",
       currencyFrom: { column: "currency" },
     }),
   })

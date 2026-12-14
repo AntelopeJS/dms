@@ -239,7 +239,7 @@ RegisterBlockType({
     options: {
       title: "Revenue",
       icon: "i-ph-currency-eur",
-      staticValue: 48210,
+      staticValue: 4821000,
       staticDelta: 12.4,
       valueFormat: "currency",
       currencyCode: "EUR",

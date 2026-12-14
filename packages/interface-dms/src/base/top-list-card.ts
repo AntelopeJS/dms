@@ -312,9 +312,9 @@ RegisterBlockType({
       currencyCode: "EUR",
       showBar: true,
       staticItems: [
-        { id: 1, title: "Pro", value: 128400, delta: 8.2 },
-        { id: 2, title: "Team", value: 86200, delta: 3.1 },
-        { id: 3, title: "Starter", value: 34100, delta: -2.4 },
+        { id: 1, title: "Pro", value: 12840000, delta: 8.2 },
+        { id: 2, title: "Team", value: 8620000, delta: 3.1 },
+        { id: 3, title: "Starter", value: 3410000, delta: -2.4 },
       ],
     },
   },
