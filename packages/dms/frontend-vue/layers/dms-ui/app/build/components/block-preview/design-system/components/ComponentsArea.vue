@@ -147,6 +147,9 @@ const usedOf = (composition: ProjectComposition): number =>
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
 const isJumping = ref(false);
 const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
+watch(versions.isOpen, (isHistoryOpen) => {
+  if (isHistoryOpen) inspectorDrawer.collapsed.value = false;
+});
 const K = "dms.mockup.design_system";
 const right = computed(() =>
   versions.isOpen.value

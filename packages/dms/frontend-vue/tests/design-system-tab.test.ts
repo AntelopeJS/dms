@@ -439,4 +439,18 @@ describe("the component inspector of the Design system tab", () => {
     ).not.toBeNull();
     expect(mounted.find(`${RIGHT} [data-dms-components-inspector]`)).toBeNull();
   });
+
+  it("unfolds the right panel when the history opens from the menu (fails when the history opens into a folded panel)", async () => {
+    const mounted = await mountDesign();
+    mounted.find(`${RIGHT} [data-dms-drawer-toggle]`)?.click();
+    await settle();
+    expect(mounted.find(RIGHT)).toBeNull();
+
+    mounted.find("[data-dms-design-history-open]")?.click();
+    await settle();
+
+    expect(
+      mounted.find(`${RIGHT} [data-dms-mockup-history-panel]`),
+    ).not.toBeNull();
+  });
 });
