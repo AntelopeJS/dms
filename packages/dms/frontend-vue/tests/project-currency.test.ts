@@ -18,7 +18,7 @@ import { useDefaultCurrency } from "../layers/dms-core/app/composables/useDefaul
 import { useRegionalFormat } from "../layers/dms-core/app/composables/user/useRegionalFormat";
 import { formatPrice } from "../layers/dms-core/app/utils/formatter";
 
-const AMOUNT = 1234;
+const AMOUNT = 123400;
 const LOCALE = "en-US";
 
 function configureProject(currency: string | undefined) {
@@ -167,18 +167,18 @@ describe("a price written without a currency", () => {
 
   it("takes the project's currency from useRegionalFormat", () => {
     configureProject("USD");
-    expect(useRegionalFormat().formatPrice(12)).toBe("$12.00");
+    expect(useRegionalFormat().formatPrice(1200)).toBe("$12.00");
   });
 
   it("lets the price's own currency win over the project's", () => {
     configureProject("USD");
-    expect(useRegionalFormat().formatPrice(12, { currency: "GBP" })).toBe(
+    expect(useRegionalFormat().formatPrice(1200, { currency: "GBP" })).toBe(
       "£12.00",
     );
   });
 
   it("takes the caller's default for a currency Intl cannot use", () => {
-    expect(formatPrice(5, LOCALE, { currency: "dollars" }, "USD")).toBe(
+    expect(formatPrice(500, LOCALE, { currency: "dollars" }, "USD")).toBe(
       "$5.00",
     );
   });

@@ -2,7 +2,6 @@
 import type { ComponentCard } from "../../../../utils/designComposition";
 import type { RegistryVariant } from "../../../../utils/designRegistry";
 import { variantLabel } from "../../../../utils/designComponents";
-import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 
 /**
@@ -43,6 +42,5 @@ const K = "dms.mockup.design_system";
       data-dms-components-inspector-close
       @click="emit('close')"
     />
-    <MockupDrawerToggle :label="t(`${K}.components_inspector_close`)" />
   </header>
 </template>

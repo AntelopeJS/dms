@@ -8,9 +8,9 @@ import {
 } from "./block-registry";
 import { VALUE_FORMATS, type ValueFormat, type ValuePrecision } from "./chart";
 import { CHART_BLOCK_TYPES } from "./internal/chart-schemas";
-import { blockRealtimeTopicOption } from "./display";
+import { blockMoneyUnitOption, blockRealtimeTopicOption } from "./display";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
-import type { BaseComponentProps, EnumOption } from "./types";
+import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import { HttpMethod } from "./types/http";
 
 export interface ChartCardProps extends BaseComponentProps {
@@ -36,6 +36,13 @@ export interface ChartCardProps extends BaseComponentProps {
    * `currency` of the DMS module config, EUR when it sets none.
    */
   currencyCode?: string;
+  /**
+   * How the series and the headline store an amount when `valueFormat` is
+   * `"currency"` (see {@link MoneyUnit}): `"minor"` by default, so 4821000
+   * reads "€48,210", on the axis and in the tooltip too; `"major"` reads
+   * 48210 the same way. The card passes it to its charts.
+   */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
   /**
@@ -176,6 +183,7 @@ export const ChartCardSchema = z.object({
       ),
     { label: "Currency", group: "appearance" },
   ),
+  unit: blockMoneyUnitOption(),
   showDelta: ui(z.boolean().default(true), {
     label: "Show variation",
     group: "appearance",
@@ -237,18 +245,18 @@ RegisterBlockType({
     ],
     fixtures: {
       revenue: {
-        value: 48210,
+        value: 4821000,
         series: [
           {
             name: "Revenue",
             data: [
-              { x: "2026-01-05T00:00:00.000Z", y: 5800 },
-              { x: "2026-01-06T00:00:00.000Z", y: 6400 },
-              { x: "2026-01-07T00:00:00.000Z", y: 6100 },
-              { x: "2026-01-08T00:00:00.000Z", y: 7200 },
-              { x: "2026-01-09T00:00:00.000Z", y: 6850 },
-              { x: "2026-01-10T00:00:00.000Z", y: 7460 },
-              { x: "2026-01-11T00:00:00.000Z", y: 8400 },
+              { x: "2026-01-05T00:00:00.000Z", y: 580000 },
+              { x: "2026-01-06T00:00:00.000Z", y: 640000 },
+              { x: "2026-01-07T00:00:00.000Z", y: 610000 },
+              { x: "2026-01-08T00:00:00.000Z", y: 720000 },
+              { x: "2026-01-09T00:00:00.000Z", y: 685000 },
+              { x: "2026-01-10T00:00:00.000Z", y: 746000 },
+              { x: "2026-01-11T00:00:00.000Z", y: 840000 },
             ],
           },
         ],

@@ -85,7 +85,7 @@ const tooltipTheme = {
 const modalTheme = {
   slots: {
     content: `bg-default divide-y-0 ${CLOSING_PANEL}`,
-    header: "items-start gap-3 min-h-0 px-5 pt-4.5 pb-0 sm:px-5",
+    header: "items-start gap-3 min-h-0 shrink-0 px-5 pt-4.5 pb-0 sm:px-5",
     title: "text-lg leading-tight font-semibold tracking-tight",
     description: "mt-1 text-md",
     body: "px-5 pt-4 pb-5 sm:px-5 sm:pt-4 sm:pb-5",

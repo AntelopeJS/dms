@@ -13,6 +13,7 @@ export * from "./form-mode";
 export * from "./form-values";
 export * from "./http";
 export * from "./json";
+export * from "./money";
 export * from "./orientation";
 export * from "./readonly-behavior";
 export * from "./size";

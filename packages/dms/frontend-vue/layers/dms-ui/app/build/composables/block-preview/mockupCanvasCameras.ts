@@ -9,7 +9,7 @@ type SharedCameraSource = Pick<
   "camera" | "panBy" | "zoomBy" | "step" | "fitAll" | "reset"
 >;
 
-/** The camera of any pannable canvas of the mockup, the Overview's or the Components mode's, as the shared toolbar and input handler drive a canvas. */
+/** The camera of any pannable canvas of the mockup, the Overview's or the Design system tab's, as the shared toolbar and input handler drive a canvas. */
 export function sharedCamera(source: SharedCameraSource): CanvasCamera {
   return {
     zoom: computed(() => source.camera.value.zoom),

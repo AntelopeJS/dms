@@ -78,52 +78,59 @@ Drawn.props = ["composition"];
           {{ props.usedOf(composition) }}×
         </span>
       </div>
-      <div
-        class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
-        :class="surface.binding.value.class"
-        :style="surface.binding.value.style"
-        data-dms-component-card-body
-        data-dms-design-surface
-      >
+      <div class="contents" data-dms-component-card-surface>
         <div
-          v-if="composition.pending"
-          class="flex flex-col items-start gap-3"
-          data-dms-project-composition-pending
+          class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
+          :class="surface.binding.value.class"
+          data-dms-component-card-body
+          data-dms-design-surface
         >
-          <UBadge color="warning" variant="subtle" size="sm">
-            {{ t(`${K}.to_compose`) }}
-          </UBadge>
-          <p class="text-muted text-sm">{{ t(`${K}.to_compose_hint`) }}</p>
-          <UButton
-            v-if="project?.placesOf(composition.name).length"
-            color="primary"
-            variant="soft"
-            size="sm"
-            icon="i-ph-sparkle"
-            data-dms-project-composition-compose
-            @click.stop="project.compose(composition.name)"
+          <div
+            v-if="composition.pending"
+            class="flex flex-col items-start gap-3"
+            data-dms-project-composition-pending
           >
-            {{ t(`${K}.to_compose_ask`) }}
-          </UButton>
+            <UBadge color="warning" variant="subtle" size="sm">
+              {{ t(`${K}.to_compose`) }}
+            </UBadge>
+            <p class="text-muted text-sm">{{ t(`${K}.to_compose_hint`) }}</p>
+            <UButton
+              v-if="project?.placesOf(composition.name).length"
+              color="primary"
+              variant="soft"
+              size="sm"
+              icon="i-ph-sparkle"
+              data-dms-project-composition-compose
+              @click.stop="project.compose(composition.name)"
+            >
+              {{ t(`${K}.to_compose_ask`) }}
+            </UButton>
+          </div>
+          <div
+            v-else
+            class="pointer-events-none"
+            data-dms-project-composition-sample
+          >
+            <Drawn :composition="composition" />
+          </div>
+          <CanvasNameTile
+            :name="composition.name"
+            :tone="
+              composition.invalid || composition.pending ? 'warning' : undefined
+            "
+          />
+          <ReachTint
+            v-if="props.reach?.get(compositionCardId(composition.name))"
+            :reach="props.reach.get(compositionCardId(composition.name))!"
+          />
         </div>
-        <div
-          v-else
-          class="pointer-events-none"
-          data-dms-project-composition-sample
-        >
-          <Drawn :composition="composition" />
-        </div>
-        <CanvasNameTile
-          :name="composition.name"
-          :tone="
-            composition.invalid || composition.pending ? 'warning' : undefined
-          "
-        />
-        <ReachTint
-          v-if="props.reach?.get(compositionCardId(composition.name))"
-          :reach="props.reach.get(compositionCardId(composition.name))!"
-        />
       </div>
+      <span
+        class="dms-component-card-frame pointer-events-none absolute inset-0 rounded-2xl"
+        :class="surface.binding.value.class"
+        aria-hidden="true"
+        data-dms-component-card-frame
+      />
     </article>
   </div>
 </template>
@@ -138,16 +145,16 @@ Drawn.props = ["composition"];
   transform: scale(calc(1 / var(--dms-zoom, 1)));
 }
 
-.dms-component-card-body {
+.dms-component-card-frame {
   outline: calc(var(--dms-line, 1px) * 2) solid transparent;
   outline-offset: calc(var(--dms-line, 1px) * 6);
 }
 
-.dms-component-card:hover .dms-component-card-body {
+.dms-component-card:hover .dms-component-card-frame {
   outline-color: var(--ui-border-accented);
 }
 
-.dms-component-card[data-selected] .dms-component-card-body {
+.dms-component-card[data-selected] .dms-component-card-frame {
   outline-width: calc(var(--dms-line, 1px) * 2.5);
   outline-color: var(--ui-primary);
 }

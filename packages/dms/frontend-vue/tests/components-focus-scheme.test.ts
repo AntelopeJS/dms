@@ -34,8 +34,7 @@ afterEach(() => {
 });
 
 describe("Focus in a dark canvas", () => {
-  const SCHEME =
-    "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]";
+  const SCHEME = "[data-dms-mockup-mode-view=design] [data-dms-canvas-scheme]";
   const isDark = (element: Element | null | undefined) =>
     element?.classList.contains("dark") === true;
   const centerBox = () =>
@@ -67,7 +66,7 @@ describe("Focus in a dark canvas", () => {
     expect(find("[data-dms-focus-column] h3")?.closest(".dark")).toBeNull();
   });
 
-  it("draws the composition and the graph node in focus in the dark scheme (fails when only the cards take the scheme)", async () => {
+  it("draws the composition and the card reached by a link in focus in the dark scheme (fails when only the cards take the scheme)", async () => {
     find('[data-dms-component-card="composition:tier-pill"]')?.dispatchEvent(
       new MouseEvent("dblclick", { bubbles: true }),
     );
@@ -76,9 +75,9 @@ describe("Focus in a dark canvas", () => {
     expect(center()).toBe("composition:tier-pill");
     expect(isDark(centerBox())).toBe(true);
 
-    find('[data-dms-focus-node="mockup:crm"]')?.click();
+    find('[data-dms-focus-node="statuses"] [data-dms-component-card]')?.click();
     await settle();
-    expect(center()).toBe("mockup:crm");
+    expect(center()).toBe("statuses");
     expect(isDark(centerBox())).toBe(true);
     expect(isDark(find("[data-dms-focus-stage]"))).toBe(false);
   });

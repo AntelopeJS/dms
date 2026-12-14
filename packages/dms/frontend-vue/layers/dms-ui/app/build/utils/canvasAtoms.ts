@@ -1,5 +1,5 @@
 import type { AtomMark, MarkedAtom } from "../atoms/marker";
-import type { AtomName } from "./designComponents";
+import type { AtomName } from "./atomKey";
 
 const CANVAS_ATOM_OF_MARK: ReadonlyMap<MarkedAtom, AtomName> = new Map<
   MarkedAtom,

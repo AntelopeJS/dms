@@ -96,6 +96,20 @@ export function buildTableConfig(
   };
 }
 
+/**
+ * A refused value. When the rule that refused it carries a `$` message key
+ * (the price type's `$dms.field_errors.too_many_decimals`), the key rides
+ * along as `message`, which the data API's `invalid_field_types` answer lists
+ * under `messages` for the form. A data API that does not read `message`
+ * still sees `success: false`.
+ */
+function refusal(issueMessage: string | undefined) {
+  const failure = { success: false as const };
+  return issueMessage?.startsWith("$")
+    ? { ...failure, message: issueMessage }
+    : failure;
+}
+
 /** @internal */
 export function decorateColumn(
   target: FieldDecoratorArguments[0],
@@ -135,7 +149,7 @@ export function decorateColumn(
 
     Validator(async (value) => {
       const result = await zodSchema.safeParseAsync(value);
-      if (!result.success) return { success: false };
+      if (!result.success) return refusal(result.error.issues[0]?.message);
       const { data } = result;
       return data === undefined || isFieldValue(data)
         ? { success: true, data }

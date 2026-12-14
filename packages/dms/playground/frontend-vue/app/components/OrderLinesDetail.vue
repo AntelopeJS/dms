@@ -33,15 +33,14 @@ interface OrderLinesDetailProps {
  */
 const props = defineProps<OrderLinesDetailProps>();
 
-const { locale, dateTimeFormat } = useRegionalFormat();
+const { dateTimeFormat, formatPrice } = useRegionalFormat();
 
 const lines = computed(() => props.row.lines ?? []);
 const events = computed(() => props.row.events ?? []);
 
-const money = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, { style: "currency", currency: "EUR" }),
-);
+const money = {
+  format: (minor: number) => formatPrice(minor, { currency: "EUR" }),
+};
 const time = computed(() =>
   dateTimeFormat({
     month: "short",
@@ -61,7 +60,7 @@ const columns = computed(() => [
   {
     id: "amount",
     header: "Amount",
-    footer: () => money.value.format(total.value),
+    footer: () => money.format(total.value),
     meta: {
       class: {
         td: "text-right",

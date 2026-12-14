@@ -22,6 +22,11 @@ import {
   overviewPages,
 } from "./helpers/mockup-overview";
 import type { StoredPageCapture } from "./helpers/mockup-page-captures-backend";
+import {
+  DATABASE_SEGMENT,
+  ENTITIES,
+  PAGES_SEGMENT,
+} from "./helpers/mockup-database";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -456,5 +461,37 @@ describe("the Overview while a page is open", () => {
     await flush();
 
     expect(find("[data-dms-mockup-page-pan]")).toBeNull();
+  });
+});
+
+describe("the page view's frame under the DB explorer", () => {
+  it("drops its document while the explorer is open, and once it closes renders the page in a new document behind its capture (fails when the frame keeps its page loaded under the explorer, or shows a blank frame on the way back)", async () => {
+    await openBoard(ALL_HELD);
+    await viewer.publish(
+      "state",
+      mockupState({ revision: 2, pages: PAGES, entities: ENTITIES }),
+    );
+    await warmFrame();
+    await openPage("p2");
+    await acknowledge();
+    await wait(FADE_WAIT_MS);
+    const drawn = frame();
+    expect(phase()).toBe("drawn");
+    expect(drawn?.getAttribute("src")).toBe(mockupPreviewPath("page"));
+
+    find(DATABASE_SEGMENT)?.click();
+    await flush();
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    expect(frame()?.getAttribute("src")).toBeNull();
+    expect(drawn?.isConnected).toBe(false);
+
+    find(PAGES_SEGMENT)?.click();
+    await flush();
+    expect(frame()?.getAttribute("src")).toBe(mockupPreviewPath("page"));
+    expect(phase()).toBe("rendering");
+    expect(image()?.getAttribute("data-dms-mockup-activation-capture")).toBe(
+      "p2",
+    );
+    expect(isHidden()).toBe(true);
   });
 });

@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.21.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.20.0...interface-v0.21.0)
+
+### 🚀 Enhancements
+
+- Mockup UX rework in dms: side panels with a rail that stays, no… ([#1823](https://github.com/AntelopeJS/dms/pull/1823))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1803](https://github.com/AntelopeJS/dms/pull/1803))
+
+#### ⚠️ Breaking Changes
+
+- Mockup UX rework in dms: side panels with a rail that stays, no… ([#1823](https://github.com/AntelopeJS/dms/pull/1823))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.20.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.19.1...interface-v0.20.0)

@@ -1,4 +1,4 @@
-import { type InjectionKey, onMounted, ref, type Ref, watch } from "vue";
+import { onMounted, ref, type Ref, watch } from "vue";
 
 /** The side of the editor a drawer sits on, which its resize edge faces away from. */
 export type DrawerSide = "left" | "right";
@@ -25,7 +25,6 @@ export interface DrawerSpec {
  * bounds.
  */
 export const DRAWERS = {
-  componentsOutline: { key: "dms-components-outline", bounds: NARROW },
   componentsInspector: { key: "dms-components-inspector", bounds: WIDE },
   designInspector: { key: "dms-design-inspector", bounds: WIDE },
   pagesLeft: { key: "dms-mockup-left-panel", bounds: NARROW },
@@ -45,15 +44,6 @@ export interface DrawerLayout {
   /** Sets the width within {@link bounds}; `isFinal` keeps it, as at the end of a drag. */
   resize: (width: number, isFinal: boolean) => void;
 }
-
-/** What a drawer hands the buttons inside it: its side, whether it is folded, and the fold toggle that moves the focus along. */
-export interface DrawerContext {
-  side: DrawerSide;
-  collapsed: Readonly<Ref<boolean>>;
-  toggle: () => void;
-}
-
-export const DRAWER_CONTEXT: InjectionKey<DrawerContext> = Symbol("dms-drawer");
 
 function read(key: string): string | null {
   try {

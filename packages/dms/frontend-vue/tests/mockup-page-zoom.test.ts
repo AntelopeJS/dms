@@ -4,7 +4,10 @@ import {
   parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { fillingHeight } from "../layers/dms-ui/app/entries/utils/mockupFrame";
+import {
+  fillingHeight,
+  wholePageZoom,
+} from "../layers/dms-ui/app/entries/utils/mockupFrame";
 import {
   flush,
   mockupState,
@@ -29,6 +32,8 @@ class FakeResizeObserver {
 const FRAME_WIDTH = 1280;
 const CANVAS = { left: 100, top: 50, width: 1000, height: 700 };
 const PADDING = 24;
+/** The height of a page taller than the canvas, as the preview reports it. */
+const REPORTED_HEIGHT = 896;
 const FITTED = CANVAS.width / FRAME_WIDTH;
 
 let viewer: MountedViewer;
@@ -368,10 +373,15 @@ describe("fitting the page again", () => {
     await resizeCanvas(900, CANVAS.height);
     expect(scaleNow()).toBe(chosen);
 
-    await clickZoom("fit");
-    expect(scaleNow()).toBeCloseTo(900 / FRAME_WIDTH);
     await resizeCanvas(1100, CANVAS.height);
-    expect(scaleNow()).toBeCloseTo(1100 / FRAME_WIDTH);
+    await viewer.say({ type: "resize", height: REPORTED_HEIGHT });
+    await clickZoom("fit");
+    const whole = scaleNow();
+    expect(whole).toBeCloseTo(
+      Math.min(1100 / FRAME_WIDTH, CANVAS.height / REPORTED_HEIGHT),
+    );
+    expect(whole).toBeLessThan(1100 / FRAME_WIDTH);
+    expect(canvas().scrollTop).toBe(0);
   });
 
   it("fits on the shortcut that fits every page in the Overview (fails when the shortcut is dropped in the page view)", async () => {
@@ -422,5 +432,33 @@ describe("pins at a zoom", () => {
       "[data-dms-mockup-pin-draft]",
     );
     expect([draft?.style.left, draft?.style.top]).toEqual(["400px", "200px"]);
+  });
+});
+
+describe("the zoom that shows the whole page", () => {
+  const desktop = { width: 1280, height: 4000 };
+
+  it("fits the height of a page taller than the canvas (fails when only the width is fitted)", () => {
+    expect(wholePageZoom({ width: 1000, height: 800 }, desktop)).toBe(0.2);
+  });
+
+  it("fits the width when it is the tighter side (fails when the height alone decides)", () => {
+    expect(
+      wholePageZoom({ width: 640, height: 900 }, { width: 1280, height: 600 }),
+    ).toBe(0.5);
+  });
+
+  it("never goes above 100% on a page that fits (fails when a small page is enlarged)", () => {
+    expect(
+      wholePageZoom({ width: 2000, height: 1500 }, { width: 390, height: 600 }),
+    ).toBe(1);
+  });
+
+  it("stops at 10% and leaves the page to overflow (fails when the floor is dropped)", () => {
+    expect(wholePageZoom({ width: 1000, height: 300 }, desktop)).toBe(0.1);
+  });
+
+  it("gives 100% while the canvas has no size (fails when it divides by zero)", () => {
+    expect(wholePageZoom({ width: 0, height: 0 }, desktop)).toBe(1);
   });
 });

@@ -6,9 +6,7 @@ const BYTES_PER_MIB = 1024 * 1024;
 /** The most files a new mockup takes as references. */
 export const MAX_REFERENCE_FILES = 10;
 /** The most bytes one reference file holds. */
-export const MAX_REFERENCE_BYTES = 5 * BYTES_PER_MIB;
-/** The most bytes the reference files of a new mockup hold together. */
-export const MAX_REFERENCES_BYTES = 15 * BYTES_PER_MIB;
+export const MAX_REFERENCE_BYTES = 25 * BYTES_PER_MIB;
 /** The extensions the create API stores, lower case, without the dot. */
 export const REFERENCE_EXTENSIONS: readonly string[] = [
   "png",
@@ -30,8 +28,7 @@ export const REFERENCE_EXTENSIONS: readonly string[] = [
 export type ReferenceProblem =
   | { kind: "type"; name: string }
   | { kind: "size"; name: string }
-  | { kind: "count"; name: string }
-  | { kind: "total"; name: string };
+  | { kind: "count"; name: string };
 
 /** The files a mockup holds once `incoming` is offered, and the ones that were refused. */
 export interface ReferenceCheck {
@@ -46,7 +43,6 @@ function extensionOf(name: string): string {
 
 function problemOf(
   held: readonly File[],
-  heldBytes: number,
   file: File,
 ): ReferenceProblem | undefined {
   const { name } = file;
@@ -55,17 +51,14 @@ function problemOf(
   }
   if (file.size > MAX_REFERENCE_BYTES) return { kind: "size", name };
   if (held.length >= MAX_REFERENCE_FILES) return { kind: "count", name };
-  if (heldBytes + file.size > MAX_REFERENCES_BYTES) {
-    return { kind: "total", name };
-  }
   return undefined;
 }
 
 /**
  * Adds `incoming` to the `held` files in order, refusing each file the create
  * API would refuse: an extension it does not store, one file over
- * {@link MAX_REFERENCE_BYTES}, an eleventh file, or a total over
- * {@link MAX_REFERENCES_BYTES}. A refused file does not stop the next one.
+ * {@link MAX_REFERENCE_BYTES}, or an eleventh file. A refused file does not
+ * stop the next one.
  */
 export function addReferences(
   held: readonly File[],
@@ -73,15 +66,13 @@ export function addReferences(
 ): ReferenceCheck {
   const files = [...held];
   const problems: ReferenceProblem[] = [];
-  let bytes = files.reduce((total, file) => total + file.size, 0);
   for (const file of incoming) {
-    const problem = problemOf(files, bytes, file);
+    const problem = problemOf(files, file);
     if (problem) {
       problems.push(problem);
       continue;
     }
     files.push(file);
-    bytes += file.size;
   }
   return { files, problems };
 }

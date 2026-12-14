@@ -3,9 +3,9 @@ import { computed } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 
 /**
- * Where the project's design system stands, under the inspector of the
- * Design system and the Components modes alike: writing, written or undone
- * and what, or not written and why, a stale tab's refusal included.
+ * Where the project's design system stands, under the settings panel and the
+ * component inspector of the Design system tab alike: writing, written or
+ * undone and what, or not written and why, a stale tab's refusal included.
  */
 const props = defineProps<{
   design: Pick<

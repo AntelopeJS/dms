@@ -114,7 +114,7 @@ const FOOTER_SUMMARY = z.object({
   label: z.string().describe("Shown before the figure: `Revenue`."),
   op: z.enum(["sum", "count"]),
   field: COLUMN.optional().describe(
-    "The number or price column a `sum` adds up.",
+    "The number or price column a `sum` adds up. A price column adds its amounts in the unit it stores, minor (whole cents) unless it states major; a new money column stores minor units.",
   ),
   where: z
     .object({
@@ -161,7 +161,7 @@ export const TABLE_VIEW_SETTINGS = {
 };
 
 const DESCRIPTION =
-  "Sets displays, named views and footer figures on a table page's TableView, checking every choice against the columns of the table first: a kanban needs a single-choice column, a sum a number or price column, a view's filters filterable columns and its sort sortable ones, the default display one the table offers. A key left out stays as the page has it; `null` removes it. A footer figure also mounts the controller's summary route. Nothing is written when a choice is refused or the page would not typecheck. Read the column names and types with builder_resource_structure first. For the page's title, icon, description and order use builder_configure_page.";
+  "Sets displays, named views and footer figures on a table page's TableView, checking every choice against the columns of the table first: a kanban needs a single-choice column, a sum a number or price column (a price adds up in the unit it stores, minor, whole cents, unless it states major), a view's filters filterable columns and its sort sortable ones, the default display one the table offers. A key left out stays as the page has it; `null` removes it. A footer figure also mounts the controller's summary route. Nothing is written when a choice is refused or the page would not typecheck. Read the column names and types with builder_resource_structure first. For the page's title, icon, description and order use builder_configure_page.";
 
 export const builderTableViewTool = defineTool({
   name: "builder_configure_table_view",

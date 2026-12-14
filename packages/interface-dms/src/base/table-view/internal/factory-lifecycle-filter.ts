@@ -98,6 +98,7 @@ export async function filterTableViewOptions<T extends object>(
     {
       ...options,
       enableTableExport: options.enableTableExport && grants.export,
+      enableTableImport: options.enableTableImport && grants.add,
       formComponents: adaptedFormComponents,
       inlineEdit: grants.edit ? options.inlineEdit : undefined,
       rowActions: adaptedRowActions,

@@ -93,7 +93,9 @@ describe("[unit] the builder tools over a mapped module's code read and keep the
     for (const value of ROW_VALUES) {
       expect(code, `the module's code holds ${value}`).to.not.include(value);
     }
-    expect(code).to.include("new DefaultDataTypes.PriceType()");
+    expect(code).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
     expect(code).to.not.include("currencyFrom");
   });
 

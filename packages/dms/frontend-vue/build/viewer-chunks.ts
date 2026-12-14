@@ -33,12 +33,6 @@ const SURFACES = [
       /[\\/]layers[\\/]dms-(?:ui[\\/]app[\\/]components[\\/]block-preview[\\/]MockupViewer|layout[\\/]app[\\/]custom-layouts[\\/]MockupLayout)\.vue$/,
   },
   {
-    chunk: "mockup-viewer-components",
-    within: "mockup-viewer",
-    roots:
-      /[\\/]block-preview[\\/]design-system[\\/]components[\\/]ComponentsMode\.vue$/,
-  },
-  {
     chunk: "mockup-viewer-design",
     within: "mockup-viewer",
     roots: /[\\/]block-preview[\\/]design-system[\\/]MockupDesignMode\.vue$/,

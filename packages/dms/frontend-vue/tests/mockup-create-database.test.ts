@@ -4,9 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   authFetch,
   availableAssistant,
-  built,
   click,
-  mountCards,
+  mountNewPage,
   navigateTo,
   startConversation,
 } from "./helpers/mockup-cards-runtime";
@@ -23,7 +22,7 @@ const SOURCE = "[data-dms-mockup-new-database-source]";
 const URL_INPUT = "[data-dms-mockup-new-database-url]";
 const CONNECT = "[data-dms-mockup-new-database-connect-button]";
 const CREATE = "[data-dms-mockup-new-create]";
-const FORM = "[data-dms-mockup-new-modal]";
+const FORM = "[data-dms-mockup-new-page]";
 
 let builder: FakeBuilder;
 
@@ -48,12 +47,7 @@ const builderCalls = () =>
   authFetch.mock.calls.filter(([url]) => url.startsWith("/api/builder"));
 
 async function openForm(): Promise<HTMLElement> {
-  const root = await mountCards(
-    [built],
-    {},
-    { assistant: availableAssistant() },
-  );
-  await click(root.querySelector("[data-dms-mockup-new]") ?? root);
+  const root = await mountNewPage({ assistant: availableAssistant() });
   await settle();
   return root;
 }
@@ -91,13 +85,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("sends no request to the builder while the form is closed (fails on a connections list read as the page loads)", async () => {
+it("sends no request to the builder when no assistant takes the request, and shows no section (fails on a connections list read for a page that does not draw the database)", async () => {
   route();
-  const root = await mountCards(
-    [built],
-    {},
-    { assistant: availableAssistant() },
-  );
+  const root = await mountNewPage();
   await settle();
 
   expect(root.querySelector(SECTION)).toBeNull();

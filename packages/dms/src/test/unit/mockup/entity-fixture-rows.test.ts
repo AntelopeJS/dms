@@ -16,8 +16,8 @@ import {
 const DEMO = mockupNameSchema.parse("desk");
 
 const ROWS: JsonObject[] = [
-  { id: 1042, customerId: "c1", total: 120.5, status: "pending" },
-  { id: 1043, customerId: "c1", total: 80, status: "delivered" },
+  { id: 1042, customerId: "c1", total: 12050, status: "pending" },
+  { id: 1043, customerId: "c1", total: 8000, status: "delivered" },
 ];
 
 const SPEC: JsonObject = {

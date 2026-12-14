@@ -116,7 +116,7 @@ export class PageTableViewTabs extends PageController(
       {
         accessorKey: "price",
         mode: "greater_than_or_equal_to",
-        value: "500",
+        value: "50000",
       },
     ],
     tabs: [

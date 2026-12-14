@@ -6,19 +6,27 @@ import {
   nextTick,
   reactive,
   type App,
+  type Component,
   type FunctionalComponent,
+  type Ref,
 } from "vue";
 import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, vi } from "vitest";
 import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
 import ui from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
-import { ASSISTANT_ACTIONS_KEY } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
+import {
+  ASSISTANT_ACTIONS_KEY,
+  ASSISTANT_SIGN_IN_KEY,
+} from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
 import type { BuilderAnswer, FetchOptions } from "./fake-builder";
+import { stubDmsState } from "./dms-state-stub";
 import { stubObservers } from "./fake-observers";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 
 const { default: MockupCards } =
   await import("../../layers/dms-ui/app/entries/mockups/MockupCards");
+const { default: MockupNew } =
+  await import("../../layers/dms-ui/app/entries/mockups/MockupNew");
 
 export const en = { ...core, ...ui, dms: { ...core.dms, ...ui.dms } };
 
@@ -261,12 +269,16 @@ export const authFetch =
   >();
 export const navigateTo = vi.fn();
 export const replaceRoute =
-  vi.fn<(target: { query: Record<string, string> }) => Promise<void>>();
+  vi.fn<
+    (target: { path?: string; query: Record<string, string> }) => Promise<void>
+  >();
 export const startConversation =
   vi.fn<(prompt: string, options?: { send?: boolean }) => void>();
 export const refresh = vi.fn();
 export const addToast = vi.fn();
 export const presentError = vi.fn();
+/** The app state `useDmsState` keeps: what a page offers the viewer stays here. */
+export const dmsState = new Map<string, Ref<unknown>>();
 
 /** What the confirm modal does once the user confirms: awaits `onConfirm`. */
 async function acceptingConfirm(options: {
@@ -285,6 +297,8 @@ beforeEach(() => {
   addToast.mockReset();
   presentError.mockReset();
   confirm.mockReset();
+  dmsState.clear();
+  stubDmsState(dmsState);
   vi.stubGlobal("useConfirm", () => ({ confirm }));
   vi.stubGlobal("useToast", () => ({ add: addToast }));
   authFetch.mockReset();
@@ -312,10 +326,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** What a mount of the cards is given besides the mockups. */
+/** What a mount is given besides the mockups. */
 export interface CardsOptions {
   /** The assistant the tab has: provided under its public key, as dms-assistant does. Absent, the tab has none. */
   assistant?: { isAvailable: boolean };
+  /** The "connect the assistant" block dms-assistant provides under its public key. Absent, the module has none. */
+  signIn?: Component;
   /** The address's query, as the router reads it. A replace of the address changes it. */
   query?: Record<string, string>;
 }
@@ -326,10 +342,10 @@ export const availableAssistant = () => ({
   startConversation,
 });
 
-export async function mountCards(
-  items: unknown[],
-  context: { firstPageLoading?: boolean } = {},
-  options: CardsOptions = {},
+async function mountApp(
+  component: Component,
+  props: { context?: object },
+  options: CardsOptions,
 ): Promise<HTMLElement> {
   host = document.createElement("div");
   document.body.append(host);
@@ -338,10 +354,9 @@ export async function mountCards(
     route.query = target.query;
   });
   vi.stubGlobal("useDmsRoute", () => route);
-  app = createApp(MockupCards, {
-    context: { items, firstPageLoading: false, refresh, ...context },
-  });
+  app = createApp(component, props);
   if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
+  if (options.signIn) app.provide(ASSISTANT_SIGN_IN_KEY, options.signIn);
   app.component("UTextarea", MOCKUP_UI_STUBS.UTextarea);
   app.component("USelect", MOCKUP_UI_STUBS.USelect);
   app.component("UCheckbox", UCheckbox);
@@ -360,6 +375,23 @@ export async function mountCards(
   app.mount(host);
   await nextTick();
   return host;
+}
+
+export function mountCards(
+  items: unknown[],
+  context: { firstPageLoading?: boolean } = {},
+  options: CardsOptions = {},
+): Promise<HTMLElement> {
+  return mountApp(
+    MockupCards,
+    { context: { items, firstPageLoading: false, refresh, ...context } },
+    options,
+  );
+}
+
+/** Mounts the New mockup page, as the router would at `/mockups/new`. */
+export function mountNewPage(options: CardsOptions = {}): Promise<HTMLElement> {
+  return mountApp(MockupNew, {}, options);
 }
 
 export const card = (root: HTMLElement, name: string) => {

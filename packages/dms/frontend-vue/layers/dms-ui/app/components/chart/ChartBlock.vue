@@ -266,9 +266,12 @@ const yAxisFormatter = computed<((value: number) => string) | undefined>(() => {
   if (!nestedContext?.valueFormat) return undefined;
   const fmt = nestedContext.valueFormat;
   const currency = nestedContext.currencyCode;
-  const precision = nestedContext.valuePrecision;
+  const writing = {
+    precision: nestedContext.valuePrecision,
+    unit: nestedContext.unit,
+  };
   return (value: number) =>
-    formatValue(value, fmt, locale.value, currency, precision);
+    formatValue(value, fmt, locale.value, currency, writing);
 });
 
 const apex = useApexChart(() => ({

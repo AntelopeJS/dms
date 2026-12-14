@@ -5,10 +5,18 @@ import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestPreviewPage,
 } from "../../composables/block-preview/previewNavigation";
-import { useRegisteredSidebarWidgets } from "../../composables/block-preview/registeredSidebarWidgets";
+import {
+  useRegisteredAppWidgets,
+  useRegisteredHeaderActions,
+  useRegisteredSidebarWidgets,
+  type RegisteredChromeEntry,
+} from "../../composables/block-preview/registeredSidebarWidgets";
 import { useStoreModuleInstaller } from "../../composables/block-preview/storeModuleInstaller";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
-import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
+import {
+  widgetBelongsTo,
+  type ModuleWidget,
+} from "../../utils/mockupModuleNavigation";
 
 /**
  * The module store a mockup draws when its sidebar's Modules button is
@@ -16,20 +24,23 @@ import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
  * each module of the mockup, with its icon, its title, its package or
  * "Custom module", its description, the pages it adds, extends or registers
  * (the ones its root holds marked owner only), the settings pages it adds and
- * the sidebar widgets the dashboard has registered for it. The pill says
- * whether the project has the module (Installed) or the mockup adds it (To
- * install). A card of a module that has a page the viewer draws opens the
- * first one, a registered page read-only included. A catalog module the
- * project does not run shows the command that adds it. When the store can add
- * it, an Install button installs it as the Modules page does, and the frame
- * reloads once the frontend serves it; otherwise the card says what is left to
- * do by hand. A custom module has no command, so its card offers no install.
+ * the sidebar widgets, the header actions and the app widgets the dashboard
+ * has registered for it. The pill says whether the project has the module
+ * (Installed) or the mockup adds it (To install). A card of a module that has
+ * a page the viewer draws opens the first one, a registered page read-only
+ * included. A catalog module the project does not run shows the command that
+ * adds it. When the store can add it, an Install button installs it as the
+ * Modules page does, and the frame reloads once the frontend serves it;
+ * otherwise the card says what is left to do by hand. A custom module has no
+ * command, so its card offers no install.
  */
 const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const sidebarWidgets = useRegisteredSidebarWidgets();
+const headerActions = useRegisteredHeaderActions();
+const appWidgets = useRegisteredAppWidgets();
 const cardUi = atomTheme("card", DMS_CARD);
 const installer = useStoreModuleInstaller();
 
@@ -50,12 +61,39 @@ function widgetName(id: string): string {
   return id.slice(id.indexOf(":") + 1).replaceAll("-", " ");
 }
 
-/** The sidebar widgets registered for an installed module: ones scoped to it, and ones whose id it prefixes. */
-function widgetsOf(module: PreviewStoreModule): string[] {
+/** What the dashboard registered for an installed module: the entries scoped to it, and the ones whose id it prefixes. */
+function registeredOf<Entry extends ModuleWidget>(
+  entries: readonly Entry[],
+  module: PreviewStoreModule,
+): Entry[] {
   if (module.package === undefined || !module.installed) return [];
-  return sidebarWidgets.value
-    .filter((widget) => widgetBelongsTo(widget, module.id))
-    .map((widget) => widgetName(widget.id));
+  return entries.filter((entry) => widgetBelongsTo(entry, module.id));
+}
+
+function widgetsOf(module: PreviewStoreModule): string[] {
+  return registeredOf(sidebarWidgets.value, module).map((widget) =>
+    widgetName(widget.id),
+  );
+}
+
+/** The sections of a card that list what a module registered in the dock and the header, each an icon and a label. */
+function chromeOf(module: PreviewStoreModule): Array<{
+  key: string;
+  title: string;
+  entries: RegisteredChromeEntry[];
+}> {
+  return [
+    {
+      key: "header-actions",
+      title: t("dms.mockup.store_header_actions"),
+      entries: registeredOf(headerActions.value, module),
+    },
+    {
+      key: "app-widgets",
+      title: t("dms.mockup.store_app_widgets"),
+      entries: registeredOf(appWidgets.value, module),
+    },
+  ].filter((section) => section.entries.length > 0);
 }
 </script>
 
@@ -240,6 +278,28 @@ function widgetsOf(module: PreviewStoreModule): string[] {
               class="text-default truncate text-sm capitalize"
             >
               {{ widget }}
+            </li>
+          </ul>
+        </div>
+        <div
+          v-for="section in chromeOf(module)"
+          :key="section.key"
+          class="space-y-1"
+          :data-dms-mockup-store-section="section.key"
+        >
+          <div
+            class="text-dimmed text-2xs font-semibold tracking-wide uppercase"
+          >
+            {{ section.title }}
+          </div>
+          <ul class="space-y-0.5">
+            <li
+              v-for="entry in section.entries"
+              :key="entry.id"
+              class="text-default flex items-center gap-1.5 text-sm"
+            >
+              <UIcon :name="entry.icon" class="text-dimmed size-3.5 shrink-0" />
+              <span class="truncate">{{ processI18n(entry.label) }}</span>
             </li>
           </ul>
         </div>

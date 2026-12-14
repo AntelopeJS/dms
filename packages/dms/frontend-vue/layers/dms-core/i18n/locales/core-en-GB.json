@@ -420,6 +420,7 @@
       "too_short": "This value is too short.",
       "too_small": "This value is too small.",
       "too_large": "This value is too large.",
+      "too_many_decimals": "This amount has more decimals than its currency allows.",
       "named_required": "{field} is required.",
       "named_invalid": "{field} is not valid.",
       "with_values": "{message}: {values}",
@@ -810,7 +811,18 @@
         "count_batch_uri_too_long": "Count batch URI too long.",
         "too_many_count_batch_queries": "Too many count batch queries.",
         "missing_ids": "Missing ids.",
-        "unknown_footer_summary": "Unknown footer summary \"{id}\"."
+        "unknown_footer_summary": "Unknown footer summary \"{id}\".",
+        "import_refused": "The file was refused and no row was created. Problems found: {count}.",
+        "import_row_refused": "The row was refused.",
+        "import_unknown_column": "No exported column has this name.",
+        "import_duplicate_column": "This column appears more than once.",
+        "import_malformed_csv": "This line is not valid CSV.",
+        "import_no_rows": "The file holds no row to import.",
+        "import_too_many_rows": "The file holds more than {max} rows. Split it and import the parts one by one.",
+        "import_missing_mandatory": "A value is required.",
+        "import_invalid_value": "This value is not accepted.",
+        "import_not_a_number": "This is not a number.",
+        "import_too_many_decimals": "More decimals than {currency} allows ({decimals})."
       },
       "file": {
         "not_found": "File not found",

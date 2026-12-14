@@ -103,7 +103,13 @@ export function referencedColumns(options: ReferencingOptions): string[] {
   );
 }
 
-function soleCurrency(
+/**
+ * The one ISO 4217 code `values` hold: none when they hold no code, several, or
+ * a text that is no known currency.
+ *
+ * @internal
+ */
+export function soleCurrency(
   values: readonly string[] | undefined,
 ): string | undefined {
   const [only, ...rest] = values ?? [];

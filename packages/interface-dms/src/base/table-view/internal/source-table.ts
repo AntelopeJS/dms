@@ -260,6 +260,7 @@ function serveSourceTable<Column extends TableViewSourceColumn>(
     pinnedRows: options.pinnedRows,
     customButtons: serializeCustomButtons(options.customButtons),
     enableTableExport: false,
+    enableTableImport: false,
     realtime: false,
     realtimeTopic: options.realtimeTopic,
     liveHold: options.liveHold,

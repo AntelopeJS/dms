@@ -54,6 +54,6 @@ await test("an e2e selection builds dms-design before it lists the journeys; a r
 
 await test("an empty selection still runs the checks folder's own tests; a runner that runs nothing passes a broken selection script", () => {
   assert.deepEqual(testCommands([]), [
-    "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs checks/readme-banner.test.mjs checks/packed-files.test.mjs",
+    "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs checks/readme-banner.test.mjs checks/packed-files.test.mjs checks/single-tailwind-variants.test.mjs",
   ]);
 });

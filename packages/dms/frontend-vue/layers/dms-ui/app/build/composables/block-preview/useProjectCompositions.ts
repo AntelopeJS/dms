@@ -6,7 +6,7 @@ import {
   parseProjectCompositions,
 } from "../../utils/projectCompositions";
 
-/** The project's named compositions as the Components mode lists them, and a way to read them again after a change. */
+/** The project's named compositions as the Design system tab lists them, and a way to read them again after a change. */
 export interface ProjectCompositions {
   list: Readonly<Ref<readonly ProjectComposition[]>>;
   read: () => Promise<void>;

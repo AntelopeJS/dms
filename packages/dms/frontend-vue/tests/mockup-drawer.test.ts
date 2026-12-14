@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import MockupDrawer from "../layers/dms-ui/app/entries/components/block-preview/MockupDrawer";
-import MockupDrawerToggle from "../layers/dms-ui/app/entries/components/block-preview/MockupDrawerToggle";
 import {
   DRAWERS,
   type DrawerSide,
@@ -52,16 +51,14 @@ async function mount(side: DrawerSide): Promise<HTMLElement> {
               layout,
               label: "panel",
               openLabel: "open",
+              closeLabel: "close",
               icon: "i-ph-pencil-simple",
               shortLabel: "Edition",
               shortcut: side === "left" ? "left_panel" : "right_panel",
               resizeLabel: "resize",
             },
             {
-              default: () => [
-                h("p", { "data-content": "" }, "content"),
-                h(MockupDrawerToggle, { label: "fold" }),
-              ],
+              default: () => [h("p", { "data-content": "" }, "content")],
             },
           );
       },
@@ -82,7 +79,7 @@ const find = (root: HTMLElement, selector: string): HTMLElement => {
   return found;
 };
 const width = (root: HTMLElement) =>
-  find(root, "[data-dms-drawer]").style.width;
+  find(root, "[data-dms-drawer-body]").style.width;
 
 async function key(root: HTMLElement, name: string, times = 1): Promise<void> {
   const edge = find(root, "[data-dms-drawer-resize]");
@@ -205,34 +202,92 @@ describe("a drawer's resize edge", () => {
   });
 });
 
-describe("a drawer's fold", () => {
-  it("folds to a rail from the toggle inside it, opens again from the rail's button, and hands the focus to the toggle that takes the place of the one clicked (fails when the rail cannot open it or the focus drops to the body)", async () => {
-    const root = await mount("left");
-    find(root, "[data-dms-drawer-toggle]").click();
-    await nextTick();
-    await nextTick();
-    expect(root.querySelector("[data-content]")).toBeNull();
-    const open = find(
-      root,
-      '[data-dms-drawer-rail="left"] [data-dms-drawer-toggle]',
-    );
-    expect(open.getAttribute("aria-label")).toBe("open");
-    expect(document.activeElement).toBe(open);
+const rail = (root: HTMLElement) => find(root, "[data-dms-drawer-toggle]");
+const caretOf = (root: HTMLElement) =>
+  rail(root).querySelector("[name^='i-ph-caret']")?.getAttribute("name");
 
-    open.click();
-    await nextTick();
-    await nextTick();
-    expect(root.querySelector("[data-content]")).not.toBeNull();
-    expect(document.activeElement).toBe(
-      find(root, "[data-dms-drawer] [data-dms-drawer-toggle]"),
-    );
+async function click(root: HTMLElement): Promise<void> {
+  rail(root).click();
+  await nextTick();
+  await nextTick();
+}
+
+describe("a drawer's fold", () => {
+  it.each(["left", "right"] as const)(
+    "keeps its rail while open, folds on a click of it and opens again on a second, on the %s (fails when the open drawer has no rail, or the rail is a second element that takes the click's place)",
+    async (side) => {
+      const root = await mount(side);
+      const button = rail(root);
+      expect(root.querySelector("[data-content]")).not.toBeNull();
+      expect(root.querySelectorAll("[data-dms-drawer-toggle]")).toHaveLength(1);
+      expect(root.querySelector("[data-dms-drawer-rail]")).toBeNull();
+
+      await click(root);
+      expect(root.querySelector("[data-content]")).toBeNull();
+      expect(
+        root.querySelector(`[data-dms-drawer-rail="${side}"]`),
+      ).not.toBeNull();
+      expect(rail(root)).toBe(button);
+
+      await click(root);
+      expect(root.querySelector("[data-content]")).not.toBeNull();
+      expect(root.querySelector(`[data-dms-drawer="${side}"]`)).not.toBeNull();
+      expect(rail(root)).toBe(button);
+    },
+  );
+
+  it("keeps the focus on the rail through a fold and an unfold (fails when the focus drops to the body, or moves to a button that replaces the rail)", async () => {
+    const root = await mount("left");
+    const button = rail(root);
+    button.focus();
+    await click(root);
+    expect(document.activeElement).toBe(button);
+    await click(root);
+    expect(document.activeElement).toBe(button);
   });
+
+  it("puts the rail on the edge facing the canvas: the end of a left drawer, the start of a right one (fails when both rails sit on the same side)", async () => {
+    const left = await mount("left");
+    const leftAside = find(left, "[data-dms-drawer]");
+    expect(leftAside.className).toContain("flex-row-reverse");
+    expect(leftAside.firstElementChild?.contains(rail(left))).toBe(true);
+
+    const right = await mount("right");
+    const rightAside = find(right, "[data-dms-drawer]");
+    expect(rightAside.className).not.toContain("flex-row-reverse");
+    expect(rightAside.firstElementChild?.contains(rail(right))).toBe(true);
+  });
+
+  it.each([
+    ["left", "i-ph-caret-right", "i-ph-caret-left"],
+    ["right", "i-ph-caret-left", "i-ph-caret-right"],
+  ] as const)(
+    "flips the %s rail's caret, aria-expanded, name, tooltip and hook between folded and open (fails when the caret keeps pointing one way, or the open rail keeps the folded name)",
+    async (side, folded, open) => {
+      const root = await mount(side);
+      expect(caretOf(root)).toBe(open);
+      expect(rail(root).getAttribute("aria-expanded")).toBe("true");
+      expect(rail(root).getAttribute("aria-label")).toBe("close");
+      expect(find(root, "[data-tip]").dataset.tip).toBe("close");
+      expect(rail(root).dataset.dmsMockupPanelClose).toBe(side);
+      expect(rail(root).dataset.dmsMockupPanelOpen).toBeUndefined();
+      expect(find(root, "[data-dms-drawer]").getAttribute("aria-label")).toBe(
+        "panel",
+      );
+
+      await click(root);
+      expect(caretOf(root)).toBe(folded);
+      expect(rail(root).getAttribute("aria-expanded")).toBe("false");
+      expect(rail(root).getAttribute("aria-label")).toBe("open");
+      expect(find(root, "[data-tip]").dataset.tip).toBe("open");
+      expect(rail(root).dataset.dmsMockupPanelOpen).toBe(side);
+      expect(rail(root).dataset.dmsMockupPanelClose).toBeUndefined();
+    },
+  );
 
   it("folds to one button that fills the rail, names the drawer vertically and tips its shortcut (fails when only a small icon at the top of the rail opens it, the rail has no tooltip, or the button shows the arrow cursor)", async () => {
     const root = await mount("left");
-    find(root, "[data-dms-drawer-toggle]").click();
-    await nextTick();
-    await nextTick();
+    await click(root);
     const rail = find(root, '[data-dms-drawer-rail="left"]');
     const buttons = rail.querySelectorAll("button");
     expect(buttons).toHaveLength(1);

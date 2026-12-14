@@ -158,7 +158,7 @@ describe("Overview arrows in the viewer", () => {
       }),
     );
     viewer.host
-      .querySelector<HTMLElement>("[data-dms-mockup-close-page]")
+      .querySelector<HTMLElement>('[data-dms-mockup-back="diagram"]')
       ?.click();
     await flush();
   });

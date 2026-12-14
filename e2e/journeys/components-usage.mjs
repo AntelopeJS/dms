@@ -14,11 +14,11 @@ const BUTTON = "Button";
 const PICK_TIMEOUT_MS = 3000;
 const MODE_TIMEOUT_MS = 30_000;
 const SKETCH = "Loyalty banner";
-const REQUEST = "Rounder corners";
 const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
 const POLL_MS = 500;
 const SETTLE_MS = 150;
+const SETTLE_TIMEOUT_MS = 3000;
 /** How long the journey waits for the dev server's full reload of the editor once a component is added. */
 const RELOAD_WAIT_MS = 10_000;
 
@@ -102,23 +102,6 @@ async function buttonsCounted(ctx, expected) {
   }
 }
 
-/**
- * The texts of the mockup's notes, once one carries the composer's request or the wait is over: the composer
- * clears its input before the note is posted.
- *
- * @param {Ctx} ctx
- * @param {string} name
- */
-async function pinnedRequests(ctx, name) {
-  const deadline = Date.now() + MODE_TIMEOUT_MS;
-  for (;;) {
-    const notes = await ctx.api("GET the mockup's notes", { method: "GET", path: `/api/mockup/${name}/annotations` });
-    const texts = itemsOf(fieldOf(notes.body, "annotations")).map((note) => textOf(fieldOf(note, "text")));
-    if (texts.some((text) => text.endsWith(`: ${REQUEST}`)) || Date.now() > deadline) return texts;
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  }
-}
-
 /** @param {Page} page */
 const codeLines = (page) => page.locator("[data-dms-component-code-line]").count();
 
@@ -184,7 +167,30 @@ const onScreen = (page, selector) =>
       () => false,
     );
 
-/** The title of the To create card on the Components canvas. */
+/**
+ * Whether the Design system canvas's minimap lies whole inside the canvas's viewport, which ends at the inspector's rail.
+ *
+ * @param {Page} page
+ */
+const minimapInCanvas = (page) =>
+  page
+    .waitForFunction(
+      () => {
+        const room = document.querySelector("[data-dms-components-viewport]")?.getBoundingClientRect();
+        const map = document.querySelector("[data-dms-components-viewport] [data-dms-canvas-minimap]")?.getBoundingClientRect();
+        const rail = document.querySelector("[data-dms-components-mode] > aside")?.getBoundingClientRect();
+        if (!room || !map || !rail) return false;
+        return map.left >= room.left && map.right <= room.right && map.top >= room.top && map.bottom <= room.bottom && map.right <= rail.left;
+      },
+      undefined,
+      { timeout: SETTLE_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+
+/** The title of the To create card on the Design system canvas. */
 const CARD_TITLE = '[data-dms-component-card="to_create"] [data-dms-component-card-title]';
 
 /**
@@ -220,8 +226,8 @@ export const journeys = [
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
     frontend: "dev",
     backend: "dev",
-    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, pins a request to the agent, and counts a component added to the code after the dev server's reload, which keeps the mode and the selection",
-    entryPoint: "/mockup?name=<mockup>, Pages then Components mode",
+    title: "a click on a button in a page offers to tune it, which opens the Design system tab on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, and counts a component added to the code after the dev server's reload, which keeps the tab and the selection",
+    entryPoint: "/mockup?name=<mockup>, Pages then the Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-usage";
@@ -237,7 +243,7 @@ export const journeys = [
         await ctx.verify("a click on a button of a block offers to tune it on the block's toolbar", [ctx.holds("the toolbar names the button", (picked.tune ?? "").length > 0, picked.tune ?? picked.seen)], { critical: true });
         await tab.page.locator("[data-dms-mockup-tune]").click({ timeout: MODE_TIMEOUT_MS });
         const landed = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
-        await ctx.verify("Tune opens the Components mode on the button's card, its variant in the inspector", [
+        await ctx.verify("Tune opens the Design system tab on the button's card, its variant in the inspector", [
           ctx.holds("the Buttons card is selected", landed, "selection"),
           ctx.holds("the inspector tunes a variant", await tab.page.locator("[data-dms-components-tuner]").isVisible(), "tuner"),
         ]);
@@ -257,15 +263,23 @@ export const journeys = [
         await tab.page.locator("[data-dms-component-go-to]").first().click({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("Go to opens the block in Pages, selected", [ctx.holds("the block is selected", await shows(tab.page, "[data-dms-mockup-selection]"), "selection")]);
 
-        await switchMode(tab.page, "Components");
+        await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, '[data-dms-component-card="to_create"]');
         const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
+        const minimapClear = await minimapInCanvas(tab.page);
+        await tab.page.locator("[data-dms-components-mode] [data-dms-mockup-panel-close=right]").click({ timeout: MODE_TIMEOUT_MS });
+        const minimapClearFolded = await minimapInCanvas(tab.page);
+        await tab.page.locator("[data-dms-components-mode] [data-dms-mockup-panel-open=right]").click({ timeout: MODE_TIMEOUT_MS });
+        await ctx.verify("the minimap stays inside the canvas, left of the inspector, open and folded", [
+          ctx.holds("inspector open", minimapClear, "minimap"),
+          ctx.holds("inspector folded", minimapClearFolded, "minimap"),
+        ]);
         const sketchShown = await shows(tab.page, "[data-dms-design-to-create]");
         const sketchText = sketchShown ? ((await tab.page.locator("[data-dms-design-to-create]").first().textContent({ timeout: PICK_TIMEOUT_MS })) ?? "") : "";
         const light = await toCreateContrast(tab.page);
         await tab.page.keyboard.press("Shift+D");
         const darkened = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=components] [data-dms-components-viewport]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
+          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=design] [data-dms-component-card=to_create] [data-dms-component-card-body]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
             () => true,
             () => false,
@@ -273,11 +287,11 @@ export const journeys = [
         const stillListed = await shows(tab.page, "[data-dms-design-to-create]");
         const dark = await toCreateContrast(tab.page);
         await ctx.verify("To create lists the mockup's sketch, readable on a light and a dark canvas", [
-          ctx.holds("selecting the card brings it on screen", inView, "camera"),
+          ctx.holds("selecting the card from its address brings it on screen", inView, "camera"),
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
           ctx.holds("AA on the light canvas", light.sketch >= AA, light.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the light canvas", light.title >= AA, light.title.toFixed(2)),
-          ctx.holds("the canvas viewport turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
+          ctx.holds("the To create card turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
           ctx.holds("AA on the dark canvas", dark.sketch >= AA, dark.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the dark canvas", dark.title >= AA, dark.title.toFixed(2)),
         ]);
@@ -287,28 +301,8 @@ export const journeys = [
         const onSketch = await shows(tab.page, "[data-dms-mockup-selection]");
         await ctx.verify("its Go to selects the sketch on its page", [ctx.holds("the sketch is selected", onSketch && new URL(tab.page.url()).searchParams.get("page") === "home", tab.page.url())]);
 
-        await switchMode(tab.page, "Components");
+        await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
-        await tab.page.locator("[data-dms-composer-input]").fill(REQUEST, { timeout: MODE_TIMEOUT_MS });
-        await tab.page.locator("[data-dms-composer-input]").press("Enter", { timeout: MODE_TIMEOUT_MS });
-        const pinned = await tab.page
-          .waitForFunction(
-            () => {
-              const input = document.querySelector("[data-dms-composer-input]");
-              return input instanceof HTMLTextAreaElement && input.value === "";
-            },
-            undefined,
-            { timeout: MODE_TIMEOUT_MS },
-          )
-          .then(
-            () => true,
-            () => false,
-          );
-        const texts = await pinnedRequests(ctx, name);
-        await ctx.verify("a request typed in the composer is pinned for the agent with its subject", [
-          ctx.holds("the composer sent and cleared", pinned, "composer"),
-          ctx.holds("a note carries the request", texts.some((text) => text.endsWith(`: ${REQUEST}`)), texts.join(" | ")),
-        ]);
 
         const reloaded = tab.page.waitForEvent("load", { timeout: RELOAD_WAIT_MS }).then(
           () => true,
@@ -318,10 +312,10 @@ export const journeys = [
         writeFileSync(probe, '<template>\n  <UButton label="One" />\n  <UButton color="neutral" variant="ghost" label="Two" />\n</template>\n');
         const counted = await buttonsCounted(ctx, buttons + 2);
         const didReload = await reloaded;
-        const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="components"]');
+        const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="design"]');
         const selectionKept = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
         await ctx.verify(
-          "the dev server's reload keeps Components mode and the Buttons selection, from the URL",
+          "the dev server's reload keeps the Design system tab and the Buttons selection, from the URL",
           [
             ctx.holds("the dev server reloaded the page", didReload, "load event"),
             ctx.holds("mode and selection come back", modeKept && selectionKept, `mode ${String(modeKept)}, selection ${String(selectionKept)}, ${tab.page.url()}`),

@@ -35,14 +35,14 @@ installed engine doesn't support it — explain the limitation instead of retryi
    (default true), `searchable`, `sortable`, `filterable`, `access`
    (`read`|`readwrite`, default `readwrite`), `required`, `indexed`, `order`. Names
    colliding with a DataController route or model property (`_id`, `model`, `get`,
-   `list`, `select`, `count`, `new`, `edit`, `delete`, `archive`, `restore`,
+   `list`, `select`, `count`, `new`, `import`, `edit`, `delete`, `archive`, `restore`,
    `exportStart`, `exportStatus`, `exportDownload`) are rejected with `invalid_config`.
 
 ## Column presentation
 
 `builder_add_field`, `builder_configure_field`, `builder_create_resource` `fields` and `builder_map_resources` `fields[]` also take, in MCP mode too:
 
-- `display: { type, options? }`, a cell display: `identity`, `pills`, `relative_date`, `indicator`, `status_pill`, `two_line`, `progress`, `sparkline`, `duration`, `bytes`, `string` or `mono`. Options are checked per display: a bad one is `invalid_config` naming it (`builder_map_resources` skips the relation with a `relation_skipped` warning). On a mapped column it is a badge or a price, or a cell display over a column with neither.
+- `display: { type, options? }`, a cell display: `identity`, `pills`, `relative_date`, `indicator`, `status_pill`, `two_line`, `progress`, `sparkline`, `duration`, `bytes`, `string` or `mono`. Options are checked per display: a bad one is `invalid_config` naming it (`builder_map_resources` skips the relation with a `relation_skipped` warning). On a mapped column it is a badge or a price, or a cell display over a column with neither. A price is `{ "kind": "price", "currency"?, "unit"? }`: `minor` for whole minor units (1234 is €12.34), `major` for decimal amounts. Left out, the Builder writes `minor` for a column the database declares an integer and `major` otherwise; send `unit` when the integrator says otherwise.
 - `group` (a form group id), `isVisible`, `size` (> 0), `cellWrap`, `description`.
 - In `builder_configure_field`'s patch each may be `null` to remove it.
 
@@ -81,7 +81,8 @@ The one idea worth stating here, because it is what makes a query reusable: a fi
 can be **bound to a request parameter** instead of baked into the chain
 (`{ "$param": { "name": "min" } }`), so one query answers `?min=25` and `?min=100`
 rather than needing a query per threshold. Bake the value in when it is part of what the
-query _means_ (in-stock rows), bind it when the caller chooses (a price threshold). The
+query _means_ (in-stock rows), bind it when the caller chooses (a price threshold, in the
+minor units the price stores: `?max=2000` is €20). The
 `name`/`in` you give a `$param` shape the route, not the model: the route reads the value
 from that source and hands it to the model method, whose own parameter is named for you.
 

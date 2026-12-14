@@ -10,6 +10,7 @@ import { useComposedText } from "../../../../dms-core/app/composables/translatio
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
 import { isComposedText } from "../../../../dms-core/app/utils/composedText";
+import type { MoneyUnit } from "../../../../dms-core/app/utils/money";
 
 interface KeyValueListBlockItem extends Omit<
   KeyValueItem,
@@ -25,6 +26,8 @@ interface KeyValueListBlockProps extends DefaultComponentProps {
   dense?: boolean;
   columns?: number;
   currency?: string;
+  /** How `money` values are stored: minor units (cents) unless `"major"`. */
+  unit?: MoneyUnit;
   /** Eyebrow title of the card head. */
   title?: string;
   /** Card surface around the list; off when it sits inside a Card block. */
@@ -135,6 +138,7 @@ const listClass = computed(() => (props.card ? "px-4.5 py-2" : undefined));
       :dense="props.dense"
       :columns="props.columns"
       :currency="props.currency"
+      :unit="props.unit"
       :loading="isPending"
       :item-attrs="itemAttrs"
       :skeleton-count="props.skeletonCount"

@@ -30,6 +30,7 @@ import { TableViewFunctions } from "./factory-helpers";
 import { declaresCounters, warnIfTabsLackCountBatch } from "./internal/tabs";
 import { declareTabNavBadges } from "./internal/nav-badges";
 import { warnIfSummaryLacksRoute } from "./internal/footer";
+import { warnIfPriceColumnsLackUnit } from "./internal/price-units";
 import { tableViewAccess } from "./internal/writer";
 import { tableViewFromSource } from "./source";
 import { validateTableViewOptions } from "./internal/validation";
@@ -41,6 +42,20 @@ import {
   prepareTableViewSerialization,
   serializeTableView,
 } from "./internal/factory-lifecycle-options";
+
+/**
+ * What a controller's mounted routes let its table view serve: the export
+ * needs all its routes, the import needs `import` and the `new` it creates
+ * through.
+ */
+function servedTransfers(endpoints: DataAPIMeta["endpoints"]) {
+  return {
+    isExportEnabled: Object.keys(TableViewRoutes.ExportRoutes).every(
+      (key) => !!endpoints[key],
+    ),
+    isImportEnabled: !!endpoints.import && !!endpoints.new,
+  };
+}
 
 /**
  * A table of the rows `controller` serves.
@@ -86,11 +101,11 @@ export function TableView<T extends ControllerClass>(
     endpoints,
   );
 
+  warnIfPriceColumnsLackUnit(controller, controller.location, meta);
+
   stampAttachmentFields(meta, controller.location);
 
-  const isExportEnabled = Object.keys(TableViewRoutes.ExportRoutes).every(
-    (key) => !!endpoints[key],
-  );
+  const { isExportEnabled, isImportEnabled } = servedTransfers(endpoints);
 
   assertArchiveFieldFilter(controller, meta.archiveField);
 
@@ -132,6 +147,7 @@ export function TableView<T extends ControllerClass>(
     forms,
     serializedExpandable,
     isExportEnabled,
+    isImportEnabled,
   });
 
   const isPageMode = options.formContainer?.type === "page";

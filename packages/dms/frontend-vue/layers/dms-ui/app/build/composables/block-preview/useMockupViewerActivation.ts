@@ -31,6 +31,8 @@ interface ViewerActivationOptions {
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
   isSettled: Readonly<Ref<boolean>>;
+  /** Whether another view is drawn over the page view, the DB explorer. */
+  isObscured: Readonly<Ref<boolean>>;
   /** The CSS variables the frames draw with, which a capture is current for. */
   variables: Readonly<Ref<PreviewVariables>>;
   /** What the frames draw of the written design, whose fingerprint a capture is current for; undefined until the design is read. */
@@ -77,5 +79,6 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       () => options.isRequested.value || options.isStoreOpen.value,
     ),
     isSettled: options.isSettled,
+    isObscured: options.isObscured,
   });
 }

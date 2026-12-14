@@ -60,7 +60,10 @@ export function generateDefinition(): JsonObject {
                   "number",
                   "A number in the range: an integer when both bounds are.",
                 ),
-                rangeKind("money", "An amount in the range, to the cent."),
+                rangeKind(
+                  "money",
+                  "An amount in the range, in whole minor units (cents).",
+                ),
                 {
                   type: "array",
                   items: { type: "string" },

@@ -53,6 +53,7 @@ import {
   fetchRowForGuard as fetchRowForGuardHelper,
   rowIdText,
 } from "../../db";
+import { minorPriceWriter } from "./table-view-export-money";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 
@@ -75,6 +76,7 @@ interface ExportBatch {
   pendingRecordBatch: Stream<unknown>;
   writer: ExportWriter;
   headers: string[];
+  writePrices: (row: StoredRow) => StoredRow;
 }
 
 async function processBatch({
@@ -84,6 +86,7 @@ async function processBatch({
   pendingRecordBatch,
   writer,
   headers,
+  writePrices,
 }: ExportBatch): Promise<void> {
   const dbResult = await pendingRecordBatch.run();
   const results = await Promise.all(
@@ -97,7 +100,7 @@ async function processBatch({
   Validation.ClearInternal(controllerMetadata, results);
 
   for (const recordData of results) {
-    writer.appendRow(headers, recordData);
+    writer.appendRow(headers, writePrices(recordData));
   }
 }
 
@@ -284,6 +287,7 @@ export async function generateTableViewExport({
       user,
     }),
   );
+  const writePrices = await minorPriceWriter(controller, ctx, user);
 
   const totalRecordsCount = await queryTotal.run();
 
@@ -309,6 +313,7 @@ export async function generateTableViewExport({
       pendingRecordBatch,
       writer,
       headers,
+      writePrices,
     });
 
     if (totalRecordsCount > 0) {
@@ -550,6 +555,10 @@ export const countWithSearch = countWithSearchFunc;
 export { summarizeWithSearch } from "./footer-summary";
 
 export { resolveBulkRowIds } from "./bulk-selection";
+
+export { readImportRows } from "./table-view-import";
+
+export { decodeCell, type ImportColumn } from "./table-view-import-cells";
 
 export namespace internal {
   export const PublishMutation = publishTableViewMutation;

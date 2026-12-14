@@ -10,6 +10,7 @@ import { useDevReloading } from "../build/composables/dev-reload/useDevReloadHol
 import { usePageLiveHost } from "#dms-ui/app/entries/composables/live/usePageLiveHost";
 import { usePageDataRefresh } from "#dms-ui/app/entries/composables/live/usePageDataRefresh";
 import { usePageRecordDeletion } from "../composables/page/usePageRecordDeletion";
+import HomepageEmptyState from "../build/components/pages/HomepageEmptyState.vue";
 import { pageValidationRedirect } from "../build/utils/pageValidationRedirect";
 import { resolveComponentChildren } from "#dms-ui/app/utils/componentTree";
 import { isFunction, isObject, isString } from "#dms-core/app/utils/type-check";
@@ -27,29 +28,62 @@ function normalizePath(path: string): string {
   return withoutTrailingSlash(path) || "/";
 }
 
-async function redirectDeniedHomepage(): Promise<boolean> {
-  if (normalizePath(route.path) !== normalizePath(homepage)) {
+/**
+ * What the homepage shows in place of a page: only at the homepage address,
+ * and only while the page there is missing or denied.
+ */
+const homepageAnswer = computed(() => {
+  const metadata = pagelayoutMetadata.value;
+  if (
+    normalizePath(route.path) !== normalizePath(homepage) ||
+    (metadata && metadata.hasAccess !== false)
+  ) {
+    return undefined;
+  }
+  return homepageFallback(siteLayout.siteLayoutTree.value);
+});
+
+const emptyHomepageReason = computed(() => {
+  const kind = homepageAnswer.value?.kind;
+  return kind === "empty-project" || kind === "no-access" ? kind : undefined;
+});
+
+/**
+ * Answers the homepage with its fallback: a redirect to the first page the
+ * person can open, or the empty screen the template draws. False at any other
+ * address.
+ */
+async function settleHomepage(): Promise<boolean> {
+  const answer = homepageAnswer.value;
+  if (!answer) {
     return false;
   }
-  const fallback = firstAccessiblePagePath(siteLayout.siteLayoutTree.value);
-  if (!fallback || normalizePath(fallback) === normalizePath(route.path)) {
-    return false;
+  if (answer.kind === "redirect") {
+    isLeavingPage.value = true;
+    await navigateDms(answer.path, { replace: true });
   }
-  await navigateDms(fallback, { replace: true });
   return true;
+}
+
+async function handleMissingPage(): Promise<void> {
+  if (import.meta.env.DEV && devReloading.value) {
+    return;
+  }
+  if (await settleHomepage()) {
+    return;
+  }
+  throw showDmsError({
+    statusCode: HTTP_NOT_FOUND,
+    statusMessage: "Page not found",
+  });
 }
 
 async function checkPageMetadata(
   metadata: PageInfo | undefined,
 ): Promise<void> {
   if (!metadata) {
-    if (import.meta.env.DEV && devReloading.value) {
-      return;
-    }
-    throw showDmsError({
-      statusCode: HTTP_NOT_FOUND,
-      statusMessage: "Page not found",
-    });
+    await handleMissingPage();
+    return;
   }
 
   if (metadata.hasAccess !== false) {
@@ -77,20 +111,15 @@ async function recheckAccessWithFreshSession(): Promise<void> {
 
   const freshMetadata = pagelayoutMetadata.value;
   if (!freshMetadata) {
-    if (import.meta.env.DEV && devReloading.value) {
-      return;
-    }
-    throw showDmsError({
-      statusCode: HTTP_NOT_FOUND,
-      statusMessage: "Page not found",
-    });
+    await handleMissingPage();
+    return;
   }
 
   if (freshMetadata.hasAccess !== false) {
     return;
   }
 
-  if (await redirectDeniedHomepage()) {
+  if (await settleHomepage()) {
     return;
   }
 
@@ -186,20 +215,10 @@ if (siteLayout.loadingError && siteLayout.loadingError.value) {
 await enforcePageValidation();
 await checkPageMetadata(pagelayoutMetadata.value);
 
-if (!pagelayoutMetadata.value && !(import.meta.env.DEV && devReloading.value)) {
-  throw createDmsError({
-    statusCode: HTTP_NOT_FOUND,
-    statusMessage: "Page not found",
-  });
-}
-
 if (import.meta.env.DEV) {
-  watch(devReloading, (reloading) => {
+  watch(devReloading, async (reloading) => {
     if (!reloading && !pagelayoutMetadata.value) {
-      showDmsError({
-        statusCode: HTTP_NOT_FOUND,
-        statusMessage: "Page not found",
-      });
+      await handleMissingPage();
     }
   });
 }
@@ -443,7 +462,7 @@ if (import.meta.env.DEV) {
 
   watch(
     () => siteLayout.siteLayout.value,
-    () => {
+    async () => {
       const layout = siteLayout.siteLayout.value;
       if (!layout) return;
       if (pagelayoutMetadata.value) return;
@@ -456,10 +475,7 @@ if (import.meta.env.DEV) {
         void navigateDms(moved[0]);
         return;
       }
-      showDmsError({
-        statusCode: HTTP_NOT_FOUND,
-        statusMessage: "Page not found",
-      });
+      await handleMissingPage();
     },
   );
 
@@ -473,6 +489,10 @@ const cardUi = atomTheme("card", DMS_CARD)();
 
 <template>
   <template v-if="isLeavingPage" />
+  <HomepageEmptyState
+    v-else-if="emptyHomepageReason"
+    :reason="emptyHomepageReason"
+  />
   <div
     v-else-if="hidesEveryBlock"
     :class="cardUi.root({ class: 'overflow-hidden' })"

@@ -108,9 +108,6 @@ export async function mountOverviewCanvas(): Promise<MountedCanvas> {
   };
 }
 
-/** The zoom the Design system's canvas keeps: no input takes it under 25%. */
-const DESIGN_BOUNDS = { min: 0.25, max: 2 } as const;
-
 async function mountTabCanvas(
   tab: CanvasTab,
   name: string,
@@ -136,13 +133,9 @@ async function mountTabCanvas(
   };
 }
 
-/** The Components tab's canvas of cards, read through the transform of its world. */
-export const mountComponentsCanvas = (): Promise<MountedCanvas> =>
-  mountTabCanvas("components", "components", ZOOM_BOUNDS);
-
-/** The Design system tab's canvas, whose zoom floor is 25%. */
+/** The Design system tab's canvas of the board and the cards, read through the transform of its world. */
 export const mountDesignCanvas = (): Promise<MountedCanvas> =>
-  mountTabCanvas("design", "design system", DESIGN_BOUNDS);
+  mountTabCanvas("design", "design system", ZOOM_BOUNDS);
 
 /** The canvas of the page's frame in its box on the screen, and the padding around the frame. */
 const PAGE_BOX: Box = {

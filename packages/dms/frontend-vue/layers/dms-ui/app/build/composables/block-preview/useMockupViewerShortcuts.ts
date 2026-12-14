@@ -32,6 +32,8 @@ interface ViewerShortcutsOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
+  /** Opens the search of the mockup's pages, blocks, components, tables and comments. */
+  openSearch: () => void;
   /** Chooses the toolbar's Select or Hand tool. */
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
@@ -46,13 +48,11 @@ interface ViewerShortcutsOptions {
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
   page: () => CanvasZoomControls;
-  /** The Components mode's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
+  /** The Design system canvas's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
   components: Pick<CanvasZoom, "fitAll" | "reset"> & {
     focusNode: Readonly<Ref<string | undefined>>;
     focusCamera: Pick<CanvasZoom, "fitAll" | "reset">;
   };
-  /** The Design system mode's camera, which fit and reset act on in that mode. */
-  designCanvas: Pick<CanvasZoom, "fitAll" | "reset">;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -104,12 +104,10 @@ export function useMockupViewerShortcuts(
 
   function zoomed(): Pick<CanvasZoom, "fitAll" | "reset"> {
     switch (options.mode.value) {
-      case "components":
+      case "design":
         return options.components.focusNode.value === undefined
           ? options.components
           : options.components.focusCamera;
-      case "design":
-        return options.designCanvas;
       default:
         return options.isOverview.value ? overview : pageZoom();
     }
@@ -163,6 +161,7 @@ export function useMockupViewerShortcuts(
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
     shortcuts: always(() => (options.showsShortcuts.value = true)),
+    search: always(options.openSearch),
     select_previous: onSelection(() => editing.selectSibling(-1)),
     select_next: onSelection(() => editing.selectSibling(1)),
     move_up: onSelection(() => editing.moveBy(-1)),

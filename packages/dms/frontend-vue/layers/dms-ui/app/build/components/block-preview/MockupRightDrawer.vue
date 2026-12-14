@@ -17,8 +17,10 @@ const props = defineProps<{
   layout: DrawerLayout;
   /** What the open drawer is named, while Health is closed. */
   label: string;
-  /** What the rail's button is named, while Health is closed. */
+  /** What the rail's button is named while folded, while Health is closed. */
   openLabel: string;
+  /** What the rail's button is named while open, while Health is closed. */
+  closeLabel: string;
   /** The icon of the rail's tile, while Health is closed. */
   icon: string;
   /** The name written vertically on the rail, while Health is closed. */
@@ -38,6 +40,7 @@ const names = computed(() => {
     return {
       label: props.label,
       openLabel: props.openLabel,
+      closeLabel: props.closeLabel,
       icon: props.icon,
       shortLabel: props.shortLabel,
     };
@@ -48,6 +51,7 @@ const names = computed(() => {
   return {
     label: title,
     openLabel: title,
+    closeLabel: t("dms.mockup.health.hide"),
     icon: "i-ph-heartbeat",
     shortLabel: title,
   };
@@ -69,6 +73,7 @@ watch(
     :layout="layout"
     :label="names.label"
     :open-label="names.openLabel"
+    :close-label="names.closeLabel"
     :icon="names.icon"
     :short-label="names.shortLabel"
     :shortcut="shortcut"

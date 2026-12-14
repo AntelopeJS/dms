@@ -47,8 +47,9 @@ import { mockupPreviewPath } from "../../utils/mockupPreview";
  * fixtures, drawing `page` at the desktop width and its full height, at least a desktop window's. The
  * iframe stays when `page` changes and redraws in place, so the Overview
  * moves a few iframes around instead of booting one per page. It reports where
- * the page's blocks sit, for its pins, and the page's height once the page is
- * drawn and not before, for the frame's size: the height the preview reports
+ * the page's blocks sit, for its pins, whether it shows the page, and the
+ * page's height once the page is drawn and not before, and only while the
+ * Overview is on screen, for the frame's size: the height the preview reports
  * while it lays out is a transient, which never resizes the frame,
  * and says once it booted, which lets the next iframe of the Overview boot:
  * on its preview's first `ready`, or after a while without one, so a preview
@@ -308,13 +309,29 @@ watch(
   ],
   askCapture,
 );
-watch(frame, reset);
-onBeforeUnmount(reset);
-watch([bridge.height, isDrawn], ([height, isShown]) => {
-  if (isShown && height !== undefined) {
-    emit("report", props.page.id, { height });
-  }
+/** The page the iframe shows now: drawn, in the scheme the dashboard is in. */
+const shownPage = computed(() =>
+  isDrawn.value && !props.drawing.isBackground ? props.page.id : undefined,
+);
+watch(shownPage, (page, left) => {
+  if (left !== undefined) emit("report", left, { isShown: false });
+  if (page !== undefined) emit("report", page, { isShown: true });
 });
+watch(frame, reset);
+onBeforeUnmount(() => {
+  if (shownPage.value !== undefined) {
+    emit("report", shownPage.value, { isShown: false });
+  }
+  reset();
+});
+watch(
+  [bridge.height, isDrawn, () => props.isActive],
+  ([height, isShown, isActive]) => {
+    if (isShown && isActive && height !== undefined) {
+      emit("report", props.page.id, { height });
+    }
+  },
+);
 </script>
 
 <template>

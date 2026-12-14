@@ -19,7 +19,7 @@ const MODE_VIEWS = `${ROOT}/layers/dms-ui/app/build/components/block-preview/moc
 const DESIGN_MODE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/design-system/MockupDesignMode.vue`;
 const DESIGN_ONLY = `${ROOT}/layers/dms-ui/app/build/utils/designTuner.ts`;
 const DESIGN_BOARD = `${ROOT}/layers/dms-ui/app/build/components/block-preview/design-system/DesignSpecimenBoard.vue`;
-const COMPONENTS_MODE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsMode.vue`;
+const DATABASE = `${ROOT}/layers/dms-ui/app/build/components/block-preview/MockupDatabase.vue`;
 const LAZY = new Set([
   VIEWER,
   VIEWER_LAYOUT,
@@ -108,23 +108,23 @@ it("keeps in the viewer's chunk what it shares with a mode it loads on demand, a
   });
 });
 
-it("leaves to Rolldown what two modes share and the viewer does not, since either mode loads alone (fails when one mode's chunk holds the other's code)", () => {
+it("leaves to Rolldown what two parts share and the viewer does not, since either part loads alone (fails when one part's chunk holds the other's code)", () => {
   const { ids, modules } = graph(
     {
       [VIEWER]: [MODE_VIEWS],
       [DESIGN_MODE]: [DESIGN_ONLY],
-      [COMPONENTS_MODE]: [DESIGN_ONLY],
+      [DATABASE]: [DESIGN_ONLY],
     },
     {
       [DESIGN_MODE]: [MODE_VIEWS, REGISTRY],
-      [COMPONENTS_MODE]: [MODE_VIEWS, REGISTRY],
+      [DATABASE]: [MODE_VIEWS, REGISTRY],
     },
   );
 
   const chunks = surfaceChunks(ids, modules);
 
   expect(chunks.get(DESIGN_MODE)).toBe("mockup-viewer-design");
-  expect(chunks.get(COMPONENTS_MODE)).toBe("mockup-viewer-components");
+  expect(chunks.get(DATABASE)).toBe("mockup-viewer-database");
   expect(chunks.has(DESIGN_ONLY)).toBe(false);
 });
 

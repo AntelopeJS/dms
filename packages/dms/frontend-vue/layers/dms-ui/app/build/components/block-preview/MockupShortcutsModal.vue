@@ -10,7 +10,7 @@ import {
 /**
  * The sheet of every shortcut of the viewer, grouped, read from the shortcuts
  * table the key handler and the tooltips read too, then the keys of the
- * Components canvas and of its Focus, which they take themselves.
+ * Design system canvas and of its Focus, which they take themselves.
  */
 const isOpen = defineModel<boolean>("open", { required: true });
 

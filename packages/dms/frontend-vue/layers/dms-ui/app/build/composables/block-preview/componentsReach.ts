@@ -4,7 +4,7 @@ import { canvasAtomOf } from "../../utils/canvasAtoms";
 import { type CardReach, unitReach } from "../../utils/canvasReach";
 import { compositionOfCard } from "../../utils/designComposition";
 import { REGISTRY_FAMILIES } from "../../utils/designRegistry";
-import { type AtomName, atomKey } from "../../utils/designComponents";
+import { type AtomName, atomKey } from "../../utils/atomKey";
 
 /** Whether a change would reach an atom's variant: the predicate a hovered "Apply to" choice is. */
 export type ReachTest = (atom: AtomName, variant: string) => boolean;

@@ -53,9 +53,10 @@ export class PageFormAdvanced extends PageController(
         label: "Price ($)",
         description: "Set the price",
         type: new DefaultDataTypes.PriceType({
-          min: 10,
-          max: 1000,
-          step: 10,
+          unit: "minor",
+          min: 1000,
+          max: 100000,
+          step: 1000,
         }),
       },
       {

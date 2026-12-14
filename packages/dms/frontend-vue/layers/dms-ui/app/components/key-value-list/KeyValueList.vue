@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
+import { amountInMajorUnit, type MoneyUnit } from "#dms-core/app/utils/money";
 import { isNumber } from "#dms-core/app/utils/type-check";
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
@@ -31,6 +32,8 @@ export interface KeyValueItem {
   detail?: string;
   /** ISO 4217 code of a `money` value; overrides the list's `currency`. */
   currency?: string;
+  /** How a `money` value is stored; overrides the list's `unit`. */
+  unit?: MoneyUnit;
   /** This value alone is still loading: a skeleton stands in for it. */
   loading?: boolean;
   /** Draws a button copying the value as it is shown. */
@@ -55,6 +58,8 @@ interface KeyValueListProps {
   skeletonCount?: number;
   /** Default ISO 4217 code of `money` values; the project's currency when unset. */
   currency?: string;
+  /** How `money` values are stored: minor units (cents) unless `"major"`. */
+  unit?: MoneyUnit;
   /** Attributes the row at an index carries on its root element. */
   itemAttrs?: (index: number) => Record<string, string> | undefined;
 }
@@ -143,13 +148,15 @@ function formatNumber(_item: KeyValueItem, value: string | number): string {
 
 function formatMoney(item: KeyValueItem, value: string | number): string {
   if (!isNumber(value)) return value;
+  const currency = item.currency ?? props.currency ?? useDefaultCurrency();
+  const amount = amountInMajorUnit(value, item.unit ?? props.unit, currency);
   try {
     return readableNumberFormat(locale.value, {
       style: "currency",
-      currency: item.currency ?? props.currency ?? useDefaultCurrency(),
-    }).format(value);
+      currency,
+    }).format(amount);
   } catch {
-    return formatNumber(item, value);
+    return formatNumber(item, amount);
   }
 }
 

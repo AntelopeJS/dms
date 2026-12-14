@@ -14,7 +14,6 @@ import { currentSketchScheme } from "../../utils/sketch";
 import { applySystemFaces } from "./previewVariables";
 import { useComponentSamples } from "./useComponentSamples";
 import { useComponentsCanvas } from "./useComponentsCanvas";
-import { useDesignCanvas } from "./useDesignCanvas";
 import { useDesignStart } from "./useDesignStart";
 import { useDesignSystem } from "./useDesignSystem";
 import { useDesignSystems } from "./useDesignSystems";
@@ -22,7 +21,7 @@ import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import { useSchemeDeclarations } from "./useSchemeDeclarations";
 
-/** The editor's mode, light or dark for its canvas alone, the design system the mockup uses, which every mode reads, the systems it can pick from, its start screen, and the cameras of the Components and Design system modes, which outlive a switch of mode. */
+/** The editor's mode, light or dark for its canvas alone, the design system the mockup uses, which every mode reads, the systems it can pick from, its start screen, and the Design system canvas, whose camera outlives a switch of mode. */
 export function useWorkbenchDesign(
   name: string,
   route: MockupRoutePage,
@@ -68,7 +67,6 @@ export function useWorkbenchDesign(
     focus,
   });
   const componentSamples = useComponentSamples(components.isOpen);
-  const designCanvas = useDesignCanvas({ name, mode });
   return {
     mode,
     canvasScheme,
@@ -77,7 +75,6 @@ export function useWorkbenchDesign(
     designStart,
     components,
     componentSamples,
-    designCanvas,
     canvasValues,
   };
 }

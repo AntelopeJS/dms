@@ -1,7 +1,7 @@
 export const MODE_TIMEOUT_MS = 30_000;
 
 /**
- * Opens the editor's Design system mode, its board shown.
+ * Opens the editor's Design system tab, its board shown.
  *
  * @param {import("@playwright/test").Page} page
  */

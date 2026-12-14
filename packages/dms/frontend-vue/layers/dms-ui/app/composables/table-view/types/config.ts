@@ -287,6 +287,8 @@ export interface TableViewConfig<T extends Data> extends Omit<
 > {
   location: string;
   enableTableExport?: boolean;
+  /** Whether the table view serves the import of a CSV file, and the caller may add rows. */
+  enableTableImport?: boolean;
   archiveMode?: boolean;
   /** Caption count while the archived rows show; "Archived: {count}" else. */
   archivedCountLabel?: string;

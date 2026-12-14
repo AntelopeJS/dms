@@ -8,9 +8,6 @@ import MockupPagesMode from "./MockupPagesMode.vue";
  */
 export const MOCKUP_MODE_VIEWS: Record<MockupMode, Component> = {
   pages: MockupPagesMode,
-  components: defineAsyncComponent(
-    () => import("./design-system/components/ComponentsMode.vue"),
-  ),
   design: defineAsyncComponent(
     () => import("./design-system/MockupDesignMode.vue"),
   ),

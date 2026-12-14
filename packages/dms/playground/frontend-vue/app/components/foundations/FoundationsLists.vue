@@ -11,10 +11,10 @@ const KEY_VALUE_ITEMS = [
     type: "status",
     tone: "success",
   },
-  { label: "Total", value: 12480.5, type: "money" },
+  { label: "Total", value: 1248050, type: "money" },
   {
     label: "Refunded",
-    value: 120,
+    value: 12000,
     type: "money",
     currency: "USD",
     tone: "error",
@@ -41,7 +41,7 @@ const SHORT_FACTS = [
   { label: "Plan", value: "Pro", type: "status", tone: "primary" },
   { label: "Seats", value: "8 / 10", type: "mono" },
   { label: "Renews", value: "2026-11-01", type: "date" },
-  { label: "Monthly", value: 49, type: "money" },
+  { label: "Monthly", value: 4900, type: "money" },
   { label: "Region", value: "eu-west-1", type: "mono" },
   { label: "Owner", value: "Claire Lambert" },
 ] as const;

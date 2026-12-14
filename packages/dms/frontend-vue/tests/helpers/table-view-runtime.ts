@@ -11,6 +11,8 @@ import * as displays from "../../layers/dms-ui/app/composables/table-view/useTab
 import { usePreferences } from "../../layers/dms-core/app/composables/user/usePreferences";
 import { useDataTypes } from "../../layers/dms-core/app/composables/data-types/useDataType";
 import { useTableViewExport } from "../../layers/dms-ui/app/composables/table-view/useTableViewExport";
+import { useTableViewImport } from "../../layers/dms-ui/app/composables/table-view/useTableViewImport";
+import { tableTransferItems } from "../../layers/dms-ui/app/composables/table-view/tableTransferItems";
 import { useSiteLayout } from "../../layers/dms-core/app/composables/page/useSiteLayout";
 import { usePresenceEditWarning } from "../../layers/dms-ui/app/composables/confirm/usePresenceEditWarning";
 import { useRealtimeTopic } from "../../layers/dms-core/app/composables/realtime/useRealtimeTopic";
@@ -56,6 +58,8 @@ export async function tableViewRuntime(
     usePreferences,
     useDataTypes,
     useTableViewExport,
+    useTableViewImport,
+    tableTransferItems,
     useSiteLayout,
     usePresenceEditWarning,
     useRealtimeTopic,

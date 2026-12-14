@@ -3,7 +3,14 @@ import {
   regionalDateTimeFormat,
   regionalDayNumber,
 } from "./regional";
-import { isDate, isNull, isNumber, isString, isUndefined } from "./type-check";
+import {
+  currencyCodeOf,
+  currencyDecimals,
+  minorToMajor,
+  moneyUnitOf,
+  type MoneyUnit,
+} from "./money";
+import { isDate, isNull, isNumber, isUndefined } from "./type-check";
 import type { I18nTranslate } from "../composables/translation/useTranslation";
 
 const DEFAULT_LOCALE = "en-US";
@@ -275,53 +282,59 @@ export function formatNumber(
   }
 }
 
-const CURRENCY_CODE = /^[a-z]{3}$/i;
-
 /**
- * The currency an amount is written in: `options.currency` when it is an
- * ISO 4217 code, `fallback` otherwise (a missing or malformed code never
- * turns the amount into a bare number).
+ * What {@link formatPrice} writes an amount with: Intl's number options, and
+ * the unit the amount is stored in (minor by default). `unit` is never given
+ * to Intl, which has an option of that name and refuses `"minor"`.
  */
-function priceCurrency(
-  options: Intl.NumberFormatOptions | undefined,
-  fallback: string,
-): string {
-  const code = options?.currency;
-  return isString(code) && CURRENCY_CODE.test(code)
-    ? code.toUpperCase()
-    : fallback;
-}
+export type PriceFormatOptions = Omit<Intl.NumberFormatOptions, "unit"> & {
+  unit?: MoneyUnit;
+};
 
 /**
  * An amount, in `options.currency` when it is an ISO 4217 code, else in
  * `defaultCurrency`: the caller passes the project's currency
  * (`useDefaultCurrency()`), euros when it passes none.
+ *
+ * `options.unit` says what `value` counts: minor units by default (`1234` is
+ * 12.34 euros, written with the currency's own decimals: JPY 0, KWD 3), or
+ * the main unit with `"major"` (always two decimals).
  */
 export function formatPrice(
   value: number,
   locale?: string,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
   defaultCurrency?: string,
 ): string;
 export function formatPrice(
   value: Parameters<typeof isNumber>[0],
   locale?: string,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
   defaultCurrency?: string,
 ): Parameters<typeof isNumber>[0];
 export function formatPrice(
   value: Parameters<typeof isNumber>[0],
   locale: string = DEFAULT_LOCALE,
-  options?: Intl.NumberFormatOptions,
+  options?: PriceFormatOptions,
   defaultCurrency: string = DEFAULT_CURRENCY,
 ): Parameters<typeof isNumber>[0] {
-  return formatNumber(value, locale, {
-    style: "currency",
-    minimumFractionDigits: DEFAULT_PRICE_FRACTION_DIGITS,
-    maximumFractionDigits: DEFAULT_PRICE_FRACTION_DIGITS,
-    ...options,
-    currency: priceCurrency(options, defaultCurrency),
-  });
+  const { unit, ...intlOptions } = options ?? {};
+  const currency = currencyCodeOf(intlOptions.currency, defaultCurrency);
+  const isMinor = moneyUnitOf(unit) === "minor";
+  const decimals = isMinor
+    ? currencyDecimals(currency)
+    : DEFAULT_PRICE_FRACTION_DIGITS;
+  return formatNumber(
+    isMinor && isNumber(value) ? minorToMajor(value, decimals) : value,
+    locale,
+    {
+      style: "currency",
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      ...intlOptions,
+      currency,
+    },
+  );
 }
 
 /** A ratio as a percentage (`0.25` → "25%"). */

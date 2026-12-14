@@ -8,7 +8,6 @@ import type {
   MockupVersionSummary,
 } from "../../utils/mockupVersions";
 import { versionSummaryText } from "../../utils/versionSummary";
-import MockupDrawerToggle from "./MockupDrawerToggle.vue";
 
 /**
  * The right-hand panel of a mockup's versions, newest first and grouped by
@@ -101,10 +100,6 @@ function pageCounts(version: MockupVersionSummary) {
         :aria-label="t('dms.mockup.history_close')"
         data-dms-mockup-history-close
         @click="emit('close')"
-      />
-      <MockupDrawerToggle
-        :label="t('dms.mockup.history_hide')"
-        data-dms-mockup-panel-close="right"
       />
     </header>
     <p
