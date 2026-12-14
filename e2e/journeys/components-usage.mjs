@@ -273,7 +273,7 @@ export const journeys = [
         const stillListed = await shows(tab.page, "[data-dms-design-to-create]");
         const dark = await toCreateContrast(tab.page);
         await ctx.verify("To create lists the mockup's sketch, readable on a light and a dark canvas", [
-          ctx.holds("selecting the card brings it on screen", inView, "camera"),
+          ctx.holds("selecting the card through its outline row brings it on screen", inView, "camera"),
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
           ctx.holds("AA on the light canvas", light.sketch >= AA, light.sketch.toFixed(2)),
           ctx.holds("the card's title reads AA on the light canvas", light.title >= AA, light.title.toFixed(2)),
