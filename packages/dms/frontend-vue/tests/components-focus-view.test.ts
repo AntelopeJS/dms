@@ -112,7 +112,7 @@ describe("entering Focus", () => {
 
     expect(center()).toBe("composition:tier-pill");
     expect(column(-1)).toEqual(["cards", "statuses"]);
-    expect(column(1)).toEqual(["mockup:crm"]);
+    expect(column(1)).toEqual([]);
   });
 
   it("goes into an atom's card with Enter, and opens Focus on it with Enter from a cell (fails when Enter skips the cells of an atom)", async () => {
@@ -275,9 +275,24 @@ describe("the keys in Focus", () => {
       "block:ChartCard",
       "composition:tier-pill",
     ]);
-    expect(column(2)).toEqual(["block:KpiRow", "page:orders", "mockup:crm"]);
+    expect(column(2)).toEqual(["block:KpiRow"]);
     expect(column(3)).toEqual(["block:Dashboard"]);
     expect(column(4)).toEqual([]);
+  });
+
+  it("draws components only, no page and no other mockup in any column (fails when a page or a mockup is a node of Focus)", async () => {
+    find('[data-dms-component-card="cards"]')?.dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await settle();
+
+    const nodes = [...viewer.host.querySelectorAll("[data-dms-focus-node]")];
+    expect(nodes.length).toBeGreaterThan(1);
+    for (const node of nodes) {
+      expect(node.getAttribute("data-dms-focus-node")).not.toMatch(
+        /^(page|mockup):/,
+      );
+    }
   });
 });
 

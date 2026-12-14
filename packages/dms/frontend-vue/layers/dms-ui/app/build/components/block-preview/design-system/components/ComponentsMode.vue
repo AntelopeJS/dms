@@ -220,8 +220,6 @@ const graph = computed(() =>
     cards: canvas.cards.value,
     compositions: compositions.list.value,
     placesOf,
-    usages: usages.value,
-    openMockup: props.workbench.name,
   }),
 );
 const focusNode = computed(() => {

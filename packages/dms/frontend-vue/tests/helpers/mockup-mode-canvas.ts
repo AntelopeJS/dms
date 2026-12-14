@@ -59,8 +59,23 @@ const LAYOUT = [
 
 type Layout = { left: number; top: number; width: number; height: number };
 
-/** The layout box the page gives an element, which jsdom lays out nowhere: the board's frame and its role cards. */
+/** Whether the cards of the Components canvas are given a box each, far apart along one row, which they have nowhere else. */
+let isCardLayout = false;
+
+const CARD_BOX = { width: 640, height: 400, gap: 1500 } as const;
+
+/** The layout box the page gives an element, which jsdom lays out nowhere: the board's frame and its role cards, and the Components cards when {@link isCardLayout}. */
 function layoutOf(element: HTMLElement): Layout | undefined {
+  const world = element.closest("[data-dms-components-world]");
+  if (isCardLayout && world && element.dataset.dmsComponentCard) {
+    const cards = [...world.querySelectorAll("[data-dms-component-card]")];
+    return {
+      left: cards.indexOf(element) * CARD_BOX.gap,
+      top: 0,
+      width: CARD_BOX.width,
+      height: CARD_BOX.height,
+    };
+  }
   if (element.hasAttribute("data-dms-design-frame")) {
     return { left: 0, top: 0, ...BOARD_SIZE };
   }
@@ -151,11 +166,26 @@ export async function mountTab(
   document?: DesignDocument,
   blocks?: MockupBlockType[],
   configure?: (design: FakeDesign) => void,
+  options: {
+    /** The project's named compositions the backend lists. */
+    compositions?: readonly object[];
+    /** Gives each card of the Components canvas a box of its own, so the camera has something to fit. */
+    cardLayout?: boolean;
+  } = {},
 ): Promise<MountedTab> {
+  const { compositions = [], cardLayout = false } = options;
+  isCardLayout = cardLayout;
   sizeCallbacks.length = 0;
   const design = fakeDesign(document);
   configure?.(design);
-  stubMockupRuntime({ design, ...(blocks && { blocks }) });
+  const runtime = stubMockupRuntime({ design, ...(blocks && { blocks }) });
+  if (compositions.length > 0) {
+    runtime.intercept((url) =>
+      url.endsWith("/api/mockup-components")
+        ? Promise.resolve({ compositions })
+        : undefined,
+    );
+  }
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("CSS", { escape: String });
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -223,6 +253,7 @@ export async function mountTab(
     open,
     unmount: () => {
       viewer.unmount();
+      isCardLayout = false;
       restoreLayout();
       vi.unstubAllGlobals();
     },

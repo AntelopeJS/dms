@@ -5,6 +5,7 @@ import { useComponentsCanvas } from "../layers/dms-ui/app/entries/composables/bl
 import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
+import { mountTab, type MountedTab } from "./helpers/mockup-mode-canvas";
 
 function makeCanvas() {
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
@@ -45,5 +46,33 @@ describe("the camera's fit after a selection on the Components canvas", () => {
     canvas.select({ card: "buttons" }, { reveal: false });
 
     expect(canvas.owed.value).toBeUndefined();
+  });
+});
+
+describe("the camera of the Components canvas on a selection", () => {
+  let tab: MountedTab | undefined;
+
+  afterEach(() => {
+    tab?.unmount();
+    tab = undefined;
+  });
+
+  const card = (id: string) =>
+    tab?.find(`[data-dms-component-card="${id}"]`)?.click();
+
+  it("stays where it is on a click on a card, and fits the card an outline row selects (fails when a click on the canvas fits the camera, or the outline stops fitting)", async () => {
+    tab = await mountTab("components", undefined, CANVAS_BLOCKS, undefined, {
+      cardLayout: true,
+    });
+    const before = tab.camera();
+
+    card("block:TableView");
+    await tab.measure();
+    expect(tab.camera()).toEqual(before);
+    expect(tab.find("[data-dms-component-card][data-selected]")).not.toBeNull();
+
+    tab.find('[data-dms-outline-item="block:TableView"]')?.click();
+    await tab.measure();
+    expect(tab.camera()).not.toEqual(before);
   });
 });

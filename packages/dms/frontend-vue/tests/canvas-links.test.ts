@@ -87,7 +87,6 @@ describe("the links of the Components canvas and of Focus", () => {
     expect(litOf(focusLinks())).toEqual([
       "lit:cards>block:KpiCard",
       "lit:block:KpiCard>block:KpiRow",
-      "lit:block:KpiCard>page:orders",
     ]);
   });
 });
