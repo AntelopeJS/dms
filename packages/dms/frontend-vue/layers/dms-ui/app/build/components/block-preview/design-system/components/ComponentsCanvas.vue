@@ -68,6 +68,10 @@ import CompositionLinks from "./CompositionLinks.vue";
  * is hovered, each card tints what it would change, in place of the links of
  * the chain, and how much of it is off screen is reported, for the inspector
  * to offer a fit. The `screen` slot floats over the canvas at its own size.
+ * The zoom's `--dms-zoom` and `--dms-line` reach the labels, the cards'
+ * frames and their reach marks, never the board or what a card draws, so a
+ * zoom step restyles the few elements kept at their screen size, not every
+ * element of the world.
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
@@ -384,6 +388,17 @@ function onDoubleClick(event: MouseEvent): void {
     var(--ui-bg)
   );
   color: var(--ui-primary);
+}
+
+.dms-components-world
+  :deep(
+    :is(
+      [data-dms-design-board],
+      [data-dms-component-card-body] > :not([data-dms-canvas-mark])
+    )
+  ) {
+  --dms-zoom: initial;
+  --dms-line: initial;
 }
 
 .dms-components-column {
