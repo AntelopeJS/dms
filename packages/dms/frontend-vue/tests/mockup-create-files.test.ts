@@ -2,12 +2,7 @@
 import { nextTick } from "vue";
 import { expect, it } from "vitest";
 import { MAX_REFERENCE_BYTES } from "../layers/dms-ui/app/entries/mockups/references";
-import {
-  availableAssistant,
-  built,
-  click,
-  mountCards,
-} from "./helpers/mockup-cards-runtime";
+import { click, mountNewPage } from "./helpers/mockup-cards-runtime";
 
 const MIB = 1024 * 1024;
 
@@ -18,14 +13,8 @@ function fileOf(name: string, size = 1): File {
   return file;
 }
 
-async function openForm(): Promise<HTMLElement> {
-  const root = await mountCards(
-    [built],
-    {},
-    { assistant: availableAssistant() },
-  );
-  await click(root.querySelector("[data-dms-mockup-new]") ?? root);
-  return root;
+function openForm(): Promise<HTMLElement> {
+  return mountNewPage();
 }
 
 function pick(root: HTMLElement, files: File[]): void {

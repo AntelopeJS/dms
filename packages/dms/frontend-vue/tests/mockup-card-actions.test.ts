@@ -129,7 +129,7 @@ it("keeps the rename form open and reports the failure when the API refuses (fai
   expect(root.querySelector("[data-modal]")).not.toBeNull();
 });
 
-it("opens the one form from the first card without dispatching any request to the assistant (fails on a first card that is not the New mockup one, or a dms:assistant-prompt event sent before the form is submitted)", async () => {
+it("opens the New mockup page from the first card without dispatching any request to the assistant (fails on a first card that is not the New mockup one, a form opened in place, or a dms:assistant-prompt event sent before anything is submitted)", async () => {
   const root = await mountCards([built]);
   const details: unknown[] = [];
   const listen = (event: Event) => {
@@ -143,11 +143,12 @@ it("opens the one form from the first card without dispatching any request to th
   window.removeEventListener("dms:assistant-prompt", listen);
 
   expect(details).toEqual([]);
-  expect(root.querySelector("[data-dms-mockup-new-modal]")).not.toBeNull();
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockups/new");
+  expect(root.querySelector("[data-modal]")).toBeNull();
   expect(root.querySelector("[data-dms-mockup-prompt]")).toBeNull();
 });
 
-it("offers New mockup under the empty state too (fails on an empty project left with the explanation alone, so the one next step is not on screen)", async () => {
+it("offers New mockup under the empty state too, and it goes to the page (fails on an empty project left with the explanation alone, so the one next step is not on screen)", async () => {
   const root = await mountCards([]);
 
   expect(root.textContent).toContain(en.dms.table.empty_title);
@@ -155,5 +156,5 @@ it("offers New mockup under the empty state too (fails on an empty project left 
   expect(button?.textContent?.trim()).toBe("New mockup");
 
   await click(button ?? root);
-  expect(root.querySelector("[data-dms-mockup-new-modal]")).not.toBeNull();
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockups/new");
 });
