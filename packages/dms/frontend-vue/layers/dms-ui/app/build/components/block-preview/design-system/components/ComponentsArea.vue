@@ -332,7 +332,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
+    class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
     data-dms-components-mode
   >
     <ComponentsQuickJump

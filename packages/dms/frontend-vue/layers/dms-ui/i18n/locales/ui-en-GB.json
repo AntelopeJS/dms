@@ -1796,7 +1796,7 @@
         "export_dtcg": "DTCG tokens (.tokens.json)",
         "export_markdown": "DESIGN.md"
       },
-      "shortcut_group_components_canvas": "Components canvas",
+      "shortcut_group_components_canvas": "Design system canvas",
       "shortcut_group_components_focus": "Components Focus",
       "health": {
         "menu": "Health",

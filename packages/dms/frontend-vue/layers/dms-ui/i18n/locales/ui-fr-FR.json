@@ -1796,7 +1796,7 @@
         "export_dtcg": "Tokens DTCG (.tokens.json)",
         "export_markdown": "DESIGN.md"
       },
-      "shortcut_group_components_canvas": "Canevas Composants",
+      "shortcut_group_components_canvas": "Canevas du design system",
       "shortcut_group_components_focus": "Focus des composants",
       "health": {
         "menu": "Santé",
