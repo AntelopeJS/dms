@@ -40,7 +40,9 @@ const homepageAnswer = computed(() => {
   ) {
     return undefined;
   }
-  return homepageFallback(siteLayout.siteLayoutTree.value);
+  return homepageFallback(siteLayout.siteLayoutTree.value, {
+    ownerInDevelopment: isOwner.value && import.meta.env.DEV,
+  });
 });
 
 const emptyHomepageReason = computed(() => {
@@ -194,6 +196,7 @@ const route = useDmsRoute();
 const siteLayout = useSiteLayout();
 
 const homepage = useHomepage();
+const isOwner = useIsOwner();
 const { loggedIn, reconcileSession, redirectToAuth } = useSessionRecovery();
 
 if (!siteLayout.siteLayout.value) {

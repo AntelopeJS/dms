@@ -11,11 +11,11 @@ const NEW_MOCKUP_TARGET = "/mockups?new=1";
 const DOCS_TARGET =
   "https://dms.antelopejs.com/docs/building/pages-and-components";
 
-type Screen = "owner-empty" | "empty" | "no-access";
+type Reason = "empty-project" | "no-access";
 
 interface HomepageEmptyStateProps {
   /** Why the homepage has no page to show. */
-  reason: "empty-project" | "no-access";
+  reason: Reason;
 }
 
 interface ScreenEntry {
@@ -27,17 +27,11 @@ interface ScreenEntry {
 
 const props = defineProps<HomepageEmptyStateProps>();
 
-const SCREENS: Record<Screen, ScreenEntry> = {
-  "owner-empty": {
+const SCREENS: Record<Reason, ScreenEntry> = {
+  "empty-project": {
     icon: "i-lucide-layout-template",
     titleKey: "page.homepage.owner_empty.title",
     descriptionKey: "page.homepage.owner_empty.description",
-    variant: "no-data",
-  },
-  empty: {
-    icon: "i-ph-tray",
-    titleKey: "page.homepage.empty.title",
-    descriptionKey: "page.homepage.empty.description",
     variant: "no-data",
   },
   "no-access": {
@@ -49,15 +43,8 @@ const SCREENS: Record<Screen, ScreenEntry> = {
 };
 
 const { t } = useI18n();
-const isOwner = useIsOwner();
 
-const screen = computed<Screen>(() => {
-  if (props.reason === "no-access") {
-    return "no-access";
-  }
-  return isOwner.value && import.meta.env.DEV ? "owner-empty" : "empty";
-});
-const entry = computed(() => SCREENS[screen.value]);
+const entry = computed(() => SCREENS[props.reason]);
 
 const ownerActions = computed<ButtonProps[]>(() => [
   {
@@ -74,7 +61,7 @@ const ownerActions = computed<ButtonProps[]>(() => [
   },
 ]);
 const actions = computed(() =>
-  screen.value === "owner-empty" ? ownerActions.value : undefined,
+  props.reason === "empty-project" ? ownerActions.value : undefined,
 );
 
 const cardUi = atomTheme("card", DMS_CARD)();
@@ -83,7 +70,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
 <template>
   <div
     :class="cardUi.root({ class: 'overflow-hidden' })"
-    :data-dms-homepage-empty="screen"
+    :data-dms-homepage-empty="reason"
     v-bind="atomMarker({ card: 'default' })"
   >
     <DmsEmptyState

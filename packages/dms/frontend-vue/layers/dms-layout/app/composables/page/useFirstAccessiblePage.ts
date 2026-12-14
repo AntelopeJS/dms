@@ -83,34 +83,42 @@ export type HomepageFallback =
   | { kind: "empty-project" }
   | { kind: "no-access" };
 
+/** Who is at the homepage, as far as its fallback is concerned. */
+export interface HomepageViewer {
+  /** The platform owner, in a development build, where mockups exist. */
+  ownerInDevelopment: boolean;
+}
+
 /**
  * What the homepage shows when no page the person can open sits at its
- * address. It walks project pages only: `settings` and `modules` are built in,
- * never a project page and never a target here, because everyone can open
- * their settings and a settings fallback would hide the no-access screen.
+ * address:
  *
- * - the first project page the person can open: `redirect` to its path;
- * - no navigable project page at all, or no tree: `empty-project`;
- * - navigable project pages, none the person can open: `no-access`.
+ * - the owner in development, in a project with no navigable project page,
+ *   or before the tree loads: `empty-project`, so they start building;
+ * - otherwise the first page the person can open, as
+ *   {@link firstAccessiblePagePath} finds it (project pages, then
+ *   `settings`): `redirect` to its path;
+ * - no page at all the person can open: `no-access`.
  */
 export function homepageFallback(
   tree: SiteLayoutTree | undefined,
+  viewer: HomepageViewer,
 ): HomepageFallback {
-  if (!tree) {
+  if (viewer.ownerInDevelopment && !hasProjectPage(tree)) {
     return { kind: "empty-project" };
   }
-  let seenPage = false;
-  for (const page of navigablePages(
-    tree,
-    SIDEBAR_EXCLUDED_TOP_LEVEL_IDS,
-    true,
-  )) {
-    if (page.hasAccess) {
-      return { kind: "redirect", path: page.path };
-    }
-    seenPage = true;
-  }
-  return { kind: seenPage ? "no-access" : "empty-project" };
+  const path = firstAccessiblePagePath(tree);
+  return path === undefined
+    ? { kind: "no-access" }
+    : { kind: "redirect", path };
+}
+
+function hasProjectPage(tree: SiteLayoutTree | undefined): boolean {
+  return (
+    tree !== undefined &&
+    navigablePages(tree, SIDEBAR_EXCLUDED_TOP_LEVEL_IDS, true).next().done !==
+      true
+  );
 }
 
 /**
