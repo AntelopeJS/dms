@@ -33,7 +33,7 @@
             "fields": {
               "_id": "id",
               "customer": "company",
-              "total": { "money": [120, 3000] },
+              "total": { "money": [12000, 300000] },
               "status": ["paid", "pending", "refunded"],
               "placedAt": "date"
             }

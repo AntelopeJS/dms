@@ -103,6 +103,29 @@ describe("[unit] mockup entities: what the checks report of a name", () => {
   });
 });
 
+describe("[unit] mockup entities: a price value", () => {
+  it("refuses a price with a fraction of a minor unit and accepts whole minor units (fails when a price takes a decimal amount, or refuses 12050)", () => {
+    const spec = specOf(
+      { orders: { fields: ORDER_FIELDS }, customers: CUSTOMERS },
+      page("orders", {
+        orders: rows(
+          "orders",
+          { id: "o1", total: 12050 },
+          { id: "o2", total: 120.5 },
+        ),
+      }),
+    );
+
+    expect(agentText(issuesOf(spec))).to.deep.equal([
+      {
+        path: `${ROW_AT}/1/total`,
+        message:
+          "total (price): expected a whole number of minor units (cents), got 120.5",
+      },
+    ]);
+  });
+});
+
 describe("[unit] mockup entities: what the checks report of a row value", () => {
   it("reports each value of the wrong type at its row and field, and takes null for any field (fails when a type is not checked, or null is refused)", () => {
     const fields: JsonObject = {
@@ -130,7 +153,7 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
     const good: JsonObject = {
       s: "text",
       n: 3,
-      p: 12.5,
+      p: 1250,
       b: false,
       d: "2026-11-13T10:00:00Z",
       e: "ops@acme.test",
@@ -150,7 +173,10 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
       [
         ["s", "s (string): expected a string, got 1"],
         ["n", 'n (number): expected a finite number, got "1"'],
-        ["p", 'p (price): expected a finite number, got "$5"'],
+        [
+          "p",
+          'p (price): expected a whole number of minor units (cents), got "$5"',
+        ],
         ["b", 'b (boolean): expected true or false, got "true"'],
         [
           "d",
@@ -239,7 +265,8 @@ describe("[unit] mockup entities: what the checks report of an entity's own rows
     expect(agentText(issuesOf(spec))).to.deep.equal([
       {
         path: `${OWN_AT}/1/total`,
-        message: 'total (price): expected a finite number, got "free"',
+        message:
+          'total (price): expected a whole number of minor units (cents), got "free"',
       },
       {
         path: `${OWN_AT}/1/note`,

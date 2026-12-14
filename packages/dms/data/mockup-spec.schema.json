@@ -130,7 +130,7 @@
                     "type"
                   ],
                   "additionalProperties": false,
-                  "description": "A plain field. Types: string; number; price (an amount); boolean; date (a string \"Date.parse\" reads, such as 2026-11-13); email; url (an absolute URL).",
+                  "description": "A plain field. Types: string; number; price (a whole number of minor units, cents: 1250 is 12.50); boolean; date (a string \"Date.parse\" reads, such as 2026-11-13); email; url (an absolute URL).",
                   "properties": {
                     "type": {
                       "enum": [
@@ -1106,7 +1106,7 @@
                       "money"
                     ],
                     "additionalProperties": false,
-                    "description": "An amount in the range, to the cent.",
+                    "description": "An amount in the range, in whole minor units (cents).",
                     "properties": {
                       "money": {
                         "type": "array",
@@ -3772,6 +3772,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "showDelta": {
                   "type": "boolean",
@@ -8510,6 +8518,13 @@
                       "currency": {
                         "type": "string"
                       },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "minor",
+                          "major"
+                        ]
+                      },
                       "copy": {
                         "type": "boolean"
                       },
@@ -8540,6 +8555,14 @@
                 "currency": {
                   "type": "string",
                   "description": "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -8694,6 +8717,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "showDelta": {
                   "type": "boolean"
@@ -11754,6 +11785,13 @@
                                   },
                                   "currency": {
                                     "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "minor",
+                                      "major"
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -11778,7 +11816,7 @@
                             ]
                           }
                         ],
-                        "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency? } on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
+                        "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency?, unit? } (unit: \"minor\", whole cents, the default, or \"major\", a decimal amount) on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
                       },
                       "group": {
                         "type": "string",
@@ -12343,6 +12381,14 @@
                 "currencyCode": {
                   "type": "string",
                   "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+                  "enum": [
+                    "minor",
+                    "major"
+                  ]
                 },
                 "valueSuffix": {
                   "type": "string",

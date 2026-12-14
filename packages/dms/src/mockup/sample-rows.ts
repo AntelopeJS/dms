@@ -13,13 +13,14 @@ type SampleValue = (row: number, label: string, today: number) => Json;
 
 const SAMPLE_DAY_MS = 86_400_000;
 const SAMPLE_STEP = 10;
+const SAMPLE_MINOR_UNITS = 100;
 
 const TEXT: SampleValue = (row, label) => `Sample ${label} ${row}`;
 
 /** The sample value of a column, by its data type id; any other type reads as text. */
 const SAMPLES = new Map<string, SampleValue>([
   ["number", (row) => row * SAMPLE_STEP],
-  ["price", (row) => row * SAMPLE_STEP],
+  ["price", (row) => row * SAMPLE_STEP * SAMPLE_MINOR_UNITS],
   ["percentage", (row) => row / SAMPLE_STEP],
   ["boolean", (row) => row % 2 === 1],
   [
