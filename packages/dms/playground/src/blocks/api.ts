@@ -28,10 +28,10 @@ export const FACTS_DEMO_TOPIC = "blocks:facts-demo";
 export const PROVIDER_STATUS_TOPIC = "blocks:provider-status";
 const FACTS_DEMO_EVENT_TYPE = "facts.update";
 const PROVIDER_STATUS_EVENT_TYPE = "provider.status";
-const OUTSTANDING_STEP = 125;
+const OUTSTANDING_STEP = 12500;
 const BACKGROUND_JOB_DELAY_MS = 2_000;
 let factsRevision = 1;
-let outstanding = 4890;
+let outstanding = 489000;
 
 /**
  * Runs `job` a moment later, as a background job would: the header button's
@@ -252,8 +252,12 @@ export class BlocksDemoApiController extends Controller("/api/blocks") {
       items: [
         { label: "Period", value: period },
         { label: "Orders", value: Math.round(1284 * scale), type: "mono" },
-        { label: "Revenue", value: Math.round(238052 * scale), type: "money" },
-        { label: "Refunds", value: Math.round(1890 * scale), type: "money" },
+        {
+          label: "Revenue",
+          value: Math.round(23805200 * scale),
+          type: "money",
+        },
+        { label: "Refunds", value: Math.round(189000 * scale), type: "money" },
       ],
     });
   }

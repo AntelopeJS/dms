@@ -1,3 +1,5 @@
+import type { MoneyUnit } from "@antelopejs/interface-dms/base/types/money";
+
 const NATIVE_KINDS: [RegExp, string][] = [
   [
     /^(smallint|integer|int|bigint|int[248]|(small|big)?serial|serial[248]|numeric|decimal|real|double precision|float[48])$/,
@@ -47,4 +49,29 @@ export function nativeKind(native: string): string {
     .replace(/\s*\([^)]*\)/g, "")
     .trim();
   return NATIVE_KINDS.find(([pattern]) => pattern.test(base))?.[1] ?? base;
+}
+
+const INTEGER_NATIVES =
+  /^(tinyint|smallint|mediumint|int|integer|bigint|int[248]|(small|big)?serial|serial[248])( (un)?signed)?( zerofill)?$/;
+
+/**
+ * Whether the database declares a native type an integer: the integer types of the SQL catalogs.
+ * A decimal, a float, a type a document source only sampled from its rows and an unknown type are
+ * not.
+ */
+export function isIntegerNative(native: string): boolean {
+  return INTEGER_NATIVES.test(
+    native
+      .toLowerCase()
+      .replace(/\s*\([^)]*\)/g, "")
+      .trim(),
+  );
+}
+
+/**
+ * How a price column stores its amounts, from what the database declares: `minor` for an integer
+ * column, `major` for a decimal, a float or a column with no declared native type.
+ */
+export function moneyUnitOfNative(native: string | undefined): MoneyUnit {
+  return native !== undefined && isIntegerNative(native) ? "minor" : "major";
 }

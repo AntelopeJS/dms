@@ -25,6 +25,8 @@ export interface ColumnSummary {
   /** `"schema.name"` of the relation the column refers to. */
   relation?: string;
   display?: "badge" | "price";
+  /** How a price column stores its amounts: `minor` (whole cents) or `major` (a decimal amount). */
+  unit?: "minor" | "major";
   /** What the profile measured it to be, such as `enum-like` or `time-axis`. */
   traits?: string[];
   /** Where the proposal puts it: `list`, `filter`, `sort`, `search`. */
@@ -146,6 +148,9 @@ function columnOf(field: RedactedField): ColumnSummary {
   }
   if (field.relation) summary.relation = field.relation.value;
   if (field.display) summary.display = field.display.value.kind;
+  if (field.display?.value.kind === "price" && field.display.value.unit) {
+    summary.unit = field.display.value.unit;
+  }
   if (field.profile?.traits.length) summary.traits = field.profile.traits;
   const on = usesOf(field);
   if (on.length) summary.on = on;

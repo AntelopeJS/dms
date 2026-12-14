@@ -104,6 +104,9 @@ function buildsColumnDisplays(): void {
     expect(columns.get("total")?.type.inputComponent.options.currency).to.equal(
       "EUR",
     );
+    expect(columns.get("total")?.type.inputComponent.options.unit).to.equal(
+      "minor",
+    );
     expect(columns.get("customer")?.display).to.deep.equal({
       type: "identity",
       options: { subtitleField: "email" },
@@ -498,8 +501,38 @@ function refusesUnknownTabKeys(): void {
   });
 }
 
+function statesPriceUnits(): void {
+  it("states a unit on every price column, minor when none is written and the written one otherwise (fails when a price column is left without a unit, or major is overwritten)", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: {
+          plain: { type: "price" },
+          bare: { type: "number", display: { kind: "price" } },
+          major: { type: "number", display: { kind: "price", unit: "major" } },
+          minor: {
+            type: "number",
+            display: { kind: "price", currency: "USD", unit: "minor" },
+          },
+        },
+      }),
+    );
+    const unitOf = (name: string) =>
+      compiledColumns(compiled).get(name)?.type.inputComponent.options.unit;
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(["plain", "bare", "major", "minor"].map(unitOf)).to.deep.equal([
+      "minor",
+      "minor",
+      "major",
+      "minor",
+    ]);
+  });
+}
+
 describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
+  statesPriceUnits();
   buildsBoardsAndGroups();
   pinsGroupedRows();
   ordersGroups();

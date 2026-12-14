@@ -92,7 +92,9 @@ describe("mapping with the display and the tabs left out", function () {
     const mapped = await MapResources(bareInput());
     expectOk(mapped, "MapResources");
     const orders = moduleFile("shop/orders/data-api.ts");
-    expect(orders).to.include("new DefaultDataTypes.PriceType()");
+    expect(orders).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
     expect(orders).to.not.include("SelectType");
     expect(JSON.stringify(mapped.ok && mapped.warnings)).to.include(
       "shop.orders",

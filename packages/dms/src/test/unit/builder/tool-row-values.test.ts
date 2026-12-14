@@ -53,7 +53,7 @@ describe("[unit] the tools that read a connected database answer its shape, neve
     });
     expect(analysed).to.include('"status":"done"');
     expect(analysed).to.include('{"kind":"badge","values":3}');
-    expect(analysed).to.include('{"kind":"price"}');
+    expect(analysed).to.include('{"kind":"price","unit":"major"}');
   });
 
   it("answers the analysis compactly by default, and a named relation in full on request", async () => {

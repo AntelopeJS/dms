@@ -15,7 +15,7 @@ import type {
   TabsChoice,
 } from "@antelopejs/interface-dms-builder";
 import { columnLabel } from "./column-label";
-import { nativeKind } from "./native-kind";
+import { moneyUnitOfNative, nativeKind } from "./native-kind";
 import { pascalCase } from "./emit";
 import type { ResourceNames } from "./resource-emit";
 import { RESERVED_FIELD_NAMES } from "./reserved-names";
@@ -370,7 +370,9 @@ function usableDisplay(
 
 /**
  * The DataType of a controller field drawn with `display`, else the declaration's own: a price
- * writes the currency its column's schema and its relation's currency column call for.
+ * writes the currency its column's schema and its relation's currency column call for, and its
+ * unit: the display's own, else minor for a column the database declares an integer, major
+ * otherwise.
  */
 function displayedDataType(
   plan: FieldPlan,
@@ -389,7 +391,11 @@ function displayedDataType(
           mapped: new Set(plan.resource.fields.map((field) => field.column)),
         })
       : undefined;
-  return displayDataType(display, column.name, currency);
+  const unit =
+    display.kind === "price"
+      ? (display.unit ?? moneyUnitOfNative(column.native))
+      : "minor";
+  return displayDataType(display, column.name, currency, unit);
 }
 
 /** The controller's field for a column, or why the TableView leaves it out. */

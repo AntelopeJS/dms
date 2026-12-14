@@ -25,4 +25,20 @@ describe("writing a config value as source text", () => {
 
     expect(serializeValue(config, ctx)).to.equal('{ "data-id": 1 }');
   });
+
+  it("states the unit of every price it writes, minor when the author gave none and first among the options (fails when a price is written without its unit, or the author's major is overwritten)", () => {
+    const { ctx } = createImportCollector();
+    const price = (config?: ConfigValue) =>
+      serializeValue({ $dataType: "price", ...(config && { config }) }, ctx);
+
+    expect(price()).to.equal(
+      'new DefaultDataTypes.PriceType({ unit: "minor" })',
+    );
+    expect(price({ currency: "USD" })).to.equal(
+      'new DefaultDataTypes.PriceType({ unit: "minor", currency: "USD" })',
+    );
+    expect(price({ currency: "USD", unit: "major" })).to.equal(
+      'new DefaultDataTypes.PriceType({ unit: "major", currency: "USD" })',
+    );
+  });
 });

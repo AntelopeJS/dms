@@ -158,7 +158,7 @@ function shopPage(index, category) {
       orders: {
         $generate: {
           rows: 40,
-          fields: { _id: "id", name: "name", email: "email", since: "date", orders: { number: [0, 60] }, spent: { money: [50, 9000] }, tier: ["free", "pro", "enterprise"] },
+          fields: { _id: "id", name: "name", email: "email", since: "date", orders: { number: [0, 60] }, spent: { money: [5000, 900000] }, tier: ["free", "pro", "enterprise"] },
         },
       },
     },

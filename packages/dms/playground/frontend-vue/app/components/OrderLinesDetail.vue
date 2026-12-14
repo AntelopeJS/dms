@@ -38,10 +38,17 @@ const { locale, dateTimeFormat } = useRegionalFormat();
 const lines = computed(() => props.row.lines ?? []);
 const events = computed(() => props.row.events ?? []);
 
-const money = computed(
-  () =>
-    new Intl.NumberFormat(locale.value, { style: "currency", currency: "EUR" }),
-);
+const MINOR_UNITS_PER_MAJOR = 100;
+
+const money = computed(() => {
+  const formatter = new Intl.NumberFormat(locale.value, {
+    style: "currency",
+    currency: "EUR",
+  });
+  return {
+    format: (minor: number) => formatter.format(minor / MINOR_UNITS_PER_MAJOR),
+  };
+});
 const time = computed(() =>
   dateTimeFormat({
     month: "short",

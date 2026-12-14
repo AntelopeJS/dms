@@ -249,7 +249,7 @@ export class taskDataAPI extends DataController(
   @Exported()
   @Column({
     name: "Price",
-    type: new DefaultDataTypes.PriceType({ min: 0 }),
+    type: new DefaultDataTypes.PriceType({ unit: "minor", min: 0 }),
     filterable: true,
   })
   @Access(AccessMode.ReadWrite)
