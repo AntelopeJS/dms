@@ -63,9 +63,9 @@ function withDependenciesOf(
 /**
  * Give each block an action opens or a confirmation draws the position of
  * what embeds it, where `serveEmbeddedBlock` serves it: the page's for its
- * header buttons, a component's for its row actions, custom buttons
- * and the other blocks it declares (`declareEmbeddedBlocks`). The
- * blocks such a block nests or embeds take the same position. A block a page
+ * header buttons, a component's for its row actions, custom buttons and the
+ * other blocks it declares (`declareEmbeddedBlocks`). The blocks such a
+ * block nests or embeds take the same position. A block a page
  * mounts keeps its own, and a block two hosts open takes the first's. Their
  * actions resolve there, so a route guards itself with one (`editAction`),
  * and the roles editor lists each under that position. An action whose id
