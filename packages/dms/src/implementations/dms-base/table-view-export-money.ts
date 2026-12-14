@@ -10,7 +10,7 @@ import {
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
 import { getConfig } from "../../config";
-import { minorUnitsAsDecimal } from "../../utils/money";
+import { minorUnitsAsDecimal } from "../../utils";
 
 const PRICE_TYPE_ID = "price";
 const DEFAULT_CURRENCY = "EUR";

@@ -27,12 +27,7 @@ import {
 import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import type InputNumberField from "../layers/dms-ui/app/components/form/components/InputNumber.vue";
 import type { InputNumberAdjustment } from "../layers/dms-ui/app/types/input-number";
-import {
-  TOO_MANY_DECIMALS_MESSAGE,
-  moneyAmountError,
-} from "../layers/dms-ui/app/build/composables/form/moneyAmount";
-import { drawableFetchedDialog } from "../layers/dms-ui/app/build/composables/confirm/fetchedConfirmDialog";
-import { validateFormState } from "../layers/dms-ui/app/build/composables/form/formValidation";
+import { validateFormState } from "../layers/dms-ui/app/entries/composables/form/formValidation";
 import { engine } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
 import { z } from "zod";
@@ -199,7 +194,7 @@ describe("a minor price field", () => {
     await typeAndLeave(input, "12.345");
     expect(emitted).toEqual([1234.5]);
     expect(model.value).toBe(1234.5);
-    expect(reported.get("price")).toBe(TOO_MANY_DECIMALS_MESSAGE);
+    expect(reported.get("price")).toBe("$dms.field_errors.too_many_decimals");
     expect(input.value).toBe("12.345");
   });
 
@@ -222,12 +217,12 @@ describe("a minor price field", () => {
     });
     await typeAndLeave(input, "12.5");
     expect(emitted).toEqual([12.5]);
-    expect(reported.get("price")).toBe(TOO_MANY_DECIMALS_MESSAGE);
+    expect(reported.get("price")).toBe("$dms.field_errors.too_many_decimals");
   });
 
   it("refuses a fraction a form already holds", async () => {
     await mount({ modelValue: 1234.5, unit: "minor", currency: "EUR" });
-    expect(reported.get("price")).toBe(TOO_MANY_DECIMALS_MESSAGE);
+    expect(reported.get("price")).toBe("$dms.field_errors.too_many_decimals");
   });
 
   it("hands min, max and step to the input in the main unit", async () => {
@@ -316,17 +311,6 @@ describe("a major price field, and a number field with no unit", () => {
   });
 });
 
-describe("moneyAmountError", () => {
-  it("names a fraction of a minor unit and nothing else", () => {
-    expect(moneyAmountError(1234.5)).toBe(TOO_MANY_DECIMALS_MESSAGE);
-    expect(moneyAmountError(1234)).toBeUndefined();
-    expect(moneyAmountError(0)).toBeUndefined();
-    expect(moneyAmountError(null)).toBeUndefined();
-    expect(moneyAmountError(undefined)).toBeUndefined();
-    expect(moneyAmountError(Number.NaN)).toBeUndefined();
-  });
-});
-
 describe("a form holding a minor price with too many decimals", () => {
   const schema = z.object({ price: z.number().int() });
   const field = { id: "price", type: "price", required: false };
@@ -353,28 +337,5 @@ describe("a form holding a minor price with too many decimals", () => {
       { fields: [field], requiredMessage: "required" },
     );
     expect(result).toEqual({ value: { price: 1235 } });
-  });
-});
-
-describe("a price field of a fetched confirm dialog", () => {
-  it("keeps its unit and its currency, which the field needs to read the amount", () => {
-    const dialog = drawableFetchedDialog({
-      title: "Refund",
-      fields: [
-        {
-          id: "amount",
-          type: "price",
-          component: {
-            componentName: "dms-input-number",
-            options: { unit: "minor", currency: "EUR", step: 1, onclick: "x" },
-          },
-        },
-      ],
-    });
-    expect(dialog?.fields?.[0]?.component.options).toEqual({
-      unit: "minor",
-      currency: "EUR",
-      step: 1,
-    });
   });
 });

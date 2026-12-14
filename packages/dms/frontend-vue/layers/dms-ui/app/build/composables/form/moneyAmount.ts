@@ -1,6 +1,6 @@
 import { isNumber } from "#dms-core/app/utils/type-check";
 
-export const TOO_MANY_DECIMALS_MESSAGE = "$dms.field_errors.too_many_decimals";
+const TOO_MANY_DECIMALS_MESSAGE = "$dms.field_errors.too_many_decimals";
 
 /**
  * The error of an amount in minor units that is not a whole number: what a

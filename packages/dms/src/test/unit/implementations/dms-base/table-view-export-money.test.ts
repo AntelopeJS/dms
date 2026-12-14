@@ -26,8 +26,7 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { Column, Exported } from "@antelopejs/interface-dms/base/table-view";
 import { expect } from "chai";
 import { generateTableViewExport } from "../../../../implementations/dms-base/table-view";
-import { getExporter } from "../../../../utils";
-import { minorUnitsAsDecimal } from "../../../../utils/money";
+import { getExporter, minorUnitsAsDecimal } from "../../../../utils";
 import { requestContextFixture } from "../../../helpers/request-context";
 import { userFixture } from "../../../helpers/user-fixture";
 import { readText } from "../../../helpers/files";
