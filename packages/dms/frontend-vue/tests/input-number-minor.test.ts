@@ -31,6 +31,7 @@ import {
   TOO_MANY_DECIMALS_MESSAGE,
   moneyAmountError,
 } from "../layers/dms-ui/app/build/composables/form/moneyAmount";
+import { drawableFetchedDialog } from "../layers/dms-ui/app/build/composables/confirm/fetchedConfirmDialog";
 import { validateFormState } from "../layers/dms-ui/app/build/composables/form/formValidation";
 import { engine } from "./helpers/api-data-runtime";
 import { defined } from "./helpers/defined";
@@ -81,11 +82,20 @@ async function mount(
   });
   app.mount(host);
   await nextTick();
+  await untilListenersAttached();
   return {
     model,
     emitted,
     input: defined(host.querySelector("input")),
   };
+}
+
+/** Vue ignores an event stamped in the millisecond its listener was attached. */
+async function untilListenersAttached() {
+  const attached = Date.now();
+  while (Date.now() <= attached) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
 }
 
 async function typeAndEnter(input: HTMLInputElement, text: string) {
@@ -343,5 +353,28 @@ describe("a form holding a minor price with too many decimals", () => {
       { fields: [field], requiredMessage: "required" },
     );
     expect(result).toEqual({ value: { price: 1235 } });
+  });
+});
+
+describe("a price field of a fetched confirm dialog", () => {
+  it("keeps its unit and its currency, which the field needs to read the amount", () => {
+    const dialog = drawableFetchedDialog({
+      title: "Refund",
+      fields: [
+        {
+          id: "amount",
+          type: "price",
+          component: {
+            componentName: "dms-input-number",
+            options: { unit: "minor", currency: "EUR", step: 1, onclick: "x" },
+          },
+        },
+      ],
+    });
+    expect(dialog?.fields?.[0]?.component.options).toEqual({
+      unit: "minor",
+      currency: "EUR",
+      step: 1,
+    });
   });
 });
