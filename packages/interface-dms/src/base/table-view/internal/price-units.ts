@@ -1,8 +1,9 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { PriceType } from "../../data-types/default/choices";
+import { getDataTypeId } from "../../data-types/core";
 import type { TableViewMeta } from "../meta";
 
+const PRICE_TYPE_ID = "price";
 const controllersWarnedForPriceUnits = new WeakSet<ControllerClass>();
 
 /**
@@ -21,8 +22,8 @@ export function warnIfPriceColumnsLackUnit(
   const undeclared = Object.entries(meta.columns)
     .filter(
       ([, column]) =>
-        column.type instanceof PriceType &&
-        column.type.options.unit === undefined,
+        getDataTypeId(column.type) === PRICE_TYPE_ID &&
+        column.type.options?.unit === undefined,
     )
     .map(([key]) => `"${key}"`);
   if (undeclared.length === 0) return;

@@ -56,7 +56,8 @@ async function readDistinctTexts(
 
 /**
  * The columns of a table view that store an amount in minor units, each with
- * the currency its amounts are written in: the column's own `currency`, else
+ * the currency its amounts are written in: the column's own `currency` when it
+ * is a known ISO 4217 code, else
  * the one ISO 4217 code the column `currencyFrom` names holds over the rows
  * `query` reads (one read of its distinct values), else the project's.
  */
@@ -85,7 +86,8 @@ export async function minorPriceColumns(
     } = PriceOptionsSchema.parse(type.options ?? {});
     if (unit !== "minor") continue;
     const read =
-      currency ?? (currencyFrom && (await currencyHeldBy(currencyFrom.column)));
+      soleCurrency(currency === undefined ? undefined : [currency]) ??
+      (currencyFrom && (await currencyHeldBy(currencyFrom.column)));
     columns.set(field, read ?? projectCurrency);
   }
   return columns;

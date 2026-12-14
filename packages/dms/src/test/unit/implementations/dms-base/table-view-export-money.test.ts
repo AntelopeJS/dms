@@ -45,6 +45,7 @@ class Line extends Table {
   @Field("number") declare yen: number;
   @Field("number") declare dinar: number;
   @Field("number") declare projectWide: number;
+  @Field("number") declare misspelled: number;
   @Field("number") declare statedMajor: number;
   @Field("number") declare plain: number;
 }
@@ -94,6 +95,14 @@ class LineAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   declare projectWide: number;
+
+  @Exported()
+  @Column({
+    name: "Misspelled currency",
+    type: new DefaultDataTypes.PriceType({ unit: "minor", currency: "EURO" }),
+  })
+  @Access(AccessMode.ReadOnly)
+  declare misspelled: number;
 
   @Exported()
   @Column({
@@ -199,6 +208,7 @@ const HEADERS = [
   "yen",
   "dinar",
   "projectWide",
+  "misspelled",
   "statedMajor",
   "plain",
 ];
@@ -245,6 +255,7 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
         yen: 1234,
         dinar: 1234,
         projectWide: 1234,
+        misspelled: 1234,
         statedMajor: 12.34,
         plain: 1234,
       },
@@ -254,6 +265,7 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
         yen: 0,
         dinar: 7,
         projectWide: 100,
+        misspelled: 100,
         statedMajor: 0.5,
         plain: 7,
       },
@@ -263,6 +275,7 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
         yen: 99999,
         dinar: 1000,
         projectWide: 1,
+        misspelled: 1,
         statedMajor: 12.345,
         plain: 0,
       },
@@ -313,6 +326,11 @@ describe("[unit] implementations/dms-base/table-view — export of minor-unit pr
   it("writes a column without a currency in the project's, EUR by default", () => {
     expect(cell(0, "projectWide")).to.equal("12.34");
     expect(cell(2, "projectWide")).to.equal("0.01");
+  });
+
+  it("reads a currency that is no ISO 4217 code as none, so the export still runs in the project's", () => {
+    expect(cell(0, "misspelled")).to.equal("12.34");
+    expect(cell(2, "misspelled")).to.equal("0.01");
   });
 
   it("leaves a major price and a plain number as stored", () => {
