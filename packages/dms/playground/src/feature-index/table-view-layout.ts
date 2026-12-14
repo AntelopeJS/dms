@@ -271,7 +271,7 @@ export const FILTERS_TABS_VIEWS: PlaygroundFeature[] = [
   feature(
     "URL filter as a removable chip",
     "queryParamFilters: { email: { field, visible: true, label, mode } }",
-    `${PAGES.queryFilters}?minPrice=500`,
+    `${PAGES.queryFilters}?minPrice=50000`,
     VISIBLE_QUERY_FILTERS,
   ),
   {

@@ -26,7 +26,7 @@
           "type": "KpiCard",
           "options": {
             "title": "Revenue this week",
-            "staticValue": 207.5,
+            "staticValue": 20750,
             "valueFormat": "currency",
             "currencyCode": "EUR"
           }

@@ -36,7 +36,9 @@ describe("mapping with the display and the tabs left out", function () {
     const orders = moduleFile("shop/orders/data-api.ts");
     expect(orders).to.match(ITEMS_FROM_STATUS);
     expect(orders).to.not.include("cancelled");
-    expect(orders).to.include("new DefaultDataTypes.PriceType()");
+    expect(orders).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
     expect(await pageText()).to.match(TABS_FROM_STATUS);
   });
 
@@ -58,7 +60,9 @@ describe("mapping with the display and the tabs left out", function () {
     const orders = moduleFile("shop/orders/data-api.ts");
     expect(orders).to.match(/itemsFrom:\s*\{\s*column:\s*"reference"\s*\}/);
     expect(orders).to.not.match(ITEMS_FROM_STATUS);
-    expect(orders).to.include("new DefaultDataTypes.PriceType()");
+    expect(orders).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
   });
 
   it("does not give a relation mapped before the display the profile proposes for a column that had none", async () => {

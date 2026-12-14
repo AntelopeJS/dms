@@ -30,6 +30,7 @@ import { TableViewFunctions } from "./factory-helpers";
 import { declaresCounters, warnIfTabsLackCountBatch } from "./internal/tabs";
 import { declareTabNavBadges } from "./internal/nav-badges";
 import { warnIfSummaryLacksRoute } from "./internal/footer";
+import { warnIfPriceColumnsLackUnit } from "./internal/price-units";
 import { tableViewAccess } from "./internal/writer";
 import { tableViewFromSource } from "./source";
 import { validateTableViewOptions } from "./internal/validation";
@@ -83,6 +84,8 @@ export function TableView<T extends ControllerClass>(
     options.footer,
     endpoints,
   );
+
+  warnIfPriceColumnsLackUnit(controller, controller.location, meta);
 
   stampAttachmentFields(meta, controller.location);
 

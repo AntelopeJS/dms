@@ -73,6 +73,17 @@ const kindSchema = z.unknown().transform((value, context): Kind => {
     return z.NEVER;
   }
   const { data } = read;
+  if (data.kind === "money" && !data.range.every(Number.isInteger)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "the money bounds must be whole numbers of minor units (cents)",
+      params: userText(
+        "A money bound has a fraction",
+        "Write the bounds in whole minor units, such as 1000 for 10.00",
+      ),
+    });
+    return z.NEVER;
+  }
   if (
     (data.kind === "number" || data.kind === "money") &&
     data.range[0] > data.range[1]
@@ -330,8 +341,10 @@ function valueOf(
       return NAMED[kind.name](random, row, person, today);
     case "pick":
       return pick(random, kind.items);
-    case "money":
-      return roundTo(between(random, kind.range), 2);
+    case "money": {
+      const [min, max] = kind.range;
+      return Math.floor(between(random, [min, max + 1]));
+    }
     case "number": {
       const [min, max] = kind.range;
       return Number.isInteger(min) && Number.isInteger(max)

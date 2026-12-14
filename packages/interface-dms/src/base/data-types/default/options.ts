@@ -1,5 +1,6 @@
 /** Stable built-in data-type options. @packageDocumentation */
 import { FormComponents } from "../../form-schema";
+import type { MoneyUnit } from "../../types/money";
 import { BooleanDisplay, SelectDisplay } from "./inputs";
 export type NumberTypeOptions = {
   min?: number;
@@ -37,6 +38,16 @@ export type PriceTypeOptions = NumberTypeOptions & {
    * several codes, none, or cannot be read. `currency` wins when both are given.
    */
   currencyFrom?: { column: string };
+  /**
+   * How the amounts are stored (see {@link MoneyUnit}). Defaults to
+   * `"minor"`: the value is a whole number of minor units (1234 is €12.34),
+   * `min`, `max` and `step` count minor units too, the form field reads and
+   * writes the amount in the main unit, and a value with a fraction of a
+   * minor unit is refused, never rounded. `"major"` keeps a decimal amount
+   * (12.34) as it is. A table column that leaves it out is named in a startup
+   * warning.
+   */
+  unit?: MoneyUnit;
 };
 
 export type StringTypeOptions = {

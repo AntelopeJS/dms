@@ -37,13 +37,13 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
           }
         ],
         "revenue": {
-          "value": 48210,
+          "value": 4821000,
           "series": [
             {
               "name": "Revenue",
               "data": [
-                { "x": "2026-01-05T00:00:00.000Z", "y": 5800 },
-                { "x": "2026-01-06T00:00:00.000Z", "y": 6400 }
+                { "x": "2026-01-05T00:00:00.000Z", "y": 580000 },
+                { "x": "2026-01-06T00:00:00.000Z", "y": 640000 }
               ]
             }
           ]
@@ -53,8 +53,8 @@ Fallback with no running DMS: `@antelopejs/dms` ships the same files at `node_mo
             {
               "name": "Revenue",
               "data": [
-                { "x": "2026-01-05T00:00:00.000Z", "y": 31200 },
-                { "x": "2026-01-12T00:00:00.000Z", "y": 28900 }
+                { "x": "2026-01-05T00:00:00.000Z", "y": 3120000 },
+                { "x": "2026-01-12T00:00:00.000Z", "y": 2890000 }
               ]
             }
           ]
@@ -298,7 +298,11 @@ A catalog module the project does not run is a warning at `/modules/<index>`, no
             "fetchUrl": "fixture:orders",
             "caption": "Orders",
             "columns": {
-              "total": { "name": "Total", "type": "number" },
+              "total": {
+                "name": "Total",
+                "type": "number",
+                "display": { "kind": "price", "currency": "EUR", "unit": "minor" }
+              },
               "status": { "name": "Status", "type": "select" }
             }
           }
@@ -311,7 +315,7 @@ A catalog module the project does not run is a warning at `/modules/<index>`, no
             {
               "id": 1042,
               "customerId": "c1",
-              "total": 120.5,
+              "total": 12050,
               "status": "pending",
               "placedAt": "2026-11-13"
             }
@@ -343,7 +347,7 @@ A field is `{ type }` with exactly the keys its type takes; a missing or extra k
 | --------- | ---------------------------- | ------------------------------------------------- |
 | `string`  |                              | a string                                          |
 | `number`  |                              | a finite number                                   |
-| `price`   |                              | a finite number, the amount                       |
+| `price`   |                              | a whole number of minor units: 12050 is €120.50   |
 | `boolean` |                              | `true` or `false`                                 |
 | `date`    |                              | a string `Date.parse` reads, such as `2026-11-13` |
 | `email`   |                              | a string shaped like `name@host.tld`              |
@@ -405,7 +409,13 @@ A mockup whose `modules` list an installed module with `tenancy` (`saas`; `mocku
           "options": {
             "fetchUrl": "fixture:orders",
             "caption": "Orders",
-            "columns": { "total": { "name": "Total", "type": "number" } }
+            "columns": {
+              "total": {
+                "name": "Total",
+                "type": "number",
+                "display": { "kind": "price", "currency": "EUR", "unit": "minor" }
+              }
+            }
           }
         }
       ],
@@ -413,8 +423,8 @@ A mockup whose `modules` list an installed module with `tenancy` (`saas`; `mocku
         "orders": {
           "entity": "orders",
           "rows": [
-            { "id": "o1", "tenantId": "acme", "total": 120 },
-            { "id": "o2", "tenantId": "nordic", "total": 80 }
+            { "id": "o1", "tenantId": "acme", "total": 12000 },
+            { "id": "o2", "tenantId": "nordic", "total": 8000 }
           ]
         }
       }
@@ -507,7 +517,7 @@ A `TableView` takes the features **dms-page-design** _Tables_ decides, in the na
         "name": "Total",
         "type": "number",
         "sortable": true,
-        "display": { "kind": "price", "currency": "EUR" }
+        "display": { "kind": "price", "currency": "EUR", "unit": "minor" }
       }
     },
     "tabsFrom": { "column": "status" },
@@ -530,7 +540,7 @@ A `TableView` takes the features **dms-page-design** _Tables_ decides, in the na
 
 - **Column `display`**, one of:
   - a badge, `{ "kind": "badge", "items": [{ "value", "label", "tone" }] }`, on a `string` or `select` column: a `select` column carries its values this way. `tone` is `neutral`, `primary`, `secondary`, `success`, `warning`, `error` or `info`;
-  - a price, `{ "kind": "price", "currency": "EUR" }`, on a `number` column, with an ISO 4217 code;
+  - a price, `{ "kind": "price", "currency": "EUR", "unit": "minor" }`, on a `number` column, with an ISO 4217 code and the unit its values are in: `minor` for whole minor units (12050 draws €120.50), `major` for decimal amounts. Write the unit on every price;
   - a rating (1 to 5) is a badge, with a tone per value (1 and 2 `error`, 3 `warning`, 4 and 5 `success`), never a cell display;
   - a cell display, `{ "type", "options"? }`, `type` one of `identity`, `pills`, `relative_date`, `indicator`, `status_pill`, `two_line`, `progress`, `sparkline`, `duration`, `bytes`, `string` and `mono`, such as `{ "type": "identity", "options": { "subtitleField": "email" } }`.
 - **`tabsFrom`**, `{ "column" }`: "All", then one tab per badge item, in its tone. The column is `filterable` with a badge `display`, and the table has no `tabs`. Hand-written `tabs` colour a tab with `textColor` and `iconColor`; any other key, `color` included, is an issue.
@@ -582,7 +592,7 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
             "fields": {
               "_id": "id",
               "customer": "company",
-              "total": { "money": [40, 900] }
+              "total": { "money": [4000, 90000] }
             }
           }
         }
@@ -596,7 +606,11 @@ A sub-page is a page with a `parent`, the `id` of another page (no loop): a list
             "caption": "Orders",
             "columns": {
               "customer": { "name": "Customer", "type": "string" },
-              "total": { "name": "Total", "type": "number" }
+              "total": {
+                "name": "Total",
+                "type": "number",
+                "display": { "kind": "price", "currency": "EUR", "unit": "minor" }
+              }
             },
             "rowActions": {
               "custom": [
@@ -1198,7 +1212,7 @@ A fixture value `{ "$generate": { "rows"?: number, "fields": { "<key>": <Kind> }
 `Kind` is one of:
 
 - `"id"`, `"name"`, `"email"`, `"company"`, `"city"`, `"text"`, `"date"` (in the last 30 days, so a "This week" view has rows), `"boolean"`;
-- `{ "number": [min, max] }` or `{ "money": [min, max] }`;
+- `{ "number": [min, max] }`, or `{ "money": [min, max] }`, a whole number of minor units between bounds in minor units too (`[4000, 90000]` is €40 to €900);
 - a non-empty array of strings: one value per row (use it for statuses and categories).
 
 ```json
@@ -1208,7 +1222,7 @@ A fixture value `{ "$generate": { "rows"?: number, "fields": { "<key>": <Kind> }
       "fields": {
         "_id": "id",
         "customer": "company",
-        "total": { "money": [40, 900] },
+        "total": { "money": [4000, 90000] },
         "status": ["paid", "pending", "refunded"]
       }
     }
@@ -1220,7 +1234,7 @@ A fixture value `{ "$generate": { "rows"?: number, "fields": { "<key>": <Kind> }
 
 ## Fixture shapes
 
-A block reads the value of its `fixture:<key>` as written, so the value has the block's own shape. A `KpiCard` or `ChartCard` fixture's `delta` and `previousValue` show on the built page only when it has a `PeriodSelector`: give them only on a page that has one, and leave them out elsewhere. Only a `TableView` reads an array of rows (and so a `$generate` fixture); every other block below reads an object, and an array there draws no data.
+A block reads the value of its `fixture:<key>` as written, so the value has the block's own shape. A `KpiCard` or `ChartCard` fixture's `delta` and `previousValue` show on the built page only when it has a `PeriodSelector`: give them only on a page that has one, and leave them out elsewhere. Only a `TableView` reads an array of rows (and so a `$generate` fixture); every other block below reads an object, and an array there draws no data. An amount is a whole number of minor units: a `KpiCard`, `ChartCard` or `TopListCard` figure with `valueFormat: "currency"` (4821000 reads €48,210), and a `KeyValueList` `money` value (58800 reads €588.00).
 
 | Block                                                                           | Shape of the fixture                                                                                                                                                                                 | Example                                                                                                                    |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -1232,7 +1246,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 | `TableView`                                                                     | an array of rows keyed by the column fields, each with an `_id` (or `id`); `$generate` and an entity fixture fit                                                                                     | `[{ "_id": "o1", "customer": "Acme", "total": 120, "status": "paid" }]`                                                    |
 | `ResourceForm`                                                                  | one record object keyed by the form's field ids, or an entity fixture, whose first row the spec check reads as the record                                                                            | `{ "customer": "Acme", "total": 120, "status": "paid" }`                                                                   |
 | `ActivityFeed`                                                                  | `{ items, count? }`, each `{ title, date?, time?, meta?, detail?, icon?, tone?, unread?, to? }`                                                                                                      | `{ "items": [{ "title": "Order paid", "date": "2026-01-06T09:30:00Z", "icon": "i-ph-check" }] }`                           |
-| `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency? }`                                                                                                                          | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
+| `KeyValueList`                                                                  | `{ items }`, each `{ label, value, type?, detail?, tone?, to?, currency?, unit? }`                                                                                                                   | `{ "items": [{ "label": "Plan", "value": "Pro" }] }`                                                                       |
 | `NavCardGrid`                                                                   | `{ items }`, each `{ title, icon, to, description?, state?, stateTone?, tag?, readout? }`                                                                                                            | `{ "items": [{ "title": "Orders", "icon": "i-ph-receipt", "to": "page:orders" }] }`                                        |
 | `Meter`                                                                         | `{ value, max?, segments?, hint?, valueLabel? }`                                                                                                                                                     | `{ "value": 7, "max": 10, "hint": "Seats used" }`                                                                          |
 
@@ -1241,7 +1255,7 @@ A block reads the value of its `fixture:<key>` as written, so the value has the 
 A mockup is written live, in saves small enough to show a change each. A save redraws the preview in under a second.
 
 1. Create the mockup with its menu sections when it has them (a mockup starts from the current app: the viewer's one already holds its pages, each linked with `livePage`, and one written with `pages: []` gets them from `mockup_from_page`): `mockup_write_spec` with `{ "mockup": "<name>", "spec": { "version": 1, "title": "Order desk", "source": "claude-code", "categories": [{ "id": "sales", "title": "Sales", "icon": "i-ph-storefront" }], "pages": [] } }`. Each page added then names its `category`.
-2. To change an existing page, `mockup_from_page` with `{ "pageRef": "/orders", "into": "<name>" }` converts it into the mockup at its real section and order (`replace: true` converts again a page already in it); never copy it by hand, and refresh a linked page the same way or with the viewer's **Sync from build**. Otherwise add a page as a skeleton, its blocks titled and its data generated: `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [{ "op": "add", "path": "/pages/-", "value": { "id": "orders", "title": "Orders", "description": "Every order with its customer and total.", "fixtures": { "orders": { "$generate": { "fields": { "customer": "company", "total": { "money": [40, 900] } } } } }, "tree": [{ "id": "orders-table", "type": "TableView", "options": { "fetchUrl": "fixture:orders", "caption": "Orders", "columns": { "customer": { "name": "Customer", "type": "string" }, "total": { "name": "Total", "type": "number" } } } }] } }] }`.
+2. To change an existing page, `mockup_from_page` with `{ "pageRef": "/orders", "into": "<name>" }` converts it into the mockup at its real section and order (`replace: true` converts again a page already in it); never copy it by hand, and refresh a linked page the same way or with the viewer's **Sync from build**. Otherwise add a page as a skeleton, its blocks titled and its data generated: `mockup_patch_spec` with `{ "mockup": "<name>", "patch": [{ "op": "add", "path": "/pages/-", "value": { "id": "orders", "title": "Orders", "description": "Every order with its customer and total.", "fixtures": { "orders": { "$generate": { "fields": { "customer": "company", "total": { "money": [4000, 90000] } } } } }, "tree": [{ "id": "orders-table", "type": "TableView", "options": { "fetchUrl": "fixture:orders", "caption": "Orders", "columns": { "customer": { "name": "Customer", "type": "string" }, "total": { "name": "Total", "type": "number", "display": { "kind": "price", "currency": "EUR", "unit": "minor" } } } } }] } }] }`.
 3. Fill a section: one patch of 2 or 3 operations on the blocks that belong together, `replace` on a node's `options` or `add` at `/pages/<i>/tree/-`, `<i>` the page's index.
 
 A patch applies whole or not at all: a failed one leaves the spec as it was, so fix it and send it again. An input refused as not parseable JSON never reached the mockup: split it into two smaller patches instead of sending it again. After an `add` or `remove` that shifts a node, re-read the pointers you still use with `mockup_read_spec` (`{ "mockup": "<name>", "path": "/pages/0/tree" }`), never with a `test` operation or a temporary key.

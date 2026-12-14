@@ -9,7 +9,12 @@ import type {
   TabsChoice,
 } from "@antelopejs/interface-dms-builder";
 import { badgeItems } from "@antelopejs/interface-dms/base/internal/column-badges";
+import {
+  MONEY_UNITS,
+  type MoneyUnit,
+} from "@antelopejs/interface-dms/base/types/money";
 import { refuse } from "./mapping-refusal";
+import { moneyUnitOfNative } from "./native-kind";
 import { words } from "./name-words";
 import { isCurrencyCode, type PriceCurrency } from "./price-currency";
 import { isPlainObject } from "./plain-object";
@@ -63,6 +68,8 @@ export interface DisplayFacts {
   rows?: number;
   /** The ISO 4217 code the database states for an amount column, when it does. */
   currency?: string;
+  /** The column's native type, when the catalog states one. */
+  native?: string;
 }
 
 /** A display a rule chose, and the rule. */
@@ -124,8 +131,19 @@ export function isMoneyName(column: string): boolean {
   return last !== undefined && MONEY_WORDS.has(last);
 }
 
-function priceDisplay(currency: string | undefined): ColumnDisplay {
-  return currency ? { kind: PRICE, currency } : { kind: PRICE };
+function priceDisplay(
+  currency: string | undefined,
+  unit: MoneyUnit | undefined,
+): ColumnDisplay {
+  return {
+    kind: PRICE,
+    ...(currency !== undefined && { currency }),
+    ...(unit !== undefined && { unit }),
+  };
+}
+
+function isMoneyUnit(value: unknown): value is MoneyUnit {
+  return MONEY_UNITS.some((unit) => unit === value);
 }
 
 /** The display the data calls for: a badge (D1) or a price (D2), else none. */
@@ -137,7 +155,10 @@ export function proposeDisplay(facts: DisplayFacts): ChosenDisplay | undefined {
   return facts.declared === PRICE_DECLARATION &&
     !facts.isRelation &&
     isMoneyName(facts.column)
-    ? { display: priceDisplay(facts.currency), rule: "D2" }
+    ? {
+        display: priceDisplay(facts.currency, moneyUnitOfNative(facts.native)),
+        rule: "D2",
+      }
     : undefined;
 }
 
@@ -198,17 +219,16 @@ export function displayRefusal(
 /**
  * The DataType a display writes on the controller's field `column`: a badge
  * reads its items from the column's rows when the page is served, and a price
- * writes the currency `currency` says. No value of a row is written.
+ * writes the currency `currency` says and states its `unit`. No value of a row is written.
  */
 export function displayDataType(
   display: ColumnDisplay,
   column: string,
   currency: PriceCurrency,
+  unit: MoneyUnit,
 ): DataTypeValue {
   if (display.kind === PRICE) {
-    return currency
-      ? { $dataType: PRICE, config: { ...currency } }
-      : { $dataType: PRICE };
+    return { $dataType: PRICE, config: { unit, ...currency } };
   }
   return { $dataType: SELECT, config: { items: [], itemsFrom: { column } } };
 }
@@ -241,14 +261,19 @@ function readsItemsFrom(config: DataTypeValue["config"]): boolean {
  * The display a controller field's DataType was written from, when it is one this module writes:
  * a badge reading its items from the rows answers no item, a price reading its currency from them
  * no currency. A badge or a currency written as values, by a mapping before them, reads back as
- * written.
+ * written. A price reads back the unit its code states, or none, and a remap then picks the unit
+ * from the column's native type.
  */
 export function displayOfDataType(
   dataType: DataTypeValue | undefined,
 ): ColumnDisplay | undefined {
   if (dataType?.$dataType === PRICE) {
     const currency: unknown = dataType.config?.currency;
-    return priceDisplay(isCurrencyCode(currency) ? currency : undefined);
+    const unit: unknown = dataType.config?.unit;
+    return priceDisplay(
+      isCurrencyCode(currency) ? currency : undefined,
+      isMoneyUnit(unit) ? unit : undefined,
+    );
   }
   if (dataType?.$dataType !== SELECT) {
     return undefined;

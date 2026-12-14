@@ -68,7 +68,7 @@ describe("useRegionalFormat", () => {
   it("writes numbers in the user's language", () => {
     const { formatNumber, formatPrice } = useRegionalFormat();
     expect(formatNumber(1234.5)).toBe("1\u202F234,5");
-    expect(formatPrice(12)).toBe("12,00 €");
+    expect(formatPrice(1200)).toBe("12,00 €");
   });
 
   it("translates relative dates with the application's messages", () => {
@@ -81,7 +81,7 @@ describe("useRegionalFormat", () => {
     const written: string[] = [
       formatNumber(1234.5),
       formatPercentage(0.25),
-      formatPrice(12),
+      formatPrice(1200),
     ];
     expect(written).toEqual([
       "1\u202F234,5",

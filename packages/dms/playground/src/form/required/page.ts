@@ -163,7 +163,7 @@ export class PageFormRequired extends PageController(
       {
         id: "price",
         label: "Price",
-        type: new DefaultDataTypes.PriceType({ min: 0 }),
+        type: new DefaultDataTypes.PriceType({ unit: "minor", min: 0 }),
         required: true,
       },
       {

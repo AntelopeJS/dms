@@ -31,4 +31,17 @@ describe("[unit] mockup sample rows", () => {
       title: "Sample Title 1",
     });
   });
+
+  it("samples a price column in whole minor units and a number column as it is (fails when a price sample is a decimal amount, or reads 10 for 10.00)", () => {
+    const rows = sampleRows(
+      [
+        { field: "total", label: "Total", type: "price" },
+        { field: "qty", label: "Qty", type: "number" },
+      ],
+      Date.parse("2026-11-17T12:00:00Z"),
+    );
+
+    expect(rows.map((row) => row.total)).to.deep.equal([1000, 2000, 3000]);
+    expect(rows.map((row) => row.qty)).to.deep.equal([10, 20, 30]);
+  });
 });

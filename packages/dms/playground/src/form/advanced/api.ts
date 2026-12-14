@@ -11,7 +11,7 @@ export const FormAdvancedProductAPIController = DemoRecordController({
   record: {
     productName: "Premium Laptop",
     category: "electronics",
-    price: 990,
+    price: 99000,
     discount: 0.1,
     tags: ["new"],
     stock: 12,

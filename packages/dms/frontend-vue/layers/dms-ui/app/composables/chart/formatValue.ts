@@ -1,4 +1,6 @@
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
+import { amountInMajorUnit, type MoneyUnit } from "#dms-core/app/utils/money";
+import { isObject } from "#dms-core/app/utils/type-check";
 import type { ValueFormat, ValuePrecision } from "./types";
 
 const PERCENT_DIVISOR = 100;
@@ -75,19 +77,56 @@ function precisionOptions(
   };
 }
 
-/** Formats a chart value with the format's default fraction digits unless precision is supplied. */
+/** What a figure is written with besides its format, locale and currency. */
+export interface ValueWriting {
+  precision?: ValuePrecision;
+  /** How a `"currency"` figure is stored: minor units unless `"major"`. */
+  unit?: MoneyUnit;
+}
+
+function isWriting(
+  writing: ValuePrecision | ValueWriting | undefined,
+): writing is ValueWriting {
+  return writing !== undefined && isObject(writing);
+}
+
+function writingOf(
+  writing: ValuePrecision | ValueWriting | undefined,
+): ValueWriting {
+  return isWriting(writing) ? writing : { precision: writing };
+}
+
+function writtenNumber(
+  value: number,
+  config: NumberFormatConfig,
+  format: ValueFormat,
+  currency: string,
+  unit?: MoneyUnit,
+): number {
+  const amount =
+    format === "currency" ? amountInMajorUnit(value, unit, currency) : value;
+  return config.transform(amount);
+}
+
+/**
+ * Formats a chart value with the format's default fraction digits unless
+ * precision is supplied (the fifth argument is the precision, or a
+ * {@link ValueWriting}). A `"currency"` value counts minor units unless the
+ * writing says `unit: "major"`.
+ */
 export function formatValue(
   value: number,
   format: ValueFormat = "number",
   locale = DEFAULT_LOCALE,
   currency = DEFAULT_CURRENCY,
-  precision?: ValuePrecision,
+  writing?: ValuePrecision | ValueWriting,
 ): string {
   const config = resolveConfig(format);
+  const { precision, unit } = writingOf(writing);
   return readableNumberFormat(
     locale,
     precisionOptions(config.options(currency), precision),
-  ).format(config.transform(value));
+  ).format(writtenNumber(value, config, format, currency, unit));
 }
 
 const DELTA_SIGN_DISPLAY = "exceptZero";
@@ -136,21 +175,22 @@ export function formatValueParts(
   format: ValueFormat = "number",
   locale = DEFAULT_LOCALE,
   currency = DEFAULT_CURRENCY,
-  precision?: ValuePrecision,
+  writing?: ValuePrecision | ValueWriting,
 ): FormattedValueParts {
   const config = resolveConfig(format);
   if (!config.unitPartType) {
     return {
-      value: formatValue(value, format, locale, currency, precision),
+      value: formatValue(value, format, locale, currency, writing),
       unit: "",
       unitIsPrefix: false,
     };
   }
 
+  const { precision, unit } = writingOf(writing);
   const parts = readableNumberFormat(
     locale,
     precisionOptions(config.options(currency), precision),
-  ).formatToParts(config.transform(value));
+  ).formatToParts(writtenNumber(value, config, format, currency, unit));
 
   const isUnitPart = (part: Intl.NumberFormatPart) =>
     part.type === config.unitPartType;

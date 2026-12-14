@@ -28,7 +28,7 @@ const FIELDS = {
   active: "boolean",
   qty: { number: [1, 5] },
   ratio: { number: [0.5, 1.5] },
-  price: { money: [10, 20] },
+  price: { money: [1000, 2000] },
   status: ["paid", "pending", "refunded"],
 };
 
@@ -99,12 +99,11 @@ describe("[unit] mockup $generate fixtures: rows", () => {
           active: z.boolean(),
           qty: z.number().int().min(1).max(5),
           ratio: z.number().min(0.5).max(1.5),
-          price: z.number().min(10).max(20),
+          price: z.number().int().min(1000).max(2000),
           status: z.enum(["paid", "pending", "refunded"]),
         })
         .passthrough();
       expect(rowSchema.parse(row)).to.be.an("object");
-      expect(row.price).to.equal(Math.round(Number(row.price) * 100) / 100);
     }
     expect(new Set(rows.map((row) => row.status)).size).to.equal(3);
     expect(new Set(rows.map((row) => row.active)).size).to.equal(2);
@@ -255,6 +254,17 @@ describe("[unit] mockup $generate fixtures: validation", () => {
       "/pages/0/fixtures/people/$generate/fields/bad",
     );
     expect(issues[0].message).to.contain('"number": [min, max]');
+  });
+
+  it("refuses a money bound with a fraction, since bounds count whole minor units (fails when 10.5 is taken as an amount to the cent)", () => {
+    const issues = issuesOf({
+      $generate: { fields: { price: { money: [10.5, 20] } } },
+    });
+
+    expect(issues.map((issue) => issue.path)).to.deep.equal([
+      "/pages/0/fixtures/people/$generate/fields/price",
+    ]);
+    expect(issues[0].message).to.contain("whole numbers of minor units");
   });
 
   it("points at a malformed range, a range the wrong way round and an empty list", () => {

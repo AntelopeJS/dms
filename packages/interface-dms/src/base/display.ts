@@ -7,6 +7,7 @@ import {
 } from "./block-registry";
 import type { EnumOption } from "./types/enum-option";
 import { HttpMethod } from "./types/http";
+import { MONEY_UNITS } from "./types/money";
 import { type Tone, TONES } from "./types/tone";
 import { toneEnum } from "./internal/display";
 
@@ -142,6 +143,18 @@ export const blockRealtimeTopicOption = () =>
       .optional()
       .describe("Topics whose events make the block read its data again."),
     { label: "Realtime topics", group: "data", advanced: true },
+  );
+
+/** The `unit` option of a block that writes amounts: see {@link MONEY_UNITS}. */
+export const blockMoneyUnitOption = () =>
+  ui(
+    z
+      .enum(MONEY_UNITS)
+      .optional()
+      .describe(
+        "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+      ),
+    { label: "Amount unit", group: "appearance", widget: "segmented" },
   );
 
 /** The `fetchUrlMethod` option that goes with `fetchUrl`. */

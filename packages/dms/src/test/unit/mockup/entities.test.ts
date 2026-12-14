@@ -34,7 +34,7 @@ const ENTITIES: JsonObject = {
 const order = (id: number, customerId: string): JsonObject => ({
   id,
   customerId,
-  total: 120.5,
+  total: 12050,
   status: "pending",
 });
 

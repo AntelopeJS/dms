@@ -9,7 +9,7 @@ const ENTITY_NAME: JsonObject = {
 };
 
 const PLAIN_FIELD_NOTE =
-  'string; number; price (an amount); boolean; date (a string "Date.parse" reads, such as 2026-11-13); email; url (an absolute URL).';
+  'string; number; price (a whole number of minor units, cents: 1250 is 12.50); boolean; date (a string "Date.parse" reads, such as 2026-11-13); email; url (an absolute URL).';
 
 /** The JSON Schema of a spec's `entities`. */
 export const ENTITIES_SCHEMA: JsonObject = {

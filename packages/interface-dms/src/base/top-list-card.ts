@@ -15,11 +15,12 @@ import {
 import {
   type BlockLinkAction,
   blockActionsOption,
+  blockMoneyUnitOption,
   blockRealtimeTopicOption,
 } from "./display";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 import { blockTextSchema } from "./internal/composed-text";
-import type { BaseComponentProps, EnumOption } from "./types";
+import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import type { BlockText } from "./types/composed-text";
 import { HttpMethod } from "./types/http";
 
@@ -83,6 +84,12 @@ export interface TopListCardProps extends BaseComponentProps {
    * `currency` of the DMS module config, EUR when it sets none.
    */
   currencyCode?: string;
+  /**
+   * How each row's value stores an amount when `valueFormat` is
+   * `"currency"` (see {@link MoneyUnit}): `"minor"` by default, so 12840000
+   * reads "€128,400"; `"major"` reads 128400 the same way.
+   */
+  unit?: MoneyUnit;
   valuePrecision?: ValuePrecision;
   /**
    * Unit written right after each formatted value: `" ms"` makes 1864
@@ -199,6 +206,7 @@ export const TopListCardSchema = z.object({
       ),
     { label: "Currency", group: "appearance" },
   ),
+  unit: blockMoneyUnitOption(),
   valueSuffix: ui(
     z
       .string()
@@ -304,9 +312,9 @@ RegisterBlockType({
       currencyCode: "EUR",
       showBar: true,
       staticItems: [
-        { id: 1, title: "Pro", value: 128400, delta: 8.2 },
-        { id: 2, title: "Team", value: 86200, delta: 3.1 },
-        { id: 3, title: "Starter", value: 34100, delta: -2.4 },
+        { id: 1, title: "Pro", value: 12840000, delta: 8.2 },
+        { id: 2, title: "Team", value: 8620000, delta: 3.1 },
+        { id: 3, title: "Starter", value: 3410000, delta: -2.4 },
       ],
     },
   },

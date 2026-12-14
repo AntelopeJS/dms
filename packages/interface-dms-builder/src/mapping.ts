@@ -25,11 +25,14 @@ export interface BadgeItem {
  * How a column is drawn beyond its declaration. A `badge` is a string column of few values, drawn
  * as a status pill and filtered by a list of those values; a `price` is a number column drawn as an
  * amount, in `currency` (an ISO 4217 code such as `USD`) and in the project's currency (the DMS
- * config's `currency`, euros by default) when it states none.
+ * config's `currency`, euros by default) when it states none. A price's `unit` says how the column
+ * stores its amounts: `minor`, a whole number of minor units (1234 is €12.34), or `major`, a
+ * decimal amount (12.34). Left out, the Builder writes `minor` when the database declares the
+ * column an integer and `major` otherwise, and always writes the unit on the price type it emits.
  */
 export type ColumnDisplay =
   | { kind: "badge"; items: BadgeItem[] }
-  | { kind: "price"; currency?: string };
+  | { kind: "price"; currency?: string; unit?: "minor" | "major" };
 
 /** Tabs above a TableView: "All", then one tab per value of the column's badge. */
 export interface TabsChoice {

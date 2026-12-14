@@ -12,6 +12,7 @@ import {
 import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/column-display";
 import { allowedKeysError } from "../validation";
 import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
+import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import type { ColumnDisplay as MappedDisplay } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
@@ -32,7 +33,11 @@ const mappedDisplaySchema = z.discriminatedUnion("kind", [
     .object({ kind: z.literal("badge"), items: z.array(badgeItemSchema) })
     .strict(),
   z
-    .object({ kind: z.literal("price"), currency: z.string().optional() })
+    .object({
+      kind: z.literal("price"),
+      currency: z.string().optional(),
+      unit: z.enum(MONEY_UNITS).optional(),
+    })
     .strict(),
 ]) satisfies z.ZodType<MappedDisplay>;
 
@@ -49,7 +54,7 @@ export const COLUMN_DISPLAY_OPTION: BlockOptionSchema = {
   ...describeSchema(z.union([mappedDisplaySchema, cellDisplaySchema])),
   optional: true,
   description:
-    'How the cells draw the column: the builder\'s display of a mapped column, { kind: "badge", items: [{ value, label, tone }] } on a string or select column or { kind: "price", currency? } on a number or price column, else a cell display of the TableView, { type: "identity", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them.',
+    'How the cells draw the column: the builder\'s display of a mapped column, { kind: "badge", items: [{ value, label, tone }] } on a string or select column or { kind: "price", currency?, unit? } (unit: "minor", whole cents, the default, or "major", a decimal amount) on a number or price column, else a cell display of the TableView, { type: "identity", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them.',
 };
 
 /** A column as a spec writes it: a `@Column`'s options and its display. */
@@ -132,7 +137,10 @@ function dataTypeOf(
   config?: WrittenDataType["config"],
 ): DataType | undefined {
   try {
-    return CreateDataType(id, config);
+    return CreateDataType(
+      id,
+      config ?? (id === "price" ? { unit: "minor" } : undefined),
+    );
   } catch {
     return undefined;
   }

@@ -420,6 +420,7 @@
       "too_short": "Cette valeur est trop courte.",
       "too_small": "Cette valeur est trop petite.",
       "too_large": "Cette valeur est trop grande.",
+      "too_many_decimals": "Ce montant a plus de décimales que sa devise n’en permet.",
       "named_required": "{field} est obligatoire.",
       "named_invalid": "{field} n’est pas valide.",
       "with_values": "{message} : {values}",

@@ -222,6 +222,14 @@ const finiteNumber = () =>
     .number(refusing("a finite number"))
     .refine(Number.isFinite, refusing("a finite number"));
 
+const minorUnitAmount = () =>
+  z
+    .number(refusing("a whole number of minor units (cents)"))
+    .refine(
+      Number.isSafeInteger,
+      refusing("a whole number of minor units (cents)"),
+    );
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The schema the values of a field of each type match; `null` is never checked, any field may be empty. */
@@ -231,7 +239,7 @@ const VALUE_SCHEMAS: Record<
 > = {
   string: () => text("a string"),
   number: finiteNumber,
-  price: finiteNumber,
+  price: minorUnitAmount,
   boolean: () => z.boolean(refusing("true or false")),
   date: () =>
     text(

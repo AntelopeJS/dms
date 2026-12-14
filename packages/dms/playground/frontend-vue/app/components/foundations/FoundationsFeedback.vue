@@ -403,7 +403,7 @@ const STATUS_METRICS = [
               <DmsKeyValueList
                 dense
                 :items="[
-                  { label: 'Due', value: 12480.5, type: 'money' },
+                  { label: 'Due', value: 1248050, type: 'money' },
                   {
                     label: 'Status',
                     value: 'Overdue',

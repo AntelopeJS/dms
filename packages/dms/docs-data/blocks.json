@@ -3615,38 +3615,38 @@
         ],
         "fixtures": {
           "revenue": {
-            "value": 48210,
+            "value": 4821000,
             "series": [
               {
                 "name": "Revenue",
                 "data": [
                   {
                     "x": "2026-01-05T00:00:00.000Z",
-                    "y": 5800
+                    "y": 580000
                   },
                   {
                     "x": "2026-01-06T00:00:00.000Z",
-                    "y": 6400
+                    "y": 640000
                   },
                   {
                     "x": "2026-01-07T00:00:00.000Z",
-                    "y": 6100
+                    "y": 610000
                   },
                   {
                     "x": "2026-01-08T00:00:00.000Z",
-                    "y": 7200
+                    "y": 720000
                   },
                   {
                     "x": "2026-01-09T00:00:00.000Z",
-                    "y": 6850
+                    "y": 685000
                   },
                   {
                     "x": "2026-01-10T00:00:00.000Z",
-                    "y": 7460
+                    "y": 746000
                   },
                   {
                     "x": "2026-01-11T00:00:00.000Z",
-                    "y": 8400
+                    "y": 840000
                   }
                 ]
               }
@@ -3796,6 +3796,20 @@
             "group": "appearance"
           }
         },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "minor",
+            "major"
+          ],
+          "optional": true,
+          "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+          "ui": {
+            "label": "Amount unit",
+            "group": "appearance",
+            "widget": "segmented"
+          }
+        },
         "showDelta": {
           "type": "boolean",
           "default": true,
@@ -3863,6 +3877,7 @@
           "icon",
           "valueFormat",
           "currencyCode",
+          "unit",
           "showDelta",
           "invert",
           "showLegend",
@@ -11427,6 +11442,18 @@
                   "advanced": true
                 }
               },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "minor",
+                  "major"
+                ],
+                "optional": true,
+                "ui": {
+                  "label": "Amount unit",
+                  "advanced": true
+                }
+              },
               "copy": {
                 "type": "boolean",
                 "optional": true,
@@ -11491,6 +11518,20 @@
           "ui": {
             "label": "Currency",
             "group": "appearance"
+          }
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "minor",
+            "major"
+          ],
+          "optional": true,
+          "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+          "ui": {
+            "label": "Amount unit",
+            "group": "appearance",
+            "widget": "segmented"
           }
         },
         "fetchUrl": {
@@ -11603,6 +11644,7 @@
           "dense",
           "columns",
           "currency",
+          "unit",
           "empty.title",
           "empty.description"
         ]
@@ -11625,7 +11667,7 @@
         "options": {
           "title": "Revenue",
           "icon": "i-ph-currency-eur",
-          "staticValue": 48210,
+          "staticValue": 4821000,
           "staticDelta": 12.4,
           "valueFormat": "currency",
           "currencyCode": "EUR",
@@ -11767,6 +11809,20 @@
             "group": "appearance"
           }
         },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "minor",
+            "major"
+          ],
+          "optional": true,
+          "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+          "ui": {
+            "label": "Amount unit",
+            "group": "appearance",
+            "widget": "segmented"
+          }
+        },
         "showDelta": {
           "type": "boolean",
           "optional": true,
@@ -11874,6 +11930,7 @@
           "variant",
           "valueFormat",
           "currencyCode",
+          "unit",
           "showDelta",
           "showPreviousValue",
           "showSparkline",
@@ -14918,28 +14975,28 @@
             {
               "_id": "o1",
               "customer": "Atelier Brun",
-              "total": 1240,
+              "total": 124000,
               "status": "paid",
               "placedAt": "2026-01-05T09:12:00.000Z"
             },
             {
               "_id": "o2",
               "customer": "Maison Lefevre",
-              "total": 2015,
+              "total": 201500,
               "status": "pending",
               "placedAt": "2026-01-06T14:40:00.000Z"
             },
             {
               "_id": "o3",
               "customer": "Studio Nord",
-              "total": 480,
+              "total": 48000,
               "status": "paid",
               "placedAt": "2026-01-07T11:05:00.000Z"
             },
             {
               "_id": "o4",
               "customer": "Cafe Rivage",
-              "total": 96,
+              "total": 9600,
               "status": "refunded",
               "placedAt": "2026-01-08T16:30:00.000Z"
             }
@@ -16532,19 +16589,19 @@
             {
               "id": 1,
               "title": "Pro",
-              "value": 128400,
+              "value": 12840000,
               "delta": 8.2
             },
             {
               "id": 2,
               "title": "Team",
-              "value": 86200,
+              "value": 8620000,
               "delta": 3.1
             },
             {
               "id": 3,
               "title": "Starter",
-              "value": 34100,
+              "value": 3410000,
               "delta": -2.4
             }
           ]
@@ -16649,6 +16706,20 @@
           "ui": {
             "label": "Currency",
             "group": "appearance"
+          }
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "minor",
+            "major"
+          ],
+          "optional": true,
+          "description": "How the amounts are stored: minor, a whole number of cents (the default), or major, a decimal amount.",
+          "ui": {
+            "label": "Amount unit",
+            "group": "appearance",
+            "widget": "segmented"
           }
         },
         "valueSuffix": {
@@ -17057,6 +17128,7 @@
           "description",
           "valueFormat",
           "currencyCode",
+          "unit",
           "valueSuffix",
           "showRank",
           "highlightTopN",
