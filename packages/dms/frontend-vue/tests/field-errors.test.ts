@@ -263,6 +263,29 @@ function registerStructuredFieldErrorTests() {
     ).toEqual([{ field: "password", message: "$dms.field_errors.invalid" }]);
   });
 
+  it("shows the key the data API names for a field, the generic one for a field without", () => {
+    expect(
+      resolveFieldErrors(
+        {
+          statusCode: 400,
+          data: {
+            code: "invalid_field_types",
+            fields: ["name", "email", "password"],
+            messages: {
+              name: "$dms.field_errors.too_many_decimals",
+              password: "not a key",
+            },
+          },
+        },
+        { fields: FIELDS },
+      ).fields,
+    ).toEqual([
+      { field: "name", message: "$dms.field_errors.too_many_decimals" },
+      { field: "email", message: "$dms.field_errors.invalid" },
+      { field: "password", message: "$dms.field_errors.invalid" },
+    ]);
+  });
+
   it("reads a `field: message` text", () => {
     expect(
       resolveFieldErrors(
