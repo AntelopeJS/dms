@@ -51,7 +51,8 @@ describe("the design variables of the DB explorer's table nodes", () => {
     expect(others).toEqual([]);
     const light = rule?.style.cssText ?? "";
     expect(light).toContain("--");
-    for (const node of nodes) expect(node.matches(rule?.selectorText ?? "")).toBe(true);
+    for (const node of nodes)
+      expect(node.matches(rule?.selectorText ?? "")).toBe(true);
 
     await click(SCHEME);
     expect(variableRules()).toHaveLength(1);

@@ -57,7 +57,9 @@ export function provideSurfaceBinding(binding: DesignSurface["binding"]): void {
 }
 
 /** A stylesheet of the document's head, marked with `attribute`, for as long as the component is mounted in the browser. */
-function useHeadStyle(attribute: string): Readonly<Ref<HTMLStyleElement | undefined>> {
+function useHeadStyle(
+  attribute: string,
+): Readonly<Ref<HTMLStyleElement | undefined>> {
   const sheet = shallowRef<HTMLStyleElement>();
   onMounted(() => {
     const element = globalThis.document.createElement("style");
