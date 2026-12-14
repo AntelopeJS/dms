@@ -58,7 +58,10 @@ export class PaymentAPI extends DataController(
   declare status: string;
 
   @Listable()
-  @Column({ name: "Amount", type: new DefaultDataTypes.PriceType() })
+  @Column({
+    name: "Amount",
+    type: new DefaultDataTypes.PriceType({ unit: "minor" }),
+  })
   @Access(AccessMode.ReadOnly)
   declare amount: number;
 
