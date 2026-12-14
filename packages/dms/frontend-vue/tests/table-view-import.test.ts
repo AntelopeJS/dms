@@ -1,6 +1,5 @@
-import "./helpers/table-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computed, isVNode, ref, shallowRef, type VNode } from "vue";
+import { isVNode, type VNode } from "vue";
 import { createI18n } from "vue-i18n";
 import { Color } from "../layers/dms-core/app/types/color";
 import { useTranslation } from "../layers/dms-core/app/composables/translation/useTranslation";
@@ -12,10 +11,7 @@ import {
   MAX_SHOWN_IMPORT_REFUSALS,
   useTableViewImport,
 } from "../layers/dms-ui/app/composables/table-view/useTableViewImport";
-
-vi.stubGlobal("shallowRef", shallowRef);
-const { useTableViewRowCommands } =
-  await import("../layers/dms-ui/app/build/composables/table-view/tableViewActions");
+import { tableTransferItems } from "../layers/dms-ui/app/composables/table-view/tableTransferItems";
 
 const LOCATION = "/api/orders";
 
@@ -124,13 +120,6 @@ beforeEach(() => {
   vi.stubGlobal("useTranslation", useTranslation);
   vi.stubGlobal("getPluginI18n", () => ({ i18n: i18n.global }));
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
-  vi.stubGlobal("computed", computed);
-  vi.stubGlobal(
-    "useTableViewImport",
-    (options: Parameters<typeof useTableViewImport>[0]) =>
-      useTableViewImport({ ...options, dialog }),
-  );
-  vi.stubGlobal("useTableViewExport", () => ({ exportTable: vi.fn() }));
   vi.stubGlobal("Color", Color);
 });
 
@@ -229,28 +218,18 @@ describe("the import of a CSV file into a table view", () => {
   });
 });
 
-describe("the table view's menu", () => {
+describe("the table view's export and import menu", () => {
+  const exportTable = vi.fn();
+
   function menuItems(served: { export: boolean; import: boolean }) {
-    const { customNavItems } = useTableViewRowCommands({
-      configuration: {
-        enableTableExport: served.export,
-        enableTableImport: served.import,
-        location: LOCATION,
-        tableProps: ref({}),
-        archiveMode: false,
-      },
-      tabs: { t },
-      urlFilters: { rowSelect: ref({}) },
-      rowActions: {
-        deleteRowsAction: vi.fn(),
-        archiveRowsAction: vi.fn(),
-        restoreRowsAction: vi.fn(),
-      },
-      filterState: { showArchived: ref(false) },
-      deferred: { handleExportTable: vi.fn() },
-      refresh: { refreshAfterWrite: vi.fn() },
+    const { openImport } = importer();
+    return tableTransferItems({
+      canExport: served.export,
+      canImport: served.import,
+      t: (key) => t(key),
+      onExport: exportTable,
+      onImport: openImport,
     });
-    return customNavItems.value;
   }
 
   it("offers Import data beside Export data when the import is served: a menu that never reads the flag does not", () => {
@@ -262,14 +241,21 @@ describe("the table view's menu", () => {
     expect(items[1]?.icon).to.equal("i-ph-upload-simple");
   });
 
-  it("leaves Import data out when the import is not served", () => {
-    const items = menuItems({ export: true, import: false });
-    expect(items.map((item) => item.label)).to.deep.equal(["Export data"]);
+  it("leaves Import data out when the import is not served, and Export data out when the export is not", () => {
+    expect(
+      menuItems({ export: true, import: false }).map((item) => item.label),
+    ).to.deep.equal(["Export data"]);
+    expect(
+      menuItems({ export: false, import: true }).map((item) => item.label),
+    ).to.deep.equal(["Import data"]);
   });
 
-  it("opens the file picker when Import data is selected", () => {
-    const [item] = menuItems({ export: false, import: true });
-    item?.onSelect();
+  it("opens the file picker when Import data is selected, and runs the export when Export data is", async () => {
+    const [exporting, importing] = menuItems({ export: true, import: true });
+    await exporting?.onSelect();
+    expect(exportTable).toHaveBeenCalledOnce();
+    expect(dialog.opened).to.equal(0);
+    await importing?.onSelect();
     expect(dialog.opened).to.equal(1);
   });
 });

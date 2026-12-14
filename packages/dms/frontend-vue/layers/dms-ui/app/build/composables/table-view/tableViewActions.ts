@@ -141,26 +141,15 @@ export function useTableViewRowCommands<T extends Data>(
     scope.rowActions;
   const { showArchived } = scope.filterState;
   const { deferred } = scope;
-  const customNavItems = computed(() => {
-    const items = [];
-
-    if (enableTableExport) {
-      items.push({
-        label: t("dms.button.export_data"),
-        icon: "i-ph-export",
-        onSelect: () => deferred.handleExportTable(),
-      });
-    }
-    if (enableTableImport) {
-      items.push({
-        label: t("dms.button.import_data"),
-        icon: "i-ph-upload-simple",
-        onSelect: () => openImport(),
-      });
-    }
-
-    return items;
-  });
+  const customNavItems = computed(() =>
+    tableTransferItems({
+      canExport: !!enableTableExport,
+      canImport: !!enableTableImport,
+      t,
+      onExport: () => deferred.handleExportTable(),
+      onImport: () => openImport(),
+    }),
+  );
 
   const deselectRows = (ids: string[]) => {
     const removed = new Set(ids);
