@@ -49,8 +49,8 @@ import type { DesignStart } from "../../../utils/designImport";
  * that keeps versions, opens its history. The footer says what was written
  * last, or why a write failed, and exports the design system. The header
  * names the system read with its version and a ★ badge when the dashboard
- * draws it: then it says every change is live, and a system that is not the
- * ★ can become it after a confirmation.
+ * draws it, and a system that is not the ★ can become it after a
+ * confirmation.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -197,14 +197,6 @@ function commitVision(): void {
             </div>
           </template>
         </UPopover>
-      </div>
-      <div
-        v-if="system?.platform"
-        class="border-default bg-elevated text-default rounded-md border px-3 py-2 text-xs"
-        role="note"
-        data-dms-design-live
-      >
-        {{ t(`${K}.live_notice`) }}
       </div>
       <div v-if="system" class="flex flex-wrap items-center gap-2">
         <UButton

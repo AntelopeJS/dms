@@ -119,7 +119,6 @@ describe("the logos of the Design system mode", () => {
       "colours",
       "shape",
       "typography",
-      "components",
     ]);
     expect(keysOf(BOARD)).toEqual([
       "default.light",
