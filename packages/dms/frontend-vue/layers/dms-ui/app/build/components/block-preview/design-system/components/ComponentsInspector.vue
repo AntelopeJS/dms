@@ -34,7 +34,7 @@ import type { MockupUses } from "../../../../utils/projectCompositions";
 import VariantTiles from "./VariantTiles.vue";
 
 /**
- * The Components mode's inspector, where the Design system mode has its own.
+ * The component inspector of the Design system tab, at the right of its canvas.
  * An atom is tuned here: the variant clicked on the canvas heads it, and its
  * body scrolls through a live tile per variant to switch, then "Apply to",
  * and the Tuner's controls. A molecule or an organism says what it is made

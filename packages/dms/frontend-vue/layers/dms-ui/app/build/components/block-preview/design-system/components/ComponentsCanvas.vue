@@ -9,6 +9,7 @@ import {
   toRef,
   useTemplateRef,
   watch,
+  type VNode,
 } from "vue";
 import {
   COMPONENT_PREVIEWS,
@@ -20,6 +21,8 @@ import type { ReachTest } from "../../../../composables/block-preview/components
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ComponentsCanvas } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
+import { useDesignBoardFrame } from "../../../../composables/block-preview/useDesignBoardFrame";
+import type { HealthFocus } from "../../../../composables/block-preview/useDesignHealth";
 import { SPACE_PANS_ATTRIBUTE } from "../../../../composables/block-preview/useMockupViewerTool";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import type {
@@ -40,22 +43,30 @@ import type { CanvasTool } from "../../../../../components/flow-canvas/useCanvas
 import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import MockupCanvas from "../../MockupCanvas.vue";
+import MockupOverviewMinimap from "../../MockupOverviewMinimap.vue";
 import ComponentCard from "./ComponentCard.vue";
 import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
 import CompositionLinks from "./CompositionLinks.vue";
 
 /**
- * The Components mode's canvas, drawn on the mockup's (`MockupCanvas`): a lane
+ * The Design system tab's canvas, drawn on the mockup's (`MockupCanvas`),
+ * read from left to right: the design system's board, in a column of
+ * {@link BOARD_WIDTH} at the world's origin that its `board` slot fills (its
+ * `status` slot takes that place while the board is not drawn), then a lane
  * per level, atoms, molecules, organisms, then the project's own, each card
- * at its natural size. A click selects what it lands on and leaves the camera
- * where it is: a card, or the row of the variant whose sample was clicked; a
- * press on bare canvas, off every card and control, clears the selection. The arrows
- * walk the cells of an atom card, then the cards; Enter goes into an atom's
- * card, Escape climbs back to it, then to the whole canvas. Enter on any
- * other card or on a cell, or a double click on a card, asks for Focus.
- * While a choice of "Apply to" is hovered, each card tints what it would
- * change, in place of the links of the chain, and how much of it is off
- * screen is reported, for the inspector to offer a fit.
+ * at its natural size. The camera shows all of it the first time the tab
+ * opens and on a fit, with the minimap in the bottom right corner while Focus
+ * is not over the canvas; a "Go to" of the Health panel moves it to the role
+ * card of the board it names. A click selects what it lands on and leaves the
+ * camera where it is: a card, or the row of the variant whose sample was
+ * clicked; a press on bare canvas, off every card and control, the board's
+ * bare area included, clears the selection. The arrows walk the cells of an
+ * atom card, then the cards; Enter goes into an atom's card, Escape climbs
+ * back to it, then to the whole canvas. Enter on any other card or on a cell,
+ * or a double click on a card, asks for Focus. While a choice of "Apply to"
+ * is hovered, each card tints what it would change, in place of the links of
+ * the chain, and how much of it is off screen is reported, for the inspector
+ * to offer a fit. The `screen` slot floats over the canvas at its own size.
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
@@ -70,6 +81,16 @@ const props = defineProps<{
   isCovered: boolean;
   /** What the block cards draw their live previews with. */
   samples: ComponentSamples;
+  /** The role card of the board a "Go to" of the Health panel brings into view. */
+  boardFocus?: HealthFocus;
+}>();
+defineSlots<{
+  /** The design system's board, once it is loaded: it fills its column of the world. */
+  board?: () => VNode[];
+  /** What takes the board's place while the board is not drawn: its loading or its failure. */
+  status?: () => VNode[];
+  /** What floats over the canvas, unscaled, besides the minimap. */
+  screen?: () => VNode[];
 }>();
 /** How many elements a hovered "Apply to" choice would change are off screen. */
 const offscreen = defineModel<number>("offscreen", { default: 0 });
@@ -86,6 +107,8 @@ const SPACE_PANS = { [SPACE_PANS_ATTRIBUTE]: "" };
 /** What a press keeps the selection on: a card or composition, the canvas chrome, or a control. Anywhere else is bare canvas. */
 const OWN_PRESS = `[data-dms-component-card], ${CANVAS_CHROME_SELECTOR}, button, a, input, textarea, select, [role="button"]`;
 const COLUMN_GAP = 200;
+/** The width of the board's column at the world's origin, which the lanes start after: 68 rem. */
+const BOARD_WIDTH = 68 * 16;
 /** The width of one column of cards in each lane; a long lane takes several. */
 const LANE_WIDTH: Record<Card["lane"], number> = {
   atom: 40 * 16,
@@ -137,7 +160,10 @@ const columns = computed(() => {
     width: entry.width,
     left: lanes
       .slice(0, index)
-      .reduce((sum, lane) => sum + lane.width + COLUMN_GAP, 0),
+      .reduce(
+        (sum, lane) => sum + lane.width + COLUMN_GAP,
+        BOARD_WIDTH + COLUMN_GAP,
+      ),
     lanes: [entry],
   }));
 });
@@ -153,6 +179,11 @@ provide(COMPONENT_PREVIEWS, {
   queue: createMountQueue(),
 });
 const world = useTemplateRef<HTMLElement>("world");
+useDesignBoardFrame({
+  canvas: props.canvas,
+  frame: useTemplateRef<HTMLElement>("board"),
+  focus: toRef(props, "boardFocus"),
+});
 const focus = useComponentsFocus({
   canvas: props.canvas,
   world,
@@ -221,12 +252,13 @@ function onDoubleClick(event: MouseEvent): void {
     class="absolute inset-0"
     :camera="canvas"
     :tool="tool"
-    :label="t(`${K}.canvas_label`)"
+    :label="t(`${K}.board_canvas_label`)"
     :is-open="canvas.isOpen.value && !isCovered"
     :claims-key="focus.onKey"
     :takes-focus="false"
     data-dms-components-viewport
     data-dms-design-components
+    data-dms-design-canvas
     @pointerdown="onPointerDown"
     @dblclick="onDoubleClick"
   >
@@ -238,6 +270,22 @@ function onDoubleClick(event: MouseEvent): void {
       data-dms-components-world
       v-bind="SPACE_PANS"
     >
+      <div
+        v-if="$slots.board"
+        ref="board"
+        class="absolute top-0 left-0"
+        :style="{ width: `${BOARD_WIDTH}px` }"
+        data-dms-design-frame
+      >
+        <slot name="board" />
+      </div>
+      <div
+        v-else-if="$slots.status"
+        class="absolute top-0 left-0"
+        :style="{ width: `${BOARD_WIDTH}px` }"
+      >
+        <slot name="status" />
+      </div>
       <CompositionLinks
         :frames="canvas.frames.value"
         :links="canvas.cards.value.links"
@@ -309,6 +357,14 @@ function onDoubleClick(event: MouseEvent): void {
         </section>
       </div>
     </div>
+    <template #screen>
+      <slot name="screen" />
+      <MockupOverviewMinimap
+        v-if="canvas.isOpen.value && !isCovered"
+        class="absolute right-4 bottom-4 z-50"
+        :canvas="canvas.minimap"
+      />
+    </template>
   </MockupCanvas>
 </template>
 

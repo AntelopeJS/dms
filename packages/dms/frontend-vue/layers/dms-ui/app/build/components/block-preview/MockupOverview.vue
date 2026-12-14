@@ -434,7 +434,7 @@ function onPointerDown(event: PointerEvent): void {
       <MockupOverviewMinimap
         v-if="hasMinimap && overview.isOpen.value"
         class="absolute right-4 bottom-4 z-50"
-        :overview="overview"
+        :canvas="overview"
       />
     </template>
   </MockupCanvas>

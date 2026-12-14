@@ -177,8 +177,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-/** Where the back button leads, by what is on screen: a page open in the builder, the deep view of Components, or neither. */
-type MockupBack = "diagram" | "components" | "mockups";
+/** Where the back button leads, by what is on screen: a page open in the builder, the Design system canvas from its Focus view, or neither. */
+type MockupBack = "diagram" | "design" | "mockups";
 
 interface BackTarget {
   label: string;
@@ -189,8 +189,8 @@ interface BackTarget {
 }
 
 const backState = computed<MockupBack>(() => {
-  if (mode.value === "components" && components.focusNode.value !== undefined) {
-    return "components";
+  if (mode.value === "design" && components.focusNode.value !== undefined) {
+    return "design";
   }
   return isPageOpen.value ? "diagram" : "mockups";
 });
@@ -202,8 +202,8 @@ const back = computed<BackTarget>(() => {
       shortcut: "close_page",
       leave: closePage,
     },
-    components: {
-      label: t("dms.mockup.back_components"),
+    design: {
+      label: t("dms.mockup.back_design"),
       tip: t("dms.mockup.design_system.focus_exit"),
       leave: () => {
         components.focusNode.value = undefined;

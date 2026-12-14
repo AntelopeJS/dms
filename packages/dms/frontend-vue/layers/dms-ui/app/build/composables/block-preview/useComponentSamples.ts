@@ -31,7 +31,7 @@ const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
 
 /**
  * Reads `GET /api/mockup/schema/samples` and the preview's block types the
- * first time the Components mode shows (`isOpen`), in the browser, so an
+ * first time the Design system tab shows (`isOpen`), in the browser, so an
  * editor opened on another mode reads neither, and answers the fixture reads
  * of every sample from their batches, as a mockup page's frame answers its
  * own: a GET under one of their fixture routes gets its rows with no request,

@@ -56,7 +56,7 @@ const emit = defineEmits<{
   place: [point: { x: number; y: number }];
   textCommit: [value: string];
   textCancel: [];
-  /** Opens the Components mode on the atom the click landed on. */
+  /** Opens the Design system tab on the atom the click landed on. */
   tune: [];
 }>();
 

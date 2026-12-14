@@ -19,10 +19,10 @@ export const STORE_QUERY = "store";
 /** The viewer's query naming the editor's mode. */
 export const MODE_QUERY = "mode";
 
-/** The viewer's query naming what the Components mode has selected. */
+/** The viewer's query naming what the Design system tab has selected. */
 export const COMPONENT_QUERY = "component";
 
-/** The viewer's query naming the node the Components mode's Focus is on. */
+/** The viewer's query naming the node the Design system tab's Focus is on. */
 export const FOCUS_QUERY = "focus";
 
 /**

@@ -1,6 +1,6 @@
 import type { AtomName } from "./designComponents";
 
-/** One variant of a public atom, as the Components mode draws it. */
+/** One variant of a public atom, as the Design system tab draws it. */
 export interface RegistryVariant {
   atom: AtomName;
   variant: string;
