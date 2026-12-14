@@ -123,7 +123,7 @@ export class orderDataAPI extends DataController(
   @Sortable()
   @Column({
     name: "Total",
-    type: new DefaultDataTypes.PriceType({ min: 0 }),
+    type: new DefaultDataTypes.PriceType({ unit: "minor", min: 0 }),
     filterable: true,
   })
   @Access(AccessMode.ReadWrite)

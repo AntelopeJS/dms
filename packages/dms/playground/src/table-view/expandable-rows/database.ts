@@ -11,7 +11,7 @@ import type { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types
 
 const tableName = "playground_orders";
 
-/** A line of an order, shown in the expanded row's detail component. */
+/** A line of an order, shown in the expanded row's detail component; `unitPrice` is in minor units (cents). */
 export interface OrderLine {
   sku: string;
   name: string;
@@ -79,12 +79,12 @@ const SEEDS: OrderSeed[] = [
       "Cost center": "Facilities · Brussels",
     },
     lines: [
-      { sku: "CHR-OAK-02", name: "Oak chair", quantity: 12, unitPrice: 189 },
+      { sku: "CHR-OAK-02", name: "Oak chair", quantity: 12, unitPrice: 18900 },
       {
         sku: "TBL-OAK-01",
         name: "Oak table 220 cm",
         quantity: 2,
-        unitPrice: 1290,
+        unitPrice: 129000,
       },
     ],
   },
@@ -106,13 +106,13 @@ const SEEDS: OrderSeed[] = [
         sku: "LMP-BRS-04",
         name: "Brass desk lamp",
         quantity: 20,
-        unitPrice: 89,
+        unitPrice: 8900,
       },
       {
         sku: "CBL-USB-10",
         name: "USB-C cable 2 m",
         quantity: 40,
-        unitPrice: 12.5,
+        unitPrice: 1250,
       },
     ],
   },
@@ -130,7 +130,12 @@ const SEEDS: OrderSeed[] = [
       countryCode: "FR",
     },
     lines: [
-      { sku: "MON-27-4K", name: '27" 4K monitor', quantity: 3, unitPrice: 349 },
+      {
+        sku: "MON-27-4K",
+        name: '27" 4K monitor',
+        quantity: 3,
+        unitPrice: 34900,
+      },
     ],
   },
   {
@@ -151,9 +156,14 @@ const SEEDS: OrderSeed[] = [
         sku: "KBD-MX-01",
         name: "Mechanical keyboard",
         quantity: 5,
-        unitPrice: 129,
+        unitPrice: 12900,
       },
-      { sku: "MSE-WL-02", name: "Wireless mouse", quantity: 5, unitPrice: 49 },
+      {
+        sku: "MSE-WL-02",
+        name: "Wireless mouse",
+        quantity: 5,
+        unitPrice: 4900,
+      },
     ],
   },
   {
@@ -170,7 +180,12 @@ const SEEDS: OrderSeed[] = [
       countryCode: "BE",
     },
     lines: [
-      { sku: "DSK-STD-01", name: "Standing desk", quantity: 8, unitPrice: 640 },
+      {
+        sku: "DSK-STD-01",
+        name: "Standing desk",
+        quantity: 8,
+        unitPrice: 64000,
+      },
     ],
   },
   {
@@ -191,9 +206,9 @@ const SEEDS: OrderSeed[] = [
         sku: "CHR-MSH-03",
         name: "Mesh office chair",
         quantity: 15,
-        unitPrice: 245,
+        unitPrice: 24500,
       },
-      { sku: "FTR-ALU-01", name: "Footrest", quantity: 15, unitPrice: 39 },
+      { sku: "FTR-ALU-01", name: "Footrest", quantity: 15, unitPrice: 3900 },
     ],
   },
   {
@@ -214,10 +229,20 @@ const SEEDS: OrderSeed[] = [
         sku: "SHF-WAL-05",
         name: "Wall shelf 120 cm",
         quantity: 10,
-        unitPrice: 75,
+        unitPrice: 7500,
       },
-      { sku: "BRK-STL-05", name: "Steel bracket", quantity: 20, unitPrice: 6 },
-      { sku: "SCR-PK-100", name: "Screw pack ×100", quantity: 4, unitPrice: 9 },
+      {
+        sku: "BRK-STL-05",
+        name: "Steel bracket",
+        quantity: 20,
+        unitPrice: 600,
+      },
+      {
+        sku: "SCR-PK-100",
+        name: "Screw pack ×100",
+        quantity: 4,
+        unitPrice: 900,
+      },
     ],
   },
   {
@@ -238,9 +263,9 @@ const SEEDS: OrderSeed[] = [
         sku: "LTP-14-PRO",
         name: "Laptop 14” Pro",
         quantity: 4,
-        unitPrice: 1890,
+        unitPrice: 189000,
       },
-      { sku: "DCK-USB-C", name: "USB-C dock", quantity: 4, unitPrice: 219 },
+      { sku: "DCK-USB-C", name: "USB-C dock", quantity: 4, unitPrice: 21900 },
     ],
   },
 ];

@@ -59,7 +59,7 @@ function createDefaultProfile(): Partial<Profile> {
     address: "123 Main Street, Apt 4B",
     bio: "Passionate software engineer with 5 years of experience in web development.",
     experience: 5,
-    salary: 85000,
+    salary: 8500000,
     profileCompleteness: 85,
     postalCode: "10001",
     skills: ["javascript", "typescript", "react"],
