@@ -9,6 +9,7 @@ import { pageRoutePath } from "@antelopejs/interface-dms/page";
 
 const PAGE = "base-notes";
 const TABLE = `${PAGE}.content`;
+const TABLE_LOCATION = "/api/derived-controller/base-notes";
 const PAGE_LAYOUT = pageRoutePath(PAGE, "/pagelayout");
 const NEW_FORM_LAYOUT = pageRoutePath(PAGE, "/content/new/pagelayout");
 const HTTP_OK = 200;
@@ -51,6 +52,32 @@ describe("[integration] the layout route of a page and of its form pages", () =>
     expect(own.data).to.deep.equal({
       message: MISSING_PERMISSION,
       params: { permissionId: PAGE },
+    });
+  });
+
+  it("serves a member without the page's permission none of its blocks and none of its rows", async () => {
+    const owner = authorizedClient(
+      (await registerUser({ owner: true })).accessToken,
+    );
+    const created = await owner.post(`${TABLE_LOCATION}/new`, {
+      title: "Secret",
+    });
+    expect(created.status, JSON.stringify(created.data)).to.equal(HTTP_OK);
+    const client = await memberHolding([]);
+
+    const page = await client.get("/dms/page", {
+      params: { path: `/${PAGE}`, shared: "false" },
+    });
+    expect(page.status, JSON.stringify(page.data)).to.equal(HTTP_OK);
+    expect(page.data.route.hasAccess).to.equal(false);
+    expect(page.data.route.displayName).to.equal("");
+    expect(page.data.layout.components).to.deep.equal({});
+
+    const rows = await client.get(`${TABLE_LOCATION}/list`);
+    expect(rows.status, JSON.stringify(rows.data)).to.equal(HTTP_FORBIDDEN);
+    expect(rows.data).to.deep.equal({
+      message: MISSING_PERMISSION,
+      params: { permissionId: `${TABLE}.list` },
     });
   });
 

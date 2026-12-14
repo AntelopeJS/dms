@@ -118,10 +118,6 @@
         "create_mockup": "Create a mockup",
         "read_docs": "Read the documentation"
       },
-      "empty": {
-        "title": "Nothing to show yet",
-        "description": "This back office has no page yet."
-      },
       "no_access": {
         "title": "No page is open to you",
         "description": "Ask a workspace owner for access."
