@@ -362,6 +362,8 @@ export function displayFactsOf(
     categories: summary?.categories,
     nulls: summary?.nulls ?? 0,
     rows: profiledRowsOf(facts),
+    native: facts.description.columns.find((entry) => entry.name === column)
+      ?.native,
     currency:
       declared === NUMBER_DECLARATION
         ? currencyOfColumn(

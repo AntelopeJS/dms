@@ -123,7 +123,9 @@ function writesEachDisplay(): void {
     expect(orders).to.include("new DefaultDataTypes.SelectType({");
     expect(orders).to.match(ITEMS_FROM_STATUS);
     expect(orders).to.not.include('value: "paid"');
-    expect(orders).to.include("new DefaultDataTypes.PriceType()");
+    expect(orders).to.include(
+      'new DefaultDataTypes.PriceType({ unit: "major" })',
+    );
     expect(orders).to.include('name: "Customer"');
     expect(moduleFile("shop/orders/database.ts")).to.include(
       '@Field("string") declare status: string;',
@@ -144,13 +146,13 @@ function writesEachDisplay(): void {
       "MapResources",
     );
     expect(moduleFile("shop/orders/data-api.ts")).to.include(
-      'new DefaultDataTypes.PriceType({ currency: "USD" })',
+      'new DefaultDataTypes.PriceType({ unit: "major", currency: "USD" })',
     );
     const read = await ordersMapped();
     expect(
       read.resource.fields.find((field) => field.column === "total")?.display
         ?.value,
-    ).to.deep.equal({ kind: "price", currency: "USD" });
+    ).to.deep.equal({ kind: "price", currency: "USD", unit: "major" });
 
     const refused = await MapResources(
       ordersInput({ fields: fields("dollars") }),
@@ -181,7 +183,7 @@ function writesTheTabsAndReadsThemBack(): void {
     expect(
       read.resource.fields.find((field) => field.column === "total")?.display
         ?.value,
-    ).to.deep.equal({ kind: "price" });
+    ).to.deep.equal({ kind: "price", unit: "major" });
     expect(read.resource.tabs?.value).to.deep.equal({ column: "status" });
     const remapped = await MapResources({
       module: MODULE,

@@ -1,3 +1,4 @@
+import type { MoneyUnit } from "@antelopejs/interface-dms/base/types/money";
 import type {
   ColumnProfile,
   ColumnTrait,
@@ -63,10 +64,13 @@ export interface RedactedRelationProfile {
   inbound: InboundProfile[];
 }
 
-/** A display, as the AI reads it: a badge says how many values it draws, a price no currency. */
+/**
+ * A display, as the AI reads it: a badge says how many values it draws, a price no currency and the
+ * unit its column stores its amounts in, when it states one.
+ */
 export type RedactedDisplay =
   | { kind: "badge"; values: number }
-  | { kind: "price" };
+  | { kind: "price"; unit?: MoneyUnit };
 
 /** What a field's profile measured, as the AI reads it. */
 export interface RedactedFieldProfile {
@@ -184,7 +188,9 @@ export function redactProfile(
 function redactDisplay(display: ColumnDisplay): RedactedDisplay {
   return display.kind === "badge"
     ? { kind: "badge", values: display.items.length }
-    : { kind: "price" };
+    : display.unit === undefined
+      ? { kind: "price" }
+      : { kind: "price", unit: display.unit };
 }
 
 function redactFieldProfile(
