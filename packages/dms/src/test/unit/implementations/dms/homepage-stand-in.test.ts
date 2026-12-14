@@ -12,11 +12,11 @@ import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { applyConfig } from "../../../../config";
-import { internal as pageImplInternal } from "../../../../implementations/dms/page";
 import {
   buildHomepageStandIn,
   buildPagePayload,
-} from "../../../../implementations/dms/page/payloads";
+  internal as pageImplInternal,
+} from "../../../../implementations/dms/page";
 import * as permissionsImpl from "../../../../implementations/dms/permissions";
 import * as permissionsResolverImpl from "../../../../implementations/dms/permissions-resolver";
 import * as tenantAccessImpl from "../../../../implementations/dms/tenant-access";

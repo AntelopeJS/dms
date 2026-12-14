@@ -15,6 +15,7 @@ import {
 import {
   pageParamsOf as pageParamsOfImplementation,
   buildPagePayload as buildPagePayloadImplementation,
+  buildHomepageStandIn as buildHomepageStandInImplementation,
   buildSiteLayoutPayload as buildSiteLayoutPayloadImplementation,
   buildNavBadges as buildNavBadgesImplementation,
 } from "./page/payloads";
@@ -51,6 +52,7 @@ export type { PagePayload } from "./page/types";
 export type { PageResponsePayload } from "./page/types";
 export const pageParamsOf = pageParamsOfImplementation;
 export const buildPagePayload = buildPagePayloadImplementation;
+export const buildHomepageStandIn = buildHomepageStandInImplementation;
 export type { PermissionPreviewPage } from "./page/types";
 export type { PermissionPreviewGrants } from "./page/types";
 export type { PreviewPageLossCheck } from "./page/types";
