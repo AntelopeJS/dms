@@ -42,7 +42,7 @@ const { t } = useI18n();
       </UButton>
 
       <header class="mt-9 mb-3.5 flex w-full justify-center">
-        <DmsAppLogo class="h-14 w-auto" />
+        <DmsAppLogo class="h-7.5 w-auto" />
       </header>
     </template>
   </div>

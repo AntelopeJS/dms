@@ -456,7 +456,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
               ? appConfig.branding?.logo?.collapsed.dark
               : appConfig.branding?.logo?.default.dark
           "
-          :class="isRail(sidebarRail) ? 'size-7' : 'h-12 w-auto'"
+          :class="isRail(sidebarRail) ? 'size-5' : 'h-8 w-auto'"
           class="object-contain"
           :alt="logoAlt"
           @error="isLogoBroken = true"
