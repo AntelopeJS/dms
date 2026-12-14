@@ -18,6 +18,7 @@ const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
 const POLL_MS = 500;
 const SETTLE_MS = 150;
+const SETTLE_TIMEOUT_MS = 3000;
 /** How long the journey waits for the dev server's full reload of the editor once a component is added. */
 const RELOAD_WAIT_MS = 10_000;
 
@@ -166,6 +167,29 @@ const onScreen = (page, selector) =>
       () => false,
     );
 
+/**
+ * Whether the Design system canvas's minimap lies whole inside the canvas's viewport, which ends at the inspector's rail.
+ *
+ * @param {Page} page
+ */
+const minimapInCanvas = (page) =>
+  page
+    .waitForFunction(
+      () => {
+        const room = document.querySelector("[data-dms-components-viewport]")?.getBoundingClientRect();
+        const map = document.querySelector("[data-dms-components-viewport] [data-dms-canvas-minimap]")?.getBoundingClientRect();
+        const rail = document.querySelector("[data-dms-components-mode] > aside")?.getBoundingClientRect();
+        if (!room || !map || !rail) return false;
+        return map.left >= room.left && map.right <= room.right && map.top >= room.top && map.bottom <= room.bottom && map.right <= rail.left;
+      },
+      undefined,
+      { timeout: SETTLE_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+
 /** The title of the To create card on the Design system canvas. */
 const CARD_TITLE = '[data-dms-component-card="to_create"] [data-dms-component-card-title]';
 
@@ -242,6 +266,14 @@ export const journeys = [
         await switchMode(tab.page, "Design system");
         await selectOnCanvas(tab.page, '[data-dms-component-card="to_create"]');
         const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
+        const minimapClear = await minimapInCanvas(tab.page);
+        await tab.page.locator("[data-dms-components-mode] [data-dms-mockup-panel-close=right]").click({ timeout: MODE_TIMEOUT_MS });
+        const minimapClearFolded = await minimapInCanvas(tab.page);
+        await tab.page.locator("[data-dms-components-mode] [data-dms-mockup-panel-open=right]").click({ timeout: MODE_TIMEOUT_MS });
+        await ctx.verify("the minimap stays inside the canvas, left of the inspector, open and folded", [
+          ctx.holds("inspector open", minimapClear, "minimap"),
+          ctx.holds("inspector folded", minimapClearFolded, "minimap"),
+        ]);
         const sketchShown = await shows(tab.page, "[data-dms-design-to-create]");
         const sketchText = sketchShown ? ((await tab.page.locator("[data-dms-design-to-create]").first().textContent({ timeout: PICK_TIMEOUT_MS })) ?? "") : "";
         const light = await toCreateContrast(tab.page);

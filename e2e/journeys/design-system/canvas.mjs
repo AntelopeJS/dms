@@ -90,6 +90,36 @@ async function fitThenZoomOnto(page, selector) {
   await zoomOnto(page, selector);
 }
 
+const CANVAS_VIEWPORT = "[data-dms-components-viewport]";
+const CENTER_STEPS = 6;
+const CENTER_TOLERANCE_PX = 8;
+
+/**
+ * Pans the canvas with the plain wheel until the middle of what `selector` names is the middle of the canvas's viewport,
+ * which sits left of the inspector's rail: a zoom about the card keeps it where the fit left it, which can be under the
+ * canvas's right edge, the minimap or the inspector.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} selector
+ */
+async function centerOnCanvas(page, selector) {
+  for (let step = 0; step < CENTER_STEPS; step += 1) {
+    const offset = await page.evaluate(
+      ({ target, viewport }) => {
+        const box = document.querySelector(target)?.getBoundingClientRect();
+        const room = document.querySelector(viewport)?.getBoundingClientRect();
+        if (!box || !room) return null;
+        return { dx: box.left + box.width / 2 - (room.left + room.width / 2), dy: box.top + box.height / 2 - (room.top + room.height / 2), x: room.left + room.width / 2, y: room.top + room.height / 2 };
+      },
+      { target: selector, viewport: CANVAS_VIEWPORT },
+    );
+    if (!offset || (Math.abs(offset.dx) < CENTER_TOLERANCE_PX && Math.abs(offset.dy) < CENTER_TOLERANCE_PX)) return;
+    await page.mouse.move(offset.x, offset.y);
+    await page.mouse.wheel(offset.dx, offset.dy);
+    await page.waitForTimeout(100);
+  }
+}
+
 /**
  * Selects what `selector` names on the Design system canvas wherever the camera is. A click on the canvas leaves the
  * camera where it is, and the canvas opens on everything at once, too small to read, so the card that holds it is
@@ -114,6 +144,7 @@ export async function selectOnCanvas(page, selector) {
     const isListed = await pickInSearch(page, card.name);
     if (!isListed || !(await isInWindow(page, selector, SETTLE_MS))) await fitThenZoomOnto(page, selector);
   }
+  if (card !== null) await centerOnCanvas(page, selector);
   await page.locator(selector).first().dispatchEvent("click", undefined, { timeout: SELECT_TIMEOUT_MS });
   if (!(await isInWindow(page, selector, SELECT_TIMEOUT_MS))) throw new Error(`${selector} did not come inside the window`);
 }
