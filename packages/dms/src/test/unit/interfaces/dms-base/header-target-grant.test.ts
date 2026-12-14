@@ -15,7 +15,6 @@ import {
 } from "../../../../pages/permissions";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import { TableView } from "@antelopejs/interface-dms/base/table-view";
@@ -42,11 +41,6 @@ const OWNER = { tenantId: TENANT, permissions: new Set(["*"]) };
 const HTTP_FORBIDDEN = 403;
 const LISTED_PAGE_TITLE = "Header target beside a list";
 
-const AGENDA_OPTIONS = {
-  fetchUrl: "/api/header-target-grant/events",
-  saveUrl: "/api/header-target-grant/events/save",
-};
-
 const MATRIX_OPTIONS = {
   fetchUrl: "/api/header-target-grant/stock",
   saveUrl: "/api/header-target-grant/stock/save",
@@ -60,20 +54,20 @@ const MATRIX_OPTIONS = {
   },
 } satisfies Parameters<typeof Matrix>[0];
 
-const scheduleAgenda = FullAgenda(AGENDA_OPTIONS);
+const modalMatrix = Matrix(MATRIX_OPTIONS);
 const stockMatrix = Matrix(MATRIX_OPTIONS);
 const listedMatrix = Matrix(MATRIX_OPTIONS);
-const disposedAgenda = FullAgenda(AGENDA_OPTIONS);
+const disposedMatrix = Matrix(MATRIX_OPTIONS);
 
-class AgendaHeaderPage extends PageController(
-  "header-target-agenda",
-  { displayName: "Header target agenda", category: pagesCategory },
+class ModalHeaderPage extends PageController(
+  "header-target-modal",
+  { displayName: "Header target modal", category: pagesCategory },
   DefaultLayout({
     headerActions: [
       {
         id: "open",
-        label: "Schedule",
-        target: { type: "modal", component: scheduleAgenda },
+        label: "Stock",
+        target: { type: "modal", component: modalMatrix },
       },
     ],
   }),
@@ -124,8 +118,8 @@ class DisposedPage extends PageController(
     headerActions: [
       {
         id: "open",
-        label: "Schedule",
-        target: { type: "modal", component: disposedAgenda },
+        label: "Stock",
+        target: { type: "modal", component: disposedMatrix },
       },
     ],
   }),
@@ -137,9 +131,14 @@ class SharedEditPage extends PageController(
   DefaultLayout({
     headerActions: [
       {
-        id: "schedule",
-        label: "Schedule",
-        target: { type: "modal", component: FullAgenda(AGENDA_OPTIONS) },
+        id: "review",
+        label: "Review",
+        target: {
+          type: "modal",
+          component: new ComponentBuilder("test-panel")
+            .options({})
+            .action("edit", { title: "Edit the review" }),
+        },
       },
       {
         id: "stock",
@@ -186,12 +185,12 @@ interface HeaderTargetCase {
 
 const CASES: HeaderTargetCase[] = [
   {
-    name: "a FullAgenda a header modal opens",
-    page: AgendaHeaderPage,
-    pagePermission: "pages.header-target-agenda",
-    editAction: scheduleAgenda.editAction,
-    editLabel: "$dms.agenda.action_edit",
-    saveUrl: AGENDA_OPTIONS.saveUrl,
+    name: "a Matrix a header modal opens",
+    page: ModalHeaderPage,
+    pagePermission: "pages.header-target-modal",
+    editAction: modalMatrix.editAction,
+    editLabel: "$dms.matrix.action_edit",
+    saveUrl: MATRIX_OPTIONS.saveUrl,
     saving: (opened) => opened.options,
   },
   {
@@ -293,7 +292,7 @@ async function guardedSave(
 
 describe("[unit] interfaces/dms-base — header target grant", () => {
   const pages = [
-    AgendaHeaderPage,
+    ModalHeaderPage,
     MatrixHeaderPage,
     ListedPage,
     DisposedPage,
@@ -373,7 +372,7 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
     expect(listedMatrix.editAction.permissionId).to.equal(undefined);
   });
 
-  it("lists the edit that a header FullAgenda and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
+  it("lists the edit that a header block with no dependency and a header Matrix share with the Matrix's list as its dependency (fails when the shared grant keeps only the first block's dependencies)", async () => {
     const edit = findNode(
       await loadRoleEditorTree(),
       "pages.header-target-shared.edit",
@@ -386,11 +385,11 @@ describe("[unit] interfaces/dms-base — header target grant", () => {
 
   it("releases the position and the grants of a header block when its page goes away (fails when the page's teardown leaves either behind)", async () => {
     const editPermission = "pages.header-target-disposed.edit";
-    expect(disposedAgenda.editAction.permissionId).to.equal(editPermission);
+    expect(disposedMatrix.editAction.permissionId).to.equal(editPermission);
 
     GetMetadata(DisposedPage, PageMetadata).Dispose();
 
-    expect(disposedAgenda.editAction.permissionId).to.equal(undefined);
+    expect(disposedMatrix.editAction.permissionId).to.equal(undefined);
     expect(await permissionsInterface.GetPermission(editPermission)).to.equal(
       undefined,
     );

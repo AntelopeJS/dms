@@ -31,7 +31,6 @@ import {
 } from "../../../../pages/permissions";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { FullAgenda } from "@antelopejs/interface-dms/base/full-agenda";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { Matrix } from "@antelopejs/interface-dms/base/matrix";
 import {
@@ -39,7 +38,10 @@ import {
   TableView,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base/table-view";
-import type { Action } from "@antelopejs/interface-dms/component";
+import {
+  type Action,
+  ComponentBuilder,
+} from "@antelopejs/interface-dms/component";
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import * as pageInterface from "@antelopejs/interface-dms/page";
@@ -64,11 +66,6 @@ const PAGE_ID = "embedded-block-grant";
 const PAGE_PERMISSION = `pages.${PAGE_ID}`;
 const ROOMS_TABLE = "embedded-block-grant-rooms";
 const ROOMS_LOCATION = "/api/embedded-block-grant/rooms";
-
-const AGENDA_OPTIONS = {
-  fetchUrl: "/api/embedded-block-grant/events",
-  saveUrl: "/api/embedded-block-grant/events/save",
-};
 
 const MATRIX_OPTIONS = {
   fetchUrl: "/api/embedded-block-grant/stock",
@@ -125,13 +122,17 @@ const roomTable = (suffix: string) =>
     realtime: false,
   });
 
-const plannerRooms = roomTable("planner");
-const calendarRooms = roomTable("calendar");
-const headerAgenda = FullAgenda(AGENDA_OPTIONS);
-const tableAgenda = FullAgenda(AGENDA_OPTIONS);
+const buttonRooms = roomTable("button");
+const rowRooms = roomTable("row");
+const headerMatrix = Matrix(MATRIX_OPTIONS);
+const tableMatrix = Matrix(MATRIX_OPTIONS);
 const sheetMatrix = Matrix(MATRIX_OPTIONS);
-const rowsAgenda = FullAgenda(AGENDA_OPTIONS);
-const disposedAgenda = FullAgenda(AGENDA_OPTIONS);
+const rowsMatrix = Matrix(MATRIX_OPTIONS);
+const disposedMatrix = Matrix(MATRIX_OPTIONS);
+const reviewPanel = new ComponentBuilder("test-panel")
+  .options({})
+  .action("review", { title: "Review the rooms" })
+  .action("edit", { title: "Edit the review", dependencies: ["review"] });
 
 class HostsPage extends PageController(
   PAGE_ID,
@@ -149,7 +150,7 @@ class HostsPage extends PageController(
               custom: [
                 {
                   label: "Plan",
-                  target: { type: "drawer", component: headerAgenda },
+                  target: { type: "drawer", component: headerMatrix },
                 },
               ],
             },
@@ -159,33 +160,45 @@ class HostsPage extends PageController(
     ],
   }),
 ) {
-  static planner = FullAgenda({
-    ...AGENDA_OPTIONS,
-    toolbarActions: [
+  static buildings = TableView.fromSource({
+    ...SOURCE_OPTIONS,
+    customButtons: [
       {
         id: "rooms",
         label: "Rooms",
-        target: { type: "drawer", component: plannerRooms },
+        target: { type: "drawer", component: buttonRooms },
       },
     ],
   });
 
-  static calendar = FullAgenda({
-    ...AGENDA_OPTIONS,
-    eventActions: [
-      {
-        id: "rooms",
-        label: "Rooms",
-        target: { type: "drawer", component: calendarRooms },
-      },
-    ],
+  static floors = TableView.fromSource({
+    ...SOURCE_OPTIONS,
+    rowActions: {
+      custom: [
+        { label: "Rooms", target: { type: "drawer", component: rowRooms } },
+      ],
+    },
   });
+
+  static desk = TableView(
+    derivedController(Room, RoomAPI, `${ROOMS_LOCATION}-desk`),
+    {
+      realtime: false,
+      customButtons: [
+        {
+          id: "review",
+          label: "Review",
+          target: { type: "drawer", component: reviewPanel },
+        },
+      ],
+    },
+  );
 
   static table = TableView.fromSource({
     ...SOURCE_OPTIONS,
     rowActions: {
       custom: [
-        { label: "Plan", target: { type: "drawer", component: tableAgenda } },
+        { label: "Plan", target: { type: "drawer", component: tableMatrix } },
       ],
     },
   });
@@ -205,7 +218,7 @@ class HostsPage extends PageController(
     realtime: false,
     rowActions: {
       custom: [
-        { label: "Plan", target: { type: "drawer", component: rowsAgenda } },
+        { label: "Plan", target: { type: "drawer", component: rowsMatrix } },
       ],
     },
   });
@@ -221,7 +234,7 @@ class DisposedPage extends PageController("embedded-block-disposed", {
       {
         id: "plan",
         label: "Plan",
-        target: { type: "modal", component: disposedAgenda },
+        target: { type: "modal", component: disposedMatrix },
       },
     ],
   });
@@ -249,8 +262,6 @@ const OpeningRowAction = z.object({
   rowActions: z.object({ custom: z.array(Opening) }),
 });
 const OpeningButton = z.object({ customButtons: z.array(Opening) });
-const OpeningToolbarAction = z.object({ toolbarActions: z.array(Opening) });
-const OpeningEventAction = z.object({ eventActions: z.array(Opening) });
 const Adding = z.object({ rowActions: z.object({ add: z.unknown() }) });
 
 function opened(openings: z.infer<typeof Opening>[]): Options {
@@ -285,28 +296,28 @@ interface EmbeddedCase {
 
 const CASES: EmbeddedCase[] = [
   {
-    name: "a TableView an agenda's toolbar drawer opens",
-    host: `${PAGE_PERMISSION}.planner`,
-    action: defined(plannerRooms.getAction("add")),
+    name: "a TableView a source table's custom button opens",
+    host: `${PAGE_PERMISSION}.buildings`,
+    action: defined(buttonRooms.getAction("add")),
     label: "$dms.table.action_add",
     served: (layout) =>
-      opened(component(layout, "planner", OpeningToolbarAction).toolbarActions),
+      opened(component(layout, "buildings", OpeningButton).customButtons),
     offers: adds,
   },
   {
-    name: "a TableView an agenda's event action opens",
-    host: `${PAGE_PERMISSION}.calendar`,
-    action: defined(calendarRooms.getAction("add")),
+    name: "a TableView a source table's row action opens",
+    host: `${PAGE_PERMISSION}.floors`,
+    action: defined(rowRooms.getAction("add")),
     label: "$dms.table.action_add",
     served: (layout) =>
-      opened(component(layout, "calendar", OpeningEventAction).eventActions),
+      opened(component(layout, "floors", OpeningRowAction).rowActions.custom),
     offers: adds,
   },
   {
-    name: "a FullAgenda a source table's row action opens",
+    name: "a Matrix a source table's row action opens",
     host: `${PAGE_PERMISSION}.table`,
-    action: tableAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: tableMatrix.editAction,
+    label: "$dms.matrix.action_edit",
     served: (layout) =>
       opened(component(layout, "table", OpeningRowAction).rowActions.custom),
     offers: saves,
@@ -321,19 +332,19 @@ const CASES: EmbeddedCase[] = [
     offers: saves,
   },
   {
-    name: "a FullAgenda a controller table's row action opens",
+    name: "a Matrix a controller table's row action opens",
     host: `${PAGE_PERMISSION}.rows`,
-    action: rowsAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: rowsMatrix.editAction,
+    label: "$dms.matrix.action_edit",
     served: (layout) =>
       opened(component(layout, "rows", OpeningRowAction).rowActions.custom),
     offers: saves,
   },
   {
-    name: "a FullAgenda a row action opens, of the TableView a header drawer opens",
+    name: "a Matrix a row action opens, of the TableView a header drawer opens",
     host: PAGE_PERMISSION,
-    action: headerAgenda.editAction,
-    label: "$dms.agenda.action_edit",
+    action: headerMatrix.editAction,
+    label: "$dms.matrix.action_edit",
     served: (layout) =>
       opened(
         OpeningRowAction.parse(opened(layout.layout.options.headerActions))
@@ -474,23 +485,23 @@ describe("[unit] interfaces/dms-base — embedded block grant", () => {
     });
   }
 
-  it("keeps the label of an agenda's edit that the TableView its toolbar drawer opens shares, with that TableView's dependencies (fails when the opened block's registration overwrites the host's action, or drops what it needs)", async () => {
+  it("keeps the label of a table's edit that the block its custom button opens shares, with that block's dependencies (fails when the opened block's registration overwrites the host's action, or drops what it needs)", async () => {
     const tree = await loadRoleEditorTree();
-    const edit = findNode(tree, `${PAGE_PERMISSION}.planner.edit`);
+    const edit = findNode(tree, `${PAGE_PERMISSION}.desk.edit`);
 
-    expect(edit?.label).to.equal("$dms.agenda.action_edit");
-    expect(edit?.dependencies).to.have.members(
-      defined(plannerRooms.getAction("edit")?.toPermission()?.dependencies),
-    );
+    expect(edit?.label).to.equal("$dms.table.action_edit");
+    expect(edit?.dependencies).to.include.members([
+      `${PAGE_PERMISSION}.desk.review`,
+    ]);
   });
 
   it("releases the position and the grants of a block a component's action opens when its page goes away (fails when the page's teardown leaves either behind)", async () => {
     const permission = "pages.embedded-block-disposed.table.edit";
-    expect(disposedAgenda.editAction.permissionId).to.equal(permission);
+    expect(disposedMatrix.editAction.permissionId).to.equal(permission);
 
     GetMetadata(DisposedPage, PageMetadata).Dispose();
 
-    expect(disposedAgenda.editAction.permissionId).to.equal(undefined);
+    expect(disposedMatrix.editAction.permissionId).to.equal(undefined);
     expect(await permissionsInterface.GetPermission(permission)).to.equal(
       undefined,
     );

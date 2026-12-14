@@ -31,69 +31,6 @@ const COPIES = [
     ],
   },
   {
-    source: "full-agenda-resources.ts",
-    copy: "types/full-agenda-resources.generated.ts",
-    replace: [
-      [
-        'from "./types/composed-text"',
-        'from "#dms-core/app/types/composed-text"',
-      ],
-    ],
-  },
-  {
-    source: "full-agenda-form.ts",
-    copy: "types/full-agenda-form.generated.ts",
-    replace: [
-      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
-      [
-        'from "./types/composed-text"',
-        'from "#dms-core/app/types/composed-text"',
-      ],
-    ],
-  },
-  {
-    source: "full-agenda-types.ts",
-    copy: "types/full-agenda.generated.ts",
-    replace: [
-      ['from "./block-save"', 'from "./block-save.generated"'],
-      ['from "./form-types"', 'from "../composables/form/types/field"'],
-      [
-        '} from "./full-agenda-form";',
-        '} from "./full-agenda-form.generated";',
-      ],
-      [
-        'export * from "./full-agenda-form";',
-        'export * from "./full-agenda-form.generated";',
-      ],
-      [
-        '} from "./full-agenda-resources";',
-        '} from "./full-agenda-resources.generated";',
-      ],
-      [
-        'export * from "./full-agenda-resources";',
-        'export * from "./full-agenda-resources.generated";',
-      ],
-      [
-        'import type { ActionTargetSerialized } from "./types/action-target";',
-        'import type { ActionTarget as ActionTargetSerialized } from "../composables/table-view/types/action-target";',
-      ],
-      [
-        'from "./types/composed-text"',
-        'from "#dms-core/app/types/composed-text"',
-      ],
-      ['from "./types/json"', 'from "#dms-core/app/types/json"'],
-      ['from "./types/tone"', 'from "#dms-core/app/types/tone"'],
-    ],
-  },
-  {
-    source: "full-agenda-save.ts",
-    copy: "types/full-agenda-save.generated.ts",
-    replace: [
-      ['from "./block-save"', 'from "./block-save.generated"'],
-      ['from "./full-agenda-types"', 'from "./full-agenda.generated"'],
-    ],
-  },
-  {
     source: "matrix-types.ts",
     copy: "types/matrix.generated.ts",
     replace: [

@@ -70,7 +70,6 @@ describe("the shortcuts plugin", () => {
       "TAB",
       "TABLEVIEW",
       "LIVETOGGLE",
-      "AGENDA",
       "MATRIX",
       "FINDER",
     ]);
