@@ -32,6 +32,8 @@ interface ViewerShortcutsOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
+  /** Opens the search of the mockup's pages, blocks, components, tables and comments. */
+  openSearch: () => void;
   /** Chooses the toolbar's Select or Hand tool. */
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
@@ -159,6 +161,7 @@ export function useMockupViewerShortcuts(
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
     shortcuts: always(() => (options.showsShortcuts.value = true)),
+    search: always(options.openSearch),
     select_previous: onSelection(() => editing.selectSibling(-1)),
     select_next: onSelection(() => editing.selectSibling(1)),
     move_up: onSelection(() => editing.moveBy(-1)),

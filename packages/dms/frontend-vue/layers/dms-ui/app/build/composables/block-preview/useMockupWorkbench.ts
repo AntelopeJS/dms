@@ -20,6 +20,7 @@ import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
 import { useMockupPreviewSrc } from "./useMockupPreviewSrc";
 import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
+import { useMockupSearch } from "./useMockupSearch";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
 import { useMockupSession } from "./useMockupSession";
 import { useMockupSidebars } from "./useMockupSidebars";
@@ -288,6 +289,7 @@ function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   edits: WorkbenchEditing,
   studio: WorkbenchDesign,
+  openSearch: () => void,
 ) {
   const { editing, overview, previewVariables } = edits;
   const { spec, history, viewedPage, isOverview, isReadOnly, database } =
@@ -345,6 +347,7 @@ function useWorkbenchCanvas(
     isReadOnly,
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
+    openSearch,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
     stepBackDatabase: database.stepBack,
@@ -438,7 +441,13 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   });
   const showInspector = inspectorReveal({ ...mockup, health });
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
-  const canvas = useWorkbenchCanvas(mockup, edits, studio);
+  const canvas = useWorkbenchCanvas(mockup, edits, studio, () => search.open());
+  const search = useMockupSearch({
+    ...mockup,
+    ...studio,
+    ...edits,
+    ...canvas,
+  });
   const { designVersions } = useWorkbenchVersions({
     authFetch: mockup.$authFetch,
     history: mockup.history,
@@ -460,6 +469,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     health,
     designVersions,
     isPageOpen,
+    search,
     ...canvas,
   };
 }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
@@ -14,6 +15,7 @@ import {
   type MockupSearchTarget,
 } from "../layers/dms-ui/app/entries/utils/mockupSearch";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 import { defined } from "./helpers/defined";
 
 const KPI: MockupBlockType = {
@@ -361,5 +363,25 @@ describe("the groups the search lists", () => {
     expect(
       groups.filter(({ answersTerm }) => answersTerm).map(({ id }) => id),
     ).toEqual(["usedIn"]);
+  });
+});
+
+describe("the search shortcut", () => {
+  const press = (
+    init: KeyboardEventInit,
+    view: Parameters<typeof matchShortcuts>[1],
+  ) =>
+    matchShortcuts(new KeyboardEvent("keydown", { key: "k", ...init }), view);
+
+  it("fires on Ctrl K and on Cmd K in the page, the Overview and the database views, and on a bare K in none (fails when the key fires without its modifier)", () => {
+    for (const view of ["current", "overview", "database"] as const) {
+      expect(press({ ctrlKey: true }, view)).toContain("search");
+      expect(press({ metaKey: true }, view)).toContain("search");
+    }
+    expect(press({}, "current")).not.toContain("search");
+  });
+
+  it("leaves Ctrl K to the Design system tab's own quick jump (fails when the viewer's handler takes the key before the quick jump)", () => {
+    expect(press({ ctrlKey: true }, "design")).not.toContain("search");
   });
 });

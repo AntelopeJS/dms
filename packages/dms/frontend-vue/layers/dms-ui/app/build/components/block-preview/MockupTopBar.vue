@@ -43,6 +43,7 @@ const {
   showsShortcuts,
   showsAgent,
   components,
+  search,
 } = props.workbench;
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
@@ -267,6 +268,20 @@ function onReselect(value: string | number): void {
       />
     </div>
     <div class="flex items-center justify-end gap-2">
+      <MockupShortcutTip
+        :label="t('dms.mockup.search.button')"
+        shortcut="search"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-magnifying-glass"
+          :aria-label="t('dms.mockup.search.button')"
+          data-dms-mockup-search
+          @click="search.open()"
+        />
+      </MockupShortcutTip>
       <MockupShortcutTip
         v-if="!isPageHidden"
         :label="t('dms.mockup.preview_hint')"
