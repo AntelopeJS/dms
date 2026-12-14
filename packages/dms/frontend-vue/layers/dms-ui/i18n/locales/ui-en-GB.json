@@ -1234,6 +1234,8 @@
       "store_no_pages": "No page.",
       "store_settings": "Settings pages",
       "store_widgets": "Sidebar widgets",
+      "store_header_actions": "Header actions",
+      "store_app_widgets": "App widgets",
       "store_owner_only": "Owner only",
       "store_installed": "Installed",
       "store_to_install": "To install",
