@@ -107,7 +107,6 @@ describe("the top bar", () => {
     ).toEqual([
       "dms.mockup.view_pages",
       "dms.mockup.view_database",
-      "dms.mockup.mode_components",
       "dms.mockup.mode_design",
     ]);
     expect(controlsOf(right ?? bar)).toEqual([
@@ -385,7 +384,7 @@ describe("the top bar: the way back", () => {
     expect(back().textContent?.trim()).toBe("dms.mockup.back");
   });
 
-  it.each(["view_database", "mode_components", "mode_design"])(
+  it.each(["view_database", "mode_design"])(
     "links to the mockups from the %s tab, though a page is open behind it (fails when another tab's back button closes the hidden page)",
     async (view) => {
       await mountBuilder();
@@ -400,17 +399,17 @@ describe("the top bar: the way back", () => {
   );
 });
 
-describe("the top bar: the way back from the deep view of Components", () => {
+describe("the top bar: the way back from the deep view of the Design system", () => {
   const back = () => defined(find("[data-dms-mockup-back]"));
   const DEEP = { name: "demo", focus: "block:TableView" };
 
-  it("reads Components in the Components tab while its deep view is open, and leaves the deep view without leaving the editor (fails when it keeps linking to the mockups, or closes a page)", async () => {
+  it("reads Design system in the Design system tab while its deep view is open, and leaves the deep view without leaving the editor (fails when it keeps linking to the mockups, or closes a page)", async () => {
     await mountBuilder({}, DEEP);
-    tab("mode_components").click();
+    tab("mode_design").click();
     await flush();
 
-    expect(back().getAttribute("data-dms-mockup-back")).toBe("components");
-    expect(back().textContent?.trim()).toBe("dms.mockup.back_components");
+    expect(back().getAttribute("data-dms-mockup-back")).toBe("design");
+    expect(back().textContent?.trim()).toBe("dms.mockup.back_design");
     expect(back().hasAttribute("to")).toBe(false);
 
     back().click();
@@ -426,7 +425,7 @@ describe("the top bar: the way back from the deep view of Components", () => {
     await mountBuilder({}, DEEP);
 
     expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    tab("mode_design").click();
+    tab("view_database").click();
     await flush();
 
     expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
@@ -446,11 +445,11 @@ describe("the top bar: picking the Diagram tab again", () => {
     expect(runtime.pushes).toEqual([{ name: "demo" }]);
   });
 
-  it("closes nothing on the Overview, and not from another tab (fails when the reselect closes a page from the Components tab)", async () => {
+  it("closes nothing on the Overview, and not from another tab (fails when the reselect closes a page from the Design system tab)", async () => {
     await mountBuilder();
-    tab("mode_components").click();
+    tab("mode_design").click();
     await flush();
-    tab("mode_components").click();
+    tab("mode_design").click();
     await flush();
 
     expect(runtime.pushes).toEqual([]);

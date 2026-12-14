@@ -15,13 +15,13 @@ afterEach(() => {
 });
 
 describe("a viewer opened on a URL that names a mode", () => {
-  it("draws the Components mode on the card and the variant the URL names, as after a reload (fails when a reload reopens Pages)", async () => {
+  it("draws the Design system tab on the card and the variant the URL names, as after a reload (fails when a reload reopens Pages)", async () => {
     stubMockupRuntime({
       design: fakeDesign(),
       query: {
         name: "demo",
         page: "orders",
-        mode: "components",
+        mode: "design",
         component: "buttons/button:neutral-outline",
       },
     });
@@ -30,7 +30,7 @@ describe("a viewer opened on a URL that names a mode", () => {
     for (let round = 0; round < 5; round += 1) await flush();
 
     const view = viewer.host.querySelector<HTMLElement>(
-      '[data-dms-mockup-mode-view="components"]',
+      '[data-dms-mockup-mode-view="design"]',
     );
     expect(view?.style.display).not.toBe("none");
     expect(

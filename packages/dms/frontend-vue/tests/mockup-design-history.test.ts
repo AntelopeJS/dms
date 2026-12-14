@@ -50,8 +50,13 @@ async function mount(platform = false): Promise<void> {
   );
 }
 
+const RIGHT_DRAWER =
+  '[data-dms-mockup-mode-view="design"] [data-dms-drawer="right"]';
+const RIGHT_RAIL = `${RIGHT_DRAWER} [data-dms-drawer-rail-label]`;
 const boardName = () =>
   find("[data-dms-design-board] header h2")?.textContent?.trim();
+const boardLogo = () =>
+  find('[data-dms-design-logo-image="default.light"]')?.getAttribute("src");
 const restores = () =>
   runtime.authFetch.mock.calls.filter(([url]) =>
     String(url).endsWith("/restore"),
@@ -62,20 +67,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the Design system mode: the History button", () => {
-  it("is offered on the inspector of the design system the mockup uses (fails when the inspector leaves out the button, which puts the system's versions out of reach)", async () => {
+describe("the Design system tab: the History button", () => {
+  it("is offered in the menu of the settings panel of the design system the mockup uses (fails when the menu leaves out the button, which puts the system's versions out of reach)", async () => {
     await mount();
 
-    expect(find("[data-dms-design-inspector]")).not.toBeNull();
-    expect(find("[data-dms-design-history-open]")).not.toBeNull();
+    expect(
+      find("[data-dms-design-inspector] [data-dms-design-menu]"),
+    ).not.toBeNull();
+    expect(
+      find("[data-dms-design-menu] [data-dms-design-history-open]"),
+    ).not.toBeNull();
   });
 
-  it("swaps the inspector for the timeline titled with the system, with no Delete, and brings the inspector back on close (fails when the panel opens beside the inspector, the title misses the system, or a design version can be deleted)", async () => {
+  it("opens the timeline titled with the system at the right in place of the component inspector, under a rail of its own, with no Delete, leaves the settings panel at the left, and brings the inspector back on close (fails when the history opens beside the inspector or in the settings panel, the title misses the system, or a design version can be deleted)", async () => {
     await mount();
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.inspector");
+    expect(find("[data-dms-components-inspector]")).not.toBeNull();
 
     await click("[data-dms-design-history-open]");
 
-    expect(find("[data-dms-design-inspector]")).toBeNull();
+    expect(find("[data-dms-components-inspector]")).toBeNull();
+    expect(find("[data-dms-design-inspector]")).not.toBeNull();
+    expect(
+      find(RIGHT_DRAWER)?.querySelector("[data-dms-mockup-history-panel]"),
+    ).not.toBeNull();
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.history");
     expect(find("[data-dms-mockup-history-panel] h2")?.textContent).toContain(
       "dms.mockup.design_system.history_title omnitec",
     );
@@ -90,22 +106,23 @@ describe("the Design system mode: the History button", () => {
     await click("[data-dms-mockup-history-close]");
 
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
-    expect(find("[data-dms-design-inspector]")).not.toBeNull();
+    expect(find("[data-dms-components-inspector]")).not.toBeNull();
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.inspector");
   });
 });
 
-describe("the Design system mode: Aperçu", () => {
-  it("draws the version on the board under a banner that names it, and gives the written design back with Quitter l'aperçu (fails when the board keeps the written brand and logo, or the banner stays)", async () => {
+describe("the Design system tab: Aperçu", () => {
+  it("draws the version on the board under a banner that names it, and gives the written design back with Quitter l'aperçu (fails when the board keeps the written logo, or the banner stays)", async () => {
     await mount();
-    expect(boardName()).toBe("Omnitec Labs");
+    const written = boardLogo();
+    expect(written).not.toBe(V1_LOGO);
+    expect(boardName()).toBe("omnitec");
     await click("[data-dms-design-history-open]");
 
     await click('[data-dms-mockup-version-preview="1"]');
 
-    expect(boardName()).toBe("Omnitec");
-    expect(
-      find('[data-dms-design-logo-image="default.light"]')?.getAttribute("src"),
-    ).toBe(V1_LOGO);
+    expect(boardLogo()).toBe(V1_LOGO);
+    expect(boardName()).toBe("omnitec");
     const banner = find("[data-dms-mockup-version-banner]");
     expect(banner?.textContent).toContain(
       "dms.mockup.design_system.history_viewing 1,",
@@ -120,7 +137,7 @@ describe("the Design system mode: Aperçu", () => {
 
     await click("[data-dms-mockup-back-to-current]");
 
-    expect(boardName()).toBe("Omnitec Labs");
+    expect(boardLogo()).toBe(written);
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
   });
 
@@ -147,17 +164,19 @@ describe("the Design system mode: Aperçu", () => {
 
   it("goes back to the inspector's design with the written design when the panel closes (fails when closing the panel leaves the banner and the old version on the canvas)", async () => {
     await mount();
+    const written = boardLogo();
     await click("[data-dms-design-history-open]");
-    await click('[data-dms-mockup-version-preview="2"]');
+    await click('[data-dms-mockup-version-preview="1"]');
     expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
+    expect(boardLogo()).toBe(V1_LOGO);
 
     await click("[data-dms-mockup-history-close]");
 
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
-    expect(boardName()).toBe("Omnitec Labs");
+    expect(boardLogo()).toBe(written);
   });
 
-  it("closes the history, and ends the preview, when the editor leaves the Design system mode (fails when the pages keep drawing a version nothing shows any more)", async () => {
+  it("closes the history, and ends the preview, when the editor leaves the Design system tab (fails when the pages keep drawing a version nothing shows any more)", async () => {
     await mount();
     await click("[data-dms-design-history-open]");
     await click('[data-dms-mockup-version-preview="1"]');
@@ -175,7 +194,7 @@ describe("the Design system mode: Aperçu", () => {
   });
 });
 
-describe("the Design system mode: Restaurer", () => {
+describe("the Design system tab: Restaurer", () => {
   it("restores at once on a system that is not the platform's, from the list and from the banner (fails when it asks first for a system that only adds a version)", async () => {
     await mount(false);
     await click("[data-dms-design-history-open]");
@@ -230,6 +249,5 @@ describe("the Design system mode: Restaurer", () => {
       "/api/mockup-design/systems/omnitec/history/2/restore",
     ]);
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
-    expect(boardName()).toBe("Omnitec");
   });
 });

@@ -25,7 +25,7 @@ function atomChange(setting: AtomSetting): AtomChange | undefined {
 }
 
 /**
- * The design system as the Components mode tunes it: the atom settings
+ * The design system as the component inspector tunes it: the atom settings
  * `design/` holds, what each atom offers, the colour and ink of each role in
  * the light scheme, and the design history's undo. `revision` counts the
  * written designs read back, for the controls that hold a value until it is.

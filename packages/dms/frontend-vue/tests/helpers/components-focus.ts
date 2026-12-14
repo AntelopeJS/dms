@@ -46,7 +46,7 @@ export const KPI_CARD_SAMPLE = {
 };
 
 /**
- * Mounts the viewer on its Components tab, over the canvas blocks and the
+ * Mounts the viewer on its Design system tab, over the canvas blocks and the
  * `tier-pill` composition, and any `extraCompositions`. With `samples`, the
  * block cards of those types have a preview to draw.
  */
@@ -77,7 +77,7 @@ export async function openComponents(
   await settle();
   viewer.host
     .querySelector<HTMLElement>(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_components"]',
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
     )
     ?.click();
   await settle();

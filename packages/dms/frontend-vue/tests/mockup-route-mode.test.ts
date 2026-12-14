@@ -58,13 +58,19 @@ afterEach(() => {
 });
 
 describe("the editor's mode in the URL", () => {
-  it("reads the mode and the Components selection from the URL, Pages when it names none or an unknown one (fails when a reload drops the mode)", () => {
-    fakeRouter({ name: "shop", mode: "components", component: "buttons" });
+  it("reads the mode and the component selected from the URL, Pages when it names none or an unknown one (fails when a reload drops the mode)", () => {
+    fakeRouter({ name: "shop", mode: "design", component: "buttons" });
     const kept = useMockupRoutePage();
-    expect(kept.mode.value).toBe("components");
+    expect(kept.mode.value).toBe("design");
     expect(kept.component.value).toBe("buttons");
 
     fakeRouter({ name: "shop", mode: "anything" });
+    expect(useMockupRoutePage().mode.value).toBe("pages");
+  });
+
+  it("reads the Components tab's old address as Pages, with no alias for it (fails when ?mode=components still opens a tab)", () => {
+    fakeRouter({ name: "shop", mode: "components", component: "buttons" });
+
     expect(useMockupRoutePage().mode.value).toBe("pages");
   });
 
@@ -85,12 +91,12 @@ describe("the editor's mode in the URL", () => {
   });
 
   it("composes what one tick writes: a mode then a page, a mode then a selection (fails when the second navigation drops the first's key)", () => {
-    const navigations = fakeRouter({ name: "shop", mode: "components" });
+    const navigations = fakeRouter({ name: "shop", mode: "design" });
     const route = useMockupRoutePage();
 
     route.mode.value = "pages";
     route.open("orders");
-    route.mode.value = "components";
+    route.mode.value = "design";
     route.component.value = "buttons/button:neutral-ghost";
 
     expect(navigations.at(1)).toEqual({
@@ -100,17 +106,17 @@ describe("the editor's mode in the URL", () => {
     expect(navigations.at(-1)?.query).toEqual({
       name: "shop",
       page: "orders",
-      mode: "components",
+      mode: "design",
       component: "buttons/button:neutral-ghost",
     });
   });
 });
 
-describe("the Components Focus in the URL", () => {
+describe("the Design system Focus in the URL", () => {
   it("reads the node in focus and writes it by replacing the entry, the Overview leaving it out (fails when a reload loses Focus)", () => {
     const navigations = fakeRouter({
       name: "shop",
-      mode: "components",
+      mode: "design",
       focus: "composition:loyalty-banner",
     });
     const route = useMockupRoutePage();
@@ -122,16 +128,16 @@ describe("the Components Focus in the URL", () => {
     expect(navigations).toEqual([
       {
         how: "replace",
-        query: { name: "shop", mode: "components", focus: "block:TableView" },
+        query: { name: "shop", mode: "design", focus: "block:TableView" },
       },
-      { how: "replace", query: { name: "shop", mode: "components" } },
+      { how: "replace", query: { name: "shop", mode: "design" } },
     ]);
   });
 
   it("keeps what one tick wrote while the router lands the queries one by one (fails when an echo of the first navigation undoes the second)", async () => {
     const { landings } = slowRouter({
       name: "shop",
-      mode: "components",
+      mode: "design",
       focus: "form",
     });
     const page = useMockupRoutePage();
@@ -149,11 +155,11 @@ describe("the Components Focus in the URL", () => {
   });
 
   it("follows a navigation it did not ask for, such as back (fails when the pending queries hide the browser's own)", async () => {
-    const { route } = slowRouter({ name: "shop", mode: "components" });
+    const { route } = slowRouter({ name: "shop", mode: "design" });
     const page = useMockupRoutePage();
 
     page.focus.value = "kpi_row";
-    route.query = { name: "shop", mode: "components", focus: "form" };
+    route.query = { name: "shop", mode: "design", focus: "form" };
     await nextTick();
 
     expect(page.focus.value).toBe("form");
@@ -174,13 +180,13 @@ describe("the Components Focus in the URL", () => {
 
     canvas.land("button", "neutral-ghost");
 
-    expect(mode.value).toBe("components");
+    expect(mode.value).toBe("design");
     expect(focus.value).toBeUndefined();
     expect(canvas.selected.value?.card).toBe("buttons");
   });
 });
 
-describe("the Components selection in the URL", () => {
+describe("the component selected in the URL", () => {
   it("names a card, or a card and its variant, and reads back only what the canvas has (fails when an unknown card is selected)", () => {
     const variant = { atom: "button" as const, variant: "neutral-ghost" };
     expect(componentKey({ card: "buttons", variant })).toBe(
@@ -204,7 +210,7 @@ describe("the Components selection in the URL", () => {
     vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
       ref(init()),
     );
-    const mode = ref<MockupMode>("components");
+    const mode = ref<MockupMode>("design");
     const component = ref<string | undefined>("buttons/button:neutral-ghost");
     const canvas = useComponentsCanvas({
       name: "shop",
@@ -227,12 +233,12 @@ describe("the Components selection in the URL", () => {
 });
 
 describe("the modes the workbench draws", () => {
-  it("draws only Pages until it is mounted in the browser, then every mode opened (fails when the server renders the Components canvas, which needs the DOM)", () => {
-    const opened = new Set<MockupMode>(["components"]);
+  it("draws only Pages until it is mounted in the browser, then every mode opened (fails when the server renders the Design system canvas, which needs the DOM)", () => {
+    const opened = new Set<MockupMode>(["design"]);
     expect(drawnModes(opened, false)).toEqual([]);
     expect(drawnModes(new Set<MockupMode>(["pages", "design"]), false)).toEqual(
       ["pages"],
     );
-    expect(drawnModes(opened, true)).toEqual(["components"]);
+    expect(drawnModes(opened, true)).toEqual(["design"]);
   });
 });

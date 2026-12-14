@@ -33,7 +33,7 @@ export interface ComponentsProject {
   compose: (name: string) => void;
 }
 
-/** Where the Components mode provides its {@link ComponentsProject} to the cards of its project lane. */
+/** Where the Design system tab provides its {@link ComponentsProject} to the cards of its project lane. */
 export const COMPONENTS_PROJECT: InjectionKey<ComponentsProject> = Symbol(
   "dms-components-project",
 );

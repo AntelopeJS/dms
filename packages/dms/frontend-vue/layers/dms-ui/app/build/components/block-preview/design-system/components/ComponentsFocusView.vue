@@ -59,7 +59,7 @@ import ComponentCard from "./ComponentCard.vue";
 import FocusComposition from "./FocusComposition.vue";
 
 /**
- * Focus, the Components mode's second view: the node in focus at its natural
+ * Focus, the Design system tab's second view: the node in focus at its natural
  * size in the middle, what it is made of on the left and what uses it on the
  * right, a column per step, each link drawn as every link of the canvases
  * is (`MockupLinkHeads`), lit where it touches the node. It is drawn on a

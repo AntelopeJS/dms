@@ -14,7 +14,6 @@ import { detach } from "../../../../composables/detach";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsages";
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
-import { useDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import {
   DRAWERS,
   useDrawerLayout,
@@ -34,7 +33,6 @@ import {
   componentsGraph,
   GRAPH_KIND_ICON,
 } from "../../../../utils/componentsGraph";
-import { outlineComposition } from "../../../../utils/componentsOutline";
 import { atomKey } from "../../../../utils/designComponents";
 import {
   type ProjectComposition,
@@ -42,17 +40,16 @@ import {
 } from "../../../../utils/projectCompositions";
 import {
   cardUsages,
+  compositionCardId,
   compositionOfCard,
   type ComponentCard,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import {
   type AtomUsage,
-  type AgentRequest,
   compositionPlaces,
   mockupAtomUsages,
   mockupSketches,
-  requestNote,
   withConvertedSketches,
 } from "../../../../utils/mockupAtomUsage";
 import {
@@ -61,48 +58,48 @@ import {
 } from "../../../../utils/mockupSpec";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import MockupConvertModal from "../../MockupConvertModal.vue";
+import MockupHistoryPanel from "../../MockupHistoryPanel.vue";
 import MockupRightDrawer from "../../MockupRightDrawer.vue";
 import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
-import ComponentsOutline from "./ComponentsOutline.vue";
 import ComponentsQuickJump from "./ComponentsQuickJump.vue";
 
 /**
- * The Components mode: a canvas of cards by level, linked by composition,
- * and the inspector at the right, where the Design system mode has its own.
- * Atoms are tuned in the inspector and every card made of them follows. The
- * chain of the card selected lights up both ways, and a hover lights none;
- * while a choice of "Apply to" is hovered, what it would change is tinted
- * instead, and the inspector offers
- * to fit what is off screen. Usages come from the mockup's spec and from the
- * project's own Vue code, which the dev server counts again after each hot
- * update and each time the window takes the focus back. A request to the
- * agent is pinned as a note on the first place of the mockup it is about,
- * else on the first page. The project's named compositions are read again
- * each time the mode opens and the window takes the focus back. Focus shows
- * over the canvas, on the node the URL keeps: the card or composition in
- * focus is the one selected, so the inspector follows it, and a card the
- * inspector, the outline or the quick jump selects is taken into focus.
- * Each time the mode shows, the keyboard goes to Focus when it is open, else
- * to the canvas. A sketch converts into a reusable component from here as in
- * Pages; a sketch converted shows at once as a composition to compose, which
- * the agent is asked to compose only on the person's request.
+ * The components area of the Design system tab, to the right of its settings
+ * panel: the canvas, which draws the design system's board (`board` slot,
+ * `status` slot while it is not drawn) and then a lane of cards per level,
+ * linked by composition, and the component inspector at the right, or the
+ * design system's history in its place while that is open. Atoms are tuned in
+ * the inspector and every card made of them follows. The chain of the card
+ * selected lights up both ways, and a hover lights none; while a choice of
+ * "Apply to" is hovered, what it would change is tinted instead, and the
+ * inspector offers to fit what is off screen. Usages come from the mockup's
+ * spec and from the project's own Vue code, which the dev server counts again
+ * after each hot update and each time the window takes the focus back. The
+ * project's named compositions are read again each time the tab opens and
+ * the window takes the focus back. Focus shows over the canvas, on the node
+ * the URL keeps: the card or composition in focus is the one selected, so the
+ * inspector follows it, and a card the inspector or the quick jump selects is
+ * taken into focus. Each time the tab shows, the keyboard goes to Focus when
+ * it is open, else to the canvas. A sketch converts into a reusable component
+ * from here as in Pages; a sketch converted shows at once as a composition to
+ * compose, which the agent is asked to compose only on the person's request.
+ * The canvas's `screen` slot, which floats over it, is filled by the owner.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const {
   components: canvas,
   design,
+  designVersions: versions,
   spec,
   mode,
-  session,
   health,
   viewerTool,
 } = props.workbench;
 const samples = props.workbench.componentSamples;
 const tuning = useComponentsDesign(design);
-useDesignSurface(props.workbench);
 useForcedStates();
 
 const reach = shallowRef<ReachTest>();
@@ -111,7 +108,7 @@ const canvasView =
   useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
 const focusView =
   useTemplateRef<InstanceType<typeof ComponentsFocusView>>("focusView");
-const isOpen = computed(() => mode.value === "components");
+const { isOpen } = canvas;
 const get = (url: string) => props.workbench.$authFetch<JsonValue>(url);
 const codeUsages = useCodeUsages(get, isOpen);
 const listed = useProjectCompositions(get, isOpen);
@@ -143,7 +140,6 @@ const elsewhereOf = (name: string) => {
   );
   return composition ? usedElsewhere(composition, props.workbench.name) : [];
 };
-const toast = useToast();
 const { t } = useI18n();
 const titleOf = useCardTitle();
 const usedOf = (composition: ProjectComposition): number =>
@@ -151,8 +147,26 @@ const usedOf = (composition: ProjectComposition): number =>
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
 const isJumping = ref(false);
 const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
-const outlineCompositions = computed(() =>
-  compositions.list.value.map((entry) => outlineComposition(entry, usedOf)),
+watch(versions.isOpen, (isHistoryOpen) => {
+  if (isHistoryOpen) inspectorDrawer.collapsed.value = false;
+});
+const K = "dms.mockup.design_system";
+const right = computed(() =>
+  versions.isOpen.value
+    ? {
+        label: `${K}.history_label`,
+        open: `${K}.history_open`,
+        icon: "i-ph-clock-counter-clockwise",
+        short: "dms.mockup.history",
+        close: "dms.mockup.history_hide",
+      }
+    : {
+        label: `${K}.components_inspector`,
+        open: `${K}.components_inspector_open`,
+        icon: "i-ph-sliders-horizontal",
+        short: "dms.mockup.inspector",
+        close: `${K}.components_inspector_close`,
+      },
 );
 const jumpItems = computed(() => [
   ...canvas.cards.value.list.flatMap((card) =>
@@ -160,8 +174,9 @@ const jumpItems = computed(() => [
       ? []
       : [{ id: card.id, label: titleOf(card), kind: card.lane }],
   ),
-  ...outlineCompositions.value.map((entry) => ({
-    ...entry,
+  ...compositions.list.value.map((entry) => ({
+    id: compositionCardId(entry.name),
+    label: entry.name,
     kind: "composition",
   })),
 ]);
@@ -316,32 +331,13 @@ function converted(pointer: string, node: MockupSpecNode): void {
   props.workbench.editing.edit({ kind: "replaceNode", pointer, node });
   listed.read().catch(() => undefined);
 }
-
-async function ask(request: AgentRequest): Promise<void> {
-  const note = spec.value && requestNote(request, spec.value);
-  if (!note) return;
-  await session.addAnnotation(note.draft);
-  if (session.hasRequestFailed.value) return;
-  toast.add({
-    title: t("dms.mockup.design_system.tuner.noted", { page: note.pageTitle }),
-    icon: "i-ph-push-pin",
-  });
-}
 </script>
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto]"
+    class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto]"
     data-dms-components-mode
   >
-    <ComponentsOutline
-      v-model:module="canvas.module.value"
-      :cards="canvas.cards.value"
-      :compositions="outlineCompositions"
-      :selected="selectedCard"
-      @select="selectCard"
-      @focus="openFocus($event, true)"
-    />
     <ComponentsQuickJump
       v-model:open="isJumping"
       :items="jumpItems"
@@ -376,11 +372,16 @@ async function ask(request: AgentRequest): Promise<void> {
         :tool="viewerTool"
         :is-covered="focusNode !== undefined"
         :samples="samples"
+        :board-focus="health.focus.value"
         @focus="openFocus"
-      />
+      >
+        <template v-if="$slots.board" #board><slot name="board" /></template>
+        <template v-if="$slots.status" #status><slot name="status" /></template>
+        <template #screen><slot name="screen" /></template>
+      </ComponentsCanvas>
       <MockupSelectionPill
         v-if="pill && !isJumping"
-        tab="components"
+        tab="design"
         :title="pill.title"
         :icon="pill.icon"
         :is-isolated="focusNode !== undefined"
@@ -388,18 +389,31 @@ async function ask(request: AgentRequest): Promise<void> {
         @action="inspectorDrawer.collapsed.value = false"
         @isolate="isolatePill"
       />
-      <MockupCanvasTools :workbench="workbench" view="components" />
+      <MockupCanvasTools :workbench="workbench" view="design" />
     </div>
     <MockupRightDrawer
       :health="health"
       :layout="inspectorDrawer"
-      :label="t('dms.mockup.design_system.components_inspector')"
-      :open-label="t('dms.mockup.design_system.components_inspector_open')"
-      :close-label="t('dms.mockup.design_system.components_inspector_close')"
-      icon="i-ph-sliders-horizontal"
-      :short-label="t('dms.mockup.inspector')"
+      :label="t(right.label)"
+      :open-label="t(right.open)"
+      :close-label="t(right.close)"
+      :icon="right.icon"
+      :short-label="t(right.short)"
     >
+      <MockupHistoryPanel
+        v-if="versions.isOpen.value"
+        :title="t(`${K}.history_title`, { name: versions.system.value?.name })"
+        :versions="versions.versions.value"
+        :previewing="versions.previewing.value?.seq"
+        :is-loading="versions.isLoading.value"
+        :has-failed="versions.hasFailed.value"
+        :can-delete="false"
+        @preview="versions.preview"
+        @restore="versions.restore"
+        @close="versions.close"
+      />
       <ComponentsInspector
+        v-else
         :cards="canvas.cards.value"
         :design="design"
         :tuning="tuning"
@@ -413,7 +427,6 @@ async function ask(request: AgentRequest): Promise<void> {
         @preview="reach = $event"
         @fit-reach="canvasView?.fitReach()"
         @go-to="goTo($event)"
-        @ask="ask($event)"
       />
     </MockupRightDrawer>
     <MockupConvertModal

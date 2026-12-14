@@ -63,7 +63,7 @@ async function convertAs(name: string): Promise<void> {
 beforeEach(async () => {
   runtime = stubMockupRuntime({
     spec: structuredClone(SPEC),
-    query: { name: "demo", page: "orders", mode: "components" },
+    query: { name: "demo", page: "orders", mode: "design" },
   });
   const base = runtime.authFetch.getMockImplementation();
   runtime.authFetch.mockImplementation(async (url, init) => {
@@ -80,7 +80,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Convert a sketch from the Components mode", () => {
+describe("Convert a sketch from the Design system tab", () => {
   it("converts a sketch from its row to create, which leaves the row and shows at once as a composition to compose (fails when a converted sketch stays to create or the project lane stays empty)", async () => {
     expect(find("[data-dms-design-to-create]")?.textContent).toContain(
       "Loyalty banner",

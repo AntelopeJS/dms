@@ -20,14 +20,14 @@ import {
 } from "../../utils/mockupOverview";
 
 /**
- * The pannable, zoomable canvas the mockup editor's three tabs draw on: the
+ * The pannable, zoomable canvas the mockup editor's tabs draw on: the
  * viewport, a focusable region that clips, and the world its default slot
  * fills, which the camera moves with a transform. The camera is written onto
  * the elements it moves and onto nothing the template draws: the world's
  * transform, the dot grid behind it, and, when the zoom changed, `--dms-zoom`
  * and the custom properties `zoomProperties` derives from it, for the CSS that
  * keeps the world's pieces at their screen size. A pan costs these writes
- * alone. What floats over the canvas unscaled, such as the Overview's
+ * alone. What floats over the canvas unscaled, such as a
  * minimap, goes in the `screen` slot.
  *
  * The shared input handler (`useCanvasInput`) reads the wheel, a pinch, a

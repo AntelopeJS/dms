@@ -9,13 +9,11 @@ import {
   ref,
   type App,
   type Component,
-  type FunctionalComponent,
   type VNode,
 } from "vue";
 import ComponentsInspector from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentsInspector";
 import ComponentPlaces from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentPlaces";
 import ProjectCardBody from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCardBody";
-import DesignComposer from "../layers/dms-ui/app/entries/components/block-preview/design-system/DesignComposer";
 import { COMPONENTS_PROJECT } from "../layers/dms-ui/app/entries/composables/block-preview/componentsProject";
 import { useCodeUsages } from "../layers/dms-ui/app/entries/composables/block-preview/useCodeUsages";
 import {
@@ -32,22 +30,6 @@ import { UButton, UIcon } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
 
-const UTextarea: FunctionalComponent<
-  { modelValue?: string },
-  ["update:modelValue"]
-> = (props, { emit, attrs }) =>
-  h("textarea", {
-    ...attrs,
-    value: props.modelValue,
-    onInput: (event: Event) => {
-      if (event.target instanceof HTMLTextAreaElement) {
-        emit("update:modelValue", event.target.value);
-      }
-    },
-  });
-UTextarea.props = ["modelValue"];
-UTextarea.emits = ["update:modelValue"];
-
 let app: App | undefined;
 let host: HTMLElement;
 
@@ -61,7 +43,6 @@ async function mount(
   app.component("UButton", UButton);
   app.component("UIcon", UIcon);
   app.component("UCollapsible", UCollapsible);
-  app.component("UTextarea", UTextarea);
   if (provided) app.provide(...provided);
   app.mount(host);
   await nextTick();
@@ -131,50 +112,6 @@ describe("Used in", () => {
   });
 });
 
-describe("the agent composer", () => {
-  it("sends on Enter, keeps Shift+Enter and a composition for the text, and clears on a new subject (fails when Shift+Enter or an IME confirm sends)", async () => {
-    const sent: string[] = [];
-    const subject = ref("Neutral, ghost buttons");
-    await mount(() =>
-      h(DesignComposer, {
-        subject: subject.value,
-        onSend: (text: string) => sent.push(text),
-      }),
-    );
-    const input = find("[data-dms-composer-input]");
-    if (!(input instanceof HTMLTextAreaElement)) throw new Error("no textarea");
-    const type = async (text: string) => {
-      input.value = text;
-      input.dispatchEvent(new Event("input"));
-      await nextTick();
-    };
-    const press = (init: KeyboardEventInit) =>
-      input.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Enter",
-          cancelable: true,
-          ...init,
-        }),
-      );
-
-    expect(find("[data-dms-composer-send]").hasAttribute("disabled")).toBe(
-      true,
-    );
-    await type("  Rounder  ");
-    press({ shiftKey: true });
-    press({ isComposing: true });
-    expect(sent).toEqual([]);
-    press({});
-    expect(sent).toEqual(["Rounder"]);
-
-    await type("Flatter");
-    subject.value = "Card";
-    await nextTick();
-    await nextTick();
-    expect(input.value).toBe("");
-  });
-});
-
 describe("To create", () => {
   it("lists each sketch of the mockup with a way to it and its conversion, and says so when there is none (fails when Go to or Convert selects the card instead)", async () => {
     const goTo = vi.fn<(place: MockupPlace) => void>();
@@ -215,7 +152,7 @@ describe("Go to", () => {
   it("opens the page, then selects the block once that page is shown (fails when the selection is set before the page switch drops it)", async () => {
     const pageIndex = ref(0);
     const selection = ref<string>();
-    const mode = ref<MockupMode>("components");
+    const mode = ref<MockupMode>("design");
     const spec = ref<MockupSpecDocument>({ version: 1, pages: [] });
     const openPage = vi.fn();
     let goTo: ((place: MockupPlace) => void) | undefined;
@@ -272,8 +209,8 @@ describe("usages from code in the editor", () => {
   });
 });
 
-describe("a refused write in the Components mode", () => {
-  it("says the design system was not written, and why, as the Design system mode does (fails when a stale tab's write is dropped silently)", async () => {
+describe("a refused write in the component inspector", () => {
+  it("says the design system was not written, and why, as the settings panel does (fails when a stale tab's write is dropped silently)", async () => {
     const status = ref<"ready" | "failed">("ready");
     const design = {
       status,

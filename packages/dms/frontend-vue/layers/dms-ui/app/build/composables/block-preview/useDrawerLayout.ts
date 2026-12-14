@@ -25,7 +25,6 @@ export interface DrawerSpec {
  * bounds.
  */
 export const DRAWERS = {
-  componentsOutline: { key: "dms-components-outline", bounds: NARROW },
   componentsInspector: { key: "dms-components-inspector", bounds: WIDE },
   designInspector: { key: "dms-design-inspector", bounds: WIDE },
   pagesLeft: { key: "dms-mockup-left-panel", bounds: NARROW },

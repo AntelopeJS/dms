@@ -17,7 +17,6 @@ import type {
 } from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
-  brandName,
   defaultFontFamily,
   densityPercent,
   designPalettes,
@@ -41,16 +40,17 @@ import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
 /**
- * The Design system inspector, at two levels. Simple opens on the logo, then
- * the seed colour, the roles, the neutral, the fonts, radius and density, and
- * the brand vision; Advanced lists every public variable. Each change is
- * written to the system at once: there is no Save. The header offers the
- * starting points, and a design system from a logo, and, on a design system
- * that keeps versions, opens its history. The footer says what was written
- * last, or why a write failed, and exports the design system. The header
- * names the system read with its version and a ★ badge when the dashboard
- * draws it: then it says every change is live, and a system that is not the
- * ★ can become it after a confirmation.
+ * The Design system's settings, in the panel at the left of the Design system
+ * tab, at two levels. Simple opens on the logo, then the seed colour, the
+ * roles, the neutral, the fonts, radius and density, and the brand vision;
+ * Advanced lists every public variable. Each change is written to the system
+ * at once: there is no Save. The top row keeps the version of the system read
+ * and a ★ badge when the dashboard draws it, and a "…" menu: on a design
+ * system that keeps versions, it opens its history, duplicates it, and, when
+ * it is not the ★, makes it the platform's after a confirmation; then it
+ * offers the starting points, and a design system from a logo. The footer says
+ * what was written last, or why a write failed, and exports the design
+ * system. The system's name is the panel rail's, not the inspector's.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -66,7 +66,7 @@ const emit = defineEmits<{
   logo: [];
   history: [];
 }>();
-const isStartsOpen = ref(false);
+const isMenuOpen = ref(false);
 const isPlatformAsked = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -113,13 +113,28 @@ const levels = computed(() =>
 );
 
 function pickStart(start: DesignStart): void {
-  isStartsOpen.value = false;
+  isMenuOpen.value = false;
   emit("start", start);
 }
 
 function pickLogo(): void {
-  isStartsOpen.value = false;
+  isMenuOpen.value = false;
   emit("logo");
+}
+
+function openHistory(): void {
+  isMenuOpen.value = false;
+  emit("history");
+}
+
+function duplicate(): void {
+  isMenuOpen.value = false;
+  void props.systems.duplicate();
+}
+
+function askPlatform(): void {
+  isMenuOpen.value = false;
+  isPlatformAsked.value = true;
 }
 
 function setPlatform(): void {
@@ -150,13 +165,6 @@ function commitVision(): void {
   <div class="flex min-h-0 flex-1 flex-col" data-dms-design-inspector>
     <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
       <div class="flex items-center gap-2">
-        <UIcon name="i-ph-palette" class="text-muted size-4" />
-        <h2
-          class="text-highlighted min-w-0 flex-1 truncate text-sm font-semibold"
-          data-dms-design-system-name
-        >
-          {{ system?.name ?? brandName(document) ?? t(`${K}.name`) }}
-        </h2>
         <span
           v-if="system"
           class="text-muted font-mono text-xs"
@@ -174,7 +182,7 @@ function commitVision(): void {
           ★ {{ t(`${K}.platform`) }}
         </UBadge>
         <UPopover
-          v-model:open="isStartsOpen"
+          v-model:open="isMenuOpen"
           :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
           :ui="{ content: 'rounded-lg' }"
         >
@@ -182,64 +190,80 @@ function commitVision(): void {
             size="xs"
             color="neutral"
             variant="ghost"
-            class="rounded-md"
-            icon="i-ph-swap"
-            :disabled="isLocked"
-            :aria-label="t(`${K}.starts_title`)"
-            data-dms-design-starts-open
+            class="ms-auto rounded-md"
+            icon="i-ph-dots-three-bold"
+            :aria-label="t(`${K}.menu`)"
+            data-dms-design-menu-open
           />
           <template #content>
-            <div class="w-80 p-1.5">
+            <div class="w-80 p-1.5" data-dms-design-menu>
+              <template v-if="system">
+                <ul class="flex flex-col gap-0.5">
+                  <li>
+                    <DmsRowButton
+                      class="rounded-md px-2 py-1.5"
+                      data-dms-design-history-open
+                      @click="openHistory"
+                    >
+                      <UIcon
+                        name="i-ph-clock-counter-clockwise"
+                        class="text-muted size-4 shrink-0"
+                      />
+                      <span class="text-highlighted min-w-0 flex-1 text-sm">
+                        {{ t(`${K}.history`) }}
+                      </span>
+                    </DmsRowButton>
+                  </li>
+                  <li>
+                    <DmsRowButton
+                      class="rounded-md px-2 py-1.5"
+                      :disabled="systems.isBusy.value"
+                      data-dms-design-duplicate
+                      @click="duplicate"
+                    >
+                      <UIcon
+                        name="i-ph-copy"
+                        class="text-muted size-4 shrink-0"
+                      />
+                      <span class="text-highlighted min-w-0 flex-1 text-sm">
+                        {{ t(`${K}.duplicate`) }}
+                      </span>
+                    </DmsRowButton>
+                  </li>
+                  <li v-if="!system.platform">
+                    <DmsRowButton
+                      class="rounded-md px-2 py-1.5"
+                      :disabled="systems.isBusy.value"
+                      data-dms-design-set-platform
+                      @click="askPlatform"
+                    >
+                      <UIcon
+                        name="i-ph-star"
+                        class="text-muted size-4 shrink-0"
+                      />
+                      <span class="text-highlighted min-w-0 flex-1 text-sm">
+                        {{ t(`${K}.set_platform`) }}
+                      </span>
+                    </DmsRowButton>
+                  </li>
+                </ul>
+                <div
+                  class="bg-accented my-1.5 h-px"
+                  role="separator"
+                  data-dms-design-menu-separator
+                />
+              </template>
               <p class="text-muted px-2 pt-1 pb-1.5 text-xs font-medium">
                 {{ t(`${K}.starts_title`) }}
               </p>
-              <DesignStartList @logo="pickLogo" @pick="pickStart" />
+              <DesignStartList
+                :disabled="isLocked"
+                @logo="pickLogo"
+                @pick="pickStart"
+              />
             </div>
           </template>
         </UPopover>
-      </div>
-      <div
-        v-if="system?.platform"
-        class="border-default bg-elevated text-default rounded-md border px-3 py-2 text-xs"
-        role="note"
-        data-dms-design-live
-      >
-        {{ t(`${K}.live_notice`) }}
-      </div>
-      <div v-if="system" class="flex flex-wrap items-center gap-2">
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="outline"
-          class="rounded-md"
-          icon="i-ph-clock-counter-clockwise"
-          :label="t(`${K}.history`)"
-          data-dms-design-history-open
-          @click="emit('history')"
-        />
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="outline"
-          class="rounded-md"
-          icon="i-ph-copy"
-          :disabled="systems.isBusy.value"
-          :label="t(`${K}.duplicate`)"
-          data-dms-design-duplicate
-          @click="systems.duplicate()"
-        />
-        <UButton
-          v-if="!system.platform"
-          size="xs"
-          color="neutral"
-          variant="outline"
-          class="rounded-md"
-          icon="i-ph-star"
-          :disabled="systems.isBusy.value"
-          :label="t(`${K}.set_platform`)"
-          data-dms-design-set-platform
-          @click="isPlatformAsked = true"
-        />
       </div>
       <DesignPlatformConfirm
         v-if="isPlatformAsked && system"

@@ -15,7 +15,7 @@ import TunerReach from "./TunerReach.vue";
 import TunerSizing from "./TunerSizing.vue";
 
 /**
- * The Tuner in the Components mode's inspector: how far a change reaches
+ * The Tuner in the component inspector: how far a change reaches
  * ("Apply to"), then the controls the atom reads. Each control writes
  * `design/` once it rests, and every instance follows. An atom the design
  * system does not tune yet says so.

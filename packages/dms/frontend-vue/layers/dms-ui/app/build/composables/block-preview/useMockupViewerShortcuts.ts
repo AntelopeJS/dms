@@ -46,13 +46,11 @@ interface ViewerShortcutsOptions {
   closeDatabase: () => void;
   /** The open page's zoom, which fit and reset act on while a page shows. */
   page: () => CanvasZoomControls;
-  /** The Components mode's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
+  /** The Design system canvas's camera, which fit and reset act on in that mode, and the Focus view's while it is open. */
   components: Pick<CanvasZoom, "fitAll" | "reset"> & {
     focusNode: Readonly<Ref<string | undefined>>;
     focusCamera: Pick<CanvasZoom, "fitAll" | "reset">;
   };
-  /** The Design system mode's camera, which fit and reset act on in that mode. */
-  designCanvas: Pick<CanvasZoom, "fitAll" | "reset">;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -104,12 +102,10 @@ export function useMockupViewerShortcuts(
 
   function zoomed(): Pick<CanvasZoom, "fitAll" | "reset"> {
     switch (options.mode.value) {
-      case "components":
+      case "design":
         return options.components.focusNode.value === undefined
           ? options.components
           : options.components.focusCamera;
-      case "design":
-        return options.designCanvas;
       default:
         return options.isOverview.value ? overview : pageZoom();
     }

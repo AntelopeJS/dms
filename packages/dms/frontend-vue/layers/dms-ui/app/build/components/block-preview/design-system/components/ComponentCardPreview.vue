@@ -17,8 +17,10 @@ import ComponentCardAbout from "./ComponentCardAbout.vue";
  * draws it, once the card comes within a screen of the canvas's viewport and
  * the canvas is not zoomed out to name tiles, in its turn of the canvas's
  * mount queue. Until then, and for a type with no sample or a preview that
- * fails, its icon and description. The preview takes no pointer and no
- * focus: a click on it selects the card.
+ * fails, its icon and description, tall enough for the two lines of the
+ * card's name tile: the canvas opens zoomed out to name tiles, before any
+ * preview mounts. The preview takes no pointer and no focus: a click on it
+ * selects the card.
  */
 const props = defineProps<{ card: ComponentCard }>();
 const stage = inject(COMPONENT_PREVIEWS, undefined);
@@ -87,6 +89,6 @@ onBeforeUnmount(() => {
         :block-types="stage.blockTypes.value"
       />
     </div>
-    <ComponentCardAbout v-else :card="card" />
+    <ComponentCardAbout v-else class="min-h-24" :card="card" />
   </div>
 </template>

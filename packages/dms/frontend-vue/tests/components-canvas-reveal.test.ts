@@ -11,7 +11,7 @@ function makeCanvas() {
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
   return useComponentsCanvas({
     name: "shop",
-    mode: ref<MockupMode>("components"),
+    mode: ref<MockupMode>("design"),
     cards: shallowRef(buildCanvasCards(CANVAS_BLOCKS, [])),
   });
 }
@@ -20,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the camera's fit after a selection on the Components canvas", () => {
+describe("the camera's fit after a selection on the Design system canvas", () => {
   it("is owed to a selection made through a list, the keyboard or Pages (fails when every selection stops owing a fit)", () => {
     const canvas = makeCanvas();
 
@@ -49,7 +49,7 @@ describe("the camera's fit after a selection on the Components canvas", () => {
   });
 });
 
-describe("the camera of the Components canvas on a selection", () => {
+describe("the camera of the Design system canvas on a selection", () => {
   let tab: MountedTab | undefined;
 
   afterEach(() => {
@@ -60,8 +60,8 @@ describe("the camera of the Components canvas on a selection", () => {
   const card = (id: string) =>
     tab?.find(`[data-dms-component-card="${id}"]`)?.click();
 
-  it("stays where it is on a click on a card, and fits the card an outline row selects (fails when a click on the canvas fits the camera, or the outline stops fitting)", async () => {
-    tab = await mountTab("components", undefined, CANVAS_BLOCKS, undefined, {
+  it("stays where it is on a click on a card, and fits the card the quick jump selects (fails when a click on the canvas fits the camera, or the quick jump stops fitting)", async () => {
+    tab = await mountTab("design", undefined, CANVAS_BLOCKS, undefined, {
       cardLayout: true,
     });
     const before = tab.camera();
@@ -71,7 +71,18 @@ describe("the camera of the Components canvas on a selection", () => {
     expect(tab.camera()).toEqual(before);
     expect(tab.find("[data-dms-component-card][data-selected]")).not.toBeNull();
 
-    tab.find('[data-dms-outline-item="block:TableView"]')?.click();
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
+    );
+    await tab.measure();
+    const field = tab.find("[data-dms-quick-jump-input]");
+    if (!(field instanceof HTMLInputElement)) throw new Error("no quick jump");
+    field.value = "Table view";
+    field.dispatchEvent(new Event("input"));
+    await tab.measure();
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
     await tab.measure();
     expect(tab.camera()).not.toEqual(before);
   });

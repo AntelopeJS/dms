@@ -6,8 +6,8 @@ import {
 } from "../../../../utils/componentsOutline";
 
 /**
- * The Components mode's quick jump, which Cmd or Ctrl and K opens from
- * anywhere in the mode: a field and the cards and compositions whose name
+ * The Design system tab's quick jump, which Cmd or Ctrl and K opens from
+ * anywhere in the tab: a field and the cards and compositions whose name
  * holds what is typed, the names that start with it first. The arrows move
  * through them, Enter selects one, which the canvas flies to, Shift and
  * Enter opens Focus on it, and Escape, Tab or a click outside closes it and

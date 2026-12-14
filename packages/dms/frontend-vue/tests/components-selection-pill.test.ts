@@ -30,7 +30,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the selection pill on the Components tab", () => {
+describe("the selection pill on the Design system tab", () => {
   const pill = () => find("[data-dms-selection-pill]");
   const inspect = () => find("[data-dms-selection-action]");
   const isolate = () => find("[data-dms-selection-isolate]");
@@ -48,7 +48,7 @@ describe("the selection pill on the Components tab", () => {
 
     await select("block:TableView");
 
-    expect(pill()?.dataset.dmsSelectionPill).toBe("components");
+    expect(pill()?.dataset.dmsSelectionPill).toBe("design");
     expect(pill()?.textContent).toContain("Table view");
     expect(pill()?.parentElement?.className).toContain("top-13.25");
     expect(inspect()?.textContent?.trim()).toBe("dms.mockup.database_inspect");

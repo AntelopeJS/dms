@@ -3,7 +3,6 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./designComponents";
 import { isJsonObject } from "./json";
-import type { MockupAnnotationDraft } from "./mockupAnnotations";
 import {
   builtByOf,
   COMPOSITION_TYPE,
@@ -252,38 +251,4 @@ export function parseCodeUsages(answer: unknown): CodeAtomUsage[] {
   return parsed.success
     ? parsed.data.usages.map((usage) => ({ kind: "code", ...usage }))
     : [];
-}
-
-/** A request to the agent from the Components mode: what it is about, the text, and the usages it is about. */
-export interface AgentRequest {
-  subject: string;
-  text: string;
-  places: readonly AtomUsage[];
-}
-
-/**
- * The note that carries a request to the agent, pinned at the middle of the
- * first place of the mockup it is about, else of the first page (a place on
- * a page the spec no longer has included), and the title of that page; none
- * for a mockup with no page.
- */
-export function requestNote(
-  request: AgentRequest,
-  spec: MockupSpecDocument,
-): { draft: MockupAnnotationDraft; pageTitle: string } | undefined {
-  const place = request.places.find(
-    (usage): usage is MockupAtomUsage => usage.kind === "mockup",
-  );
-  const own = place && spec.pages.find((entry) => entry.id === place.page);
-  const page = own ?? spec.pages[0];
-  if (!page) return undefined;
-  return {
-    pageTitle: page.title,
-    draft: {
-      page: page.id,
-      ...(own && place.pointer && { path: place.pointer }),
-      offset: { x: 0.5, y: 0.5 },
-      text: `${request.subject}: ${request.text}`,
-    },
-  };
 }

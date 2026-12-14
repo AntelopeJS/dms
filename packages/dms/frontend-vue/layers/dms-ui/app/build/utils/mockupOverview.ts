@@ -261,28 +261,6 @@ export function fitCamera(
   };
 }
 
-/**
- * The camera that shows the whole width of `bounds` inside the room,
- * `padding` pixels off each side, from its top down: centred sideways, never
- * past `maxZoom` nor under `minZoom`, whatever its height.
- */
-export function fitWidth(
-  bounds: PreviewRect,
-  room: ViewportRoom,
-  padding: number,
-  maxZoom = 1,
-  minZoom = 0,
-): CanvasView {
-  const { x = 0, y = 0 } = room;
-  const width = Math.max(1, room.width - padding * 2);
-  const zoom = Math.max(minZoom, Math.min(width / bounds.width, maxZoom));
-  return {
-    x: x + room.width / 2 - (bounds.x + bounds.width / 2) * zoom,
-    y: y + padding - bounds.y * zoom,
-    zoom,
-  };
-}
-
 function panToShow(
   span: { start: number; length: number },
   room: { from: number; size: number },

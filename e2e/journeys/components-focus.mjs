@@ -45,14 +45,14 @@ async function press(page, key) {
   await page.waitForTimeout(300);
 }
 
-/** Focus on the Components canvas: entered with a double click and with Enter, links followed with the arrows, the path walked with Alt, every step each way with no depth control, the URL, and Escape back to the Overview. */
+/** Focus on the Design system canvas: entered with a double click and with Enter, links followed with the arrows, the path walked with Alt, every step each way with no depth control, the URL, and Escape back to the Overview. */
 export const journeys = [
   {
     id: "components-mode-focus-follows-links",
     frontend: "dev",
     backend: "dev",
-    title: "Components mode opens Focus on a composition with a double click, its parts on the left and no page or mockup anywhere, follows links with the arrows, walks the path with Alt and the arrows, shows every step each way with no depth control, keeps the node in focus across a reload, returns to the Overview with Escape on the node it was on, and opens Focus on an organism with Enter",
-    entryPoint: "/mockup?name=<mockup>&mode=components",
+    title: "the Design system tab opens Focus on a composition with a double click, its parts on the left and no page or mockup anywhere, follows links with the arrows, walks the path with Alt and the arrows, shows every step each way with no depth control, keeps the node in focus across a reload, returns to the Overview with Escape on the node it was on, and opens Focus on an organism with Enter",
+    entryPoint: "/mockup?name=<mockup>&mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const mockup = "components-focus";
@@ -62,7 +62,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 2), 2)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${mockup}&mode=components`);
+        await tab.goto(`/mockup?name=${mockup}&mode=design`);
         const { page } = tab;
         const card = page.locator(`[data-dms-component-card="composition:${PILL}"]`);
         await card.waitFor({ timeout: WAIT_MS });
@@ -120,7 +120,7 @@ export const journeys = [
         await page.waitForTimeout(600);
         const drawn = await page.evaluate(() => {
           const nodes = [...document.querySelectorAll("[data-dms-focus-stage] [data-dms-focus-node]")].map((node) => node.getBoundingClientRect());
-          const paths = [...document.querySelectorAll("[data-dms-focus-stage] svg path")].map((path) => path.getBoundingClientRect());
+          const paths = [...document.querySelectorAll("[data-dms-focus-stage] svg path")].filter((path) => !path.closest("marker")).map((path) => path.getBoundingClientRect());
           const world = document.querySelector("[data-dms-focus-stage] [data-dms-canvas-world]");
           return {
             scale: new DOMMatrix(getComputedStyle(world).transform).a,

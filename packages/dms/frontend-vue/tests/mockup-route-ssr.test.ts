@@ -21,7 +21,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The editor's route state and its Components canvas, rendered on the server with `?component=` set to `key`. */
+/** The editor's route state and its Design system canvas, rendered on the server with `?component=` set to `key`. */
 async function renderWith(key: string) {
   const route = reactive({ path: "/mockup", query: { component: key } });
   const navigations: Query[] = [];
