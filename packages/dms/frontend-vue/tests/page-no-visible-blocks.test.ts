@@ -80,6 +80,7 @@ function installRuntime(): void {
     useDefinedFunctions: () => ({ getFunction: () => undefined }),
     useDmsRoute: () => ({ path: "/examples/overview", query: {} }),
     useHomepage: () => "/",
+    useIsOwner: () => computed(() => false),
     useI18n: () => ({ t: (key: string) => key }),
     useToast: () => ({ add: vi.fn() }),
     usePageLayout: async () => ({ pageLayout }),
