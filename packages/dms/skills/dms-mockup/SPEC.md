@@ -941,7 +941,7 @@ A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined 
           "type": "sketch",
           "options": {
             "html": "<ol class=\"steps\"><li>Ordered</li><li>Packed</li></ol><a href=\"page:order\">Open the order</a>",
-            "css": ".steps{display:flex;gap:12px}",
+            "css": ".steps{display:flex;gap:.75rem}",
             "height": 160,
             "caption": "Delivery journey",
             "states": {
@@ -979,7 +979,7 @@ A page with `"custom": true` is one whole-page sketch, drawn inside the real lay
       "icon": "i-ph-kanban",
       "custom": true,
       "html": "<div class=\"lanes\"><section><h2>To do</h2><a href=\"page:card\">Fix the invoice</a></section></div>",
-      "css": ".lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}",
+      "css": ".lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}",
       "height": 1200,
       "states": { "empty": "<p>No card yet.</p>" }
     },
@@ -1085,7 +1085,7 @@ A layout none of these draws (a kiosk frame, a page with a side panel) is a **cu
       "dashboard": false,
       "header": {
         "html": "<div class=\"bar\">Store 12 · Counter</div>",
-        "css": ".bar{padding:16px;font-weight:600}",
+        "css": ".bar{padding:1rem;font-weight:600}",
         "height": 64
       },
       "aside": {
@@ -1145,7 +1145,7 @@ A layout none of these draws (a kiosk frame, a page with a side panel) is a **cu
         "id": "plan",
         "title": "Your plan",
         "html": "<div class=\"plan\"><strong>Pro</strong><span>3 of 10 seats left</span></div>",
-        "css": ".plan{display:flex;flex-direction:column;gap:4px;padding:10px}",
+        "css": ".plan{display:flex;flex-direction:column;gap:.25rem;padding:.625rem}",
         "height": 96
       }
     ]
