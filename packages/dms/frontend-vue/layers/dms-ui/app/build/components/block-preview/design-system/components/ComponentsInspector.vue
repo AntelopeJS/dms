@@ -246,7 +246,7 @@ watch(card, () => {
     </header>
     <DmsEmptyState
       v-if="!card"
-      class="flex-1"
+      class="flex-1 content-start"
       icon="i-ph-cursor-click"
       :title="t(`${K}.inspector_empty_title`)"
       :description="t(`${K}.inspector_empty_description`)"

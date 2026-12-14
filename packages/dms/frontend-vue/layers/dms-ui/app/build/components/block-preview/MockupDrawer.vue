@@ -153,7 +153,7 @@ function nudge(event: KeyboardEvent): void {
       <slot />
       <div
         class="group/handle absolute inset-y-0 z-20 w-2 cursor-ew-resize touch-none outline-none select-none"
-        :class="side === 'left' ? '-end-1' : '-start-1'"
+        :class="side === 'left' ? 'end-0' : 'start-0'"
         role="separator"
         aria-orientation="vertical"
         :aria-label="resizeLabel"
