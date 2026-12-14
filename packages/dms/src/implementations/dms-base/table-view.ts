@@ -563,6 +563,8 @@ export { summarizeWithSearch } from "./footer-summary";
 
 export { resolveBulkRowIds } from "./bulk-selection";
 
+export { readImportRows } from "./table-view-import";
+
 export namespace internal {
   export const PublishMutation = publishTableViewMutation;
   export const AcquirePresence = acquireTableViewPresence;

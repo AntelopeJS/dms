@@ -2,7 +2,10 @@ import type { RequestContext } from "@antelopejs/interface-api";
 import type { DataControllerInstance } from "@antelopejs/interface-data-api";
 import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import { getDataTypeId } from "@antelopejs/interface-dms/base/data-types";
+import {
+  type DataType,
+  getDataTypeId,
+} from "@antelopejs/interface-dms/base/data-types";
 import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { soleCurrency } from "@antelopejs/interface-dms/base/internal/column-references";
@@ -23,6 +26,20 @@ const PriceOptionsSchema = z.object({
 
 /** The currency of each column that stores minor units, by the field it is exported under. */
 export type MinorPriceColumns = ReadonlyMap<string, string>;
+
+/**
+ * The column a price column reads each row's currency from: the one its
+ * `currencyFrom` names, unless its own `currency` is a known ISO 4217 code.
+ */
+export function priceCurrencyColumn(type: DataType): string | undefined {
+  const { currency, currencyFrom } = PriceOptionsSchema.parse(
+    type.options ?? {},
+  );
+  const own = soleCurrency(
+    currency === undefined ? undefined : [currency.toUpperCase()],
+  );
+  return own === undefined ? currencyFrom?.column : undefined;
+}
 
 function withoutQuery(ctx: RequestContext): RequestContext {
   const url = new URL(ctx.url);

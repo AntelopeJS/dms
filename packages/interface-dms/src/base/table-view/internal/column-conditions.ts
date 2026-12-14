@@ -1,15 +1,25 @@
-import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
+import {
+  HTTPResult,
+  IsHTTPResult,
+  type RequestContext,
+} from "@antelopejs/interface-api";
 import { assert as throwHttpAssert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import type { DataControllerCallback } from "@antelopejs/interface-data-api";
 import { Validation } from "@antelopejs/interface-data-api/components";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
+import { z } from "zod";
 import type { FieldCondition } from "../../form-types";
 import { fetchRowForGuard } from "../data-functions";
 import type { ColumnOptions } from "../meta";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 
 type WriteMode = "new" | "edit";
+
+/** The receiver of a route that writes a table view's rows. */
+type ConditionedController = Parameters<typeof fetchRowForGuard>[0] & {
+  constructor: ConstructorParameters<typeof DataAPIMeta>[0];
+};
 
 /** A row as the guard read answers it: its fields by name. */
 type GuardRow = NonNullable<Awaited<ReturnType<typeof fetchRowForGuard>>>;
@@ -58,6 +68,77 @@ const isEmptyValue = (
   value === "" ||
   (Array.isArray(value) && value.length === 0);
 
+const hasColumnConditions = (
+  columns: Readonly<Record<string, ColumnOptions>>,
+): boolean =>
+  Object.values(columns).some((c) => c.visibleWhen || c.disabledWhen);
+
+/** A body with the columns' conditions applied, and the columns they silenced. */
+interface ConditionedBody {
+  written: Validation.RequestBody;
+  row: GuardRow;
+  hidden: string[];
+  disabled: string[];
+}
+
+/**
+ * `body` once the columns' conditions are read on the row as it will be stored
+ * (`current` under `body` for an edit): the hidden and disabled fields leave
+ * it, and a hidden field clears the value `current` stores for it.
+ */
+function applyColumnConditions(
+  columns: Readonly<Record<string, ColumnOptions>>,
+  body: Validation.RequestBody,
+  current: GuardRow | undefined,
+): ConditionedBody {
+  const row: GuardRow = current ? { ...current, ...body } : body;
+  const { hidden, disabled } = inactiveColumns(columns, row);
+  const written = { ...body };
+  for (const key of [...hidden, ...disabled]) delete written[key];
+  for (const key of hidden) {
+    if (current && !isEmptyValue(ownValue(current, key))) written[key] = null;
+  }
+  return { written, row, hidden, disabled };
+}
+
+/**
+ * Refuses with 400 the mandatory fields a conditioned body leaves out: a field
+ * with `visibleWhen` is mandatory only while it shows, and a disabled field not
+ * at all.
+ */
+function assertConditionedMandatory(
+  dataMeta: DataAPIMeta,
+  columns: Readonly<Record<string, ColumnOptions>>,
+  { written, row, hidden, disabled }: ConditionedBody,
+  mode: WriteMode,
+): void {
+  const conditional = Object.keys(columns).filter(
+    (key) => columns[key].visibleWhen,
+  );
+  const exempt = new Set([...conditional, ...disabled]);
+  const checked = new DataAPIMeta(dataMeta.target);
+  Object.assign(
+    checked.fields,
+    Object.fromEntries(
+      Object.entries(dataMeta.fields).filter(([key]) => !exempt.has(key)),
+    ),
+  );
+  Validation.MandatoryFields(checked, written, mode);
+  const missing = conditional.filter(
+    (key) =>
+      dataMeta.fields[key]?.mandatory?.has(mode) &&
+      !hidden.includes(key) &&
+      !disabled.includes(key) &&
+      isEmptyValue(ownValue(row, key)),
+  );
+  if (missing.length > 0) {
+    throw new HTTPResult(400, {
+      code: Validation.MISSING_MANDATORY_FIELDS,
+      fields: missing,
+    } satisfies Validation.FieldsErrorBody);
+  }
+}
+
 /**
  * Applies the columns' conditions to the body of a `new` or `edit` before
  * `baseRoute` writes it, read on the row as it will be stored (an edit's
@@ -95,17 +176,12 @@ export const withColumnConditions = <
     rawBody: Validation.WrittenBody,
     ...rest: Rest
   ) {
-    const tableMeta = getTableViewMetaFor(this);
-    const { columns } = tableMeta;
-    const hasConditions = Object.values(columns).some(
-      (c) => c.visibleWhen || c.disabledWhen,
-    );
-    if (!hasConditions) {
+    const { columns } = getTableViewMetaFor(this);
+    if (!hasColumnConditions(columns)) {
       return baseRoute.func.call(this, ctx, params, rawBody, ...rest);
     }
 
     const body = Validation.ParseBody(rawBody);
-    let row: GuardRow = body;
     let current: GuardRow | undefined;
     if (mode === "edit") {
       current = await fetchRowForGuard(
@@ -114,45 +190,19 @@ export const withColumnConditions = <
         storedRowIdKey(this),
       );
       throwHttpAssert(current, 404, "$dms.refusals.table.row_not_found");
-      row = { ...current, ...body };
     }
 
-    const { hidden, disabled } = inactiveColumns(columns, row);
-    const written = { ...body };
-    for (const key of [...hidden, ...disabled]) delete written[key];
-    for (const key of hidden) {
-      if (current && !isEmptyValue(ownValue(current, key))) written[key] = null;
-    }
-
+    const conditioned = applyColumnConditions(columns, body, current);
+    const { written } = conditioned;
     if (params.noMandatory) {
       return baseRoute.func.call(this, ctx, params, written, ...rest);
     }
-    const dataMeta = GetMetadata(this.constructor, DataAPIMeta);
-    const conditional = Object.keys(columns).filter(
-      (key) => columns[key].visibleWhen,
+    assertConditionedMandatory(
+      GetMetadata(this.constructor, DataAPIMeta),
+      columns,
+      conditioned,
+      mode,
     );
-    const exempt = new Set([...conditional, ...disabled]);
-    const checked = new DataAPIMeta(dataMeta.target);
-    Object.assign(
-      checked.fields,
-      Object.fromEntries(
-        Object.entries(dataMeta.fields).filter(([key]) => !exempt.has(key)),
-      ),
-    );
-    Validation.MandatoryFields(checked, written, mode);
-    const missing = conditional.filter(
-      (key) =>
-        dataMeta.fields[key]?.mandatory?.has(mode) &&
-        !hidden.includes(key) &&
-        !disabled.includes(key) &&
-        isEmptyValue(ownValue(row, key)),
-    );
-    if (missing.length > 0) {
-      throw new HTTPResult(400, {
-        code: Validation.MISSING_MANDATORY_FIELDS,
-        fields: missing,
-      } satisfies Validation.FieldsErrorBody);
-    }
     return baseRoute.func.call(
       this,
       ctx,
@@ -164,3 +214,67 @@ export const withColumnConditions = <
   args: baseRoute.args,
   method: baseRoute.method,
 });
+
+/** The fields a row would be refused for, by what refuses them. */
+export interface RowFieldRefusals {
+  missing: string[];
+  invalid: string[];
+}
+
+const FieldsRefusal = z.object({ fields: z.array(z.string()) });
+
+/** The fields a refusal body names, when it is the data API's {@link Validation.FieldsErrorBody}. */
+function fieldsNamedBy(body: string): string[] | undefined {
+  try {
+    const refusal = FieldsRefusal.safeParse(JSON.parse(body));
+    return refusal.success ? refusal.data.fields : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The fields a 400 of the data API names, or none when `check` passes. */
+async function refusedFields(check: () => Promise<void>): Promise<string[]> {
+  try {
+    await check();
+    return [];
+  } catch (error) {
+    const named =
+      IsHTTPResult(error) && error.getStatus() === 400
+        ? fieldsNamedBy(error.getBody())
+        : undefined;
+    if (named) return named;
+    throw error;
+  }
+}
+
+/**
+ * The fields of `rawBody` that the `new` route would refuse before it writes
+ * the row: its mandatory fields left out (the columns' conditions applied) and
+ * the values its field validators refuse. Nothing is written and no guard runs.
+ *
+ * @internal
+ */
+export async function refusedFieldsOfNewRow(
+  controller: ConditionedController,
+  rawBody: Validation.WrittenBody,
+): Promise<RowFieldRefusals> {
+  const { columns } = getTableViewMetaFor(controller);
+  const dataMeta = GetMetadata(controller.constructor, DataAPIMeta);
+  const body = Validation.ParseBody(rawBody);
+  const conditioned = hasColumnConditions(columns)
+    ? applyColumnConditions(columns, body, undefined)
+    : undefined;
+  const written = conditioned?.written ?? body;
+  const missing = await refusedFields(async () => {
+    if (conditioned) {
+      assertConditionedMandatory(dataMeta, columns, conditioned, "new");
+    } else {
+      Validation.MandatoryFields(dataMeta, written, "new");
+    }
+  });
+  const invalid = await refusedFields(async () => {
+    await Validation.ValidateTypes(dataMeta, written);
+  });
+  return { missing, invalid };
+}

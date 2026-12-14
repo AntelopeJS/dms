@@ -28,6 +28,7 @@ interface SerializationState<T extends ControllerClass> {
   serializedExpandable: ReturnType<typeof serializeExpandable>;
   serializedCustomButtons: ReturnType<typeof serializeCustomButtons>;
   isExportEnabled: boolean;
+  isImportEnabled: boolean;
 }
 
 /** @internal */
@@ -101,6 +102,7 @@ function serializeTableViewOptions<T extends ControllerClass>(
     serializedExpandable,
     serializedCustomButtons,
     isExportEnabled,
+    isImportEnabled,
   } = state;
   const { new: newForm, edit: editForm, view: viewForm } = forms;
   return {
@@ -112,6 +114,7 @@ function serializeTableViewOptions<T extends ControllerClass>(
     rowClick: options.rowClick,
     expandable: serializedExpandable,
     enableTableExport: isExportEnabled,
+    enableTableImport: isImportEnabled,
     rowIdKey: options.rowIdKey,
     labelKey: options.labelKey,
     formContainer: options.formContainer,
