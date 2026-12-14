@@ -30,7 +30,9 @@ import {
  * for a table with no key. Open, the table is ringed in the primary colour;
  * linked to the open one, the columns that carry the relation are tinted; no
  * table fades. The box is drawn in the canvas
- * scheme of the surface it sits under, whatever the preference around it.
+ * scheme of the surface it sits under, whatever the preference around it: it
+ * carries the scheme's class, and the diagram's one rule gives it the
+ * scheme's variables.
  */
 const props = defineProps<{ data: { table: ExplorerTable } }>();
 
@@ -75,7 +77,6 @@ const rows = computed(() => {
         : 'border-accented',
       surface.binding.value.class,
     ]"
-    :style="surface.binding.value.style"
     :data-dms-mockup-database-node="data.table.name"
     :data-open="isOpen || undefined"
     :data-focus="focus?.state"

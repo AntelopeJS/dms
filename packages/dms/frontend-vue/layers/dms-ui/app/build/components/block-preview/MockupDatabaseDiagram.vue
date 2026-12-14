@@ -24,6 +24,7 @@ import {
   TABLE_NODE_TYPE,
 } from "../../utils/mockupDiagram";
 import type { ExplorerTable } from "../../utils/mockupSchema";
+import { useSurfaceStyleRule } from "../../composables/block-preview/useDesignSurface";
 import MockupDatabaseRelationEdge from "./MockupDatabaseRelationEdge.vue";
 import MockupDatabaseTableNode, {
   TABLE_FOCUS,
@@ -43,7 +44,8 @@ import MockupDatabaseTableNode, {
  * shows all the tables again. It reads the viewer's `tool`, so the Hand chosen
  * on another canvas pans here, and draws no toolbar of its own: it gives its
  * `camera` to the viewer's shared toolbar once its pane is ready and takes it
- * back when it unmounts.
+ * back when it unmounts. Its table nodes take the design's variables of the
+ * canvas scheme from one rule it installs, whatever their number.
  */
 const props = defineProps<{
   tables: ExplorerTable[];
@@ -69,6 +71,9 @@ const camera = defineModel<CanvasCamera | undefined>("camera", {
 const { t } = useI18n();
 
 const NODE_TYPES = { [TABLE_NODE_TYPE]: MockupDatabaseTableNode };
+useSurfaceStyleRule(
+  "[data-dms-mockup-database-diagram] [data-dms-mockup-database-node]",
+);
 const EDGE_TYPES = {
   [RELATION_EDGE_TYPE]: markRaw(MockupDatabaseRelationEdge),
 };
