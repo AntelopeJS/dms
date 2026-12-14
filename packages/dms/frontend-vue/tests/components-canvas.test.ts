@@ -399,23 +399,26 @@ describe("the inspector drawer", () => {
     expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
   });
 
-  it("is gone, rail included, with nothing selected, and comes back with the next click on a card (fails when the drawer stays with an empty state or a folded rail)", async () => {
+  it("stays, rail included, with nothing selected and says nothing is selected, then shows the next card clicked (fails when the drawer vanishes with the selection, so the rail cannot be folded or opened, or keeps the old card's header)", async () => {
     await press("Escape");
     await press("Escape");
     expect(selectedCard()).toBeNull();
 
-    expect(drawer()).toBeNull();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(find("[data-dms-components-inspector-empty]")).not.toBeNull();
+    expect(find("[data-dms-components-inspector-title]")).toBeNull();
     expect(find("[data-dms-components-empty]")).toBeNull();
 
     find("[data-dms-workshop-sample='button:neutral-outline:rest']")?.click();
     await settle();
-    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
+    expect(find("[data-dms-components-inspector-empty]")).toBeNull();
+    expect(find("[data-dms-components-inspector-title]")).not.toBeNull();
   });
 
   it("shows Health in its place while Health is open with nothing selected (fails when Health has no drawer to open in on a bare canvas)", async () => {
     await press("Escape");
     await press("Escape");
-    expect(drawer()).toBeNull();
+    expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
 
     find("[data-dms-mockup-health]")?.click();
     await settle();

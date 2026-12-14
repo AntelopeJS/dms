@@ -28,7 +28,6 @@ import type { DesignSystem } from "../../../../composables/block-preview/useDesi
 import DesignComposer from "../DesignComposer.vue";
 import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
-import MockupDrawerToggle from "../../MockupDrawerToggle.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
@@ -47,6 +46,7 @@ import VariantTiles from "./VariantTiles.vue";
  * mockup a way there, and end on a request to the agent about them. A named
  * composition of the project shows what it is, where it is used and its
  * own history.
+ * With nothing selected it says so instead of a header.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
  */
@@ -204,14 +204,14 @@ watch(card, () => {
       @close="emit('select', undefined)"
     />
     <header
-      v-else
+      v-else-if="card"
       class="border-default flex items-center gap-2.5 border-b px-4 py-3"
     >
       <span
         class="bg-elevated text-toned flex size-8 shrink-0 items-center justify-center rounded-lg"
         aria-hidden="true"
       >
-        <UIcon :name="card?.icon ?? 'i-ph-squares-four'" class="size-4" />
+        <UIcon :name="card.icon" class="size-4" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
         <h2
@@ -219,10 +219,7 @@ watch(card, () => {
           :class="{ 'font-mono': composition }"
           data-dms-components-inspector-title
         >
-          {{
-            composition?.name ??
-            (card ? titleOf(card) : t(`${K}.mode_components`))
-          }}
+          {{ composition?.name ?? titleOf(card) }}
         </h2>
         <p class="text-muted truncate text-xs">
           <template v-if="composition">
@@ -231,15 +228,13 @@ watch(card, () => {
               design/components/{{ composition.name }}.json
             </span>
           </template>
-          <template v-else-if="card">
+          <template v-else>
             {{ t(`${K}.level_${card.lane}`) }} ·
             <span class="text-2xs font-mono">{{ card.source }}</span>
           </template>
-          <template v-else>{{ t(`${K}.canvas_label`) }}</template>
         </p>
       </div>
       <UButton
-        v-if="card"
         size="sm"
         color="neutral"
         variant="ghost"
@@ -248,9 +243,16 @@ watch(card, () => {
         data-dms-components-inspector-close
         @click="emit('select', undefined)"
       />
-      <MockupDrawerToggle :label="t(`${K}.components_inspector_close`)" />
     </header>
-    <div ref="body" class="min-h-0 flex-1 overflow-y-auto">
+    <DmsEmptyState
+      v-if="!card"
+      class="flex-1"
+      icon="i-ph-cursor-click"
+      :title="t(`${K}.inspector_empty_title`)"
+      :description="t(`${K}.inspector_empty_description`)"
+      data-dms-components-inspector-empty
+    />
+    <div v-else ref="body" class="min-h-0 flex-1 overflow-y-auto">
       <VariantTiles
         v-if="card && isAtom && variant"
         :variant="variant"

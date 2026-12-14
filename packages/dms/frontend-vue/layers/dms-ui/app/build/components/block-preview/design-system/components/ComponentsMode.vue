@@ -394,11 +394,11 @@ async function ask(request: AgentRequest): Promise<void> {
       <MockupCanvasTools :workbench="workbench" view="components" />
     </div>
     <MockupRightDrawer
-      v-if="canvas.selected.value || health.isOpen.value"
       :health="health"
       :layout="inspectorDrawer"
       :label="t('dms.mockup.design_system.components_inspector')"
       :open-label="t('dms.mockup.design_system.components_inspector_open')"
+      :close-label="t('dms.mockup.design_system.components_inspector_close')"
       icon="i-ph-sliders-horizontal"
       :short-label="t('dms.mockup.inspector')"
     >

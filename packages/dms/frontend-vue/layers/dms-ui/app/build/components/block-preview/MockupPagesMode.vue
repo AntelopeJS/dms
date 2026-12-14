@@ -95,12 +95,14 @@ const right = computed(() =>
     ? {
         label: "dms.mockup.history",
         open: "dms.mockup.history_open",
+        close: "dms.mockup.history_hide",
         icon: "i-ph-clock-counter-clockwise",
         short: "dms.mockup.history",
       }
     : {
         label: "dms.mockup.inspector",
         open: "dms.mockup.inspector_open",
+        close: "dms.mockup.inspector_close",
         icon: "i-ph-sliders-horizontal",
         short: "dms.mockup.inspector",
       },
@@ -133,6 +135,7 @@ function tune(): void {
       :layout="panels.layouts.left"
       :label="t('dms.mockup.edit_panel')"
       :open-label="t('dms.mockup.edit_panel_open')"
+      :close-label="t('dms.mockup.edit_panel_close')"
       icon="i-ph-pencil-simple"
       :short-label="t('dms.mockup.edit_panel_short')"
       shortcut="left_panel"
@@ -273,6 +276,7 @@ function tune(): void {
       :layout="panels.layouts.right"
       :label="t(right.label)"
       :open-label="t(right.open)"
+      :close-label="t(right.close)"
       :icon="right.icon"
       :short-label="t(right.short)"
       shortcut="right_panel"

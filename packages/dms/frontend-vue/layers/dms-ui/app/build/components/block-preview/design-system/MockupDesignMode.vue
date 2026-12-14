@@ -70,12 +70,14 @@ const right = computed(() =>
         open: `${K}.history_open`,
         icon: "i-ph-clock-counter-clockwise",
         short: "dms.mockup.history",
+        close: "dms.mockup.history_hide",
       }
     : {
         label: `${K}.inspector`,
         open: `${K}.inspector_open`,
         icon: "i-ph-sliders-horizontal",
         short: "dms.mockup.inspector",
+        close: `${K}.inspector_close`,
       },
 );
 const viewing = computed(() => {
@@ -193,6 +195,7 @@ async function setLogo(
       :layout="inspectorDrawer"
       :label="t(right.label)"
       :open-label="t(right.open)"
+      :close-label="t(right.close)"
       :icon="right.icon"
       :short-label="t(right.short)"
     >
