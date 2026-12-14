@@ -72,13 +72,14 @@ const tabs = computed(() => [
     data-dms-mockup-database-inspector
   >
     <header
+      v-if="table"
       class="border-default bg-default sticky top-0 z-10 space-y-1 border-b px-3 py-2"
     >
       <h2
         class="text-highlighted truncate text-sm font-semibold"
         data-dms-mockup-inspector-title
       >
-        {{ table?.name ?? t("dms.mockup.database_inspector_empty_title") }}
+        {{ table.name }}
       </h2>
     </header>
     <DmsEmptyState

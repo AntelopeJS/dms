@@ -176,16 +176,14 @@ describe("the DB explorer's table inspector", () => {
     ]);
   });
 
-  it("says nothing is selected until a table is, and again once the canvas is clicked (fails when the panel stays empty after a click, keeps the last table after a click of the canvas, or draws no empty state)", async () => {
+  it("says nothing is selected until a table is, and again once the canvas is clicked (fails when the panel stays empty after a click, keeps the last table after a click of the canvas, draws no empty state, or titles the empty panel too)", async () => {
     await openExplorer({ entities: ENTITIES });
 
     expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)?.textContent).toContain(
       "dms.mockup.database_inspector_empty_title",
     );
     expect(find(`${RIGHT} [data-dms-mockup-database-drawer-facts]`)).toBeNull();
-    expect(find(`${RIGHT} ${TITLE}`)?.textContent?.trim()).toBe(
-      "dms.mockup.database_inspector_empty_title",
-    );
+    expect(find(`${RIGHT} ${TITLE}`)).toBeNull();
 
     await click('.vue-flow__node[data-id="orders"]');
     expect(find(`${RIGHT} ${INSPECTOR_EMPTY}`)).toBeNull();
