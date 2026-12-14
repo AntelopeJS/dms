@@ -20,6 +20,21 @@ it("takes the first line with text, cut at the first sentence end, with its firs
   expect(proposeMockupTitle("Which orders? All")).toBe("Which orders");
 });
 
+it("ends the title at the first comma, so it is the phrase that names the app (fails on a title ending on a comma or on the first word of the next clause)", () => {
+  expect(
+    proposeMockupTitle(
+      "A back office to follow orders, with a sales chart and a customer page.",
+    ),
+  ).toBe("A back office to follow orders");
+  expect(proposeMockupTitle("Orders, invoices")).toBe("Orders");
+});
+
+it("drops a dash the word cap leaves at the end (fails on a title ending on a dash)", () => {
+  expect(proposeMockupTitle("Stock app for the shop - with counts")).toBe(
+    "Stock app for the shop",
+  );
+});
+
 it("keeps a dot inside a word, which does not end a sentence (fails on a title cut in the middle of a version number or a file name)", () => {
   expect(proposeMockupTitle("Dashboard v1.2 for the shop")).toBe(
     "Dashboard v1.2 for the shop",
