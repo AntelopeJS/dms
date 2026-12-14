@@ -367,12 +367,12 @@ describe("the top bar: the way back", () => {
     expect(
       back().closest("[data-tooltip]")?.getAttribute("data-tooltip-kbds"),
     ).toBe('["Esc"]');
-    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
 
     back().click();
     await flush();
 
-    expect(find("[data-dms-mockup-close-page]")).toBeNull();
+    expect(find('[data-dms-mockup-back="diagram"]')).toBeNull();
     expect(runtime.pushes).toEqual([{ name: "demo" }]);
     expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
   });
@@ -437,12 +437,12 @@ describe("the top bar: the way back from the deep view of Components", () => {
 describe("the top bar: picking the Diagram tab again", () => {
   it("closes the open page, back to the diagram (fails when the tab does nothing for the item already selected)", async () => {
     await mountBuilder();
-    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
 
     tab("view_pages").click();
     await flush();
 
-    expect(find("[data-dms-mockup-close-page]")).toBeNull();
+    expect(find('[data-dms-mockup-back="diagram"]')).toBeNull();
     expect(runtime.pushes).toEqual([{ name: "demo" }]);
   });
 
@@ -459,7 +459,7 @@ describe("the top bar: picking the Diagram tab again", () => {
     await flush();
 
     expect(runtime.pushes).toEqual([]);
-    expect(find("[data-dms-mockup-close-page]")).not.toBeNull();
+    expect(find('[data-dms-mockup-back="diagram"]')).not.toBeNull();
   });
 });
 

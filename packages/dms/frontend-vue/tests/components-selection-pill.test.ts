@@ -89,7 +89,11 @@ describe("the selection pill on the Components tab", () => {
     expect(center()).toBe("page:orders");
     expect(pill()?.textContent).toContain("Orders");
     expect(inspect()).toBeNull();
-    expect(rightDrawer()).toBeNull();
+    expect(
+      find(
+        '[data-dms-components-mode] [data-dms-drawer="right"] [data-dms-components-inspector-empty]',
+      ),
+    ).not.toBeNull();
   });
 
   it("offers no Inspect once the deep view walks from the selected card to a page, which keeps the card selected (fails when Inspect stays and opens that card under the page's name)", async () => {

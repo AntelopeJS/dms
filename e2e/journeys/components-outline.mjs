@@ -74,8 +74,10 @@ async function leavesTheTree(ctx, page) {
   await page.locator('[data-dms-components-outline] [role="tree"] [tabindex="0"]').first().focus({ timeout: WAIT_MS });
   const stops = await page.locator('[data-dms-components-outline] [role="tree"] [tabindex="0"]').count();
   await page.keyboard.press("Shift+Tab");
-  const isOut = await page.locator("[data-dms-components-outline-close]").evaluate((element) => element === document.activeElement);
-  await ctx.verify("the tree holds one tab stop and Shift+Tab leaves it", [ctx.equal("tab stops in the tree", stops, 1), ctx.holds("Shift+Tab reaches Hide the outline", isOut, String(isOut))]);
+  const isOut = await page
+    .locator('[data-dms-components-outline] [role="tree"]')
+    .evaluate((tree) => !tree.contains(document.activeElement));
+  await ctx.verify("the tree holds one tab stop and Shift+Tab leaves it", [ctx.equal("tab stops in the tree", stops, 1), ctx.holds("Shift+Tab leaves the tree", isOut, String(isOut))]);
 }
 
 /**
@@ -220,10 +222,10 @@ export const journeys = [
         const before = (await rows(tab.page)).filter((id) => id?.startsWith("composition:kpi-")).length;
         await tab.page.locator('[data-dms-outline-group="kpi"]').click({ timeout: WAIT_MS });
         const after = (await rows(tab.page)).filter((id) => id?.startsWith("composition:kpi-")).length;
-        await tab.page.locator("[data-dms-components-outline-close]").click({ timeout: WAIT_MS });
-        const isRail = await tab.page.locator("[data-dms-components-outline-rail]").isVisible();
+        await tab.page.locator('[data-dms-mockup-panel-close="left"]').click({ timeout: WAIT_MS });
+        const isRail = await tab.page.locator('[data-dms-drawer-rail="left"]').isVisible();
         const isGone = (await outline.count()) === 0;
-        await tab.page.locator("[data-dms-components-outline-open]").click({ timeout: WAIT_MS });
+        await tab.page.locator('[data-dms-mockup-panel-open="left"]').click({ timeout: WAIT_MS });
         await outline.waitFor({ timeout: WAIT_MS });
         await ctx.verify("a group folds, and the outline folds to a rail and opens again", [
           ctx.equal("kpi rows before the fold", before, COUNT / PREFIXES.length),

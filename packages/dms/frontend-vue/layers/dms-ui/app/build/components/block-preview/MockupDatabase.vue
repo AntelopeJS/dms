@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef, useTemplateRef } from "vue";
+import { computed, toRef } from "vue";
 import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import {
   provideSurfaceBinding,
@@ -20,7 +20,9 @@ import MockupSelectionPill from "./MockupSelectionPill.vue";
  * follow the user's own light or dark preference; the canvas scheme the
  * mockup's other canvases share, with the design system's `values` for it,
  * draws only the table nodes of the diagram, which bind it. The diagram reads
- * the viewer's `tool` and gives its camera to the shared toolbar.
+ * the viewer's `tool` and gives its camera to the shared toolbar. Inspect, from
+ * the selection pill or a double-click on a table, is `inspect`: the table's
+ * columns and rows live in the editor's right panel.
  */
 const props = defineProps<{
   database: MockupDatabase;
@@ -40,8 +42,10 @@ provideSurfaceBinding(
     toRef(() => props.values),
   ),
 );
-const diagram =
-  useTemplateRef<InstanceType<typeof MockupDatabaseDiagram>>("diagram");
+const emit = defineEmits<{
+  /** The selected table should be shown: the pill's Inspect, or a double-click on a table. */
+  inspect: [];
+}>();
 
 /** Isolates the open table, or shows every table again while one is isolated. */
 function toggleIsolation(): void {
@@ -87,7 +91,7 @@ const viewItems = computed(() => [
       :title="table ?? isolated ?? ''"
       :is-isolated="isolated !== undefined"
       :has-action="table !== undefined"
-      @action="table !== undefined && diagram?.inspect(table)"
+      @action="emit('inspect')"
       @isolate="toggleIsolation"
     />
     <p
@@ -100,13 +104,12 @@ const viewItems = computed(() => [
     </p>
     <MockupDatabaseDiagram
       v-else-if="view === 'diagram'"
-      ref="diagram"
       v-model:table="table"
       v-model:isolated="isolated"
       v-model:camera="camera"
       :tables="database.tables.value"
-      :rows="database.rows.value"
       :tool="tool"
+      @inspect="emit('inspect')"
     />
     <template v-else>
       <div

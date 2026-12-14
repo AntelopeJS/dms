@@ -353,7 +353,7 @@ export function overviewDriver(current: () => MountedViewer) {
      * frames unless told not to.
      */
     openOverview: async (options: { boot?: boolean } = {}): Promise<void> => {
-      find("[data-dms-mockup-close-page]")?.click();
+      find('[data-dms-mockup-back="diagram"]')?.click();
       await flush();
       await measure();
       if (options.boot ?? true) await frames.bootLive();

@@ -26,7 +26,6 @@ import {
   radiusPx,
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
-import MockupDrawerToggle from "../MockupDrawerToggle.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
 import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
@@ -198,7 +197,6 @@ function commitVision(): void {
             </div>
           </template>
         </UPopover>
-        <MockupDrawerToggle :label="t(`${K}.inspector_close`)" />
       </div>
       <div
         v-if="system?.platform"

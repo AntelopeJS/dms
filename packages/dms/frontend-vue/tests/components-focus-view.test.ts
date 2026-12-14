@@ -237,12 +237,10 @@ describe("the keys in Focus", () => {
     expect(runtime.route.query.focus).toBe("block:TableView");
   });
 
-  it("shows the round Back arrow once the path has a step to go back to, and steps back with it (fails when the arrow shows on the first step or does not walk the path)", async () => {
-    expect(find("[data-dms-focus-back]")).toBeNull();
+  it("steps back along the path with Alt+Left and draws no round Back arrow over the stage (fails when the arrow is drawn again, or the path can no longer be walked back)", async () => {
     await inFocus("ArrowRight");
-    expect(find("[data-dms-focus-back]")?.className).toContain("rounded-full");
-    find("[data-dms-focus-back]")?.click();
-    await settle();
+    expect(find("[data-dms-focus-back]")).toBeNull();
+    await inFocus("ArrowLeft", { altKey: true });
     expect(center()).toBe("block:SearchToolbar");
     expect(find("[data-dms-focus-back]")).toBeNull();
   });
@@ -296,14 +294,6 @@ describe("the keyboard after each action in Focus", () => {
     expect(center()).toBe("block:SearchToolbar");
     await pressWhereFocused("ArrowLeft");
     expect(center()).toBe("fields");
-  });
-
-  it("follows a link with the arrows after the Back arrow, which the re-render removes (fails when the keyboard falls to the page)", async () => {
-    await inFocus("ArrowLeft");
-    await useButton("[data-dms-focus-back]");
-    expect(center()).toBe("block:TableView");
-    await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("block:SearchToolbar");
   });
 
   it("follows a link with the arrows after a pick in the quick jump, with Enter in Focus and with Shift+Enter from the Overview", async () => {
@@ -364,13 +354,6 @@ describe("the ways out of Focus", () => {
   it.each([
     ["Escape", () => inFocus("Escape")],
     [
-      "the round ✕",
-      async () => {
-        find("[data-dms-focus-exit]")?.click();
-        await settle();
-      },
-    ],
-    [
       "the top bar's back button",
       async () => {
         back()?.click();
@@ -391,13 +374,8 @@ describe("the ways out of Focus", () => {
     },
   );
 
-  it("draws the exit as the builder's round outlined ✕ (fails when Focus keeps a small ghost button)", () => {
-    const exit = find("[data-dms-focus-exit]");
-    expect(exit?.className).toContain("rounded-full");
-    expect(exit?.className).toContain("shadow-md");
-    expect(exit?.getAttribute("aria-label")).toBe(
-      "dms.mockup.design_system.focus_exit",
-    );
+  it("draws no round ✕ over the stage: Escape and the top bar's back button are the ways out (fails when the round exit button is drawn again)", () => {
+    expect(find("[data-dms-focus-exit]")).toBeNull();
   });
 });
 
