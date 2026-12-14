@@ -167,11 +167,7 @@ export const journeys = [
         ]);
 
         await tab.page.locator("[data-dms-tuner-rung=role]").click();
-        await tab.page.locator("[data-dms-tuner-radius] input[type=range]").evaluate((input) => {
-          if (!(input instanceof HTMLInputElement)) throw new Error("no radius control");
-          input.value = input.max;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        });
+        await tab.page.locator("[data-dms-tuner-radius] [role=slider]").first().press("End", { timeout: MODE_TIMEOUT_MS });
         const written = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
