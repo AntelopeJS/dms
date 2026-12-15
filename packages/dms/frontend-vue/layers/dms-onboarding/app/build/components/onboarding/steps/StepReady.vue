@@ -54,7 +54,15 @@ const NEXT_ACTIONS: NextAction[] = [
     icon: "i-ph-book-open",
     titleKey: "page.onboarding.ready.docs_title",
     descriptionKey: "page.onboarding.ready.docs_description",
-    to: "https://antelopejs.com/docs",
+    to: "https://dms.antelopejs.com/docs/",
+    isExternal: true,
+  },
+  {
+    id: "framework-documentation",
+    icon: "i-ph-stack",
+    titleKey: "page.onboarding.ready.framework_docs_title",
+    descriptionKey: "page.onboarding.ready.framework_docs_description",
+    to: "https://framework.antelopejs.com/docs",
     isExternal: true,
   },
 ];
