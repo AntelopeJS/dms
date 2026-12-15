@@ -12,6 +12,7 @@ import {
   watch,
   watchEffect,
 } from "vue";
+import { clearChartColorCache } from "../../../composables/chart/useChartTheme";
 import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import {
   schemeDeclarations,
@@ -99,6 +100,7 @@ export function useSurfaceStyleRule(selector: string): void {
     for (const [name, value] of Object.entries(binding.value.style)) {
       rule.style.setProperty(name, value);
     }
+    queueMicrotask(clearChartColorCache);
   });
 }
 
