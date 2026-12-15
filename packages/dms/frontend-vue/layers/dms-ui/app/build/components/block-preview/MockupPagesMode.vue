@@ -110,9 +110,12 @@ const selectedRows = computed(() => {
     : [];
 });
 const railOf = useInspectorRail();
-/** What the inspector's rail names: the table the diagram selects, else the block selected on the page. */
+/** What the inspector's rail names: the table the diagram selects, else the page whose header is selected, else the block selected on the page. */
 const selectionName = computed(() => {
   if (isTableInspected.value) return selectedTable.value?.name;
+  if (editing.pageSelected.value) {
+    return spec.value?.pages[pageIndex.value]?.title;
+  }
   const pointer = editing.selection.value;
   const node = pointer && spec.value ? nodeAt(spec.value, pointer) : undefined;
   if (!node) return undefined;

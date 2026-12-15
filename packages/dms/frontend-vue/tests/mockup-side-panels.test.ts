@@ -279,6 +279,16 @@ describe("where the drawers show", () => {
     expect(railName()).toBe("DMS.MOCKUP.INSPECTOR");
   });
 
+  it("names the page on the inspector's rail while its header is selected (fails when the header selection leaves the bare inspector name)", async () => {
+    await mountReady();
+
+    await defined(viewer).say({ type: "select-header" });
+    expect(railName()).toBe("DMS.MOCKUP.INSPECTOR_NAMED ORDERS");
+
+    await press("Escape");
+    expect(railName()).toBe("DMS.MOCKUP.INSPECTOR");
+  });
+
   it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
