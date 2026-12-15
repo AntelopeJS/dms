@@ -326,20 +326,33 @@ function readsRouteSource(options: JsonWritableObject): boolean {
   return isRecord(source) && isString(source.fetchUrl);
 }
 
+/** The rows route of one fixture of a mockup: where a new resource form saves, and keeps nothing. */
+const MOCKUP_ROWS_ROUTE =
+  /^\/api\/mockup\/[^/]+\/(?:[^/]+\/)*fixtures\/[^/?]+\/rows$/;
+
 /**
- * Whether a resource form was serialized with its fields and the URL of the
- * record it reads, and saves nowhere: drawn like a `Form`, its `fetchUrl`
- * checked by {@link OPTION_RULES} like any other block's URL.
+ * Whether a resource form was serialized with its fields and either the URL
+ * of the record it reads, and saves nowhere, or, creating a row (`kind:
+ * "create"`), no record and the rows route of a mockup fixture to save to:
+ * drawn like a `Form`, its URLs checked by {@link OPTION_RULES} like any other
+ * block's URL.
  */
 function readsSerializedForm(
   blockType: PreviewBlockType,
   options: JsonWritableObject,
 ): boolean {
+  if (
+    blockType.componentName !== "dms-form-block" ||
+    !Array.isArray(options.fields)
+  ) {
+    return false;
+  }
+  if (!options.submitUrl) return isString(options.fetchUrl);
   return (
-    blockType.componentName === "dms-form-block" &&
-    isString(options.fetchUrl) &&
-    Array.isArray(options.fields) &&
-    !options.submitUrl
+    options.kind === "create" &&
+    !options.fetchUrl &&
+    isString(options.submitUrl) &&
+    MOCKUP_ROWS_ROUTE.test(options.submitUrl)
   );
 }
 

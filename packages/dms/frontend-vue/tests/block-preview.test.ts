@@ -163,6 +163,34 @@ describe("route-sourced blocks", () => {
     }
   });
 
+  it("renders a resource form that creates a row and saves to a mockup fixture's rows route, and no other save (fails when a form with a submitUrl always needs a backend, or any submitUrl is drawn)", () => {
+    const rows = "/api/mockup/shop/pages/home/fixtures/orders/rows";
+    const options = {
+      fields: [{ id: "name", component: { componentName: "dms-input-text" } }],
+      kind: "create",
+      submitUrl: rows,
+    };
+    const [node] = resolvePreviewTree(
+      { type: "ResourceForm", options },
+      BLOCK_TYPES,
+    );
+    expect(node.issue).toBeUndefined();
+    expect(node.options).toEqual(options);
+    for (const changed of [
+      { ...options, submitUrl: "/api/private/workspace" },
+      { ...options, submitUrl: "/api/mockup/shop/pages/home/fixtures/orders" },
+      { ...options, kind: undefined },
+      { ...options, fetchUrl: "/api/mockup/shop/pages/home/fixtures/orders" },
+    ]) {
+      expect(
+        resolvePreviewTree(
+          { type: "ResourceForm", options: changed },
+          BLOCK_TYPES,
+        )[0].issue?.key,
+      ).toBe("needs_backend");
+    }
+  });
+
   it("draws a table view built from a route, checking its routes", () => {
     const fromSource = {
       location: "/api/requests",

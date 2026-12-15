@@ -309,6 +309,12 @@ const SAMPLE_ROWS = [
   { id: "3", name: "Alan Turing", status: "Active", amount: 2450 },
 ];
 
+const SAMPLE_STOCK = [
+  { id: "1", store: "Lyon", size40: 12, size41: 8 },
+  { id: "2", store: "Nantes", size40: 4, size41: 10 },
+  { id: "3", store: "Lille", size40: 9, size41: 3 },
+];
+
 const SAMPLE_RECORD = { name: "Ada Lovelace", email: "ada@example.com" };
 
 function formField(id: string, label: string, component: string) {
@@ -341,6 +347,22 @@ const CONTROLLER_STARTERS = new Map<
           name: { name: "Name", type: "string" },
           status: { name: "Status", type: "string" },
           amount: { name: "Amount", type: "number" },
+        },
+      }),
+    },
+  ],
+  [
+    "Matrix",
+    {
+      sample: SAMPLE_STOCK,
+      options: (reference) => ({
+        fetchUrl: reference,
+        rowIdKey: "id",
+        labelKey: "store",
+        columns: {
+          store: { name: "Store", type: "string", editable: false },
+          size40: { name: "40", type: "number" },
+          size41: { name: "41", type: "number" },
         },
       }),
     },

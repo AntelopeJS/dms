@@ -207,12 +207,20 @@ const hasMeta = computed(
   >
     <div class="flex flex-wrap items-start gap-3 px-4 pt-4 pb-1.5 sm:px-4.5">
       <div class="grid min-w-0 justify-items-start">
-        <DmsEyebrowLabel
-          tone="muted"
-          truncate
-          class="max-w-full max-sm:whitespace-normal"
-          :label="processI18n(title)"
-        />
+        <div class="flex max-w-full min-w-0 items-center gap-2">
+          <UIcon
+            v-if="icon"
+            :name="icon"
+            class="text-dimmed size-3.75 shrink-0"
+            :aria-hidden="true"
+          />
+          <DmsEyebrowLabel
+            tone="muted"
+            truncate
+            class="max-w-full max-sm:whitespace-normal"
+            :label="processI18n(title)"
+          />
+        </div>
         <div
           class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
         >

@@ -113,6 +113,13 @@ describe("chart legend", () => {
     expect(legendOf({ type: "donut", series: [] }).position).toBe("bottom");
   });
 
+  it("sits under a radar chart by default (fails when radar reads as an axis chart)", () => {
+    expect(legendOf({ type: "radar" }).position).toBe("bottom");
+    expect(legendOf({ type: "radar", legendPosition: "top" }).position).toBe(
+      "top",
+    );
+  });
+
   it("follows legendPosition", () => {
     expect(legendOf({ legendPosition: "bottom" }).position).toBe("bottom");
     expect(

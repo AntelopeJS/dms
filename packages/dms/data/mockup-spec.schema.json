@@ -9060,15 +9060,6 @@
             "options": {
               "type": "object",
               "properties": {
-                "fetchUrl": {
-                  "type": "string",
-                  "description": "Route listing the rows, as a table over a route does."
-                },
-                "saveUrl": {
-                  "type": "string",
-                  "description": "Route receiving the changed cells. Without it the grid is read-only."
-                },
-                "columns": {},
                 "rowIdKey": {
                   "type": "string",
                   "default": "_id"
@@ -9098,7 +9089,6 @@
                 "pageSize": {
                   "type": "number"
                 },
-                "tabs": {},
                 "defaultSort": {
                   "type": "object",
                   "properties": {
@@ -9127,7 +9117,6 @@
                   ],
                   "description": "Topics whose events make the grid read its rows again."
                 },
-                "rowActions": {},
                 "saveMode": {
                   "type": "string",
                   "enum": [
@@ -9149,6 +9138,138 @@
                     "overwrite",
                     "detect"
                   ]
+                },
+                "fetchUrl": {
+                  "type": "string",
+                  "description": "\"fixture:<key>\" naming an array of row objects."
+                },
+                "saveUrl": {
+                  "type": "string",
+                  "description": "\"fixture:<key>\" naming the fixture the changes are sent to, which keeps nothing. Without it the grid is read-only."
+                },
+                "columns": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string",
+                        "description": "A data type id: \"string\", \"number\", \"date\"..."
+                      },
+                      "editable": {
+                        "type": "boolean"
+                      },
+                      "order": {
+                        "type": "number"
+                      },
+                      "display": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "badge"
+                                    ]
+                                  },
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "primary",
+                                            "secondary",
+                                            "success",
+                                            "warning",
+                                            "error",
+                                            "info"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "label",
+                                        "tone"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "items"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "price"
+                                    ]
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "minor",
+                                      "major"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "options": {
+                                "type": "object",
+                                "additionalProperties": {}
+                              }
+                            },
+                            "required": [
+                              "type"
+                            ]
+                          }
+                        ],
+                        "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency?, unit? } (unit: \"minor\", whole cents, the default, or \"major\", a decimal amount) on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
+                      },
+                      "typeOptions": {
+                        "type": "object",
+                        "properties": {},
+                        "description": "The options of the column's data type, as its constructor takes them. A \"company_number\" needs { \"country\": \"BE\" or \"FR\" }; a \"code\" takes { \"language\" } (\"text\" by default); an \"array\" lists the fields of each item, { \"of\": { \"<field>\": \"<data type id>\" } }; a \"relation\" or a \"cascader_relation\" picks its rows from a fixture, { \"rows\": \"fixture:<key>\", \"keyMapping\": { \"label\", \"value\", \"parent\" } }, and its cells hold the related row, an object holding the label key."
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "description": "The columns, keyed by row field. editable: false shuts a column to edits."
                 }
               },
               "required": [
@@ -10033,6 +10154,22 @@
                             }
                           ]
                         }
+                      },
+                      "badge": {
+                        "type": "string",
+                        "description": "Short text in the card's top corner, such as a count."
+                      },
+                      "badgeTone": {
+                        "type": "string",
+                        "enum": [
+                          "neutral",
+                          "primary",
+                          "secondary",
+                          "success",
+                          "warning",
+                          "error",
+                          "info"
+                        ]
                       }
                     },
                     "required": [
@@ -11440,6 +11577,26 @@
                     "none"
                   ]
                 },
+                "inlineEdit": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "inputs": {
+                          "type": "string",
+                          "enum": [
+                            "hover",
+                            "always"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Edit a row's simple values in the grid, each saved at once. `{ inputs }` sets whether the inputs show at rest."
+                },
                 "expandable": {
                   "anyOf": [
                     {
@@ -11584,8 +11741,68 @@
                     },
                     "hint": {
                       "type": "string"
+                    },
+                    "legend": {
+                      "type": "string",
+                      "description": "A select column whose items, with their colours, the footer lists as a legend."
+                    },
+                    "summary": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "sum",
+                              "count"
+                            ]
+                          },
+                          "format": {
+                            "type": "object",
+                            "properties": {
+                              "style": {
+                                "type": "string",
+                                "enum": [
+                                  "decimal",
+                                  "percent",
+                                  "currency"
+                                ]
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "notation": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "compact"
+                                ]
+                              },
+                              "minimumFractionDigits": {
+                                "type": "number"
+                              },
+                              "maximumFractionDigits": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "op"
+                        ]
+                      },
+                      "description": "Figures next to the count, computed over every row the table lists: { label, op: \"sum\" with a field, or \"count\", format? }. A figure has no where rule in a mockup."
                     }
-                  }
+                  },
+                  "description": "The footer band: the row count's countLabel and hint, the summary figures computed over every listed row, and the legend of a select column."
                 },
                 "rowIdKey": {
                   "type": "string",
@@ -12141,6 +12358,11 @@
                           }
                         ],
                         "description": "How the cells draw the column: the builder's display of a mapped column, { kind: \"badge\", items: [{ value, label, tone }] } on a string or select column or { kind: \"price\", currency?, unit? } (unit: \"minor\", whole cents, the default, or \"major\", a decimal amount) on a number or price column, else a cell display of the TableView, { type: \"identity\", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them."
+                      },
+                      "typeOptions": {
+                        "type": "object",
+                        "properties": {},
+                        "description": "The options of the column's data type, as its constructor takes them. A \"company_number\" needs { \"country\": \"BE\" or \"FR\" }; a \"code\" takes { \"language\" } (\"text\" by default); an \"array\" lists the fields of each item, { \"of\": { \"<field>\": \"<data type id>\" } }; a \"relation\" or a \"cascader_relation\" picks its rows from a fixture, { \"rows\": \"fixture:<key>\", \"keyMapping\": { \"label\", \"value\", \"parent\" } }, and its cells hold the related row, an object holding the label key."
                       },
                       "group": {
                         "type": "string",

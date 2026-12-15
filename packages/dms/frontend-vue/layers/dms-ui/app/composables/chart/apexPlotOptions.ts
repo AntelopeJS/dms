@@ -40,9 +40,9 @@ function widthValue(
 function buildBarPlotOptions(
   input: UseApexChartInput,
   isHorizontal: boolean,
+  widthInput: number | undefined,
 ): PlotOptions {
   const widthKey = isHorizontal ? "barHeight" : "columnWidth";
-  const widthInput = isHorizontal ? input.barWidth : input.columnWidth;
   return {
     bar: {
       horizontal: isHorizontal,
@@ -131,8 +131,13 @@ function buildHeatmapPlot(props: UseApexChartInput): PlotOptions {
 }
 
 const PLOT_BUILDERS: Partial<Record<ChartType, PlotBuilder>> = {
-  bar: (props) => buildBarPlotOptions(props, props.orientation !== "vertical"),
-  column: (props) => buildBarPlotOptions(props, false),
+  bar: (props) =>
+    buildBarPlotOptions(
+      props,
+      props.orientation !== "vertical",
+      props.barWidth,
+    ),
+  column: (props) => buildBarPlotOptions(props, false, props.columnWidth),
   donut: buildDonutPlot,
   radialBar: buildRadialBarPlot,
   heatmap: buildHeatmapPlot,

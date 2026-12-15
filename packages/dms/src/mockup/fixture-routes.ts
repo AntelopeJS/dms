@@ -4,6 +4,7 @@ import {
   Get,
   HTTPResult,
   JSONBody,
+  Post,
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
@@ -146,14 +147,18 @@ function fixtureController(store: MockupStore, prefix: string) {
       return (await readRows(store, context)).at(0) ?? {};
     }
 
-    /** Where a table's add and edit forms save: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
+    /** Where a table's add and edit forms save over a fixture of rows, and a new ResourceForm over its record: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
     @Put(`${fixtures}/rows`)
     async save(
       @Context() context: RequestContext,
       @JSONBody() body: unknown,
     ): Promise<JsonObject> {
       await this.assertOwner();
-      const rows = await readRows(store, context);
+      const fixture = await readFixture(store, context);
+      const rows =
+        parseRows(fixture) ??
+        (jsonObjectSchema.safeParse(fixture).success ? [] : undefined);
+      if (!rows) throw notFound("rows");
       const sent = jsonObjectSchema.safeParse(body);
       if (!sent.success) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {
@@ -161,6 +166,14 @@ function fixtureController(store: MockupStore, prefix: string) {
         });
       }
       return { ...rowOf(rows, context.url.searchParams), ...sent.data };
+    }
+
+    /** Where a mockup grid (`Matrix`) sends its changed cells, `<rows>/save`: it answers that every change was saved, and keeps nothing. */
+    @Post(`${fixtures}/rows/save`)
+    async saveCells(@Context() context: RequestContext): Promise<JsonObject> {
+      await this.assertOwner();
+      await readRows(store, context);
+      return {};
     }
 
     /** Where a table in archive mode archives and restores rows, `<rows>/archive` and `<rows>/restore`: it answers that every row went, and keeps nothing. */

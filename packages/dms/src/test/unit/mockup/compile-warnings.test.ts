@@ -94,14 +94,14 @@ describe("mockup compiler warnings: a key a block does not know", () => {
     expect(warnings[1].message).to.contain('"fields.0.placeholder"');
   });
 
-  it("warns of a TableView option the table drops, such as footer.summary (fails when the table's options are not compared)", () => {
+  it("warns of a TableView option the table drops, such as footer.totals (fails when the table's options are not compared)", () => {
     const { issues, warnings } = compile(
       onePage(
         [
           table({
             footer: {
               countLabel: "{count} lines",
-              summary: [{ label: "Total", field: "net", op: "sum" }],
+              totals: [{ label: "Total", field: "net", op: "sum" }],
             },
           }),
         ],
@@ -111,7 +111,7 @@ describe("mockup compiler warnings: a key a block does not know", () => {
 
     expect(issues).to.deep.equal([]);
     expect(pathsOf(warnings)).to.deep.equal([
-      "/pages/0/tree/0/options/footer/summary",
+      "/pages/0/tree/0/options/footer/totals",
     ]);
     expect(warnings[0].message).to.contain("TableView");
   });
