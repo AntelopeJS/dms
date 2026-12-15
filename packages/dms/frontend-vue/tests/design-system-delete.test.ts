@@ -64,8 +64,8 @@ function document(theme: DesignDocument["theme"]): DesignDocument {
 }
 
 type NeutralSeed =
-  | { color: string; shades?: Partial<Record<string, string>> }
-  | { palette: string; shades: Partial<Record<string, string>> };
+  | { color: string; shades?: Record<string, string> }
+  | { palette: string; shades: Record<string, string> };
 
 const seeds = (neutral: NeutralSeed) => ({
   $extensions: { "com.antelopejs.dms": { seeds: { neutral } } },
@@ -144,13 +144,16 @@ function harness(
   vi.stubGlobal("useApiErrorPresenter", () => ({
     presentError: (error: DesignRefusal) => presented.push(error),
   }));
-  const options: DesignSystemsOptions = {
-    mockup: "demo",
-    authFetch: async (url: string, init?: { method?: string }) => {
+  vi.stubGlobal("useAuthFetch", () => ({
+    $authFetch: async (url: string, init?: { method?: string }) => {
       calls.push(`${init?.method ?? "GET"} ${url}`);
       if (init?.method === "DELETE") return answers.deletion;
       return url.endsWith("/uses") ? answers.uses : answers.list;
     },
+  }));
+  const options: DesignSystemsOptions = {
+    mockup: "demo",
+    authFetch: useAuthFetch().$authFetch,
     design: {
       snapshot,
       load: async () => {
