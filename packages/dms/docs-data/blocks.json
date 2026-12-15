@@ -13446,6 +13446,32 @@
                 "ui": {
                   "label": "Readout lines"
                 }
+              },
+              "badge": {
+                "type": "string",
+                "optional": true,
+                "description": "Short text in the card's top corner, such as a count.",
+                "ui": {
+                  "label": "Badge",
+                  "widget": "text"
+                }
+              },
+              "badgeTone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "primary",
+                  "secondary",
+                  "success",
+                  "warning",
+                  "error",
+                  "info"
+                ],
+                "optional": true,
+                "ui": {
+                  "label": "Badge tone",
+                  "widget": "select"
+                }
               }
             }
           },
@@ -14271,6 +14297,23 @@
       "type": "Section",
       "componentName": "dms-section-block",
       "container": true,
+      "slots": [
+        {
+          "id": "badge",
+          "label": "Title badge",
+          "description": "One block inline after the title, such as a count."
+        },
+        {
+          "id": "trail",
+          "label": "Heading action",
+          "description": "One block right of the heading."
+        },
+        {
+          "id": "footer",
+          "label": "Footer",
+          "description": "One block in the muted band at the bottom of the card."
+        }
+      ],
       "meta": {
         "name": "Section",
         "icon": "i-ph-rows",
