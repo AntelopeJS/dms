@@ -79,6 +79,11 @@ function showsEveryPage(overview: MockupOverview): boolean {
   return true;
 }
 
+/** Whether a block or the page header is selected. */
+function hasSelection(editing: MockupEditing): boolean {
+  return editing.selection.value !== undefined || editing.pageSelected.value;
+}
+
 /**
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
@@ -89,9 +94,9 @@ function showsEveryPage(overview: MockupOverview): boolean {
  * the innermost thing going on: an armed block, the comment tool, a pin, a
  * selected item (its block stays selected), the selection, an isolated page
  * of the Overview, and in Preview, the comment tool or a pin before Preview
- * itself. An open floating panel closes before any of them. The actions on a block, moving,
- * duplicating, removing and stepping to a neighbour, wait while one of its
- * items is selected: what the canvas outlines is the item.
+ * itself. An open floating panel closes before any of them. The actions on a
+ * block, moving, duplicating, removing and stepping to a neighbour, wait while
+ * one of its items is selected: what the canvas outlines is the item.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -134,10 +139,6 @@ export function useMockupViewerShortcuts(
     editing.markMoved();
   }
 
-  function hasSelection(): boolean {
-    return editing.selection.value !== undefined || editing.pageSelected.value;
-  }
-
   function stepBack(): boolean {
     if (editing.cancelPlacing() || pins.cancel()) return true;
     if (editing.itemSelection.value !== undefined) {
@@ -145,7 +146,7 @@ export function useMockupViewerShortcuts(
       panels.reveal("right");
       return true;
     }
-    const wasSelected = hasSelection();
+    const wasSelected = hasSelection(editing);
     editing.selection.value = undefined;
     return wasSelected || showsEveryPage(overview);
   }
@@ -218,7 +219,7 @@ export function useMockupViewerShortcuts(
   }
 
   function onFieldEscape(event: KeyboardEvent): void {
-    if (!isFieldKey(event.target) || !hasSelection()) return;
+    if (!isFieldKey(event.target) || !hasSelection(editing)) return;
     if (isInspectorEscape(event) && run(event)) event.preventDefault();
   }
 
