@@ -86,6 +86,11 @@ export interface Locator {
   page(): Page;
 }
 
+/** An element a frame sits in, which a function can read in the page that holds it. */
+export interface ElementHandle {
+  evaluate<R>(fn: (element: Element) => R): Promise<R>;
+}
+
 /** What a page and a frame both offer: navigation, waiting, locating and evaluating. */
 export interface Frame {
   goto(
@@ -101,6 +106,9 @@ export interface Frame {
   locator(selector: string): Locator;
   evaluate<R>(fn: () => R): Promise<R>;
   url(): string;
+  childFrames(): Frame[];
+  /** The element of the parent document this frame is drawn in. */
+  frameElement(): Promise<ElementHandle>;
 }
 
 /** What `Page.pdf` takes of Chromium's print options. */
@@ -118,6 +126,12 @@ export interface Page extends Frame {
   setContent(html: string, options: { waitUntil: "load" }): Promise<void>;
   pdf(options: PdfOptions): Promise<Buffer>;
   frames(): Frame[];
+  /** A PNG of the page; `clip` keeps one rectangle of it, in CSS pixels. */
+  screenshot(options: {
+    type: "png";
+    style?: string;
+    clip?: { x: number; y: number; width: number; height: number };
+  }): Promise<Buffer>;
   context(): BrowserContext;
   getByRole(role: string): Locator;
   keyboard: { press(key: string): Promise<void> };
