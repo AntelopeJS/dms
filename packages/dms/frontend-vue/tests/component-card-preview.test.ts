@@ -136,7 +136,11 @@ async function mount(
   });
   app.component("DmsBlockPreview", preview);
   app.component("UIcon", UIcon);
-  app.component("UBadge", { render: () => null });
+  app.component("UBadge", {
+    props: { label: { type: String, default: "" } },
+    render: (props: { label: string }) =>
+      h("span", { "data-test-module": props.label }),
+  });
   app.config.warnHandler = () => undefined;
   app.mount(host);
   await nextTick();
@@ -156,6 +160,8 @@ const drawn = () =>
     .querySelector("[data-test-block-preview]")
     ?.getAttribute("data-test-block-preview");
 const hasAbout = () => !!host.querySelector("[data-dms-component-card-about]");
+const moduleOf = () =>
+  host.querySelector("[data-test-module]")?.getAttribute("data-test-module");
 
 beforeEach(() => {
   tab.value = undefined;
@@ -284,6 +290,15 @@ describe("a module component card's live preview", () => {
     expect(allowedOf()).toBe("SeatMeter");
   });
 
+  it("names the module the component comes from under its preview, as its description does (fails when the preview replaces the card's body and the module is no longer named)", async () => {
+    vi.stubGlobal("resolveDmsComponent", () => ({ render: () => null }));
+    await show(METER);
+
+    expect(hasPreview()).toBe(true);
+    expect(hasAbout()).toBe(false);
+    expect(moduleOf()).toBe("Fleet");
+  });
+
   it("looks the sample up by the card, so a component named like a block type draws its own sample and the block keeps its own (fails when samples are found by the bare name and the block's tab is drawn on the component's card)", async () => {
     vi.stubGlobal("resolveDmsComponent", () => ({ render: () => null }));
     await show(FLEET_TABLE);
@@ -303,5 +318,6 @@ describe("a module component card's live preview", () => {
 
     expect(hasPreview()).toBe(false);
     expect(hasAbout()).toBe(true);
+    expect(moduleOf()).toBe("Fleet");
   });
 });

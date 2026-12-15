@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentCard } from "../../../../utils/designComposition";
+import ComponentCardModule from "./ComponentCardModule.vue";
 
 /**
  * The body of a block type's or a module component's card, whose name its
@@ -25,19 +26,10 @@ const { processI18n } = useTranslation();
       >
         {{ processI18n(props.card.description) }}
       </p>
-      <div
+      <ComponentCardModule
         v-if="props.card.module"
-        class="flex flex-wrap items-center gap-1.5 pt-0.5"
-      >
-        <UBadge
-          color="neutral"
-          variant="soft"
-          size="sm"
-          icon="i-ph-puzzle-piece"
-          :label="processI18n(props.card.module.title)"
-          data-dms-component-card-module
-        />
-      </div>
+        :module="props.card.module"
+      />
     </div>
   </div>
 </template>

@@ -64,13 +64,17 @@ const WIDTH: Record<ComponentCard["kind"], string> = {
 };
 /** An organism's preview draws a section of a page: its card is as wide as an atom's. */
 const width = computed(() =>
-  props.card.kind === "block" && props.card.lane === "organism"
+  hasPreview.value && props.card.lane === "organism"
     ? "w-160"
     : WIDTH[props.card.kind],
 );
 const surface = injectDesignSurface();
 const titleOf = useCardTitle();
 const title = computed(() => titleOf(props.card));
+/** A block's card and a module component's draw a preview on a sample. */
+const hasPreview = computed(
+  () => props.card.kind === "block" || props.card.kind === "module",
+);
 const isAtom = computed(
   () => props.card.lane === "atom" && !!props.card.family,
 );
@@ -132,7 +136,7 @@ const isAtom = computed(
             "
           />
           <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-          <template v-else-if="card.kind === 'block'">
+          <template v-else-if="hasPreview">
             <ComponentCardTabs
               :card="card"
               :tab="tab"

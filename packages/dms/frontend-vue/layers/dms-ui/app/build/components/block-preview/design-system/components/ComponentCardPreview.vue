@@ -15,6 +15,7 @@ import type { PreviewBlockTypes } from "../../../../utils/blockPreview";
 import { shownTab } from "../../../../utils/componentSamples";
 import type { ComponentCard } from "../../../../utils/designComposition";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
+import ComponentCardModule from "./ComponentCardModule.vue";
 
 /**
  * A card's body: the real block, or the module's custom component, drawn on
@@ -24,8 +25,9 @@ import ComponentCardAbout from "./ComponentCardAbout.vue";
  * when the tab changes. Until then, and for a card with no sample, a custom
  * component this dashboard does not register, or a preview that fails, its icon
  * and description, tall enough for the two lines of the card's name tile: the
- * canvas opens zoomed out to name tiles, before any preview mounts. The
- * preview takes no pointer and no focus: a click on it selects the card.
+ * canvas opens zoomed out to name tiles, before any preview mounts. A module
+ * component's card names its module under the preview. The preview takes no
+ * pointer and no focus: a click on it selects the card.
  */
 const props = defineProps<{
   card: ComponentCard;
@@ -101,18 +103,19 @@ onBeforeUnmount(() => {
     data-dms-component-card-preview
     :data-mounted="(isMounted && !hasFailed) || undefined"
   >
-    <div
-      v-if="isMounted && !hasFailed && sample && stage"
-      class="pointer-events-none select-none"
-      inert
-    >
-      <DmsBlockPreview
-        :key="sample.id"
-        :component-id="previewId"
-        :tree="sample.tree"
-        :block-types="blockTypes"
-      />
-    </div>
+    <template v-if="isMounted && !hasFailed && sample && stage">
+      <div class="pointer-events-none select-none" inert>
+        <DmsBlockPreview
+          :key="sample.id"
+          :component-id="previewId"
+          :tree="sample.tree"
+          :block-types="blockTypes"
+        />
+      </div>
+      <div v-if="card.module" class="pt-3">
+        <ComponentCardModule :module="card.module" />
+      </div>
+    </template>
     <ComponentCardAbout v-else class="min-h-24" :card="card" />
   </div>
 </template>
