@@ -11,16 +11,18 @@ import {
 } from "vue";
 import { PERIOD_IN_URL } from "../../../../composables/period/usePeriodLocation";
 import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
+import type { PreviewBlockTypes } from "../../../../utils/blockPreview";
 import { shownTab } from "../../../../utils/componentSamples";
 import type { ComponentCard } from "../../../../utils/designComposition";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
 
 /**
- * A block card's body: the real block drawn on its sample, as a mockup page
- * draws it, once the card comes within a screen of the canvas's viewport and
- * the canvas is not zoomed out to name tiles, in its turn of the canvas's
- * mount queue, on the tab the card shows, from scratch when the tab changes.
- * Until then, and for a type with no sample or a preview that fails, its icon
+ * A card's body: the real block, or the module's custom component, drawn on
+ * its sample, as a mockup page draws it, once the card comes within a screen of
+ * the canvas's viewport and the canvas is not zoomed out to name tiles, in its
+ * turn of the canvas's mount queue, on the tab the card shows, from scratch
+ * when the tab changes. Until then, and for a card with no sample, a custom
+ * component this dashboard does not register, or a preview that fails, its icon
  * and description, tall enough for the two lines of the card's name tile: the
  * canvas opens zoomed out to name tiles, before any preview mounts. The
  * preview takes no pointer and no focus: a click on it selects the card.
@@ -34,8 +36,15 @@ const stage = inject(COMPONENT_PREVIEWS, undefined);
 provide(PERIOD_IN_URL, false);
 const host = useTemplateRef<HTMLElement>("host");
 const sample = computed(() =>
-  shownTab(stage?.samplesOf(props.card.source) ?? [], props.tab),
+  shownTab(stage?.samplesOf(props.card) ?? [], props.tab),
 );
+const blockTypes = computed<PreviewBlockTypes | undefined>(() => {
+  const drawn = sample.value;
+  if (drawn?.kind !== "component") return stage?.blockTypes.value;
+  return resolveDmsComponent(drawn.component)
+    ? { [drawn.component]: { componentName: drawn.component } }
+    : undefined;
+});
 const previewId = computed(
   () => `preview-${props.card.source}-${sample.value?.id}`,
 );
@@ -60,7 +69,7 @@ watchEffect(() => {
   const isWanted =
     !!stage &&
     !!sample.value &&
-    !!stage.blockTypes.value &&
+    !!blockTypes.value &&
     isNear.value &&
     !stage.isTile.value;
   if (isMounted.value) return;
@@ -101,7 +110,7 @@ onBeforeUnmount(() => {
         :key="sample.id"
         :component-id="previewId"
         :tree="sample.tree"
-        :block-types="stage.blockTypes.value"
+        :block-types="blockTypes"
       />
     </div>
     <ComponentCardAbout v-else class="min-h-24" :card="card" />

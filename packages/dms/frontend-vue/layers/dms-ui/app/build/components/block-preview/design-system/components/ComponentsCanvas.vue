@@ -190,7 +190,7 @@ const mockupCanvas =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("mockupCanvas");
 const viewport = computed(() => mockupCanvas.value?.viewport ?? null);
 provide(COMPONENT_PREVIEWS, {
-  samplesOf: (type) => props.samples.byType.value.get(type) ?? [],
+  samplesOf: (card) => props.samples.byCard.value.get(card.id) ?? [],
   blockTypes: props.samples.blockTypes,
   root: viewport,
   isTile,

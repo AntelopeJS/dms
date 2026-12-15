@@ -40,6 +40,7 @@ export async function settle(): Promise<void> {
 
 /** The sample the `KpiCard` block's card draws its preview with. */
 export const KPI_CARD_SAMPLE = {
+  kind: "block",
   type: "KpiCard",
   id: "default",
   tree: { type: "KpiCard", options: {} },

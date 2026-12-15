@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [tab: string] }>();
 const stage = inject(COMPONENT_PREVIEWS, undefined);
 const { t } = useI18n();
-const tabs = computed(() => stage?.samplesOf(props.card.source) ?? []);
+const tabs = computed(() => stage?.samplesOf(props.card) ?? []);
 const items = computed(() =>
   tabs.value.map((sample) => ({
     label: sample.label ?? sample.id,

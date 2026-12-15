@@ -18,10 +18,28 @@ import { defined } from "./helpers/defined";
 import { scrollAllIntoView, stubObservers } from "./helpers/fake-observers";
 import { UIcon } from "./helpers/mockup-runtime";
 
-const CARDS = buildCanvasCards(COMPONENT_BLOCKS, []);
+const CARDS = buildCanvasCards(COMPONENT_BLOCKS, [
+  {
+    componentName: "TableView",
+    module: "fleet",
+    moduleTitle: "Fleet",
+    name: "Fleet table",
+    level: "organism",
+  },
+  {
+    componentName: "SeatMeter",
+    module: "fleet",
+    moduleTitle: "Fleet",
+    name: "Seat meter",
+    level: "molecule",
+  },
+]);
 const TABLE = defined(CARDS.byId("block:TableView"));
 const SPACER = defined(CARDS.byId("block:Spacer"));
+const FLEET_TABLE = defined(CARDS.byId("component:TableView"));
+const METER = defined(CARDS.byId("component:SeatMeter"));
 const SAMPLE = {
+  kind: "block" as const,
   type: "TableView",
   id: "default",
   label: "Table",
@@ -29,11 +47,41 @@ const SAMPLE = {
   fixtures: {},
 };
 const KANBAN_SAMPLE = {
+  kind: "block" as const,
   type: "TableView",
   id: "kanban",
   label: "Kanban",
   tree: { type: "TableView", options: { caption: "Board" } },
   fixtures: {},
+};
+
+const METER_SAMPLE = {
+  kind: "component" as const,
+  component: "SeatMeter",
+  id: "default",
+  tree: { componentName: "SeatMeter", options: { seats: 8, limit: 10 } },
+  fixtures: {},
+};
+const FLEET_TABLE_SAMPLE = {
+  kind: "component" as const,
+  component: "TableView",
+  id: "default",
+  tree: { componentName: "TableView", options: { seats: 1 } },
+  fixtures: {},
+};
+
+const COMPONENT_PREVIEW = {
+  name: "DmsBlockPreview",
+  props: ["tree", "blockTypes", "componentId"],
+  render: (props: {
+    tree: { componentName?: string; type?: string; options: object };
+    blockTypes: Record<string, { componentName: string }>;
+  }) =>
+    h("div", {
+      "data-test-block-preview": props.tree.componentName ?? props.tree.type,
+      "data-test-options": JSON.stringify(props.tree.options),
+      "data-test-allowed": Object.keys(props.blockTypes).join(","),
+    }),
 };
 
 const BLOCK_PREVIEW = {
@@ -72,7 +120,12 @@ async function mount(
     render: () => h(ComponentCardPreview, { card, tab: tab.value }),
   });
   app.provide(COMPONENT_PREVIEWS, {
-    samplesOf: (type) => (type === "TableView" ? [SAMPLE, KANBAN_SAMPLE] : []),
+    samplesOf: ({ id }) =>
+      ({
+        [TABLE.id]: [SAMPLE, KANBAN_SAMPLE],
+        [FLEET_TABLE.id]: [FLEET_TABLE_SAMPLE],
+        [METER.id]: [METER_SAMPLE],
+      })[id] ?? [],
     blockTypes: ref({}),
     root: ref(null),
     isTile,
@@ -195,6 +248,60 @@ describe("a block card's live preview", () => {
     await nextTick();
     await tick();
     await nextTick();
+    expect(hasAbout()).toBe(true);
+  });
+});
+
+describe("a module component card's live preview", () => {
+  const drawnOf = () =>
+    host
+      .querySelector("[data-test-block-preview]")
+      ?.getAttribute("data-test-block-preview");
+  const allowedOf = () =>
+    host
+      .querySelector("[data-test-block-preview]")
+      ?.getAttribute("data-test-allowed");
+  const optionsOf = () =>
+    host
+      .querySelector("[data-test-block-preview]")
+      ?.getAttribute("data-test-options");
+
+  async function show(card: typeof METER): Promise<void> {
+    await mount(card, COMPONENT_PREVIEW);
+    scrollAllIntoView();
+    await nextTick();
+    await tick();
+  }
+
+  it("mounts the module component on its sample, naming only that component as drawable (fails on a card that keeps its description for want of a block type, or one that lets the preview draw any registered block)", async () => {
+    vi.stubGlobal("resolveDmsComponent", (name: string) =>
+      name === "SeatMeter" ? { render: () => null } : undefined,
+    );
+    await show(METER);
+
+    expect(hasPreview()).toBe(true);
+    expect(drawnOf()).toBe("SeatMeter");
+    expect(allowedOf()).toBe("SeatMeter");
+  });
+
+  it("looks the sample up by the card, so a component named like a block type draws its own sample and the block keeps its own (fails when samples are found by the bare name and the block's tab is drawn on the component's card)", async () => {
+    vi.stubGlobal("resolveDmsComponent", () => ({ render: () => null }));
+    await show(FLEET_TABLE);
+    expect(optionsOf()).toBe('{"seats":1}');
+    expect(allowedOf()).toBe("TableView");
+    app?.unmount();
+    host.remove();
+
+    await show(TABLE);
+    expect(optionsOf()).toBe('{"caption":"Orders"}');
+    expect(allowedOf()).toBe("");
+  });
+
+  it("keeps the description of a component this dashboard does not register (fails when a component with no Vue code behind it mounts an empty preview)", async () => {
+    vi.stubGlobal("resolveDmsComponent", () => undefined);
+    await show(METER);
+
+    expect(hasPreview()).toBe(false);
     expect(hasAbout()).toBe(true);
   });
 });

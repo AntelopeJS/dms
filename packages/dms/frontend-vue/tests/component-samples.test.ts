@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseComponentSamples } from "../layers/dms-ui/app/entries/utils/componentSamples";
+import {
+  parseComponentSamples,
+  sampleCardId,
+} from "../layers/dms-ui/app/entries/utils/componentSamples";
 
 const FIXTURE_ROUTE = "/api/mockup/demo/pages/sample/fixtures/customers";
 
 const TABLE_SAMPLE = {
+  kind: "block",
   type: "TableView",
   id: "default",
   tree: {
@@ -52,12 +56,49 @@ describe("the samples of the block cards", () => {
       ],
     });
 
-    expect(parsed?.map((sample) => sample.type)).toEqual(["Card"]);
+    expect(
+      parsed?.map((sample) => sample.kind === "block" && sample.type),
+    ).toEqual(["Card"]);
   });
 
   it("reads an answer with no samples as an empty list and any other answer as none (fails when a failed read passes as a catalog with no previews)", () => {
     expect(parseComponentSamples({ samples: [] })).toEqual([]);
     expect(parseComponentSamples({ blocks: [] })).toBeUndefined();
     expect(parseComponentSamples(undefined)).toBeUndefined();
+  });
+
+  it("reads a module component's tab by its component name, and files it under the card of the component, not of a block type of that name (fails when a component entry, which has no type, is dropped as malformed, or filed under the block's card)", () => {
+    const meter = {
+      kind: "component",
+      component: "TableView",
+      id: "default",
+      tree: { componentName: "TableView", options: { seats: 8 } },
+      fixtures: {},
+    };
+    const parsed = parseComponentSamples({ samples: [TABLE_SAMPLE, meter] });
+
+    expect(parsed).toEqual([TABLE_SAMPLE, meter]);
+    expect(parsed?.map(sampleCardId)).toEqual([
+      "block:TableView",
+      "component:TableView",
+    ]);
+  });
+
+  it("drops an entry of no known kind, a block with no type and a component with no name (fails when an entry is read as a block for want of a kind, or a component with a block's type passes)", () => {
+    const { kind: _kind, ...unkinded } = TABLE_SAMPLE;
+    const { type: _type, ...untyped } = TABLE_SAMPLE;
+    const parsed = parseComponentSamples({
+      samples: [
+        unkinded,
+        { ...TABLE_SAMPLE, kind: "page" },
+        { ...TABLE_SAMPLE, kind: "component" },
+        untyped,
+        { ...TABLE_SAMPLE, type: "Card" },
+      ],
+    });
+
+    expect(
+      parsed?.map((sample) => sample.kind === "block" && sample.type),
+    ).toEqual(["Card"]);
   });
 });

@@ -211,7 +211,7 @@ const canvasView =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("canvasView");
 const stage = computed(() => canvasView.value?.viewport ?? null);
 provide(COMPONENT_PREVIEWS, {
-  samplesOf: (type) => props.samples.byType.value.get(type) ?? [],
+  samplesOf: (card) => props.samples.byCard.value.get(card.id) ?? [],
   blockTypes: props.samples.blockTypes,
   root: stage,
   isTile: computed(() => props.camera.camera.value.zoom < PREVIEW_TILE_ZOOM),
