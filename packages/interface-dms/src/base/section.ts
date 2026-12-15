@@ -41,6 +41,13 @@ export interface FieldRowProps extends BaseComponentProps {
   disabled?: boolean;
 }
 
+/** Slot a child fills inline after the section's title (a count, a status pill). */
+export const SECTION_BADGE_SLOT = "badge";
+/** Slot a child fills right of the section's heading (a section-level action). */
+export const SECTION_TRAIL_SLOT = "trail";
+/** Slot a child fills in the muted band at the bottom of the card. */
+export const SECTION_FOOTER_SLOT = "footer";
+
 const SECTION_COMPONENT_NAME = "dms-section-block";
 const FIELD_ROW_COMPONENT_NAME = "dms-field-row-block";
 const SECTION_ICON = "i-ph-rows";
@@ -154,6 +161,23 @@ RegisterBlockType({
   componentName: SECTION_COMPONENT_NAME,
   schema: SectionSchema,
   container: true,
+  slots: [
+    {
+      id: SECTION_BADGE_SLOT,
+      label: "Title badge",
+      description: "One block inline after the title, such as a count.",
+    },
+    {
+      id: SECTION_TRAIL_SLOT,
+      label: "Heading action",
+      description: "One block right of the heading.",
+    },
+    {
+      id: SECTION_FOOTER_SLOT,
+      label: "Footer",
+      description: "One block in the muted band at the bottom of the card.",
+    },
+  ],
   meta: {
     name: "Section",
     icon: SECTION_ICON,
