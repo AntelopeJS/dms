@@ -28,10 +28,14 @@ import type { MockupDatabaseChoice } from "./submitMockup";
  * section is absent while the builder's routes do not answer, and sends no
  * request while `enabled` is false. `choice` holds the database the create
  * request carries, and `pending` is true while a new database is not ready.
+ * `tables` holds how many tables the analysis of a new database read, and is
+ * undefined for any other choice: a connection that already existed is not
+ * read here.
  */
 const props = defineProps<{ enabled: boolean }>();
 const choice = defineModel<MockupDatabaseChoice | undefined>("choice");
 const pending = defineModel<boolean>("pending", { default: false });
+const tables = defineModel<number | undefined>("tables");
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
@@ -95,6 +99,11 @@ const problemText = computed(() =>
 
 watch(section.choice, (next) => (choice.value = next), { immediate: true });
 watch(section.isPending, (next) => (pending.value = next), { immediate: true });
+watch(
+  () => (isNew.value ? analysed.value?.tables : undefined),
+  (next) => (tables.value = next),
+  { immediate: true },
+);
 watch(
   () => phase.value.kind,
   (kind) => {
