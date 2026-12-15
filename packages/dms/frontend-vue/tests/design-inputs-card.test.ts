@@ -24,11 +24,7 @@ import {
   type SampleState,
 } from "../layers/dms-ui/app/entries/utils/designRegistry";
 import { resolveSampleTexts } from "../layers/dms-ui/app/entries/utils/designInputs";
-import {
-  isFunction,
-  isObject,
-  isString,
-} from "../layers/dms-core/app/utils/type-check";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import { DECLARED_DATA_TYPE_IDS } from "./helpers/declared-data-types";
 import { defined } from "./helpers/defined";
 import { UIcon } from "./helpers/mockup-runtime";
@@ -39,12 +35,18 @@ const INPUTS = defined(
 const ROWS = INPUT_FAMILIES.flatMap((family) => family.rows);
 
 /** The `FormComponents` names a form can draw: what each of its constructors answers. */
+interface FormComponentInfo {
+  componentName?: string;
+}
+type FormComponentMaker = (options: Record<string, never>) => FormComponentInfo;
+
+const isMaker = (value: unknown): value is FormComponentMaker =>
+  isFunction(value);
 const FORM_COMPONENT_NAMES = new Set<string>();
-for (const make of Object.values(FormComponents)) {
-  if (!isFunction(make)) continue;
-  const info: unknown = make({});
-  if (isObject(info) && "componentName" in info && isString(info.componentName))
-    FORM_COMPONENT_NAMES.add(info.componentName);
+for (const make of Object.values<unknown>(FormComponents)) {
+  if (!isMaker(make)) continue;
+  const name = make({}).componentName;
+  if (name !== undefined) FORM_COMPONENT_NAMES.add(name);
 }
 
 const REGISTERED = DECLARED_DATA_TYPE_IDS;
@@ -75,16 +77,16 @@ describe("the Inputs card's table", () => {
   it("draws each type with the control it declares, never a lookalike (fails when a row names another control than its type's input)", () => {
     const declared = declaredControls();
 
+    const drawsDeclared = (type: string): boolean =>
+      ROWS.some(
+        (row) => row.type === type && row.component === declared.get(type),
+      );
+
     const wrong = ROWS.filter(
       (row) =>
-        row.type &&
-        row.component &&
+        row.type !== undefined &&
         declared.get(row.type) !== undefined &&
-        !ROWS.some(
-          (other) =>
-            other.type === row.type &&
-            other.component === declared.get(row.type),
-        ),
+        !drawsDeclared(row.type),
     ).map((row) => row.variant);
 
     expect(wrong).toEqual([]);
