@@ -92,8 +92,8 @@ describe("the Studio header of the top bar", () => {
     expect(wordmark?.classList.contains("uppercase")).toBe(true);
     expect(wordmark?.classList.contains("text-primary")).toBe(true);
     expect(
-      right?.lastElementChild?.hasAttribute("data-dms-studio-back-to-app"),
-    ).toBe(true);
+      right?.lastElementChild?.querySelector("[data-dms-studio-back-to-app]"),
+    ).not.toBeNull();
   });
 
   it("titles the tab with the mockup's title, else its name, then the Studio (fails on a tab still named for the app, or one that drops the mockup)", async () => {

@@ -30,16 +30,18 @@ const returnTo = useStudioReturn();
     </div>
     <div class="flex items-center justify-end gap-2 whitespace-nowrap">
       <slot name="actions" />
-      <UButton
-        size="sm"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-arrow-left"
-        :to="returnTo"
-        data-dms-studio-back-to-app
-      >
-        {{ t("dms.mockup.studio.back_to_app") }}
-      </UButton>
+      <UTooltip :text="t('dms.mockup.studio.back_to_app_hint')">
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-arrow-left"
+          :to="returnTo"
+          data-dms-studio-back-to-app
+        >
+          {{ t("dms.mockup.studio.back_to_app") }}
+        </UButton>
+      </UTooltip>
     </div>
   </header>
 </template>
