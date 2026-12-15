@@ -1,7 +1,6 @@
 import {
   type BlockOptionSchema,
   type BlockTypeDescriptor,
-  GetBlockType,
   opaqueOption,
 } from "@antelopejs/interface-dms/base/block-types";
 import {
@@ -16,18 +15,9 @@ import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/in
 import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
-import { readOnlyForm, withFieldInputs } from "./form-fields";
-import {
-  checkFixture,
-  dataUrl,
-  fixtureKeyOf,
-  parseRows,
-  readingFirstRow,
-  rewriteObject,
-} from "./fixtures";
-import type { JsonObject, MockupNode } from "./model";
+import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
+import type { JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
-import { modeWarnings } from "./resource-form-mode";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
@@ -44,6 +34,12 @@ import {
 import { type FormGroups, tableFormOptions } from "./table-forms";
 import { customRowActionIssues } from "./table-row-actions";
 import {
+  describeFooterOption,
+  footerIssues,
+  footerSchema,
+  serializeFooter,
+} from "./table-footer";
+import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
   columnSchema,
@@ -56,11 +52,7 @@ import {
   tableOptionsSchema,
 } from "./table-options";
 import { unknownKeyWarnings } from "./unknown-keys";
-import {
-  componentOptionsOf,
-  previewOptionsOf,
-  validateBlockOptions,
-} from "./validate";
+import { RESOURCE_FORM_TYPE, resourceForm } from "./resource-form-block";
 
 /**
  * How a mockup builds a block whose factory takes a controller class: what
@@ -108,6 +100,7 @@ export const TABLE_SOURCE_PICKED = {
   rowIdKey: true,
   rowActions: true,
   footer: true,
+  inlineEdit: true,
   archiveMode: true,
   archivedCountLabel: true,
 } as const;
@@ -133,6 +126,7 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
     capabilities: capabilitiesSchema.optional(),
     formContainer: TableViewSchema.shape.formContainer,
     columns: z.record(z.string(), columnSchema),
+    footer: footerSchema.optional(),
     columnGroups: z.record(z.string(), columnGroupSchema).optional(),
     pagination: opaqueOption<TableViewOptions["pagination"]>().optional(),
     emptyStates: opaqueOption<TableViewOptions["emptyStates"]>().optional(),
@@ -275,6 +269,25 @@ function formGroups(
   };
 }
 
+/** A warning for each quick filter on a column with no values to pick. */
+function quickFilterWarnings(
+  source: TableSource,
+  columns: TableViewSourceOptions["columns"],
+  pointer: string,
+): MockupWarning[] {
+  return valuelessQuickFilters(columns, source.quickFilters).map(
+    ({ index, field, message }) => ({
+      path: `${pointer}/quickFilters/${index}/field`,
+      message: `TableView quickFilters: ${message}`,
+      fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
+      ...userText(
+        `Quick filter "${field}" has no values to pick`,
+        "Use a select column, or remove it",
+      ),
+    }),
+  );
+}
+
 function buildTable(
   source: TableSource,
   written: JsonObject,
@@ -303,6 +316,8 @@ function buildTable(
     archivedCountLabel: _archivedCountLabel,
     columnGroups,
     routeParamFilters,
+    footer,
+    inlineEdit,
     ...fromSource
   } = source;
   const actions = writtenActions(source, written);
@@ -314,25 +329,14 @@ function buildTable(
   const issues = [
     ...checked.issues,
     ...paramFilterIssues(source, pointer, scope),
+    ...footerIssues(footer, columns, pointer),
   ];
   if (issues.length > 0) {
     scope.issues.push(...issues);
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
-  scope.warnings.push(
-    ...valuelessQuickFilters(columns, source.quickFilters).map(
-      ({ index, field, message }) => ({
-        path: `${pointer}/quickFilters/${index}/field`,
-        message: `TableView quickFilters: ${message}`,
-        fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
-        ...userText(
-          `Quick filter "${field}" has no values to pick`,
-          "Use a select column, or remove it",
-        ),
-      }),
-    ),
-  );
+  scope.warnings.push(...quickFilterWarnings(source, columns, pointer));
   const ruled = archiveMode ? ruleArchiveMode(actions) : actions;
   try {
     const built = TableView.fromSource({
@@ -341,6 +345,11 @@ function buildTable(
       fetchUrl: rows.url,
       capabilities: source.capabilities ?? ROWS_CAPABILITIES,
       columns,
+      footer: footer && {
+        countLabel: footer.countLabel,
+        hint: footer.hint,
+        legend: footer.legend,
+      },
     }).serializeSync();
     const where = `TableView.fromSource(${rows.url})`;
     const options = jsonObjectSchema.safeParse(
@@ -375,6 +384,8 @@ function buildTable(
       ...forms,
       ...archiveModeOptions(source),
       ...(routeParamFilters && { routeParamFilters }),
+      ...(inlineEdit !== undefined && { inlineEdit }),
+      ...(footer && { footer: serializeFooter(footer) }),
       rowActions: {
         ...(rowActions.success && rowActions.data),
         ...(formActions.success && formActions.data),
@@ -464,6 +475,7 @@ const tableView: ControllerBlock = {
           'Archive mode, drawn as the real TableView draws it: a "Show archived" toggle above the rows, archive on the rows not archived and restore on the archived ones, edit only on the rows not archived. A row is archived when its isArchived field is true; a fixture whose rows have no isArchived gets the last quarter of its rows archived. rowActions archive and restore need it.',
       },
     }),
+    footer: describeFooterOption(),
     ...describeTableOptions(),
   }),
   compile(node, pointer, scope) {
@@ -490,63 +502,6 @@ const tableView: ControllerBlock = {
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };
-  },
-};
-
-const FORM_TYPE = "Form";
-
-const RESOURCE_FORM_TYPE = "ResourceForm";
-
-/** The `ResourceForm` mode that shows a row read-only. */
-const VIEW_MODE = "view";
-
-/** The `ResourceForm` option a mockup reads itself, which a `Form` lacks. */
-const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
-
-/**
- * A serialized form reading one fixture record and saving nowhere: the
- * preview draws it as a `Form`, so it is checked as one. In `view` mode every
- * field is disabled, as the real `ResourceForm` shows a row read-only.
- */
-const resourceForm: ControllerBlock = {
-  options() {
-    const form = GetBlockType(FORM_TYPE);
-    return form ? previewOptionsOf(form) : {};
-  },
-  compile(node, pointer, scope) {
-    const optionsAt = `${pointer}/options`;
-    const written = node.options ?? {};
-    if (fixtureKeyOf(written.fetchUrl) === undefined) {
-      scope.issues.push({
-        path: `${optionsAt}/fetchUrl`,
-        message: 'a mockup form reads its record from "fixture:<key>"',
-        ...userText("Form reads no fixture", "Set fetchUrl to a fixture key"),
-      });
-    }
-    if (Object.hasOwn(written, "submitUrl")) {
-      scope.issues.push({
-        path: `${optionsAt}/submitUrl`,
-        message: "a mockup form saves nowhere: leave submitUrl out",
-        ...userText("The form saves nowhere", "Remove submitUrl"),
-      });
-    }
-    const options = readingFirstRow(
-      written.fetchUrl,
-      rewriteObject(written, optionsAt, scope),
-      scope,
-    );
-    const form = GetBlockType(FORM_TYPE);
-    if (!form) return { ...node, options };
-    validateBlockOptions(form, node, options, optionsAt, {
-      issues: scope.issues,
-      warnings: scope.warnings,
-      blockType: RESOURCE_FORM_TYPE,
-      skip: RESOURCE_FORM_OWN_KEYS,
-    });
-    scope.warnings.push(...modeWarnings(written, optionsAt));
-    const filled = withFieldInputs(form, options, optionsAt, scope.issues);
-    const drawn = written.mode === VIEW_MODE ? readOnlyForm(filled) : filled;
-    return { ...node, options: componentOptionsOf(form, drawn) };
   },
 };
 
