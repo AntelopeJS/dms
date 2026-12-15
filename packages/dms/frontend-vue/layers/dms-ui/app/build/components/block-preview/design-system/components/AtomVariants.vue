@@ -172,7 +172,9 @@ const forced = (state: SampleState): Record<string, string> =>
           class="dms-variant-figure hover:bg-elevated/50 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-2.5 transition-colors duration-200"
           :class="[
             { 'bg-elevated/70': isSelected(sample) && !isReached },
-            group.variants.length === 1 ? 'col-span-full' : '',
+            group.variants.length === 1 || isSpanning(sample)
+              ? 'col-span-full'
+              : '',
           ]"
           :data-reached="isReached || undefined"
           :data-dms-design-variant="atomKey(sample.atom, sample.variant)"

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  computed,
   createApp,
   h,
   nextTick,
+  ref,
   type App,
   type FunctionalComponent,
 } from "vue";
@@ -25,11 +27,42 @@ const UBadge: FunctionalComponent = (_props, { attrs }) => h("span", attrs);
 const DmsStatusPill: FunctionalComponent = (_props, { attrs }) =>
   h("span", { "data-status": "", ...attrs });
 
+const UTabs: FunctionalComponent = (_props, { attrs }) =>
+  h("div", { "data-utabs": "", ...attrs });
+const DmsSegmentedControl: FunctionalComponent<{ items?: unknown[] }> = (
+  props,
+  { attrs },
+) =>
+  h("div", {
+    "data-segmented": "",
+    items: JSON.stringify(props.items),
+    ...attrs,
+  });
+DmsSegmentedControl.props = ["items"];
+const DmsCardPanel: FunctionalComponent = (_props, { attrs, slots }) =>
+  h("section", { "data-card": "", ...attrs }, [
+    slots.default?.(),
+    h("div", { "data-actions": "" }, slots.actions?.()),
+    h("footer", slots.footer?.()),
+  ]);
+const DmsGridTable: FunctionalComponent = (_props, { slots }) =>
+  h("table", { "data-grid": "" }, [
+    h("thead", slots.thead?.()),
+    h("tbody", slots.tbody?.()),
+  ]);
+const DmsEmptyState: FunctionalComponent = () => h("p", { "data-empty": "" });
+const USkeleton: FunctionalComponent = () => h("i", { "data-skeleton": "" });
+
 let app: App | undefined;
 let host: HTMLElement;
 
 beforeEach(() => {
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key, te: () => true }));
+  vi.stubGlobal("computed", computed);
+  vi.stubGlobal("useI18n", () => ({
+    t: (key: string) => key,
+    te: () => true,
+    locale: ref("en-GB"),
+  }));
 });
 
 afterEach(() => {
@@ -47,6 +80,12 @@ async function mount(render: () => ReturnType<typeof h>): Promise<void> {
   app.component("UBadge", UBadge);
   app.component("UIcon", UIcon);
   app.component("DmsStatusPill", DmsStatusPill);
+  app.component("UTabs", UTabs);
+  app.component("DmsSegmentedControl", DmsSegmentedControl);
+  app.component("DmsCardPanel", DmsCardPanel);
+  app.component("DmsGridTable", DmsGridTable);
+  app.component("DmsEmptyState", DmsEmptyState);
+  app.component("USkeleton", USkeleton);
   app.mount(host);
   await nextTick();
 }
@@ -192,5 +231,108 @@ describe("a row that spans the states", () => {
         "[data-dms-workshop-row='button:neutral-link'] [data-dms-workshop-sample]",
       ),
     ).toHaveLength(family("buttons").states.length);
+  });
+});
+
+describe("the tab, segmented, card and table samples", () => {
+  it("list a table's tab strip and an icon-and-count tab row, a mono and an icon-and-count segmented row, a selected card and the empty and loading tables (fails when a row is missing)", () => {
+    const keys = (id: RegistryFamily["id"]) =>
+      family(id).variants.map((entry) => entry.variant);
+
+    expect(keys("tabs")).toEqual(["table", "icons"]);
+    expect(keys("segmented")).toEqual(["default", "mono", "icons"]);
+    expect(keys("cards")).toEqual(["default", "elevated", "selected"]);
+    expect(keys("tables")).toEqual(["default", "empty", "loading"]);
+  });
+
+  it("draws the table tabs with TableTabs and their counts, and the icon row with UTabs (fails when the table variant draws UTabs)", async () => {
+    await mount(() =>
+      h("div", [sample("tabs", "table"), sample("tabs", "icons")]),
+    );
+
+    const strip = defined(host.querySelector("nav"));
+    expect(strip.textContent).toContain("128");
+    expect(strip.textContent).toContain("96");
+    expect(host.querySelectorAll("[data-utabs]")).toHaveLength(1);
+  });
+
+  it("draws the mono segmented row in the mono variant and the icon row with an icon and a count per item (fails when the variants draw the default period control)", async () => {
+    await mount(() =>
+      h("div", [
+        sample("segmented", "default"),
+        sample("segmented", "mono"),
+        sample("segmented", "icons"),
+      ]),
+    );
+
+    const [plain, mono, icons] = [...host.querySelectorAll("[data-segmented]")];
+    expect(plain?.getAttribute("variant")).toBe("default");
+    expect(mono?.getAttribute("variant")).toBe("mono");
+    expect(icons?.getAttribute("items")).toContain('"icon":"i-ph-list"');
+    expect(icons?.getAttribute("items")).toContain('"count":12');
+  });
+
+  it("gives every card row a count, an action and a footer, and marks only the selected row selected (fails when a row lacks a slot or every card is selected)", async () => {
+    await mount(() =>
+      h("div", [
+        sample("card", "default"),
+        sample("card", "elevated"),
+        sample("card", "selected"),
+      ]),
+    );
+
+    const cards = [...host.querySelectorAll("[data-card]")];
+    expect(cards.map((card) => card.getAttribute("selected"))).toEqual([
+      "false",
+      "false",
+      "true",
+    ]);
+    expect(cards.map((card) => card.getAttribute("variant"))).toEqual([
+      "default",
+      "elevated",
+      "default",
+    ]);
+    for (const card of cards) {
+      expect(card.getAttribute("count")).toBe("14");
+      expect(card.querySelector("[data-actions] button")).not.toBeNull();
+      expect(card.querySelector("footer")?.textContent).toBeTruthy();
+    }
+  });
+
+  it("draws the table on the DMS grid with a translated header for each column, a sorted column and a selected row (fails when it draws Nuxt UI's table or the raw keys)", async () => {
+    await mount(() => sample("table", "default"));
+
+    const grid = defined(host.querySelector("[data-grid]"));
+    expect(
+      [...grid.querySelectorAll("th")].map((cell) => cell.textContent?.trim()),
+    ).toEqual([
+      "dms.mockup.design_system.sample_col_client",
+      "dms.mockup.design_system.sample_col_status",
+      "dms.mockup.design_system.sample_col_total",
+    ]);
+    expect(grid.querySelectorAll("th[aria-sort]")).toHaveLength(1);
+    expect(grid.querySelectorAll("tr[data-selected]")).toHaveLength(1);
+  });
+
+  it("draws the empty table as an empty body and the loading table as skeleton rows, neither with data rows (fails when either draws the rows of the default)", async () => {
+    await mount(() =>
+      h("div", [sample("table", "empty"), sample("table", "loading")]),
+    );
+
+    const [empty, loading] = [...host.querySelectorAll("[data-grid]")];
+    expect(empty?.querySelector("[data-empty]")).not.toBeNull();
+    expect(empty?.querySelectorAll("tr[data-selected]")).toHaveLength(0);
+    expect(loading?.querySelectorAll("[data-skeleton]").length).toBeGreaterThan(
+      0,
+    );
+    expect(loading?.querySelector("[data-empty]")).toBeNull();
+  });
+
+  it("draws a table row of its own across the card, not a narrow tile (fails when a table is a figure beside another)", () => {
+    expect(family("tables").spanning).toEqual([
+      "table:default",
+      "table:empty",
+      "table:loading",
+    ]);
   });
 });

@@ -118,10 +118,10 @@ const ATOM_CARDS: readonly ComponentCard[] = [
   atom("inputs", "i-ph-textbox", "FormComponents"),
   atom("badges", "i-ph-seal", "UBadge"),
   atom("statuses", "i-ph-tag", "DmsStatusPill"),
-  atom("tabs", "i-ph-tabs", "UTabs"),
+  atom("tabs", "i-ph-tabs", "TableTabs · UTabs"),
   atom("segmented", "i-ph-toggle-left", "DmsSegmentedControl"),
   atom("cards", "i-ph-cards", "DmsCardPanel"),
-  atom("tables", "i-ph-table", "UTable"),
+  atom("tables", "i-ph-table", "DmsGridTable"),
 ];
 
 const PROJECT_CARDS: readonly ComponentCard[] = [

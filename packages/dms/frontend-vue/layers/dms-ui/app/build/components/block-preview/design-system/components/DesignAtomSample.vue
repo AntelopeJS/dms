@@ -4,7 +4,9 @@ import type {
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
+import TableTabs from "../../../table/TableTabs.vue";
 import DesignInputSample from "./DesignInputSample.vue";
+import DesignTableSample from "./DesignTableSample.vue";
 
 /**
  * One variant of a public atom, drawn by the real component in the page's
@@ -59,19 +61,38 @@ const status = computed(() => {
 });
 const isDisabled = computed(() => props.state === "disabled");
 const period = ref("30");
+const view = ref("list");
+const tableTab = ref("all");
 const periods = computed(() =>
-  ["7", "30", "90"].map((value) => ({ value, label: s(`period_${value}`) })),
-);
-const tabs = computed(() =>
-  ["all", "active", "late"].map((value) => ({
+  ["7", "30", "90"].map((value) => ({
     value,
-    label: s(`tab_${value}`),
+    label: s(
+      props.sample.variant === "mono"
+        ? `period_mono_${value}`
+        : `period_${value}`,
+    ),
   })),
 );
-const rows = computed(() => [
-  { client: "Atelier Brun", total: "1 240 €" },
-  { client: "Maison Lefèvre", total: "2 015 €" },
-]);
+const views = computed(() =>
+  [
+    { value: "list", icon: "i-ph-list", count: 12 },
+    { value: "board", icon: "i-ph-kanban", count: 4 },
+  ].map((item) => ({ ...item, label: s(`view_${item.value}`) })),
+);
+const tableTabs = computed(() =>
+  [
+    { id: "all", count: 128 },
+    { id: "active", count: 96, dot: "success" },
+    { id: "late", count: 7, dot: "warning" },
+  ].map((item) => ({ ...item, label: s(`tab_${item.id}`) })),
+);
+const tabs = computed(() =>
+  [
+    { value: "all", icon: "i-ph-list", badge: 128 },
+    { value: "active", icon: "i-ph-check-circle", badge: 96 },
+    { value: "late", icon: "i-ph-clock", badge: 7 },
+  ].map((item) => ({ ...item, label: s(`tab_${item.value}`) })),
+);
 </script>
 
 <template>
@@ -122,10 +143,31 @@ const rows = computed(() => [
     v-else-if="sample.atom === 'card'"
     class="w-full"
     :variant="sample.variant === 'elevated' ? 'elevated' : 'default'"
+    :selected="sample.variant === 'selected'"
     :title="s('card_title')"
+    :count="14"
   >
     <p class="text-muted text-sm">{{ s("card_body") }}</p>
+    <template #actions>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="xs"
+        icon="i-ph-pencil-simple"
+        :aria-label="s('card_action')"
+      />
+    </template>
+    <template #footer>
+      <span class="text-muted text-xs">{{ s("card_footer") }}</span>
+    </template>
   </DmsCardPanel>
+  <TableTabs
+    v-else-if="sample.atom === 'tabs' && sample.variant === 'table'"
+    v-model="tableTab"
+    class="w-full"
+    :tabs="tableTabs"
+    :label="s('table')"
+  />
   <UTabs
     v-else-if="sample.atom === 'tabs'"
     class="w-full"
@@ -134,11 +176,22 @@ const rows = computed(() => [
     default-value="all"
   />
   <DmsSegmentedControl
+    v-else-if="sample.atom === 'segmented' && sample.variant === 'icons'"
+    v-model="view"
+    :items="views"
+    size="sm"
+    :aria-label="s('view')"
+  />
+  <DmsSegmentedControl
     v-else-if="sample.atom === 'segmented'"
     v-model="period"
     :items="periods"
     size="sm"
+    :variant="sample.variant === 'mono' ? 'mono' : 'default'"
     :aria-label="s('period')"
   />
-  <UTable v-else-if="sample.atom === 'table'" class="w-full" :data="rows" />
+  <DesignTableSample
+    v-else-if="sample.atom === 'table'"
+    :variant="sample.variant"
+  />
 </template>
