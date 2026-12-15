@@ -67,7 +67,7 @@ describe("[unit] mockup list order and comments", () => {
       await utimes(file, changed, changed);
     };
     await write("old", at("2026-01-01T00:00:00Z"));
-    await write("new", at("2026-03-01T00:00:00Z"));
+    await write("recent", at("2026-03-01T00:00:00Z"));
     await write("tie-b", at("2026-02-01T00:00:00Z"));
     await write("tie-a", at("2026-02-01T00:00:00Z"));
     await utimes(
@@ -79,7 +79,7 @@ describe("[unit] mockup list order and comments", () => {
     const listed = await store.list(noCaptureDesign);
 
     expect(listed.map((summary) => summary.name)).to.deep.equal([
-      "new",
+      "recent",
       "tie-a",
       "tie-b",
       "old",

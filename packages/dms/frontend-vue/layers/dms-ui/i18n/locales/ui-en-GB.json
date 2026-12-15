@@ -874,9 +874,6 @@
       "sketch_caption_help": "About this new component"
     },
     "mockup": {
-      "list_title": "Mockups",
-      "list_empty": "No mockups yet. Add a folder with a spec.json under mockups/ in the project.",
-      "list_failed": "The mockups could not be loaded.",
       "pages_count": "{count} pages",
       "column_name": "Name",
       "column_title": "Title",
@@ -1033,6 +1030,7 @@
       "studio": {
         "name": "Studio",
         "back_to_app": "Back to app",
+        "back_to_app_hint": "Leave the Studio for the page of the app you came from",
         "mockups": "Mockups",
         "new_mockup": "New mockup"
       },
