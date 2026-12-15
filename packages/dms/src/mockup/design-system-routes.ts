@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Put, RawBody } from "@antelopejs/interface-api";
+import {
+  Controller,
+  Delete,
+  Get,
+  Parameter,
+  Post,
+  Put,
+  RawBody,
+} from "@antelopejs/interface-api";
 import type { OpResult } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import {
@@ -7,6 +15,7 @@ import {
   MOCKUP_DESIGN_API,
   parsed,
 } from "./design-routes";
+import { deletionRefusal, refusalResult } from "./design-system-deletion";
 import type { DesignSystemEntry } from "./design-systems";
 import { designSystemNameSchema } from "../implementations/dms-builder/engine/design-systems";
 import { MockupOwnerController } from "./owner-controller";
@@ -17,6 +26,14 @@ import { BACKEND_PHRASES } from "./summary-phrases";
 export interface DesignSystemList {
   /** `default` first, then by name. */
   systems: DesignSystemEntry[];
+}
+
+/** What `GET /api/mockup-design/systems/:name/uses` answers: what deleting the system would take or block. */
+export interface DesignSystemUses {
+  /** The mockups whose spec names the system, by name. */
+  mockups: string[];
+  /** How many versions its history keeps. */
+  versions: number;
 }
 
 const createInput = z.strictObject({
@@ -42,12 +59,19 @@ async function entriesOf(
 /**
  * The routes of the project's design systems: the list, a new system made
  * blank or as a copy of a listed one, and the move of the platform flag the
- * live dashboard is built from. Development only, and platform owners only,
+ * live dashboard is built from, what uses a system, and its deletion.
+ * Development only, and platform owners only,
  * like the rest of the mockup API.
  */
 export function registerDesignSystemRoutes(
   design: DesignOperations = BUILDER_DESIGN,
 ) {
+  function listed(raw: string) {
+    const system = design.history.system(raw);
+    if (system === undefined) throw notFound("designSystem");
+    return system;
+  }
+
   class MockupDesignSystemController extends Controller(
     MOCKUP_DESIGN_API,
     MockupOwnerController,
@@ -88,6 +112,36 @@ export function registerDesignSystemRoutes(
       if (system === undefined) throw notFound("designSystem");
       await design.systems.setPlatform(system.name);
       return { systems: await entriesOf(design) };
+    }
+
+    @Get("systems/:name/uses")
+    async uses(@Parameter("name") raw: string): Promise<DesignSystemUses> {
+      await this.assertOwner();
+      const { name } = listed(raw);
+      return {
+        mockups: await design.systems.users(name),
+        versions: (await design.history.list(name)).length,
+      };
+    }
+
+    @Delete("systems/:name")
+    async remove(
+      @Parameter("name") raw: string,
+    ): Promise<OpResult<DesignSystemList>> {
+      await this.assertOwner();
+      const system = listed(raw);
+      const refusal = deletionRefusal(
+        system,
+        await design.systems.users(system.name),
+      );
+      if (refusal) return refusalResult(refusal);
+      const changes = await design.systems.remove(system.name);
+      await design.history.remove(system.name);
+      return {
+        ok: true,
+        data: { systems: await entriesOf(design) },
+        changes,
+      };
     }
   }
   return MockupDesignSystemController;

@@ -1,4 +1,4 @@
-import type { OpResult } from "@antelopejs/interface-dms-builder";
+import type { FileChange, OpResult } from "@antelopejs/interface-dms-builder";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
 import type { DesignSystemName } from "../implementations/dms-builder/engine";
 
@@ -28,6 +28,10 @@ export interface DesignSystemOperations {
   ): Promise<OpResult<DesignSystemSummary>>;
   /** Makes the listed system `system` the platform system. */
   setPlatform(system: DesignSystemName): Promise<void>;
+  /** The mockups whose spec names the system, by name. */
+  users(system: DesignSystemName): Promise<string[]>;
+  /** Removes the folder of the listed system `system`, its logos and fonts included, and answers a change per file. */
+  remove(system: DesignSystemName): Promise<FileChange[]>;
 }
 
 async function engine() {
@@ -59,5 +63,13 @@ export const BUILDER_SYSTEMS: DesignSystemOperations = {
   async setPlatform(system) {
     const { setPlatformDesignSystem } = await engine();
     setPlatformDesignSystem(system);
+  },
+  async users(system) {
+    const { designSystemUsers } = await engine();
+    return designSystemUsers(system);
+  },
+  async remove(system) {
+    const { deleteDesignSystem } = await engine();
+    return deleteDesignSystem(system);
   },
 };
