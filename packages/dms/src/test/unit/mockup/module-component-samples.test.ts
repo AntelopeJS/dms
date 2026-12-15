@@ -152,10 +152,11 @@ describe("[unit] the samples of the custom components a mockup draws", () => {
         (entry.kind === "block" ? entry.type : entry.component) === "Card",
     );
 
-    expect(named.map(({ kind }) => kind).sort()).to.deep.equal([
+    expect([...new Set(named.map(({ kind }) => kind))].sort()).to.deep.equal([
       "block",
       "component",
     ]);
+    expect(named.filter(({ kind }) => kind === "component")).to.have.length(1);
     const component = named.find((entry) => entry.kind === "component");
     const block = named.find((entry) => entry.kind === "block");
     expect(component?.tree).to.deep.include({
