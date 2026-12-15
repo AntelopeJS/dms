@@ -35,6 +35,13 @@ export interface NavCardItem {
   tag?: BlockText;
   /** Mono readout lines under the description. */
   readout?: BlockText[];
+  /**
+   * Short text in the card's top corner, such as a count ("3") or a label
+   * ("New"). A card of a `category` carries its page's navigation badge here.
+   */
+  badge?: string;
+  /** Tone of the badge (`neutral` by default). */
+  badgeTone?: Tone;
 }
 
 /** The options `NavCardGrid` takes. */
@@ -138,6 +145,17 @@ const NavCardItemSchema = z.object({
   tag: ui(blockTextSchema().optional(), { label: "Tag", widget: "text" }),
   readout: ui(z.array(blockTextSchema()).optional(), {
     label: "Readout lines",
+  }),
+  badge: ui(
+    z
+      .string()
+      .optional()
+      .describe("Short text in the card's top corner, such as a count."),
+    { label: "Badge", widget: "text" },
+  ),
+  badgeTone: ui(toneEnum(TONES).optional(), {
+    label: "Badge tone",
+    widget: "select",
   }),
 }) satisfies BlockOptionsFor<NavCardItem>;
 
