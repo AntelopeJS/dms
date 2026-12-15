@@ -1,5 +1,5 @@
 import { router as inertiaRouter } from "@inertiajs/vue3";
-import { onMounted, watch } from "vue";
+import { type InjectionKey, inject, onMounted, watch } from "vue";
 import type { UsePeriodReturn } from "#dms-core/app/composables/period/usePeriod";
 import type { JsonValue } from "#dms-core/app/types/json";
 import {
@@ -29,6 +29,14 @@ export interface PeriodLocationOptions {
   /** What the period falls back to when no source names a valid one. */
   fallback: PeriodSelection;
 }
+
+/**
+ * Provided `false` by a block drawn on the design system's canvas, which
+ * shares its document, and so its address bar, with the editor: the
+ * selector keeps its period to itself instead of writing it into the
+ * editor's URL.
+ */
+export const PERIOD_IN_URL: InjectionKey<boolean> = Symbol("dms-period-in-url");
 
 /**
  * The preference holding the user's last choice of each selector
@@ -178,6 +186,7 @@ export function usePeriodLocation(
   const urlKeys = periodQueryKeys(options.id);
   const remembered = useRememberedPeriod(options);
   const writer = usePeriodUrlWriter(route, urlKeys);
+  const isInUrl = inject(PERIOD_IN_URL, true);
   const choices = {
     presets: period.presets.value,
     comparisons: period.comparisons.value,
@@ -196,14 +205,16 @@ export function usePeriodLocation(
       options.fallback,
     ),
   );
-  onMounted(() => writer.write(readSelection(period)));
+  onMounted(() => {
+    if (isInUrl) writer.write(readSelection(period));
+  });
 
   watch(
     () => selectionText(readSelection(period)),
     () => {
       const selection = readSelection(period);
       if (isRangeOffered(selection, choices)) remembered.remember(selection);
-      writer.write(selection);
+      if (isInUrl) writer.write(selection);
     },
   );
 

@@ -2,12 +2,14 @@
 import {
   computed,
   inject,
+  provide,
   onBeforeUnmount,
   onErrorCaptured,
   ref,
   useTemplateRef,
   watchEffect,
 } from "vue";
+import { PERIOD_IN_URL } from "../../../../composables/period/usePeriodLocation";
 import { COMPONENT_PREVIEWS } from "../../../../composables/block-preview/componentPreviews";
 import { shownTab } from "../../../../utils/componentSamples";
 import type { ComponentCard } from "../../../../utils/designComposition";
@@ -29,6 +31,7 @@ const props = defineProps<{
   tab: string | undefined;
 }>();
 const stage = inject(COMPONENT_PREVIEWS, undefined);
+provide(PERIOD_IN_URL, false);
 const host = useTemplateRef<HTMLElement>("host");
 const sample = computed(() =>
   shownTab(stage?.samplesOf(props.card.source) ?? [], props.tab),
