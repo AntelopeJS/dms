@@ -280,7 +280,11 @@ function withEmpty(sample: BlockSample): BlockSample {
   };
 }
 
-/** What the mockup's Components tab draws each chart block type with. */
+/**
+ * What the mockup's Components tab draws each chart block type with.
+ *
+ * @internal
+ */
 export const CHART_SAMPLES = {
   ChartLine: withEmpty({ options: LINE_OPTIONS }),
   ChartArea: withEmpty({

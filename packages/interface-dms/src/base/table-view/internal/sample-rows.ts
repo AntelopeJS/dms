@@ -259,6 +259,7 @@ const LOGO =
     '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="#0f766e"/><circle cx="32" cy="32" r="14" fill="#ccfbf1"/></svg>',
   );
 
+/** @internal */
 export const PEOPLE = [
   { id: "u1", name: "Ada Okafor" },
   { id: "u2", name: "Bruno Keller" },
@@ -266,6 +267,7 @@ export const PEOPLE = [
   { id: "u4", name: "Dalia Haddad" },
 ];
 
+/** @internal */
 export const CATEGORIES = [
   { id: "c1", name: "Retail", parent: null },
   { id: "c2", name: "Food and drink", parent: "c1" },
@@ -277,6 +279,7 @@ export const CATEGORIES = [
 
 const CATEGORY_IDS = ["c3", "c2", "c5", "c6", "c1", "c3"];
 
+/** @internal */
 export const ROWS = ACCOUNTS.map(
   (
     [

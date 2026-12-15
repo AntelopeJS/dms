@@ -38,6 +38,7 @@ const STATUS_PILL = {
   },
 };
 
+/** @internal */
 export const FEATURE_COLUMNS = {
   name: {
     name: "Account",
@@ -136,6 +137,7 @@ export const FEATURE_COLUMNS = {
   note: { name: "Note", type: "string", order: 12, isVisible: false },
 };
 
+/** @internal */
 export const TYPE_COLUMNS = {
   name: { name: "string", type: "string", order: 1, sortable: true },
   seats: { name: "number", type: "number", order: 2 },

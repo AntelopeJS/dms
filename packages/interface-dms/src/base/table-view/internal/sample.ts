@@ -128,7 +128,11 @@ const FEATURE_BODY: BlockSample = {
 
 const OPTIONS = FEATURE_BODY.options;
 
-/** What the mockup's Components tab draws the table with: twelve accounts with tabs, filters, sorting, selection, actions, a footer and expandable rows, one tab per display and per state, and one with a column of every data type and cell display. */
+/**
+ * What the mockup's Components tab draws the table with: twelve accounts with tabs, filters, sorting, selection, actions, a footer and expandable rows, one tab per display and per state, and one with a column of every data type and cell display.
+ *
+ * @internal
+ */
 export const TABLE_VIEW_SAMPLE: BlockSample = {
   ...FEATURE_BODY,
   label: "Table",

@@ -66,6 +66,7 @@ const RESOURCE_FORM_BASE = {
   fields: RESOURCE_FORM_FIELDS,
 };
 
+/** @internal */
 export const RESOURCE_FORM_SAMPLE: BlockSample = {
   label: "View",
   options: { ...RESOURCE_FORM_BASE, mode: "view" },

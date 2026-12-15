@@ -92,6 +92,7 @@ const MATRIX_OPTIONS = {
   tabs: MATRIX_TABS,
 };
 
+/** @internal */
 export const MATRIX_SAMPLE: BlockSample = {
   label: "Immediate save",
   options: { ...MATRIX_OPTIONS, saveMode: "immediate" },

@@ -211,6 +211,7 @@ const FORM_BASE = {
   kind: "create",
 };
 
+/** @internal */
 export const FORM_SAMPLE: BlockSample = {
   label: "Sections",
   options: { ...FORM_BASE, sections: FORM_SECTIONS, sectionNav: "side" },
