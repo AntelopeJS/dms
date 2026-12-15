@@ -281,7 +281,7 @@ export interface TableProps<T> {
 }
 
 export interface TableFooterTexts {
-  /** i18n key (`$`-prefixed) receiving `{ count }`, pluralized on it. */
+  /** Row count text: an i18n key (`$`) receiving `{ count }`, pluralized on it, or a text whose `{count}` is replaced. */
   countLabel?: string;
   /** Hint at the right of the count. */
   hint?: string;
