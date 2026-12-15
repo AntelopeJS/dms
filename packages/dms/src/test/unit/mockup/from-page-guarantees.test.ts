@@ -236,7 +236,13 @@ describe("[unit] mockup conversion guarantees on routes it cannot keep", () => {
 
   it("names a mockup after the page's route, never a name the mockup API reserves", () => {
     expect(
-      ["/books", "/", "/Blocks/Customers/:id", "/schema"].map(slugOf),
-    ).to.deep.equal(["books", "home", "blocks-customers-id", "schema-page"]);
+      ["/books", "/", "/Blocks/Customers/:id", "/schema", "/new"].map(slugOf),
+    ).to.deep.equal([
+      "books",
+      "home",
+      "blocks-customers-id",
+      "schema-page",
+      "new-page",
+    ]);
   });
 });

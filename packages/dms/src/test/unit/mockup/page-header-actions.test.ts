@@ -83,7 +83,7 @@ describe("[unit] mockup header button targets and confirmations", () => {
     expect(books?.headerActions).to.deep.equal([
       {
         label: "New book",
-        target: { type: "page", url: "/mockup?name=books&page=book-new" },
+        target: { type: "page", url: "/studio/books?page=book-new" },
         confirm: { title: "Start a book?" },
       },
       { label: "Export" },

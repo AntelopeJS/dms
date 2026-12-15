@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   defaultMockupsDir,
   mockupNameSchema,
+  mockupViewerPath,
   parseSpecObject,
   readSpecText,
 } from "../../mockup";
@@ -52,8 +53,7 @@ export async function namedPageTarget(
 }
 
 function viewerUrl(origin: string, target: MockupTarget): string {
-  const url = new URL("/mockup", origin);
-  url.searchParams.set("name", target.name);
+  const url = new URL(mockupViewerPath(target.name), origin);
   url.searchParams.set("width", "desktop");
   if (target.page !== undefined) url.searchParams.set("page", target.page);
   return url.href;
@@ -183,7 +183,7 @@ export function compareDrawn(
 }
 
 /**
- * Draws the mockup page in the dashboard's `/mockup` viewer at the desktop
+ * Draws the mockup page in the dashboard's `/studio` viewer at the desktop
  * width and pairs its blocks with the page's, read from the DOM. Neither is
  * screenshotted: a mockup block can read a live route, and the page shows
  * the values of its rows. The viewer is owner-only, so `context` is signed
@@ -209,7 +209,7 @@ export async function compareWithMockup(
     if (response?.status() === HTTP_NOT_FOUND) {
       return unavailable(
         target,
-        "The dashboard serves no /mockup viewer: it ships with the mockup engine, in development only.",
+        "The dashboard serves no /studio viewer: it ships with the mockup engine, in development only.",
       );
     }
     const drawn = await drawnPreview(page);

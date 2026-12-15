@@ -77,7 +77,7 @@ describe("[unit] mockup page links", () => {
     });
 
     expect(compiled.issues).to.deep.equal([]);
-    expect(navCardLink(compiled, 0)).to.equal("/mockup?name=demo&page=orders");
+    expect(navCardLink(compiled, 0)).to.equal("/studio/demo?page=orders");
     expect(compiled.pages.map((page) => page.links)).to.deep.equal([
       ["orders"],
       [],
@@ -128,9 +128,9 @@ describe("[unit] mockup page links", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(urls).to.deep.equal([
-      "/mockup?name=demo&page=order&record={{row._id}}",
-      "/mockup?name=demo&page=report",
-      "/mockup?name=demo&page=order&record={{row.customer}}",
+      "/studio/demo?page=order&record={{row._id}}",
+      "/studio/demo?page=report",
+      "/studio/demo?page=order&record={{row.customer}}",
     ]);
     expect(compiled.pages[0].links).to.deep.equal(["order", "report"]);
   });
@@ -151,7 +151,7 @@ describe("[unit] mockup page links", () => {
     const url = customActionSchema.parse(compiled.pages[0].tree[0].options)
       .rowActions.custom[0].target.url;
 
-    expect(url).to.equal("/mockup?name=demo&page=report");
+    expect(url).to.equal("/studio/demo?page=report");
   });
 });
 
@@ -253,9 +253,7 @@ describe("[unit] mockup sub-pages", () => {
       ],
     });
 
-    expect(navCardLink(compiled, 1)).to.equal(
-      "/mockup?name=demo&page=order-edit",
-    );
+    expect(navCardLink(compiled, 1)).to.equal("/studio/demo?page=order-edit");
   });
 });
 

@@ -131,7 +131,7 @@ describe("[unit] a live page converted into an existing mockup", () => {
       outcome: "added",
       mockup: "redesign",
       page: "invoices",
-      url: "/mockup?name=redesign&page=invoices",
+      url: "/studio/redesign?page=invoices",
       sketches: [],
       liveRoutes: ["api-books-revenue"],
     });

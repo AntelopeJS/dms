@@ -51,7 +51,7 @@ describe("[unit] mockup custom pages", () => {
       {
         type: "sketch",
         options: {
-          html: '<div class="lanes"><a href="/mockup?name=demo&amp;page=orders" target="_top">Orders</a></div>',
+          html: '<div class="lanes"><a href="/studio/demo?page=orders" target="_top">Orders</a></div>',
           height: 800,
           css: ".lanes{display:flex}",
           states: { empty: "<p>No cards</p>" },

@@ -58,6 +58,7 @@ export * from "./manage";
 export * from "./live-page";
 export * from "./live-page-section";
 export * from "./model";
+export * from "./page-links";
 export * from "./module-component";
 export * from "./module-components";
 export * from "./module-context";
@@ -90,7 +91,7 @@ const SKIP_BUILT_PAGES_ENABLED = "1";
 
 /**
  * Serves the mockups of `mockupsDir` (`<project root>/mockups` by default):
- * the `/api/mockup` routes and the `/mockup` page. Development only.
+ * the `/api/mockup` routes and the `/studio` page. Development only.
  */
 export function startMockupEngine(
   mockupsDir = defaultMockupsDir(),

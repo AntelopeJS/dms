@@ -45,7 +45,7 @@ export type ExportStart =
 /**
  * Starts printing the mockup `name` to `mockups/<name>/export.pdf` as a job
  * of `exportJobs`: a cover with its title, the date, its counts and contents
- * grouped by module, one sheet per screen drawn in the dashboard's `/mockup`
+ * grouped by module, one sheet per screen drawn in the dashboard's `/studio`
  * viewer with its menu path, mode, blocks and, when asked, its open
  * annotations, then its data model when asked and the spec has entities.
  * Refuses before the job starts a mockup that is missing, a spec or options

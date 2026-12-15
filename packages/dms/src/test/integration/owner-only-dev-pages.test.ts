@@ -28,17 +28,29 @@ const EDITOR_TREE = pageRoutePath("/settings/workspace/roles", "/editor-tree");
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
 
-interface DevArea {
+interface DevPage {
   slug: string;
+  /** The `place` option of the layout the page names: the viewer names none. */
+  place?: "list" | "new";
+}
+
+interface DevArea {
+  name: string;
+  pages: readonly DevPage[];
   api: string;
   start: (scratch: string) => void;
   stop: () => void;
 }
 
-/** The development-only areas whose page must stay the platform owner's alone. */
+/** The development-only areas whose pages must stay the platform owner's alone. */
 const DEV_AREAS: DevArea[] = [
   {
-    slug: "/mockup",
+    name: "Studio",
+    pages: [
+      { slug: "/studio/:name" },
+      { slug: "/studio", place: "list" },
+      { slug: "/studio/new", place: "new" },
+    ],
     api: "/api/mockup",
     start: (scratch) => startMockupEngine(scratch),
     stop: stopMockupEngine,
@@ -72,26 +84,43 @@ function nodeIds(nodes: RoleEditorPermissionNode[]): string[] {
   return nodes.flatMap((node) => [node.id, ...nodeIds(node.children ?? [])]);
 }
 
-for (const { slug, api, start, stop } of DEV_AREAS) {
-  describe(`[integration] the ${slug} development page`, () => {
-    let page: PageInfo;
-    let layout: string;
+for (const { name, pages, api, start, stop } of DEV_AREAS) {
+  describe(`[integration] the ${name} development pages`, () => {
     let scratch: string;
 
     before(async () => {
       scratch = await mkdtemp(join(tmpdir(), "dms-owner-only-page-"));
       start(scratch);
-      const found = registeredPage(slug);
-      if (!found) throw new Error(`${slug} registered no page`);
-      page = found;
-      layout = pageRoutePath(page.fullSlug, "/pagelayout");
     });
 
     after(async () => {
       stop();
       unregisterRoutesUnder(api);
-      pageInterfaceInternal.RegisterPage.unregister(page);
+      for (const { slug } of pages) {
+        const registered = registeredPage(slug);
+        if (registered) {
+          pageInterfaceInternal.RegisterPage.unregister(registered);
+        }
+      }
       await rm(scratch, { recursive: true, force: true });
+    });
+
+    for (const { slug, place } of pages) {
+      describePage(slug, place);
+    }
+  });
+}
+
+function describePage(slug: string, place: DevPage["place"]): void {
+  describe(`the page at ${slug}`, () => {
+    let page: PageInfo;
+    let layout: string;
+
+    before(() => {
+      const found = registeredPage(slug);
+      if (!found) throw new Error(`${slug} registered no page`);
+      page = found;
+      layout = pageRoutePath(page.fullSlug, "/pagelayout");
     });
 
     beforeEach(resetDatabase);
@@ -119,6 +148,17 @@ for (const { slug, api, start, stop } of DEV_AREAS) {
       const answer = await authorizedClient(owner.accessToken).get(layout);
 
       expect(answer.status, JSON.stringify(answer.data)).to.equal(HTTP_OK);
+    });
+
+    it("draws the Studio's layout, with the place the page is in (fails when the list or the New mockup page asks for the dashboard's layout, or the viewer names a place)", async () => {
+      const owner = await registerUser({ owner: true });
+
+      const answer = await authorizedClient(owner.accessToken).get(layout);
+
+      expect(answer.data.layout).to.deep.include({
+        componentName: "dms-mockup-layout",
+        options: place === undefined ? {} : { place },
+      });
     });
 
     it("is left out of the Roles editor, so no role can be granted it", async () => {

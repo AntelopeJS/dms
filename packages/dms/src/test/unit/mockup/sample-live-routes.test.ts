@@ -174,4 +174,21 @@ describe("[unit] mockup sample tree reads no live route", () => {
     ]);
     expect(options.logo).to.deep.equal({ src: inline });
   });
+
+  it("keeps a link to a page of its own mockup's viewer and confines the viewer of any other mockup, or the Studio's list (fails on a link read by the old /mockup path, or one that takes any /studio URL for the mockup's own)", () => {
+    const own = "/studio/demo?page=orders";
+    const links = [own, "/studio/other?page=orders", "/studio?page=orders"];
+
+    const compiled = compile(
+      page([
+        { type: "KpiCard", options: { title: "Revenue", fetchUrl: links } },
+      ]),
+    );
+
+    expect(optionsOf(compiled).fetchUrl).to.deep.equal([
+      own,
+      NO_FIXTURE_ROUTE,
+      NO_FIXTURE_ROUTE,
+    ]);
+  });
 });

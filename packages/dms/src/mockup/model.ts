@@ -57,8 +57,16 @@ export function slugOfText(text: string, max: number): string {
 
 /** A fixture key or an annotation id. */
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-/** The names `/api/mockup/<segment>` routes take before a mockup's own. */
-export const RESERVED_MOCKUP_NAMES: readonly string[] = ["schema", "example"];
+/**
+ * The names a mockup cannot take: the `/api/mockup/<segment>` routes that
+ * answer before a mockup's own, and the Studio's page that creates a mockup,
+ * `/studio/new`.
+ */
+export const RESERVED_MOCKUP_NAMES: readonly string[] = [
+  "schema",
+  "example",
+  "new",
+];
 
 /**
  * A mockup's directory name under `mockups/`: never a path of its own, nor a
@@ -68,7 +76,7 @@ export const mockupNameSchema = z
   .string()
   .regex(SLUG_PATTERN)
   .refine((name) => !RESERVED_MOCKUP_NAMES.includes(name), {
-    message: "is reserved by the mockup API",
+    message: "is reserved by the Studio",
   })
   .brand("Mockup");
 export type MockupName = z.infer<typeof mockupNameSchema>;

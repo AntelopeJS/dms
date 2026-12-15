@@ -61,7 +61,7 @@ describe("[unit] mockup sketch links", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(drawnHtml(compiled)).to.equal(
-      '<a href="/mockup?name=demo&amp;page=orders" target="_top" class="cta">Orders</a><a href="#top">Top</a>',
+      '<a href="/studio/demo?page=orders" target="_top" class="cta">Orders</a><a href="#top">Top</a>',
     );
     expect(compiled.pages[0].links).to.deep.equal(["orders"]);
   });
@@ -79,7 +79,7 @@ describe("[unit] mockup sketch links", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(drawnHtml(compiled, 1)).to.equal(
-      '<a href="/mockup?name=demo&amp;page=order-edit&amp;record={{params.id}}" target="_top">Edit</a><a href="/mockup?name=demo&amp;page=orders" target="_top">Back</a>',
+      '<a href="/studio/demo?page=order-edit&amp;record={{params.id}}" target="_top">Edit</a><a href="/studio/demo?page=orders" target="_top">Back</a>',
     );
   });
 
@@ -95,7 +95,7 @@ describe("[unit] mockup sketch links", () => {
       },
     ]);
     expect(drawnHtml(compiled)).to.equal(
-      '<a href="/mockup?name=demo&amp;page=missing" target="_top">Gone</a>',
+      '<a href="/studio/demo?page=missing" target="_top">Gone</a>',
     );
     expect(compiled.pages[0].links).to.deep.equal([]);
   });
@@ -103,7 +103,7 @@ describe("[unit] mockup sketch links", () => {
   it("refuses any other link: a site, a viewer URL written by hand, an id that is no page id, a target of its own, and a page link on an SVG <a> (fails when one is drawn)", () => {
     const sketches = [
       '<a href="https://example.com">x</a>',
-      '<a href="/mockup?name=demo&amp;page=orders">x</a>',
+      '<a href="/studio/demo?page=orders">x</a>',
       '<a href="page:Not An Id">x</a>',
       '<a href="page:orders" target="_blank">x</a>',
       '<svg><a href="page:orders"><text>x</text></a></svg>',

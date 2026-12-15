@@ -140,11 +140,11 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     expect(await foldersOf(served())).to.deep.equal(["desk", ...names].sort());
   });
 
-  it("falls back to `mockup` for a title with no letter, skips a reserved name, and keeps the letters of an accented title (fails on an empty or reserved name, or a slug that drops accented letters)", async () => {
+  it("falls back to `mockup` for a title with no letter, skips a reserved name, `new` included, which is the Studio's page that creates a mockup, and keeps the letters of an accented title (fails on an empty or reserved name, or a slug that drops accented letters)", async () => {
     const { owner } = served();
 
     const names = [];
-    for (const title of ["???", "Schema", "Example", "Équipe café"]) {
+    for (const title of ["???", "Schema", "Example", "New", "Équipe café"]) {
       const answer = await owner.post(MOCKUP_API, { title });
       names.push(namedSchema.parse(answer.data).name);
     }
@@ -153,6 +153,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       "mockup",
       "schema-2",
       "example-2",
+      "new-2",
       "equipe-cafe",
     ]);
   });

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type FixtureScope, fixtureUrl, MOCKUP_API } from "./fixtures";
 import type { Json, JsonObject } from "./model";
 import { jsonObjectSchema } from "./model";
-import { MOCKUP_VIEWER_PATH } from "./page-links";
+import { mockupViewerPath } from "./page-links";
 
 /**
  * The option keys whose string a block requests or loads: the keys the
@@ -36,9 +36,7 @@ function readsFixtureOnly(value: string, scope: FixtureScope): boolean {
     const url = new URL(value, `${DASHBOARD}/`);
     if (url.protocol === INLINE_DATA) return true;
     if (url.origin !== DASHBOARD) return false;
-    if (url.pathname === MOCKUP_VIEWER_PATH) {
-      return url.searchParams.get("name") === scope.name;
-    }
+    if (url.pathname === mockupViewerPath(scope.name)) return true;
     return url.pathname.startsWith(pagesPrefix(scope));
   } catch {
     return false;

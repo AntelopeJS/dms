@@ -14,7 +14,7 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
 
 /**
  * The tools that drive a dev-only mockup (`mockups/<name>/spec.json`, drawn on
- * `/mockup`): read and resolve a reviewer's annotations, read, write or patch
+ * `/studio`): read and resolve a reviewer's annotations, read, write or patch
  * the spec, make a custom section a reusable component (which writes
  * `design/components/<name>.json` too), link a Composition to the custom
  * component that builds it on the real page, convert a live page into one, build
