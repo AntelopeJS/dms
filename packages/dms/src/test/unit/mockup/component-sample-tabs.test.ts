@@ -144,3 +144,55 @@ describe("[unit] component sample tabs", () => {
     ]);
   });
 });
+
+describe("[unit] component samples of a block type a module registers", () => {
+  before(() => {
+    RegisterBlockType({
+      type: "SamplesProbeBroken",
+      componentName: "samples-probe-broken",
+      meta: { name: "Broken probe" },
+      schema: z.object({ count: z.number() }),
+      sample: { options: { count: "three" } },
+    });
+    RegisterBlockType({
+      type: "SamplesProbeGood",
+      componentName: "samples-probe-good",
+      meta: { name: "Good probe" },
+      schema: z.object({ count: z.number() }),
+      sample: { options: { count: 3 } },
+    });
+    RegisterBlockType({
+      type: "SamplesProbeBare",
+      componentName: "samples-probe-bare",
+      meta: { name: "Bare probe" },
+      schema: z.object({ title: z.string().default("Untitled") }),
+    });
+    RegisterBlockType({
+      type: "SamplesProbeSilent",
+      componentName: "samples-probe-silent",
+      meta: { name: "Silent probe" },
+      schema: z.object({ title: z.string().default("Untitled") }),
+      sample: null,
+    });
+  });
+
+  it("is left out when its sample breaks its own options, and the others are still drawn (fails on a card that keeps the broken tree, or an answer that throws)", () => {
+    const types = componentSamples().map(({ type }) => type);
+
+    expect(types).to.not.include("SamplesProbeBroken");
+    expect(types).to.include("SamplesProbeGood");
+  });
+
+  it("is drawn with its defaults when it registers no sample (fails on a type with no sample left out)", () => {
+    const card = cardOf("SamplesProbeBare");
+
+    expect(card.tree.type).to.equal("SamplesProbeBare");
+    expect(card.fixtures).to.deep.equal({});
+  });
+
+  it("is absent when its sample is null (fails on a null drawn as no sample)", () => {
+    const types = componentSamples().map(({ type }) => type);
+
+    expect(types).to.not.include("SamplesProbeSilent");
+  });
+});

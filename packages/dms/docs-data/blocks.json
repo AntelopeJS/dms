@@ -9106,7 +9106,33 @@
         "level": "organism",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "options": {
+          "tree": {
+            "component": "DmsCardPanel",
+            "props": {
+              "title": "Loyalty programme"
+            },
+            "children": [
+              {
+                "component": "DmsStatusPill",
+                "props": {
+                  "label": "Gold",
+                  "tone": "warning"
+                }
+              },
+              {
+                "component": "DmsMeterBar",
+                "props": {
+                  "label": "Points to Platinum",
+                  "hint": "280 points to go",
+                  "value": 72
+                }
+              }
+            ]
+          }
+        }
+      },
       "config": {
         "tree": {
           "type": "object",
@@ -10673,7 +10699,60 @@
         "level": "atom",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "options": {
+          "gap": "16px",
+          "minColumnWidth": "120px"
+        },
+        "children": [
+          {
+            "type": "GridRow",
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Column 1",
+                  "height": "72px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Column 2",
+                  "height": "72px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Column 3",
+                  "height": "72px"
+                }
+              }
+            ]
+          },
+          {
+            "type": "GridRow",
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Spans 2 columns",
+                  "height": "72px"
+                },
+                "colSpan": 2
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Column 3",
+                  "height": "72px"
+                }
+              }
+            ]
+          }
+        ]
+      },
       "config": {
         "gap": {
           "type": "string",
@@ -10718,7 +10797,31 @@
         "level": "atom",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "parent": {
+          "type": "Grid",
+          "options": {
+            "gap": "16px",
+            "minColumnWidth": "120px"
+          }
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Column 1",
+              "height": "72px"
+            }
+          },
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Column 2",
+              "height": "72px"
+            }
+          }
+        ]
+      },
       "config": {},
       "defaults": {},
       "childMeta": {
@@ -10753,7 +10856,107 @@
           "EmptyState"
         ]
       },
-      "sample": null,
+      "sample": {
+        "options": {
+          "fetchUrl": "fixture:usage",
+          "field": "calls",
+          "fallback": {
+            "title": "No calls yet",
+            "description": "Calls to this route appear here once it is used.",
+            "icon": "i-ph-moon-stars",
+            "actions": [
+              {
+                "label": "Test this route",
+                "to": "#"
+              }
+            ]
+          }
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "Charts",
+              "height": "96px"
+            }
+          }
+        ],
+        "label": "Allowed",
+        "fixtures": {
+          "usage": {
+            "calls": 12
+          }
+        },
+        "variants": [
+          {
+            "options": {
+              "fetchUrl": "fixture:usage",
+              "field": "calls",
+              "fallback": {
+                "title": "No calls yet",
+                "description": "Calls to this route appear here once it is used.",
+                "icon": "i-ph-moon-stars",
+                "actions": [
+                  {
+                    "label": "Test this route",
+                    "to": "#"
+                  }
+                ]
+              }
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Charts",
+                  "height": "96px"
+                }
+              }
+            ],
+            "id": "blocked",
+            "label": "Blocked",
+            "fixtures": {
+              "usage": {
+                "calls": 0
+              }
+            }
+          },
+          {
+            "options": {
+              "fetchUrl": "fixture:usage",
+              "field": "calls",
+              "fallback": {
+                "title": "No calls yet",
+                "description": "Calls to this route appear here once it is used.",
+                "icon": "i-ph-moon-stars",
+                "actions": [
+                  {
+                    "label": "Test this route",
+                    "to": "#"
+                  }
+                ]
+              }
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Charts",
+                  "height": "96px"
+                }
+              }
+            ],
+            "id": "loading",
+            "label": "Loading",
+            "loading": true,
+            "fixtures": {
+              "usage": {
+                "calls": 0
+              }
+            }
+          }
+        ]
+      },
       "config": {
         "fetchUrl": {
           "type": "string",
@@ -11103,7 +11306,145 @@
         "level": "atom",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "options": {
+          "alignment": "start",
+          "distribution": "space-between",
+          "spacing": "16px"
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "40px",
+              "height": "40px",
+              "width": "120px"
+            }
+          },
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "72px",
+              "height": "72px",
+              "width": "120px"
+            }
+          },
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "56px",
+              "height": "56px",
+              "width": "120px"
+            }
+          }
+        ],
+        "label": "Start",
+        "variants": [
+          {
+            "options": {
+              "alignment": "center",
+              "distribution": "space-between",
+              "spacing": "16px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "40px",
+                  "height": "40px",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "72px",
+                  "height": "72px",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "56px",
+                  "height": "56px",
+                  "width": "120px"
+                }
+              }
+            ],
+            "id": "center",
+            "label": "Center"
+          },
+          {
+            "options": {
+              "alignment": "end",
+              "distribution": "space-between",
+              "spacing": "16px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "40px",
+                  "height": "40px",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "72px",
+                  "height": "72px",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "56px",
+                  "height": "56px",
+                  "width": "120px"
+                }
+              }
+            ],
+            "id": "end",
+            "label": "End"
+          },
+          {
+            "options": {
+              "alignment": "stretch",
+              "distribution": "space-between",
+              "spacing": "16px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "144px",
+                  "height": "144px",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Stretched",
+                  "width": "120px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Stretched",
+                  "width": "120px"
+                }
+              }
+            ],
+            "id": "stretch",
+            "label": "Stretch"
+          }
+        ]
+      },
       "config": {
         "alignment": {
           "type": "string",
@@ -14402,7 +14743,31 @@
         "level": "atom",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "parent": {
+          "type": "HStack",
+          "before": [
+            {
+              "type": "Placeholder",
+              "options": {
+                "label": "Left",
+                "height": "48px",
+                "width": "120px"
+              }
+            }
+          ],
+          "after": [
+            {
+              "type": "Placeholder",
+              "options": {
+                "label": "Right",
+                "height": "48px",
+                "width": "120px"
+              }
+            }
+          ]
+        }
+      },
       "config": {
         "minSize": {
           "type": "string",
@@ -17515,7 +17880,109 @@
         "level": "atom",
         "madeOf": []
       },
-      "sample": null,
+      "sample": {
+        "options": {
+          "alignment": "start",
+          "spacing": "12px"
+        },
+        "children": [
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "160px",
+              "height": "48px",
+              "width": "160px"
+            }
+          },
+          {
+            "type": "Placeholder",
+            "options": {
+              "label": "240px",
+              "height": "48px",
+              "width": "240px"
+            }
+          }
+        ],
+        "label": "Start",
+        "variants": [
+          {
+            "options": {
+              "alignment": "center",
+              "spacing": "12px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "160px",
+                  "height": "48px",
+                  "width": "160px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "240px",
+                  "height": "48px",
+                  "width": "240px"
+                }
+              }
+            ],
+            "id": "center",
+            "label": "Center"
+          },
+          {
+            "options": {
+              "alignment": "end",
+              "spacing": "12px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "160px",
+                  "height": "48px",
+                  "width": "160px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "240px",
+                  "height": "48px",
+                  "width": "240px"
+                }
+              }
+            ],
+            "id": "end",
+            "label": "End"
+          },
+          {
+            "options": {
+              "alignment": "stretch",
+              "spacing": "12px"
+            },
+            "children": [
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Stretched",
+                  "height": "48px"
+                }
+              },
+              {
+                "type": "Placeholder",
+                "options": {
+                  "label": "Stretched",
+                  "height": "48px"
+                }
+              }
+            ],
+            "id": "stretch",
+            "label": "Stretch"
+          }
+        ]
+      },
       "config": {
         "alignment": {
           "type": "string",

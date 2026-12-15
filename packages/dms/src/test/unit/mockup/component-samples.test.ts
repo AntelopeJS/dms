@@ -1,13 +1,11 @@
-import {
-  ListBlockTypes,
-  RegisterBlockType,
-} from "@antelopejs/interface-dms/base/block-types";
+import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import { expect } from "chai";
 import { z } from "zod";
 import {
   type ComponentSample,
   componentSamples,
   DEFAULT_SAMPLE_ID,
+  type MockupNode,
 } from "../../../mockup";
 
 /** The block types registered when this file loads: the ones the interface ships, before a test registers its own. */
@@ -31,6 +29,10 @@ function cardOf(type: string): ComponentSample {
   return card;
 }
 
+function typesOf(node: MockupNode): string[] {
+  return [node.type ?? "", ...(node.children ?? []).flatMap(typesOf)];
+}
+
 const tableTreeSchema = z.object({
   options: z.object({ source: z.object({ fetchUrl: z.string() }) }),
 });
@@ -52,29 +54,46 @@ describe("[unit] component samples", () => {
     expect(expected.filter((tab) => !drawn.has(tab))).to.deep.equal([]);
   });
 
-  it("answers no card for a block type whose sample is null (fails on one that draws it with its defaults)", () => {
+  it("gives every built-in block type a sample (fails, naming the type, on a catalog block whose sample is null)", () => {
     const silent = BUILT_IN.filter(({ sample }) => sample === null).map(
       ({ type }) => type,
     );
-    const drawn = new Set(componentSamples().map(({ type }) => type));
 
-    expect(silent).to.include("Grid");
-    expect(silent.filter((type) => drawn.has(type))).to.deep.equal([]);
+    expect(
+      silent,
+      `block types whose sample is null: ${silent.join(", ")}`,
+    ).to.deep.equal([]);
   });
 
-  it("lists the cards in the order ListBlockTypes lists the types (fails on a sorted answer)", () => {
+  it("lists the tabs of a type together, the types in the order ListBlockTypes lists them (fails on a sorted answer, or tabs of one type split apart)", () => {
     const order = ListBlockTypes().map(({ type }) => type);
-    const drawn = componentSamples().map(({ type }) => type);
+    const types = componentSamples().map(({ type }) => type);
+    const runs = types.filter((type, index) => type !== types[index - 1]);
 
-    expect(drawn).to.deep.equal(order.filter((type) => drawn.includes(type)));
+    expect(runs).to.deep.equal([...new Set(types)]);
+    expect(runs).to.deep.equal(order.filter((type) => runs.includes(type)));
   });
 
-  it("holds the block itself as the tree, under the type the card names (fails on a tree wrapped in a page or another block)", () => {
+  it("holds the block in its tree, as the tree itself or inside the parent its tab names (fails on a tree wrapped in a page or in a block the sample does not name)", () => {
     const cards = builtInCards();
+    const rootOf = ({ type, id }: ComponentSample) => {
+      const sample = BUILT_IN.find((entry) => entry.type === type)?.sample;
+      const body =
+        id === DEFAULT_SAMPLE_ID
+          ? sample
+          : sample?.variants?.find((variant) => variant.id === id);
+      return body?.parent?.type ?? type;
+    };
 
     expect(cards.length).to.be.greaterThan(20);
     expect(
-      cards.filter(({ type, tree }) => tree.type !== type).map((c) => c.type),
+      cards
+        .filter(
+          (card) =>
+            card.tree.type !== rootOf(card) ||
+            !typesOf(card.tree).includes(card.type),
+        )
+        .map(({ type, id }) => `${type}/${id}`),
     ).to.deep.equal([]);
   });
 
@@ -117,57 +136,5 @@ describe("[unit] component samples", () => {
     );
 
     expect(new Set(routes).size).to.equal(routes.length);
-  });
-
-  describe("a block type a module registers", () => {
-    before(() => {
-      RegisterBlockType({
-        type: "SamplesProbeBroken",
-        componentName: "samples-probe-broken",
-        meta: { name: "Broken probe" },
-        schema: z.object({ count: z.number() }),
-        sample: { options: { count: "three" } },
-      });
-      RegisterBlockType({
-        type: "SamplesProbeGood",
-        componentName: "samples-probe-good",
-        meta: { name: "Good probe" },
-        schema: z.object({ count: z.number() }),
-        sample: { options: { count: 3 } },
-      });
-      RegisterBlockType({
-        type: "SamplesProbeBare",
-        componentName: "samples-probe-bare",
-        meta: { name: "Bare probe" },
-        schema: z.object({ title: z.string().default("Untitled") }),
-      });
-      RegisterBlockType({
-        type: "SamplesProbeSilent",
-        componentName: "samples-probe-silent",
-        meta: { name: "Silent probe" },
-        schema: z.object({ title: z.string().default("Untitled") }),
-        sample: null,
-      });
-    });
-
-    it("is left out when its sample breaks its own options, and the others are still drawn (fails on a card that keeps the broken tree, or an answer that throws)", () => {
-      const types = componentSamples().map(({ type }) => type);
-
-      expect(types).to.not.include("SamplesProbeBroken");
-      expect(types).to.include("SamplesProbeGood");
-    });
-
-    it("is drawn with its defaults when it registers no sample (fails on a type with no sample left out)", () => {
-      const card = cardOf("SamplesProbeBare");
-
-      expect(card.tree.type).to.equal("SamplesProbeBare");
-      expect(card.fixtures).to.deep.equal({});
-    });
-
-    it("is absent when its sample is null (fails on a null drawn as no sample)", () => {
-      const types = componentSamples().map(({ type }) => type);
-
-      expect(types).to.not.include("SamplesProbeSilent");
-    });
   });
 });

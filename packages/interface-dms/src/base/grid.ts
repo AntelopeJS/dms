@@ -1,6 +1,7 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import { placeholderSample } from "./internal/placeholder-samples";
 
 const GRID_COMPONENT_NAME = "dms-grid-block";
 const GRID_ROW_COMPONENT_NAME = "dms-grid-row";
@@ -139,7 +140,29 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: null,
+  sample: {
+    options: { gap: "16px", minColumnWidth: "120px" },
+    children: [
+      {
+        type: "GridRow",
+        children: [
+          placeholderSample("Column 1", { height: "72px" }),
+          placeholderSample("Column 2", { height: "72px" }),
+          placeholderSample("Column 3", { height: "72px" }),
+        ],
+      },
+      {
+        type: "GridRow",
+        children: [
+          {
+            ...placeholderSample("Spans 2 columns", { height: "72px" }),
+            colSpan: 2,
+          },
+          placeholderSample("Column 3", { height: "72px" }),
+        ],
+      },
+    ],
+  },
 });
 
 RegisterBlockType({
@@ -155,5 +178,14 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: null,
+  sample: {
+    parent: {
+      type: "Grid",
+      options: { gap: "16px", minColumnWidth: "120px" },
+    },
+    children: [
+      placeholderSample("Column 1", { height: "72px" }),
+      placeholderSample("Column 2", { height: "72px" }),
+    ],
+  },
 });

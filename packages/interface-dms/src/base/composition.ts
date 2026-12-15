@@ -162,5 +162,26 @@ RegisterBlockType({
     level: "organism",
     madeOf: [],
   },
-  sample: null,
+  sample: {
+    options: {
+      tree: {
+        component: "DmsCardPanel",
+        props: { title: "Loyalty programme" },
+        children: [
+          {
+            component: "DmsStatusPill",
+            props: { label: "Gold", tone: "warning" },
+          },
+          {
+            component: "DmsMeterBar",
+            props: {
+              label: "Points to Platinum",
+              hint: "280 points to go",
+              value: 72,
+            },
+          },
+        ],
+      },
+    },
+  },
 });

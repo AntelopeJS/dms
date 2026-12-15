@@ -33,6 +33,30 @@ describe("[unit] mockup component samples route", () => {
     expect(Object.keys(table?.fixtures ?? {})).to.deep.equal([
       `${MOCKUP_API}/component-samples/pages/table-view/fixtures/rows`,
     ]);
-    expect(samples.map((card) => card.type)).to.not.include("Grid");
+  });
+
+  it("lists one entry per tab of a card, a type's own sample first under its label, then each variant, a loading tab marked (fails on a route that answers one entry per type, or drops a tab's label or loading mark)", async () => {
+    const { owner } = served();
+
+    const { samples } = samplesSchema.parse(
+      (await owner.get(`${MOCKUP_API}/schema/samples`)).data,
+    );
+    const tabsOf = (type: string) =>
+      samples.filter((card) => card.type === type);
+
+    expect(tabsOf("HStack").map(({ id, label }) => [id, label])).to.deep.equal([
+      ["default", "Start"],
+      ["center", "Center"],
+      ["end", "End"],
+      ["stretch", "Stretch"],
+    ]);
+    expect(
+      tabsOf("Guard").map(({ id, loading }) => [id, loading]),
+    ).to.deep.equal([
+      ["default", undefined],
+      ["blocked", undefined],
+      ["loading", true],
+    ]);
+    expect(tabsOf("Spacer")[0].tree.type).to.equal("HStack");
   });
 });

@@ -47,7 +47,7 @@ await test("every core block type declares a level and the parts it is built fro
   assert.deepEqual(failures, []);
 });
 
-await test("every core block type declares a sample, null when it draws nothing on its own", () => {
+await test("every core block type declares a sample", () => {
   const undeclared = ListBlockTypes()
     .filter((entry) => entry.sample === undefined)
     .map((entry) => `${entry.type}: sample is undefined`);
