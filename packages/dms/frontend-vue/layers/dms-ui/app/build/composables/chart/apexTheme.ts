@@ -34,6 +34,7 @@ const SOLID_GRID = 0;
 const HEAD_MARKER_TYPES: ChartType[] = ["line", "area"];
 /** A radar draws its own polygon grid; the cartesian one would cross the card. */
 const OWN_GRID_TYPES: ChartType[] = ["radar"];
+const BOTTOM_LEGEND_TYPES: ChartType[] = ["radar"];
 
 /** Theme colors every section of an Apex config reads once per build. */
 export interface ApexThemeColors {
@@ -78,7 +79,11 @@ export function buildLegend(
   markers.shape = "square";
   return {
     show: input.showLegend ?? true,
-    position: input.legendPosition ?? (isCircular ? "bottom" : "top"),
+    position:
+      input.legendPosition ??
+      (isCircular || BOTTOM_LEGEND_TYPES.includes(input.type)
+        ? "bottom"
+        : "top"),
     horizontalAlign: "right",
     fontSize: LEGEND_FONT_SIZE,
     labels: { colors: theme.muted },
