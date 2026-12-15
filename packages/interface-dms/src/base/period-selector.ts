@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import type { BaseComponentProps } from "./types";
 import { SIZES } from "./types/size";
 
@@ -348,6 +353,11 @@ export const PeriodSelectorSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<PeriodSelectorProps>;
 
+/** What the card's tabs share: a 90-day cap on a custom range, and a scope id of its own so no sample writes the `?<id>.period=` another one does. */
+const PERIOD_SELECTOR_SAMPLE_BODY: BlockSample = {
+  options: { showRangeLabel: true, maxDays: 90 },
+};
+
 RegisterBlockType({
   type: "PeriodSelector",
   componentName: PERIOD_SELECTOR_COMPONENT_NAME,
@@ -360,5 +370,49 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["segmented", "button"],
   },
-  sample: {},
+  sample: {
+    options: {
+      ...PERIOD_SELECTOR_SAMPLE_BODY.options,
+      id: "sample-period-popover",
+      variant: "default",
+      defaultPreset: "last-30-days",
+      presets: [
+        "today",
+        "yesterday",
+        "last-7-days",
+        "last-30-days",
+        "this-month",
+        "last-month",
+        "ytd",
+        "custom",
+      ],
+      comparisons: ["none", "previous-period", "previous-year"],
+      comparisonControl: "menu",
+      rangeLabel: "absolute",
+    },
+    label: "Popover",
+    variants: [
+      {
+        id: "segmented",
+        label: "Segmented",
+        options: {
+          ...PERIOD_SELECTOR_SAMPLE_BODY.options,
+          id: "sample-period-segmented",
+          variant: "segmented",
+          defaultPreset: "last-7-days",
+          presets: ["last-24h", "last-7-days", "last-30-days", "last-90-days"],
+          presetLabels: {
+            "last-24h": "24h",
+            "last-7-days": "7d",
+            "last-30-days": "30d",
+            "last-90-days": "90d",
+          },
+          comparisons: ["none", "previous-period"],
+          comparisonControl: "toggle",
+          comparisonLabels: { "previous-period": "Compare" },
+          rangeLabel: "relative",
+        },
+      },
+    ],
+  },
 });
