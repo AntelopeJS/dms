@@ -57,7 +57,7 @@ const handleTextInput = (value: string | number) => {
         />
       </UButton>
       <template #content>
-        <LazyUColorPicker
+        <UColorPicker
           class="p-2"
           :model-value="validColor"
           @update:model-value="handlePickerInput"

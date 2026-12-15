@@ -113,7 +113,7 @@ describe("the Design system mode", () => {
     ).toBe(true);
     expect(findAll("[data-dms-design-role-card]")).toHaveLength(7);
     expect(find("[data-dms-design-logo]")).not.toBeNull();
-    expect(find("[data-dms-design-seed]")).not.toBeNull();
+    expect(find("[data-dms-design-seed] input[type=color]")).toBeTruthy();
     expect(findAll("[data-dms-design-role-row]")).toHaveLength(6);
     expect(find("[data-dms-design-neutral]")).not.toBeNull();
     expect(
