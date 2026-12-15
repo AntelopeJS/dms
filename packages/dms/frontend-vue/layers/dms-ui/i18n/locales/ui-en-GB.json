@@ -213,6 +213,14 @@
         "move": "Drag to reorder, or use the arrow keys",
         "disabled": "Clear the search, filters and tab to reorder",
         "error": "The new order could not be saved"
+      },
+      "inline_edit": {
+        "cell": "{column} of {row}",
+        "start": "Edit {cell}",
+        "hint": "Click to edit",
+        "saving": "Saving…",
+        "not_saved": "Not saved: click to try again",
+        "error": "The change could not be saved"
       }
     },
     "table_form": {
@@ -548,6 +556,11 @@
         "l": {
           "description": "Switch the page between Live and Pause"
         }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Save the edits of a Matrix"
+        }
       }
     },
     "notifications": {
@@ -771,6 +784,34 @@
       "instant_hint": "Changes on this page are saved as soon as you make them",
       "not_saved": "Not saved",
       "retry": "Retry"
+    },
+    "block_save": {
+      "saved_toast": "{count} change saved | {count} changes saved",
+      "not_saved_toast": "{count} change wasn't saved | {count} changes weren't saved",
+      "failed": "Couldn't save “{title}”",
+      "retry": "Retry",
+      "undo": "Undo",
+      "undone": "Changes undone",
+      "undo_failed": "Couldn't undo the changes",
+      "confirm": "Continue",
+      "conflict_title": "“{title}” was changed meanwhile",
+      "conflict_description": "Someone else changed it since you opened the page. Overwrite their change with yours, or discard yours.",
+      "overwrite": "Overwrite",
+      "discard": "Discard",
+      "gone": "“{title}” no longer exists",
+      "unaddressed": "This change follows a new item the server has not named yet. Reload the page and make the change again.",
+      "save_label": "Save {count} change | Save {count} changes",
+      "edits_count": "{count} edit | {count} edits",
+      "discard_all": "Discard all",
+      "review": {
+        "title": "Review {count} change | Review {count} changes",
+        "description": "These changes will be saved as listed.",
+        "back": "Keep editing",
+        "change": "Change",
+        "values": "Before and after"
+      },
+      "status_refused": "Not saved",
+      "status_conflict": "Changed by someone else meanwhile"
     },
     "blocks": {
       "empty": "Nothing to show yet",
@@ -1846,6 +1887,14 @@
     },
     "drawer": {
       "resize": "Resize the drawer"
+    },
+    "matrix": {
+      "action_edit": "Edit cells",
+      "cell_label": "{column} of {row}",
+      "cell_value": "{column} of {row}: {value}",
+      "saving": "Saving",
+      "staged": "Changed, not saved yet. Was {value}",
+      "save_failed": "The changes couldn't be saved"
     }
   }
 }

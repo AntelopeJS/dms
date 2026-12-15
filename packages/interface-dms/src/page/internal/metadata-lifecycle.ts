@@ -39,6 +39,7 @@ export {
   ownRouteProperties,
 } from "./metadata-registration";
 export { extensionComponentPath } from "./metadata-extensions";
+export { claimEmbeddedBlocks } from "./embedded-block-claims";
 export { actionPermissions } from "./metadata-components";
 export {
   prepareUploadOptions,

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.8.0...interface-dms-builder-v0.8.1)
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#1839](https://github.com/AntelopeJS/dms/pull/1839))
+
 ## v0.8.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.7.0...interface-dms-builder-v0.8.0)

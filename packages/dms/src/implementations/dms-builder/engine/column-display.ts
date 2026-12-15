@@ -70,6 +70,11 @@ export interface DisplayFacts {
   currency?: string;
   /** The column's native type, when the catalog states one. */
   native?: string;
+  /**
+   * Whether the profile shows only whole numbers: the ends of the range and every category.
+   * Undefined when the profile holds neither a range nor categories: no evidence.
+   */
+  wholeNumbers?: boolean;
 }
 
 /** A display a rule chose, and the rule. */
@@ -156,7 +161,10 @@ export function proposeDisplay(facts: DisplayFacts): ChosenDisplay | undefined {
     !facts.isRelation &&
     isMoneyName(facts.column)
     ? {
-        display: priceDisplay(facts.currency, moneyUnitOfNative(facts.native)),
+        display: priceDisplay(
+          facts.currency,
+          moneyUnitOfNative(facts.native, facts.wholeNumbers),
+        ),
         rule: "D2",
       }
     : undefined;

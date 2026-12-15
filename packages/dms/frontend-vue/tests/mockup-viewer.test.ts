@@ -8,8 +8,8 @@ import {
   parseMockupState,
   specPointerFor,
 } from "../layers/dms-ui/app/entries/utils/mockup";
+import { FakeMockupFeed } from "./helpers/mockup-feed-backend";
 import {
-  FakeMockupFeed,
   flush,
   mockupPage,
   mockupState,

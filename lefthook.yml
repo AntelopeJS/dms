@@ -4,7 +4,7 @@ pre-commit:
     playground-types:
       priority: 1
       glob: "packages/dms/{playground/frontend-vue,frontend-vue}/**/*.{ts,vue}"
-      run: test -e packages/dms/playground/.frontend-vue-types/tsconfig.json || pnpm --dir packages/dms/playground run -s types:prepare
+      run: test -e packages/dms/playground/.frontend-vue-types/tsconfig.json || { { test -e packages/dms-design/dist/index.js || pnpm --dir packages/dms-design run -s build; } && pnpm --dir packages/dms/playground run -s types:prepare; }
     no-suppressions:
       glob: "{eslint-suppressions.json,**/eslint-suppressions.json}"
       run: node packages/dms-eslint-plugin/bin/dms-no-suppressions.mjs

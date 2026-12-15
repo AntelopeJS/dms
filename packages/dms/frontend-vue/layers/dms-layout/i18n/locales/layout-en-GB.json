@@ -655,6 +655,10 @@
           "livetoggle": {
             "title": "Live toggle",
             "description": "Pages with a Live / Pause switch."
+          },
+          "matrix": {
+            "title": "Matrix",
+            "description": "Editable grids with unsaved edits."
           }
         }
       },

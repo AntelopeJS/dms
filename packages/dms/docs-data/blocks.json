@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dmsVersion": "0.31.1",
+  "dmsVersion": "0.31.5",
   "blocks": [
     {
       "type": "ActivityFeed",
@@ -12030,6 +12030,288 @@
       }
     },
     {
+      "type": "Matrix",
+      "componentName": "dms-matrix-block",
+      "meta": {
+        "name": "Matrix",
+        "icon": "i-ph-grid-nine",
+        "description": "An editable grid over a module's own routes: records, quantities by size and store, a weekly roster.",
+        "group": "data",
+        "level": "organism",
+        "madeOf": [
+          "TableView",
+          "input",
+          "button"
+        ]
+      },
+      "sample": {
+        "options": {
+          "fetchUrl": "fixture:rows",
+          "rowIdKey": "_id",
+          "labelKey": "store",
+          "columns": {
+            "store": {
+              "name": "Store",
+              "type": "string",
+              "order": 1,
+              "editable": false
+            },
+            "size40": {
+              "name": "40",
+              "type": "number",
+              "order": 2
+            },
+            "size41": {
+              "name": "41",
+              "type": "number",
+              "order": 3
+            },
+            "size42": {
+              "name": "42",
+              "type": "number",
+              "order": 4
+            }
+          }
+        },
+        "fixtures": {
+          "rows": [
+            {
+              "_id": "s1",
+              "store": "Lyon",
+              "size40": 12,
+              "size41": 8,
+              "size42": 5
+            },
+            {
+              "_id": "s2",
+              "store": "Nantes",
+              "size40": 4,
+              "size41": 10,
+              "size42": 7
+            },
+            {
+              "_id": "s3",
+              "store": "Lille",
+              "size40": 9,
+              "size41": 3,
+              "size42": 11
+            }
+          ]
+        }
+      },
+      "config": {
+        "fetchUrl": {
+          "type": "string",
+          "description": "Route listing the rows, as a table over a route does.",
+          "ui": {
+            "label": "List route",
+            "group": "data",
+            "widget": "url"
+          }
+        },
+        "saveUrl": {
+          "type": "string",
+          "optional": true,
+          "description": "Route receiving the changed cells. Without it the grid is read-only.",
+          "ui": {
+            "label": "Save route",
+            "group": "data",
+            "widget": "url"
+          }
+        },
+        "columns": {
+          "type": "unknown",
+          "ui": {
+            "label": "Columns",
+            "group": "content",
+            "widget": "json",
+            "initial": {}
+          }
+        },
+        "rowIdKey": {
+          "type": "string",
+          "default": "_id",
+          "ui": {
+            "label": "Row id field",
+            "group": "advanced"
+          }
+        },
+        "labelKey": {
+          "type": "string",
+          "optional": true,
+          "description": "The column that names a row in the titles of its windows.",
+          "ui": {
+            "label": "Label field",
+            "group": "content"
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "boolean",
+              "optional": true
+            },
+            "sort": {
+              "type": "boolean",
+              "optional": true
+            },
+            "paginate": {
+              "type": "boolean",
+              "optional": true
+            },
+            "filter": {
+              "type": "boolean",
+              "optional": true
+            }
+          },
+          "optional": true,
+          "description": "What the list route handles itself. The browser does the rest.",
+          "ui": {
+            "label": "List route handles",
+            "group": "data",
+            "widget": "json"
+          }
+        },
+        "pageSize": {
+          "type": "number",
+          "optional": true,
+          "ui": {
+            "label": "Rows per page",
+            "group": "appearance",
+            "widget": "number",
+            "min": 1,
+            "max": 50
+          }
+        },
+        "tabs": {
+          "type": "unknown",
+          "optional": true,
+          "ui": {
+            "label": "Tabs",
+            "group": "features",
+            "widget": "json"
+          }
+        },
+        "defaultSort": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "boolean",
+              "optional": true
+            }
+          },
+          "optional": true,
+          "ui": {
+            "label": "Default sort",
+            "group": "data",
+            "widget": "json"
+          }
+        },
+        "realtimeTopic": {
+          "type": "union",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "optional": true,
+          "description": "Topics whose events make the grid read its rows again.",
+          "ui": {
+            "label": "Realtime topics",
+            "group": "data",
+            "advanced": true
+          }
+        },
+        "rowActions": {
+          "type": "unknown",
+          "optional": true,
+          "ui": {
+            "label": "Row actions",
+            "hidden": true
+          }
+        },
+        "saveMode": {
+          "type": "string",
+          "enum": [
+            "immediate",
+            "staged"
+          ],
+          "optional": true,
+          "ui": {
+            "label": "Save",
+            "group": "behavior",
+            "widget": "segmented",
+            "valueLabels": {
+              "immediate": "At once",
+              "staged": "When the user saves"
+            }
+          }
+        },
+        "review": {
+          "type": "boolean",
+          "optional": true,
+          "description": "Lists the changes for the user to check before they are saved.",
+          "ui": {
+            "label": "Review changes",
+            "group": "behavior",
+            "widget": "switch"
+          }
+        },
+        "undoSeconds": {
+          "type": "number",
+          "optional": true,
+          "description": "Seconds the user can undo a saved change for.",
+          "ui": {
+            "label": "Undo for (seconds)",
+            "group": "behavior",
+            "widget": "number",
+            "min": 0
+          }
+        },
+        "conflicts": {
+          "type": "string",
+          "enum": [
+            "overwrite",
+            "detect"
+          ],
+          "optional": true,
+          "ui": {
+            "label": "Conflicts",
+            "group": "behavior",
+            "widget": "segmented",
+            "valueLabels": {
+              "overwrite": "Overwrite",
+              "detect": "Detect"
+            }
+          }
+        }
+      },
+      "defaults": {
+        "rowIdKey": "_id"
+      },
+      "presentation": {
+        "version": 1,
+        "paths": [
+          "labelKey",
+          "pageSize",
+          "saveMode",
+          "review",
+          "undoSeconds",
+          "conflicts"
+        ]
+      }
+    },
+    {
       "type": "Meter",
       "componentName": "dms-meter-block",
       "meta": {
@@ -15041,14 +15323,47 @@
           "type": "string",
           "enum": [
             "single",
-            "double"
+            "double",
+            "none"
           ],
           "optional": true,
-          "description": "Whether a row opens with one click or two.",
+          "description": "Whether a row opens with one click, two, or not at all.",
           "ui": {
             "label": "Row click",
             "group": "features",
             "widget": "segmented"
+          }
+        },
+        "inlineEdit": {
+          "type": "union",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "inputs": {
+                  "type": "string",
+                  "enum": [
+                    "hover",
+                    "always"
+                  ],
+                  "optional": true,
+                  "ui": {
+                    "label": "Inputs",
+                    "widget": "segmented"
+                  }
+                }
+              }
+            }
+          ],
+          "optional": true,
+          "description": "Edit a row's simple values in the grid, each saved at once. `{ inputs }` sets whether the inputs show at rest.",
+          "ui": {
+            "label": "Edit in the grid",
+            "group": "features",
+            "widget": "switch"
           }
         },
         "expandable": {
@@ -16553,6 +16868,7 @@
           "caption",
           "density",
           "rowClick",
+          "inlineEdit",
           "layout",
           "searchPlaceholder",
           "pageSize",

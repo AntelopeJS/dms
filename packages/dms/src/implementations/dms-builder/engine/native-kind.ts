@@ -68,10 +68,49 @@ export function isIntegerNative(native: string): boolean {
   );
 }
 
+const WHOLE_SAMPLED_TYPES: ReadonlySet<string> = new Set(["int", "long"]);
+const SAMPLED_SHARES = /(\S+) (\d+)%/g;
+const FULL_SHARE = 100;
+const SAMPLED_NUMBER = "NUMBER";
+
+/**
+ * Whether a document source's sampled native holds only whole numbers: MongoDB's `int` and `long`
+ * at a combined share of 100%. RethinkDB's `NUMBER` cannot tell an integer from a decimal, so the
+ * column's profile decides: a decimal range end or category value is not whole, integers are. A
+ * profile with neither a range nor categories (RethinkDB names no value seen fewer than 5 times)
+ * is no evidence, and the column is whole, as the platform default is minor.
+ */
+function isWholeSampledNative(
+  native: string,
+  profileWhole: boolean | undefined,
+): boolean {
+  if (!SAMPLED_SHARE.test(native)) {
+    return false;
+  }
+  const shares = [...native.matchAll(SAMPLED_SHARES)];
+  if (shares.every(([, type]) => type === SAMPLED_NUMBER)) {
+    return profileWhole !== false;
+  }
+  return (
+    shares.every(([, type]) => WHOLE_SAMPLED_TYPES.has(type)) &&
+    shares.reduce((sum, [, , share]) => sum + Number(share), 0) >= FULL_SHARE
+  );
+}
+
 /**
  * How a price column stores its amounts, from what the database declares: `minor` for an integer
- * column, `major` for a decimal, a float or a column with no declared native type.
+ * column, `major` for a decimal, a float or a column with no declared native type. A document
+ * source's column is `minor` when every sampled type is an integer, or, for a `NUMBER`, when
+ * `profileWhole` says its profiled values are.
  */
-export function moneyUnitOfNative(native: string | undefined): MoneyUnit {
-  return native !== undefined && isIntegerNative(native) ? "minor" : "major";
+export function moneyUnitOfNative(
+  native: string | undefined,
+  profileWhole?: boolean,
+): MoneyUnit {
+  if (native === undefined) {
+    return "major";
+  }
+  return isIntegerNative(native) || isWholeSampledNative(native, profileWhole)
+    ? "minor"
+    : "major";
 }

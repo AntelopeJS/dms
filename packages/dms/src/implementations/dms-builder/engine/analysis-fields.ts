@@ -345,6 +345,36 @@ function labelOf(
   return byDefault(titleOf(column.comment, column.name), "L2");
 }
 
+/**
+ * Whether a column's profile shows only whole numbers: both ends of its range and every category
+ * value are integers. A column profiled as categories has no range, so it is whole when its
+ * categories list every value and each is an integer. The profile holds no sample of values, so a
+ * decimal between whole ends goes unseen. A profile with neither a range nor categories is no
+ * evidence, so the result is undefined: a RethinkDB catalog names no value seen fewer than 5 times,
+ * so a number column with no value repeated 5 times has neither.
+ */
+function isWholeProfile(profile: ColumnProfile): boolean | undefined {
+  const range =
+    profile.range?.status === "ok" ? profile.range.value : undefined;
+  const categories =
+    profile.categories?.status === "ok" ? profile.categories.value : undefined;
+  const wholeCategories =
+    categories?.values.every(({ value }) => Number.isInteger(value)) ?? true;
+  if (!range) {
+    if (categories === undefined) {
+      return undefined;
+    }
+    return (
+      categories.values.length > 0 && categories.other === 0 && wholeCategories
+    );
+  }
+  return (
+    Number.isInteger(range.min) &&
+    Number.isInteger(range.max) &&
+    wholeCategories
+  );
+}
+
 /** What the display rules read about a column of a relation, from the relation's profile. */
 export function displayFactsOf(
   facts: RelationFacts,
@@ -364,6 +394,7 @@ export function displayFactsOf(
     rows: profiledRowsOf(facts),
     native: facts.description.columns.find((entry) => entry.name === column)
       ?.native,
+    wholeNumbers: profile && isWholeProfile(profile),
     currency:
       declared === NUMBER_DECLARATION
         ? currencyOfColumn(

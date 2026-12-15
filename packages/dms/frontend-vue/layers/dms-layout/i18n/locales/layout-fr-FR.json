@@ -655,6 +655,10 @@
           "livetoggle": {
             "title": "Direct / Pause",
             "description": "Pages avec un bouton Direct / Pause."
+          },
+          "matrix": {
+            "title": "Matrix",
+            "description": "Grilles modifiables avec des modifications non enregistrées."
           }
         }
       },

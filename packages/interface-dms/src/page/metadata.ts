@@ -202,6 +202,7 @@ export class PageMetadata {
     try {
       this.publish(pageInfo);
       const prepared = metadata.prepareOwnComponents(this);
+      metadata.claimEmbeddedBlocks(this);
       for (const prepare of prepared) {
         const { key, serialized } = await prepare();
         this.ownComponents[key] = serialized;

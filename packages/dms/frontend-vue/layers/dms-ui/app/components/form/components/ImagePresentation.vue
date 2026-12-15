@@ -80,20 +80,20 @@ const {
             />
           </div>
           <span
-            class="text-3xs bg-media-overlay/55 text-on-media-overlay absolute bottom-1.5 left-1.5 z-[2] max-w-[calc(100%-0.75rem)] truncate rounded-md px-1.5 py-0.5 font-medium backdrop-blur-sm"
+            class="text-3xs bg-media-overlay/55 text-on-media-overlay absolute bottom-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] truncate rounded-md px-1.5 py-0.5 font-medium backdrop-blur-sm"
           >
             {{ item.filename }}
           </span>
           <span
             v-if="item.principal && item.status === 'done'"
-            class="text-2xs absolute top-1.5 left-1.5 z-[3] inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
+            class="text-2xs absolute top-1.5 left-1.5 z-20 inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
           >
             <UIcon name="i-lucide-star" class="size-3" />
             {{ t("dms.form.image.principal") }}
           </span>
           <div
             v-if="item.status === 'done' && !disabled"
-            class="absolute top-1.5 right-1.5 z-[4] flex -translate-y-0.5 gap-1 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100"
+            class="absolute top-1.5 right-1.5 z-30 flex -translate-y-0.5 gap-1 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100"
           >
             <UTooltip
               v-if="!item.principal"
@@ -131,7 +131,7 @@ const {
           </div>
           <div
             v-if="item.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-xs"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ item.progress }}%
@@ -147,7 +147,7 @@ const {
           </div>
           <div
             v-else-if="failureLabelKey(item)"
-            class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
+            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-xs"
           >
             <span
               class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
@@ -253,7 +253,7 @@ const {
           </div>
           <div
             v-if="singleItem.status === 'done' && !disabled"
-            class="absolute top-1.5 right-1.5 z-[4] flex -translate-y-0.5 gap-1 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100"
+            class="absolute top-1.5 right-1.5 z-30 flex -translate-y-0.5 gap-1 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100"
           >
             <UTooltip :text="t('dms.form.image.replace')">
               <UButton
@@ -278,7 +278,7 @@ const {
           </div>
           <div
             v-if="singleItem.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-xs"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ singleItem.progress }}%
@@ -294,7 +294,7 @@ const {
           </div>
           <div
             v-else-if="failureLabelKey(singleItem)"
-            class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
+            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-xs"
           >
             <span
               class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"

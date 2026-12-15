@@ -10,6 +10,7 @@ import {
   type FixtureRow,
   type FixtureValue,
 } from "./helio.ts";
+import { matrixStockRows } from "./matrix-stock.ts";
 
 /**
  * Where the documentation examples read and write their rows: routes of the
@@ -70,6 +71,7 @@ const DATASETS = new Map<string, Dataset>([
   ["settings", { rows: () => [helioMonitoringSettings()] }],
   ["invitations", { rows: () => [] }],
   ["empty", { rows: () => [] }],
+  ["matrix-stock", { rows: matrixStockRows }],
 ]);
 
 const FILTER_PREFIX = "filter_";

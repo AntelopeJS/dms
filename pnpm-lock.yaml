@@ -21,7 +21,7 @@ importers:
         specifier: ~0.13.0
         version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@playwright/test':
         specifier: ~1.65.0
@@ -190,7 +190,7 @@ importers:
         specifier: ~1.10.6
         version: 1.10.10
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.11))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@26.6.12))
       '@playwright/test':
         specifier: ~1.65.0
@@ -306,7 +306,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@types/node':
         specifier: ^24.19.5
@@ -333,7 +333,7 @@ importers:
   packages/dms-eslint-plugin:
     devDependencies:
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@types/node':
         specifier: ^24.19.5
@@ -520,7 +520,7 @@ importers:
         specifier: ~0.13.0
         version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@26.6.12))
       '@inertiajs/vue3':
         specifier: ^3.7.0
@@ -617,7 +617,7 @@ importers:
         specifier: ~0.13.0
         version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@types/node':
         specifier: ^24.19.5
@@ -672,7 +672,7 @@ importers:
         specifier: ~0.1.10
         version: 0.1.10(@antelopejs/interface-core@0.5.5)
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@types/node':
         specifier: ^24.19.5
@@ -702,7 +702,7 @@ importers:
         specifier: ~0.5.2
         version: 0.5.5
       '@antelopejs/tooling-configs':
-        specifier: ~0.11.4
+        specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
       '@types/node':
         specifier: ^24.19.5

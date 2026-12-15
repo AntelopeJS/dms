@@ -13,6 +13,7 @@ import type {
 } from "../../component";
 import { childComponentClientId } from "./component-target";
 import { type PageRecordStatus, withPageRecord } from "./page-record";
+import { serveConfirmBlock, serveTargetBlock } from "./embedded-blocks";
 import {
   holdsPermissionGate,
   isPermissionGated,
@@ -33,6 +34,8 @@ async function serveHeaderButton(
     permissionId: _permissionId,
     requiresRecord: _requiresRecord,
     availability,
+    opens,
+    confirmBlock,
     ...served
   } = button;
   if (
@@ -41,7 +44,42 @@ async function serveHeaderButton(
   ) {
     return undefined;
   }
+  if (opens || confirmBlock) {
+    if (pagePermissionId === undefined) return undefined;
+    const held = await permissions();
+    if (served.target) {
+      served.target = await serveTargetBlock(
+        opens,
+        served.target,
+        held,
+        pagePermissionId,
+        context,
+      );
+    }
+    if (served.confirm) {
+      served.confirm = await serveConfirmBlock(
+        confirmBlock,
+        served.confirm,
+        held,
+        pagePermissionId,
+        context,
+      );
+    }
+  }
   return applyButtonAvailability(availability, served, context);
+}
+
+/**
+ * The options of a page layout as it was declared, its header buttons with
+ * the blocks they open.
+ *
+ * @internal
+ */
+export function declaredLayoutOptions<T>(
+  layout: ComponentInfo<T> | undefined,
+): DefaultLayoutSerializedOptions | undefined {
+  // SAFETY: The options are DefaultLayoutSerializedOptions exactly when the page's layout is one DefaultLayout, FormPageLayout or SettingsLayout built, EmptyLayout's options (their one shared key, fillHeight, has the declared type), or a custom ComponentInfo given to PageController or a category whose options hold each key DefaultLayoutSerializedOptions declares with its declared type. A custom layout whose options use one of those keys otherwise is read as if it were one.
+  return layout?.options as DefaultLayoutSerializedOptions | undefined;
 }
 
 /**
@@ -49,10 +87,15 @@ async function serveHeaderButton(
  * the header buttons whose gate the caller fails are left out — a `permission`
  * names an action of the page, relative to `pagePermissionId` — and those
  * whose `availability` refuses the request are disabled with its reason, or
- * left out when it hides them. The buttons acting on the page's record take
+ * left out when it hides them. The block a drawer, modal or side panel button
+ * opens, and the block its confirmation draws, are filtered for the caller
+ * (`serveEmbeddedBlock`); without a `pagePermissionId` such a button is left
+ * out, as one naming an action is.
+ * The buttons acting on the page's record take
  * its fields, or are left out without it (`context.record`, which
  * `readPageRecord` read); the layout's `record` loader is not served.
- * `loadPermissions` is only called when a button declares a permission. When
+ * `loadPermissions` is only called when a button declares a permission,
+ * opens a block or confirms with one. When
  * one declares an `availability`, or the layout reads a record, the layout
  * says which page query it was served for (`headerActionsQuery`,
  * `headerActionsParams`), so the header asks again for another. A layout
@@ -68,8 +111,7 @@ export async function filterLayoutHeaderActions<T>(
   pagePermissionId: string | undefined,
   recordStatus?: PageRecordStatus,
 ): Promise<ComponentInfo<T> | undefined> {
-  // SAFETY: The options are DefaultLayoutSerializedOptions exactly when the page's layout is one DefaultLayout, FormPageLayout or SettingsLayout built, EmptyLayout's options (their one shared key, fillHeight, has the declared type), or a custom ComponentInfo given to PageController or a category whose options hold each key DefaultLayoutSerializedOptions declares with its declared type. A custom layout whose options use one of those keys otherwise is read as if it were one.
-  const options = layout?.options as DefaultLayoutSerializedOptions | undefined;
+  const options = declaredLayoutOptions(layout);
   if (!layout || !options) return layout;
   const { record: _record, headerActions: buttons = [], ...frame } = options;
   const declaresRecord = recordStatus !== undefined;

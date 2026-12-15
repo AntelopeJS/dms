@@ -18,6 +18,7 @@ import {
   mockupState,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 
 let viewer: MountedViewer;
 
@@ -86,6 +87,7 @@ describe("the minimap of the Overview", () => {
     expect(findAll(MINIMAP)).toHaveLength(1);
 
     await click(DATABASE_SEGMENT);
+    await flushLoaded();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
     expect(find(MINIMAP)).toBeNull();
 

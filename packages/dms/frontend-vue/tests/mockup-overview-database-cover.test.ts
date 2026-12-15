@@ -16,6 +16,7 @@ import {
   mockupState,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 
 let viewer: MountedViewer;
 
@@ -48,6 +49,7 @@ describe("the Overview's live frames under the DB explorer", () => {
     expect(shown).toBeGreaterThan(1);
 
     await click(DATABASE_SEGMENT);
+    await flushLoaded();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
     expect(liveFrames()).toBe(0);
 

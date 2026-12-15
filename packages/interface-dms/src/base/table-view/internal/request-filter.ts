@@ -1,5 +1,19 @@
 import { applyButtonAvailability } from "../../internal/button-availability";
 import type { ComponentFilterContext } from "../../../component";
+import type {
+  ActionTarget,
+  ActionTargetSerialized,
+} from "../../../component-options/action-target";
+import type {
+  ActionConfirm,
+  ActionConfirmSerialized,
+} from "../../../component-options/confirm-dialog";
+import { confirmBlock } from "../../internal/confirm-dialog";
+import {
+  serveConfirmBlock,
+  serveTargetBlock,
+} from "../../../page/internal/embedded-blocks";
+import { targetBlock } from "../../types/internal/action-target";
 import { holdsPermissionGate } from "../../../internal/permission-gate";
 import type { PermissionGate } from "../../../permission-gate";
 import { HasPermission } from "../../../permissions";
@@ -176,10 +190,53 @@ export function adaptRowActions({
   return adapted;
 }
 
+/** What a custom button or row action declares that embeds a block. */
+interface DeclaredActionBlocks {
+  target?: ActionTarget;
+  confirm?: ActionConfirm;
+}
+
+/**
+ * A custom button or row action as one request is served it: the block its
+ * drawer, modal or side panel opens and the block its confirmation draws are
+ * filtered for the caller at the table's position (`serveEmbeddedBlock`).
+ */
+async function serveActionBlocks<
+  Served extends {
+    target: ActionTargetSerialized;
+    confirm?: ActionConfirmSerialized;
+  },
+>(
+  declared: DeclaredActionBlocks | undefined,
+  served: Served,
+  permissions: Set<string>,
+  componentPermissionId: string,
+  context: ComponentFilterContext,
+): Promise<Served> {
+  const target = await serveTargetBlock(
+    targetBlock(declared?.target),
+    served.target,
+    permissions,
+    componentPermissionId,
+    context,
+  );
+  const confirm =
+    served.confirm &&
+    (await serveConfirmBlock(
+      confirmBlock(declared?.confirm),
+      served.confirm,
+      permissions,
+      componentPermissionId,
+      context,
+    ));
+  return { ...served, target, ...(confirm && { confirm }) };
+}
+
 /**
  * The custom buttons served to one request: those whose permission the caller
  * lacks are stripped, and those whose `availability` refuses the request are
- * disabled with its reason, or stripped when it hides them.
+ * disabled with its reason, or stripped when it hides them. The blocks a
+ * button opens or its confirmation draws are filtered for the caller.
  *
  * @internal
  */
@@ -203,7 +260,13 @@ export async function resolveCustomButtons(
     }
     const served = await applyButtonAvailability(
       declared?.availability,
-      serialized,
+      await serveActionBlocks(
+        declared,
+        serialized,
+        permissions,
+        componentPermissionId,
+        context,
+      ),
       context,
     );
     if (served) kept.push(served);
@@ -213,28 +276,36 @@ export async function resolveCustomButtons(
 
 /**
  * The custom row actions served to one request: those whose `permission` the
- * caller lacks are stripped, like custom buttons.
+ * caller lacks are stripped, and the blocks an action opens or its
+ * confirmation draws are filtered for the caller, like custom buttons.
  *
  * @internal
  */
 export async function resolveCustomRowActions(
   permissions: Set<string>,
-  declaredActions: PermissionGate[] | undefined,
+  declaredActions: (PermissionGate & DeclaredActionBlocks)[] | undefined,
   serializedActions: CustomRowActionSerialized[] | undefined,
   componentPermissionId: string,
+  context: ComponentFilterContext,
 ): Promise<CustomRowActionSerialized[] | undefined> {
   if (!declaredActions || !serializedActions) return serializedActions;
   const kept: CustomRowActionSerialized[] = [];
   for (const [index, serialized] of serializedActions.entries()) {
+    const declared = declaredActions[index];
     if (
-      await holdsPermissionGate(
-        permissions,
-        declaredActions[index],
-        componentPermissionId,
-      )
+      !(await holdsPermissionGate(permissions, declared, componentPermissionId))
     ) {
-      kept.push(serialized);
+      continue;
     }
+    kept.push(
+      await serveActionBlocks(
+        declared,
+        serialized,
+        permissions,
+        componentPermissionId,
+        context,
+      ),
+    );
   }
   return kept;
 }

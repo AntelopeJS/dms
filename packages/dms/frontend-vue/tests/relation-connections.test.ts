@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   createApp,
+  defineComponent,
   h,
   nextTick,
   provide,
@@ -13,6 +14,7 @@ import {
 } from "vue";
 import SelectMenu from "@nuxt/ui/components/SelectMenu.vue";
 import Button from "@nuxt/ui/components/Button.vue";
+import FormField from "@nuxt/ui/components/FormField.vue";
 import type { DrawerOptions } from "../layers/dms-ui/app/composables/containers/types";
 import { host, registerFormComponents, t } from "./helpers/form-runtime";
 import { browserRuntime, engine } from "./helpers/api-data-runtime";
@@ -50,6 +52,8 @@ interface MountOptions {
   hasPermission?: (id: string) => boolean;
   /** The form the picker fills; none for a table filter's picker. */
   formContext?: FormEntryContext;
+  /** Wraps the picker in a form field of this label, as a form draws it. */
+  fieldLabel?: string;
 }
 
 function formContextOf(state: FormData): FormEntryContext {
@@ -110,6 +114,18 @@ async function mountRelation(options: MountOptions = {}) {
   const updates = vi.fn((value: string | undefined) => {
     selected.value = value;
   });
+  const wrapper = defineComponent({
+    setup:
+      (_props, { slots }) =>
+      () =>
+        options.fieldLabel
+          ? h(
+              FormField,
+              { name: "guest", label: options.fieldLabel },
+              { default: () => slots.default?.() },
+            )
+          : slots.default?.(),
+  });
   app = createApp({
     setup() {
       if (options.formContext) {
@@ -118,35 +134,38 @@ async function mountRelation(options: MountOptions = {}) {
     },
     render: () =>
       h("div", [
-        h(Suspense, null, {
-          default: () =>
-            h(Relation, {
-              searchUrl: "/api/people",
-              modelValue: selected.value,
-              initialValue: [
-                { label: "Ann", value: "ann" },
-                { label: "Bob", value: "bob" },
-              ],
-              "onUpdate:modelValue": updates,
-              ...options.relationProps,
-              addForm: {
-                componentName: "Form",
-                options: {
-                  componentId: "new",
-                  pageId: "page",
-                  submitUrl: "/api/people/new",
-                  saveMode: "footer",
-                  fields: [
-                    {
-                      id: "name",
-                      label: "Name",
-                      component: { componentName: "Text" },
-                    },
-                  ],
+        h(wrapper, null, () =>
+          h(Suspense, null, {
+            default: () =>
+              h(Relation, {
+                id: options.fieldLabel ? "guest" : undefined,
+                searchUrl: "/api/people",
+                modelValue: selected.value,
+                initialValue: [
+                  { label: "Ann", value: "ann" },
+                  { label: "Bob", value: "bob" },
+                ],
+                "onUpdate:modelValue": updates,
+                ...options.relationProps,
+                addForm: {
+                  componentName: "Form",
+                  options: {
+                    componentId: "new",
+                    pageId: "page",
+                    submitUrl: "/api/people/new",
+                    saveMode: "footer",
+                    fields: [
+                      {
+                        id: "name",
+                        label: "Name",
+                        component: { componentName: "Text" },
+                      },
+                    ],
+                  },
                 },
-              },
-            }),
-        }),
+              }),
+          }),
+        ),
         drawer.value
           ? h("section", { role: "dialog" }, [
               h(Suspense, null, {
@@ -248,4 +267,18 @@ it("offers a member no relation add whose table declares no add permission", asy
   await mountRelation({ hasPermission: (id) => id !== "*" });
   await openMenu();
   expect(host.textContent).not.toContain(t("dms.form.relation.add_new"));
+});
+
+it("names the trigger of a labelled relation field by its label and keeps 'Show options' as a description; fails on an aria-label that hides the label", async () => {
+  await mountRelation({ fieldLabel: "Guest" });
+  const trigger = defined(
+    host.querySelector<HTMLButtonElement>('[aria-haspopup="listbox"]'),
+  );
+  expect(trigger.getAttribute("aria-label")).toBeNull();
+  expect([...(trigger.labels ?? [])].map((label) => label.textContent)).toEqual(
+    [expect.stringContaining("Guest")],
+  );
+  expect(trigger.getAttribute("aria-description")).toBe(
+    t("dms.a11y.show_options"),
+  );
 });

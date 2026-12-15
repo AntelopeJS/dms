@@ -340,6 +340,89 @@ function labelsRelationColumns(): void {
   });
 }
 
+function priceUnitOf(
+  native: string,
+  range?: { min: number; max: number },
+  numberCategories?: number[],
+): ColumnDisplay | undefined {
+  const orders = propose([Column("total", "number", { native })], {
+    total: { range, numberCategories },
+  });
+  return fieldOf(orders, "total").display?.value;
+}
+
+describe("the money unit of a document source's column (D2)", () => {
+  it("proposes minor for sampled natives that are all int or long (fails when a sampled share is read as major)", () => {
+    for (const native of ["int 100%", "long 100%", "int 60% long 40%"]) {
+      expect(priceUnitOf(native), native).to.deep.equal({
+        kind: "price",
+        unit: "minor",
+      });
+    }
+  });
+
+  it("proposes major when a double or decimal share is sampled", () => {
+    for (const native of [
+      "int 90% double 10%",
+      "double 100%",
+      "decimal 100%",
+    ]) {
+      expect(priceUnitOf(native), native).to.deep.equal({
+        kind: "price",
+        unit: "major",
+      });
+    }
+  });
+
+  it("proposes minor for a RethinkDB NUMBER whose profile holds only integers", () => {
+    expect(priceUnitOf("NUMBER 100%", { min: 500, max: 12000 })).to.deep.equal({
+      kind: "price",
+      unit: "minor",
+    });
+  });
+
+  it("proposes major for a RethinkDB NUMBER with a decimal range end", () => {
+    expect(priceUnitOf("NUMBER 100%", { min: 5.5, max: 120 })).to.deep.equal({
+      kind: "price",
+      unit: "major",
+    });
+  });
+
+  it("proposes minor for a RethinkDB NUMBER whose profile has neither range nor categories (fails when no evidence reads as major)", () => {
+    expect(priceUnitOf("NUMBER 100%")).to.deep.equal({
+      kind: "price",
+      unit: "minor",
+    });
+  });
+
+  it("decides a RethinkDB NUMBER profiled as categories from its values", () => {
+    expect(
+      priceUnitOf("NUMBER 100%", undefined, [5500, 7200, 1000]),
+    ).to.deep.equal({ kind: "price", unit: "minor" });
+    expect(
+      priceUnitOf("NUMBER 100%", undefined, [5500, 72.5, 1000]),
+    ).to.deep.equal({ kind: "price", unit: "major" });
+  });
+
+  it("keeps the SQL proposals", () => {
+    const wanted: [string, string][] = [
+      ["integer", "minor"],
+      ["bigint", "minor"],
+      ["int(11)", "minor"],
+      ["int unsigned", "minor"],
+      ["numeric(10,2)", "major"],
+      ["decimal(10,2)", "major"],
+      ["double precision", "major"],
+    ];
+    for (const [native, unit] of wanted) {
+      expect(priceUnitOf(native, { min: 1, max: 9 }), native).to.deep.equal({
+        kind: "price",
+        unit,
+      });
+    }
+  });
+});
+
 describe("the display of a column (D1, D2, D3)", () => {
   badgesEnumLikeStrings();
   pricesMoneyColumns();
