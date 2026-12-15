@@ -486,7 +486,7 @@ describe("the inspector drawer", () => {
     expect(find("[data-dms-components-inspector-title]")).not.toBeNull();
   });
 
-  it("shows Health in its place while Health is open with nothing selected (fails when Health has no drawer to open in on a bare canvas)", async () => {
+  it("floats Health over the canvas while it is open with nothing selected, the drawer staying the inspector's (fails when Health takes the drawer, or has nowhere to open on a bare canvas)", async () => {
     await press("Escape");
     await press("Escape");
     expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
@@ -495,9 +495,12 @@ describe("the inspector drawer", () => {
     await settle();
 
     expect(drawer()?.hasAttribute("data-dms-drawer")).toBe(true);
-    expect(
-      find("[data-dms-components-mode] [data-dms-mockup-health-panel]"),
-    ).not.toBeNull();
+    expect(find("[data-dms-components-inspector-empty]")).not.toBeNull();
+    const panel = find(
+      "[data-dms-components-mode] [data-dms-mockup-health-panel]",
+    );
+    expect(panel?.getAttribute("data-dms-floating-panel")).toBe("right");
+    expect(panel?.closest("[data-dms-drawer]")).toBeNull();
   });
 });
 

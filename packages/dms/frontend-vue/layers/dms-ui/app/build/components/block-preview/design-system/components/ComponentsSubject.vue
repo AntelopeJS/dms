@@ -10,10 +10,8 @@ import { useCardTitle } from "../../../../composables/block-preview/useCardTitle
  * component that draws it.
  */
 const props = defineProps<{ card: ComponentCard; variant: RegistryVariant }>();
-const emit = defineEmits<{ close: [] }>();
 const { t, te } = useI18n();
 const titleOf = useCardTitle();
-const K = "dms.mockup.design_system";
 </script>
 
 <template>
@@ -33,14 +31,5 @@ const K = "dms.mockup.design_system";
         {{ variantLabel(props.variant.atom, props.variant.variant, t, te) }}
       </h2>
     </div>
-    <UButton
-      size="sm"
-      color="neutral"
-      variant="ghost"
-      icon="i-ph-x"
-      :aria-label="t(`${K}.bubble_close`)"
-      data-dms-components-inspector-close
-      @click="emit('close')"
-    />
   </header>
 </template>

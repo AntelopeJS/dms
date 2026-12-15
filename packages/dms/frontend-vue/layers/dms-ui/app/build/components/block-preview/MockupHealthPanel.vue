@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { DrawerSide } from "../../composables/block-preview/useDrawerLayout";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import {
   AA_CONTRAST,
@@ -8,13 +9,20 @@ import {
   healthKey,
   healthPlace,
 } from "../../utils/designHealth";
+import MockupFloatingPanel from "./MockupFloatingPanel.vue";
 
 /**
- * The Health panel (D42), the body of the right-hand drawer while Health is
- * open: every finding, errors first, each with its kind, what it reads, and
+ * The Health panel (D42), which floats over a canvas while Health is open:
+ * every finding, errors first, each with its kind, what it reads, and
  * "Go to" where it has a place. Alerts, never blocking.
  */
-const props = defineProps<{ health: DesignHealth }>();
+const props = defineProps<{
+  /** The canvas corner the panel floats at. */
+  side: DrawerSide;
+  /** Floats below a banner that covers the top of the canvas. */
+  isLowered?: boolean;
+  health: DesignHealth;
+}>();
 const { t } = useI18n();
 const K = "dms.mockup.health";
 const { findings, count, isOpen, goTo, where } = props.health;
@@ -79,23 +87,16 @@ function message(finding: HealthFinding): string {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-health-panel>
-    <header class="border-default flex items-center gap-2 border-b px-3 py-2">
-      <h2 class="text-highlighted flex-1 text-sm font-semibold">
-        {{ t(`${K}.title`, { count }) }}
-      </h2>
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-x"
-        :aria-label="t(`${K}.close`)"
-        data-dms-mockup-health-close
-        @click="isOpen = false"
-      />
-    </header>
+  <MockupFloatingPanel
+    :side="side"
+    :is-lowered="isLowered"
+    :title="t(`${K}.title`, { count })"
+    :close-label="t(`${K}.close`)"
+    data-dms-mockup-health-panel
+    @close="isOpen = false"
+  >
     <p class="text-muted px-3 py-2 text-xs">{{ t(`${K}.description`) }}</p>
-    <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+    <div class="px-3 pb-3">
       <p v-if="!findings.length" class="text-muted text-sm">
         {{ t(`${K}.none`) }}
       </p>
@@ -147,5 +148,5 @@ function message(finding: HealthFinding): string {
         </li>
       </ul>
     </div>
-  </div>
+  </MockupFloatingPanel>
 </template>

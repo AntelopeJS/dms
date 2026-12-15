@@ -38,6 +38,8 @@ interface ViewerShortcutsOptions {
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
+  /** Closes the floating panel in view, History or Health; false when none is open. */
+  closePanel: () => boolean;
   mode: Readonly<Ref<MockupMode>>;
   /** The design system the Design system mode edits, which has its own history. */
   design: Pick<DesignSystem, "undo" | "redo">;
@@ -87,7 +89,7 @@ function showsEveryPage(overview: MockupOverview): boolean {
  * the innermost thing going on: an armed block, the comment tool, a pin, a
  * selected item (its block stays selected), the selection, an isolated page
  * of the Overview, and in Preview, the comment tool or a pin before Preview
- * itself. The actions on a block, moving,
+ * itself. An open floating panel closes before any of them. The actions on a block, moving,
  * duplicating, removing and stepping to a neighbour, wait while one of its
  * items is selected: what the canvas outlines is the item.
  *
@@ -160,6 +162,7 @@ export function useMockupViewerShortcuts(
     hand_tool: always(() => options.chooseTool("hand")),
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
+    close_panel: options.closePanel,
     shortcuts: always(() => (options.showsShortcuts.value = true)),
     search: always(options.openSearch),
     select_previous: onSelection(() => editing.selectSibling(-1)),

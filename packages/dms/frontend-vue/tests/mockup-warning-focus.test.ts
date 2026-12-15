@@ -197,10 +197,10 @@ describe("the warnings in Health", () => {
   });
 });
 
-describe("the warnings in the Health drawer", () => {
+describe("the warnings in the floating Health panel", () => {
   beforeEach(() => mount());
 
-  it("unfolds a folded right drawer to show them, and Go to leaves the Inspector on the block, also when it is the one already selected (fails when the panel opens in a folded rail, or Go to leaves the drawer without the Inspector)", async () => {
+  it("lists them over a folded right drawer, which stays folded, and Go to leaves the Inspector open on the block, also when it is the one already selected (fails when the panel unfolds the drawer, or Go to leaves the drawer folded without the Inspector)", async () => {
     const inspector = () => find("[data-dms-mockup-inspector]");
     await goTo(1);
     await viewer.say({ type: "layout", blocks: RECTS });
@@ -210,7 +210,8 @@ describe("the warnings in the Health drawer", () => {
 
     await openHealth();
     expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
-    expect(find("[data-dms-drawer-rail]")).toBeNull();
+    expect(find('[data-dms-drawer-rail="right"]')).not.toBeNull();
+    expect(inspector()).toBeNull();
 
     rows()[1]?.querySelector<HTMLElement>("[data-dms-health-go]")?.click();
     await flush();
@@ -220,11 +221,11 @@ describe("the warnings in the Health drawer", () => {
     expect(titleField()?.value).toBe("Churn");
   });
 
-  it("closes from its own ✕ and gives the Inspector back (fails when the ✕ leaves the drawer on the panel)", async () => {
+  it("closes from its own ✕ and leaves the Inspector in its drawer throughout (fails when the panel takes the drawer, or the ✕ leaves the panel open)", async () => {
     await openHealth();
-    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
 
-    find("[data-dms-mockup-health-close]")?.click();
+    find("[data-dms-floating-panel-close]")?.click();
     await flush();
 
     expect(find("[data-dms-mockup-health-panel]")).toBeNull();

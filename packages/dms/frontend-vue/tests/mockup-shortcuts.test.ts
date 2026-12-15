@@ -281,7 +281,7 @@ describe("the shortcuts table", () => {
       delete: ["remove"],
       backspace: ["remove"],
       enter: ["insert_placed"],
-      escape: ["cancel", "close_page"],
+      escape: ["close_panel", "cancel", "close_page"],
       comment: ["comment"],
       undo: ["undo"],
       redo: ["redo"],
@@ -301,7 +301,7 @@ describe("the shortcuts table", () => {
   it("fires only the panel keys, the sheet and Escape while a past version is previewed (fails when an editing key reaches a read-only preview)", () => {
     const inVersion = (key: string, init: KeyboardEventInit = {}) =>
       fired("version", key, init);
-    expect(inVersion("Escape")).toEqual(["back_to_current"]);
+    expect(inVersion("Escape")).toEqual(["close_panel", "back_to_current"]);
     expect(inVersion("[")).toEqual(["left_panel"]);
     expect(inVersion("]")).toEqual(["right_panel"]);
     expect(inVersion("?", { shiftKey: true })).toEqual(["shortcuts"]);
@@ -323,7 +323,7 @@ describe("the shortcuts table", () => {
     } finally {
       layer.remove();
     }
-    expect(onPage("Escape")).toEqual(["cancel", "close_page"]);
+    expect(onPage("Escape")).toEqual(["close_panel", "cancel", "close_page"]);
   });
 
   it("holds a text in each locale for every shortcut and group", () => {
@@ -371,9 +371,16 @@ describe("the overview's shortcuts", () => {
     ] as const) {
       expect(fired(view, "o"), view).toEqual([]);
     }
-    expect(fired("overview", "Escape")).toEqual(["cancel"]);
-    expect(fired("overview_version", "Escape")).toEqual(["back_to_current"]);
-    expect(fired("preview", "Escape")).toEqual(["cancel", "close_preview"]);
+    expect(fired("overview", "Escape")).toEqual(["close_panel", "cancel"]);
+    expect(fired("overview_version", "Escape")).toEqual([
+      "close_panel",
+      "back_to_current",
+    ]);
+    expect(fired("preview", "Escape")).toEqual([
+      "close_panel",
+      "cancel",
+      "close_preview",
+    ]);
   });
 
   it("fits the open page on Shift and the 1 key in the page view and in Preview, and arms the Comment tool in Preview too (fails when the page view has no fit or Preview refuses the C key)", () => {

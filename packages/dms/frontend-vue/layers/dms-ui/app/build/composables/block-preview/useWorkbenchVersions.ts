@@ -8,6 +8,13 @@ import { useMockupVersionDesign } from "./useMockupVersionDesign";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
+/** A panel that floats over a canvas, and the mode whose canvas it floats over; Health floats over either. */
+interface FloatingPanel {
+  isOpen: Readonly<Ref<boolean>>;
+  close: () => void;
+  mode?: MockupMode;
+}
+
 interface WorkbenchVersionsOptions {
   authFetch: AuthFetch;
   /** The mockup's versions, whose preview draws the design version it was made with. */
@@ -24,9 +31,10 @@ interface WorkbenchVersionsOptions {
  * The version histories of the workbench: the design system's, whose panel
  * belongs to the Design system tab (a switch to another mode closes it,
  * which ends the preview of a version the page previews would otherwise
- * keep drawing), and the previewed mockup version's design. The right drawer
- * has one slot, so Health, the mockup's history and the design system's
- * history take it in turn.
+ * keep drawing), and the previewed mockup version's design. Health, the
+ * mockup's history and the design system's history float over a canvas one at
+ * a time: opening one closes the others, and `closePanel` closes the one in
+ * view, for Escape.
  */
 export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   const { t } = useI18n();
@@ -69,13 +77,39 @@ export function useWorkbenchVersions(options: WorkbenchVersionsOptions) {
   watch(options.mode, (now) => {
     if (now !== "design") designVersions.close();
   });
-  watch(health.isOpen, (isOpen) => {
-    if (!isOpen) return;
-    if (history.isOpen.value) history.close();
-    if (designVersions.isOpen.value) designVersions.close();
-  });
-  watch([history.isOpen, designVersions.isOpen], (isOpen) => {
-    if (isOpen.some(Boolean)) health.isOpen.value = false;
-  });
-  return { designVersions };
+  const floating: FloatingPanel[] = [
+    { isOpen: history.isOpen, close: history.close, mode: "pages" },
+    {
+      isOpen: designVersions.isOpen,
+      close: designVersions.close,
+      mode: "design",
+    },
+    {
+      isOpen: health.isOpen,
+      close: () => {
+        health.isOpen.value = false;
+      },
+    },
+  ];
+  watch(
+    floating.map((panel) => panel.isOpen),
+    (now, before) => {
+      const opened = now.findIndex((isOpen, index) => isOpen && !before[index]);
+      if (opened === -1) return;
+      for (const [index, panel] of floating.entries()) {
+        if (index !== opened && panel.isOpen.value) panel.close();
+      }
+    },
+  );
+
+  function closePanel(): boolean {
+    const shown = floating.find(
+      (panel) =>
+        panel.isOpen.value &&
+        (panel.mode === undefined || panel.mode === options.mode.value),
+    );
+    shown?.close();
+    return shown !== undefined;
+  }
+  return { designVersions, closePanel };
 }

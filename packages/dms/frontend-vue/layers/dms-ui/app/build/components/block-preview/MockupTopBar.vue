@@ -73,6 +73,11 @@ const healthTone = computed<"error" | "warning" | undefined>(() => {
 const CHIP_UI = {
   base: "h-4 min-w-4 w-auto px-1 text-2xs font-semibold -translate-y-1/4 translate-x-1/4",
 } as const;
+const healthLabel = computed(() =>
+  health.isOpen.value
+    ? t("dms.mockup.health.hide")
+    : t("dms.mockup.health.menu"),
+);
 const moreLabel = computed(() =>
   health.count.value > 0
     ? t("dms.mockup.more_health", { count: health.count.value })
@@ -117,7 +122,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   const groups: DropdownMenuItem[][] = [
     [
       {
-        label: t("dms.mockup.health.menu"),
+        label: healthLabel.value,
         slot: "health",
         icon: HEALTH_ICON[healthTone.value ?? "clean"],
         "data-dms-mockup-health": "",
@@ -126,7 +131,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         },
       },
       {
-        label: t("dms.mockup.history"),
+        label: history.isOpen.value
+          ? t("dms.mockup.history_hide")
+          : t("dms.mockup.history"),
         icon: "i-ph-clock-counter-clockwise",
         "data-dms-mockup-history": "",
         disabled: mode.value !== "pages",
@@ -342,7 +349,7 @@ function onReselect(value: string | number): void {
           <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
             <template #health-label>
               <span class="flex items-center gap-2">
-                {{ t("dms.mockup.health.menu") }}
+                {{ healthLabel }}
                 <UBadge
                   v-if="health.count.value > 0"
                   :color="healthTone ?? 'warning'"

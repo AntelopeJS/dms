@@ -38,6 +38,13 @@ const bandName = (side: Side) =>
   find(`[data-dms-drawer-rail="${side}"] [data-dms-drawer-rail-label]`)
     ?.textContent;
 
+const railName = () =>
+  find(
+    '[data-dms-drawer="right"] [data-dms-drawer-rail-label], [data-dms-drawer-rail="right"] [data-dms-drawer-rail-label]',
+  )?.textContent;
+const inspectorTitle = () =>
+  find("[data-dms-mockup-inspector-title]")?.textContent?.trim();
+
 function press(key: string): Promise<void> {
   window.dispatchEvent(new KeyboardEvent("keydown", { key }));
   return flush();
@@ -110,7 +117,7 @@ describe("side drawers of the viewer", () => {
       "dms.mockup.inspector_open",
     );
     expect(bandName("left")).toBe("dms.mockup.edit_panel_short");
-    expect(bandName("right")).toBe("dms.mockup.inspector");
+    expect(bandName("right")).toBe("DMS.MOCKUP.INSPECTOR");
   });
 
   it("keeps the focus on the rail button through a fold and an unfold, since it is one element in both states (fails when the click swaps the button for another and the focus drops to the page body)", async () => {
@@ -188,32 +195,88 @@ describe("where the drawers show", () => {
     expect(shown()).toEqual({ left: false, right: true });
   });
 
-  it("shows the history in the right drawer, opening it when folded, and gives the drawer back to the inspector once the history closes (fails when the history opens under a rail or keeps the inspector away)", async () => {
+  it("floats the history over the canvas and leaves the right drawer to the inspector, folded or open (fails when the history takes the drawer's slot, renames its rail or unfolds it)", async () => {
     await mountReady();
     fold("right");
     await flush();
 
     find("[data-dms-mockup-history]")?.click();
     await flush();
-    expect(
-      find('[data-dms-drawer="right"] [data-dms-mockup-history-panel]'),
-    ).not.toBeNull();
-    expect(rails().right).toBe(false);
-
-    fold("right");
-    await flush();
-    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    const panel = find("[data-dms-mockup-history-panel]");
+    expect(panel?.closest("[data-dms-drawer]")).toBeNull();
+    expect(panel?.closest(".dms-canvas-container")).not.toBeNull();
+    expect(panel?.getAttribute("data-dms-floating-panel")).toBe("right");
+    expect(rails()).toEqual({ left: false, right: true });
     expect(
       find('[data-dms-mockup-panel-open="right"]')?.getAttribute("aria-label"),
-    ).toBe("dms.mockup.history_open");
-    expect(bandName("right")).toBe("dms.mockup.history");
+    ).toBe("dms.mockup.inspector_open");
+    expect(bandName("right")).toBe("DMS.MOCKUP.INSPECTOR");
 
     reopen("right");
     await flush();
-    find("[data-dms-mockup-history-close]")?.click();
+    expect(shown().right).toBe(true);
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+
+    find("[data-dms-floating-panel-close]")?.click();
     await flush();
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
     expect(shown().right).toBe(true);
+  });
+
+  it("keeps a floating panel open on a click on the canvas, and closes it with its ✕ (fails when an outside click closes the panel, which a click on a version's Preview needs open)", async () => {
+    await mountReady();
+    find("[data-dms-mockup-health]")?.click();
+    await flush();
+
+    find("[data-dms-mockup-canvas]")?.click();
+    await flush();
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+
+    find("[data-dms-floating-panel-close]")?.click();
+    await flush();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+  });
+
+  it("closes the floating panel on Escape before it clears the selection, and clears the selection on the next Escape (fails when Escape clears the selection under an open panel)", async () => {
+    await mountReady();
+    await defined(viewer).say({ type: "select", path: "block-0" });
+    find("[data-dms-mockup-health]")?.click();
+    await flush();
+    expect(inspectorTitle()).toBe("KpiCard");
+
+    await press("Escape");
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+    expect(inspectorTitle()).toBe("KpiCard");
+
+    await press("Escape");
+    expect(inspectorTitle()).toBe("Orders");
+  });
+
+  it("leaves an Escape pressed in a field to the field while a floating panel is open (fails when Escape closes the panel from under the text being typed)", async () => {
+    await mountReady();
+    find("[data-dms-mockup-health]")?.click();
+    await flush();
+    const field = document.createElement("input");
+    defined(viewer).host.append(field);
+
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await flush();
+
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+    field.remove();
+  });
+
+  it("names the selected block on the inspector's rail, in capitals, and the bare inspector once nothing is selected (fails when the rail keeps the bare name over a selection, or the selection's name stays after it is cleared)", async () => {
+    await mountReady();
+    expect(railName()).toBe("DMS.MOCKUP.INSPECTOR");
+
+    await defined(viewer).say({ type: "select", path: "block-0" });
+    expect(railName()).toBe("DMS.MOCKUP.INSPECTOR_NAMED REVENUE");
+
+    await press("Escape");
+    expect(railName()).toBe("DMS.MOCKUP.INSPECTOR");
   });
 
   it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
@@ -298,20 +361,21 @@ describe("the inspector a click or a double-click on the page brings", () => {
     expect(measured()).toEqual([]);
   });
 
-  it("hands the right drawer from the history or Health to the inspector on a double-click (fails when either keeps the drawer)", async () => {
+  it("unfolds a folded inspector on a double-click and leaves the open floating panel as it is (fails when the double-click closes History or Health, or leaves the inspector folded)", async () => {
     await mountReady();
     for (const opener of [
       "[data-dms-mockup-history]",
       "[data-dms-mockup-health]",
     ]) {
+      fold("right");
+      await flush();
       find(opener)?.click();
       await flush();
       expect(shown().right).toBe(false);
 
       await defined(viewer).say({ type: "open", path: "block-0" });
 
-      expect(find("[data-dms-mockup-history-panel]")).toBeNull();
-      expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+      expect(find("[data-dms-floating-panel]")).not.toBeNull();
       expect(shown().right).toBe(true);
     }
   });

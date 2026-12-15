@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from "vue";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import { useInspectorRail } from "../../composables/block-preview/useInspectorRail";
 import { componentSettings } from "../../utils/designComponents";
 import { registryVariantOf } from "../../utils/designTuner";
+import { blockSelectionName } from "../../utils/mockupInspectorRail";
 import { specCategories } from "../../utils/mockupSections";
+import { nodeAt } from "../../utils/mockupSpec";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupConvertModal from "./MockupConvertModal.vue";
@@ -11,13 +14,13 @@ import MockupDrawer from "./MockupDrawer.vue";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
+import MockupHealthPanel from "./MockupHealthPanel.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupDatabaseTableInspector from "./MockupDatabaseTableInspector.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
-import MockupRightDrawer from "./MockupRightDrawer.vue";
 
 const MockupDatabase = defineAsyncComponent(
   () => import("./MockupDatabase.vue"),
@@ -73,7 +76,6 @@ const {
   activation,
   sections,
   canEdit,
-  showsRight,
   panels,
   previewVariables,
   canvasScheme,
@@ -92,23 +94,6 @@ const {
   picked,
 } = props.workbench.frame;
 const DS = "dms.mockup.design_system";
-const right = computed(() =>
-  history.isOpen.value
-    ? {
-        label: "dms.mockup.history",
-        open: "dms.mockup.history_open",
-        close: "dms.mockup.history_hide",
-        icon: "i-ph-clock-counter-clockwise",
-        short: "dms.mockup.history",
-      }
-    : {
-        label: "dms.mockup.inspector",
-        open: "dms.mockup.inspector_open",
-        close: "dms.mockup.inspector_close",
-        icon: "i-ph-sliders-horizontal",
-        short: "dms.mockup.inspector",
-      },
-);
 /** The DB explorer is on its Diagram view: the right panel inspects the selected table. */
 const isTableInspected = computed(
   () => database.isOpen.value && database.view.value === "diagram",
@@ -124,6 +109,20 @@ const selectedRows = computed(() => {
     ? (database.rows.value[name] ?? [])
     : [];
 });
+const railOf = useInspectorRail();
+/** What the inspector's rail names: the table the diagram selects, else the block selected on the page. */
+const selectionName = computed(() => {
+  if (isTableInspected.value) return selectedTable.value?.name;
+  const pointer = editing.selection.value;
+  const node = pointer && spec.value ? nodeAt(spec.value, pointer) : undefined;
+  if (!node) return undefined;
+  return blockSelectionName(
+    node,
+    catalog.byType.value,
+    t("dms.mockup.sketch_title"),
+  );
+});
+const rail = computed(() => railOf(selectionName.value));
 const tuneLabel = computed(() => {
   const atom = picked.value?.atom.atom;
   return atom
@@ -285,20 +284,9 @@ function tune(): void {
         @copy-prompt="copy('resolve-comments')"
       />
       <MockupCanvasTools :workbench="workbench" view="pages" />
-    </div>
-    <MockupRightDrawer
-      v-if="showsRight || isTableInspected || health.isOpen.value"
-      :health="health"
-      :layout="panels.layouts.right"
-      :label="t(right.label)"
-      :open-label="t(right.open)"
-      :close-label="t(right.close)"
-      :icon="right.icon"
-      :short-label="t(right.short)"
-      shortcut="right_panel"
-    >
       <MockupHistoryPanel
         v-if="history.isOpen.value"
+        side="right"
         :versions="history.versions.value"
         :previewing="history.previewing.value?.seq"
         :is-loading="history.isLoading.value"
@@ -308,8 +296,26 @@ function tune(): void {
         @delete="history.confirmingDelete.value = $event"
         @close="history.close"
       />
+      <MockupHealthPanel
+        v-if="health.isOpen.value"
+        side="right"
+        :health="health"
+      />
+    </div>
+    <MockupDrawer
+      v-if="canEdit || isTableInspected"
+      side="right"
+      :layout="panels.layouts.right"
+      :label="t('dms.mockup.inspector')"
+      :open-label="t('dms.mockup.inspector_open')"
+      :close-label="t('dms.mockup.inspector_close')"
+      icon="i-ph-sliders-horizontal"
+      :short-label="rail"
+      shortcut="right_panel"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
       <MockupDatabaseTableInspector
-        v-else-if="isTableInspected"
+        v-if="isTableInspected"
         :key="selectedTable?.name"
         :table="selectedTable"
         :rows="selectedRows"
@@ -337,7 +343,7 @@ function tune(): void {
             currentPage && sketchStates.pick(currentPage.id, pointer, state)
         "
       />
-    </MockupRightDrawer>
+    </MockupDrawer>
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"

@@ -14,8 +14,9 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  * shortcut. The rail stays whether the panel is open or folded, and a click on
  * it folds an open panel or opens a folded one, the focus staying on it. Open,
  * the panel draws its content beside the rail at the width of its layout, and
- * its inner edge resizes it by a drag or by the arrows. The caret points toward
- * the canvas while folded and the way the panel folds while open.
+ * the edge between the rail and the canvas, outside the rail, resizes it by a
+ * drag or by the arrows. The caret points toward the canvas while folded and
+ * the way the panel folds while open.
  */
 const props = defineProps<{
   side: DrawerSide;
@@ -99,7 +100,7 @@ function nudge(event: KeyboardEvent): void {
 
 <template>
   <aside
-    class="bg-default border-default flex shrink-0"
+    class="bg-default border-default relative flex shrink-0"
     :class="[
       side === 'left' ? 'flex-row-reverse border-e' : 'border-s',
       { 'min-h-0': !collapsed },
@@ -151,27 +152,28 @@ function nudge(event: KeyboardEvent): void {
       data-dms-drawer-body
     >
       <slot />
-      <div
-        class="group/handle absolute inset-y-0 z-20 w-2 cursor-ew-resize touch-none outline-none select-none"
-        :class="side === 'left' ? 'end-0' : 'start-0'"
-        role="separator"
-        aria-orientation="vertical"
-        :aria-label="resizeLabel"
-        :aria-valuenow="layout.width.value"
-        :aria-valuemin="layout.bounds.min"
-        :aria-valuemax="layout.bounds.max"
-        tabindex="0"
-        data-dms-drawer-resize
-        @pointerdown="drag"
-        @keydown="nudge"
-      >
-        <span
-          aria-hidden="true"
-          class="group-hover/handle:bg-primary group-focus-visible/handle:bg-primary absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none"
-          :class="{ 'bg-primary': isDragging }"
-          data-dms-drawer-resize-line
-        />
-      </div>
+    </div>
+    <div
+      v-if="!collapsed"
+      class="group/handle absolute inset-y-0 z-50 w-2 cursor-ew-resize touch-none outline-none select-none"
+      :class="side === 'left' ? '-end-1' : '-start-1'"
+      role="separator"
+      aria-orientation="vertical"
+      :aria-label="resizeLabel"
+      :aria-valuenow="layout.width.value"
+      :aria-valuemin="layout.bounds.min"
+      :aria-valuemax="layout.bounds.max"
+      tabindex="0"
+      data-dms-drawer-resize
+      @pointerdown="drag"
+      @keydown="nudge"
+    >
+      <span
+        aria-hidden="true"
+        class="group-hover/handle:bg-primary group-focus-visible/handle:bg-primary absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 transition-colors motion-reduce:transition-none"
+        :class="{ 'bg-primary': isDragging }"
+        data-dms-drawer-resize-line
+      />
     </div>
   </aside>
 </template>

@@ -107,6 +107,7 @@ async function setLogo(
         :design="design"
         :systems="designSystems"
         :logos="logos"
+        :is-history-open="versions.isOpen.value"
         @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"
         @history="versions.toggle"

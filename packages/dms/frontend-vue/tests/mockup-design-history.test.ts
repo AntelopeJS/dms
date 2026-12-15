@@ -79,19 +79,19 @@ describe("the Design system tab: the History button", () => {
     ).not.toBeNull();
   });
 
-  it("opens the timeline titled with the system at the right in place of the component inspector, under a rail of its own, with no Delete, leaves the settings panel at the left, and brings the inspector back on close (fails when the history opens beside the inspector or in the settings panel, the title misses the system, or a design version can be deleted)", async () => {
+  it("opens the timeline titled with the system, floating at the canvas's left corner, with no Delete, leaves the component inspector at the right under its own rail and the settings panel at the left, and closes from its ✕ (fails when the history opens in a drawer, takes the inspector or its rail, the title misses the system, or a design version can be deleted)", async () => {
     await mount();
-    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.inspector");
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("DMS.MOCKUP.INSPECTOR");
     expect(find("[data-dms-components-inspector]")).not.toBeNull();
 
     await click("[data-dms-design-history-open]");
 
-    expect(find("[data-dms-components-inspector]")).toBeNull();
+    expect(find("[data-dms-components-inspector]")).not.toBeNull();
     expect(find("[data-dms-design-inspector]")).not.toBeNull();
-    expect(
-      find(RIGHT_DRAWER)?.querySelector("[data-dms-mockup-history-panel]"),
-    ).not.toBeNull();
-    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.history");
+    const panel = find("[data-dms-mockup-history-panel]");
+    expect(panel?.getAttribute("data-dms-floating-panel")).toBe("left");
+    expect(panel?.closest("[data-dms-drawer]")).toBeNull();
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("DMS.MOCKUP.INSPECTOR");
     expect(find("[data-dms-mockup-history-panel] h2")?.textContent).toContain(
       "dms.mockup.design_system.history_title omnitec",
     );
@@ -103,11 +103,71 @@ describe("the Design system tab: the History button", () => {
     expect(findAll("[data-dms-mockup-version-delete]")).toEqual([]);
     expect(findAll("[data-dms-mockup-version-preview]")).toHaveLength(2);
 
-    await click("[data-dms-mockup-history-close]");
+    await click("[data-dms-floating-panel-close]");
 
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
     expect(find("[data-dms-components-inspector]")).not.toBeNull();
-    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("dms.mockup.inspector");
+    expect(find(RIGHT_RAIL)?.textContent?.trim()).toBe("DMS.MOCKUP.INSPECTOR");
+  });
+});
+
+describe("the Design system tab: the floating panels", () => {
+  it("closes Health when the history opens and the history when Health opens, one floating panel at a time (fails when the two panels float together)", async () => {
+    await mount();
+    await click("[data-dms-design-history-open]");
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+
+    await click("[data-dms-mockup-health]");
+    expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
+    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+
+    await click("[data-dms-design-history-open]");
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
+  });
+
+  it("closes the history on Escape, which ends the preview it was drawing (fails when Escape leaves the history open, or ends only the preview)", async () => {
+    await mount();
+    await click("[data-dms-design-history-open]");
+    await click('[data-dms-mockup-version-preview="1"]');
+    expect(boardLogo()).toBe(V1_LOGO);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settle();
+
+    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    expect(boardLogo()).not.toBe(V1_LOGO);
+  });
+
+  it("floats below the banner of the version being previewed, and over the canvas's top again once the preview ends (fails when the panel covers the banner's message)", async () => {
+    await mount();
+    await click("[data-dms-design-history-open]");
+    const panel = () => find("[data-dms-mockup-history-panel]");
+    expect(panel()?.classList.contains("top-3")).toBe(true);
+
+    await click('[data-dms-mockup-version-preview="1"]');
+    expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
+    expect(panel()?.classList.contains("top-12")).toBe(true);
+    expect(panel()?.classList.contains("top-3")).toBe(false);
+
+    await click("[data-dms-mockup-back-to-current]");
+    expect(find("[data-dms-mockup-version-banner]")).toBeNull();
+    expect(panel()?.classList.contains("top-3")).toBe(true);
+  });
+
+  it("names the settings menu's history entry Hide history while it is open, and hides it from there (fails when the entry only ever opens the history)", async () => {
+    await mount();
+    await click("[data-dms-design-menu-open]");
+    await click("[data-dms-design-history-open]");
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+
+    await click("[data-dms-design-menu-open]");
+    expect(find("[data-dms-design-history-open]")?.textContent?.trim()).toBe(
+      "dms.mockup.history_hide",
+    );
+    await click("[data-dms-design-history-open]");
+
+    expect(find("[data-dms-mockup-history-panel]")).toBeNull();
   });
 });
 
@@ -170,7 +230,7 @@ describe("the Design system tab: Aperçu", () => {
     expect(find("[data-dms-mockup-version-banner]")).not.toBeNull();
     expect(boardLogo()).toBe(V1_LOGO);
 
-    await click("[data-dms-mockup-history-close]");
+    await click("[data-dms-floating-panel-close]");
 
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
     expect(boardLogo()).toBe(written);

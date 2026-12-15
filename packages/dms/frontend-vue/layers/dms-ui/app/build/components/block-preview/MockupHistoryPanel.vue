@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { DrawerSide } from "../../composables/block-preview/useDrawerLayout";
 import { formatActivityTime } from "../activity-feed/activityFeedDays";
 import { groupVersionsByDay } from "../../utils/mockupVersionDays";
 import { layoutVersionGraph } from "../../utils/mockupVersionGraph";
@@ -8,9 +9,10 @@ import type {
   MockupVersionSummary,
 } from "../../utils/mockupVersions";
 import { versionSummaryText } from "../../utils/versionSummary";
+import MockupFloatingPanel from "./MockupFloatingPanel.vue";
 
 /**
- * The right-hand panel of a mockup's versions, newest first and grouped by
+ * The floating panel of a mockup's versions, newest first and grouped by
  * day along a timeline: what each changed, by whom and when, how many pages
  * it added, changed and removed, and how many comments were pinned on it.
  * Preview shows a version read-only in the canvas; Restore asks to write it
@@ -23,6 +25,10 @@ import { versionSummaryText } from "../../utils/versionSummary";
  */
 const props = withDefaults(
   defineProps<{
+    /** The canvas corner the panel floats at. */
+    side: DrawerSide;
+    /** Floats below a banner that covers the top of the canvas. */
+    isLowered?: boolean;
     /** The versions, with how many comments were pinned on each when it has any. */
     versions: readonly (MockupVersionSummary & { comments?: number })[];
     /** The number of the version the canvas previews. */
@@ -87,21 +93,14 @@ function pageCounts(version: MockupVersionSummary) {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col" data-dms-mockup-history-panel>
-    <header class="border-default flex items-center gap-2 border-b px-3 py-2">
-      <h2 class="text-highlighted flex-1 text-sm font-semibold">
-        {{ title ?? t("dms.mockup.history") }}
-      </h2>
-      <UButton
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-x"
-        :aria-label="t('dms.mockup.history_close')"
-        data-dms-mockup-history-close
-        @click="emit('close')"
-      />
-    </header>
+  <MockupFloatingPanel
+    :side="side"
+    :is-lowered="isLowered"
+    :title="title ?? t('dms.mockup.history')"
+    :close-label="t('dms.mockup.history_close')"
+    data-dms-mockup-history-panel
+    @close="emit('close')"
+  >
     <p
       v-if="hasFailed"
       class="text-error px-3 py-2 text-xs"
@@ -117,7 +116,7 @@ function pageCounts(version: MockupVersionSummary) {
     >
       {{ t("dms.mockup.history_empty") }}
     </p>
-    <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+    <div class="px-3 pb-2">
       <section
         v-for="day in days"
         :key="day.key"
@@ -303,5 +302,5 @@ function pageCounts(version: MockupVersionSummary) {
         </ul>
       </section>
     </div>
-  </div>
+  </MockupFloatingPanel>
 </template>

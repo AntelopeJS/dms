@@ -44,6 +44,7 @@ const CANVAS_VIEWS: readonly MockupView[] = [
   "preview",
   "design",
 ];
+const EVERY_CANVAS: readonly MockupView[] = [...CANVAS_VIEWS, "database"];
 
 /**
  * A shortcut of the viewer: the combinations that fire it, the first one being
@@ -60,8 +61,9 @@ export interface MockupShortcut {
  * Every shortcut of the viewer, the one table the key handler, the tooltips
  * and the shortcuts sheet read. Each id names a locale text,
  * `dms.mockup.shortcut_<id>`. The table's order is the sheet's, and the order
- * a key tries the shortcuts it fires: Escape steps back from the selection
- * or a comment before it closes the page.
+ * a key tries the shortcuts it fires: Escape closes an open floating panel,
+ * History or Health, before it steps back from the selection or a comment, and
+ * those before it closes the page.
  */
 export const MOCKUP_SHORTCUTS = {
   pointer_tool: {
@@ -92,7 +94,7 @@ export const MOCKUP_SHORTCUTS = {
   search: {
     group: "panels",
     combos: [{ key: "k", command: true }],
-    views: [...CANVAS_VIEWS, "database"],
+    views: EVERY_CANVAS,
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },
@@ -104,6 +106,11 @@ export const MOCKUP_SHORTCUTS = {
     combos: [{ key: "delete" }, { key: "backspace" }],
   },
   insert_placed: { group: "editing", combos: [{ key: "enter" }] },
+  close_panel: {
+    group: "panels",
+    combos: [{ key: "escape" }],
+    views: EVERY_CANVAS,
+  },
   cancel: {
     group: "editing",
     combos: [{ key: "escape" }],

@@ -44,6 +44,9 @@ import {
   type ComponentCard,
 } from "../../../../utils/designComposition";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
+import { useInspectorRail } from "../../../../composables/block-preview/useInspectorRail";
+import { variantLabel } from "../../../../utils/designComponents";
+import { variantSelectionName } from "../../../../utils/mockupInspectorRail";
 import {
   type AtomUsage,
   compositionPlaces,
@@ -57,8 +60,9 @@ import {
 } from "../../../../utils/mockupSpec";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import MockupConvertModal from "../../MockupConvertModal.vue";
+import MockupDrawer from "../../MockupDrawer.vue";
+import MockupHealthPanel from "../../MockupHealthPanel.vue";
 import MockupHistoryPanel from "../../MockupHistoryPanel.vue";
-import MockupRightDrawer from "../../MockupRightDrawer.vue";
 import MockupSelectionPill from "../../MockupSelectionPill.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsFocusView from "./ComponentsFocusView.vue";
@@ -68,8 +72,9 @@ import ComponentsInspector from "./ComponentsInspector.vue";
  * The components area of the Design system tab, to the right of its settings
  * panel: the canvas, which draws the design system's board (`board` slot,
  * `status` slot while it is not drawn) and then a lane of cards per level,
- * linked by composition, and the component inspector at the right, or the
- * design system's history in its place while that is open. Atoms are tuned in
+ * linked by composition, and the component inspector at the right. The design
+ * system's history floats over the canvas's top left corner while it is open,
+ * and Health over its top right. Atoms are tuned in
  * the inspector and every card made of them follows. The chain of the card
  * selected lights up both ways, and a hover lights none; while a choice of
  * "Apply to" is hovered, what it would change is tinted instead, and the
@@ -139,33 +144,14 @@ const elsewhereOf = (name: string) => {
   );
   return composition ? usedElsewhere(composition, props.workbench.name) : [];
 };
-const { t } = useI18n();
+const { t, te } = useI18n();
 const titleOf = useCardTitle();
+const railOf = useInspectorRail();
 const usedOf = (composition: ProjectComposition): number =>
   placesOf(composition.name).length +
   elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
 const inspectorDrawer = useDrawerLayout(DRAWERS.componentsInspector);
-watch(versions.isOpen, (isHistoryOpen) => {
-  if (isHistoryOpen) inspectorDrawer.collapsed.value = false;
-});
 const K = "dms.mockup.design_system";
-const right = computed(() =>
-  versions.isOpen.value
-    ? {
-        label: `${K}.history_label`,
-        open: `${K}.history_open`,
-        icon: "i-ph-clock-counter-clockwise",
-        short: "dms.mockup.history",
-        close: "dms.mockup.history_hide",
-      }
-    : {
-        label: `${K}.components_inspector`,
-        open: `${K}.components_inspector_open`,
-        icon: "i-ph-sliders-horizontal",
-        short: "dms.mockup.inspector",
-        close: `${K}.components_inspector_close`,
-      },
-);
 const selectedCard = computed(() =>
   canvas.selected.value ? selectionCard(canvas.selected.value) : undefined,
 );
@@ -220,16 +206,32 @@ const focusNode = computed(() => {
   const id = canvas.focusNode.value;
   return id !== undefined && graph.value.node(id) ? id : undefined;
 });
+const titleOfCard = (id: string): string | undefined => {
+  const card = canvas.cards.value.byId(id);
+  return card ? titleOf(card) : graph.value.node(id)?.label;
+};
 /** What the selection pill names: the node in Focus, else the card or composition selected on the canvas. */
 const pill = computed(() => {
   const id = focusNode.value ?? selectedCard.value;
   if (id === undefined) return undefined;
-  const card = canvas.cards.value.byId(id);
-  const node = graph.value.node(id);
-  const title = card ? titleOf(card) : node?.label;
+  const title = titleOfCard(id);
   if (title === undefined) return undefined;
+  const node = graph.value.node(id);
   return { id, title, icon: GRAPH_KIND_ICON[node?.kind ?? "composition"] };
 });
+/** What the inspector's rail names: the atom and variant selected, else the card or composition. */
+const selectionName = computed(() => {
+  const selected = canvas.selected.value;
+  if (!selected) return undefined;
+  const title = titleOfCard(selectionCard(selected));
+  const variant = selected.variant;
+  if (!variant || title === undefined) return title;
+  return variantSelectionName(
+    title,
+    variantLabel(variant.atom, variant.variant, t, te),
+  );
+});
+const rail = computed(() => railOf(selectionName.value));
 const isCanvasCard = (id: string) =>
   !!canvas.cards.value.byId(id) || compositionOfCard(id) !== undefined;
 watch(
@@ -361,18 +363,10 @@ function converted(pointer: string, node: MockupSpecNode): void {
         @isolate="isolatePill"
       />
       <MockupCanvasTools :workbench="workbench" view="design" />
-    </div>
-    <MockupRightDrawer
-      :health="health"
-      :layout="inspectorDrawer"
-      :label="t(right.label)"
-      :open-label="t(right.open)"
-      :close-label="t(right.close)"
-      :icon="right.icon"
-      :short-label="t(right.short)"
-    >
       <MockupHistoryPanel
         v-if="versions.isOpen.value"
+        side="left"
+        :is-lowered="!!versions.previewing.value"
         :title="t(`${K}.history_title`, { name: versions.system.value?.name })"
         :versions="versions.versions.value"
         :previewing="versions.previewing.value?.seq"
@@ -383,8 +377,23 @@ function converted(pointer: string, node: MockupSpecNode): void {
         @restore="versions.restore"
         @close="versions.close"
       />
+      <MockupHealthPanel
+        v-if="health.isOpen.value"
+        side="right"
+        :health="health"
+      />
+    </div>
+    <MockupDrawer
+      side="right"
+      :layout="inspectorDrawer"
+      :label="t(`${K}.components_inspector`)"
+      :open-label="t(`${K}.components_inspector_open`)"
+      :close-label="t(`${K}.components_inspector_close`)"
+      icon="i-ph-sliders-horizontal"
+      :short-label="rail"
+      :resize-label="t('dms.mockup.panel_resize')"
+    >
       <ComponentsInspector
-        v-else
         :cards="canvas.cards.value"
         :design="design"
         :tuning="tuning"
@@ -399,7 +408,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         @fit-reach="canvasView?.fitReach()"
         @go-to="goTo($event)"
       />
-    </MockupRightDrawer>
+    </MockupDrawer>
     <MockupConvertModal
       v-if="spec"
       v-model:pointer="converting"

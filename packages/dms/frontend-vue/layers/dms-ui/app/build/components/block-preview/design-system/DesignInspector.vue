@@ -46,7 +46,7 @@ import type { DesignStart } from "../../../utils/designImport";
  * Advanced lists every public variable. Each change is written to the system
  * at once: there is no Save. The top row keeps the version of the system read
  * and a ★ badge when the dashboard draws it, and a "…" menu: on a design
- * system that keeps versions, it opens its history, duplicates it, and, when
+ * system that keeps versions, it opens or hides its history, duplicates it, and, when
  * it is not the ★, makes it the platform's after a confirmation; then it
  * offers the starting points, and a design system from a logo. The footer says
  * what was written last, or why a write failed, and exports the design
@@ -59,6 +59,8 @@ const props = defineProps<{
   logos: readonly LogoTile[];
   /** Every variable the design draws in each scheme, which the logo tiles draw their background with. */
   canvasValues: DesignValues | undefined;
+  /** Whether the design system's history is open, which the menu's entry then hides. */
+  isHistoryOpen?: boolean;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
 const emit = defineEmits<{
@@ -210,7 +212,11 @@ function commitVision(): void {
                         class="text-muted size-4 shrink-0"
                       />
                       <span class="text-highlighted min-w-0 flex-1 text-sm">
-                        {{ t(`${K}.history`) }}
+                        {{
+                          isHistoryOpen
+                            ? t("dms.mockup.history_hide")
+                            : t(`${K}.history`)
+                        }}
                       </span>
                     </DmsRowButton>
                   </li>

@@ -422,25 +422,55 @@ describe("the component inspector of the Design system tab", () => {
     expect(mounted.find("[data-dms-composer-input]")).toBeNull();
   });
 
-  it("gives the right rail the component inspector's labels, and the history's own while the history is open (fails when the history keeps the inspector's rail)", async () => {
+  it("names the right rail after the selection, in capitals, the card and the variant of an atom, and the bare inspector with nothing selected (fails when the rail keeps the bare name over a selection)", async () => {
     const mounted = await mountDesign();
     const rail = () =>
       mounted
         .find(`${RIGHT} [data-dms-drawer-rail-label]`)
         ?.textContent?.trim();
-    expect(rail()).toBe("dms.mockup.inspector");
+    expect(rail()).toBe("DMS.MOCKUP.INSPECTOR");
 
-    mounted.find("[data-dms-design-history-open]")?.click();
+    mounted
+      .find("[data-dms-workshop-sample='button:neutral-outline:rest']")
+      ?.click();
     await settle();
 
-    expect(rail()).toBe("dms.mockup.history");
-    expect(
-      mounted.find(`${RIGHT} [data-dms-mockup-history-panel]`),
-    ).not.toBeNull();
-    expect(mounted.find(`${RIGHT} [data-dms-components-inspector]`)).toBeNull();
+    const card =
+      mounted
+        .find("[data-dms-components-subject] p")
+        ?.textContent?.split(" · ")[0]
+        ?.trim() ?? "";
+    expect(card).not.toBe("");
+    const named = rail() ?? "";
+    expect(named.startsWith("DMS.MOCKUP.INSPECTOR_NAMED ")).toBe(true);
+    expect(named).toContain(card.toUpperCase().slice(0, 20));
+    expect(named.endsWith("…")).toBe(true);
   });
 
-  it("unfolds the right panel when the history opens from the menu (fails when the history opens into a folded panel)", async () => {
+  it("draws no ✕ and no icon tile in the inspector's header, the rail alone closing it (fails when the header repeats the rail's icon or offers a second way to close)", async () => {
+    const mounted = await mountDesign();
+    mounted
+      .find("[data-dms-workshop-sample='button:neutral-outline:rest']")
+      ?.click();
+    await settle();
+    expect(
+      mounted.find(`${RIGHT} [data-dms-components-subject]`),
+    ).not.toBeNull();
+    expect(
+      mounted.find(`${RIGHT} [data-dms-components-inspector-close]`),
+    ).toBeNull();
+
+    mounted.find('[data-dms-component-card="inputs"]')?.click();
+    await settle();
+    const header = mounted
+      .find(`${RIGHT} [data-dms-components-inspector-title]`)
+      ?.closest("header");
+    expect(header).not.toBeNull();
+    expect(header?.querySelector("button")).toBeNull();
+    expect(header?.querySelector("[name]")).toBeNull();
+  });
+
+  it("floats the design system's history at the canvas's left corner and leaves the right panel to the inspector, folded or open (fails when the history takes the right panel, renames its rail or unfolds it)", async () => {
     const mounted = await mountDesign();
     mounted.find(`${RIGHT} [data-dms-drawer-toggle]`)?.click();
     await settle();
@@ -449,8 +479,24 @@ describe("the component inspector of the Design system tab", () => {
     mounted.find("[data-dms-design-history-open]")?.click();
     await settle();
 
+    const panel = mounted.find("[data-dms-mockup-history-panel]");
+    expect(panel?.getAttribute("data-dms-floating-panel")).toBe("left");
+    expect(panel?.closest("[data-dms-drawer]")).toBeNull();
+    expect(mounted.find(RIGHT)).toBeNull();
     expect(
-      mounted.find(`${RIGHT} [data-dms-mockup-history-panel]`),
+      mounted.find(`${DESIGN} [data-dms-drawer-rail="right"]`),
     ).not.toBeNull();
+  });
+
+  it("names the history entry of the settings menu Hide history while the history is open (fails when the entry keeps its opening name)", async () => {
+    const mounted = await mountDesign();
+    const entry = () =>
+      mounted.find("[data-dms-design-history-open]")?.textContent?.trim();
+    expect(entry()).toBe("dms.mockup.design_system.history");
+
+    mounted.find("[data-dms-design-history-open]")?.click();
+    await settle();
+
+    expect(entry()).toBe("dms.mockup.history_hide");
   });
 });
