@@ -47,7 +47,7 @@ export interface VerifyOutcome {
 }
 
 /** Listens to the Studio page, whose console and requests include those of the preview frame it holds. */
-function listen(page: Page, origin: string) {
+function listen(page: Page) {
   const messages: ConsoleMessage[] = [];
   const requests: RequestFailure[] = [];
   page.on("console", (message) => {
@@ -73,7 +73,7 @@ function listen(page: Page, origin: string) {
     if (isExpectedFailure(failure)) return;
     requests.push({ method: request.method(), url: request.url() });
   });
-  return { messages, requests, origin };
+  return { messages, requests };
 }
 
 async function frameFactsOf(
@@ -101,7 +101,7 @@ async function verifyPage(
   const page = await context.newPage();
   try {
     await page.setViewportSize(WINDOW);
-    const heard = listen(page, request.origin);
+    const heard = listen(page);
     const response = await page.goto(
       studioUrl({
         name: request.mockup,
