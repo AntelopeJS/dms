@@ -143,7 +143,7 @@ test("in the expanded sidebar every logo starts on the left edge of the card pos
       ],
     }),
   );
-  await adminPage.goto(`/mockup?name=${MOCKUP}&page=home`);
+  await adminPage.goto(`/studio/${MOCKUP}?page=home`);
   const frame = await drawnPreview(adminPage);
 
   const defaultLogo = await edgesIn(frame);

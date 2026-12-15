@@ -58,7 +58,11 @@ const registeredIcons = computed(() => {
   return [
     ...present.filter((action) => action.id === BUILDER_ACTION_ID),
     ...present.filter((action) => action.id !== BUILDER_ACTION_ID),
-  ].map((action) => ({ id: action.id, icon: action.icon }));
+  ].map((action) => ({
+    id: action.id,
+    icon: action.icon,
+    text: action.text,
+  }));
 });
 
 function actionButton(action: PreviewTopBarAction) {
@@ -156,17 +160,27 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
             class="pointer-events-none flex items-center gap-1"
             aria-hidden="true"
           >
-            <UButton
-              v-for="action in registeredIcons"
-              :key="action.id"
-              :icon="action.icon"
-              variant="ghost"
-              color="neutral"
-              class="size-8 p-0"
-              :class="TOOLBAR_BUTTON_CLASS"
-              tabindex="-1"
-              :ui="ICON_UI"
-            />
+            <template v-for="action in registeredIcons" :key="action.id">
+              <UButton
+                v-if="action.text"
+                color="primary"
+                variant="outline"
+                class="uppercase"
+                tabindex="-1"
+              >
+                {{ action.text }}
+              </UButton>
+              <UButton
+                v-else
+                :icon="action.icon"
+                variant="ghost"
+                color="neutral"
+                class="size-8 p-0"
+                :class="TOOLBAR_BUTTON_CLASS"
+                tabindex="-1"
+                :ui="ICON_UI"
+              />
+            </template>
           </div>
 
           <template v-for="action in navigation.topBarActions" :key="action.id">

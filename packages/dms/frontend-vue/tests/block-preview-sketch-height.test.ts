@@ -116,7 +116,7 @@ describe("sketch frame height", () => {
 
   it("measures on a twin whose viewport never follows the measure, so markup sized on the viewport cannot grow it in a loop (fails when the drawn frame is measured)", async () => {
     mountSketch({
-      html: '<a href="/mockup?name=demo&amp;page=p" target="_top">P</a>',
+      html: '<a href="/studio/demo?page=p" target="_top">P</a>',
       css: "body{min-height:calc(100vh + 10px)}",
       height: 200,
     });
@@ -132,7 +132,7 @@ describe("sketch frame height", () => {
 
   it("keeps the drawn frame's sandbox and grants the twin only its document, never scripts, navigation or focus (fails when either frame grants more)", async () => {
     mountSketch({
-      html: '<a href="/mockup?name=demo&amp;page=p" target="_top">P</a>',
+      html: '<a href="/studio/demo?page=p" target="_top">P</a>',
       height: 200,
     });
     await settle();

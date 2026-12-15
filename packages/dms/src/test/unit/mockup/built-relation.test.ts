@@ -324,7 +324,7 @@ describe("[unit] sync from build", () => {
 
     expect(answer).to.deep.equal({
       ok: true,
-      url: "/mockup?name=desk&page=home",
+      url: "/studio/desk?page=home",
     });
     const [home] = (await specNow()).pages;
     expect(home.tree.map((node) => node.id)).to.deep.equal(["welcome"]);
@@ -359,7 +359,7 @@ describe("[unit] sync from build", () => {
 
     expect(answer).to.deep.equal({
       ok: true,
-      url: "/mockup?name=desk&page=orders-plus",
+      url: "/studio/desk?page=orders-plus",
     });
     expect(
       (await specNow()).pages.map(({ tree, sourceVersion }) => ({

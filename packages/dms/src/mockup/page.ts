@@ -1,6 +1,5 @@
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import {
   MAX_TABLE_PAGE_SIZE,
   TableView,
@@ -16,16 +15,16 @@ import { MOCKUP_API } from "./fixtures";
 const { DateType, NumberType, StringType } = DefaultDataTypes;
 
 /**
- * `/mockup`: the viewer of `mockups/<name>/spec.json`, drawing each page with
- * `/dms-preview` and redrawing it on every save. Hidden and owner-only, like
- * the `/api/mockup` routes it reads; `?name=`, `?page=` and `?width=` pick what
- * it shows.
+ * `/studio/<name>`: the viewer of `mockups/<name>/spec.json`, drawing each page
+ * with `/dms-preview` and redrawing it on every save. Hidden and owner-only,
+ * like the `/api/mockup` routes it reads; `?page=` and `?width=` pick what it
+ * shows.
  */
 export class MockupPage extends PageController(
   "mockup",
   {
-    displayName: "Mockup",
-    urlSlug: "mockup",
+    displayName: "Studio",
+    urlSlug: "studio/:name",
     hidden: true,
     ownerOnly: true,
     category: pagesCategory,
@@ -41,26 +40,32 @@ export const MOCKUP_CARDS_DISPLAY_ID = "dms:mockup-cards";
 const TEXTS = "$dms.mockup";
 const MOCKUPS_ICON = "i-lucide-layout-template";
 
+/** The Studio's layout of its `place`: the list or the New mockup page; the viewer takes none. */
+function studioLayout(place: "list" | "new") {
+  return { ...MOCKUP_LAYOUT, options: { place } };
+}
+
 /**
- * `/mockups`: every mockup of the project as a card, from `GET /api/mockup`.
- * Hidden from the menu, opened from a header icon only the platform owner
+ * `/studio`: every mockup of the project as a card, from `GET /api/mockup`.
+ * Hidden from the menu, opened from a header button only the platform owner
  * sees, and out of every role's reach but the owner's.
  */
 export class MockupsPage extends PageController(
   "mockups",
   {
-    displayName: "Mockups",
+    displayName: "Mockups · Studio",
     description: `${TEXTS}.mockups_description`,
-    urlSlug: "mockups",
+    urlSlug: "studio",
     icon: MOCKUPS_ICON,
     hidden: true,
     ownerOnly: true,
     noComponentPermissions: true,
     category: pagesCategory,
   },
-  DefaultLayout({ fullWidth: true }),
+  studioLayout("list"),
 ) {
   static table = TableView.fromSource({
+    caption: `${TEXTS}.studio.mockups`,
     fetchUrl: MOCKUP_API,
     rowIdKey: "name",
     labelKey: "name",
@@ -105,30 +110,30 @@ export class MockupsPage extends PageController(
 }
 
 /**
- * `/mockups/new`: the page that creates a mockup from a description, a title,
+ * `/studio/new`: the page that creates a mockup from a description, a title,
  * files and images, and a database. Hidden and owner-only like the pages
- * around it, and a child of `/mockups` for its breadcrumb; `?title=` and
+ * around it, and a child of `/studio` for its breadcrumb; `?title=` and
  * `?description=` prefill its fields.
  */
 export class MockupNewPage extends PageController(
   "mockups-new",
   {
-    displayName: "New mockup",
+    displayName: "New mockup · Studio",
     description: `${TEXTS}.new_page_hint`,
-    urlSlug: "mockups/new",
+    urlSlug: "studio/new",
     icon: MOCKUPS_ICON,
     hidden: true,
     ownerOnly: true,
     category: pagesCategory,
     parent: MockupsPage,
   },
-  DefaultLayout(),
+  studioLayout("new"),
 ) {
   static content = CustomComponent("DmsMockupNew");
 }
 
 /**
- * Registers `/mockup`, `/mockups` and `/mockups/new`. Only called in
+ * Registers `/studio/<name>`, `/studio` and `/studio/new`. Only called in
  * development, which is why the pages carry no decorator: importing this file
  * registers nothing.
  */

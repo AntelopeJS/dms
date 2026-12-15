@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import type { TableViewDisplayContext } from "../../composables/table-view/types";
 import DmsTableEmpty from "../components/table/TableEmpty.vue";
 import DmsTablePagination from "../components/table/TablePagination.vue";
 import { useMockupBuiltSync } from "../composables/block-preview/useMockupBuiltSync";
-import { detach } from "../composables/detach";
-import {
-  parseMockupSummary,
-  readQueryValue,
-  type MockupSummary,
-} from "../utils/mockup";
+import { parseMockupSummary, type MockupSummary } from "../utils/mockup";
+import { mockupViewerPath, STUDIO_NEW_PATH } from "../utils/mockupLinks";
 import MockupCard from "./MockupCard.vue";
 import {
   deleteMockup,
@@ -25,28 +21,14 @@ import MockupRenameModal from "./MockupRenameModal.vue";
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
  * per mockup. A card opens the mockup's viewer and has a menu to rename, copy
- * or delete it. The new mockup card goes to the New mockup page, at
- * `/mockups/new`. A line under the New mockup button opens the own-agent
+ * or delete it. The new mockup card goes to the New mockup page. A line under the New mockup button opens the own-agent
  * panel, which lists the prompts to copy into a coding agent of the
  * developer's own. Once mounted, it releases the Overview's captures of every
  * mockup the full list no longer names.
- *
- * A link to `/mockups?new=1` still works: the page replaces it with
- * `/mockups/new`, carrying `title` and `description` as the query that
- * prefills the page's fields and dropping every other key:
- *
- * ```
- * /mockups?new=1&title=Order%20desk&description=A%20back%20office%20for%20orders
- * ```
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
 const SKELETON_COUNT = 6;
-const VIEWER_PATH = "/mockup";
-const NEW_PATH = "/mockups/new";
-/** The query keys that go with a link to the New mockup page. */
-const NEW_PREFILL_KEYS = ["title", "description"] as const;
-const NEW_QUERY_VALUE = "1";
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
@@ -54,7 +36,6 @@ const { presentError } = useApiErrorPresenter();
 const { confirm } = useConfirm();
 const toast = useToast();
 const router = useDmsRouter();
-const route = useDmsRoute();
 
 const builtSync = useMockupBuiltSync();
 const renaming = shallowRef<MockupSummary>();
@@ -72,28 +53,11 @@ function labelOf(mockup: MockupSummary): string {
 }
 
 function newMockup(): void {
-  void router.push(NEW_PATH);
-}
-
-function openFromAddress(): void {
-  if (readQueryValue(route.query.new) !== NEW_QUERY_VALUE) return;
-  const query: Record<string, string> = {};
-  for (const key of NEW_PREFILL_KEYS) {
-    const value = readQueryValue(route.query[key]);
-    if (value !== undefined) query[key] = value;
-  }
-  detach(router.replace({ path: NEW_PATH, query }));
-}
-
-onMounted(openFromAddress);
-watch(() => route.query.new, openFromAddress);
-
-function viewerOf(name: string): string {
-  return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
+  void router.push(STUDIO_NEW_PATH);
 }
 
 function open(mockup: MockupSummary): void {
-  void router.push(viewerOf(mockup.name));
+  void router.push(mockupViewerPath(mockup.name));
 }
 
 async function resync(

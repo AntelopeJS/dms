@@ -699,7 +699,7 @@ A table on a page with a `route` lists only the rows that belong to the open row
 - `routeParamFilters` or `queryParamFilters` on a table whose `capabilities` set `filter: false`;
 - a fixture key written with a query, such as `fixture:lines?orderId={{params.id}}`: a fixture key takes no query.
 
-`queryParamFilters`, `{ "<param>": { "field", "mode"?, "visible"?, "label"? } }`, filters by a parameter of the page's URL query, which in the viewer is the viewer's own query, `?record=` (the row a link names) included. A key the viewer reads itself (`name`, `page`, `width`, `data`, `state`, `fixtures`) is an issue. To follow the open row, use `routeParamFilters`.
+`queryParamFilters`, `{ "<param>": { "field", "mode"?, "visible"?, "label"? } }`, filters by a parameter of the page's URL query, which in the viewer is the viewer's own query, `?record=` (the row a link names) included. A key the viewer reads itself (`page`, `width`, `data`, `state`, `fixtures`) is an issue. To follow the open row, use `routeParamFilters`.
 
 ## Table forms
 
@@ -1269,7 +1269,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 
 ## The preview
 
-`/mockup?name=<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `&page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
+`/studio/<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `?page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
 
 ## PDF export
 

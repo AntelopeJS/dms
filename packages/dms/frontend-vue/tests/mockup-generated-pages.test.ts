@@ -44,7 +44,7 @@ afterEach(() => {
 
 describe("a generated form page", () => {
   it("is drawn on its own URL with its header and row, under its table's menu entry (fails when the viewer does not find it)", async () => {
-    await mount({ name: "demo", page: "p1.tree-0.edit", record: "o2" });
+    await mount({ page: "p1.tree-0.edit", record: "o2" });
 
     const render = rendered(viewer.posted).at(-1);
     expect(render?.header?.title).toBe("Edit entry");
@@ -53,7 +53,7 @@ describe("a generated form page", () => {
   });
 
   it("offers nothing to edit but can be commented as a whole: no editing panel, a pin layer (fails when the page is edited as the first spec page, or its pin layer is hidden)", async () => {
-    await mount({ name: "demo", page: "p1.tree-0.edit", record: "o2" });
+    await mount({ page: "p1.tree-0.edit", record: "o2" });
 
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
     expect(find("[data-dms-mockup-pins]")).not.toBeNull();
@@ -62,7 +62,7 @@ describe("a generated form page", () => {
   });
 
   it("is left out of the Overview, which lays out the spec's pages alone (fails when the Overview draws a frame for it)", async () => {
-    await mount({ name: "demo" });
+    await mount({});
     await measure();
 
     expect(frameIds()).toEqual(["p1", "p2"]);

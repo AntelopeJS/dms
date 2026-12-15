@@ -84,7 +84,7 @@ function specAnswer(
 }
 
 /**
- * The routes the `/mockup` editor writes through: the spec as written, a
+ * The routes the `/studio` editor writes through: the spec as written, a
  * whole-spec write checked exactly as `mockup_write_spec` checks it, and the
  * block catalog its inspector reads. Development only, and platform owners
  * only, like the rest of the mockup API.

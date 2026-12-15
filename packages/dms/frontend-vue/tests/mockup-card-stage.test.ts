@@ -91,7 +91,7 @@ it("gives each stage its own colour and the progress its counts (fails on a prog
   expect(badges[1]?.params).toEqual({ built: 2, total: 5 });
 });
 
-it("accepts the names the API accepts and refuses the rest (fails on a rename reaching a path, an uppercase name, or a name the mockup API answers on its own routes)", () => {
+it("accepts the names the API accepts and refuses the rest (fails on a rename reaching a path, an uppercase name, a name the mockup API answers on its own routes, or `new`, the Studio's page that creates a mockup)", () => {
   expect(["desk", "bike-rental-2", "0-start"].every(isMockupName)).toBe(true);
   expect(
     [
@@ -102,6 +102,7 @@ it("accepts the names the API accepts and refuses the rest (fails on a rename re
       "-dash",
       "schema",
       "example",
+      "new",
       "a".repeat(65),
     ].some(isMockupName),
   ).toBe(false);

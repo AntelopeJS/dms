@@ -6,13 +6,14 @@ import {
 } from "../composables/block-preview/useAssistantActions";
 import { useMockupOwnAgentDraft } from "../composables/block-preview/useMockupOwnAgentDraft";
 import { readQueryValue } from "../utils/mockup";
+import { mockupViewerPath, STUDIO_PATH } from "../utils/mockupLinks";
 import MockupCreateDatabase from "./MockupCreateDatabase.vue";
 import MockupCreateFiles from "./MockupCreateFiles.vue";
 import { proposeMockupTitle } from "./proposeMockupTitle";
 import { submitMockup, type MockupDatabaseChoice } from "./submitMockup";
 
 /**
- * The page that creates a mockup, at `/mockups/new`. It asks for what the
+ * The page that creates a mockup, at `/studio/new`. It asks for what the
  * mockup is (a description, the main field), its title, which its folder name
  * is made from and which follows the description until it is typed over, the
  * files and images to draw it from, and, with the DMS assistant, the database
@@ -26,8 +27,6 @@ import { submitMockup, type MockupDatabaseChoice } from "./submitMockup";
  */
 const MAX_TITLE_LENGTH = 120;
 const DESCRIPTION_ROWS = 10;
-const MOCKUPS_PATH = "/mockups";
-const VIEWER_PATH = "/mockup";
 
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
@@ -84,9 +83,7 @@ async function create(): Promise<void> {
     if (created.ownAgentPrompt !== undefined) {
       ownAgentDraft.offer(created.name, created.ownAgentPrompt);
     }
-    await router.push(
-      `${VIEWER_PATH}?name=${encodeURIComponent(created.name)}`,
-    );
+    await router.push(mockupViewerPath(created.name));
   } catch (error) {
     presentError(error, { fallbackKey: "dms.mockup.new_failed" });
   } finally {
@@ -149,7 +146,7 @@ async function create(): Promise<void> {
           color="neutral"
           variant="ghost"
           data-dms-mockup-new-cancel
-          @click="router.push(MOCKUPS_PATH)"
+          @click="router.push(STUDIO_PATH)"
         >
           {{ t("dms.mockup.cancel") }}
         </UButton>

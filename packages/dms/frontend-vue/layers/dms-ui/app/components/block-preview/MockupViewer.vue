@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import MockupIndex from "../../build/components/block-preview/MockupIndex.vue";
 import MockupWorkbench from "../../build/components/block-preview/MockupWorkbench.vue";
-import { SIDE_PANEL_ROOM_CLASS } from "../../build/composables/layout/sidePanelState";
 import { isMockupWidth, readQueryValue } from "../../build/utils/mockup";
+import { mockupNameOfPath } from "../../build/utils/mockupLinks";
 
 const route = useDmsRoute();
 
-const name = computed(() => readQueryValue(route.query.name));
+const name = computed(() => mockupNameOfPath(route.path));
 const width = readQueryValue(route.query.width);
 const tenant = readQueryValue(route.query.tenant);
 </script>
@@ -20,8 +19,5 @@ const tenant = readQueryValue(route.query.tenant);
       :initial-width="isMockupWidth(width) ? width : undefined"
       :initial-tenant="tenant"
     />
-    <div v-else class="p-4 sm:p-6" :class="SIDE_PANEL_ROOM_CLASS">
-      <MockupIndex :base-path="route.path" />
-    </div>
   </div>
 </template>

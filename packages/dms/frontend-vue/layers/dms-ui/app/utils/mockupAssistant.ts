@@ -1,5 +1,5 @@
 /**
- * The event the dev-only `/mockup` editor dispatches on `window` to hand a
+ * The event the dev-only Studio editor dispatches on `window` to hand a
  * request to the DMS assistant: connect a block to real data, change a custom
  * zone, build the mockup, or resolve its open comments. It is cancelable, and the assistant chat claims
  * it with `preventDefault()`; when nobody does, the editor shows the request

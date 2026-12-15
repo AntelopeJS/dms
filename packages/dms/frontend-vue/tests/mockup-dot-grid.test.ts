@@ -74,7 +74,7 @@ describe("the dot grid of the mockup viewer", () => {
   });
 
   it("moves and scales the Overview's grid with its camera, and draws none on its frames (fails when the grid stays still while the canvas pans or zooms)", async () => {
-    ({ viewer } = await mountOverviewViewer(3, undefined, { name: "demo" }));
+    ({ viewer } = await mountOverviewViewer(3, undefined, {}));
     const driver = overviewDriver(() => defined(viewer));
     await driver.measure();
 

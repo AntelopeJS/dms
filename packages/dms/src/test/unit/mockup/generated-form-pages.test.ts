@@ -16,7 +16,7 @@ const ORDERS = [
   { _id: "o2", customer: "Brightline", total: 480 },
 ];
 
-const LIST = "/mockup?name=demo&page=orders";
+const LIST = "/studio/demo?page=orders";
 
 function compile(spec: Json): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
@@ -81,9 +81,9 @@ describe("[unit] mockup generated form pages", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(urls).to.deep.equal({
-      new: "/mockup?name=demo&page=orders.tree-0.new",
-      edit: "/mockup?name=demo&page=orders.tree-0.edit&record=:id",
-      view: "/mockup?name=demo&page=orders.tree-0.view&record=:id",
+      new: "/studio/demo?page=orders.tree-0.new",
+      edit: "/studio/demo?page=orders.tree-0.edit&record=:id",
+      view: "/studio/demo?page=orders.tree-0.view&record=:id",
     });
     expect(compiled.pages.map((page) => page.id)).to.deep.equal([
       "orders",
@@ -233,8 +233,8 @@ describe("[unit] mockup generated form pages beside others", () => {
       .parse(compiled.pages[0].tree[0].options).formPages;
 
     expect(compiled.issues).to.deep.equal([]);
-    expect(urls.edit).to.equal("/mockup?name=demo&page=order-edit&record=:id");
-    expect(urls.new).to.equal("/mockup?name=demo&page=orders.tree-0.new");
+    expect(urls.edit).to.equal("/studio/demo?page=order-edit&record=:id");
+    expect(urls.new).to.equal("/studio/demo?page=orders.tree-0.new");
     expect(compiled.pages.map((page) => page.id)).to.deep.equal([
       "orders",
       "order-edit",

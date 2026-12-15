@@ -36,7 +36,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's Health count on the menu button counts the spec's warning and white set on the primary fill, and Go to in the Health panel opens the block on its page and the primary card in its scheme",
-    entryPoint: "/mockup?name=<mockup>, Health entry of the top bar's menu",
+    entryPoint: "/studio/<mockup>, Health entry of the top bar's menu",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "health";
@@ -52,7 +52,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 2), 2)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openHealth(tab.page);
         const rows = await healthRows(tab.page);
         const count = Number(await tab.page.locator("[data-dms-mockup-health-count]").getAttribute("data-dms-mockup-health-count"));

@@ -78,7 +78,7 @@ afterEach(() => {
 
 describe("where the preview posts its messages", () => {
   it("posts to the dashboard's own origin in the editor (fails on a '*' target)", () => {
-    framedBy({ referrer: `${window.location.origin}/mockup/shop` });
+    framedBy({ referrer: `${window.location.origin}/studio/shop` });
     mountPreview();
     requestPreviewPage("orders");
     requestSectionEdit({ kind: "addCategory", title: "Sales" });

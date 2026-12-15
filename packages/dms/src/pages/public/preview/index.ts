@@ -15,7 +15,7 @@ export const PREVIEW_LAYOUT = {
   options: {},
 };
 
-/** The `/mockup` viewer's frame: the dashboard's sidebar folded to its rail beside the viewer. */
+/** The Studio's layout: it draws no sidebar and no header, each page of the Studio draws its own. */
 export const MOCKUP_LAYOUT = {
   componentName: "dms-mockup-layout",
   options: {},

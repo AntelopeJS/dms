@@ -222,7 +222,7 @@ describe("the viewer on a page of an installed module", () => {
     page: string,
     pages: MockupPageState[] = [mockupPage()],
   ): Promise<void> {
-    stubMockupRuntime({ query: { name: "demo", page } });
+    stubMockupRuntime({ query: { page } });
     viewer = await mountViewer();
     await viewer.publish(
       "state",

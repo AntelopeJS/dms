@@ -16,6 +16,7 @@ import {
 } from "@antelopejs/dms-design";
 import { fontFaces } from "./dms-design-faces.ts";
 import { servedFile, stylesheetUrl } from "./dms-design-serving.ts";
+import { studioStylesheet } from "./dms-design-studio.ts";
 import { platformFolder } from "./dms-design-systems.ts";
 
 const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
@@ -196,6 +197,7 @@ function htmlSafeCss(css: string): string {
 function compileOutputs(
   directory: string,
   dms: DmsDefaultDesign,
+  studio: string,
   mode: Mode,
 ): Outputs {
   const project = readDesign(directory);
@@ -218,7 +220,7 @@ function compileOutputs(
         );
   if (issues.length > 0) throw new DesignError(issues);
   return {
-    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
+    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${studio}\n${compiled.css}`)}`,
     design: designModule(compiled, project?.envelope.brand, logos, mode),
     resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
     public: `export default ${JSON.stringify({
@@ -251,6 +253,7 @@ interface OutputsCompiler {
 /** The compiler of the outputs of the platform system of the project at `projectRoot`, over the DMS default. */
 export function outputsCompiler(projectRoot: string): OutputsCompiler {
   const dms = dmsDefaultDesign();
+  let studio: string | undefined;
   let mode: Mode = { preview: true, inline: false };
   let compiled: Compiled | undefined;
   let compiledFrom = platformFolder(projectRoot).directory;
@@ -259,7 +262,8 @@ export function outputsCompiler(projectRoot: string): OutputsCompiler {
   const compile = (): Compiled => {
     compiledFrom = platformFolder(projectRoot).directory;
     try {
-      return compileOutputs(compiledFrom, dms, mode);
+      studio ??= studioStylesheet(dms);
+      return compileOutputs(compiledFrom, dms, studio, mode);
     } catch (error) {
       return error instanceof Error ? error : new Error(String(error));
     }

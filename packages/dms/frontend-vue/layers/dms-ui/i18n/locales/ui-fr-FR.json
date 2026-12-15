@@ -874,9 +874,6 @@
       "sketch_caption_help": "À propos de ce nouveau composant"
     },
     "mockup": {
-      "list_title": "Maquettes",
-      "list_empty": "Aucune maquette pour l’instant. Ajoutez un dossier avec un spec.json sous mockups/ dans le projet.",
-      "list_failed": "Impossible de charger les maquettes.",
       "pages_count": "{count} pages",
       "column_name": "Nom",
       "column_title": "Titre",
@@ -1030,6 +1027,13 @@
       "back": "Maquettes",
       "rename_title": "Renommer la maquette",
       "back_hint": "Retour aux maquettes",
+      "studio": {
+        "name": "Studio",
+        "back_to_app": "Retour à l’application",
+        "back_to_app_hint": "Quitter le Studio pour la page de l’application d’où vous venez",
+        "mockups": "Maquettes",
+        "new_mockup": "Nouvelle maquette"
+      },
       "back_diagram": "Diagramme",
       "back_design": "Design system",
       "build_hint": "Confier cette maquette à l’IA pour la construire",

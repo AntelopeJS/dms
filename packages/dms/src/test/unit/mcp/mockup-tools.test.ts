@@ -11,6 +11,7 @@ import {
   MAX_JSON_DEPTH,
   mockupNameSchema,
   parseSpec,
+  RESERVED_MOCKUP_NAMES,
   updateAnnotation,
 } from "../../../mockup";
 import {
@@ -389,6 +390,7 @@ function describesNameChecks(): void {
       "..",
       ".",
       "schema",
+      "new",
       "",
       "Desk",
       "a\\b",
@@ -415,6 +417,9 @@ function describesNameChecks(): void {
             true,
           );
           expect(text).to.contain("is not a valid mockup name");
+          expect(text).to.contain(
+            RESERVED_MOCKUP_NAMES.map((reserved) => `"${reserved}"`).join(", "),
+          );
         }
       }
 

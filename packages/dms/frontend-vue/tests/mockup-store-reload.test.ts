@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe("the viewer reloaded by the dev server after an install", () => {
   it("boots the frame for the module store its URL opens, with no page asked for and the Overview never drawn (fails when the frame keeps no src on the store until a page is opened)", async () => {
-    stubMockupRuntime({ query: { name: "demo", store: "1" } });
+    stubMockupRuntime({ query: { store: "1" } });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState());
 
@@ -29,7 +29,7 @@ describe("the viewer reloaded by the dev server after an install", () => {
   });
 
   it("comes back in Preview when it was in Preview, and in edit mode otherwise (fails when a reload drops the viewer out of Preview, or turns it on unasked)", async () => {
-    stubMockupRuntime({ query: { name: "demo", page: "orders" } });
+    stubMockupRuntime({ query: { page: "orders" } });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState());
     expect(previewToggle()?.getAttribute("aria-pressed")).toBe("false");

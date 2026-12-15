@@ -83,7 +83,7 @@ describe("[unit] mockup of a live page, opened twice", () => {
       outcome: "created",
       mockup: "books",
       page: "books",
-      url: "/mockup?name=books&page=books",
+      url: "/studio/books?page=books",
       sketches: [{ path: "/books#custom", reason: "custom-component" }],
       liveRoutes: ["api-books-revenue"],
     });

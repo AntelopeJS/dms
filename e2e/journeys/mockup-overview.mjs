@@ -211,7 +211,7 @@ export const journeys = [
   {
     id: "mockup-overview-of-twelve-pages-stays-responsive",
     title: `the Overview of a ${SHOP_PAGES}-page mockup, in a browser without Web Locks as on a plain HTTP host, draws at most ${LIVE_FRAMES} pages live and shows every page, as a capture or a live frame, within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`,
-    entryPoint: `/mockup?name=${SHOP_MOCKUP}`,
+    entryPoint: `/studio/${SHOP_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const categories = ["sales", "catalog", "customers"].map((id) => ({ id, title: id }));
@@ -228,7 +228,7 @@ export const journeys = [
       await viewer.context().addInitScript(() => {
         Object.defineProperty(Navigator.prototype, "locks", { get: () => undefined });
       });
-      await admin.goto(`/mockup?name=${SHOP_MOCKUP}`);
+      await admin.goto(`/studio/${SHOP_MOCKUP}`);
       const deadline = Date.now() + SHOP_DRAW_TIMEOUT_MS;
       let state = await overviewState(viewer, SHOP_BLOCKS);
       let most = state.live;
@@ -250,7 +250,7 @@ export const journeys = [
   {
     id: "mockup-overview-image-is-its-live-frame",
     title: `the Overview's image of a page holding a sketch and a chart, and of a custom page, is the page its live frame draws: under ${DIFFERING_LIMIT * 100}% of its pixels differ`,
-    entryPoint: `/mockup?name=${FAITHFUL_MOCKUP}`,
+    entryPoint: `/studio/${FAITHFUL_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeSpec(ctx, FAITHFUL_MOCKUP, { title: "Faithful", pages: [FAITHFUL_HOME, FAITHFUL_LANDING] });
@@ -260,7 +260,7 @@ export const journeys = [
       await admin.signIn("admin");
       const { page: viewer } = admin;
       await viewer.setViewportSize(COMPARE_VIEWPORT);
-      await admin.goto(`/mockup?name=${FAITHFUL_MOCKUP}`);
+      await admin.goto(`/studio/${FAITHFUL_MOCKUP}`);
       const deadline = Date.now() + FAITHFUL_DRAW_TIMEOUT_MS;
       while (Date.now() < deadline && !(await imagesAndLiveFramesReady(viewer, 2))) await viewer.waitForTimeout(POLL_MS);
       const checks = [];

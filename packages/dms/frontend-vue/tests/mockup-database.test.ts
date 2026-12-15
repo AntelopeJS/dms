@@ -300,10 +300,7 @@ describe("the DB explorer's data bar", () => {
 
     await click("[data-dms-mockup-database-page=dashboard]");
 
-    expect(runtime().pushes.at(-1)).toEqual({
-      name: "demo",
-      page: "dashboard",
-    });
+    expect(runtime().pushes.at(-1)).toEqual({ page: "dashboard" });
     expect(find("[data-dms-mockup-database]")).toBeNull();
   });
 

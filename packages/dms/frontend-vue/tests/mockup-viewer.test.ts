@@ -2,8 +2,6 @@
 import { defined } from "./helpers/defined";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "vue";
-import { ULink } from "./helpers/mockup-ui-stand-ins";
 import {
   parseMockupState,
   specPointerFor,
@@ -207,7 +205,7 @@ describe("pages, width and size", () => {
 
   it("opens the page and the width the URL names", async () => {
     stubMockupRuntime({
-      query: { name: "demo", page: "settings", width: "mobile" },
+      query: { page: "settings", width: "mobile" },
     });
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
@@ -218,7 +216,7 @@ describe("pages, width and size", () => {
 
   it("falls back to the first page and the desktop width for names it does not know", async () => {
     stubMockupRuntime({
-      query: { name: "demo", page: "gone", width: "tablet" },
+      query: { page: "gone", width: "tablet" },
     });
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
@@ -383,34 +381,6 @@ describe("the health of the top bar", () => {
   });
 });
 
-describe("without a name", () => {
-  it("lists the mockups as links to their viewers and opens no stream", async () => {
-    stubMockupRuntime({
-      query: {},
-      mockups: [
-        { name: "order-desk", title: "Order desk", pages: 2 },
-        { name: "login", pages: 1 },
-      ],
-    });
-    const { default: MockupViewer } =
-      await import("../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
-    const host = document.createElement("div");
-    const app = createApp(MockupViewer);
-    app.component("ULink", ULink);
-    app.mount(host);
-    await flush();
-    const links = [...host.querySelectorAll("a[data-dms-mockup-link]")].map(
-      (link) => [link.textContent?.trim(), link.getAttribute("href")],
-    );
-    app.unmount();
-    expect(links).toEqual([
-      ["Order desk", "/mockup?name=order-desk"],
-      ["login", "/mockup?name=login"],
-    ]);
-    expect(FakeMockupFeed.instances).toEqual([]);
-  });
-});
-
 describe("layout path to spec pointer", () => {
   const page = mockupPage({
     paths: {
@@ -462,11 +432,11 @@ describe("one viewer", () => {
     viewer = await mountViewer();
     expect(
       viewer.host.querySelector("[data-dms-mockup-back]")?.getAttribute("to"),
-    ).toBe("/mockups");
+    ).toBe("/studio");
   });
 
   it("selects the clicked block for editing even from a URL that still says ?mode=comment (fails when a stale mode opens a comment box)", async () => {
-    stubMockupRuntime({ query: { name: "demo", mode: "comment" } });
+    stubMockupRuntime({ query: { mode: "comment" } });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState());
     await viewer.say({ type: "ready" });
@@ -524,7 +494,7 @@ describe("switching mockup", () => {
     const { route } = stubMockupRuntime();
     viewer = await mountViewer();
     const { stream } = viewer;
-    route.query = { name: "other" };
+    route.path = "/studio/other";
     await flush();
     expect(stream.isClosed).toBe(true);
     const urls = FakeMockupFeed.instances.map((source) => source.url);

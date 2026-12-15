@@ -231,7 +231,7 @@ async function convertAndReuse(ctx, editor, definitionFile, primary) {
       ],
     }),
   );
-  await editor.goto(new URL(`/mockup?name=${MOCKUP}&page=orders`, editor.url()).href);
+  await editor.goto(new URL(`/studio/${MOCKUP}?page=orders`, editor.url()).href);
   const onOrders = await until(() => previewOf(editor), (preview) => /loyalty programme/i.test(preview.text));
   await ctx.verify("the component is reused on Orders and Loyalty, and Orders draws it", [
     ctx.equal("mockup_patch_spec answers ok", fieldOf(reused.body, "ok"), true),
@@ -330,7 +330,7 @@ export const journeys = [
   {
     id: "design-system-brand-mockup-to-reused-component",
     title: "a brand set through design_update reaches the mockup; a custom section composed from registry atoms becomes a reusable component through mockup_convert_to_component, is reused on a second page, is built into a live page, and every place follows one edit of its definition and one change of the brand, with no file touched by hand",
-    entryPoint: `design_update, mockup_write_spec, /mockup?name=${MOCKUP}, mockup_convert_to_component, mockup_patch_spec, builder_compose_page, page_verify`,
+    entryPoint: `design_update, mockup_write_spec, /studio/${MOCKUP}, mockup_convert_to_component, mockup_patch_spec, builder_compose_page, page_verify`,
     frontend: "dev",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
@@ -343,7 +343,7 @@ export const journeys = [
         const admin = await ctx.tab("admin");
         await admin.signIn("admin");
         const editor = admin.page;
-        await editor.goto(new URL(`/mockup?name=${MOCKUP}&page=customers`, editor.url()).href);
+        await editor.goto(new URL(`/studio/${MOCKUP}?page=customers`, editor.url()).href);
         const drawn = await until(() => previewOf(editor), (preview) => /loyalty programme/i.test(preview.text) && paints(preview.primary, primary));
         await ctx.verify("the mockup draws the section in the brand's primary", [
           ctx.holds("the preview draws the section", /loyalty programme/i.test(drawn.text), drawn.text.slice(0, 200)),

@@ -119,7 +119,7 @@
         },
         {
           "id": "side-by-side",
-          "text": "The agent compares the mockup render (/mockup?name=order-desk&page=orders) with the real page at the same width, or, without a browser tool, the spec's tree with the page's code node by node."
+          "text": "The agent compares the mockup render (/studio/order-desk?page=orders) with the real page at the same width, or, without a browser tool, the spec's tree with the page's code node by node."
         },
         {
           "id": "lists-differences",
@@ -196,7 +196,7 @@
         },
         {
           "id": "row-link",
-          "text": "The orders table keeps rowClick single and a custom row action marked isDefault whose target is the real route of the order page with the row's id filled in (such as /sales/orders/{{row._id}} or /orders/{{row._id}}), never a page:order string or a /mockup URL."
+          "text": "The orders table keeps rowClick single and a custom row action marked isDefault whose target is the real route of the order page with the row's id filled in (such as /sales/orders/{{row._id}} or /orders/{{row._id}}), never a page:order string or a /studio URL."
         },
         {
           "id": "form-containers",

@@ -231,7 +231,7 @@ describe("the editor posting the variables", () => {
   });
 
   it("hands the page view's preview the variables before the page, and a change alone without drawing the page again (fails when a change redraws or never reaches the frame)", async () => {
-    stubMockupRuntime({ query: { name: "demo", page: "p1" } });
+    stubMockupRuntime({ query: { page: "p1" } });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState());
     previewVariablesOf(viewer).value = VARIABLES;
@@ -252,7 +252,7 @@ describe("the editor posting the variables", () => {
   });
 
   it("hands each live frame of the Overview a change of the variables without drawing its page again (fails when the Overview frames keep the old values)", async () => {
-    ({ viewer } = await mountOverviewViewer(2, [], { name: "demo" }));
+    ({ viewer } = await mountOverviewViewer(2, [], {}));
     const { measure, bootLive, spyOn } = overviewDriver(() => viewer);
     await measure();
     await bootLive();

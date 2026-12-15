@@ -1,5 +1,5 @@
 /**
- * The undo stack of the `/mockup` editor: the states before the present one,
+ * The undo stack of the Studio editor: the states before the present one,
  * the present one, and those an undo stepped back from.
  */
 export interface MockupHistory<State> {

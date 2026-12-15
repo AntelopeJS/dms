@@ -58,7 +58,7 @@ const VIEWS: readonly View[] = [
   {
     name: "the Overview",
     mount: async () => {
-      ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
+      ({ viewer } = await mountOverviewViewer(3, [], {}));
       await driver.measure();
     },
     grabLayer: "[data-dms-mockup-overview-pan]",

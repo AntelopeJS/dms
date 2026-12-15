@@ -186,7 +186,7 @@ test("a mockup page sits in its frame where the real page sits in the dashboard,
     { id: "empty", parts: MOCK_EMPTY, real: realEmpty },
   ];
   for (const { id, parts, real } of cases) {
-    await adminPage.goto(`/mockup?name=${MOCKUP}&page=${id}`);
+    await adminPage.goto(`/studio/${MOCKUP}?page=${id}`);
     const frame = await drawnPreview(adminPage);
     expect(await frame.evaluate(() => window.innerWidth)).toBe(VIEWPORT.width);
     expectWithin(await offsetsOf(frame, parts), real);

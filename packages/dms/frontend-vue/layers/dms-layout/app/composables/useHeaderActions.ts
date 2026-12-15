@@ -1,7 +1,7 @@
 import { isFunction, isString } from "#dms-core/app/utils/type-check";
 
 /**
- * An icon-only button in the dashboard header. Either `onSelect` runs on
+ * A button in the dashboard header, an icon alone unless `text` is set. Either `onSelect` runs on
  * click, or `sidePanelId` makes the button toggle that side panel: the DMS then
  * derives the click and the engaged state from {@link useSidePanel}, and the
  * action is plain data that a universal plugin may register.
@@ -18,6 +18,15 @@ export interface HeaderAction {
    * load. The name is plain data, so a server still renders the action.
    */
   iconComponent?: string;
+  /**
+   * A visible word that turns the icon button into an outlined text button in
+   * the primary colour, in capitals, solid while `isActive` holds. `icon`
+   * stays required, as the mockup of the header draws it for the other
+   * actions. The button reports the engaged state as `aria-current="page"`
+   * rather than as a pressed toggle, and `label` stays its accessible name, so
+   * it should contain `text`.
+   */
+  text?: string;
   /** Tooltip and accessible name: a plain literal, or an i18n key when prefixed with "$". */
   label: string;
   /** Run on click. Required unless `sidePanelId` is set, which it overrides. */

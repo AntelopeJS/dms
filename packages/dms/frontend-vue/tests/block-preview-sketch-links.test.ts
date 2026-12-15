@@ -40,7 +40,7 @@ describe("sketch links and framing", () => {
     const sketch = holder.contentDocument;
     if (!sketch) throw new Error("jsdom drew no frame document");
     sketch.body.innerHTML =
-      '<a href="https://dms.test/mockup?name=demo&amp;page=orders" target="_top"><b>Orders</b></a><p>Text</p>';
+      '<a href="https://dms.test/studio/demo?page=orders" target="_top"><b>Orders</b></a><p>Text</p>';
     const posted: unknown[] = [];
     const receive = (event: MessageEvent) => posted.push(event.data);
     window.addEventListener("message", receive);
@@ -64,7 +64,7 @@ describe("sketch links and framing", () => {
     expect(posted).toEqual([
       {
         type: "dms-sketch-link",
-        href: "https://dms.test/mockup?name=demo&page=orders",
+        href: "https://dms.test/studio/demo?page=orders",
       },
     ]);
   });
@@ -79,7 +79,7 @@ describe("sketch links and framing", () => {
     await settle();
     const data = {
       type: "dms-sketch-link",
-      href: `${window.location.origin}/mockup?name=demo&page=order-edit&record=o-2`,
+      href: `${window.location.origin}/studio/demo?page=order-edit&record=o-2`,
     };
 
     window.dispatchEvent(new MessageEvent("message", { data, source: window }));

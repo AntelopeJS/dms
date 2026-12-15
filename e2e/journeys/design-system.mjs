@@ -71,7 +71,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard",
-    entryPoint: "/mockup?name=<mockup>, Design system tab, over a design/ that sets ui.radius",
+    entryPoint: "/studio/<mockup>, Design system tab, over a design/ that sets ui.radius",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "chrome-radius";
@@ -82,7 +82,7 @@ export const journeys = [
         await tab.signIn("admin");
         for (const rem of PROJECT_RADII_REM) {
           writeRadius(root, rem);
-          await tab.goto(`/mockup?name=${name}&page=home`);
+          await tab.goto(`/studio/${name}?page=home`);
           await openDesignMode(tab.page);
           const unit = rem * ROOT_FONT_PX;
           const followed = await tab.page
@@ -155,7 +155,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's Design system tab shows every group of the design system and writes a role's palette to design/ at once, and undo and redo take it back and again",
-    entryPoint: "/mockup?name=<mockup>, Design system tab",
+    entryPoint: "/studio/<mockup>, Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "design-mode";
@@ -164,7 +164,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openDesignMode(tab.page);
         const shown = await tab.page.evaluate(
           ({ inspector }) => ({

@@ -1,6 +1,6 @@
 import { ref, type Ref } from "vue";
 import type { PreviewSketch } from "./blockPreview";
-import { MOCKUP_VIEWER_PATH } from "./mockupLinks";
+import { STUDIO_PATH } from "./mockupLinks";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isRecord } from "./recordGuards";
 
@@ -30,11 +30,11 @@ export const SKETCH_CSP = `default-src 'none'; script-src ${SKETCH_LINK_RELAY_SO
 
 /**
  * A link to a page of the mockup as the compiler writes it in a sketch's
- * markup, and only so: `href` first, holding the viewer's path, then
+ * markup, and only so: `href` first, holding the mockup's viewer path, then
  * `target="_top"`. The frame's `<base>` is `about:srcdoc`, so the path is
  * drawn as an absolute URL.
  */
-const PAGE_LINK = `<a href="(${MOCKUP_VIEWER_PATH}\\?[^"]*)" target="_top"`;
+const PAGE_LINK = `<a href="(${STUDIO_PATH}/[^"?/]+\\?[^"]*)" target="_top"`;
 const HOLDS_PAGE_LINK = new RegExp(PAGE_LINK);
 const EVERY_PAGE_LINK = new RegExp(PAGE_LINK, "g");
 

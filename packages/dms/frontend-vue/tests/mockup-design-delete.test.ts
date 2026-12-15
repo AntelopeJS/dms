@@ -149,8 +149,8 @@ describe("refusing to delete a design system other mockups use", () => {
         href: link.getAttribute("href"),
       })),
     ).toEqual([
-      { name: "crm", href: "/mockup?name=crm&mode=design" },
-      { name: "shop", href: "/mockup?name=shop&mode=design" },
+      { name: "crm", href: "/studio/crm?mode=design" },
+      { name: "shop", href: "/studio/shop?mode=design" },
     ]);
     expect(find("[data-dms-design-delete-run]")).toBeNull();
     expect(deletions()).toEqual([]);

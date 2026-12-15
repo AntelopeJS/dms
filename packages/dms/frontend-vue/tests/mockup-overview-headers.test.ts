@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 async function mountHeaders(): Promise<void> {
-  ({ viewer: viewerRef } = await mountOverviewViewer(1, [], { name: "demo" }));
+  ({ viewer: viewerRef } = await mountOverviewViewer(1, [], {}));
   await viewerRef.publish(
     "state",
     mockupState({

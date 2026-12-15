@@ -52,7 +52,7 @@ export const journeys = [
   {
     id: "mockup-instances-follow-their-definition",
     title: "two pages that use one named composition both draw it, and both follow an edit of its definition without a reload, each keeping its own props",
-    entryPoint: `/mockup?name=${NAMED_MOCKUP}`,
+    entryPoint: `/studio/${NAMED_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeDefinition(ctx, BANNER, bannerOf(false));
@@ -70,7 +70,7 @@ export const journeys = [
       const viewers = [];
       for (const page of ["customers", "dashboard"]) {
         const viewer = await admin.page.context().newPage();
-        await viewer.goto(new URL(`/mockup?name=${NAMED_MOCKUP}&page=${page}`, admin.page.url()).href);
+        await viewer.goto(new URL(`/studio/${NAMED_MOCKUP}?page=${page}`, admin.page.url()).href);
         viewers.push(viewer);
       }
       const drawn = (/** @type {RegExp} */ title) => (/** @type {string} */ text) => title.test(text);

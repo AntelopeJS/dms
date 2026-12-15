@@ -1,3 +1,4 @@
+import { mockupViewerPath } from "../../mockup";
 import { loadWorkspace, ownerAccount, Sessions } from "../page-verify";
 import { launchBrowser } from "../page-verify/browser";
 import { drawnPreview } from "../page-verify/mockup";
@@ -33,8 +34,7 @@ export interface CaptureRequest {
 }
 
 function viewerUrl(request: CaptureRequest, pageId: string): string {
-  const url = new URL("/mockup", request.origin);
-  url.searchParams.set("name", request.name);
+  const url = new URL(mockupViewerPath(request.name), request.origin);
   url.searchParams.set("page", pageId);
   url.searchParams.set("width", "desktop");
   url.searchParams.set("data", "sample");
@@ -94,7 +94,7 @@ export interface CaptureControl {
 }
 
 /**
- * Draws each page of the mockup in the dashboard's `/mockup` viewer, signed
+ * Draws each page of the mockup in the dashboard's `/studio` viewer, signed
  * in as the platform owner in the headless Chromium `page_verify` drives,
  * and takes a PNG of its frame: the page with the dashboard's sidebar and
  * header, as the viewer shows it on sample data. Then prints `html` to a PDF

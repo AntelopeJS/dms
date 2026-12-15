@@ -12,7 +12,7 @@ const NOT_DRAWN_TEXT = /Server error|is not iterable|Cannot read properties|is n
 const SITE_PATH_OR_URL = /^(\/|[a-z][a-z0-9+.-]*:)/i;
 
 /**
- * The nodes the /mockup Add tab starts each block as, but those reading a mockup fixture, which only the dev mockup
+ * The nodes the /studio Add tab starts each block as, but those reading a mockup fixture, which only the dev mockup
  * engine serves, and those whose `fetchUrl` is a label for the user to replace, such as Guard's "Data source", which
  * the preview refuses by design.
  */
@@ -265,7 +265,7 @@ export const journeys = [
   },
   {
     id: "preview-renders-every-starter",
-    title: "every block the /mockup Add tab places draws in the preview without crashing it",
+    title: "every block the /studio Add tab places draws in the preview without crashing it",
     entryPoint: "/dms-preview?state=<one starter node>",
     onboard: false,
     knownFailures: {

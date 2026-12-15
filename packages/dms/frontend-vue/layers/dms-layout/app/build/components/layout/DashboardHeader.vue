@@ -343,6 +343,18 @@ const mobileBreadcrumb = computed(
           :content="TOOLTIP_CONTENT"
         >
           <UButton
+            v-if="action.text"
+            color="primary"
+            :variant="isActionActive(action) ? 'solid' : 'outline'"
+            class="uppercase"
+            :aria-label="processI18n(action.label)"
+            :aria-current="isActionActive(action) ? 'page' : undefined"
+            @click="selectAction(action)"
+          >
+            {{ action.text }}
+          </UButton>
+          <UButton
+            v-else
             :icon="action.icon"
             variant="ghost"
             class="size-8 p-0"

@@ -19,7 +19,7 @@ const CARDS = buildCanvasCards(CANVAS_BLOCKS, []);
 type Query = Record<string, string>;
 
 function fakeRouter(query: Query) {
-  const route = reactive({ path: "/mockup", query });
+  const route = reactive({ path: "/studio/shop", query });
   const navigations: { how: "push" | "replace"; query: Query }[] = [];
   const navigate = (how: "push" | "replace") => (to: { query: Query }) => {
     navigations.push({ how, query: to.query });
@@ -37,7 +37,7 @@ function fakeRouter(query: Query) {
 /** A router whose navigations land one by one, when the test lets each land, as the browser's do. */
 function slowRouter(query: Query) {
   const route = reactive<{ path: string; query: Query }>({
-    path: "/mockup",
+    path: "/studio/shop",
     query,
   });
   const landings: (() => void)[] = [];
@@ -59,23 +59,23 @@ afterEach(() => {
 
 describe("the editor's mode in the URL", () => {
   it("reads the mode and the component selected from the URL, Pages when it names none or an unknown one (fails when a reload drops the mode)", () => {
-    fakeRouter({ name: "shop", mode: "design", component: "buttons" });
+    fakeRouter({ mode: "design", component: "buttons" });
     const kept = useMockupRoutePage();
     expect(kept.mode.value).toBe("design");
     expect(kept.component.value).toBe("buttons");
 
-    fakeRouter({ name: "shop", mode: "anything" });
+    fakeRouter({ mode: "anything" });
     expect(useMockupRoutePage().mode.value).toBe("pages");
   });
 
   it("reads the Components tab's old address as Pages, with no alias for it (fails when ?mode=components still opens a tab)", () => {
-    fakeRouter({ name: "shop", mode: "components", component: "buttons" });
+    fakeRouter({ mode: "components", component: "buttons" });
 
     expect(useMockupRoutePage().mode.value).toBe("pages");
   });
 
   it("writes a mode by replacing the entry, and leaves Pages out of the URL (fails when a mode switch adds a history entry)", () => {
-    const navigations = fakeRouter({ name: "shop", page: "orders" });
+    const navigations = fakeRouter({ page: "orders" });
     const { mode } = useMockupRoutePage();
 
     mode.value = "design";
@@ -84,14 +84,14 @@ describe("the editor's mode in the URL", () => {
     expect(navigations).toEqual([
       {
         how: "replace",
-        query: { name: "shop", page: "orders", mode: "design" },
+        query: { page: "orders", mode: "design" },
       },
-      { how: "replace", query: { name: "shop", page: "orders" } },
+      { how: "replace", query: { page: "orders" } },
     ]);
   });
 
   it("composes what one tick writes: a mode then a page, a mode then a selection (fails when the second navigation drops the first's key)", () => {
-    const navigations = fakeRouter({ name: "shop", mode: "design" });
+    const navigations = fakeRouter({ mode: "design" });
     const route = useMockupRoutePage();
 
     route.mode.value = "pages";
@@ -101,10 +101,9 @@ describe("the editor's mode in the URL", () => {
 
     expect(navigations.at(1)).toEqual({
       how: "push",
-      query: { name: "shop", page: "orders" },
+      query: { page: "orders" },
     });
     expect(navigations.at(-1)?.query).toEqual({
-      name: "shop",
       page: "orders",
       mode: "design",
       component: "buttons/button:neutral-ghost",
@@ -115,7 +114,6 @@ describe("the editor's mode in the URL", () => {
 describe("the Design system Focus in the URL", () => {
   it("reads the node in focus and writes it by replacing the entry, the Overview leaving it out (fails when a reload loses Focus)", () => {
     const navigations = fakeRouter({
-      name: "shop",
       mode: "design",
       focus: "composition:loyalty-banner",
     });
@@ -128,15 +126,14 @@ describe("the Design system Focus in the URL", () => {
     expect(navigations).toEqual([
       {
         how: "replace",
-        query: { name: "shop", mode: "design", focus: "block:TableView" },
+        query: { mode: "design", focus: "block:TableView" },
       },
-      { how: "replace", query: { name: "shop", mode: "design" } },
+      { how: "replace", query: { mode: "design" } },
     ]);
   });
 
   it("keeps what one tick wrote while the router lands the queries one by one (fails when an echo of the first navigation undoes the second)", async () => {
     const { landings } = slowRouter({
-      name: "shop",
       mode: "design",
       focus: "form",
     });
@@ -155,11 +152,11 @@ describe("the Design system Focus in the URL", () => {
   });
 
   it("follows a navigation it did not ask for, such as back (fails when the pending queries hide the browser's own)", async () => {
-    const { route } = slowRouter({ name: "shop", mode: "design" });
+    const { route } = slowRouter({ mode: "design" });
     const page = useMockupRoutePage();
 
     page.focus.value = "kpi_row";
-    route.query = { name: "shop", mode: "design", focus: "form" };
+    route.query = { mode: "design", focus: "form" };
     await nextTick();
 
     expect(page.focus.value).toBe("form");

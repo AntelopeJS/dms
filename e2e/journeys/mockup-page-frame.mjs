@@ -175,7 +175,7 @@ export const journeys = [
   {
     id: "mockup-page-frame-freezes-built-blocks",
     title: "in the viewer's page frame, a built block takes no click and no key, shows a read-only badge and a toast, and still lets a mocked table respond",
-    entryPoint: "/mockup?name=page-frame-frozen",
+    entryPoint: "/studio/page-frame-frozen",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const name = "page-frame-frozen";
@@ -192,7 +192,7 @@ export const journeys = [
       const writes = recordFrameWrites(admin.page);
       const { page } = admin;
 
-      await admin.goto(`/mockup?name=${name}&page=${encodeURIComponent(built)}`);
+      await admin.goto(`/studio/${name}?page=${encodeURIComponent(built)}`);
       const frame = await frameWith(page, "[data-dms-preview-frozen-layer]");
       await setPreview(page, true);
       const layer = frame.locator("[data-dms-preview-frozen-layer]").first();
@@ -238,7 +238,7 @@ export const journeys = [
         ctx.equal("no block is selected", await page.locator("[data-dms-mockup-selection]").count(), 0),
       ]);
 
-      await admin.goto(`/mockup?name=${name}&page=home`);
+      await admin.goto(`/studio/${name}?page=home`);
       const mocked = await frameWith(page, `[data-dms-preview-block] ${TABLE_OPTIONS}`);
       await setPreview(page, true);
       const options = mocked.locator(`[data-dms-preview-block] ${TABLE_OPTIONS}`).first();
@@ -253,7 +253,7 @@ export const journeys = [
   {
     id: "mockup-page-frame-profile-menu",
     title: "the profile menu at the foot of the page frame's sidebar opens under a real click, greys Theme out, keeps Language, and Settings opens the settings root in the viewer",
-    entryPoint: "/mockup?name=page-frame-profile",
+    entryPoint: "/studio/page-frame-profile",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const name = "page-frame-profile";
@@ -262,7 +262,7 @@ export const journeys = [
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
       const { page } = admin;
-      await admin.goto(`/mockup?name=${name}&page=home`);
+      await admin.goto(`/studio/${name}?page=home`);
       const frame = await frameWith(page, PROFILE_TRIGGER);
       const trigger = frame.locator(PROFILE_TRIGGER);
       const menu = frame.locator('[role="menu"]').first();
@@ -302,7 +302,7 @@ export const journeys = [
   {
     id: "mockup-page-frame-section-menu-on-top",
     title: "in edit mode, the section menu of the last section paints over the New section button below it",
-    entryPoint: "/mockup?name=page-frame-sections",
+    entryPoint: "/studio/page-frame-sections",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const name = "page-frame-sections";
@@ -324,7 +324,7 @@ export const journeys = [
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
       const { page: viewer } = admin;
-      await admin.goto(`/mockup?name=${name}&page=orders`);
+      await admin.goto(`/studio/${name}?page=orders`);
       const frame = await frameWith(viewer, "[data-dms-preview-section-menu]");
       await setPreview(viewer, false);
       await frame.locator("[data-dms-preview-section-new]").first().waitFor({ timeout: FRAME_TIMEOUT_MS });

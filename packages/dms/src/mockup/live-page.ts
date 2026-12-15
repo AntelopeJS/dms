@@ -28,6 +28,7 @@ import type {
   MockupSpecPage,
 } from "./model";
 import { jsonObjectSchema, parseMockupName, specSchema } from "./model";
+import { mockupViewerUrl } from "./page-links";
 import { menuOrder, placePage, withCategory } from "./page-placement";
 import { sectionCategory } from "./live-page-section";
 import { queued } from "./queue";
@@ -183,8 +184,7 @@ export function resolvePageRef(
 
 /** The viewer's URL of page `page` of mockup `name`. */
 export function mockupUrl(name: MockupName, page: string): string {
-  const query = new URLSearchParams({ name, page });
-  return `/mockup?${query.toString()}`;
+  return mockupViewerUrl(name, new URLSearchParams({ page }).toString());
 }
 
 /**

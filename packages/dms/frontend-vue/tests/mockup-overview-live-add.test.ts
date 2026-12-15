@@ -70,7 +70,7 @@ function drawnTrees(): Map<string, RenderedTree | undefined> {
 
 describe("the Overview board while the assistant adds pages", () => {
   it("draws each page a pushed state adds in its own slot, without a refresh (fails when a new slot keeps an empty preview)", async () => {
-    ({ viewer } = await mountOverviewViewer(1, [], { name: "demo" }, [HOME]));
+    ({ viewer } = await mountOverviewViewer(1, [], {}, [HOME]));
     await measure();
     await bootRecorded();
 

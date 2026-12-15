@@ -40,7 +40,7 @@ describe("the minimap of the Overview", () => {
   const frames = () => findAll("[data-dms-canvas-minimap-frame]");
 
   async function mountOverview(): Promise<void> {
-    ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
+    ({ viewer } = await mountOverviewViewer(3, [], {}));
     await driver.measure();
   }
 

@@ -184,8 +184,8 @@ export const journeys = [
   },
   {
     id: "mockup-sample-reads-no-live-route",
-    title: "with Real data off, the /mockup viewer requests no live route, even for a KPI, a chart and a serialized table that name one directly, or image, file and rich text values of its fixtures do",
-    entryPoint: "/mockup?data=sample",
+    title: "with Real data off, the /studio viewer requests no live route, even for a KPI, a chart and a serialized table that name one directly, or image, file and rich text values of its fixtures do",
+    entryPoint: "/studio/<mockup>?data=sample",
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeSampleSpec(ctx, [
@@ -245,7 +245,7 @@ export const journeys = [
         const request = response.request();
         requests.push({ entry: `${request.method()} ${new URL(request.url()).pathname}`, inPreview: request.frame().url().includes(PREVIEW_PATH) });
       });
-      await viewer.goto(new URL(`/mockup?name=${SAMPLE_MOCKUP}&page=live&data=sample`, admin.page.url()).href);
+      await viewer.goto(new URL(`/studio/${SAMPLE_MOCKUP}?page=live&data=sample`, admin.page.url()).href);
       const states = await previewStates(viewer, Object.keys(LIVE).length);
       const frame = viewer.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
       const policy = await frame
@@ -274,7 +274,7 @@ export const journeys = [
   {
     id: "mockup-overview-labels-stay-in-their-frames",
     title: "zoomed out to the end, no Overview label paints past its frame, and a hidden page keeps its marker whole while its frame is wide enough",
-    entryPoint: `/mockup?name=${OVERVIEW_MOCKUP}`,
+    entryPoint: `/studio/${OVERVIEW_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const page = (/** @type {string} */ id, /** @type {object} */ extra = {}) => ({
@@ -291,7 +291,7 @@ export const journeys = [
       await ctx.verify("the mockup compiled", [ctx.equal("its pages", compiled, 3)], { critical: true });
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
-      await admin.goto(`/mockup?name=${OVERVIEW_MOCKUP}`);
+      await admin.goto(`/studio/${OVERVIEW_MOCKUP}`);
       const { page: viewer } = admin;
       await viewer.locator("[data-dms-mockup-overview-hidden]").waitFor({ timeout: DRAW_TIMEOUT_MS });
       const area = await viewer.locator("[data-dms-mockup-overview]").boundingBox();

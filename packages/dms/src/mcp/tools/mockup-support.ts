@@ -10,6 +10,7 @@ import {
   type MockupName,
   parseMockupName,
   readSpecSource,
+  RESERVED_MOCKUP_NAMES,
   specValueAt,
   type SpecWriteMeta,
   type SpecWriteResult,
@@ -106,7 +107,7 @@ export function withMockup(
   if (name) return run(name);
   return Promise.resolve(
     textResult(
-      `"${raw}" is not a valid mockup name: use a lowercase slug (a-z, 0-9 and "-", at most 64 characters, "schema" and "example" are reserved).`,
+      `"${raw}" is not a valid mockup name: use a lowercase slug (a-z, 0-9 and "-", at most 64 characters, ${RESERVED_MOCKUP_NAMES.map((reserved) => `"${reserved}"`).join(", ")} are reserved).`,
       true,
     ),
   );
@@ -139,7 +140,7 @@ export function reportWrite(written: SpecWriteResult): McpToolResult {
 
 /**
  * The answer that refuses writing `next` over the `current` spec of `name`
- * while a viewer of the /mockup page holds a block it changes or removes,
+ * while a viewer of the /studio page holds a block it changes or removes,
  * naming the holder at the block's path; undefined when nothing is held that
  * it touches. Call it inside the spec lock, with the file just read.
  */

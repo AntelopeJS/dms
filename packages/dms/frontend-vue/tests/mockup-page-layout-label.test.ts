@@ -68,7 +68,7 @@ describe("the layout beside a page's title", () => {
       ...page,
       ...layouts[index],
     }));
-    ({ viewer } = await mountOverviewViewer(4, [], { name: "demo" }, pages));
+    ({ viewer } = await mountOverviewViewer(4, [], {}, pages));
     await flush();
 
     expect(labels("data-dms-mockup-overview-frame")).toEqual({

@@ -114,7 +114,7 @@ function refused(refusal: Refusal): HTTPResult {
 }
 
 /**
- * The routes a `/mockup` viewer takes and frees the lock on a block through.
+ * The routes a `/studio` viewer takes and frees the lock on a block through.
  * Development only, and platform owners only, like the rest of the mockup
  * API: every viewer is a platform owner, so a lock never widens access.
  */

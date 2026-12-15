@@ -6,7 +6,7 @@ import {
   type MockupRoutePage,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupRoutePage";
 
-const VIEWER = "/mockup?name=demo&page=orders";
+const VIEWER = "/studio/demo?page=orders";
 
 /** The entry Inertia writes for a page it moves to: the page it draws again, remounting it, when back or forward returns there. */
 const inertiaEntry = (url: string) => ({
@@ -14,9 +14,9 @@ const inertiaEntry = (url: string) => ({
   scrollRegions: [],
 });
 
-/** Stands in for Inertia's client visit: the URL and a new entry holding its page. */
+/** Stands in for Inertia's client visit: a push naming no path keeps the path it is on, and a new entry holds its page. */
 const push = vi.fn(async (to: { query: Record<string, string> }) => {
-  const url = `/mockup?${new URLSearchParams(to.query).toString()}`;
+  const url = `${window.location.pathname}?${new URLSearchParams(to.query).toString()}`;
   window.history.pushState(inertiaEntry(url), "", url);
 });
 
@@ -46,7 +46,7 @@ beforeEach(() => {
   push.mockClear();
   window.history.replaceState(inertiaEntry(VIEWER), "", VIEWER);
   vi.stubGlobal("useDmsRoute", () =>
-    reactive({ path: "/mockup", query: { name: "demo", page: "orders" } }),
+    reactive({ path: "/studio/demo", query: { page: "orders" } }),
   );
   vi.stubGlobal("useDmsRouter", () => ({ push }));
 });
@@ -57,7 +57,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("takes Inertia's page out of the entry it opens on, and out of each page it opens, so back and forward keep the viewer mounted (fails when an entry keeps the page, which Inertia draws again by remounting the viewer and leaving Preview)", async () => {
+it("takes Inertia's page out of the entry it opens on, and out of each page it opens, so back and forward keep the viewer mounted (fails when an entry keeps the page, which Inertia draws again by remounting the viewer and leaving Preview, or when a page change leaves /studio/<name> for another path or carries the name in the query)", async () => {
   mountViewer();
   expect(window.history.state).not.toHaveProperty("page");
 
@@ -66,9 +66,10 @@ it("takes Inertia's page out of the entry it opens on, and out of each page it o
   await Promise.resolve();
 
   expect(push).toHaveBeenCalledWith({
-    query: { name: "demo", page: "customers", record: "c-1" },
+    query: { page: "customers", record: "c-1" },
   });
-  expect(window.location.search).toBe("?name=demo&page=customers&record=c-1");
+  expect(window.location.pathname).toBe("/studio/demo");
+  expect(window.location.search).toBe("?page=customers&record=c-1");
   expect(window.history.state).not.toHaveProperty("page");
 });
 
@@ -83,7 +84,7 @@ it("takes the page back out after the visit Inertia makes to an entry back or fo
 
 it("leaves the entries of other pages to Inertia, and stops once the viewer is gone (fails when the viewer strips the page of the page it left for)", () => {
   mountViewer();
-  window.history.pushState(inertiaEntry("/mockups"), "", "/mockups");
+  window.history.pushState(inertiaEntry("/studio"), "", "/studio");
   finishVisit();
   expect(window.history.state).toHaveProperty("page");
 

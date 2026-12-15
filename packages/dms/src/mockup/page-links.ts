@@ -11,8 +11,22 @@ import { jsonObjectSchema, PAGE_LINK_PREFIX, pageIdSchema } from "./model";
 import type { SketchLinks } from "./sketch";
 import { userText } from "./warning-text";
 
-/** Where the viewer draws a mockup: `?name=` the mockup, `?page=` the page. */
-export const MOCKUP_VIEWER_PATH = "/mockup";
+/** The Studio's list of the project's mockups; every page of the Studio is under it. */
+const STUDIO_PATH = "/studio";
+
+/** The path of the viewer of the mockup `name`, in the Studio. */
+export function mockupViewerPath(name: string): string {
+  return `${STUDIO_PATH}/${encodeURIComponent(name)}`;
+}
+
+/**
+ * The URL of the viewer of the mockup `name`, with `query` (already encoded,
+ * without its `?`) naming what it shows: `page` the page, `record` the row.
+ */
+export function mockupViewerUrl(name: string, query = ""): string {
+  const path = mockupViewerPath(name);
+  return query === "" ? path : `${path}?${query}`;
+}
 
 /** The viewer's query naming the row a page with a route shows. */
 const RECORD_QUERY = "record";
@@ -36,8 +50,11 @@ export function pageLinkUrl(
   pageId: string,
   record?: string,
 ): string {
-  const url = `${MOCKUP_VIEWER_PATH}?name=${name}&page=${pageId}`;
-  return record === undefined ? url : `${url}&${RECORD_QUERY}=${record}`;
+  const query = `page=${pageId}`;
+  return mockupViewerUrl(
+    name,
+    record === undefined ? query : `${query}&${RECORD_QUERY}=${record}`,
+  );
 }
 
 /** A page a link may name: its parent, and its route parameter without the colon. */

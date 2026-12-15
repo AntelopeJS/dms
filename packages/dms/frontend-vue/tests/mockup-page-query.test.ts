@@ -15,7 +15,6 @@ describe("the query of a mockup page", () => {
   it("is the viewer's query, ?record= included, without what the viewer reads itself (fails when queryParamFilters never see the open row)", () => {
     expect(
       mockupPageQuery({
-        name: "demo",
         page: "order",
         width: "mobile",
         data: "real",
@@ -26,7 +25,13 @@ describe("the query of a mockup page", () => {
         empty: "",
       }),
     ).toEqual({ record: "b", supplier: "s1" });
-    expect(mockupPageQuery({ name: "demo", page: "orders" })).toBeUndefined();
+    expect(mockupPageQuery({ page: "orders" })).toBeUndefined();
+  });
+
+  it("keeps ?name=, which the mockup's path names now and the viewer no longer reads (fails when the viewer still swallows the key a page's {{query.name}} reads)", () => {
+    expect(mockupPageQuery({ name: "Ada", page: "orders" })).toEqual({
+      name: "Ada",
+    });
   });
 
   it("goes into the preview's route beside the preview's own parameters, and only when it changed (fails when the preview loses its state or replaces its route on every render)", () => {
@@ -61,7 +66,7 @@ describe("the viewer's render of a page", () => {
 
   beforeEach(async () => {
     stubMockupRuntime({
-      query: { name: "demo", page: "order", record: "b", supplier: "s1" },
+      query: { page: "order", record: "b", supplier: "s1" },
     });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState({ pages: [LIST, DETAIL] }));

@@ -3,6 +3,11 @@ import type {
   FeedPayload,
 } from "#dms-core/app/entries/utils/realtimeFeeds";
 import { isString } from "#dms-core/app/utils/type-check";
+import {
+  mockupNameOfPath,
+  mockupViewerPath,
+  STUDIO_PATH,
+} from "#dms-ui/app/entries/utils/mockupLinks";
 
 /**
  * The route that sends the mockups that get created on a feed of the tab's
@@ -27,14 +32,6 @@ export type CreatedReaction =
   | { kind: "navigate"; path: string }
   | { kind: "toast"; title: string; path: string };
 
-/** The path of the mockup viewer, which `?name=<mockup>` points at one mockup. */
-export const VIEWER_PATH = "/mockup";
-
-/** The viewer of the mockup called `name`. */
-export function viewerPath(name: string): string {
-  return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
-}
-
 /** The payload of a `created` event as a {@link CreatedMockup}; undefined when it is not one. */
 export function parseCreated(payload: FeedPayload): CreatedMockup | undefined {
   const { name, title } = payload;
@@ -46,28 +43,25 @@ export function parseCreated(payload: FeedPayload): CreatedMockup | undefined {
  * Whether `path` is the Mockups list page: the one place a created mockup
  * opens by itself. A trailing slash and the query do not matter.
  */
-export function isOnList(path: string, listPath: string): boolean {
-  return path.replace(TRAILING_SLASHES, "") === listPath;
+export function isOnList(path: string): boolean {
+  return path.replace(TRAILING_SLASHES, "") === STUDIO_PATH;
 }
 
 /**
  * What to do about `created` while the dashboard shows `currentPath`: open
  * its viewer from the Mockups list page, where the user asked for it, and
  * anywhere else leave the user where they are and offer it. Nothing, when
- * the user already views it (`viewing` is the name the viewer shows, if
- * `currentPath` is the viewer): the "New mockup" form opened it.
+ * the user already views it: the "New mockup" form opened it.
  */
 export function reactionTo(
   created: CreatedMockup,
   currentPath: string,
-  listPath: string,
-  viewing?: string,
 ): CreatedReaction {
-  if (currentPath === VIEWER_PATH && viewing === created.name) {
+  if (mockupNameOfPath(currentPath) === created.name) {
     return { kind: "none" };
   }
-  const path = viewerPath(created.name);
-  return isOnList(currentPath, listPath)
+  const path = mockupViewerPath(created.name);
+  return isOnList(currentPath)
     ? { kind: "navigate", path }
     : { kind: "toast", title: created.title ?? created.name, path };
 }

@@ -79,7 +79,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the full logo uploaded in the Design system tab of a mockup on a system that is not the platform one lands in that system and loads in the sidebar of the previewed page from its served path, and the folded sidebar draws it too",
-    entryPoint: "/mockup?name=<mockup>, Design system tab, the full logo's light tile, then Pages",
+    entryPoint: "/studio/<mockup>, Design system tab, the full logo's light tile, then Pages",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const system = join(root, "design-systems", SYSTEM);
@@ -89,7 +89,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles, and the system it names exists apart from design/", [ctx.status(made, 200), ctx.equal("pages", await compiledPages(ctx, NAME, 1), 1), ctx.holds("the system's folder", existsSync(system), system)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${NAME}&page=home`);
+        await tab.goto(`/studio/${NAME}?page=home`);
         await openDesignMode(tab.page);
 
         await tab.page.locator('[data-dms-design-logo] [data-dms-design-logo-drop="default.light"] input[type="file"]').setInputFiles({ name: "helio.svg", mimeType: "image/svg+xml", buffer: LOGO });

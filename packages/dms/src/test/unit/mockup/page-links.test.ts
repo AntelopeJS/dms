@@ -6,6 +6,8 @@ import {
   type Json,
   type JsonObject,
   mockupNameSchema,
+  mockupViewerPath,
+  mockupViewerUrl,
   parseSpec,
 } from "../../../mockup";
 
@@ -20,6 +22,17 @@ const COLUMNS = {
   customer: { type: "string" },
   total: { type: "number" },
 };
+
+describe("[unit] the viewer's URL of a mockup", () => {
+  it("is /studio/<name>, the name encoded as one path segment, and the query as written (fails on a name left in the query, or one with a slash or a question mark that leaves its segment)", () => {
+    expect(mockupViewerPath("demo")).to.equal("/studio/demo");
+    expect(mockupViewerPath("a b/c?d")).to.equal("/studio/a%20b%2Fc%3Fd");
+    expect(mockupViewerUrl("demo")).to.equal("/studio/demo");
+    expect(mockupViewerUrl("demo", "page=orders&record={{row._id}}")).to.equal(
+      "/studio/demo?page=orders&record={{row._id}}",
+    );
+  });
+});
 
 function compile(spec: Json): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
@@ -77,7 +90,7 @@ describe("[unit] mockup page links", () => {
     });
 
     expect(compiled.issues).to.deep.equal([]);
-    expect(navCardLink(compiled, 0)).to.equal("/mockup?name=demo&page=orders");
+    expect(navCardLink(compiled, 0)).to.equal("/studio/demo?page=orders");
     expect(compiled.pages.map((page) => page.links)).to.deep.equal([
       ["orders"],
       [],
@@ -128,9 +141,9 @@ describe("[unit] mockup page links", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(urls).to.deep.equal([
-      "/mockup?name=demo&page=order&record={{row._id}}",
-      "/mockup?name=demo&page=report",
-      "/mockup?name=demo&page=order&record={{row.customer}}",
+      "/studio/demo?page=order&record={{row._id}}",
+      "/studio/demo?page=report",
+      "/studio/demo?page=order&record={{row.customer}}",
     ]);
     expect(compiled.pages[0].links).to.deep.equal(["order", "report"]);
   });
@@ -151,7 +164,7 @@ describe("[unit] mockup page links", () => {
     const url = customActionSchema.parse(compiled.pages[0].tree[0].options)
       .rowActions.custom[0].target.url;
 
-    expect(url).to.equal("/mockup?name=demo&page=report");
+    expect(url).to.equal("/studio/demo?page=report");
   });
 });
 
@@ -253,9 +266,7 @@ describe("[unit] mockup sub-pages", () => {
       ],
     });
 
-    expect(navCardLink(compiled, 1)).to.equal(
-      "/mockup?name=demo&page=order-edit",
-    );
+    expect(navCardLink(compiled, 1)).to.equal("/studio/demo?page=order-edit");
   });
 });
 

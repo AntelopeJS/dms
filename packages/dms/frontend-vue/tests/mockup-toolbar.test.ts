@@ -281,7 +281,7 @@ describe("the shared controls of the toolbar on a page", () => {
 });
 
 describe("the toolbar of the explorer", () => {
-  const HOME = { name: "demo" };
+  const HOME = {};
 
   async function mountExplorer(): Promise<void> {
     ({ viewer, runtime } = await mountOverviewViewer(3, [], HOME));

@@ -63,7 +63,7 @@ async function convertAs(name: string): Promise<void> {
 beforeEach(async () => {
   runtime = stubMockupRuntime({
     spec: structuredClone(SPEC),
-    query: { name: "demo", page: "orders", mode: "design" },
+    query: { page: "orders", mode: "design" },
   });
   const base = runtime.authFetch.getMockImplementation();
   runtime.authFetch.mockImplementation(async (url, init) => {

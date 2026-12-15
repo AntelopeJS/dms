@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 async function openBoard(state: Partial<MockupState>): Promise<void> {
-  ({ viewer } = await mountOverviewViewer(1, [], { name: "demo" }, [ORDERS]));
+  ({ viewer } = await mountOverviewViewer(1, [], {}, [ORDERS]));
   await viewer.publish("state", mockupState(state));
   await flush();
   await measure();

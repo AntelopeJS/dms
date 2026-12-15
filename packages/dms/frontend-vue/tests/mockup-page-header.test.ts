@@ -251,7 +251,7 @@ describe("the preview protocol", () => {
       render([
         {
           label: "Close the day",
-          target: { type: "page", url: "/mockup?name=shop&page=day" },
+          target: { type: "page", url: "/studio/shop?page=day" },
           confirm: {
             title: "Close {day}?",
             params: { day: "Monday", count: 3 },

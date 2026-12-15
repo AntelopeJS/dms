@@ -19,7 +19,7 @@ import type { JsonValue } from "../../../../dms-core/app/types/json";
 import type { JsonObject } from "./json";
 import { applySectionEdit, type MockupSectionEdit } from "./mockupSections";
 
-/** One change the `/mockup` editor makes to a spec. */
+/** One change the Studio editor makes to a spec. */
 export type MockupEdit =
   | {
       kind: "setOption" | "setText";

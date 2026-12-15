@@ -7,11 +7,11 @@ import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import { STUDIO_PATH } from "../../utils/mockupLinks";
+import StudioHeader from "../studio/StudioHeader.vue";
 import MockupBuiltSyncStatus from "./MockupBuiltSyncStatus.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
-
-const MOCKUPS_PATH = "/mockups";
 
 const WIDTH_ICONS: Record<MockupWidth, string> = {
   desktop: "i-ph-desktop",
@@ -232,7 +232,7 @@ const back = computed<BackTarget>(() => {
     mockups: {
       label: t("dms.mockup.back"),
       tip: t("dms.mockup.back_hint"),
-      to: MOCKUPS_PATH,
+      to: STUDIO_PATH,
     },
   };
   return targets[backState.value];
@@ -245,11 +245,8 @@ function onReselect(value: string | number): void {
 </script>
 
 <template>
-  <header
-    class="border-default bg-default grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2"
-    data-dms-mockup-topbar
-  >
-    <div class="flex min-w-0 items-center gap-2">
+  <StudioHeader data-dms-mockup-topbar>
+    <template #crumb>
       <MockupShortcutTip :label="back.tip" :shortcut="back.shortcut">
         <UButton
           :key="backState"
@@ -296,17 +293,19 @@ function onReselect(value: string | number): void {
       >
         {{ t("dms.mockup.disconnected") }}
       </span>
-    </div>
-    <div data-dms-mockup-view>
-      <DmsSegmentedControl
-        v-model="view"
-        :items="viewItems"
-        :aria-label="t('dms.mockup.view')"
-        data-dms-mockup-mode-switch
-        @reselect="onReselect"
-      />
-    </div>
-    <div class="flex items-center justify-end gap-2 whitespace-nowrap">
+    </template>
+    <template #center>
+      <div data-dms-mockup-view>
+        <DmsSegmentedControl
+          v-model="view"
+          :items="viewItems"
+          :aria-label="t('dms.mockup.view')"
+          data-dms-mockup-mode-switch
+          @reselect="onReselect"
+        />
+      </div>
+    </template>
+    <template #actions>
       <MockupBuiltSyncStatus
         v-if="!isPageHidden && syncBuild.open.value"
         :relation="syncBuild.open.value.relation"
@@ -420,6 +419,6 @@ function onReselect(value: string | number): void {
           </UDropdownMenu>
         </UChip>
       </MockupShortcutTip>
-    </div>
-  </header>
+    </template>
+  </StudioHeader>
 </template>

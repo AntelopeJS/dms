@@ -33,7 +33,7 @@ export function judgedWriter(base: LivePageWriter): LivePageWriter {
 }
 
 const DEV_ONLY =
-  "mockup_apply_to_page runs only while the project runs in development (ajs project dev): the /mockup page and its API exist nowhere else.";
+  "mockup_apply_to_page runs only while the project runs in development (ajs project dev): the /studio page and its API exist nowhere else.";
 
 const REASONS = Object.entries(WIRING_REASONS)
   .map(([reason, meaning]) => `'${reason}': ${meaning}`)

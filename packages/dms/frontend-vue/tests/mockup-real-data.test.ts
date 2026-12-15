@@ -43,7 +43,7 @@ async function open(
   page: MockupPageState,
   query: Record<string, string> = {},
 ): Promise<void> {
-  stubMockupRuntime({ query: { name: "demo", page: page.id, ...query } });
+  stubMockupRuntime({ query: { page: page.id, ...query } });
   viewer = await mountViewer();
   await viewer.publish("state", mockupState({ pages: [page] }));
   await viewer.say({ type: "ready" });

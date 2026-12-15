@@ -122,7 +122,7 @@ it("opens no stream from a preview frame (fails when a frame opens the dev reloa
 });
 
 it("follows the created mockups on its one realtime connection on a dashboard page (fails when the guard holds every document back, or the created-mockups stream opens a connection of its own)", async () => {
-  const server = await openDocument("/mockups");
+  const server = await openDocument("/studio");
 
   expect(FakeEventSource.opened).toEqual([]);
   expect(server.connections).toHaveLength(1);

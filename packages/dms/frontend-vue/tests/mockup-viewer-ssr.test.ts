@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The mockup viewer rendered on the server, where a direct load of `/mockup`
+ * The mockup viewer rendered on the server, where a direct load of `/studio/<name>`
  * draws it before the browser takes over: there is no `window` and no
  * `document` to read while it is set up.
  *

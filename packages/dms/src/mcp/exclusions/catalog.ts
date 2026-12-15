@@ -24,7 +24,7 @@ const DMS_PAGE_PATHS = [
   "/settings",
   "/modules/ai",
   "/modules/store",
-  "/mockup",
+  "/studio",
 ];
 
 /** A table the editor offers, named as the page shows it. */

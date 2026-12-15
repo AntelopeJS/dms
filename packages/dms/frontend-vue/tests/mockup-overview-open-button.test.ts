@@ -25,7 +25,7 @@ function mounted(): MountedViewer {
 const { find, overview, press, camera, click, measure } =
   overviewDriver(mounted);
 
-const HOME = { name: "demo" };
+const HOME = {};
 const frame = (id: string) => find(`[data-dms-mockup-overview-frame="${id}"]`);
 const openButton = (id: string) =>
   find(

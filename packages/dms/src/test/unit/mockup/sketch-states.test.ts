@@ -60,7 +60,7 @@ describe("[unit] mockup sketch states", () => {
       css: "p{margin:0}",
       states: {
         empty:
-          '<p>No orders yet.</p><a href="/mockup?name=demo&amp;page=orders" target="_top">Add one</a>',
+          '<p>No orders yet.</p><a href="/studio/demo?page=orders" target="_top">Add one</a>',
         error: '<p class="x">Could not load the orders.</p>',
       },
     });

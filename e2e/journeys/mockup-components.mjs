@@ -62,7 +62,7 @@ export const journeys = [
   {
     id: "mockup-convert-custom-section",
     title: "the editor converts a composed custom section into a reusable component that builder_catalog lists with its props, and links a custom zone to the component it becomes",
-    entryPoint: `/mockup?name=${MOCKUP}`,
+    entryPoint: `/studio/${MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -84,7 +84,7 @@ export const journeys = [
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
       const page = admin.page;
-      await page.goto(new URL(`/mockup?name=${MOCKUP}&page=home`, page.url()).href);
+      await page.goto(new URL(`/studio/${MOCKUP}?page=home`, page.url()).href);
       const before = await until(() => frameText(page), (text) => /club members/i.test(text));
       await page.locator('[data-dms-mockup-panel-tab="layers"]').click();
       const spec = () => ctx.api("GET the spec", { method: "GET", path: `/api/mockup/${MOCKUP}/spec` });

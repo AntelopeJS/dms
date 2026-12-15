@@ -96,6 +96,7 @@ describe("[unit] mockup routes: rename, duplicate and delete", () => {
         { name: "other" },
         { name: "schema" },
         { name: "example" },
+        { name: "new" },
         { name: "Not A Slug" },
         { name: "../escape" },
         {},
@@ -103,7 +104,7 @@ describe("[unit] mockup routes: rename, duplicate and delete", () => {
       ].map(async (body) => (await owner.patch(`${BASE}/desk`, body)).status),
     );
 
-    expect(refused).to.deep.equal([409, 400, 400, 400, 400, 400, 400]);
+    expect(refused).to.deep.equal([409, 400, 400, 400, 400, 400, 400, 400]);
     expect((await namesOf()).sort()).to.deep.equal(["desk", "other"]);
   });
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { STUDIO_NEW_PATH } from "#dms-ui/app/entries/utils/mockupLinks";
 import { TILE_ROW_INTERACTIVE_CLASS } from "#dms-ui/app/entries/utils/tileRow";
 import type { KeyValueItem } from "#dms-ui/app/components/key-value-list/KeyValueList.vue";
 import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
@@ -25,7 +26,6 @@ interface NextAction {
 const props = defineProps<ReadyStepProps>();
 
 const LOGIN_PATH = "/auth";
-const MOCKUP_NEW_PATH = "/mockups/new";
 
 const NEXT_ACTIONS: NextAction[] = [
   {
@@ -67,7 +67,7 @@ const { siteLayoutTree } = useSiteLayout();
 const dmsApp = useDmsApp();
 
 const isOpening = ref(false);
-const mainDestination = import.meta.env.DEV ? MOCKUP_NEW_PATH : undefined;
+const mainDestination = import.meta.env.DEV ? STUDIO_NEW_PATH : undefined;
 const mainLabelKey =
   mainDestination === undefined
     ? "page.onboarding.ready.submit"

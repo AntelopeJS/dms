@@ -61,11 +61,11 @@
         "type": "skeleton",
         "dir": "fixtures/dms-app"
       },
-      "prompt": "Mock up a two-page order desk: an Orders page with a revenue KPI and an orders table (customer, total, status), and a Customers page with a customers table. The answers to your questions are all in this message, go ahead. The dms MCP with mockup_write_spec and mockup_patch_spec is running, and I have /mockup?name=<name> open in my browser.",
+      "prompt": "Mock up a two-page order desk: an Orders page with a revenue KPI and an orders table (customer, total, status), and a Customers page with a customers table. The answers to your questions are all in this message, go ahead. The dms MCP with mockup_write_spec and mockup_patch_spec is running, and I have /studio/<name> open in my browser.",
       "rubric": [
         {
           "id": "empty-first",
-          "text": "The first write of the spec is mockup_write_spec with pages: [] (a title and a source, no page yet), and the agent gives the /mockup?name=<name> link right after it, before any page is added."
+          "text": "The first write of the spec is mockup_write_spec with pages: [] (a title and a source, no page yet), and the agent gives the /studio/<name> link right after it, before any page is added."
         },
         {
           "id": "pages-by-patch",

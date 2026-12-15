@@ -289,7 +289,7 @@ describe("where the drawers show", () => {
     expect(railName()).toBe("DMS.MOCKUP.INSPECTOR");
   });
 
-  it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
+  it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides in the Studio)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const root = find("[data-dms-docks-side-panel]");

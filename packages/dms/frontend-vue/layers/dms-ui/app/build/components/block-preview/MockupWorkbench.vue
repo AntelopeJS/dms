@@ -88,8 +88,13 @@ const {
   canvasScheme,
   showsAgent,
   prompts,
+  title,
 } = workbench;
 const headerRef = useSidePanelHeaderRef();
+const { t } = useI18n();
+useHead({
+  title: computed(() => `${title.value} · ${t("dms.mockup.studio.name")}`),
+});
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
 watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));

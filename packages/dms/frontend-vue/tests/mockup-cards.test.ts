@@ -127,7 +127,7 @@ it("opens the mockup on its Overview, its link naming no page (fails on a card o
     card(root, "bike-rental")
       ?.querySelector("[data-dms-mockup-open]")
       ?.getAttribute("href"),
-  ).toBe("/mockup?name=bike-rental");
+  ).toBe("/studio/bike-rental");
 });
 
 it("links each built page by its stored path, the card to its viewer, and a draft to no page (fails on a built page linked by its title, pages listed for a draft, or page links nested in the card's own link, an anchor in an anchor the browser cannot make separately clickable)", async () => {
@@ -149,12 +149,12 @@ it("links each built page by its stored path, the card to its viewer, and a draf
     card(root, "bike-rental")
       .querySelector("[data-dms-mockup-open]")
       ?.getAttribute("href"),
-  ).toBe("/mockup?name=bike-rental");
+  ).toBe("/studio/bike-rental");
   expect(
     card(root, "stations-map")
       .querySelector("[data-dms-mockup-open]")
       ?.getAttribute("href"),
-  ).toBe("/mockup?name=stations-map");
+  ).toBe("/studio/stations-map");
   expect(
     card(root, "stations-map").querySelectorAll("[data-dms-mockup-page]"),
   ).toHaveLength(0);
@@ -364,7 +364,7 @@ it("syncs a page of a mockup from its build once confirmed, listing what it lose
   };
   const root = await mountCards([synced]);
   authFetch.mockReset();
-  authFetch.mockResolvedValueOnce({ url: "/mockup?name=synced&page=bikes" });
+  authFetch.mockResolvedValueOnce({ url: "/studio/synced?page=bikes" });
 
   card(root, "synced")
     .querySelector("[data-dms-mockup-resync]")
@@ -381,7 +381,7 @@ it("syncs a page of a mockup from its build once confirmed, listing what it lose
       { method: "POST", body: { mockup: "synced", page: "bikes" } },
     ],
   ]);
-  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=synced&page=bikes");
+  expect(navigateTo).toHaveBeenCalledWith("/studio/synced?page=bikes");
 });
 
 it("releases the captures of a mockup the full list no longer names once the cards mount, asking for the unfiltered list and not reading the page's rows (fails when a vanished mockup keeps its URLs, a listed one loses them, or the filtered page decides)", async () => {

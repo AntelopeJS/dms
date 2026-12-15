@@ -173,9 +173,9 @@ describe("[unit] mockup table forms", () => {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(built.formPages).to.deep.equal({
-      new: "/mockup?name=demo&page=order-new",
-      edit: "/mockup?name=demo&page=order-edit&record=:id",
-      view: "/mockup?name=demo&page=order&record=:id",
+      new: "/studio/demo?page=order-new",
+      edit: "/studio/demo?page=order-edit&record=:id",
+      view: "/studio/demo?page=order&record=:id",
     });
     expect(built.formComponents).to.deep.equal({});
     expect(compiled.pages[0].links).to.deep.equal([

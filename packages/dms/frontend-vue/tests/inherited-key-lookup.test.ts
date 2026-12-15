@@ -35,7 +35,7 @@ describe("a name Object.prototype holds is no key of a table that never stored i
 
   it("fills a sketch link's route token named like an inherited member with nothing", () => {
     const html = (name: string) =>
-      `<a href="/mockup?id={{params.${name}}}" target="_top">go</a>`;
+      `<a href="/studio/demo?id={{params.${name}}}" target="_top">go</a>`;
     for (const name of INHERITED) {
       expect(
         resolveSketchLinks(html(name), {
@@ -43,7 +43,7 @@ describe("a name Object.prototype holds is no key of a table that never stored i
           params: {},
         }),
         name,
-      ).toBe('<a href="https://x.test/mockup?id=" target="_top">go</a>');
+      ).toBe('<a href="https://x.test/studio/demo?id=" target="_top">go</a>');
     }
   });
 

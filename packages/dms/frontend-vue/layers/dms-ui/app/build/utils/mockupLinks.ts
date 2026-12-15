@@ -1,13 +1,41 @@
 import { type MockupPageState, readQueryValue } from "./mockup";
 
-/** Where the viewer draws a mockup: a spec's `page:<id>` link compiles to it. */
-export const MOCKUP_VIEWER_PATH = "/mockup";
+/** The Studio's list of the project's mockups; every page of the Studio is under it. */
+export const STUDIO_PATH = "/studio";
+
+/** The Studio's page that creates a mockup, which is why no mockup is named `new`. */
+export const STUDIO_NEW_PATH = `${STUDIO_PATH}/new`;
+
+/** The viewer of the mockup `name`, in the Studio. */
+export function mockupViewerPath(name: string): string {
+  return `${STUDIO_PATH}/${encodeURIComponent(name)}`;
+}
+
+/** Whether `path` is a page of the Studio: the list, the New mockup page or a mockup's viewer. */
+export function isStudioPath(path: string): boolean {
+  return path === STUDIO_PATH || path.startsWith(`${STUDIO_PATH}/`);
+}
+
+/** The mockup whose viewer `path` is, a trailing slash or not, or undefined for any other path, the New mockup page included. */
+export function mockupNameOfPath(path: string): string | undefined {
+  const trimmed = path.replace(/\/+$/, "");
+  if (!trimmed.startsWith(`${STUDIO_PATH}/`) || trimmed === STUDIO_NEW_PATH) {
+    return undefined;
+  }
+  const segment = trimmed.slice(STUDIO_PATH.length + 1);
+  if (segment === "" || segment.includes("/")) return undefined;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
+}
 
 const PAGE_QUERY = "page";
 
-/** The link to the page `id` of the mockup, in the viewer: what a click in the preview follows to open it. */
+/** The link to the page `id` of the mockup the viewer shows: what a click in the preview follows to open it. */
 export function mockupPageHref(id: string): string {
-  return `${MOCKUP_VIEWER_PATH}?${PAGE_QUERY}=${encodeURIComponent(id)}`;
+  return `${STUDIO_PATH}?${PAGE_QUERY}=${encodeURIComponent(id)}`;
 }
 
 /** The viewer's query naming the row a page with a route shows. */
@@ -27,12 +55,11 @@ export const FOCUS_QUERY = "focus";
 
 /**
  * The query parameters the viewer and its preview read themselves: the
- * mockup, the page, the open module store, the canvas width, the data shown,
+ * page, the open module store, the canvas width, the data shown,
  * the preview's state, its fixtures-only switch, and the editor's mode and
  * Components selection.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
-  "name",
   PAGE_QUERY,
   STORE_QUERY,
   "width",
@@ -73,7 +100,9 @@ export interface MockupLink {
 /**
  * The mockup page `href` links to, read against `base`, or undefined for a
  * link anywhere else: another site, another page of the dashboard, or a
- * viewer URL naming no page.
+ * Studio URL naming no page. A compiled spec's links point at a mockup's
+ * viewer, and {@link mockupPageHref}'s at the Studio itself, which opens the
+ * mockup on screen.
  */
 export function mockupLinkOf(
   href: string,
@@ -82,7 +111,12 @@ export function mockupLinkOf(
   if (!URL.canParse(href, base)) return undefined;
   const url = new URL(href, base);
   if (url.origin !== new URL(base).origin) return undefined;
-  if (url.pathname !== MOCKUP_VIEWER_PATH) return undefined;
+  if (
+    url.pathname !== STUDIO_PATH &&
+    mockupNameOfPath(url.pathname) === undefined
+  ) {
+    return undefined;
+  }
   const page = url.searchParams.get(PAGE_QUERY);
   if (!page) return undefined;
   const record = url.searchParams.get(RECORD_QUERY);

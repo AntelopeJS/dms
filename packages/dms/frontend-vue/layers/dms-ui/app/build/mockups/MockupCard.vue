@@ -6,6 +6,7 @@ import MockupSyncButton from "../components/block-preview/MockupSyncButton.vue";
 import type { MockupSource, MockupSummary } from "../utils/mockup";
 import type { MockupRelatedPage } from "../utils/mockupBuilt";
 import { badgeOf, pageRowsOf, stageOf } from "../utils/mockupCard";
+import { mockupViewerPath } from "../utils/mockupLinks";
 import MockupThumbnail from "./MockupThumbnail.vue";
 
 /**
@@ -32,7 +33,6 @@ const emit = defineEmits<{
   resync: [page: MockupRelatedPage];
 }>();
 
-const VIEWER_PATH = "/mockup";
 const META_SEPARATOR = " · ";
 const SOURCE_KEYS: Record<MockupSource, string> = {
   chat: "dms.mockup.source_chat",
@@ -48,9 +48,7 @@ const statusLabel = computed(() =>
   t(`dms.mockup.${badge.value.key}`, badge.value.params ?? {}),
 );
 const label = computed(() => props.mockup.title || props.mockup.name);
-const viewerLink = computed(
-  () => `${VIEWER_PATH}?name=${encodeURIComponent(props.mockup.name)}`,
-);
+const viewerLink = computed(() => mockupViewerPath(props.mockup.name));
 const updated = computed(() =>
   t("dms.mockup.card_updated", {
     time: formatRelativeTime(props.mockup.updatedAt, t, locale.value),

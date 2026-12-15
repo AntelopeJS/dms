@@ -88,7 +88,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "an accent edited in the project's design/ reaches the frame of a sketch open in the mockup viewer, under its public name and its --sketch-* alias, in under a second, with no reload",
-    entryPoint: "design/tokens/light.tokens.json, edited while a sketch reading var(--ui-primary) is open in /mockup",
+    entryPoint: "design/tokens/light.tokens.json, edited while a sketch reading var(--ui-primary) is open in /studio",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       writeAccent(root, ACCENTS[1]);
@@ -115,7 +115,7 @@ export const journeys = [
         await ctx.verify("the backend compiles the mockup holding the sketch", [ctx.equal("compiled pages", await compiledPages(ctx, SKETCH_MOCKUP, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${SKETCH_MOCKUP}&page=home`);
+        await tab.goto(`/studio/${SKETCH_MOCKUP}?page=home`);
         let drawn = await readAccents(tab.page);
         for (const deadline = Date.now() + FIRST_DRAW_TIMEOUT_MS; drawn?.primary !== ACCENTS[1] && Date.now() < deadline; ) {
           await new Promise((resolve) => setTimeout(resolve, POLL_MS));

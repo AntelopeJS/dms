@@ -83,7 +83,7 @@ interface MockupSpecOptions {
   held?: Readonly<Ref<string | undefined>>;
 }
 
-/** The spec the `/mockup` editor changes, and its undo history. */
+/** The spec the Studio editor changes, and its undo history. */
 export interface MockupSpecEditor {
   /** The spec as the editor holds it now; undefined until it is read. */
   spec: ComputedRef<MockupSpecDocument | undefined>;

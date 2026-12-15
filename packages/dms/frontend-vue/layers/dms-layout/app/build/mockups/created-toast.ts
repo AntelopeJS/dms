@@ -1,7 +1,5 @@
 import { watch } from "vue";
 import { isPreviewFrame } from "#dms-core/app/entries/utils/previewFrame";
-import { isString } from "#dms-core/app/utils/type-check";
-import { MOCKUPS_PATH } from "./header-action";
 import {
   CREATED_FEED_ENDPOINT,
   type CreatedMockup,
@@ -32,13 +30,7 @@ export default defineDmsPlugin(() => {
   const { t } = getAppTranslation();
 
   async function handle(created: CreatedMockup): Promise<void> {
-    const viewing = route.query.name;
-    const reaction = reactionTo(
-      created,
-      route.path,
-      MOCKUPS_PATH,
-      isString(viewing) ? viewing : undefined,
-    );
+    const reaction = reactionTo(created, route.path);
     if (reaction.kind === "none") return;
     if (reaction.kind === "navigate") {
       await router.push(reaction.path);

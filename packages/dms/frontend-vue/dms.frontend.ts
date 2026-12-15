@@ -18,6 +18,7 @@ import asyncDataScopePlugin from "./layers/dms-core/app/plugins/async-data-scope
 import homepageRedirectMiddleware from "./layers/dms-layout/app/middleware/homepage-redirect.global";
 import moduleRoutingMiddleware from "./layers/dms-layout/app/middleware/module-routing.global";
 import pageLeaveGuardMiddleware from "./layers/dms-layout/app/middleware/page-leave-guard.global";
+import studioReturnMiddleware from "./layers/dms-layout/app/middleware/studio-return.global";
 import accessibilityPlugin from "./layers/dms-layout/app/plugins/accessibility";
 import colorModePlugin from "./layers/dms-layout/app/plugins/color-mode";
 import faviconPlugin from "./layers/dms-layout/app/plugins/favicon";
@@ -182,6 +183,9 @@ function registerMiddleware(
   sdk.registerMiddleware("module-routing", moduleRoutingMiddleware, global);
   sdk.registerMiddleware("page-leave-guard", pageLeaveGuardMiddleware, global);
   sdk.registerMiddleware("onboarding", onboardingMiddleware, global);
+  if (import.meta.env.DEV) {
+    sdk.registerMiddleware("studio-return", studioReturnMiddleware, global);
+  }
 }
 
 const frontendModule: DmsFrontendModule = {
