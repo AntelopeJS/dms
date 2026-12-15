@@ -351,6 +351,7 @@ const UDashboardSearchButton: FunctionalComponent<{
       type: "button",
       "data-search-collapsed": String(props.collapsed ?? false),
       "data-search-kbds": JSON.stringify(props.kbds ?? []),
+      ...(props.collapsed && { "aria-label": props.label }),
       ...attrs,
       onClick: () => toggleSearch?.(),
     },

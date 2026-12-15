@@ -168,7 +168,7 @@ describe("the top bar", () => {
 
     expect(search.dataset.searchCollapsed).toBe("true");
     expect(search.textContent).toBe("");
-    expect(search.getAttribute("aria-label")).toBe("dms.mockup.search.button");
+    expect(search.getAttribute("aria-label")).toBe("dms.mockup.search.field");
   });
 
   it("opens the mockup search from a click on Search, once (fails when the button is not wired to the search, or its own handler opens it before the toggle closes it again)", async () => {

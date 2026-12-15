@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import {
-  BUILT_STATUS_TONE,
+  BUILT_STATUS_DOT,
   builtDifferenceKey,
   builtStatus,
   type MockupBuiltRelation,
@@ -75,7 +75,7 @@ const hint = computed(() => {
       >
         <span
           class="size-2 shrink-0 rounded-full"
-          :class="BUILT_STATUS_TONE[status].dot"
+          :class="BUILT_STATUS_DOT[status]"
           aria-hidden="true"
         />
         {{ label }}

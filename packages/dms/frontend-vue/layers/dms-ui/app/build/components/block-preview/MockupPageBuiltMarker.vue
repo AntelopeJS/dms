@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import {
-  BUILT_STATUS_TONE,
+  BUILT_STATUS_DOT,
   builtStatus,
   type MockupBuiltRelation,
 } from "../../utils/mockupBuilt";
@@ -36,7 +36,7 @@ const label = computed(() =>
     v-else
     role="img"
     class="ms-1.5 inline-block size-2 rounded-full align-middle"
-    :class="BUILT_STATUS_TONE[status].dot"
+    :class="BUILT_STATUS_DOT[status]"
     :aria-label="label"
     :title="label"
     :data-dms-mockup-page-built="status"

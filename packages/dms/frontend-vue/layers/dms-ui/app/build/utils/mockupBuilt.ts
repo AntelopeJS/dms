@@ -118,16 +118,13 @@ export type MockupBuiltStatus =
   | "both_changed"
   | "unreachable";
 
-/** The colour of each status, read by the top bar's sync button and the Pages tab's dot alike: its tone, and the class that paints the dot. */
-export const BUILT_STATUS_TONE: Record<
-  MockupBuiltStatus,
-  { tone: "success" | "warning" | "info" | "neutral"; dot: string }
-> = {
-  matches: { tone: "success", dot: "bg-success" },
-  built_changed: { tone: "warning", dot: "bg-warning" },
-  edited_locally: { tone: "info", dot: "bg-info" },
-  both_changed: { tone: "warning", dot: "bg-warning" },
-  unreachable: { tone: "neutral", dot: "bg-accented" },
+/** The class that paints each status's dot, read by the top bar's sync button and the Pages tab alike. */
+export const BUILT_STATUS_DOT: Record<MockupBuiltStatus, string> = {
+  matches: "bg-success",
+  built_changed: "bg-warning",
+  edited_locally: "bg-info",
+  both_changed: "bg-warning",
+  unreachable: "bg-accented",
 };
 
 /** The status of a page against its built page: unreadable first, then which side changed. */

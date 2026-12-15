@@ -273,8 +273,11 @@ function onReselect(value: string | number): void {
         :collapsed="!isWide"
         :label="t('dms.mockup.search.field')"
         :kbds="[searchHint]"
-        :tooltip="{ text: t('dms.mockup.search.button'), kbds: [searchHint] }"
-        :aria-label="t('dms.mockup.search.button')"
+        :tooltip="{
+          text: t('dms.mockup.search.button'),
+          kbds: [searchHint],
+          content: { side: 'bottom' },
+        }"
         icon="i-ph-magnifying-glass-light"
         size="sm"
         :variant="isWide ? 'outline' : 'ghost'"
