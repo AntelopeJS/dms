@@ -699,7 +699,7 @@ A table on a page with a `route` lists only the rows that belong to the open row
 - `routeParamFilters` or `queryParamFilters` on a table whose `capabilities` set `filter: false`;
 - a fixture key written with a query, such as `fixture:lines?orderId={{params.id}}`: a fixture key takes no query.
 
-`queryParamFilters`, `{ "<param>": { "field", "mode"?, "visible"?, "label"? } }`, filters by a parameter of the page's URL query, which in the viewer is the viewer's own query, `?record=` (the row a link names) included. A key the viewer reads itself (`name`, `page`, `width`, `data`, `state`, `fixtures`) is an issue. To follow the open row, use `routeParamFilters`.
+`queryParamFilters`, `{ "<param>": { "field", "mode"?, "visible"?, "label"? } }`, filters by a parameter of the page's URL query, which in the viewer is the viewer's own query, `?record=` (the row a link names) included. A key the viewer reads itself (`page`, `width`, `data`, `state`, `fixtures`) is an issue. To follow the open row, use `routeParamFilters`.
 
 ## Table forms
 
