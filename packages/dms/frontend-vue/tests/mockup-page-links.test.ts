@@ -40,9 +40,10 @@ const ORIGIN = window.location.origin;
 
 describe("mockup links", () => {
   it("reads the page and the row a Studio URL of this dashboard opens, and nothing from any other URL (fails when a link to the Studio's list, another page of the Studio, a viewer URL naming no page, or another site opens a page)", () => {
-    expect(
-      mockupLinkOf("/studio/demo?page=order&record=o2", ORIGIN),
-    ).toEqual({ page: "order", record: "o2" });
+    expect(mockupLinkOf("/studio/demo?page=order&record=o2", ORIGIN)).toEqual({
+      page: "order",
+      record: "o2",
+    });
     expect(mockupLinkOf("/studio/demo?page=orders", ORIGIN)).toEqual({
       page: "orders",
     });

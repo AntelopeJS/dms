@@ -121,9 +121,7 @@ async function goTo(index: number): Promise<void> {
 
 let runtime: ReturnType<typeof stubMockupRuntime>;
 
-async function mount(
-  query: Record<string, string> = { page: "orders" },
-) {
+async function mount(query: Record<string, string> = { page: "orders" }) {
   scrollTo.mockClear();
   Object.defineProperty(HTMLElement.prototype, "scrollTo", {
     value: scrollTo,

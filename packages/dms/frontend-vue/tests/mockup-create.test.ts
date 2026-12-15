@@ -86,9 +86,7 @@ it("creates the mockup the page describes, hands the assistant a request that st
   expect(prompt).toContain("A back office for orders");
   expect(prompt).toContain("mockups/order-desk-2/references/sketch.png");
   expect(options).toEqual({ send: true });
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith(
-    "/studio/order-desk-2",
-  );
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/order-desk-2");
   expect(startConversation.mock.invocationCallOrder[0]).toBeLessThan(
     navigateTo.mock.invocationCallOrder[0] ?? 0,
   );
