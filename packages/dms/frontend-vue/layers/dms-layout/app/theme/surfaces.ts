@@ -32,7 +32,7 @@ const OVERLAY_SURFACE =
  * `pointer-events: auto` inline on both). The panel a closing dialog
  * uncovered (a drawer under a confirm) takes clicks again at once.
  */
-const BACKDROP = `bg-(--dms-overlay) backdrop-blur-[2px] ${CLOSING_OVERLAY_CLASS}`;
+const BACKDROP = `bg-(--dms-overlay) backdrop-blur-xs ${CLOSING_OVERLAY_CLASS}`;
 const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANEL_CLASS}`;
 
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */

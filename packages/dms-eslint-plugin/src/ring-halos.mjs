@@ -1,4 +1,5 @@
-import { debt, haloStepOf, partsOf } from "./debt.mjs";
+import { debt, haloStepOf } from "./debt.mjs";
+import { partsOf } from "./class-tokens.mjs";
 import { classSubject } from "./subjects.mjs";
 import { HALO_STEPS } from "./vocabulary.mjs";
 

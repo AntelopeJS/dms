@@ -311,7 +311,7 @@ const tabsTheme = {
     {
       orientation: "horizontal",
       variant: "pill",
-      class: { indicator: "inset-y-[3px]" },
+      class: { indicator: "inset-y-0.75" },
     },
 
     {

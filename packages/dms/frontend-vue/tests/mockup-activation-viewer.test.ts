@@ -16,6 +16,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { flushLoaded } from "./helpers/mockup-viewer-parts";
 import {
   mountOverviewViewer,
   overviewDriver,
@@ -481,6 +482,7 @@ describe("the page view's frame under the DB explorer", () => {
 
     find(DATABASE_SEGMENT)?.click();
     await flush();
+    await flushLoaded();
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
     expect(frame()?.getAttribute("src")).toBeNull();
     expect(drawn?.isConnected).toBe(false);

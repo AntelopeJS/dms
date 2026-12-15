@@ -14,7 +14,7 @@
  * This module imports zod alone, so the dashboard's renderer runs the same
  * checks on what it draws.
  *
- * Copied from interface-dms's `base/composition-atoms.ts` by `pnpm composition-atoms`: edit that file.
+ * Copied from interface-dms's `base/composition-atoms.ts` by `pnpm interface-copies`: edit that file.
  *
  * @packageDocumentation
  */

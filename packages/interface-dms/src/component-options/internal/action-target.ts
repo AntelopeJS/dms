@@ -1,3 +1,4 @@
+import type { Component } from "../../component";
 import type { ActionTarget, ActionTargetSerialized } from "../action-target";
 
 const DASHBOARD_PATH = /^\/(?![/\\])/;
@@ -30,4 +31,15 @@ export function serializeActionTarget(
     );
   }
   return target;
+}
+
+/**
+ * The block a drawer, modal or side panel target opens.
+ *
+ * @internal
+ */
+export function targetBlock(
+  target: ActionTarget | undefined,
+): Component | undefined {
+  return target && "component" in target ? target.component : undefined;
 }

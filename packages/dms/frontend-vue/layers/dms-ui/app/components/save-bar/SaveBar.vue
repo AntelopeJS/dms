@@ -28,6 +28,8 @@ interface SaveBarProps {
   form?: string;
   /** Save button label (i18n key with `$` or literal). */
   saveLabel?: string;
+  /** Discard button label (i18n key with `$` or literal), over the kind's own. */
+  discardLabel?: string;
   /**
    * With nothing to save, the bar shows a Cancel button (emitting `cancel`)
    * instead of hiding: a form page the user leaves from there.
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<SaveBarProps>(), {
   changes: () => [],
   form: undefined,
   saveLabel: undefined,
+  discardLabel: undefined,
   cancellable: false,
   variant: "floating",
   kind: "record",
@@ -147,6 +150,11 @@ const statusText = computed(() => {
   const unsaved = t("dms.save_bar.unsaved");
   return changed ? `${unsaved} · ${changed}` : unsaved;
 });
+const discardText = computed(() =>
+  props.discardLabel
+    ? processI18n(props.discardLabel)
+    : t(SECONDARY_LABELS[props.kind]),
+);
 const saveText = computed(() => {
   if (props.saving) return t("dms.save_bar.saving");
   return props.saveLabel
@@ -171,7 +179,7 @@ const saveText = computed(() => {
       <div :class="ui.actions()">
         <UButton
           v-if="state.secondary === 'discard'"
-          :label="t(SECONDARY_LABELS[props.kind])"
+          :label="discardText"
           color="neutral"
           :variant="buttons.discardVariant"
           :size="buttons.size"

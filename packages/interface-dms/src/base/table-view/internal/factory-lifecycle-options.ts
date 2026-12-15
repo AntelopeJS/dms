@@ -59,6 +59,7 @@ export function prepareTableViewSerialization<T extends ControllerClass>(
       declaredCustomRowActions,
       declaredTabs,
       declaredViews,
+      declaredEmbeds: options,
       meta: state.meta,
       hasNewEndpoint: !!GetMetadata(state.controller, DataAPIMeta).endpoints
         .new,
@@ -128,6 +129,7 @@ function serializeTableViewOptions<T extends ControllerClass>(
     defaultFilters: options.defaultFilters,
     realtimeTopic: options.realtimeTopic,
     liveHold: options.liveHold,
+    inlineEdit: options.inlineEdit,
     tabs: serializeTableViewTabs(options.tabs),
     views: serializeTableViewViews(options.views),
     layout: options.layout,

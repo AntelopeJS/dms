@@ -213,6 +213,7 @@ function registerTabGateAndRowActionCases(): void {
         [{}],
         options.rowActions?.custom,
         "orders",
+        { tenantId: "tenant", user: undefined },
       ),
     ).to.have.length(1);
   });

@@ -124,7 +124,7 @@ const cardStyle = computed(() => ({
         >
           <UIcon :name="resolvedIcon" class="size-7.5" :aria-hidden="true" />
           <span
-            class="shadow-glow absolute top-[3px] right-[3px] size-2.75 rounded-full ring-[2.5px] ring-(--ui-bg)"
+            class="shadow-glow absolute top-0.75 right-0.75 size-2.75 rounded-full ring-[2.5px] ring-(--ui-bg)"
             :class="tone.dot"
             aria-hidden="true"
           >

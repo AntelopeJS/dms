@@ -20,7 +20,7 @@
     "eslint-globals": "node scripts/eslint-globals.mjs",
     "design-variables": "node scripts/design-variables.mjs --write",
     "public-components": "node scripts/public-components.mjs",
-    "composition-atoms": "node scripts/composition-atoms.mjs",
+    "interface-copies": "node scripts/interface-copies.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
     "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",

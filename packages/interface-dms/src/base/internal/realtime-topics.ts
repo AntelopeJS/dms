@@ -1,5 +1,5 @@
-import type { ComponentBuilder } from "../../component";
 import { RegisterPageTopic } from "../../realtime";
+import type { CreatedPage } from "../../types";
 
 /**
  * The topics a block's `realtimeTopic` option names, as a list.
@@ -20,10 +20,11 @@ export function normalizeRealtimeTopics(
  *
  * @internal
  */
-export function attachRealtimeTopicsHook<TProps>(
-  builder: ComponentBuilder<TProps>,
-  topic: string | string[] | undefined,
-): ComponentBuilder<TProps> {
+export function attachRealtimeTopicsHook<
+  TBuilder extends {
+    onCreated(callback: (page: CreatedPage) => void): TBuilder;
+  },
+>(builder: TBuilder, topic: string | string[] | undefined): TBuilder {
   const topics = normalizeRealtimeTopics(topic);
   if (topics.length === 0) return builder;
   return builder.onCreated((parentPage) => {

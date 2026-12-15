@@ -31,7 +31,7 @@ const veil = tv({
   slots: {
     root: "relative isolate min-w-0",
     veil: [
-      "pointer-events-auto absolute inset-0 z-10 rounded-[inherit] backdrop-blur-[3px]",
+      "pointer-events-auto absolute inset-0 z-10 rounded-[inherit] backdrop-blur-xs",
       "bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-bg)_84%,transparent)_0_10px,color-mix(in_srgb,var(--ui-bg)_70%,transparent)_10px_20px)]",
     ],
     badge: [

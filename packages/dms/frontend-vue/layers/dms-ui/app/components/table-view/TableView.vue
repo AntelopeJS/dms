@@ -9,7 +9,9 @@ import type {
   TableViewPaginationMode,
   TableViewSourceConfig,
   TableViewReorderConfig,
+  TableViewInlineEditConfig,
 } from "../../composables/table-view/types";
+import { defineAsyncComponent, inject } from "vue";
 import type { RowActionRule } from "#dms-core/app/types/row-action";
 import type { TableViewLiveHoldOptions } from "#dms-core/app/types/live";
 import DmsBlockStatus from "../../build/components/blocks/BlockStatus.vue";
@@ -18,6 +20,7 @@ import type { Data } from "../../build/components/table/TableRoot.vue";
 import ExpandedRowDetail from "../../build/components/table-view/ExpandedRowDetail.vue";
 import LiveHoldBanner from "../../build/components/table-view/LiveHoldBanner.vue";
 import TableViews from "../../build/components/table/TableViews.vue";
+import { TABLE_CELL_RENDERERS } from "../../build/composables/table-view/tableCellRenderers";
 import { useTableViewSetup } from "../../build/composables/table-view/tableViewSetup";
 import {
   resolveBlockState,
@@ -43,6 +46,8 @@ export interface TableViewProps<T extends Data> extends TableViewConfig<T> {
   source?: TableViewSourceConfig;
   /** Rows ordered by hand on a number column (backend `reorder`). */
   reorder?: TableViewReorderConfig;
+  /** Simple values edited in the grid (backend `inlineEdit`). */
+  inlineEdit?: boolean | TableViewInlineEditConfig;
   /** Rows listed first whatever the sort (backend `pinnedRows`). */
   pinnedRows?: RowActionRule;
   /** Footer texts and figures: row count, hint, summaries and legend. */
@@ -62,6 +67,11 @@ export interface TableViewProps<T extends Data> extends TableViewConfig<T> {
 }
 
 const props = defineProps<TableViewProps<T>>();
+const InlineEditCell = defineAsyncComponent(
+  () => import("../../build/components/table/InlineEditCell.vue"),
+);
+const cellRenderers = inject(TABLE_CELL_RENDERERS, () => ({}));
+const cellSlotName = (columnId: string): string => `${columnId}-cell`;
 const {
   listableColumns,
   initialVisibility,
@@ -148,6 +158,8 @@ const {
   expandedRowProps,
   handleRowEdit,
   contextForSlot,
+  inlineEditing,
+  inlineEditSlots,
 } = useTableViewSetup<T>(props);
 
 const blockAttributes = useBlockStateAttributes("TableView", () =>
@@ -288,12 +300,27 @@ const blockAttributes = useBlockStateAttributes("TableView", () =>
         @delete="deleteView"
       />
     </template>
+    <template v-for="slot in inlineEditSlots" :key="slot" #[slot]="cell">
+      <InlineEditCell :cell="cell" :inline-edit="inlineEditing" />
+    </template>
     <template v-if="expandableConfig" #expanded="{ row }">
       <ExpandedRowDetail
         :row-props="expandedRowProps(row.original)"
         :config="expandableConfig"
         :load-state="expandedRowLoadState(row.id)"
         @retry="expandedDetails.load(row.id)"
+      />
+    </template>
+    <template
+      v-for="(renderer, columnId) in cellRenderers()"
+      :key="columnId"
+      #[cellSlotName(columnId)]="cell"
+    >
+      <component
+        :is="renderer"
+        :table="cell.table"
+        :row="cell.row"
+        :column="cell.column"
       />
     </template>
     <template

@@ -61,7 +61,7 @@ function onPicker(open: boolean): void {
         data-dms-design-color-picker
       />
       <template #content>
-        <UColorPicker
+        <LazyUColorPicker
           class="p-2"
           data-dms-design-color-pick
           :model-value="colorHex(text) ?? value"

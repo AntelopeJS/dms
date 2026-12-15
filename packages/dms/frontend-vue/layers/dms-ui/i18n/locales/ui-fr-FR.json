@@ -213,6 +213,14 @@
         "move": "Glisser pour réordonner, ou utiliser les flèches",
         "disabled": "Effacez la recherche, les filtres et l’onglet pour réordonner",
         "error": "Le nouvel ordre n’a pas pu être enregistré"
+      },
+      "inline_edit": {
+        "cell": "{column} de {row}",
+        "start": "Modifier {cell}",
+        "hint": "Cliquer pour modifier",
+        "saving": "Enregistrement…",
+        "not_saved": "Non enregistré : cliquer pour réessayer",
+        "error": "La modification n’a pas pu être enregistrée"
       }
     },
     "table_form": {
@@ -548,6 +556,11 @@
         "l": {
           "description": "Basculer la page entre Direct et Pause"
         }
+      },
+      "matrix": {
+        "meta_s": {
+          "description": "Enregistrer les modifications d'une Matrix"
+        }
       }
     },
     "notifications": {
@@ -771,6 +784,34 @@
       "instant_hint": "Les modifications de cette page sont enregistrées dès que vous les faites",
       "not_saved": "Non enregistré",
       "retry": "Réessayer"
+    },
+    "block_save": {
+      "saved_toast": "{count} modification enregistrée | {count} modifications enregistrées",
+      "not_saved_toast": "{count} modification n’a pas été enregistrée | {count} modifications n’ont pas été enregistrées",
+      "failed": "Impossible d’enregistrer {title}",
+      "retry": "Réessayer",
+      "undo": "Annuler",
+      "undone": "Modifications annulées",
+      "undo_failed": "Impossible d’annuler les modifications",
+      "confirm": "Continuer",
+      "conflict_title": "{title} a été modifié entre-temps",
+      "conflict_description": "Quelqu’un d’autre l’a modifié depuis l’ouverture de la page. Écrasez sa modification avec la vôtre, ou abandonnez la vôtre.",
+      "overwrite": "Écraser",
+      "discard": "Abandonner",
+      "gone": "{title} n’existe plus",
+      "unaddressed": "Cette modification suit un nouvel élément que le serveur n’a pas encore nommé. Rechargez la page et refaites la modification.",
+      "save_label": "Enregistrer {count} modification | Enregistrer {count} modifications",
+      "edits_count": "{count} modification | {count} modifications",
+      "discard_all": "Tout abandonner",
+      "review": {
+        "title": "Vérifier {count} modification | Vérifier {count} modifications",
+        "description": "Ces modifications seront enregistrées telles que listées.",
+        "back": "Continuer à modifier",
+        "change": "Modification",
+        "values": "Avant et après"
+      },
+      "status_refused": "Non enregistré",
+      "status_conflict": "Modifié par quelqu’un d’autre entre-temps"
     },
     "blocks": {
       "empty": "Rien à afficher pour l'instant",
@@ -1846,6 +1887,14 @@
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"
+    },
+    "matrix": {
+      "action_edit": "Modifier les cellules",
+      "cell_label": "{column} de {row}",
+      "cell_value": "{column} de {row} : {value}",
+      "saving": "Enregistrement",
+      "staged": "Modifiée, pas encore enregistrée. Valait {value}",
+      "save_failed": "Les modifications n'ont pas pu être enregistrées"
     }
   }
 }

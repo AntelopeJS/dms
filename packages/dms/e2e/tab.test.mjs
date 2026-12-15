@@ -198,6 +198,7 @@ function journeyContext(t) {
       evidence: dir,
       webUrl: "http://web",
       accounts: { admin: { email: "a@verify.local", password: "pw" } },
+      processes: [],
     },
     "feature",
     "journey",

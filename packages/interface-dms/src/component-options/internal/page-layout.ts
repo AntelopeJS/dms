@@ -1,4 +1,4 @@
-import type { ButtonPermission } from "../../component";
+import type { ButtonPermission, Component } from "../../component";
 import type { ActionTargetSerialized } from "../action-target";
 import type {
   CustomButtonAvailability,
@@ -40,6 +40,10 @@ export interface PageHeaderButtonDeclared extends PageHeaderButtonSerialized {
   permission?: ButtonPermission;
   permissionId?: string;
   availability?: CustomButtonAvailability;
+  /** The block its drawer, modal or side panel target opens, filtered per request. */
+  opens?: Component;
+  /** The block its confirmation's dialog draws, filtered per request. */
+  confirmBlock?: Component;
 }
 
 /**

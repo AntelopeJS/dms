@@ -46,7 +46,7 @@ const INTERNAL_STATE_KEYS = new Set([
   "requiredFields",
 ]);
 
-function isFormFieldValue(value: unknown): value is FormFieldValue {
+export function isFormFieldValue(value: unknown): value is FormFieldValue {
   if (value === null || isString(value) || isNumber(value)) return true;
   if (isBoolean(value) || value instanceof Date) return true;
   if (Array.isArray(value)) return value.every(isFormFieldValue);

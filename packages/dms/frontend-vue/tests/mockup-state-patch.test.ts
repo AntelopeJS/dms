@@ -13,7 +13,7 @@ import {
   type MockupStatePatch,
 } from "../layers/dms-ui/app/entries/utils/mockupStatePatch";
 import { fetchClient } from "./fixtures/fetchClient";
-import { FakeMockupFeed, fakeMockupFeeds } from "./helpers/mockup-runtime";
+import { FakeMockupFeed, fakeMockupFeeds } from "./helpers/mockup-feed-backend";
 
 function page(id: string, title = id): MockupPageState {
   return {

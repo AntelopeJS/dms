@@ -2,8 +2,8 @@
 import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import { FakeMockupFeed } from "./helpers/mockup-feed-backend";
 import {
-  FakeMockupFeed,
   flush,
   mockupState,
   rendered,
