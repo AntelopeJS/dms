@@ -26,14 +26,28 @@ const FOCUS_PADDING_PX = 48;
 /**
  * What is selected on the Components canvas: a card, for an atom the variant
  * the inspector tunes, and the state of that variant the focus is on, one
- * cell of the card; no state while the focus is on the card itself. In the
- * project's compositions card, the named composition selected, by name.
+ * cell of the card; no state while the focus is on the card itself. For a
+ * block card with several tabs, the tab it shows, by id. In the project's
+ * compositions card, the named composition selected, by name.
  */
 export interface ComponentsSelection {
   card: string;
   variant?: RegistryVariant;
   state?: SampleState;
+  sample?: string;
   composition?: string;
+}
+
+/** The tabs of each block type's card, by type, in the order the card draws them: what `useComponentSamples` reads. */
+export type ComponentTabs = ReadonlyMap<string, readonly { id: string }[]>;
+
+function tabIdsOf(
+  card: ComponentCard | undefined,
+  tabs: ComponentTabs | undefined,
+): readonly string[] {
+  return card?.kind === "block"
+    ? (tabs?.get(card.source) ?? []).map(({ id }) => id)
+    : [];
 }
 
 /** The card that lists the project's named compositions. */
@@ -93,6 +107,8 @@ export interface ComponentsCanvas extends CanvasCamera {
   minimap: MinimapCanvas;
   /** Whether the canvas has a size yet: a fit waits for it. */
   hasSize: Readonly<Ref<boolean>>;
+  /** The tab each block card shows, by card, once one was picked: a card the selection leaves keeps it. A card with no entry shows its first. */
+  shown: Readonly<Ref<ReadonlyMap<string, string>>>;
   /** The part of the canvas nothing floats over, measured now. */
   room: () => ViewportRoom;
   selected: Readonly<Ref<ComponentsSelection | undefined>>;
@@ -113,21 +129,34 @@ export interface ComponentsCanvas extends CanvasCamera {
 
 const VARIANT_NAME = /^[\w?-]{1,80}$/;
 
-/** A selection as the URL's `?component=` names it: its card, then the atom and the variant, `buttons/button:neutral-ghost`, or the composition, `compositions/loyalty-banner`. */
+/** A selection as the URL's `?component=` names it: its card, then the atom and the variant, `buttons/button:neutral-ghost`, the tab of a block, `block:HStack/center`, or the composition, `compositions/loyalty-banner`. */
 export function componentKey(selection: ComponentsSelection): string {
-  const { card, variant, composition } = selection;
+  const { card, variant, sample, composition } = selection;
   if (composition) return `${card}/${composition}`;
+  if (sample) return `${card}/${sample}`;
   return variant ? `${card}/${variant.atom}:${variant.variant}` : card;
 }
 
-/** The selection a `?component=` names, on the rest cell of its variant; none for a card the canvas has not, and no variant for an atom its card does not draw. */
+/**
+ * The selection a `?component=` names, on the rest cell of its variant; none
+ * for a card the canvas has not, and no variant for an atom its card does not
+ * draw. A tab of a block is known once the tabs are read, so none while
+ * `tabs` is empty, and the card alone for a tab its card does not have.
+ */
 export function selectionOfKey(
   key: string,
   cards: CanvasCards,
+  tabs?: ComponentTabs,
 ): ComponentsSelection | undefined {
   const [id = "", named] = key.split("/");
   const card = cards.byId(id);
   if (!card) return undefined;
+  if (card.kind === "block" && named !== undefined) {
+    if (tabs?.size === 0) return undefined;
+    return tabIdsOf(card, tabs).includes(named)
+      ? { card: card.id, sample: named }
+      : { card: card.id };
+  }
   if (card.id === COMPOSITIONS_CARD) {
     return named && COMPONENT_NAME_PATTERN.test(named)
       ? { card: card.id, composition: named }
@@ -147,24 +176,58 @@ export const hasCells = (card: ComponentCard | undefined): boolean =>
 function settled(
   next: ComponentsSelection,
   current: ComponentsSelection | undefined,
-  cards: CanvasCards,
+  context: {
+    cards: CanvasCards;
+    tabs: ComponentTabs | undefined;
+    shown: ReadonlyMap<string, string>;
+  },
 ): ComponentsSelection {
-  const card = cards.byId(next.card);
+  const card = context.cards.byId(next.card);
   const kept = current?.card === next.card ? current.variant : undefined;
   const variant = hasCells(card)
     ? (next.variant ?? kept ?? card?.family?.variants[0])
     : undefined;
   const composition =
     next.card === COMPOSITIONS_CARD ? next.composition : undefined;
+  const tabs = tabIdsOf(card, context.tabs);
+  const wanted = next.sample ?? context.shown.get(next.card);
+  const sample =
+    tabs.length > 1 ? (tabs.find((id) => id === wanted) ?? tabs[0]) : undefined;
   return {
     card: next.card,
     ...(variant && { variant }),
     ...(variant && next.state && { state: next.state }),
+    ...(sample && { sample }),
     ...(composition && { composition }),
   };
 }
 
 const BOARD_FRAME = "board";
+
+function placeBoardFrame(
+  board: Ref<OverviewFrame | undefined>,
+  size: BoardSize | undefined,
+): void {
+  if (!size) {
+    if (board.value) board.value = undefined;
+    return;
+  }
+  const { width, height } = board.value?.rect ?? { width: 0, height: 0 };
+  if (width === size.width && height === size.height) return;
+  board.value = { id: BOARD_FRAME, rect: { x: 0, y: 0, ...size } };
+}
+
+function tabMemory() {
+  const shown = shallowRef<ReadonlyMap<string, string>>(new Map());
+  return {
+    shown,
+    keep: (picked: ComponentsSelection | undefined): void => {
+      if (picked?.sample && shown.value.get(picked.card) !== picked.sample) {
+        shown.value = new Map(shown.value).set(picked.card, picked.sample);
+      }
+    },
+  };
+}
 
 /**
  * The Design system tab's canvas, made with the editor so its camera and its
@@ -179,6 +242,8 @@ export function useComponentsCanvas(options: {
   name: string;
   mode: Ref<MockupMode>;
   cards: Readonly<Ref<CanvasCards>>;
+  /** The tabs of the block cards, once read: the tab of a card is kept in the selection only while its card has it. */
+  tabs?: Readonly<Ref<ComponentTabs>>;
   /** The selection kept in the URL, as {@link componentKey} names it. */
   component?: Ref<string | undefined>;
   /** The node Focus is on, kept in the URL. */
@@ -214,12 +279,20 @@ export function useComponentsCanvas(options: {
   });
   const selected = ref<ComponentsSelection>();
   const owed = ref<ComponentsSelection>();
+  const { shown, keep } = tabMemory();
 
   function select(
     next: ComponentsSelection | undefined,
     { reveal = true }: { reveal?: boolean } = {},
   ): void {
-    selected.value = next && settled(next, selected.value, options.cards.value);
+    selected.value =
+      next &&
+      settled(next, selected.value, {
+        cards: options.cards.value,
+        tabs: options.tabs?.value,
+        shown: shown.value,
+      });
+    keep(selected.value);
     owed.value = reveal ? selected.value : undefined;
     const key = selected.value && componentKey(selected.value);
     if (options.component && options.component.value !== key)
@@ -231,11 +304,11 @@ export function useComponentsCanvas(options: {
     const restored =
       kept === undefined || selected.value
         ? undefined
-        : selectionOfKey(kept, options.cards.value);
+        : selectionOfKey(kept, options.cards.value, options.tabs?.value);
     if (restored) select(restored);
   };
   restore();
-  watch(options.cards, restore);
+  watch([options.cards, () => options.tabs?.value], restore);
 
   return {
     ...camera,
@@ -256,16 +329,9 @@ export function useComponentsCanvas(options: {
         frames.value = next;
       }
     },
-    placeBoard: (size) => {
-      if (!size) {
-        if (board.value) board.value = undefined;
-        return;
-      }
-      const { width, height } = board.value?.rect ?? { width: 0, height: 0 };
-      if (width === size.width && height === size.height) return;
-      board.value = { id: BOARD_FRAME, rect: { x: 0, y: 0, ...size } };
-    },
+    placeBoard: (size) => placeBoardFrame(board, size),
     cards: options.cards,
+    shown,
     selected,
     owed,
     select,

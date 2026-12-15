@@ -1,12 +1,18 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import {
   blockFetchUrlMethodOption,
   blockPeriodScopeOption,
   blockRealtimeTopicOption,
 } from "./display";
 import { type EmptyStateProps, EmptyStateSchema } from "./empty-state";
+import { placeholderSample } from "./internal/placeholder-samples";
 import { attachRealtimeTopicsHook } from "./internal/realtime-topics";
 import type { EnumOption } from "./types/enum-option";
 import type { HttpMethod } from "./types/http";
@@ -148,6 +154,20 @@ export function Guard(options: GuardOptions): ComponentBuilder<GuardOptions> {
   );
 }
 
+const GUARD_SAMPLE_BODY = {
+  options: {
+    fetchUrl: "fixture:usage",
+    field: "calls",
+    fallback: {
+      title: "No calls yet",
+      description: "Calls to this route appear here once it is used.",
+      icon: "i-ph-moon-stars",
+      actions: [{ label: "Test this route", to: "#" }],
+    },
+  },
+  children: [placeholderSample("Charts", { height: "96px" })],
+} satisfies BlockSample;
+
 RegisterBlockType({
   type: "Guard",
   componentName: GUARD_COMPONENT_NAME,
@@ -162,5 +182,17 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["EmptyState"],
   },
-  sample: null,
+  sample: {
+    ...GUARD_SAMPLE_BODY,
+    label: "Allowed",
+    fixtures: { usage: { calls: 12 } },
+    variants: [
+      {
+        ...GUARD_SAMPLE_BODY,
+        id: "blocked",
+        label: "Blocked",
+        fixtures: { usage: { calls: 0 } },
+      },
+    ],
+  },
 });

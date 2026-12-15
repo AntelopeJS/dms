@@ -223,6 +223,19 @@ export const KpiCardSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<KpiCardProps>;
 
+const KPI_CARD_SAMPLE_OPTIONS = {
+  title: "Revenue",
+  icon: "i-ph-currency-eur",
+  staticValue: 4821000,
+  staticDelta: 12.4,
+  staticPreviousValue: 4290000,
+  compareLabel: "vs last month",
+  valueFormat: "currency",
+  currencyCode: "EUR",
+  showSparkline: true,
+  staticSparkline: [32, 38, 35, 44, 41, 49, 52],
+};
+
 RegisterBlockType({
   type: "KpiCard",
   componentName: KPI_CARD_COMPONENT_NAME,
@@ -236,14 +249,35 @@ RegisterBlockType({
     madeOf: ["card"],
   },
   sample: {
-    options: {
-      title: "Revenue",
-      icon: "i-ph-currency-eur",
-      staticValue: 4821000,
-      staticDelta: 12.4,
-      valueFormat: "currency",
-      currencyCode: "EUR",
-      staticSparkline: [32, 38, 35, 44, 41, 49, 52],
-    },
+    label: "Default",
+    options: KPI_CARD_SAMPLE_OPTIONS,
+    variants: [
+      {
+        id: "stat",
+        label: "Stat",
+        options: {
+          title: "Error rate",
+          variant: "stat",
+          icon: "i-ph-warning-circle",
+          staticValue: 1.8,
+          staticDelta: -8.1,
+          staticPreviousValue: 2,
+          valueFormat: "percent",
+          showSparkline: true,
+          staticSparkline: [2.6, 2.4, 2.5, 2.2, 2.1, 1.9, 1.8],
+          invert: true,
+        },
+      },
+      {
+        id: "empty",
+        label: "Empty",
+        options: {
+          title: KPI_CARD_SAMPLE_OPTIONS.title,
+          icon: KPI_CARD_SAMPLE_OPTIONS.icon,
+          valueFormat: KPI_CARD_SAMPLE_OPTIONS.valueFormat,
+          showSparkline: true,
+        },
+      },
+    ],
   },
 });

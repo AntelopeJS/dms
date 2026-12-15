@@ -43,6 +43,7 @@ import VariantTiles from "./VariantTiles.vue";
  * project's code use what the current "Apply to" choice reaches, each place
  * of the mockup a way there. A named composition of the project shows what it
  * is, where it is used and its own history.
+ * A block card with several tabs names the tab it shows beside its source.
  * With nothing selected it says so instead of a header.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
@@ -57,6 +58,8 @@ const props = defineProps<{
   >;
   tuning: ComponentsDesign;
   selected: ComponentsSelection | undefined;
+  /** The label of the tab the selected block card shows, when it has several. */
+  sampleLabel?: string;
   usages: readonly AtomUsage[];
   /** How many elements the hovered "Apply to" choice would change are off the canvas. */
   offscreen: number;
@@ -216,6 +219,12 @@ watch(card, () => {
           <template v-else>
             {{ t(`${K}.level_${card.lane}`) }} ·
             <span class="text-2xs font-mono">{{ card.source }}</span>
+            <template v-if="sampleLabel">
+              ·
+              <span data-dms-components-inspector-sample>
+                {{ sampleLabel }}
+              </span>
+            </template>
           </template>
         </p>
       </div>

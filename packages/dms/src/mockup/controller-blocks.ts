@@ -20,7 +20,11 @@ import { jsonObjectSchema, zodIssues } from "./model";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import { paramFilterIssues, paramFilterOptions } from "./table-param-filters";
-import { rowsOf, type TableRows } from "./table-rows";
+import {
+  FIXTURE_ROWS_CAPABILITIES,
+  rowsOf,
+  type TableRows,
+} from "./table-rows";
 import {
   archiveActionIssues,
   archiveModeRowActions,
@@ -134,13 +138,6 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
   .strict();
 
 /** What the rows route does itself: it reads every parameter of the list query. */
-const ROWS_CAPABILITIES = {
-  search: true,
-  sort: true,
-  paginate: true,
-  filter: true,
-};
-
 type TableSource = z.infer<typeof tableSourceSchema>;
 
 const DEFAULT_ROW_ID_KEY = "_id";
@@ -224,7 +221,6 @@ function formGroups(
   };
 }
 
-/** A warning for each quick filter on a column with no values to pick. */
 function quickFilterWarnings(
   source: TableSource,
   columns: TableViewSourceOptions["columns"],
@@ -298,7 +294,7 @@ function buildTable(
       ...fromSource,
       tabs: checked.tabs,
       fetchUrl: rows.url,
-      capabilities: source.capabilities ?? ROWS_CAPABILITIES,
+      capabilities: source.capabilities ?? FIXTURE_ROWS_CAPABILITIES,
       columns,
       footer: footer && {
         countLabel: footer.countLabel,

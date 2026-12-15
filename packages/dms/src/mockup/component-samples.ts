@@ -1,5 +1,7 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
+  type BlockSample,
+  type BlockSampleVariant,
   type BlockTypeDescriptor,
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
@@ -8,15 +10,28 @@ import { type FixtureBatch, readBatch } from "./fixture-batch";
 import { type MockupNode, mockupNameSchema, slugOfText } from "./model";
 import { parseSpec } from "./parse-spec";
 
-/** One block type's card preview, compiled as a mockup page draws it. */
+/** One tab of a block type's card, compiled as a mockup page draws it. */
 export interface ComponentSample {
   /** The block type, a key of the catalog. */
   type: string;
-  /** The compiled block, in the tree format `DmsBlockPreview` draws (a `MockupNode`): what a mockup page's compiled tree holds for this one node. */
+  /** The tab's id on its card: {@link DEFAULT_SAMPLE_ID} for the type's own sample, the variant's `id` for each other tab. */
+  id: string;
+  /** The tab label, on every tab of a type that has variants and on none of a type that has not. */
+  label?: string;
+  /** Set on a tab drawn while its data loads: the preview answers none of its fixtures. */
+  loading?: true;
+  /** The compiled tab, in the tree format `DmsBlockPreview` draws (a `MockupNode`): what a mockup page's compiled tree holds for this one root, the block itself or, when the sample names a `parent`, the parent that holds it. */
   tree: MockupNode;
   /** The fixtures the tree reads, keyed by their fixture route (`/api/mockup/<name>/pages/<page>/fixtures/<key>`), exactly what the page's batch route answers before it is serialized; `{}` when it reads none. */
   fixtures: FixtureBatch;
 }
+
+/** The id of the tab a block type's own `sample` draws; no variant takes it. */
+export const DEFAULT_SAMPLE_ID = "default";
+
+const DEFAULT_SAMPLE_LABEL = "Default";
+
+const VARIANT_ID = /^[\w-]{1,80}$/;
 
 /** The mockup name the samples are compiled under: it stands in every fixture route of an answer. */
 const SAMPLES_MOCKUP = mockupNameSchema.parse("component-samples");
@@ -27,7 +42,6 @@ const MAX_PAGE_ID = 64;
 /** The id a type with no letter or digit takes. */
 const FALLBACK_PAGE_ID = "block";
 
-/** What was last logged for each type, so a card that stays broken is told once. */
 const logged = new Map<string, string>();
 
 /** `type` as a lowercase page id, `KpiCard` as `kpi-card`. */
@@ -51,49 +65,126 @@ function pageIdsOf(types: readonly string[]): string[] {
   });
 }
 
-/** Says once that the card of `type` is left out, until what is wrong with it changes. */
-function leaveOut(type: string, reasons: readonly string[]): undefined {
+function warnOnce(key: string, message: string, reasons: readonly string[]) {
   const text = reasons.join("; ");
-  if (logged.get(type) === text) return undefined;
-  logged.set(type, text);
-  Logging.Warn(
-    `[DMS] the Components tab draws no card for block type "${type}": its sample does not compile`,
+  if (logged.get(key) === text) return;
+  logged.set(key, text);
+  Logging.Warn(`[DMS] ${message}`, reasons);
+}
+
+function leaveOut(
+  type: string,
+  id: string,
+  reasons: readonly string[],
+): undefined {
+  warnOnce(
+    `${type}/${id}`,
+    `the Components tab draws no "${id}" sample for block type "${type}": it does not compile`,
     reasons,
   );
   return undefined;
 }
 
-/** The one-page spec that draws `descriptor` on its sample, written as the spec file would be. */
-function specOf(descriptor: BlockTypeDescriptor, pageId: string): string {
-  const { sample } = descriptor;
+type TabBody = Omit<BlockSample, "variants" | "label">;
+
+interface Tab {
+  id: string;
+  label?: string;
+  loading?: true;
+  body: TabBody;
+}
+
+function ownVariants(
+  type: string,
+  variants: readonly BlockSampleVariant[],
+): BlockSampleVariant[] {
+  const taken = new Set([DEFAULT_SAMPLE_ID]);
+  const reasons: string[] = [];
+  const kept = variants.filter(({ id }) => {
+    const problem = !VARIANT_ID.test(id)
+      ? "is not made of letters, digits, _ and -"
+      : id === DEFAULT_SAMPLE_ID
+        ? "names the sample itself"
+        : taken.has(id)
+          ? "is the id of an earlier variant"
+          : undefined;
+    taken.add(id);
+    if (problem) reasons.push(`variant "${id}" ${problem}`);
+    return problem === undefined;
+  });
+  if (reasons.length > 0) {
+    warnOnce(
+      `${type}/variants`,
+      `the Components tab leaves out variants of the sample of block type "${type}"`,
+      reasons,
+    );
+  }
+  return kept;
+}
+
+function tabsOf(descriptor: BlockTypeDescriptor): Tab[] {
+  const sample = descriptor.sample ?? {};
+  const variants = ownVariants(descriptor.type, sample.variants ?? []);
+  return [
+    {
+      id: DEFAULT_SAMPLE_ID,
+      ...(variants.length > 0 && {
+        label: sample.label ?? DEFAULT_SAMPLE_LABEL,
+      }),
+      body: sample,
+    },
+    ...variants.map((variant): Tab => ({
+      id: variant.id,
+      label: variant.label,
+      ...(variant.loading && { loading: variant.loading }),
+      body: variant,
+    })),
+  ];
+}
+
+function specOf(
+  descriptor: BlockTypeDescriptor,
+  tab: Tab,
+  pageId: string,
+): string {
+  const { body } = tab;
+  const block = {
+    type: descriptor.type,
+    ...(body.options && { options: body.options }),
+    ...(body.children && { children: body.children }),
+  };
+  const { parent } = body;
+  const root = parent
+    ? {
+        type: parent.type,
+        ...(parent.options && { options: parent.options }),
+        children: [...(parent.before ?? []), block, ...(parent.after ?? [])],
+      }
+    : block;
   return JSON.stringify({
     version: 1,
     pages: [
       {
         id: pageId,
         title: descriptor.meta.name,
-        ...(sample?.fixtures && { fixtures: sample.fixtures }),
-        tree: [
-          {
-            type: descriptor.type,
-            ...(sample?.options && { options: sample.options }),
-            ...(sample?.children && { children: sample.children }),
-          },
-        ],
+        ...(body.fixtures && { fixtures: body.fixtures }),
+        tree: [root],
       },
     ],
   });
 }
 
-/** The card of `descriptor`, or undefined, and said so once, when its sample does not compile. */
 function sampleOf(
   descriptor: BlockTypeDescriptor,
+  tab: Tab,
   pageId: string,
 ): ComponentSample | undefined {
-  const read = parseSpec(specOf(descriptor, pageId));
+  const { type } = descriptor;
+  const read = parseSpec(specOf(descriptor, tab, pageId));
   if (!read.ok) {
     return leaveOut(
-      descriptor.type,
+      type,
+      tab.id,
       read.issues.map(({ path, message }) => `${path}: ${message}`),
     );
   }
@@ -101,14 +192,22 @@ function sampleOf(
   const page = compiled.pages.find(({ id }) => id === pageId);
   if (compiled.issues.length > 0 || !page || page.tree.length !== 1) {
     return leaveOut(
-      descriptor.type,
+      type,
+      tab.id,
       compiled.issues.length > 0
         ? compiled.issues.map(({ path, message }) => `${path}: ${message}`)
         : ["the page compiled to no single block"],
     );
   }
   const { batch } = readBatch({ name: SAMPLES_MOCKUP }, compiled, page);
-  return { type: descriptor.type, tree: page.tree[0], fixtures: batch };
+  return {
+    type,
+    id: tab.id,
+    ...(tab.label !== undefined && { label: tab.label }),
+    ...(tab.loading && { loading: tab.loading }),
+    tree: page.tree[0],
+    fixtures: batch,
+  };
 }
 
 /** The cards of one reading of the catalog, and the descriptors they were compiled from. */
@@ -130,14 +229,18 @@ function isSameCatalog(
 function compileSamples(
   catalog: readonly BlockTypeDescriptor[],
 ): ComponentSample[] {
-  const descriptors = catalog.filter(({ sample }) => sample !== null);
-  const ids = pageIdsOf(descriptors.map(({ type }) => type));
-  return descriptors.flatMap((descriptor, index) => {
+  const tabs = catalog
+    .filter(({ sample }) => sample !== null)
+    .flatMap((descriptor) =>
+      tabsOf(descriptor).map((tab) => ({ descriptor, tab })),
+    );
+  const ids = pageIdsOf(tabs.map(({ descriptor }) => descriptor.type));
+  return tabs.flatMap(({ descriptor, tab }, index) => {
     try {
-      const sample = sampleOf(descriptor, ids[index]);
+      const sample = sampleOf(descriptor, tab, ids[index]);
       return sample ? [sample] : [];
     } catch (error) {
-      leaveOut(descriptor.type, [
+      leaveOut(descriptor.type, tab.id, [
         error instanceof Error ? error.message : String(error),
       ]);
       return [];
@@ -146,12 +249,14 @@ function compileSamples(
 }
 
 /**
- * The card of every registered block type whose `sample` is not `null`, in
- * the order `ListBlockTypes` lists them: the block on its sample, compiled
- * through the compiler a mockup page goes through, with the fixtures it reads.
- * A type whose sample does not compile is left out, and logged once; a type
- * with no sample is drawn with its defaults. The cards are compiled again only
- * when a block type registers or registers again.
+ * The tabs of the card of every registered block type whose `sample` is not
+ * `null`, in the order `ListBlockTypes` lists the types, a type's own sample
+ * first and then each of its variants: each compiled through the compiler a
+ * mockup page goes through, on a page of its own, with the fixtures it reads.
+ * A tab that does not compile is left out, and logged once, as is a variant
+ * whose id repeats or names the sample itself; a type with no sample is drawn
+ * with its defaults. The cards are compiled again only when a block type
+ * registers or registers again.
  */
 export function componentSamples(): ComponentSample[] {
   const catalog = ListBlockTypes();

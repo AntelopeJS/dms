@@ -1,6 +1,12 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
+import { placeholderSample } from "./internal/placeholder-samples";
 import type { BaseComponentProps } from "./types/base-component-props";
 import type { EnumOption } from "./types/enum-option";
 import { Color } from "./types/color";
@@ -193,6 +199,28 @@ export const TabSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<TabProps>;
 
+const TAB_SAMPLE_BODY: BlockSample = {
+  options: {
+    items: [
+      { label: "Overview", slot: "overview", icon: "i-ph-squares-four" },
+      { label: "Activity", slot: "activity", badge: 12 },
+      { label: "Labs", slot: "labs", badge: "Beta" },
+      { label: "Archive", slot: "archive", disabled: true },
+    ],
+  },
+  children: [
+    {
+      ...placeholderSample("Overview panel", { height: "96px" }),
+      slot: "overview",
+    },
+    {
+      ...placeholderSample("Activity panel", { height: "96px" }),
+      slot: "activity",
+    },
+    { ...placeholderSample("Labs panel", { height: "96px" }), slot: "labs" },
+  ],
+};
+
 RegisterBlockType({
   type: "Tab",
   componentName: TAB_COMPONENT_NAME,
@@ -208,22 +236,21 @@ RegisterBlockType({
     madeOf: ["tabs"],
   },
   sample: {
-    options: {
-      items: [
-        { label: "Overview", slot: "overview" },
-        { label: "Activity", slot: "activity" },
-      ],
-    },
-    children: [
+    ...TAB_SAMPLE_BODY,
+    options: { ...TAB_SAMPLE_BODY.options, variant: "pill" },
+    label: "Pill",
+    variants: [
       {
-        type: "Placeholder",
-        options: { label: "Overview panel" },
-        slot: "overview",
+        ...TAB_SAMPLE_BODY,
+        id: "link",
+        label: "Link",
+        options: { ...TAB_SAMPLE_BODY.options, variant: "link" },
       },
       {
-        type: "Placeholder",
-        options: { label: "Activity panel" },
-        slot: "activity",
+        ...TAB_SAMPLE_BODY,
+        id: "vertical",
+        label: "Vertical",
+        options: { ...TAB_SAMPLE_BODY.options, orientation: "vertical" },
       },
     ],
   },

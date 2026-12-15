@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import { blockFetchUrlMethodOption, blockFetchUrlOption } from "./display";
 import { blockTextSchema } from "./internal/composed-text";
 import type { BaseComponentProps, EnumOption } from "./types";
@@ -137,6 +142,26 @@ export const CodeBlockSchema = z.object({
   fetchUrlMethod: blockFetchUrlMethodOption(),
 }) satisfies BlockOptionsFor<CodeBlockProps>;
 
+const CODE_BLOCK_SAMPLE_CODE = [
+  'import { createClient } from "@antelopejs/client";',
+  'const client = createClient({ baseUrl: "https://api.example.com" });',
+  'const usage = await client.get("/v1/projects/inventory-and-billing/usage-summary?window=last-30-days&include=breakdown,forecast&currency=EUR");',
+  "const total = usage.items.reduce((sum, item) => sum + item.amount, 0);",
+  "if (total > usage.budget) {",
+  "  console.warn(`Over budget by ${total - usage.budget}`);",
+  "}",
+  "console.log(`Total this month: ${total}`);",
+].join("\n");
+
+const CODE_BLOCK_SAMPLE_BODY: BlockSample = {
+  options: {
+    title: "usage.ts",
+    language: "typescript",
+    code: CODE_BLOCK_SAMPLE_CODE,
+    maxLines: 5,
+  },
+};
+
 RegisterBlockType({
   type: "CodeBlock",
   componentName: CODE_BLOCK_COMPONENT_NAME,
@@ -150,10 +175,15 @@ RegisterBlockType({
     madeOf: ["button"],
   },
   sample: {
-    options: {
-      title: "Install",
-      language: "shell",
-      code: "pnpm add @antelopejs/dms",
-    },
+    ...CODE_BLOCK_SAMPLE_BODY,
+    label: "Scroll",
+    variants: [
+      {
+        ...CODE_BLOCK_SAMPLE_BODY,
+        id: "wrap",
+        label: "Wrap",
+        options: { ...CODE_BLOCK_SAMPLE_BODY.options, wrap: true },
+      },
+    ],
   },
 });

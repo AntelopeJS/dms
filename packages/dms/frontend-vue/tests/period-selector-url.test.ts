@@ -5,6 +5,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  provide,
   reactive,
   type App,
   type Component,
@@ -47,7 +48,7 @@ vi.stubGlobal("usePreferences", () => ({
 
 const { usePeriod } =
   await import("../layers/dms-core/app/composables/period/usePeriod");
-const { usePeriodLocation, PERIOD_PREFERENCE_KEY } =
+const { usePeriodLocation, PERIOD_IN_URL, PERIOD_PREFERENCE_KEY } =
   await import("../layers/dms-ui/app/entries/composables/period/usePeriodLocation");
 
 type Period = ReturnType<typeof usePeriod>;
@@ -393,5 +394,29 @@ describe("a link framing a window no preset matches", () => {
     ).toEqual({
       period: "last-7-days",
     });
+  });
+});
+
+describe("a selector drawn on the design system's canvas", () => {
+  it("keeps its period out of the editor's address bar, on load and on a pick (fails on a selector that writes its URL keys into the page the canvas shares)", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      `${PAGE_PATH}?component=block%3ABanner`,
+    );
+    mountApp({
+      setup() {
+        provide(PERIOD_IN_URL, false);
+        return () => h(selector("sample-period"));
+      },
+    });
+    await nextTick();
+    expect(Object.fromEntries(search())).toEqual({ component: "block:Banner" });
+
+    defined(handles["sample-period"]).preset.value = "last-30-days";
+    await nextTick();
+
+    expect(Object.fromEntries(search())).toEqual({ component: "block:Banner" });
+    expect(inertiaReplace).not.toHaveBeenCalled();
   });
 });

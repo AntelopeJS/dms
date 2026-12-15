@@ -55,7 +55,7 @@ export interface BlockCatalogAnswer {
   blocks: BlockTypeDescriptor[];
 }
 
-/** What `GET /api/mockup/schema/samples` answers: the card of every block type that draws on a sample. */
+/** What `GET /api/mockup/schema/samples` answers: the tabs of the card of every block type that draws on a sample, a type's tabs together and in the order of its card. */
 export interface ComponentSamplesAnswer {
   samples: ComponentSample[];
 }
@@ -111,9 +111,10 @@ export function registerSpecRoutes(
     }
 
     /**
-     * What the Components tab draws each block card from: every block type
-     * whose `sample` is not `null`, compiled as a mockup page compiles it,
-     * with the fixtures its tree reads.
+     * What the Components tab draws each block card from: for every block type
+     * whose `sample` is not `null`, one entry per tab of its card, its own
+     * sample and then each variant, compiled as a mockup page compiles it, with
+     * the fixtures its tree reads.
      */
     @Get("schema/samples")
     async samples(): Promise<ComponentSamplesAnswer> {

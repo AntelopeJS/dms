@@ -321,3 +321,29 @@ describe("replacing the fixtures a preview frame answers from", () => {
     expect(get(`${FIXTURES}/orders`, answers)).toBeUndefined();
   });
 });
+
+describe("the fixtures a preview frame withholds", () => {
+  it("holds a read under a withheld fixture pending, whatever its suffix, and answers the others as before (fails when a withheld fixture is answered, or its read falls through to the network)", () => {
+    const answers = createPreviewFixtureAnswers();
+    const withheld = `${FIXTURES}/slow`;
+    answers.replace(BATCH, { [withheld]: [{ _id: "s1" }] });
+
+    expect(get(withheld, answers)).toEqual({ isPending: true });
+    expect(get(`${withheld}/rows`, answers)).toEqual({ isPending: true });
+    expect(get(`${FIXTURES}/revenue`, answers)).toEqual({ data: { value: 9 } });
+    expect(get(`${FIXTURES}/elsewhere`, answers)).toBeUndefined();
+  });
+
+  it("ignores a withheld key that is no fixture route, and answers a fixture again once it is no longer withheld (fails when any key holds a read, or a released fixture stays pending)", () => {
+    const answers = createPreviewFixtureAnswers();
+    answers.replace(BATCH, { "/api/other/slow": [], [`${FIXTURES}/slow`]: [] });
+    expect(get("/api/other/slow", answers)).toBeUndefined();
+    expect(get(`${FIXTURES}/slow`, answers)).toEqual({ isPending: true });
+
+    answers.replace({ ...BATCH, [`${FIXTURES}/slow`]: [{ _id: "s1" }] });
+
+    expect(get(`${FIXTURES}/slow`, answers)).toEqual({
+      data: [{ _id: "s1" }],
+    });
+  });
+});

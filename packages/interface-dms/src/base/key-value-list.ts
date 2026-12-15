@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import {
   blockCardOption,
   type BlockItemsSource,
@@ -203,6 +208,38 @@ export const KeyValueListSchema = z.object({
   ...blockItemsSourceOptions(),
 }) satisfies BlockOptionsFor<KeyValueListProps>;
 
+const KEY_VALUE_LIST_SAMPLE_BODY: BlockSample = {
+  options: {
+    title: "Subscription",
+    card: true,
+    currency: "EUR",
+    items: [
+      { label: "Plan", value: "Business", detail: "5 seats included" },
+      { label: "Status", value: "Past due", type: "status", tone: "error" },
+      { label: "Seats used", value: "5 of 5", tone: "warning" },
+      {
+        label: "Next invoice",
+        value: 58800,
+        type: "money",
+        detail: "due in 4 days",
+      },
+      { label: "Renews", value: "2027-01-01", type: "date" },
+      {
+        label: "Billing portal",
+        value: "Open portal",
+        type: "link",
+        to: "#",
+      },
+      {
+        label: "Customer ID",
+        value: "cus_Q8f2K91xZ",
+        type: "mono",
+        copy: true,
+      },
+    ],
+  },
+};
+
 RegisterBlockType({
   type: "KeyValueList",
   componentName: KEY_VALUE_LIST_COMPONENT_NAME,
@@ -216,14 +253,27 @@ RegisterBlockType({
     madeOf: ["card", "status", "button"],
   },
   sample: {
-    options: {
-      title: "Subscription",
-      card: true,
-      items: [
-        { label: "Plan", value: "Pro" },
-        { label: "Status", value: "Active", type: "status", tone: "success" },
-        { label: "Renews", value: "1 Jan 2027" },
-      ],
-    },
+    ...KEY_VALUE_LIST_SAMPLE_BODY,
+    label: "Rows",
+    variants: [
+      {
+        ...KEY_VALUE_LIST_SAMPLE_BODY,
+        id: "dense",
+        label: "Dense",
+        options: { ...KEY_VALUE_LIST_SAMPLE_BODY.options, dense: true },
+      },
+      {
+        id: "empty",
+        label: "Empty",
+        options: {
+          title: "Subscription",
+          items: [],
+          empty: {
+            title: "No subscription yet",
+            description: "Facts about the plan appear here once one is chosen.",
+          },
+        },
+      },
+    ],
   },
 });

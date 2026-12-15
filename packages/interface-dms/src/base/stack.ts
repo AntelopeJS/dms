@@ -1,6 +1,14 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  type BlockSampleChild,
+  type BlockSampleVariant,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
+import { placeholderSample } from "./internal/placeholder-samples";
 
 /**
  * Alignment options for stack layouts
@@ -316,6 +324,54 @@ export function Spacer(
     });
 }
 
+const STACK_ALIGNMENT_TABS = [
+  ["start", "Start"],
+  ["center", "Center"],
+  ["end", "End"],
+  ["stretch", "Stretch"],
+] as const satisfies ReadonlyArray<readonly [StackAlignment, string]>;
+
+function alignmentTabs(
+  sampleOf: (alignment: StackAlignment) => BlockSample,
+): BlockSample {
+  const [[firstAlignment, firstLabel], ...others] = STACK_ALIGNMENT_TABS;
+  return {
+    ...sampleOf(firstAlignment),
+    label: firstLabel,
+    variants: others.map(([alignment, label]): BlockSampleVariant => ({
+      ...sampleOf(alignment),
+      id: alignment,
+      label,
+    })),
+  };
+}
+
+const H_STACK_ITEM_WIDTH = "120px";
+
+const H_STACK_ITEMS: BlockSampleChild[] = [
+  placeholderSample("40px", { height: "40px", width: H_STACK_ITEM_WIDTH }),
+  placeholderSample("72px", { height: "72px", width: H_STACK_ITEM_WIDTH }),
+  placeholderSample("56px", { height: "56px", width: H_STACK_ITEM_WIDTH }),
+];
+
+const H_STACK_STRETCH_ITEMS: BlockSampleChild[] = [
+  placeholderSample("144px", { height: "144px", width: H_STACK_ITEM_WIDTH }),
+  placeholderSample("Stretched", { width: H_STACK_ITEM_WIDTH }),
+  placeholderSample("Stretched", { width: H_STACK_ITEM_WIDTH }),
+];
+
+const V_STACK_ITEM_HEIGHT = "48px";
+
+const V_STACK_ITEMS: BlockSampleChild[] = [
+  placeholderSample("160px", { height: V_STACK_ITEM_HEIGHT, width: "160px" }),
+  placeholderSample("240px", { height: V_STACK_ITEM_HEIGHT, width: "240px" }),
+];
+
+const V_STACK_STRETCH_ITEMS: BlockSampleChild[] = [
+  placeholderSample("Stretched", { height: V_STACK_ITEM_HEIGHT }),
+  placeholderSample("Stretched", { height: V_STACK_ITEM_HEIGHT }),
+];
+
 RegisterBlockType({
   type: "HStack",
   componentName: H_STACK_COMPONENT_NAME,
@@ -329,7 +385,10 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: null,
+  sample: alignmentTabs((alignment) => ({
+    options: { alignment, distribution: "space-between", spacing: "16px" },
+    children: alignment === "stretch" ? H_STACK_STRETCH_ITEMS : H_STACK_ITEMS,
+  })),
 });
 
 RegisterBlockType({
@@ -345,7 +404,10 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: null,
+  sample: alignmentTabs((alignment) => ({
+    options: { alignment, spacing: "12px" },
+    children: alignment === "stretch" ? V_STACK_STRETCH_ITEMS : V_STACK_ITEMS,
+  })),
 });
 
 RegisterBlockType({
@@ -360,5 +422,11 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: null,
+  sample: {
+    parent: {
+      type: "HStack",
+      before: [placeholderSample("Left", { height: "48px", width: "120px" })],
+      after: [placeholderSample("Right", { height: "48px", width: "120px" })],
+    },
+  },
 });

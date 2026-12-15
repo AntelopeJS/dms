@@ -1,6 +1,12 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  type BlockSampleVariant,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import {
   blockActionsOption,
   blockFetchUrlMethodOption,
@@ -211,6 +217,83 @@ export const BannerSchema = z.object({
   realtimeTopic: blockRealtimeTopicOption(),
 }) satisfies BlockOptionsFor<BannerProps>;
 
+function bannerTab(
+  tone: BannerTone,
+  title: string,
+  description: string,
+  action: string,
+  more: { icon?: string; size?: BannerSize } = {},
+): BlockSample {
+  return {
+    options: {
+      tone,
+      title,
+      description,
+      dismissible: true,
+      actions: [
+        { label: action, to: "#" },
+        { label: "Details", to: "#" },
+      ],
+      ...more,
+    },
+  };
+}
+
+const BANNER_TONE_TABS: BlockSampleVariant[] = [
+  {
+    id: "success",
+    label: "Success",
+    ...bannerTab(
+      "success",
+      "Payment received",
+      "Pro renewed until 1 Jan 2027.",
+      "Invoice",
+    ),
+  },
+  {
+    id: "warning",
+    label: "Warning",
+    ...bannerTab(
+      "warning",
+      "Trial ends in 3 days",
+      "Add a card to keep your projects.",
+      "Add card",
+    ),
+  },
+  {
+    id: "error",
+    label: "Error",
+    ...bannerTab(
+      "error",
+      "Payment failed",
+      "The card ending 4242 was declined.",
+      "Update",
+    ),
+  },
+  {
+    id: "primary",
+    label: "Primary",
+    ...bannerTab(
+      "primary",
+      "New editor",
+      "Pages now save as you type.",
+      "Tour",
+      { icon: "i-ph-sparkle" },
+    ),
+  },
+  {
+    id: "small",
+    label: "Small",
+    ...bannerTab(
+      "info",
+      "Sunday maintenance",
+      "Read-only 02:00 to 03:00.",
+      "Schedule",
+      { size: "sm" },
+    ),
+  },
+];
+
 RegisterBlockType({
   type: "Banner",
   componentName: BANNER_COMPONENT_NAME,
@@ -225,11 +308,13 @@ RegisterBlockType({
     madeOf: ["button"],
   },
   sample: {
-    options: {
-      title: "Your trial ends in 3 days",
-      description: "Add a payment method to keep your projects.",
-      tone: "warning",
-      actions: [{ label: "Add payment method", to: "#" }],
-    },
+    ...bannerTab(
+      "info",
+      "New billing page",
+      "Invoices and usage in one place.",
+      "Open",
+    ),
+    label: "Info",
+    variants: BANNER_TONE_TABS,
   },
 });

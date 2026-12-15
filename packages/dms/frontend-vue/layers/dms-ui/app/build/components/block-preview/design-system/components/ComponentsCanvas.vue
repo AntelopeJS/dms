@@ -190,7 +190,7 @@ const mockupCanvas =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("mockupCanvas");
 const viewport = computed(() => mockupCanvas.value?.viewport ?? null);
 provide(COMPONENT_PREVIEWS, {
-  sampleOf: (type) => props.samples.byType.value.get(type),
+  samplesOf: (type) => props.samples.byType.value.get(type) ?? [],
   blockTypes: props.samples.blockTypes,
   root: viewport,
   isTile,
@@ -241,7 +241,7 @@ onMounted(() => {
 
 function select(
   card: Card,
-  pick?: { variant: RegistryVariant; state: SampleState },
+  pick?: { variant: RegistryVariant; state: SampleState } | { sample: string },
 ): void {
   props.canvas.select({ card: card.id, ...pick }, { reveal: false });
 }
@@ -353,6 +353,7 @@ function onDoubleClick(event: MouseEvent): void {
                 :card="card"
                 :pages="pagesOf(card)"
                 :variant="selectedVariant"
+                :tab="canvas.shown.value.get(card.id)"
                 :focused-cell="
                   selected?.card === card.id ? focus.focusedCell() : undefined
                 "

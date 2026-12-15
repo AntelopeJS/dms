@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import { FORM_COMPONENT_NAME } from "./internal/form-block-schema";
+import { RESOURCE_FORM_SAMPLE } from "./internal/resource-form-sample";
 import { SubmitMessageOptions } from "./form-block-schema";
 import type { FormProps } from "./form-types";
 
@@ -107,22 +108,5 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["Form"],
   },
-  sample: {
-    options: {
-      mode: "edit",
-      fetchUrl: "fixture:record",
-      fields: [
-        { id: "name", label: "Name", type: "string" },
-        { id: "email", label: "Email", type: "string" },
-        { id: "plan", label: "Plan", type: "string" },
-      ],
-    },
-    fixtures: {
-      record: {
-        name: "Camille Durand",
-        email: "camille@atelier-brun.example",
-        plan: "Pro",
-      },
-    },
-  },
+  sample: RESOURCE_FORM_SAMPLE,
 });

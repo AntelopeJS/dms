@@ -62,10 +62,6 @@ export function describeFooterOption(): BlockOptionSchema {
   };
 }
 
-/**
- * The id a mockup's summary route knows a figure by: its operation, and the
- * field a sum adds up. The preview frame computes it from the rows.
- */
 function summaryId({ op, field }: FooterFigure): string {
   return op === "sum" && field !== undefined ? `sum:${field}` : op;
 }

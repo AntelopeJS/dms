@@ -95,11 +95,6 @@ function readOf(
   return undefined;
 }
 
-/**
- * The figures of a table's footer, each asked by an id that names its
- * operation, `count` or `sum:<field>`: computed over every row the query
- * lists, not only the page shown.
- */
 function answerSummary(
   rows: JsonObject[],
   query: LocalFetchRequest["query"],
@@ -120,10 +115,6 @@ function answerSummary(
   return { data: figures };
 }
 
-/**
- * The rows a relation's read names with `?ids=`, matched at `?idKey=` when it
- * is sent, else at the row's id; every row when it names none.
- */
 function rowsOfIds(
   rows: JsonObject[],
   query: LocalFetchRequest["query"],
@@ -161,40 +152,55 @@ function answerRows(
  * The fixtures a preview frame answers from, and how it answers. A GET whose
  * path is under an entry of the batch is answered from it, with no request:
  * the fixture itself, its rows (a page of them, as a table asks), one row as
- * a record, and the row a details view reads. Any other request goes to the
+ * a record, and the row a details view reads. A GET under a withheld fixture
+ * is never answered, so its block stays loading. Any other request goes to the
  * network.
  */
 export interface PreviewFixtureAnswers {
   /**
    * Makes `batch` the fixtures answered from, the entries under the mockup's
-   * fixture routes alone: any other key is ignored.
+   * fixture routes alone: any other key is ignored. A read under a key of
+   * `withheld`, filtered the same, is held pending, answered never.
    *
    * @returns Whether an entry was added, removed or changed
    */
-  replace: (batch: PreviewFixtureBatch) => boolean;
+  replace: (
+    batch: PreviewFixtureBatch,
+    withheld?: PreviewFixtureBatch,
+  ) => boolean;
   /** The answerer to install on `$authFetch`. */
   answer: LocalFetchAnswerer;
 }
 
+function routesOf(batch: PreviewFixtureBatch): Map<string, JsonValue> {
+  return new Map(
+    Object.entries(batch).filter(([route]) => FIXTURE_ROUTE.test(route)),
+  );
+}
+
 export function createPreviewFixtureAnswers(): PreviewFixtureAnswers {
   let held = new Map<string, JsonValue>();
+  let withheld = new Map<string, JsonValue>();
   return {
-    replace(batch) {
-      const next = new Map(
-        Object.entries(batch).filter(([route]) => FIXTURE_ROUTE.test(route)),
-      );
+    replace(batch, pending = {}) {
+      const next = routesOf(batch);
+      const nextWithheld = routesOf(pending);
       const isChanged =
         next.size !== held.size ||
+        nextWithheld.size !== withheld.size ||
+        [...nextWithheld.keys()].some((route) => !withheld.has(route)) ||
         [...next].some(([key, value]) => {
           const before = held.get(key);
           return before === undefined || !isSameJson(before, value);
         });
       held = next;
+      withheld = nextWithheld;
       return isChanged;
     },
     answer({ path, query }) {
       const found = readOf(held, path);
-      if (!found) return undefined;
+      if (!found)
+        return readOf(withheld, path) ? { isPending: true } : undefined;
       return found.read === "fixture"
         ? { data: copyOf(found.fixture) }
         : answerRows(found.fixture, found.read, query);

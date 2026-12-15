@@ -59,14 +59,17 @@ export function useWorkbenchDesign(
   );
   const designStart = useDesignStart(design, $authFetch);
   const { mode, component, focus } = route;
+  const componentSamples = useComponentSamples(
+    computed(() => mode.value === "design"),
+  );
   const components = useComponentsCanvas({
     name,
     mode,
     cards,
+    tabs: componentSamples.byType,
     component,
     focus,
   });
-  const componentSamples = useComponentSamples(components.isOpen);
   return {
     mode,
     canvasScheme,

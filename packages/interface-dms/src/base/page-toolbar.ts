@@ -8,6 +8,7 @@ import type { MaybePromise } from "../types";
 import {
   type BlockInitialChild,
   type BlockOptionsFor,
+  type BlockSampleChild,
   RegisterBlockType,
   ui,
 } from "./block-registry";
@@ -20,6 +21,7 @@ import {
   type PeriodSelectorProps,
 } from "./period-selector";
 import type { BaseComponentProps } from "./types";
+import type { JsonValue } from "./types/json";
 
 /** How large the toolbar draws its controls, its children's by default. */
 export const PAGE_TOOLBAR_SIZES = ["xs", "sm", "md"] as const;
@@ -313,6 +315,27 @@ export const PageToolbarSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<PageToolbarProps>;
 
+const SEEDED_OPTIONS_SCHEMA = z.record(z.string(), z.json());
+
+function jsonOptions(options: BlockInitialChild["options"]): {
+  [key: string]: JsonValue;
+} {
+  return SEEDED_OPTIONS_SCHEMA.parse(options);
+}
+
+const PAGE_TOOLBAR_SAMPLE_CHILDREN: BlockSampleChild[] = toolbarControls(
+  undefined,
+  undefined,
+).map(({ id, type, options }) => ({
+  id,
+  type,
+  options: jsonOptions(
+    type === "PeriodSelector"
+      ? { ...options, id: "sample-page-toolbar" }
+      : options,
+  ),
+}));
+
 RegisterBlockType({
   type: "PageToolbar",
   componentName: PAGE_TOOLBAR_COMPONENT_NAME,
@@ -327,7 +350,7 @@ RegisterBlockType({
     level: "organism",
     madeOf: ["button", "LiveToggle", "PeriodSelector"],
   },
-  sample: {},
+  sample: { children: PAGE_TOOLBAR_SAMPLE_CHILDREN },
   initialChildren: toolbarControls(undefined, undefined).map(
     ({ id, type, options }) => ({ id, type, options }),
   ),

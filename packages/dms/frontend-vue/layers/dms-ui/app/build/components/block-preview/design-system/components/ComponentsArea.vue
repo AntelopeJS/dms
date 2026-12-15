@@ -249,6 +249,15 @@ const selectedVariant = computed(() => {
   const variant = canvas.selected.value?.variant;
   return variant && atomKey(variant.atom, variant.variant);
 });
+const sampleLabel = computed(() => {
+  const selection = canvas.selected.value;
+  const card = selection && canvas.cards.value.byId(selection.card);
+  return selection?.sample && card?.kind === "block"
+    ? samples.byType.value
+        .get(card.source)
+        ?.find((tab) => tab.id === selection.sample)?.label
+    : undefined;
+});
 
 const isFocusByPointer = ref(false);
 
@@ -327,6 +336,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         :compositions="compositions.list.value"
         :reach="reach ? reached : undefined"
         :variant="selectedVariant"
+        :shown="canvas.shown.value"
         :by-pointer="isFocusByPointer"
         :camera="canvas.focusCamera"
         :tool="viewerTool"
@@ -398,6 +408,7 @@ function converted(pointer: string, node: MockupSpecNode): void {
         :design="design"
         :tuning="tuning"
         :selected="canvas.selected.value"
+        :sample-label="sampleLabel"
         :usages="usages"
         :offscreen="reach && !focusNode ? offscreen : 0"
         :compositions="compositions"

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, nextTick, ref, type App } from "vue";
+import { answerFetchLocally } from "../layers/dms-core/app/utils/localFetchAnswers";
 import { useComponentSamples } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentSamples";
 
 let app: App | undefined;
@@ -44,5 +45,57 @@ describe("the samples of the block cards", () => {
     isOpen.value = true;
     await nextTick();
     expect(authFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("groups the tabs of a type in the order they came, and leaves a loading tab's fixtures unanswered while every other tab's are answered (fails when the tabs are keyed by type alone, or a loading tab's rows are answered and it never shows loading)", async () => {
+    const base = "/api/mockup/component-samples/pages";
+    const tab = (id: string, page: string, calls: number, loading?: true) => ({
+      type: "Guard",
+      id,
+      label: id,
+      ...(loading && { loading }),
+      tree: {
+        type: "Guard",
+        options: { fetchUrl: `${base}/${page}/fixtures/usage` },
+      },
+      fixtures: { [`${base}/${page}/fixtures/usage`]: { calls } },
+    });
+    const isOpen = ref(true);
+    let found: ReturnType<typeof useComponentSamples> | undefined;
+    const authFetch = vi.fn(async (url: string) =>
+      url.endsWith("/schema/samples")
+        ? {
+            samples: [
+              tab("default", "guard", 12),
+              tab("loading", "guard-2", 0, true),
+            ],
+          }
+        : {},
+    );
+    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+    app = createApp({
+      setup() {
+        found = useComponentSamples(isOpen);
+        return () => null;
+      },
+    });
+    app.mount(document.createElement("div"));
+    await vi.waitFor(() => expect(found?.byType.value.size).toBe(1));
+
+    expect(found?.byType.value.get("Guard")?.map(({ id }) => id)).toEqual([
+      "default",
+      "loading",
+    ]);
+    await expect(
+      answerFetchLocally(`${base}/guard/fixtures/usage`, undefined),
+    ).resolves.toEqual({ calls: 12 });
+    const loading = answerFetchLocally(
+      `${base}/guard-2/fixtures/usage`,
+      undefined,
+    );
+    expect(loading).toBeInstanceOf(Promise);
+    await expect(
+      Promise.race([loading, Promise.resolve("still pending")]),
+    ).resolves.toBe("still pending");
   });
 });

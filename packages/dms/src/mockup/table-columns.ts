@@ -143,7 +143,6 @@ function refused(
   return { ok: false, issues: [{ path, message, ...text }] };
 }
 
-/** The data type of a column as it writes it: its `type` and `typeOptions`. */
 function typeOf(column: SpecColumn, where: ColumnTypeScope): ColumnType {
   return createColumnType(column.type, column.typeOptions, where);
 }

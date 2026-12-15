@@ -8,9 +8,11 @@ export interface LocalFetchRequest {
   query: URLSearchParams;
 }
 
-/** What answers a GET with no request: the data, or the refusal the server would have sent. */
+/** What answers a GET with no request: the data, the refusal the server would have sent, or none ever, which holds the read loading. */
 export type LocalFetchAnswer =
-  { data: JsonValue } | { status: typeof HTTP_NOT_FOUND; message: string };
+  | { data: JsonValue }
+  | { status: typeof HTTP_NOT_FOUND; message: string }
+  | { isPending: true };
 
 /** Answers a GET from what the page already holds; undefined leaves it to the network. */
 export type LocalFetchAnswerer = (
@@ -118,6 +120,7 @@ export function answerFetchLocally(
   const get = readGet(request, options);
   const answer = get && answerer(get);
   if (!answer) return undefined;
+  if ("isPending" in answer) return new Promise<JsonValue>(() => undefined);
   return "data" in answer
     ? Promise.resolve(answer.data)
     : Promise.reject(new LocalFetchError(answer.status, answer.message));

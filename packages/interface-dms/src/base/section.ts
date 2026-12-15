@@ -1,6 +1,14 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  type BlockSampleChild,
+  type BlockSampleVariant,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
+import { placeholderSample } from "./internal/placeholder-samples";
 import { blockCardOption } from "./display";
 import type { BaseComponentProps } from "./types";
 
@@ -156,6 +164,93 @@ export const FieldRowSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<FieldRowProps>;
 
+function fieldRowSample(
+  id: string,
+  options: { label: string; description: string },
+  control: BlockSampleChild,
+): BlockSampleChild {
+  return { type: "FieldRow", id, options: { ...options }, children: [control] };
+}
+
+const SECTION_BADGE_CHILD: BlockSampleChild = {
+  ...placeholderSample("Badge", { height: "20px", width: "48px" }),
+  slot: SECTION_BADGE_SLOT,
+};
+
+const SECTION_TRAIL_CHILD: BlockSampleChild = {
+  ...placeholderSample("Trail", { height: "28px", width: "88px" }),
+  slot: SECTION_TRAIL_SLOT,
+};
+
+const SECTION_FOOTER_CHILD: BlockSampleChild = {
+  ...placeholderSample("Footer", { height: "28px", width: "160px" }),
+  slot: SECTION_FOOTER_SLOT,
+};
+
+const SECTION_ROWS: BlockSampleChild[] = [
+  fieldRowSample(
+    "digest",
+    { label: "Weekly digest", description: "A summary every Monday." },
+    placeholderSample("Switch", { height: "32px", width: "64px" }),
+  ),
+  fieldRowSample(
+    "alerts",
+    { label: "Billing alerts", description: "Failed payments and renewals." },
+    placeholderSample("Select", { height: "32px", width: "120px" }),
+  ),
+];
+
+const SECTION_SAMPLE_BODY: BlockSample = {
+  options: {
+    title: "Notifications",
+    description: "Choose what we email you.",
+  },
+  children: [
+    ...SECTION_ROWS,
+    SECTION_BADGE_CHILD,
+    SECTION_TRAIL_CHILD,
+    SECTION_FOOTER_CHILD,
+  ],
+};
+
+const SECTION_UNFRAMED_TAB: BlockSampleVariant = {
+  id: "unframed",
+  label: "Unframed",
+  options: { ...SECTION_SAMPLE_BODY.options, card: false },
+  children: [...SECTION_ROWS, SECTION_BADGE_CHILD, SECTION_TRAIL_CHILD],
+};
+
+const SECTION_DANGER_TAB: BlockSampleVariant = {
+  id: "danger",
+  label: "Danger",
+  options: {
+    title: "Danger zone",
+    description: "These actions cannot be undone.",
+    danger: true,
+  },
+  children: [
+    fieldRowSample(
+      "transfer",
+      {
+        label: "Transfer ownership",
+        description: "Hand the workspace to another admin.",
+      },
+      placeholderSample("Button", { height: "32px", width: "96px" }),
+    ),
+    fieldRowSample(
+      "delete",
+      {
+        label: "Delete workspace",
+        description: "Removes every project for good.",
+      },
+      placeholderSample("Button", { height: "32px", width: "96px" }),
+    ),
+    SECTION_BADGE_CHILD,
+    SECTION_TRAIL_CHILD,
+    SECTION_FOOTER_CHILD,
+  ],
+};
+
 RegisterBlockType({
   type: "Section",
   componentName: SECTION_COMPONENT_NAME,
@@ -187,13 +282,20 @@ RegisterBlockType({
     madeOf: ["card"],
   },
   sample: {
-    options: {
-      title: "Notifications",
-      description: "Choose what we email you.",
-    },
-    children: [{ type: "Placeholder", options: { label: "Section content" } }],
+    ...SECTION_SAMPLE_BODY,
+    label: "Framed",
+    variants: [SECTION_UNFRAMED_TAB, SECTION_DANGER_TAB],
   },
 });
+
+const FIELD_ROW_SAMPLE_BODY: BlockSample = {
+  options: {
+    label: "Email address",
+    description: "Receipts are sent here.",
+    required: true,
+  },
+  children: [placeholderSample("Control", { height: "32px", width: "120px" })],
+};
 
 RegisterBlockType({
   type: "FieldRow",
@@ -209,11 +311,22 @@ RegisterBlockType({
     madeOf: [],
   },
   sample: {
-    options: {
-      label: "Email address",
-      description: "Receipts are sent here.",
-      required: true,
-    },
-    children: [{ type: "Placeholder", options: { label: "Field control" } }],
+    ...FIELD_ROW_SAMPLE_BODY,
+    options: { ...FIELD_ROW_SAMPLE_BODY.options, layout: "inline" },
+    label: "Inline",
+    variants: [
+      {
+        ...FIELD_ROW_SAMPLE_BODY,
+        id: "stack",
+        label: "Stack",
+        options: { ...FIELD_ROW_SAMPLE_BODY.options, layout: "stack" },
+      },
+      {
+        ...FIELD_ROW_SAMPLE_BODY,
+        id: "disabled",
+        label: "Disabled",
+        options: { ...FIELD_ROW_SAMPLE_BODY.options, disabled: true },
+      },
+    ],
   },
 });

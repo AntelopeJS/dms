@@ -8,8 +8,8 @@ export const PREVIEW_TILE_ZOOM = 0.35;
 
 /** What a block card of the Components canvas draws its live preview with, and when. */
 export interface ComponentPreviewStage {
-  /** The sample of a block type; none for a type that draws nothing on its own. */
-  sampleOf: (type: string) => ComponentSample | undefined;
+  /** The tabs of a block type's card, its own sample first; none for a type that draws nothing on its own. */
+  samplesOf: (type: string) => readonly ComponentSample[];
   /** The allowlist every preview resolves its tree against. */
   blockTypes: Readonly<Ref<PreviewBlockTypes | undefined>>;
   /** The canvas's viewport: a preview mounts once its card comes near it. */

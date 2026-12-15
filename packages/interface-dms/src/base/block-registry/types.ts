@@ -249,11 +249,56 @@ export type BlockTypeGroup = "layout" | "content" | "data" | "visualization";
  * What a block type is drawn with in the mockup's Components tab: its options
  * over the defaults, its children, and the fixtures its options name as
  * `fixture:<key>`, as in a mockup spec.
+ *
+ * A block with display modes that exclude each other lists one
+ * {@link BlockSampleVariant} per mode in `variants`: the card draws a tab for
+ * each, the sample itself first.
  */
 export interface BlockSample {
   options?: { [key: string]: JsonValue };
   children?: BlockSampleChild[];
   fixtures?: { [key: string]: JsonValue };
+  /** The tab label of this sample on its card, when it has `variants` (`"Table"`); `"Default"` while unset. */
+  label?: string;
+  /**
+   * The block the sample is drawn inside, for a block that draws nothing on
+   * its own, such as a `Spacer`: the block sits between `before` and `after`.
+   */
+  parent?: BlockSampleParent;
+  /**
+   * The card's other tabs, in order. Each is a whole sample: nothing merges
+   * from this one, so a variant that shares options spreads a constant.
+   */
+  variants?: BlockSampleVariant[];
+}
+
+/** One more tab of a card: a whole {@link BlockSample}, with the id and the label its tab strip needs. */
+export interface BlockSampleVariant extends Omit<
+  BlockSample,
+  "variants" | "label"
+> {
+  /** Unique on its block type, and never `"default"`, which names the {@link BlockSample} itself. Letters, digits, `_` and `-`, at most 80. */
+  id: string;
+  /** The tab label on the card. */
+  label: string;
+  /**
+   * Drawn while its data loads: the preview holds back every fixture answer
+   * its tree reads, so the block never leaves its loading state. Only on a
+   * block that fetches.
+   */
+  loading?: true;
+}
+
+/** The block a {@link BlockSample} is drawn inside. */
+export interface BlockSampleParent {
+  /** The parent's block type, a key of the catalog (`HStack`). */
+  type: string;
+  /** The parent's options, as a mockup node writes them. */
+  options?: { [key: string]: JsonValue };
+  /** The nodes before the block, in order. */
+  before?: BlockSampleChild[];
+  /** The nodes after the block, in order. */
+  after?: BlockSampleChild[];
 }
 
 /** One child of a {@link BlockSample}, written as a mockup node. */
@@ -261,6 +306,8 @@ export interface BlockSampleChild {
   type: string;
   id?: string;
   slot?: string;
+  /** The columns the child spans in a `GridRow`. */
+  colSpan?: number;
   options?: { [key: string]: JsonValue };
   children?: BlockSampleChild[];
 }
@@ -307,8 +354,8 @@ export interface BlockTypeDefinition {
   /**
    * What the mockup's Components tab draws the block with: options over its defaults,
    * its children, and the fixtures its options name as "fixture:<key>", as in a mockup spec.
-   * `null` for a block that draws nothing on its own, such as `Spacer`: its card shows no preview.
-   * Every DMS block declares one: `{}` draws the block with its defaults.
+   * `null` for a block type that has no card preview. Every DMS block declares a sample: `{}` draws
+   * the block with its defaults, and a block that draws nothing alone, such as `Spacer`, names a `parent`.
    */
   sample?: BlockSample | null;
 }
