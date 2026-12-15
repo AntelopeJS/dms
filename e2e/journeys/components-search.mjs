@@ -83,7 +83,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup search opens alone with Cmd or Ctrl and K in the Design system tab, gives the focus back to the canvas on Escape, finds a composition among 24 by its name, and flies the canvas to its card, selected and named by the inspector, on Enter, on a click and from the top bar's button, with the keyboard back on the canvas each time",
-    entryPoint: "/mockup?name=<mockup>&mode=design",
+    entryPoint: "/studio/<mockup>?mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const mockup = "components-search";
@@ -93,7 +93,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${mockup}&mode=design`);
+        await tab.goto(`/studio/${mockup}?mode=design`);
         const { page } = tab;
         await page.locator("[data-dms-project-grid] [data-dms-component-card]").first().waitFor({ timeout: WAIT_MS });
         await page.waitForTimeout(1500);

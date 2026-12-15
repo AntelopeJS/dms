@@ -44,7 +44,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's Design system tab imports a shadcn theme through its mapping screen, writes nothing before Apply, writes it in one history entry, and one undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Design system tab, the … menu, Start from, Tailwind or shadcn CSS",
+    entryPoint: "/studio/<mockup>, Design system tab, the … menu, Start from, Tailwind or shadcn CSS",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "design-import";
@@ -53,7 +53,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openDesignMode(tab.page);
         await tab.page.locator("[data-dms-design-menu-open]").click();
         await tab.page.locator('[data-dms-design-start="import-tailwind"]').click();

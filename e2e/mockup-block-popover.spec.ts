@@ -178,7 +178,7 @@ async function clickAt(
 }
 
 async function openPage(page: Page, id: string, marker: string) {
-  await page.goto(`/mockup?name=${MOCKUP}&page=${id}`);
+  await page.goto(`/studio/${MOCKUP}?page=${id}`);
   await expect(page.locator(CANVAS)).toBeVisible();
   return drawnPreview(page, marker);
 }

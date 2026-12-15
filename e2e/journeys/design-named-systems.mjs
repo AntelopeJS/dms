@@ -121,7 +121,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "a mockup makes a blank design system from the Aa chip, its edits land in that system with design/ untouched, the picker switches back with no confirmation, and Set as platform moves the dashboard only once confirmed",
-    entryPoint: "/mockup?name=<mockup>, the Aa chip, Design system tab, a dashboard page in a second tab",
+    entryPoint: "/studio/<mockup>, the Aa chip, Design system tab, a dashboard page in a second tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const system = join(root, "design-systems", NAME);
@@ -139,7 +139,7 @@ export const journeys = [
         const before = await dashboardSecondary(dashboard);
         await ctx.verify("the dashboard starts with a secondary colour that is not the rose palette's", [ctx.holds("secondary differs from rose", before.secondary !== before.rose, JSON.stringify(before))], { critical: true });
 
-        await tab.goto(`/mockup?name=${NAME}&page=home`);
+        await tab.goto(`/studio/${NAME}?page=home`);
         await tab.page.locator("[data-dms-design-chip]").waitFor({ timeout: MODE_TIMEOUT_MS });
         await openChip(tab.page);
         await tab.page.locator('[data-dms-design-system-row="default"] [data-dms-design-system-check]').waitFor({ timeout: MODE_TIMEOUT_MS });

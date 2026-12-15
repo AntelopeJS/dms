@@ -194,7 +194,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "a zoom step of the Design system canvas restyles its labels and no card's surface or board, which declare the design's variables and under which Chrome restyles every descendant at each step on some page loads (fails when a zoom step changes a custom property a surface or the board inherits)",
-    entryPoint: "/mockup?name=<mockup>&mode=design",
+    entryPoint: "/studio/<mockup>?mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-zoom";
@@ -203,7 +203,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         await tab.page.waitForTimeout(1500);
         const zoom = await zoomRestyles(tab.page);
@@ -222,7 +222,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the mockup editor's Design system tab previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Design system tab",
+    entryPoint: "/studio/<mockup>, Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-mode";
@@ -231,7 +231,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
         const isBoardFirst = await tab.page.evaluate(() => document.querySelector("[data-dms-components-world]")?.firstElementChild?.hasAttribute("data-dms-design-frame") === true);
@@ -278,7 +278,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "in the mockup editor's Design system tab, a drag of the card's corner redraws the card on the canvas while it lasts and writes design/theme.json once, on release",
-    entryPoint: "/mockup?name=<mockup>, Design system tab, the card variant selected",
+    entryPoint: "/studio/<mockup>, Design system tab, the card variant selected",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-drag";
@@ -287,7 +287,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
+        await tab.goto(`/studio/${name}?page=home`);
         await openDesignSystem(tab.page);
         await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
         const controls = await tab.page.evaluate(() => ["spacing", "text", "radius"].filter((key) => document.querySelector(`[data-dms-tuner-${key}]`) !== null));
@@ -344,7 +344,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the Design system canvas draws its selection around the selected card and variant at a fixed distance from their own corner, square at radius 0 and round at a large one",
-    entryPoint: "/mockup?name=<mockup>, Design system tab, the card variant selected",
+    entryPoint: "/studio/<mockup>, Design system tab, the card variant selected",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-selection";
@@ -358,7 +358,7 @@ export const journeys = [
           [1.5, "full"],
         ])) {
           writeCardRadius(root, rem, cardRadius);
-          await tab.goto(`/mockup?name=${name}&page=home`);
+          await tab.goto(`/studio/${name}?page=home`);
           await openDesignSystem(tab.page);
           await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
           await tab.page.waitForSelector("[data-dms-design-variant='card:default'][aria-current]", { timeout: MODE_TIMEOUT_MS });

@@ -192,19 +192,19 @@ export default defineScenes([
   },
   {
     id: "mockups-page",
-    route: "/mockups",
+    route: "/studio",
     steps: [{ action: "wait", selector: 'text="Helio operations"' }],
     output: "packages/dms/docs/images/captures/mockups-page.webp",
   },
   {
     id: "mockup-overview",
-    route: "/mockup?name=helio-ops",
+    route: "/studio/helio-ops",
     steps: [{ action: "wait", selector: "[data-dms-mockup-overview-frame]" }],
     output: "packages/dms/docs/images/captures/mockup-overview.webp",
   },
   {
     id: "mockup-page",
-    route: "/mockup?name=helio-ops&page=overview",
+    route: "/studio/helio-ops?page=overview",
     steps: [
       {
         action: "wait",
@@ -215,7 +215,7 @@ export default defineScenes([
   },
   {
     id: "mockup-comment",
-    route: "/mockup?name=helio-ops&page=overview",
+    route: "/studio/helio-ops?page=overview",
     steps: [
       {
         action: "click",
@@ -227,7 +227,7 @@ export default defineScenes([
   },
   {
     id: "mockup-history",
-    route: "/mockup?name=helio-ops&page=overview",
+    route: "/studio/helio-ops?page=overview",
     steps: [
       { action: "click", selector: "[data-dms-mockup-more]" },
       { action: "click", selector: "[data-dms-mockup-history]" },

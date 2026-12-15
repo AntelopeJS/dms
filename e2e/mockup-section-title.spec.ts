@@ -85,9 +85,7 @@ for (const { locale, language, label } of LABELS) {
           ],
         }),
       );
-      await adminPage.goto(
-        `/mockup?name=${MOCKUP}-${locale.slice(0, 2)}&page=home`,
-      );
+      await adminPage.goto(`/studio/${MOCKUP}-${locale.slice(0, 2)}?page=home`);
       const frame = await drawnPreview(adminPage);
       await expect(async () => {
         const titles = (

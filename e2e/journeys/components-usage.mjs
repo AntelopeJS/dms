@@ -227,7 +227,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "a click on a button in a page offers to tune it, which opens the Design system tab on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, and counts a component added to the code after the dev server's reload, which keeps the tab and the selection",
-    entryPoint: "/mockup?name=<mockup>, Pages then the Design system tab",
+    entryPoint: "/studio/<mockup>, Pages then the Design system tab",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "components-usage";
@@ -237,7 +237,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 2), 2)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=orders`);
+        await tab.goto(`/studio/${name}?page=orders`);
 
         const picked = await pickAtomInPreview(tab.page);
         await ctx.verify("a click on a button of a block offers to tune it on the block's toolbar", [ctx.holds("the toolbar names the button", (picked.tune ?? "").length > 0, picked.tune ?? picked.seen)], { critical: true });

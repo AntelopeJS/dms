@@ -61,14 +61,14 @@ async function viewerEntry(context, url) {
 }
 
 /**
- * How fast the `/mockup` viewer loads, seen from a run's browser. The request count is reported, never checked: on the dev
+ * How fast the `/studio` viewer loads, seen from a run's browser. The request count is reported, never checked: on the dev
  * backend it moves with how many connections the browser has free.
  */
 export const journeys = [
   {
     id: "mockup-viewer-cold-entry-requests",
-    title: "a cold-cache entry of the /mockup viewer draws its preview frame, and the requests it sent are reported",
-    entryPoint: `/mockup?name=${MOCKUP}`,
+    title: "a cold-cache entry of the /studio viewer draws its preview frame, and the requests it sent are reported",
+    entryPoint: `/studio/${MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeSpec(ctx, MOCKUP, { title: "Viewer entry", pages: [{ id: "live", title: "Live", fixtures: { [ROWS_FIXTURE]: ROWS }, tree: [
@@ -79,7 +79,7 @@ export const journeys = [
       await compiledPages(ctx, MOCKUP, 1);
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
-      const url = new URL(`/mockup?name=${MOCKUP}&page=live`, admin.page.url()).href;
+      const url = new URL(`/studio/${MOCKUP}?page=live`, admin.page.url()).href;
       const cookies = await admin.page.context().cookies();
       /** @type {ViewerEntry[]} */
       const colds = [];

@@ -59,7 +59,7 @@ export const journeys = [
   {
     id: "mockup-problems-rows-wrap-in-the-health-panel",
     title: "the Health panel lists an error from an unknown module, an unknown block type and an invalid value, each row readable and wrapped inside the drawer",
-    entryPoint: `/mockup?name=${MOCKUP}`,
+    entryPoint: `/studio/${MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeSpec(ctx, MOCKUP, problemsSpec());
@@ -69,7 +69,7 @@ export const journeys = [
       await admin.signIn("admin");
       const { page } = admin;
       await page.setViewportSize(VIEWPORT);
-      await admin.goto(`/mockup?name=${MOCKUP}`);
+      await admin.goto(`/studio/${MOCKUP}`);
       await page.locator("[data-dms-mockup-more]").click();
       await page.locator("[data-dms-mockup-health]").click();
       await page.locator('[data-dms-mockup-health-panel] [data-dms-health-finding="spec-issue"]').first().waitFor({ timeout: MENU_TIMEOUT_MS });

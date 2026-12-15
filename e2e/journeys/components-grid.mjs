@@ -105,7 +105,7 @@ export const journeys = [
     frontend: "dev",
     backend: "dev",
     title: "the Design system tab opens on the board and every lane at once, lays 24 compositions out whole five to a row, draws no label or title over another at any zoom, shows name tiles below the tile zoom, and tints a composition reached by a badge change from its tree, off screen ones counted",
-    entryPoint: "/mockup?name=<mockup>&mode=design",
+    entryPoint: "/studio/<mockup>?mode=design",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const mockup = "components-grid";
@@ -116,7 +116,7 @@ export const journeys = [
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
         await tab.page.setViewportSize(DESKTOP);
-        await tab.goto(`/mockup?name=${mockup}&mode=design`);
+        await tab.goto(`/studio/${mockup}?mode=design`);
         const card = tab.page.locator("[data-dms-project-grid] [data-dms-component-card]");
         await card.first().waitFor({ timeout: WAIT_MS });
         await tab.page.waitForTimeout(1500);

@@ -89,7 +89,7 @@ export const journeys = [
   {
     id: "mockup-overview-takeover-never-resizes-the-frame-twice",
     title: `a live frame that takes over from a stale capture keeps the capture's height until its page is drawn, then takes the page's own: ${TAKEOVER_RUNS} hard loads each change the frame height once`,
-    entryPoint: `/mockup?name=${TAKEOVER_MOCKUP}`,
+    entryPoint: `/studio/${TAKEOVER_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       writeSpec(ctx, TAKEOVER_MOCKUP, takeoverSpec(0));
@@ -99,7 +99,7 @@ export const journeys = [
       await admin.signIn("admin");
       const { page: viewer } = admin;
       await viewer.setViewportSize(VIEWPORT);
-      await admin.goto(`/mockup?name=${TAKEOVER_MOCKUP}`);
+      await admin.goto(`/studio/${TAKEOVER_MOCKUP}`);
       const deadline = Date.now() + DRAW_TIMEOUT_MS;
       while (Date.now() < deadline && !(await imagesReady(viewer, 3))) await viewer.waitForTimeout(POLL_MS);
       await viewer.waitForTimeout(5_000);
@@ -112,7 +112,7 @@ export const journeys = [
         writeSpec(ctx, TAKEOVER_MOCKUP, takeoverSpec(run % 2 === 1 ? 5 : 0));
         await compiledPages(ctx, TAKEOVER_MOCKUP, 3);
         await viewer.waitForTimeout(POLL_MS * 4);
-        await admin.goto(`/mockup?name=${TAKEOVER_MOCKUP}`);
+        await admin.goto(`/studio/${TAKEOVER_MOCKUP}`);
         await viewer.locator("html[data-frame-sampled]").waitFor({ state: "attached", timeout: TAKEOVER_SAMPLE_MS + 5_000 });
         const distinct = ((await viewer.locator("html").getAttribute("data-frame-heights")) ?? "").split(",").filter(Boolean);
         const started = (await viewer.locator("html").getAttribute("data-frame-started")) === "stale";
