@@ -220,6 +220,9 @@
       "code": {
         "generated": "Configuration du préréglage, générée le {at}"
       },
+      "seat_meter": {
+        "usage": "{used} sièges sur {limit}"
+      },
       "live": {
         "new_requests": "{count} nouvelle requête | {count} nouvelles requêtes",
         "in_5xx": "{count} en 5xx",
