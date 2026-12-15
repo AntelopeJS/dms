@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.31.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.4...v0.31.5)
+
+### 🩹 Fixes
+
+- **dms-builder:** Propose minor units for a RethinkDB money column with no evidence ([#1845](https://github.com/AntelopeJS/dms/pull/1845))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.4
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.3...v0.31.4)
