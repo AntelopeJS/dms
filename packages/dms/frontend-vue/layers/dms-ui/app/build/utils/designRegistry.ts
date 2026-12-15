@@ -35,6 +35,8 @@ export interface RegistryFamily {
   states: SampleState[];
   /** The variants by heading, in the order the card draws them: `variants` flattened. */
   groups?: RegistryGroup[];
+  /** The `atom:variant` keys drawn once, across every state column, for a row whose sample is wider than one cell (the button sizes). */
+  spanning?: string[];
 }
 
 export type InputFamilyId =
@@ -358,10 +360,7 @@ export const INPUT_FAMILIES: readonly InputFamily[] = [
         component: "dms-input-relation",
         options: {
           searchUrl: SEARCH_URL,
-          items: [
-            { label: "Atelier Brun", value: "atelier-brun" },
-            { label: "Maison Lefèvre", value: "maison-lefevre" },
-          ],
+          initialValue: { label: "Atelier Brun", value: "atelier-brun" },
         },
         value: "atelier-brun",
         states: NO_DISPLAY,
@@ -457,8 +456,13 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "button", variant: "primary-soft" },
       { atom: "button", variant: "neutral-outline" },
       { atom: "button", variant: "neutral-ghost" },
+      { atom: "button", variant: "primary-subtle" },
+      { atom: "button", variant: "neutral-link" },
+      { atom: "button", variant: "primary-default-icon" },
+      { atom: "button", variant: "primary-default-sizes" },
     ],
     states: ["rest", "hover", "focus", "disabled", "loading"],
+    spanning: ["button:primary-default-sizes"],
   },
   {
     id: "badges",
@@ -466,6 +470,9 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "badge", variant: "primary-default" },
       { atom: "badge", variant: "success-solid" },
       { atom: "badge", variant: "neutral-outline" },
+      { atom: "badge", variant: "primary-soft" },
+      { atom: "badge", variant: "neutral-subtle" },
+      { atom: "badge", variant: "primary-default-icon" },
     ],
     states: ["rest"],
   },
@@ -478,6 +485,10 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "status", variant: "primary" },
       { atom: "status", variant: "secondary" },
       { atom: "status", variant: "neutral" },
+      { atom: "status", variant: "info" },
+      { atom: "status", variant: "success-live" },
+      { atom: "status", variant: "warning-outline" },
+      { atom: "status", variant: "neutral-text" },
     ],
     states: ["rest"],
   },

@@ -123,12 +123,12 @@ describe("the Inputs card's table", () => {
     expect(INPUT_ROWS.has("default")).toBe(true);
   });
 
-  it("gives a relation its value inside its items and a search URL no one calls (fails when the preview would fetch the related rows)", () => {
+  it("gives a relation the row its value is, as the form hands it, and a search URL no one calls (fails when the preview would fetch the related rows to label its value)", () => {
     const relation = defined(INPUT_ROWS.get("relation"));
-    const items = relation.options?.items;
 
-    expect(Array.isArray(items)).toBe(true);
-    expect(JSON.stringify(items)).toContain(JSON.stringify(relation.value));
+    expect(relation.options?.initialValue).toMatchObject({
+      value: relation.value,
+    });
     expect(relation.options?.searchUrl).toMatch(/never/);
     expect(INPUT_ROWS.get("cascader_relation")?.value).toBeUndefined();
   });

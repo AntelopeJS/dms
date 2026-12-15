@@ -45,6 +45,10 @@ const { t, te } = useI18n();
 const K = "dms.mockup.design_system";
 
 const hasStates = computed(() => props.family.states.length > 1);
+const isSpanning = (sample: RegistryVariant): boolean =>
+  !!props.family.spanning?.includes(atomKey(sample.atom, sample.variant));
+const statesOf = (sample: RegistryVariant): SampleState[] =>
+  isSpanning(sample) ? ["rest"] : props.family.states;
 const isSelected = (sample: RegistryVariant): boolean =>
   props.selected === atomKey(sample.atom, sample.variant);
 const label = (sample: RegistryVariant): string =>
@@ -65,6 +69,7 @@ const fillsCells = computed(() =>
 );
 const cellClass = (sample: RegistryVariant) => ({
   "w-fit max-w-full": !FILLS_CELL.has(sample.atom),
+  "col-start-2 col-end-[-1]": isSpanning(sample),
 });
 const rowClass = (sample: RegistryVariant) => {
   if (!isSelected(sample)) return "";
@@ -121,7 +126,7 @@ const forced = (state: SampleState): Record<string, string> =>
         {{ label(sample) }}
       </span>
       <div
-        v-for="state in family.states"
+        v-for="state in statesOf(sample)"
         :key="state"
         class="relative isolate flex min-w-0 cursor-pointer items-center rounded-lg"
         :class="cellClass(sample)"
