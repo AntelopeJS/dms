@@ -14,7 +14,7 @@ import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
 import { computed, ref, useAttrs, useId, useSlots } from "vue";
 import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
-import { DOT_GRID, dotGridTile } from "../../build/utils/dotGrid";
+import { DOT_GRID, dotGridColor, dotGridTile } from "../../build/utils/dotGrid";
 import { cssLength } from "../../build/utils/renderSafety";
 import { CANVAS_ZOOM } from "./canvasCamera";
 import { isControlKey, isFieldKey } from "./canvasKeys";
@@ -215,15 +215,21 @@ function chooseTool(next: CanvasToolName | undefined): void {
   if (next !== undefined) canvasTool.choose(next);
 }
 
-/** The grid's tile at the viewport's zoom, in the world units `<Background>` multiplies by the zoom. */
-const background = computed(() => {
+/** The grid's layers at the viewport's zoom, in the world units `<Background>` multiplies by the zoom. Lines draw the first layer alone: every layer's tile draws a whole row and column of lines, which the extra dots' layers would draw again. */
+const backgrounds = computed(() => {
   const { zoom } = flow.viewport.value;
-  const tile = dotGridTile(zoom, props.gridGap);
-  return {
-    gap: tile.step / zoom,
-    size: (props.gridSize * tile.scale) / zoom,
-    offset: tile.shift / zoom,
-  };
+  const { radius, layers } = dotGridTile(zoom, props.gridGap, props.gridSize);
+  return (props.grid === "lines" ? layers.slice(0, 1) : layers).map(
+    (layer) => ({
+      gap: layer.step / zoom,
+      size: (2 * radius) / zoom,
+      offset: [layer.shiftX / zoom, layer.shiftY / zoom] satisfies [
+        number,
+        number,
+      ],
+      color: dotGridColor(layer.opacity, props.gridColor),
+    }),
+  );
 });
 
 const hasFixedNodes = computed(
@@ -349,14 +355,18 @@ defineExpose(flow);
         <slot :name="name" v-bind="slotProps ?? {}" />
       </template>
 
-      <Background
-        v-if="grid"
-        :variant="grid"
-        :gap="background.gap"
-        :size="background.size"
-        :offset="background.offset"
-        :color="gridColor"
-      />
+      <template v-if="grid">
+        <Background
+          v-for="(layer, index) in backgrounds"
+          :id="`dms-grid-${index}`"
+          :key="index"
+          :variant="grid"
+          :gap="layer.gap"
+          :size="layer.size"
+          :offset="layer.offset"
+          :color="layer.color"
+        />
+      </template>
 
       <Panel v-if="controls" :position="PanelPosition.BottomCenter">
         <DmsCanvasToolbar
