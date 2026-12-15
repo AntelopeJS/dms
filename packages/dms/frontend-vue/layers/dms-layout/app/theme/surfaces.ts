@@ -167,7 +167,8 @@ const toastTheme = {
 };
 
 /**
- * v2 toaster: 380px stack 20px off the corner, collapsed behind the newest
+ * v2 toaster: 380px stack 20px off the corner (bottom right, bottom left in the
+ * Studio: see `plugins/studio-toaster.ts`), collapsed behind the newest
  * toast until hovered (the `expand` default below is read as a prop default).
  * New toasts rise 16px into place instead of sliding in from a full toast
  * height below: that slide started off-screen, so a toast whose animation
@@ -218,6 +219,7 @@ const toasterTheme = {
   ],
   defaultVariants: {
     expand: false,
+    position: "bottom-right",
   },
 };
 

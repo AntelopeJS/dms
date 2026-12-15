@@ -124,6 +124,12 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
         () => import("./layers/dms-layout/app/plugins/mockup-store-installer"),
       ),
     );
+    sdk.registerPlugin(
+      lazyPlugin(
+        () => import("./layers/dms-layout/app/plugins/studio-toaster"),
+      ),
+      clientOnly,
+    );
     sdk.registerComponent(
       "MockupCards",
       lazyComponent(
