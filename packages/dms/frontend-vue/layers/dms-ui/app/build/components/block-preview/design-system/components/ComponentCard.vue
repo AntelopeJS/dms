@@ -71,7 +71,6 @@ const width = computed(() =>
 const surface = injectDesignSurface();
 const titleOf = useCardTitle();
 const title = computed(() => titleOf(props.card));
-/** A block's card and a module component's draw a preview on a sample. */
 const hasPreview = computed(
   () => props.card.kind === "block" || props.card.kind === "module",
 );

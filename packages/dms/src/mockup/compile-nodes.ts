@@ -200,7 +200,6 @@ const blockKind: NodeKind = {
   },
 };
 
-/** A custom component a module registers, drawn on the options its node gives. */
 const moduleComponentKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === undefined &&

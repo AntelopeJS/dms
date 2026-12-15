@@ -5,6 +5,7 @@ import {
   type BlockTypeDescriptor,
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
+import { stripWatchActions } from "@antelopejs/interface-dms/internal/component-watches";
 import { getDeclaredComponentInfo } from "@antelopejs/interface-dms/page/internal/component-target";
 import { compileSpec } from "./compile";
 import { type FixtureBatch, readBatch } from "./fixture-batch";
@@ -21,7 +22,6 @@ import {
 } from "./module-components";
 import { parseSpec } from "./parse-spec";
 
-/** What every tab of the Components tab holds, whatever it is the sample of. */
 interface SampleTab {
   /** The tab's id on its card: {@link DEFAULT_SAMPLE_ID} for the card's own sample, the variant's `id` for each other tab. */
   id: string;
@@ -67,8 +67,6 @@ const MAX_PAGE_ID = 64;
 
 /** The id a type with no letter or digit takes. */
 const FALLBACK_PAGE_ID = "block";
-
-const WATCH_ACTIONS = "watchActions";
 
 const logged = new Map<string, string>();
 
@@ -312,21 +310,17 @@ export function componentSamples(): ComponentSample[] {
   return samples;
 }
 
-/** The options a module component's sample draws it with: what its declaration sets, bar its watch actions, with the sample's own options over them. */
 function componentOptionsOf({ component }: ReusableComponent) {
   const declared = jsonObjectSchema.safeParse(
-    getDeclaredComponentInfo(component).options,
+    stripWatchActions(getDeclaredComponentInfo(component).options),
   );
-  const defaults = declared.success
-    ? Object.entries(declared.data).filter(([key]) => key !== WATCH_ACTIONS)
-    : [];
+  const defaults = declared.success ? declared.data : undefined;
   return jsonObjectSchema.safeParse({
-    ...Object.fromEntries(defaults),
+    ...defaults,
     ...component.metadata.sample?.options,
   });
 }
 
-/** The one-page spec that draws the component of `reusable` on `options`, written as the spec file would be. */
 function componentSpecOf(
   { entry }: ReusableComponent,
   options: JsonObject,
@@ -344,7 +338,6 @@ function componentSpecOf(
   });
 }
 
-/** Says once that the tab of the component `name` is left out, until what is wrong with it changes. */
 function leaveComponentOut(
   name: string,
   reasons: readonly string[],

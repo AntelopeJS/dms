@@ -14,7 +14,6 @@ import {
 /** The id of the tab a block type's own sample draws, as the samples route names it. */
 export const DEFAULT_SAMPLE_ID = "default";
 
-/** What every tab of a card draws: its node on the fixtures it reads. */
 interface SampleTab {
   /** The tab on the card: {@link DEFAULT_SAMPLE_ID} for the card's own sample, a variant's id for each other. */
   id: string;
