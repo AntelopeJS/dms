@@ -5,6 +5,7 @@ import {
   createApp,
   h,
   inject,
+  defineComponent,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -458,6 +459,7 @@ export async function createViewerApp(
   const { default: MockupLayout } =
     await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
   await loadViewerParts();
+  vi.stubGlobal("resolveDmsComponent", () => defineComponent(() => () => null));
   const app = createApp(
     options.inLayout
       ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }

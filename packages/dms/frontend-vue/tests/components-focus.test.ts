@@ -122,7 +122,7 @@ describe("the Components graph", () => {
 describe("the Focus sides", () => {
   it("shows the parts and the users of a node, each node once (fails when the walk repeats a node met on a nearer step)", () => {
     const sides = focusSides(graph, "block:SearchToolbar");
-    expect(sides.parts.map(ids)).toEqual([["fields", "buttons"]]);
+    expect(sides.parts.map(ids)).toEqual([["inputs", "buttons"]]);
     expect(sides.users.map(ids)).toEqual([["block:TableView"]]);
   });
 
@@ -137,7 +137,7 @@ describe("the Focus sides", () => {
     const sides = focusSides(graph, "block:TableView");
     expect(sides.parts.map(ids)).toEqual([
       ["block:SearchToolbar", "tabs", "tables", "statuses", "buttons"],
-      ["fields"],
+      ["inputs"],
     ]);
   });
 });
@@ -356,7 +356,7 @@ describe("the Focus links", () => {
   it("links every part to its whole among the shown nodes, two of one column included (fails when only neighbouring columns are linked)", () => {
     const links = named("block:TableView");
     expect(links).toContain("buttons@-1>block:SearchToolbar@-1");
-    expect(links).toContain("fields@-2>block:SearchToolbar@-1");
+    expect(links).toContain("inputs@-2>block:SearchToolbar@-1");
     expect(links).toContain("block:SearchToolbar@-1>block:TableView@0");
   });
 
