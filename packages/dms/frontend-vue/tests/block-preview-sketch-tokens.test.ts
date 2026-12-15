@@ -41,6 +41,18 @@ describe("sketch tokens", () => {
     );
   });
 
+  it("draws the frame transparent with no margin or padding, so a sketch's card sits on the page with no band of canvas colour; a base that paints --ui-bg-muted or pads the body fails it", () => {
+    const base = new DOMParser()
+      .parseFromString(
+        buildSketchDocument({ html: "<p>x</p>", height: 120 }, ""),
+        "text/html",
+      )
+      .head.querySelector("style")?.textContent;
+    expect(base).toMatch(/html\{[^}]*background:transparent/);
+    expect(base).toMatch(/body\{margin:0;padding:0;/);
+    expect(base).not.toContain("--ui-bg-muted");
+  });
+
   it("draws a value the sketch marks data-fixture with the sample marker; a base without the marker fails it", () => {
     const drawn = new DOMParser().parseFromString(
       buildSketchDocument(

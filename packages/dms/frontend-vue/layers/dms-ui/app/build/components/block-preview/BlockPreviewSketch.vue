@@ -157,7 +157,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
       ref="frame"
       :sandbox="sandbox"
       referrerpolicy="no-referrer"
-      class="bg-default block w-full rounded-md border-0"
+      class="block w-full rounded-md border-0"
       :title="sketch.caption || label"
       :srcdoc="srcdoc"
       :style="{ height: `${frameHeight}px` }"
