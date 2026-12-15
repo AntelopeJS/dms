@@ -215,6 +215,64 @@ export const ChartCardSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<ChartCardBuilderOptions>;
 
+const CHART_CARD_SAMPLE_DAYS = [
+  "2026-01-05",
+  "2026-01-06",
+  "2026-01-07",
+  "2026-01-08",
+  "2026-01-09",
+  "2026-01-10",
+  "2026-01-11",
+];
+
+function sampleSeries(name: string, values: number[]) {
+  return {
+    name,
+    data: CHART_CARD_SAMPLE_DAYS.map((day, index) => ({
+      x: `${day}T00:00:00.000Z`,
+      y: values[index],
+    })),
+  };
+}
+
+const CHART_CARD_SAMPLE_OPTIONS = {
+  title: "Revenue",
+  icon: "i-ph-chart-line-up",
+  valueFormat: "currency",
+  currencyCode: "EUR",
+  fetchUrl: "fixture:revenue",
+};
+
+const CHART_CARD_COMPARISON_OPTIONS = {
+  ...CHART_CARD_SAMPLE_OPTIONS,
+  primaryLabel: "This week",
+  comparisonLabel: "Last week",
+};
+
+const CHART_CARD_SAMPLE_CHART = {
+  id: "chart",
+  type: "ChartArea",
+  options: { xaxisType: "datetime", smooth: true, comparisonStyle: "dashed" },
+};
+
+const CHART_CARD_SAMPLE_FIXTURE = {
+  value: 4821000,
+  previousValue: 4290000,
+  delta: 12.4,
+  series: [
+    sampleSeries(
+      "Revenue",
+      [580000, 640000, 610000, 720000, 685000, 746000, 840000],
+    ),
+  ],
+  comparisonSeries: [
+    sampleSeries(
+      "Last week",
+      [520000, 560000, 590000, 610000, 640000, 660000, 710000],
+    ),
+  ],
+};
+
 RegisterBlockType({
   type: "ChartCard",
   componentName: CHART_CARD_COMPONENT_NAME,
@@ -228,39 +286,40 @@ RegisterBlockType({
     madeOf: ["card", ...CHART_BLOCK_TYPES],
   },
   sample: {
-    options: {
-      title: "Revenue",
-      icon: "i-ph-chart-line-up",
-      fetchUrl: "fixture:revenue",
-      valueFormat: "currency",
-      currencyCode: "EUR",
-      showDelta: false,
-    },
-    children: [
+    label: "Comparison",
+    options: CHART_CARD_COMPARISON_OPTIONS,
+    children: [CHART_CARD_SAMPLE_CHART],
+    fixtures: { revenue: CHART_CARD_SAMPLE_FIXTURE },
+    variants: [
       {
-        id: "chart",
-        type: "ChartArea",
-        options: { xaxisType: "datetime", smooth: true },
-      },
-    ],
-    fixtures: {
-      revenue: {
-        value: 4821000,
-        series: [
+        id: "description",
+        label: "Description",
+        options: {
+          ...CHART_CARD_SAMPLE_OPTIONS,
+          description: "Net of refunds, over the last 7 days",
+        },
+        children: [
           {
-            name: "Revenue",
-            data: [
-              { x: "2026-01-05T00:00:00.000Z", y: 580000 },
-              { x: "2026-01-06T00:00:00.000Z", y: 640000 },
-              { x: "2026-01-07T00:00:00.000Z", y: 610000 },
-              { x: "2026-01-08T00:00:00.000Z", y: 720000 },
-              { x: "2026-01-09T00:00:00.000Z", y: 685000 },
-              { x: "2026-01-10T00:00:00.000Z", y: 746000 },
-              { x: "2026-01-11T00:00:00.000Z", y: 840000 },
-            ],
+            ...CHART_CARD_SAMPLE_CHART,
+            options: { xaxisType: "datetime", smooth: true },
           },
         ],
+        fixtures: {
+          revenue: {
+            value: CHART_CARD_SAMPLE_FIXTURE.value,
+            delta: CHART_CARD_SAMPLE_FIXTURE.delta,
+            series: CHART_CARD_SAMPLE_FIXTURE.series,
+          },
+        },
       },
-    },
+      {
+        id: "loading",
+        label: "Loading",
+        loading: true,
+        options: CHART_CARD_COMPARISON_OPTIONS,
+        children: [CHART_CARD_SAMPLE_CHART],
+        fixtures: { revenue: CHART_CARD_SAMPLE_FIXTURE },
+      },
+    ],
   },
 });
