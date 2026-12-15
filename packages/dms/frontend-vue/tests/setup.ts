@@ -12,4 +12,6 @@ beforeEach(() => {
   installApiErrorRuntime();
   if (!("useDmsAppConfig" in globalThis))
     vi.stubGlobal("useDmsAppConfig", () => ({}));
+  if (!("useDmsRoute" in globalThis))
+    vi.stubGlobal("useDmsRoute", () => ({ path: "/" }));
 });

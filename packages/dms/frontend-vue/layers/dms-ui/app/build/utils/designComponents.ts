@@ -20,11 +20,22 @@ export interface AtomCatalogEntry {
   readonly defaultFill: string | null;
 }
 
-const THEME_DEFAULT_FILL: Readonly<Partial<Record<AtomName, string>>> = {
-  button: "solid",
-  badge: "soft",
-  input: "outline",
+/**
+ * How the DMS default draws an instance that names no variant or color, by
+ * the Nuxt UI key of each atom a design system's settings give a fill: the
+ * DMS theme's default variants over Nuxt UI's.
+ *
+ * @internal
+ */
+export const DMS_ATOM_DEFAULTS = {
+  button: { color: "primary", variant: "solid" },
+  badge: { color: "primary", variant: "soft" },
+  input: { variant: "outline" },
 };
+
+const DEFAULT_VARIANTS = new Map<string, { variant: string }>(
+  Object.entries(DMS_ATOM_DEFAULTS),
+);
 
 const NOT_TUNED: AtomCatalogEntry = {
   settings: {},
@@ -49,7 +60,7 @@ function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
   return {
     settings,
     via: "ui",
-    defaultFill: THEME_DEFAULT_FILL[name] ?? null,
+    defaultFill: DEFAULT_VARIANTS.get(atom.ui)?.variant ?? null,
   };
 }
 

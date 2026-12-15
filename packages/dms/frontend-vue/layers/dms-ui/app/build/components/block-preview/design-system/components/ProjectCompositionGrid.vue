@@ -7,6 +7,7 @@ import type { CardReach } from "../../../../utils/canvasReach";
 import { compositionCardId } from "../../../../utils/designComposition";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import CanvasNameTile from "./CanvasNameTile.vue";
+import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 import ReachTint from "./ReachTint.vue";
 
 /**
@@ -111,7 +112,9 @@ Drawn.props = ["composition"];
             class="pointer-events-none"
             data-dms-project-composition-sample
           >
-            <Drawn :composition="composition" />
+            <DesignSurfaceAtoms>
+              <Drawn :composition="composition" />
+            </DesignSurfaceAtoms>
           </div>
           <CanvasNameTile
             :name="composition.name"
