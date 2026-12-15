@@ -347,19 +347,29 @@ function labelOf(
 
 /**
  * Whether a column's profile shows only whole numbers: both ends of its range and every category
- * value are integers. The profile holds no sample of values, so a decimal between whole ends goes
- * unseen.
+ * value are integers. A column profiled as categories has no range, so it is whole when its
+ * categories list every value and each is an integer. The profile holds no sample of values, so a
+ * decimal between whole ends goes unseen.
  */
 function isWholeProfile(profile: ColumnProfile): boolean {
   const range =
     profile.range?.status === "ok" ? profile.range.value : undefined;
-  if (!range || !Number.isInteger(range.min) || !Number.isInteger(range.max)) {
-    return false;
-  }
   const categories =
     profile.categories?.status === "ok" ? profile.categories.value : undefined;
+  const wholeCategories =
+    categories?.values.every(({ value }) => Number.isInteger(value)) ?? true;
+  if (!range) {
+    return (
+      categories !== undefined &&
+      categories.values.length > 0 &&
+      categories.other === 0 &&
+      wholeCategories
+    );
+  }
   return (
-    categories?.values.every(({ value }) => Number.isInteger(value)) ?? true
+    Number.isInteger(range.min) &&
+    Number.isInteger(range.max) &&
+    wholeCategories
   );
 }
 

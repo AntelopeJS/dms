@@ -92,6 +92,8 @@ export interface ColumnTraits {
   categories?: Record<string, number>;
   /** The ends of a number column, as a profile measures them. */
   range?: { min: number; max: number };
+  /** The values of a number column profiled as categories, with no range. */
+  numberCategories?: number[];
 }
 
 function ColumnProfileOf(name: string, traits: ColumnTraits): ColumnProfile {
@@ -116,6 +118,15 @@ function ColumnProfileOf(name: string, traits: ColumnTraits): ColumnProfile {
           value,
           rows,
         })),
+        other: 0,
+      },
+    };
+  }
+  if (traits.numberCategories) {
+    profile.categories = {
+      status: "ok",
+      value: {
+        values: traits.numberCategories.map((value) => ({ value, rows: 1 })),
         other: 0,
       },
     };

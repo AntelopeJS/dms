@@ -343,9 +343,10 @@ function labelsRelationColumns(): void {
 function priceUnitOf(
   native: string,
   range?: { min: number; max: number },
+  numberCategories?: number[],
 ): ColumnDisplay | undefined {
   const orders = propose([Column("total", "number", { native })], {
-    total: { range },
+    total: { range, numberCategories },
   });
   return fieldOf(orders, "total").display?.value;
 }
@@ -389,6 +390,15 @@ describe("the money unit of a document source's column (D2)", () => {
       kind: "price",
       unit: "major",
     });
+  });
+
+  it("decides a RethinkDB NUMBER profiled as categories from its values", () => {
+    expect(
+      priceUnitOf("NUMBER 100%", undefined, [5500, 7200, 1000]),
+    ).to.deep.equal({ kind: "price", unit: "minor" });
+    expect(
+      priceUnitOf("NUMBER 100%", undefined, [5500, 72.5, 1000]),
+    ).to.deep.equal({ kind: "price", unit: "major" });
   });
 
   it("keeps the SQL proposals", () => {
