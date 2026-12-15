@@ -14,6 +14,11 @@ import type {
   DesignLogoSlot,
   RadiusChoice,
 } from "../../../utils/designSystemEdits";
+import {
+  isBoardControl,
+  sectionAt,
+  type DesignSection,
+} from "../../../utils/designSections";
 import { fontFamily, visionText } from "../../../utils/designSystemView";
 import DesignLogoTile from "./DesignLogoTile.vue";
 import DesignRoleCard from "./DesignRoleCard.vue";
@@ -32,7 +37,10 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
  * The board carries every variable of the design in its scheme on itself,
  * so a light board in a dark editor reads light values, and a change being
  * made draws here before it is written. A role whose text reads below AA in
- * the board's scheme carries the Health mark on its card.
+ * the board's scheme carries the Health mark on its card. A click on a region
+ * of the board names the section of the settings it belongs to, none for the
+ * brand header and the board around its regions; a click on a control of the
+ * board, a logo's file input or the Health mark, is left to it.
  */
 const props = defineProps<{
   /** The design's values in each scheme, as compiled. */
@@ -57,6 +65,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   health: [];
   logo: [slot: DesignLogoSlot, mode: DesignScheme, file: File | null];
+  /** The settings section the clicked region belongs to; undefined for the top. */
+  section: [section: DesignSection | undefined];
 }>();
 const { t } = useI18n();
 
@@ -70,6 +80,13 @@ const radiusAndDensity = computed(() =>
     t(`dms.mockup.design_system.density_${props.density}`),
   ].join(" · "),
 );
+
+function onClick(event: MouseEvent): void {
+  const { target } = event;
+  if (target instanceof Element && !isBoardControl(target)) {
+    emit("section", sectionAt(target));
+  }
+}
 </script>
 
 <template>
@@ -79,6 +96,7 @@ const radiusAndDensity = computed(() =>
     :style="variables"
     :data-dms-design-board="scheme"
     data-dms-design-surface
+    @click="onClick"
   >
     <header
       class="flex min-h-9 items-center gap-3"
