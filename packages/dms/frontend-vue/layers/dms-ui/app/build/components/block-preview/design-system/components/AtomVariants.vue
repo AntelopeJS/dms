@@ -23,7 +23,10 @@ import DesignAtomSample from "./DesignAtomSample.vue";
  * a second ring. While a hovered "Apply to" choice reaches the card, its
  * tint shows through the selected row, which keeps its ring, drawn darker so
  * it still reads on the tint, and the keyboard's cell drops its ground, so
- * the tint is never laid twice. A click on a sample selects that variant.
+ * the tint is never laid twice. A click on a sample selects that variant in
+ * that state, and a click anywhere else on its row, the label included,
+ * selects it at rest; the whole row is highlighted under the pointer. The
+ * keyboard reaches a row through the canvas's walk of the cells.
  */
 const props = defineProps<{
   family: RegistryFamily;
@@ -100,10 +103,11 @@ const forced = (state: SampleState): Record<string, string> =>
     <div
       v-for="sample in family.variants"
       :key="atomKey(sample.atom, sample.variant)"
-      class="hover:bg-elevated/50 col-span-full grid grid-cols-subgrid items-center rounded-xl px-2 py-1.5 transition-colors duration-200"
+      class="hover:bg-elevated/50 col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-xl px-2 py-1.5 transition-colors duration-200"
       :class="rowClass(sample)"
       :data-dms-workshop-row="atomKey(sample.atom, sample.variant)"
       :aria-current="isSelected(sample) || undefined"
+      @click.stop="emit('pick', sample, 'rest')"
     >
       <span
         class="text-toned block min-w-0 truncate text-xs first-letter:uppercase"
