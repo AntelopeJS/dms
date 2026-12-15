@@ -8,6 +8,9 @@ const samplesSchema = z.object({
   samples: z.array(
     z.object({
       type: z.string(),
+      id: z.string(),
+      label: z.string().optional(),
+      loading: z.literal(true).optional(),
       tree: z.object({ type: z.string() }).passthrough(),
       fixtures: z.record(z.string(), z.unknown()),
     }),
@@ -25,6 +28,7 @@ describe("[unit] mockup component samples route", () => {
     );
     const table = samples.find((card) => card.type === "TableView");
 
+    expect(table?.id).to.equal("default");
     expect(table?.tree.type).to.equal("TableView");
     expect(Object.keys(table?.fixtures ?? {})).to.deep.equal([
       `${MOCKUP_API}/component-samples/pages/table-view/fixtures/rows`,

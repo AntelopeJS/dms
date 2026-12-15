@@ -4,7 +4,11 @@ import {
 } from "@antelopejs/interface-dms/base/block-types";
 import { expect } from "chai";
 import { z } from "zod";
-import { type ComponentSample, componentSamples } from "../../../mockup";
+import {
+  type ComponentSample,
+  componentSamples,
+  DEFAULT_SAMPLE_ID,
+} from "../../../mockup";
 
 /** The block types registered when this file loads: the ones the interface ships, before a test registers its own. */
 const BUILT_IN = ListBlockTypes();
@@ -32,14 +36,20 @@ const tableTreeSchema = z.object({
 });
 
 describe("[unit] component samples", () => {
-  it("draws a card for every built-in block type whose sample is not null (fails, naming the type, when a sample no longer compiles)", () => {
-    const expected = BUILT_IN.filter(({ sample }) => sample !== null).map(
-      ({ type }) => type,
+  it("draws a tab for the sample of every built-in block type whose sample is not null and for each of its variants (fails, naming the tab, when a base sample or a variant does not compile)", () => {
+    const expected = BUILT_IN.filter(({ sample }) => sample !== null).flatMap(
+      ({ type, sample }) =>
+        [
+          DEFAULT_SAMPLE_ID,
+          ...(sample?.variants ?? []).map(({ id }) => id),
+        ].map((id) => `${type}/${id}`),
     );
-    const drawn = new Set(builtInCards().map(({ type }) => type));
+    const drawn = new Set(
+      builtInCards().map(({ type, id }) => `${type}/${id}`),
+    );
 
     expect(expected.length).to.be.greaterThan(20);
-    expect(expected.filter((type) => !drawn.has(type))).to.deep.equal([]);
+    expect(expected.filter((tab) => !drawn.has(tab))).to.deep.equal([]);
   });
 
   it("answers no card for a block type whose sample is null (fails on one that draws it with its defaults)", () => {
