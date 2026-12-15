@@ -61,6 +61,18 @@ describe("the Studio layout", () => {
     },
   );
 
+  it.each<[string, Props]>([
+    ["the viewer", {}],
+    ["the list", { place: "list" }],
+    ["the New mockup page", { place: "new" }],
+  ])(
+    "holds %s inside the DMS chrome, which the platform's atom settings skip (fails on a list or New mockup page that a platform button setting restyles)",
+    async (_, props) => {
+      const host = await mountLayout(props);
+      expect(host.querySelector("article")?.closest("[data-dms-chrome]")).not.toBeNull();
+    },
+  );
+
   it("draws no header for the viewer, which draws its own (fails on a layout that always draws one)", async () => {
     const host = await mountLayout();
     expect(host.querySelector("[data-dms-studio-header]")).toBeNull();

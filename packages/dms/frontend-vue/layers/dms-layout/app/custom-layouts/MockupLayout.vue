@@ -13,7 +13,8 @@ defineOptions({
 /**
  * The layout of every page of the Studio, which draws no DMS sidebar and no
  * DMS header, and marks `<html>` with `data-dms-studio` so the Studio's fixed
- * theme applies. The mockup's viewer draws its own header. The list and the
+ * theme applies, and itself with `data-dms-chrome` so the platform design
+ * system's atom settings stay off its pages. The mockup's viewer draws its own header. The list and the
  * New mockup page set `place`, which makes the layout draw the Studio's header
  * with that page's crumb, bind it as the side panel's header, and scroll the
  * page under it, under the page's `description` when it has one.
@@ -34,6 +35,7 @@ useHead({ htmlAttrs: { "data-dms-studio": "" } });
 <template>
   <UDashboardGroup
     data-dms-docks-side-panel
+    data-dms-chrome
     :persistent="false"
     unit="px"
     :style="vars"
