@@ -102,11 +102,12 @@ function redactRequest(request: FailedRequest, shown: Shown): FailedRequest {
 }
 
 /** A console error by its error class only: its message can quote what a server answered. */
+export function errorClassOf(text: string): string {
+  return ERROR_NAME.exec(text)?.[0] ?? CONSOLE_ERROR;
+}
+
 function redactConsole(error: ConsoleError): ConsoleError {
-  return {
-    ...error,
-    text: ERROR_NAME.exec(error.text)?.[0] ?? CONSOLE_ERROR,
-  };
+  return { ...error, text: errorClassOf(error.text) };
 }
 
 /** A block's source without its query or fragment, as its options write it. */

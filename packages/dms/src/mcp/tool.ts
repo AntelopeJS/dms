@@ -30,9 +30,21 @@ export interface McpTextContent {
   annotations?: { audience: McpRole[] };
 }
 
-/** A tool's answer, as MCP's `tools/call` returns it. */
+/** One image block of a tool's answer: a base64 PNG, as MCP's image content carries it. */
+export interface McpImageContent {
+  type: "image";
+  data: string;
+  mimeType: "image/png";
+}
+
+/**
+ * A tool's answer, as MCP's `tools/call` returns it. `images` are the image
+ * blocks that follow every text block in the answer; they stay apart from
+ * `content` so code that reads an answer's text never meets a block without one.
+ */
 export interface McpToolResult {
   content: McpTextContent[];
+  images?: McpImageContent[];
   isError?: boolean;
 }
 
