@@ -8,6 +8,7 @@ import { computed } from "vue";
 import { FORCED_STATE_ATTRIBUTE } from "../../../../composables/block-preview/useForcedStates";
 import type {
   RegistryFamily,
+  RegistryGroup,
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
@@ -55,6 +56,10 @@ const FILLS_CELL: ReadonlySet<AtomName> = new Set([
   "table",
   "tabs",
 ]);
+const groups = computed(
+  (): RegistryGroup[] =>
+    props.family.groups ?? [{ id: "", variants: props.family.variants }],
+);
 const fillsCells = computed(() =>
   props.family.variants.some((sample) => FILLS_CELL.has(sample.atom)),
 );
@@ -134,42 +139,58 @@ const forced = (state: SampleState): Record<string, string> =>
       </div>
     </div>
   </div>
-  <div
-    v-else
-    class="grid gap-1"
-    :class="
-      fillsCells
-        ? 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'
-        : 'grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]'
-    "
-  >
-    <figure
-      v-for="sample in family.variants"
-      :key="atomKey(sample.atom, sample.variant)"
-      class="dms-variant-figure hover:bg-elevated/50 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-2.5 transition-colors duration-200"
-      :class="[
-        { 'bg-elevated/70': isSelected(sample) && !isReached },
-        family.variants.length === 1 ? 'col-span-full' : '',
-      ]"
-      :data-reached="isReached || undefined"
-      :data-dms-design-variant="atomKey(sample.atom, sample.variant)"
-      :aria-current="isSelected(sample) || undefined"
-      @click.stop="emit('pick', sample, 'rest')"
+  <div v-else class="flex flex-col gap-3">
+    <section
+      v-for="group in groups"
+      :key="group.id"
+      class="flex flex-col gap-1"
+      :data-dms-workshop-group="group.id || undefined"
     >
+      <h4
+        v-if="family.groups"
+        class="text-muted px-2.5 pt-1 text-xs font-medium"
+        data-dms-workshop-group-title
+      >
+        {{ t(`${K}.group_${family.id}_${group.id}`) }}
+      </h4>
       <div
-        class="flex min-w-0 items-center rounded-lg"
-        :class="cellClass(sample)"
-        :data-dms-workshop-sample="cellKey(sample, 'rest')"
+        class="grid gap-1"
+        :class="
+          fillsCells
+            ? 'grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'
+            : 'grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]'
+        "
       >
-        <DesignAtomSample :sample="sample" />
+        <figure
+          v-for="sample in group.variants"
+          :key="atomKey(sample.atom, sample.variant)"
+          class="dms-variant-figure hover:bg-elevated/50 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-2.5 transition-colors duration-200"
+          :class="[
+            { 'bg-elevated/70': isSelected(sample) && !isReached },
+            group.variants.length === 1 ? 'col-span-full' : '',
+          ]"
+          :data-reached="isReached || undefined"
+          :data-dms-design-variant="atomKey(sample.atom, sample.variant)"
+          :aria-current="isSelected(sample) || undefined"
+          @click.stop="emit('pick', sample, 'rest')"
+        >
+          <div
+            class="flex min-w-0 items-center rounded-lg"
+            :class="cellClass(sample)"
+            :data-dms-workshop-sample="cellKey(sample, 'rest')"
+          >
+            <DesignAtomSample :sample="sample" />
+          </div>
+          <figcaption
+            class="text-toned min-w-0 truncate text-xs first-letter:uppercase"
+            :class="{ 'sr-only': family.groups }"
+            data-dms-workshop-label
+          >
+            {{ label(sample) }}
+          </figcaption>
+        </figure>
       </div>
-      <figcaption
-        class="text-toned min-w-0 truncate text-xs first-letter:uppercase"
-        data-dms-workshop-label
-      >
-        {{ label(sample) }}
-      </figcaption>
-    </figure>
+    </section>
   </div>
 </template>
 

@@ -115,7 +115,7 @@ const project = (id: string, icon: string, source: string): ComponentCard => ({
 /** The atoms of the closed list of D14 and the public `Dms*` atoms the blocks render, which a `madeOf` names by atom. */
 const ATOM_CARDS: readonly ComponentCard[] = [
   atom("buttons", "i-ph-cursor-click", "UButton"),
-  atom("fields", "i-ph-textbox", "UInput"),
+  atom("inputs", "i-ph-textbox", "FormComponents"),
   atom("badges", "i-ph-seal", "UBadge"),
   atom("statuses", "i-ph-tag", "DmsStatusPill"),
   atom("tabs", "i-ph-tabs", "UTabs"),

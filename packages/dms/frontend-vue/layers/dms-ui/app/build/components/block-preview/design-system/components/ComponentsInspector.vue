@@ -32,6 +32,7 @@ import ComponentsSubject from "./ComponentsSubject.vue";
 import CompositionInspector from "./CompositionInspector.vue";
 import type { MockupUses } from "../../../../utils/projectCompositions";
 import VariantTiles from "./VariantTiles.vue";
+import InputStates from "./InputStates.vue";
 
 /**
  * The component inspector of the Design system tab, at the right of its canvas,
@@ -245,6 +246,7 @@ watch(card, () => {
         :usages="usages"
         @pick="pick"
       />
+      <InputStates v-if="isAtom && variant" :variant="variant" />
       <div>
         <CompositionInspector
           v-if="card && composition"

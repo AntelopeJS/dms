@@ -4,6 +4,7 @@ import type {
   RegistryVariant,
   SampleState,
 } from "../../../../utils/designRegistry";
+import DesignInputSample from "./DesignInputSample.vue";
 
 /**
  * One variant of a public atom, drawn by the real component in the page's
@@ -81,12 +82,10 @@ const rows = computed(() => [
     dot="static"
     :label="t(`dms.mockup.design_system.role_${sample.variant}`)"
   />
-  <UInput
+  <DesignInputSample
     v-else-if="sample.atom === 'input'"
-    class="w-full"
-    :icon="sample.variant === 'search' ? 'i-ph-magnifying-glass' : undefined"
-    :placeholder="s('search')"
-    :disabled="isDisabled"
+    :variant="sample.variant"
+    :state="state"
   />
   <DmsCardPanel
     v-else-if="sample.atom === 'card'"
