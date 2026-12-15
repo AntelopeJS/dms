@@ -97,7 +97,7 @@ export type TableViewPaginationMode = "pages" | "loadMore" | "infinite";
 
 /** Texts and figures of the footer band (backend `footer`). */
 export interface TableViewFooter {
-  /** i18n key (`$`) receiving `{ count }`, pluralized on it. */
+  /** Row count text: an i18n key (`$`) receiving `{ count }`, pluralized on it, or a text whose `{count}` is replaced. */
   countLabel?: string;
   hint?: string;
   summary?: TableViewFooterSummaryConfig[];
