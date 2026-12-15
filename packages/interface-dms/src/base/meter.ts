@@ -247,15 +247,36 @@ RegisterBlockType({
     madeOf: ["card", "button"],
   },
   sample: {
+    label: "Single value",
     options: {
       label: "Storage",
-      value: 68,
+      hint: "Resets on the 1st",
+      value: 86,
       max: 100,
-      format: "percent",
-      hint: "68 GB of 100 GB used",
+      valueLabel: "86 GB of 100 GB",
       warnAt: 80,
-      errorAt: 95,
+      size: "md",
       card: true,
+      actions: [{ label: "Upgrade storage", to: "#", icon: "i-ph-arrow-up" }],
     },
+    variants: [
+      {
+        id: "segments",
+        label: "Segments",
+        options: {
+          label: "Seats",
+          hint: "2 free",
+          max: 10,
+          segments: [
+            { value: 6, label: "6 members" },
+            { value: 2, tone: "soft", label: "2 pending invites" },
+          ],
+          legend: true,
+          format: "fraction",
+          card: true,
+          actions: [{ label: "Manage members", to: "#" }],
+        },
+      },
+    ],
   },
 });

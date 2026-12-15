@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import { type BlockItemsSource, blockItemsSourceOptions } from "./display";
 import { toneEnum } from "./internal/display";
 import { TONES, type Tone, ICON_TONES, type IconTone } from "./types/tone";
@@ -188,6 +193,44 @@ export const StatGroupSchema = z.object({
   ...blockItemsSourceOptions(),
 }) satisfies BlockOptionsFor<StatGroupProps>;
 
+const STAT_GROUP_SAMPLE_OPTIONS: NonNullable<BlockSample["options"]> = {
+  columns: 2,
+  columnsFrom: "sm",
+  items: [
+    {
+      eyebrow: "Orders",
+      value: 312,
+      icon: "i-ph-shopping-cart",
+      tone: "primary",
+      detail: "4.1% up",
+      detailTone: "success",
+    },
+    {
+      eyebrow: "Customers",
+      value: 1204,
+      icon: "i-ph-users",
+      tone: "info",
+      detail: "38 new",
+    },
+    {
+      eyebrow: "Refunds",
+      value: "1.8%",
+      icon: "i-ph-arrow-counter-clockwise",
+      tone: "warning",
+      detail: "0.3% up",
+      detailTone: "warning",
+    },
+    {
+      eyebrow: "Disputes",
+      value: 4,
+      icon: "i-ph-warning-octagon",
+      tone: "error",
+      detail: "2 need a reply",
+      detailTone: "error",
+    },
+  ],
+};
+
 RegisterBlockType({
   type: "StatGroup",
   componentName: STAT_GROUP_COMPONENT_NAME,
@@ -202,29 +245,26 @@ RegisterBlockType({
     madeOf: ["card"],
   },
   sample: {
-    options: {
-      items: [
-        {
-          eyebrow: "Orders",
-          value: 312,
-          icon: "i-ph-shopping-cart",
-          detail: "4.1% up this week",
-          detailTone: "success",
+    label: "Joined",
+    options: STAT_GROUP_SAMPLE_OPTIONS,
+    variants: [
+      {
+        id: "cards",
+        label: "Cards",
+        options: { ...STAT_GROUP_SAMPLE_OPTIONS, layout: "cards" },
+      },
+      {
+        id: "empty",
+        label: "Empty",
+        options: {
+          items: [],
+          columnsFrom: "sm",
+          empty: {
+            title: "No figures yet",
+            description: "They appear here once the first order comes in.",
+          },
         },
-        {
-          eyebrow: "Customers",
-          value: 1204,
-          icon: "i-ph-users",
-          detail: "38 new",
-        },
-        {
-          eyebrow: "Refunds",
-          value: "1.8%",
-          icon: "i-ph-arrow-counter-clockwise",
-          detail: "0.3% down",
-          detailTone: "success",
-        },
-      ],
-    },
+      },
+    ],
   },
 });
