@@ -117,7 +117,6 @@ const summary = computed(() => {
   <DesignRoleRow
     v-model:open="isOpen"
     role="neutral"
-    :label="t(`${K}.role_neutral`)"
     :summary="summary"
     :palette="snapshot?.colors.neutral"
     :palettes="palettes"

@@ -10,8 +10,8 @@ import DesignShadeRamp from "./DesignShadeRamp.vue";
  * makes the role's own palette at once, its palette, and, opened, its
  * eleven shades to edit one by one and every palette to point it at, the
  * project's first. The `choices` slot draws other choices in place of the
- * palettes, and `label` and `summary` word the row's name and what it stands
- * on, which the neutral role gives its presets.
+ * palettes, and `summary` words what it stands on, which the neutral role
+ * gives its presets.
  */
 const props = defineProps<{
   role: DesignRole;
@@ -22,8 +22,6 @@ const props = defineProps<{
   shades: Partial<Record<PaletteStep, string>>;
   edited: readonly PaletteStep[];
   disabled: boolean;
-  /** The row's name in place of the role's. */
-  label?: string;
   /** What the closed row says the role stands on, in place of its palette's name. */
   summary?: string;
 }>();
@@ -42,7 +40,7 @@ watch(
   () => props.color,
   (value) => (text.value = value ?? ""),
 );
-const name = computed(() => props.label ?? t(`${K}.role_${props.role}`));
+const name = computed(() => t(`${K}.role_${props.role}`));
 
 const groups = computed(() =>
   [true, false]
