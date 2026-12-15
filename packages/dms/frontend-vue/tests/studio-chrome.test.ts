@@ -20,8 +20,14 @@ let head: ReturnType<typeof createHead> | undefined;
 
 type Props = { place?: "list" | "new"; description?: string };
 
-async function mountLayout(props: Props = {}): Promise<HTMLElement> {
+async function mountLayout(
+  props: Props = {},
+  translate?: (text: string) => string,
+): Promise<HTMLElement> {
   stubMockupRuntime();
+  if (translate) {
+    vi.stubGlobal("useTranslation", () => ({ processI18n: translate }));
+  }
   const host = document.createElement("div");
   document.body.append(host);
   head = createHead();
@@ -117,6 +123,16 @@ describe("the Studio layout", () => {
     document.body.innerHTML = "";
     const bare = await mountLayout({ place: "list" });
     expect(bare.querySelector("[data-dms-studio-description]")).toBeNull();
+  });
+
+  it("translates a description given as an i18n key, as the page header did (fails on a raw `$dms.mockup...` key under the header)", async () => {
+    const host = await mountLayout(
+      { place: "list", description: "$dms.mockup.mockups_description" },
+      (text) => (text.startsWith("$") ? `translated ${text.slice(1)}` : text),
+    );
+    expect(
+      host.querySelector("[data-dms-studio-description]")?.textContent?.trim(),
+    ).toBe("translated dms.mockup.mockups_description");
   });
 
   it("draws no DMS sidebar or header (fails on a layout that wraps the page in the dashboard frame)", async () => {

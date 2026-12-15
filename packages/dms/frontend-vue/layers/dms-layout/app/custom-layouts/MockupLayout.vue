@@ -28,6 +28,7 @@ const props = defineProps<{
 const TOP_BAR_HEIGHT = "3rem";
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 const { vars, headerRef } = useSidePanelRoom({ fallbackTop: TOP_BAR_HEIGHT });
 useHead({ htmlAttrs: { "data-dms-studio": "" } });
 </script>
@@ -79,7 +80,7 @@ useHead({ htmlAttrs: { "data-dms-studio": "" } });
           class="text-muted px-4 pt-4 text-sm sm:px-6"
           data-dms-studio-description
         >
-          {{ props.description }}
+          {{ processI18n(props.description) }}
         </p>
         <slot />
       </main>
