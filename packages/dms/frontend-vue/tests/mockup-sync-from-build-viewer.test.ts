@@ -146,7 +146,7 @@ describe("Sync from build in the top bar", () => {
   it("offers the action on Home copied from the built page and extended in the mockup while its built file is unchanged, saying the mockup changed it (fails when the action waits for the built page to change)", async () => {
     await mount({ name: "demo", page: "home" });
 
-    expect(button()?.textContent?.trim()).toBe(
+    expect(button()?.getAttribute("aria-label")).toBe(
       "dms.mockup.built_status_sync dms.mockup.built_status_edited_locally",
     );
     expect(button()?.hasAttribute("disabled")).toBe(false);

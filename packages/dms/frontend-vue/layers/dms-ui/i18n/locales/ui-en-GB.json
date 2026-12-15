@@ -907,6 +907,7 @@
       "built_status_both_changed": "Both changed",
       "built_status_unreachable": "Build unreachable",
       "built_status_sync": "{status} · Sync",
+      "built_status_sync_action": "Sync",
       "built_status_syncing": "Syncing…",
       "built_status_matches_hint": "Built version {version}",
       "built_cause_edited": "Changed in the mockup",

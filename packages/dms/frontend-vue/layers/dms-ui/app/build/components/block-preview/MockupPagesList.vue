@@ -243,38 +243,46 @@ const isLast = computed(() => props.pages.length <= 1);
               @click="emit('open', page.id)"
               @dblclick="startRename(page)"
             >
-              {{ page.title }}
-              <MockupPageBuiltMarker :relation="built.get(page.id)" />
-              <span v-if="page.id === home" class="text-dimmed ms-1 text-xs">
-                {{ t("dms.mockup.page_home") }}
+              <span class="flex min-w-0 items-center">
+                <span class="truncate">{{ page.title }}</span>
+                <MockupPageBuiltMarker
+                  :relation="built.get(page.id)"
+                  class="shrink-0"
+                />
+                <span
+                  v-if="page.id === home"
+                  class="text-dimmed ms-1 shrink-0 text-xs"
+                >
+                  {{ t("dms.mockup.page_home") }}
+                </span>
+                <span
+                  v-if="specPagePlace(page).module"
+                  class="text-dimmed ms-1 inline-flex items-center gap-0.5 text-xs"
+                  :title="t('dms.mockup.store_owner_only')"
+                  data-dms-mockup-page-module
+                >
+                  <code>/modules/{{ specPagePlace(page).module }}</code>
+                  <UIcon name="i-ph-lock-simple" class="size-3" />
+                </span>
+                <code
+                  v-if="specPagePlace(page).extends"
+                  class="text-dimmed ms-1 truncate text-xs"
+                  data-dms-mockup-page-target
+                >
+                  {{
+                    t("dms.mockup.overview_extends", {
+                      target: specPagePlace(page).extends,
+                    })
+                  }}
+                </code>
+                <UIcon
+                  v-if="isHiddenPage(page)"
+                  name="i-ph-eye-slash"
+                  class="text-dimmed ms-1 size-3.5 shrink-0"
+                  :aria-label="t('dms.mockup.page_hidden')"
+                  data-dms-mockup-page-hidden
+                />
               </span>
-              <span
-                v-if="specPagePlace(page).module"
-                class="text-dimmed ms-1 inline-flex items-center gap-0.5 text-xs"
-                :title="t('dms.mockup.store_owner_only')"
-                data-dms-mockup-page-module
-              >
-                <code>/modules/{{ specPagePlace(page).module }}</code>
-                <UIcon name="i-ph-lock-simple" class="size-3" />
-              </span>
-              <code
-                v-if="specPagePlace(page).extends"
-                class="text-dimmed ms-1 text-xs"
-                data-dms-mockup-page-target
-              >
-                {{
-                  t("dms.mockup.overview_extends", {
-                    target: specPagePlace(page).extends,
-                  })
-                }}
-              </code>
-              <UIcon
-                v-if="isHiddenPage(page)"
-                name="i-ph-eye-slash"
-                class="text-dimmed ms-1 inline-block size-3.5 align-[-2px]"
-                :aria-label="t('dms.mockup.page_hidden')"
-                data-dms-mockup-page-hidden
-              />
               <MockupPageLayoutLabel :layout="page.layout" class="block" />
             </DmsRowButton>
             <UButton
@@ -349,15 +357,20 @@ const isLast = computed(() => props.pages.length <= 1);
                 @click="emit('open', child.page.id)"
                 @dblclick="startRename(child.page)"
               >
-                {{ child.page.title }}
-                <MockupPageBuiltMarker :relation="built.get(child.page.id)" />
-                <UIcon
-                  v-if="isHiddenPage(child.page)"
-                  name="i-ph-eye-slash"
-                  class="text-dimmed ms-1 inline-block size-3.5 align-[-2px]"
-                  :aria-label="t('dms.mockup.page_hidden')"
-                  data-dms-mockup-page-hidden
-                />
+                <span class="flex min-w-0 items-center">
+                  <span class="truncate">{{ child.page.title }}</span>
+                  <MockupPageBuiltMarker
+                    :relation="built.get(child.page.id)"
+                    class="shrink-0"
+                  />
+                  <UIcon
+                    v-if="isHiddenPage(child.page)"
+                    name="i-ph-eye-slash"
+                    class="text-dimmed ms-1 size-3.5 shrink-0"
+                    :aria-label="t('dms.mockup.page_hidden')"
+                    data-dms-mockup-page-hidden
+                  />
+                </span>
                 <MockupPageLayoutLabel
                   :layout="child.page.layout"
                   class="block"

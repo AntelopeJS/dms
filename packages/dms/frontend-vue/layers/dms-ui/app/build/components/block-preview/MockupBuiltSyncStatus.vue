@@ -35,12 +35,10 @@ const statusLabel = computed(() =>
   t(`dms.mockup.built_status_${status.value}`),
 );
 const isActionable = computed(() => blocked.value === undefined);
-const label = computed(() => {
-  if (props.isSyncing) return t("dms.mockup.built_status_syncing");
-  return status.value === "matches" || !isActionable.value
-    ? statusLabel.value
-    : t("dms.mockup.built_status_sync", { status: statusLabel.value });
-});
+/** The page differs and can be synced: the label ends with "· Sync" from the bar's wide breakpoint, and the button always names it. */
+const offersSync = computed(
+  () => isActionable.value && status.value !== "matches" && !props.isSyncing,
+);
 const hint = computed(() => {
   if (blocked.value !== undefined) return t(`dms.mockup.${blocked.value}`);
   const cause = builtDifferenceKey(props.relation);
@@ -62,13 +60,14 @@ const hint = computed(() => {
         size="sm"
         color="neutral"
         variant="ghost"
-        :trailing-icon="
-          isActionable && status !== 'matches'
-            ? 'i-ph-arrows-clockwise'
-            : undefined
-        "
+        :trailing-icon="offersSync ? 'i-ph-arrows-clockwise' : undefined"
         :loading="isSyncing"
         :disabled="!isActionable || isSyncing || isBusy"
+        :aria-label="
+          offersSync
+            ? t('dms.mockup.built_status_sync', { status: statusLabel })
+            : undefined
+        "
         :data-dms-mockup-built-status="status"
         data-dms-mockup-sync-build
         @click="emit('sync')"
@@ -78,7 +77,15 @@ const hint = computed(() => {
           :class="BUILT_STATUS_DOT[status]"
           aria-hidden="true"
         />
-        {{ label }}
+        <template v-if="isSyncing">
+          {{ t("dms.mockup.built_status_syncing") }}
+        </template>
+        <template v-else>
+          {{ statusLabel }}
+          <span v-if="offersSync" class="hidden xl:inline">
+            · {{ t("dms.mockup.built_status_sync_action") }}
+          </span>
+        </template>
       </UButton>
     </span>
   </UTooltip>

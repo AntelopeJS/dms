@@ -55,7 +55,7 @@ const SEARCH_UI = {
   base: "gap-2",
   leadingIcon: "size-3.75",
   trailing:
-    "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0",
+    "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:whitespace-nowrap [&>kbd]:ring-0",
 } as const;
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
@@ -283,7 +283,7 @@ function onReselect(value: string | number): void {
         :variant="isWide ? 'outline' : 'ghost'"
         :class="
           isWide
-            ? 'border-default text-dimmed hover:border-accented hover:text-muted text-md h-8 w-50 shrink-0 justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
+            ? 'border-default text-dimmed hover:border-accented hover:text-muted h-8 w-60 shrink-0 justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
             : undefined
         "
         :ui="SEARCH_UI"
@@ -306,7 +306,7 @@ function onReselect(value: string | number): void {
         @reselect="onReselect"
       />
     </div>
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex items-center justify-end gap-2 whitespace-nowrap">
       <MockupBuiltSyncStatus
         v-if="!isPageHidden && syncBuild.open.value"
         :relation="syncBuild.open.value.relation"

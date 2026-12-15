@@ -109,7 +109,7 @@ describe("the sync status button", () => {
     const button = mount({ builtChanged: true }, { isBusy: true });
 
     expect(button.hasAttribute("disabled")).toBe(true);
-    expect(button.textContent?.trim()).toBe(
+    expect(button.getAttribute("aria-label")).toBe(
       "dms.mockup.built_status_sync dms.mockup.built_status_built_changed",
     );
   });

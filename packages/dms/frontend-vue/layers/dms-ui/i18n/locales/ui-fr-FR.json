@@ -907,6 +907,7 @@
       "built_status_both_changed": "Les deux ont changé",
       "built_status_unreachable": "Build inaccessible",
       "built_status_sync": "{status} · Synchroniser",
+      "built_status_sync_action": "Synchroniser",
       "built_status_syncing": "Synchronisation…",
       "built_status_matches_hint": "Version construite {version}",
       "built_cause_edited": "Modifiée dans la maquette",
