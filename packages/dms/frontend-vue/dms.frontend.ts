@@ -10,6 +10,7 @@ import {
   type DmsFrontendModule,
   useDmsRuntimeConfig,
 } from "#dms/frontend-module";
+import StudioAppWrapper from "./layers/dms-layout/app/entries/components/layout/StudioAppWrapper";
 import { lazyPlugin } from "./lazy-plugin";
 import { lazyComponent } from "./lazy-component";
 import authMiddleware from "./layers/dms-auth/app/middleware/auth";
@@ -159,6 +160,8 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
   sdk.registerPlugin(registeredSidebarWidgetsPlugin);
   sdk.registerPlugin(faviconPlugin);
   sdk.registerPlugin(sidePanelHostPlugin);
+
+  sdk.registerAppWrapper(StudioAppWrapper);
 
   sdk.registerPlugin(livePauseSourcePlugin, clientOnly);
 
