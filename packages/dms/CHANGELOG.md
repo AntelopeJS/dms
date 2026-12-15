@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.31.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.3...v0.31.4)
+
+### 🩹 Fixes
+
+- **dms-builder:** Read the money unit of small RethinkDB columns ([#1843](https://github.com/AntelopeJS/dms/pull/1843))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.3
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.2...v0.31.3)
