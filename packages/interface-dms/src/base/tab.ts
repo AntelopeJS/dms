@@ -199,7 +199,6 @@ export const TabSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<TabProps>;
 
-/** What every tab of the sample draws: tabs with an icon, a count, a "Beta" word and one that is disabled, each open one over a panel. */
 const TAB_SAMPLE_BODY: BlockSample = {
   options: {
     items: [

@@ -114,7 +114,6 @@ export const LiveToggleSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<LiveToggleProps>;
 
-/** What both tabs draw: the "updated" time beside the toggle, at the medium size, centred in the card. */
 const LIVE_TOGGLE_SAMPLE_BODY: BlockSample = {
   options: { showUpdatedAt: true, size: "md", align: "center" },
 };

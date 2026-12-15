@@ -181,7 +181,6 @@ export interface PreviewFixtureAnswers {
   answer: LocalFetchAnswerer;
 }
 
-/** The entries of `batch` under a fixture route. */
 function routesOf(batch: PreviewFixtureBatch): Map<string, JsonValue> {
   return new Map(
     Object.entries(batch).filter(([route]) => FIXTURE_ROUTE.test(route)),

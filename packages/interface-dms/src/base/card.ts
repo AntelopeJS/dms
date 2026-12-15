@@ -110,7 +110,6 @@ export const CardSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<CardProps>;
 
-/** What every tab of the sample draws: the head with its count and action, a list, and a block in the head's actions slot and in the footer slot. */
 const CARD_SAMPLE_BODY: BlockSample = {
   options: {
     title: "Subscriptions",

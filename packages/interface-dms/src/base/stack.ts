@@ -331,7 +331,6 @@ const STACK_ALIGNMENT_TABS = [
   ["stretch", "Stretch"],
 ] as const satisfies ReadonlyArray<readonly [StackAlignment, string]>;
 
-/** The tabs of a stack's sample, one per alignment: the first is the sample itself, the others its variants. */
 function alignmentTabs(
   sampleOf: (alignment: StackAlignment) => BlockSample,
 ): BlockSample {
@@ -355,7 +354,6 @@ const H_STACK_ITEMS: BlockSampleChild[] = [
   placeholderSample("56px", { height: "56px", width: H_STACK_ITEM_WIDTH }),
 ];
 
-/** Stretch only shows on children with no height of their own: the tallest sets the row's. */
 const H_STACK_STRETCH_ITEMS: BlockSampleChild[] = [
   placeholderSample("144px", { height: "144px", width: H_STACK_ITEM_WIDTH }),
   placeholderSample("Stretched", { width: H_STACK_ITEM_WIDTH }),
@@ -369,7 +367,6 @@ const V_STACK_ITEMS: BlockSampleChild[] = [
   placeholderSample("240px", { height: V_STACK_ITEM_HEIGHT, width: "240px" }),
 ];
 
-/** Stretch only shows on children with no width of their own: they take the column's. */
 const V_STACK_STRETCH_ITEMS: BlockSampleChild[] = [
   placeholderSample("Stretched", { height: V_STACK_ITEM_HEIGHT }),
   placeholderSample("Stretched", { height: V_STACK_ITEM_HEIGHT }),

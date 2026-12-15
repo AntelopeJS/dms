@@ -1,6 +1,5 @@
 import type { BlockSampleChild } from "../block-registry";
 
-/** The size a sample gives a `Placeholder`: a CSS length each, such as `72px`. */
 interface PlaceholderSize {
   height?: string;
   width?: string;

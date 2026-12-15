@@ -36,7 +36,6 @@ const host = useTemplateRef<HTMLElement>("host");
 const sample = computed(() =>
   shownTab(stage?.samplesOf(props.card.source) ?? [], props.tab),
 );
-/** Unique per card and tab: the previews of one canvas share a document, and a block keys its styles by the id it is drawn under. */
 const previewId = computed(
   () => `preview-${props.card.source}-${sample.value?.id}`,
 );

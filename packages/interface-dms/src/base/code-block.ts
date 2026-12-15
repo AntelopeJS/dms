@@ -153,7 +153,6 @@ const CODE_BLOCK_SAMPLE_CODE = [
   "console.log(`Total this month: ${total}`);",
 ].join("\n");
 
-/** What both tabs draw: eight lines of TypeScript, one far wider than the card, cut to five lines high. */
 const CODE_BLOCK_SAMPLE_BODY: BlockSample = {
   options: {
     title: "usage.ts",

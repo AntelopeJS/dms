@@ -353,7 +353,6 @@ export const PeriodSelectorSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<PeriodSelectorProps>;
 
-/** What the card's tabs share: a 90-day cap on a custom range, and a scope id of its own so no sample writes the `?<id>.period=` another one does. */
 const PERIOD_SELECTOR_SAMPLE_BODY: BlockSample = {
   options: { showRangeLabel: true, maxDays: 90 },
 };

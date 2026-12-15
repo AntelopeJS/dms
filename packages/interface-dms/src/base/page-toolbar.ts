@@ -317,14 +317,12 @@ export const PageToolbarSchema = z.object({
 
 const SEEDED_OPTIONS_SCHEMA = z.record(z.string(), z.json());
 
-/** The options of a seeded child as a sample writes them: they are JSON, or this throws. */
 function jsonOptions(options: BlockInitialChild["options"]): {
   [key: string]: JsonValue;
 } {
   return SEEDED_OPTIONS_SCHEMA.parse(options);
 }
 
-/** The toolbar's own `initialChildren`, the period selector under a scope id no other sample writes into the URL. */
 const PAGE_TOOLBAR_SAMPLE_CHILDREN: BlockSampleChild[] = toolbarControls(
   undefined,
   undefined,

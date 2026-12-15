@@ -29,10 +29,8 @@ export interface ComponentSample {
 /** The id of the tab a block type's own `sample` draws; no variant takes it. */
 export const DEFAULT_SAMPLE_ID = "default";
 
-/** The label of the tab of a block type's own `sample` that sets none, when the type has variants. */
 const DEFAULT_SAMPLE_LABEL = "Default";
 
-/** What a variant `id` is made of: it reaches the URL of the Components tab. */
 const VARIANT_ID = /^[\w-]{1,80}$/;
 
 /** The mockup name the samples are compiled under: it stands in every fixture route of an answer. */
@@ -44,7 +42,6 @@ const MAX_PAGE_ID = 64;
 /** The id a type with no letter or digit takes. */
 const FALLBACK_PAGE_ID = "block";
 
-/** What was last logged for each tab, so one that stays broken is told once. */
 const logged = new Map<string, string>();
 
 /** `type` as a lowercase page id, `KpiCard` as `kpi-card`. */
@@ -68,7 +65,6 @@ function pageIdsOf(types: readonly string[]): string[] {
   });
 }
 
-/** Warns with `message` and `reasons`, once for `key` until what is wrong with it changes. */
 function warnOnce(key: string, message: string, reasons: readonly string[]) {
   const text = reasons.join("; ");
   if (logged.get(key) === text) return;
@@ -76,7 +72,6 @@ function warnOnce(key: string, message: string, reasons: readonly string[]) {
   Logging.Warn(`[DMS] ${message}`, reasons);
 }
 
-/** Says once that the tab `id` of `type` is left out, until what is wrong with it changes. */
 function leaveOut(
   type: string,
   id: string,
@@ -90,10 +85,8 @@ function leaveOut(
   return undefined;
 }
 
-/** What a tab is drawn from: the part of a sample that is the same on a variant. */
 type TabBody = Omit<BlockSample, "variants" | "label">;
 
-/** One tab of a block type's card, before it is compiled. */
 interface Tab {
   id: string;
   label?: string;
@@ -101,7 +94,6 @@ interface Tab {
   body: TabBody;
 }
 
-/** The variants of `type` that keep an id of their own, and the ones that do not, told once. */
 function ownVariants(
   type: string,
   variants: readonly BlockSampleVariant[],
@@ -130,7 +122,6 @@ function ownVariants(
   return kept;
 }
 
-/** The tabs of `descriptor`'s card: its own sample first, then each variant in order. */
 function tabsOf(descriptor: BlockTypeDescriptor): Tab[] {
   const sample = descriptor.sample ?? {};
   const variants = ownVariants(descriptor.type, sample.variants ?? []);
@@ -151,7 +142,6 @@ function tabsOf(descriptor: BlockTypeDescriptor): Tab[] {
   ];
 }
 
-/** The one-page spec that draws `tab` of `descriptor`, written as the spec file would be. */
 function specOf(
   descriptor: BlockTypeDescriptor,
   tab: Tab,
@@ -184,7 +174,6 @@ function specOf(
   });
 }
 
-/** The compiled `tab` of `descriptor`, or undefined, and said so once, when it does not compile. */
 function sampleOf(
   descriptor: BlockTypeDescriptor,
   tab: Tab,

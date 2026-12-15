@@ -217,7 +217,6 @@ export const BannerSchema = z.object({
   realtimeTopic: blockRealtimeTopicOption(),
 }) satisfies BlockOptionsFor<BannerProps>;
 
-/** What one tab of the sample says: a tone, its words, the action that fits, and the options that change how it is drawn. */
 function bannerTab(
   tone: BannerTone,
   title: string,

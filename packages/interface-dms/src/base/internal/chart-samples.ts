@@ -14,7 +14,6 @@ function series<Y>(name: string, labels: string[], values: Y[]) {
   return { name, data: labels.map((x, index) => ({ x, y: values[index] })) };
 }
 
-/** The tab every static chart ends with: no series to draw. */
 function emptyVariant(sample: BlockSample): BlockSampleVariant {
   return {
     id: "empty",

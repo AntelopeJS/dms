@@ -164,7 +164,6 @@ export const FieldRowSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<FieldRowProps>;
 
-/** A `FieldRow` of the sample, holding one 32px control, so the rows' layout and hairline show. */
 function fieldRowSample(
   id: string,
   options: { label: string; description: string },
@@ -201,7 +200,6 @@ const SECTION_ROWS: BlockSampleChild[] = [
   ),
 ];
 
-/** The framed tab: a badge after the title, a trail action, two rows and a footer band. */
 const SECTION_SAMPLE_BODY: BlockSample = {
   options: {
     title: "Notifications",
@@ -215,7 +213,6 @@ const SECTION_SAMPLE_BODY: BlockSample = {
   ],
 };
 
-/** Without its frame a section draws no footer band, so the tab holds none. */
 const SECTION_UNFRAMED_TAB: BlockSampleVariant = {
   id: "unframed",
   label: "Unframed",
@@ -291,7 +288,6 @@ RegisterBlockType({
   },
 });
 
-/** What every tab of the `FieldRow` draws: a label with its help text and required mark, over one 32px control. */
 const FIELD_ROW_SAMPLE_BODY: BlockSample = {
   options: {
     label: "Email address",

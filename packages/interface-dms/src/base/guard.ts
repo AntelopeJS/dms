@@ -154,7 +154,6 @@ export function Guard(options: GuardOptions): ComponentBuilder<GuardOptions> {
   );
 }
 
-/** What every tab of the sample draws: a route read for `calls`, the empty state that replaces the child when there are none, and the child. */
 const GUARD_SAMPLE_BODY = {
   options: {
     fetchUrl: "fixture:usage",

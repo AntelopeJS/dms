@@ -41,7 +41,6 @@ export interface ComponentsSelection {
 /** The tabs of each block type's card, by type, in the order the card draws them: what `useComponentSamples` reads. */
 export type ComponentTabs = ReadonlyMap<string, readonly { id: string }[]>;
 
-/** The ids of the tabs of `card`, when it is a block's card that has any. */
 function tabIdsOf(
   card: ComponentCard | undefined,
   tabs: ComponentTabs | undefined,
@@ -218,7 +217,6 @@ function placeBoardFrame(
   board.value = { id: BOARD_FRAME, rect: { x: 0, y: 0, ...size } };
 }
 
-/** The tab each block card shows, by card, and what keeps the one a selection picks. */
 function tabMemory() {
   const shown = shallowRef<ReadonlyMap<string, string>>(new Map());
   return {

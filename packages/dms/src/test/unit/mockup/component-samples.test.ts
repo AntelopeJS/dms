@@ -137,4 +137,16 @@ describe("[unit] component samples", () => {
 
     expect(new Set(routes).size).to.equal(routes.length);
   });
+
+  it("gives every PeriodSelector the canvas draws an id of its own, as the selectors of one document share their period by id (fails when two tabs' selectors share an id, or one leaves it to the default)", () => {
+    const periodIds = (node: MockupNode): unknown[] => [
+      ...(node.type === "PeriodSelector" ? [node.options?.id] : []),
+      ...(node.children ?? []).flatMap(periodIds),
+    ];
+    const ids = builtInCards().flatMap(({ tree }) => periodIds(tree));
+
+    expect(ids.length).to.be.greaterThan(1);
+    expect(z.array(z.string()).safeParse(ids).success).to.equal(true);
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
 });

@@ -165,8 +165,7 @@ export const EmptyStateSchema = z.object({
   card: blockCardOption(EMPTY_STATE_DEFAULTS.card),
 }) satisfies BlockOptionsFor<EmptyStateProps>;
 
-/** Each tab sets no `icon`, which would hide the one its variant comes with. */
-const EMPTY_STATE_VARIANT_TABS: BlockSampleVariant[] = [
+const EMPTY_STATE_TABS_ON_VARIANT_ICON: BlockSampleVariant[] = [
   {
     id: "no-result",
     label: "No result",
@@ -245,6 +244,6 @@ RegisterBlockType({
       },
     },
     label: "No data",
-    variants: EMPTY_STATE_VARIANT_TABS,
+    variants: EMPTY_STATE_TABS_ON_VARIANT_ICON,
   },
 });
