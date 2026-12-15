@@ -75,8 +75,10 @@ const SAMPLED_NUMBER = "NUMBER";
 
 /**
  * Whether a document source's sampled native holds only whole numbers: MongoDB's `int` and `long`
- * at a combined share of 100%. RethinkDB's `NUMBER` cannot tell an integer from a decimal, so it
- * is whole only when the column's profile says so.
+ * at a combined share of 100%. RethinkDB's `NUMBER` cannot tell an integer from a decimal, so the
+ * column's profile decides: a decimal range end or category value is not whole, integers are. A
+ * profile with neither a range nor categories (RethinkDB names no value seen fewer than 5 times)
+ * is no evidence, and the column is whole, as the platform default is minor.
  */
 function isWholeSampledNative(
   native: string,
@@ -87,7 +89,7 @@ function isWholeSampledNative(
   }
   const shares = [...native.matchAll(SAMPLED_SHARES)];
   if (shares.every(([, type]) => type === SAMPLED_NUMBER)) {
-    return profileWhole === true;
+    return profileWhole !== false;
   }
   return (
     shares.every(([, type]) => WHOLE_SAMPLED_TYPES.has(type)) &&
