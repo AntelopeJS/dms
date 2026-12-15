@@ -70,7 +70,10 @@ export interface DisplayFacts {
   currency?: string;
   /** The column's native type, when the catalog states one. */
   native?: string;
-  /** Whether the profile shows only whole numbers: the ends of the range and every category. */
+  /**
+   * Whether the profile shows only whole numbers: the ends of the range and every category.
+   * Undefined when the profile holds neither a range nor categories: no evidence.
+   */
   wholeNumbers?: boolean;
 }
 
