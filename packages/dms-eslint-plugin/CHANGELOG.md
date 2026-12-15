@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.0.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.2...dms-eslint-plugin-v0.0.3)
+
+### 🚀 Enhancements
+
+- Matrix block and TableView inline edit on a shared save core ([#1663](https://github.com/AntelopeJS/dms/pull/1663))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1803](https://github.com/AntelopeJS/dms/pull/1803))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/dms-eslint-plugin-v0.0.1...dms-eslint-plugin-v0.0.2)
