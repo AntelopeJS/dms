@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.31.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.2...v0.31.3)
+
+### 🩹 Fixes
+
+- **dms-builder:** Read the money unit of document-database columns ([#1841](https://github.com/AntelopeJS/dms/pull/1841))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.1...v0.31.2)
