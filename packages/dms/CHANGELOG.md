@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.31.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.1...v0.31.2)
+
+### 🚀 Enhancements
+
+- Matrix block and TableView inline edit on a shared save core ([#1663](https://github.com/AntelopeJS/dms/pull/1663))
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#1839](https://github.com/AntelopeJS/dms/pull/1839))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.0...v0.31.1)
