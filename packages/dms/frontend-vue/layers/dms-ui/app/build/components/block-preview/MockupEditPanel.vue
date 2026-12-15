@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import type { MockupCategory } from "../../utils/mockup";
 import type { LayerDragging } from "../../composables/block-preview/useLayerDragging";
+import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
@@ -22,6 +23,8 @@ defineProps<{
   pages: readonly MockupSpecPage[];
   categories: readonly MockupCategory[];
   currentPage: string | undefined;
+  /** The built page each mockup page copies or extends, by page id. */
+  built: ReadonlyMap<string, MockupBuiltRelation>;
 }>();
 const emit = defineEmits<{
   /** A block of the catalog was clicked: it is armed for a click on the page. */
@@ -94,6 +97,7 @@ const tab = ref<PanelTab>("add");
         :pages="pages"
         :categories="categories"
         :current="currentPage"
+        :built="built"
         @open="emit('open', $event)"
         @edit="emit('edit', $event)"
         @section="emit('section', $event)"

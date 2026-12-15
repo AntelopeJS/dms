@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import MockupBuiltSyncStatus from "./MockupBuiltSyncStatus.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
 
@@ -22,7 +24,7 @@ type MockupView = "pages" | "database" | MockupMode;
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
-const { keysOf } = useMockupShortcutKeys();
+const { keysOf, hintOf } = useMockupShortcutKeys();
 const {
   mode,
   width,
@@ -43,8 +45,18 @@ const {
   showsShortcuts,
   showsAgent,
   components,
-  search,
+  syncBuild,
 } = props.workbench;
+/** The search shows as a field from this width, and as its bare magnifier below it. */
+const isWide = useMediaQuery("(min-width: 1280px)");
+const searchHint = computed(() => hintOf("search"));
+/** The field of the search as the dashboard's sidebar draws its own, its width and label the bar's. */
+const SEARCH_UI = {
+  base: "gap-2",
+  leadingIcon: "size-3.75",
+  trailing:
+    "[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:whitespace-nowrap [&>kbd]:ring-0",
+} as const;
 const isBuilding = computed(() => runs.isRunning("build"));
 const buildMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
@@ -257,6 +269,26 @@ function onReselect(value: string | number): void {
         :title="title"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
       />
+      <UDashboardSearchButton
+        :collapsed="!isWide"
+        :label="t('dms.mockup.search.field')"
+        :kbds="[searchHint]"
+        :tooltip="{
+          text: t('dms.mockup.search.button'),
+          kbds: [searchHint],
+          content: { side: 'bottom' },
+        }"
+        icon="i-ph-magnifying-glass-light"
+        size="sm"
+        :variant="isWide ? 'outline' : 'ghost'"
+        :class="
+          isWide
+            ? 'border-default text-dimmed hover:border-accented hover:text-muted h-8 w-60 shrink-0 justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)'
+            : undefined
+        "
+        :ui="SEARCH_UI"
+        data-dms-mockup-search
+      />
       <span
         v-if="!isConnected"
         class="text-muted text-xs"
@@ -274,21 +306,17 @@ function onReselect(value: string | number): void {
         @reselect="onReselect"
       />
     </div>
-    <div class="flex items-center justify-end gap-2">
-      <MockupShortcutTip
-        :label="t('dms.mockup.search.button')"
-        shortcut="search"
-      >
-        <UButton
-          size="sm"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-magnifying-glass"
-          :aria-label="t('dms.mockup.search.button')"
-          data-dms-mockup-search
-          @click="search.open()"
-        />
-      </MockupShortcutTip>
+    <div class="flex items-center justify-end gap-2 whitespace-nowrap">
+      <MockupBuiltSyncStatus
+        v-if="!isPageHidden && syncBuild.open.value"
+        :relation="syncBuild.open.value.relation"
+        :is-syncing="syncBuild.open.value.isSyncing"
+        :is-busy="
+          syncBuild.syncing.value !== undefined &&
+          !syncBuild.open.value.isSyncing
+        "
+        @sync="syncBuild.syncOpen"
+      />
       <MockupShortcutTip
         v-if="!isPageHidden"
         :label="t('dms.mockup.preview_hint')"

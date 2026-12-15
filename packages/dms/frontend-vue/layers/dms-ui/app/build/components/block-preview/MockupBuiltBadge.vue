@@ -13,8 +13,6 @@ import {
  */
 const props = defineProps<{
   relation?: MockupBuiltRelation;
-  /** Writes "Differs from the built page" beside the icon. */
-  hasLabel?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -36,9 +34,6 @@ const causeText = computed(() =>
       :data-dms-mockup-built-differs="cause"
     >
       <UIcon name="i-ph-warning-circle" class="size-4 shrink-0" />
-      <span v-if="hasLabel" class="text-highlighted">
-        {{ t("dms.mockup.built_differs") }}
-      </span>
     </span>
   </UTooltip>
 </template>

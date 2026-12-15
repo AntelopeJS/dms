@@ -332,6 +332,39 @@ let isSearchShown = false;
 let searchReturnTo: Element | null = null;
 
 /**
+ * What the dashboard group's `dashboard:search:toggle` hook runs: the search
+ * drawn last flips its own `open`. The search button calls it and nothing
+ * else, so a button not wired to a search opens nothing.
+ */
+let toggleSearch: (() => void) | undefined;
+
+/** Stands in for Nuxt UI's dashboard search button: a button that toggles the dashboard's search, with the label and key badges it would show, and, collapsed, its tooltip around it. */
+const UDashboardSearchButton: FunctionalComponent<{
+  label?: string;
+  kbds?: string[];
+  collapsed?: boolean;
+  tooltip?: { text?: string; kbds?: string[] };
+}> = (props, { attrs }) => {
+  const button = h(
+    "button",
+    {
+      type: "button",
+      "data-search-collapsed": String(props.collapsed ?? false),
+      "data-search-kbds": JSON.stringify(props.kbds ?? []),
+      ...(props.collapsed && { "aria-label": props.label }),
+      ...attrs,
+      onClick: () => toggleSearch?.(),
+    },
+    props.collapsed ? undefined : props.label,
+  );
+  return props.collapsed && props.tooltip
+    ? h(UTooltip, { ...props.tooltip }, () => button)
+    : button;
+};
+UDashboardSearchButton.inheritAttrs = false;
+UDashboardSearchButton.props = ["label", "kbds", "collapsed", "tooltip"];
+
+/**
  * Stands in for Nuxt UI's dashboard search: while `open`, a field and the
  * rows of its groups whose label holds the term typed, as buttons. A press on
  * a row runs its `onSelect` and closes the search, then, as the dialog does,
@@ -343,6 +376,7 @@ const UDashboardSearch: FunctionalComponent<
   SearchProps,
   ["update:open", "update:searchTerm"]
 > = (props, { emit }) => {
+  toggleSearch = () => emit("update:open", !props.open);
   if (props.open && !isSearchShown) searchReturnTo = document.activeElement;
   if (!props.open && isSearchShown) {
     const event = new Event("closeAutoFocus", { cancelable: true });
@@ -401,6 +435,7 @@ export const MOCKUP_UI_STUBS = {
   USelect,
   UModal,
   UDashboardSearch,
+  UDashboardSearchButton,
   USlideover,
   UIcon,
   UTooltip,

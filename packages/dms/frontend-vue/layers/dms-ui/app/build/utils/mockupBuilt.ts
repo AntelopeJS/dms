@@ -110,6 +110,31 @@ export function builtDifferenceKey(
   return relation.builtChanged ? "built_cause_built" : undefined;
 }
 
+/** How a mockup page stands against its built page, as the top bar's sync button and the Pages tab's dot show it. */
+export type MockupBuiltStatus =
+  | "matches"
+  | "built_changed"
+  | "edited_locally"
+  | "both_changed"
+  | "unreachable";
+
+/** The class that paints each status's dot, read by the top bar's sync button and the Pages tab alike. */
+export const BUILT_STATUS_DOT: Record<MockupBuiltStatus, string> = {
+  matches: "bg-success",
+  built_changed: "bg-warning",
+  edited_locally: "bg-info",
+  both_changed: "bg-warning",
+  unreachable: "bg-inverted/50",
+};
+
+/** The status of a page against its built page: unreadable first, then which side changed. */
+export function builtStatus(relation: MockupBuiltRelation): MockupBuiltStatus {
+  if (relation.unreadable) return "unreachable";
+  if (relation.builtChanged && relation.editedLocally) return "both_changed";
+  if (relation.builtChanged) return "built_changed";
+  return relation.editedLocally ? "edited_locally" : "matches";
+}
+
 /**
  * Why Sync from build is disabled on the page, under `dms.mockup`, or
  * undefined when it can run. The action shows on every related page; it is
