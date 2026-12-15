@@ -95,11 +95,6 @@ function readOf(
   return undefined;
 }
 
-/**
- * The figures of a table's footer, each asked by an id that names its
- * operation, `count` or `sum:<field>`: computed over every row the query
- * lists, not only the page shown.
- */
 function answerSummary(
   rows: JsonObject[],
   query: LocalFetchRequest["query"],
@@ -120,10 +115,6 @@ function answerSummary(
   return { data: figures };
 }
 
-/**
- * The rows a relation's read names with `?ids=`, matched at `?idKey=` when it
- * is sent, else at the row's id; every row when it names none.
- */
 function rowsOfIds(
   rows: JsonObject[],
   query: LocalFetchRequest["query"],

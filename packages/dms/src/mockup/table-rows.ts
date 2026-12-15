@@ -11,6 +11,14 @@ export interface TableRows {
   key: string;
 }
 
+/** What a fixture's rows route does itself, so a block over it lists no capability the route lacks. */
+export const FIXTURE_ROWS_CAPABILITIES = {
+  search: true,
+  sort: true,
+  paginate: true,
+  filter: true,
+};
+
 export function rowsOf(
   node: MockupNode,
   pointer: string,
