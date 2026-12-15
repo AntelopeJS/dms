@@ -158,6 +158,30 @@ export function roleSeed(
   return seed.success ? seed.data : undefined;
 }
 
+/** Where deleting a design system stands: asking, with what the deletion loses, or refused, with the mockups that still name the system. */
+export type DesignDeleteStep =
+  | { kind: "confirm"; name: string; versions: number }
+  | { kind: "refused"; name: string; mockups: readonly string[] };
+
+/** The preset the neutral role stands on: the DMS default's, a palette, or a colour typed in. */
+export type NeutralPreset =
+  { kind: "dms" } | { kind: "palette"; name: string } | { kind: "color" };
+
+/**
+ * The preset the neutral role stands on. A palette whose shades were edited
+ * by hand is still that palette, as its seed records; a neutral made from a
+ * typed colour stands on no preset.
+ */
+export function neutralPreset(
+  document: DesignDocument | undefined,
+): NeutralPreset {
+  const seed = roleSeed(document, "neutral");
+  if (seed && "palette" in seed) return { kind: "palette", name: seed.palette };
+  if (seed && "color" in seed) return { kind: "color" };
+  const own = ownRolePalette(document, "neutral");
+  return own === null ? { kind: "dms" } : { kind: "palette", name: own };
+}
+
 /** The steps of the palette of `role` edited by hand. */
 export function editedShades(
   document: DesignDocument | undefined,
