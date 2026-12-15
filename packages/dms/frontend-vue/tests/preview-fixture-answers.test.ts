@@ -108,6 +108,17 @@ describe("the fixtures a preview frame answers from", () => {
     expect(page(rows).ids).toEqual(["o1", "o2", "o3", "o4", "o5"]);
   });
 
+  it("answers only the rows a relation names with ?ids=, matched at ?idKey= when it is sent, as a cascader reads a row's parents one level at a time (fails when ids is ignored and the first rows of the list come back)", () => {
+    const rows = `${FIXTURES}/orders/rows`;
+
+    expect(page(`${rows}?ids=o4&limit=1`)).toEqual({ ids: ["o4"], total: 1 });
+    expect(page(`${rows}?ids=o5&ids=o2&limit=2`).ids).toEqual(["o2", "o5"]);
+    expect(page(`${rows}?ids=Corvid&idKey=customer&limit=1`).ids).toEqual([
+      "o3",
+    ]);
+    expect(page(`${rows}?ids=nobody&limit=1`)).toEqual({ ids: [], total: 0 });
+  });
+
   it("filters rows by column as tabs, views and a kanban board send it, on the rows route and its list route (fails when a filter parameter is ignored)", () => {
     const rows = `${FIXTURES}/orders/rows`;
 

@@ -120,6 +120,20 @@ function answerSummary(
   return { data: figures };
 }
 
+/**
+ * The rows a relation's read names with `?ids=`, matched at `?idKey=` when it
+ * is sent, else at the row's id; every row when it names none.
+ */
+function rowsOfIds(
+  rows: JsonObject[],
+  query: LocalFetchRequest["query"],
+): JsonObject[] {
+  const ids = query.getAll("ids");
+  if (ids.length === 0) return rows;
+  const key = query.get("idKey") ?? undefined;
+  return rows.filter((row) => ids.some((id) => findRow([row], id, key)));
+}
+
 /** The answer of a read of `fixture` that lists rows or names one. */
 function answerRows(
   fixture: JsonValue,
@@ -131,7 +145,10 @@ function answerRows(
   if (read === "first") return { data: copyOf(rows.at(0) ?? {}) };
   if (read === "summary") return answerSummary(rows, query);
   if (read === "rows") {
-    const { results, total } = listRows(rows, parseRowsQuery(query));
+    const { results, total } = listRows(
+      rowsOfIds(rows, query),
+      parseRowsQuery(query),
+    );
     return { data: copyOf({ results, total }) };
   }
   const id = query.get("id");
