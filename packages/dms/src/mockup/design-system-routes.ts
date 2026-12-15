@@ -60,8 +60,8 @@ async function entriesOf(
  * The routes of the project's design systems: the list, a new system made
  * blank or as a copy of a listed one, and the move of the platform flag the
  * live dashboard is built from, what uses a system, and its deletion.
- * Development only, and platform owners only,
- * like the rest of the mockup API.
+ * Development only, and platform owners only, like the rest of the mockup
+ * API.
  */
 export function registerDesignSystemRoutes(
   design: DesignOperations = BUILDER_DESIGN,
