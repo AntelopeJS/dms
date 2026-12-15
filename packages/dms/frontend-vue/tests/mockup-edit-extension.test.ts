@@ -72,7 +72,7 @@ beforeEach(async () => {
   runtime = stubMockupRuntime({
     spec: spec(),
     blocks: [KPI],
-    query: { name: "demo", page: "a" },
+    query: { page: "a" },
   });
   viewer = await mountViewer();
   await viewer.publish("state", STATE);

@@ -51,7 +51,7 @@ interface StubRoute {
 }
 
 function freshRoute(): StubRoute {
-  return { path: "/mockups", query: {} };
+  return { path: "/studio", query: {} };
 }
 
 interface RaisedToast {
@@ -125,7 +125,7 @@ it("opens the viewer of a mockup the created-mockups stream announces while the 
 
   latestSource().send(created("orders", "Orders desk"));
 
-  expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=orders");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/studio/orders");
   expect(toasts).toEqual([]);
 });
 
@@ -141,7 +141,7 @@ it("offers a mockup created anywhere else in a toast with an Open action, and mo
 
   toasts[0].actions[0].onClick();
 
-  expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=orders");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/studio/orders");
 });
 
 it("toasts instead of navigating when the user left the Mockups page before the mockup was created (fails on reading the page once, when the plugin starts, instead of when the mockup arrives)", () => {
@@ -154,18 +154,17 @@ it("toasts instead of navigating when the user left the Mockups page before the 
 });
 
 it("reads the Mockups page with a trailing slash too, and names the mockup by its folder when its spec has no title", () => {
-  route.path = "/mockups/";
+  route.path = "/studio/";
   latestSource().send(created("untitled"));
   route.path = "/dashboard";
   latestSource().send(created("second"));
 
-  expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=untitled");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/studio/untitled");
   expect(toasts[0].title).toBe('Mockup "second" created');
 });
 
 it("says nothing of a mockup whose viewer is already open, and still offers one that another viewer shows (fails on a toast after the New mockup form opened the viewer, or on a muted event for another mockup)", () => {
-  route.path = "/mockup";
-  route.query = { name: "orders" };
+  route.path = "/studio/orders";
 
   latestSource().send(created("orders", "Orders desk"));
   expect(push).not.toHaveBeenCalled();
@@ -193,7 +192,7 @@ it("encodes the mockup's name in the viewer's path and ignores an event that nam
   latestSource().send({ name: 3 });
   latestSource().feed.onEvent("other", created("ignored"));
 
-  expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=a%20b%26c");
+  expect(push).toHaveBeenCalledExactlyOnceWith("/studio/a%20b%26c");
   expect(toasts).toEqual([]);
 });
 

@@ -62,7 +62,7 @@ afterEach(() => {
 const writes = () =>
   runtime.authFetch.mock.calls.filter(([, init]) => init?.method);
 
-const HOME = { name: "demo" };
+const HOME = {};
 
 describe("opening the overview", () => {
   it("follows the mockup on one stream, however many pages its Overview draws (fails when each slot of the Overview follows the mockup on a stream of its own)", async () => {
@@ -94,7 +94,7 @@ describe("opening the overview", () => {
   });
 
   it("opens straight on the page a URL names, and back and forward step between it and the Overview (fails when ?page= is ignored or going back stays on the page)", async () => {
-    await mount(5, { query: { name: "demo", page: "p3" } });
+    await mount(5, { query: { page: "p3" } });
 
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p3");
@@ -104,7 +104,7 @@ describe("opening the overview", () => {
     await flush();
     expect(overview()).not.toBeNull();
 
-    runtime.route.query = { name: "demo", page: "p3" };
+    runtime.route.query = { page: "p3" };
     await flush();
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p3");
@@ -415,7 +415,7 @@ describe("the Overview as the mockup's home", () => {
     await wheel({ deltaX: 300, deltaY: 200 });
     expect(camera()).not.toEqual(fitted);
 
-    runtime.route.query = { name: "other" };
+    runtime.route.path = "/studio/other";
     viewer = await remountOverviewViewer(viewer, 5);
     await measure();
 

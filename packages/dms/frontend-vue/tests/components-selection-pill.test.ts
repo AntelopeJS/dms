@@ -85,7 +85,7 @@ describe("the selection pill on the Design system tab", () => {
     viewer.unmount();
     vi.unstubAllGlobals();
     ({ viewer } = await openComponents(
-      { name: "demo", page: "orders", focus: "registry:DmsSectionHeader" },
+      { page: "orders", focus: "registry:DmsSectionHeader" },
       [],
       [LOYALTY_BANNER],
     ));

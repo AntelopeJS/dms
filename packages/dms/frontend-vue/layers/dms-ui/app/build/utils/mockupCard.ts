@@ -2,8 +2,12 @@ import { isDashboardPath, type MockupSummary } from "./mockup";
 import type { MockupRelatedPage } from "./mockupBuilt";
 import { MOCKUP_PAGE_ID_PATTERN } from "./mockupSpec";
 
-/** The names the mockup API answers on its own routes: no mockup can take one. */
-export const MOCKUP_RESERVED_NAMES: readonly string[] = ["schema", "example"];
+/** The names no mockup can take: the mockup API answers some on its own routes, and `new` is the Studio's page that creates one. */
+export const MOCKUP_RESERVED_NAMES: readonly string[] = [
+  "schema",
+  "example",
+  "new",
+];
 
 /** How far a mockup has come, as its badge says it. */
 export type MockupStage =

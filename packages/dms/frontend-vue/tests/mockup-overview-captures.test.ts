@@ -378,7 +378,7 @@ describe("a viewer built again", () => {
     );
 
     viewer.unmount();
-    ({ viewer } = await mountOverviewViewer(12, [], { name: "demo" }));
+    ({ viewer } = await mountOverviewViewer(12, [], {}));
     await measure();
 
     expect(livePages()).toHaveLength(0);

@@ -51,7 +51,7 @@ describe("sketch frame", () => {
     );
     const link = drawn.querySelector("a");
     expect(link?.href).toBe(
-      `${window.location.origin}/mockup?name=demo&page=order-edit&record=o%222%26x`,
+      `${window.location.origin}/studio/demo?page=order-edit&record=o%222%26x`,
     );
     expect(link?.target).toBe("_top");
     expect(
@@ -64,7 +64,7 @@ describe("sketch frame", () => {
 
   it("leaves a link's row empty when the page shows none, so the page draws its sample row", async () => {
     mountSketch({
-      html: '<a href="/mockup?name=demo&amp;page=order&amp;record={{params.id}}" target="_top">Open</a>',
+      html: '<a href="/studio/demo?page=order&amp;record={{params.id}}" target="_top">Open</a>',
       height: 120,
     });
     await settle();
@@ -73,7 +73,7 @@ describe("sketch frame", () => {
       "text/html",
     );
     expect(drawn.querySelector("a")?.getAttribute("href")).toBe(
-      `${window.location.origin}/mockup?name=demo&page=order&record=`,
+      `${window.location.origin}/studio/demo?page=order&record=`,
     );
   });
 

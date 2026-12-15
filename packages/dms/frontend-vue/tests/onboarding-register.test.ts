@@ -337,7 +337,7 @@ it("sends the owner to the New mockup page from the Ready step in development, u
   );
   button(container, "page.onboarding.ready.submit_mockup").click();
   await settle();
-  expect(redirect).toHaveBeenCalledExactlyOnceWith("/mockups/new");
+  expect(redirect).toHaveBeenCalledExactlyOnceWith("/studio/new");
 });
 
 it("opens a next step's page from the Ready step", async () => {

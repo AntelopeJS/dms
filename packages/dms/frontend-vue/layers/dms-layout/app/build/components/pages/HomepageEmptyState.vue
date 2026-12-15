@@ -5,9 +5,9 @@ import {
   atomMarker,
   atomTheme,
 } from "#dms-ui/app/entries/utils/atoms";
+import { STUDIO_NEW_PATH } from "#dms-ui/app/entries/utils/mockupLinks";
 import type { EmptyStateVariant } from "#dms-ui/app/components/empty-state/EmptyState.vue";
 
-const NEW_MOCKUP_TARGET = "/mockups?new=1";
 const DOCS_TARGET =
   "https://dms.antelopejs.com/docs/building/pages-and-components";
 
@@ -50,7 +50,7 @@ const ownerActions = computed<ButtonProps[]>(() => [
   {
     label: t("page.homepage.owner_empty.create_mockup"),
     icon: "i-lucide-layout-template",
-    to: NEW_MOCKUP_TARGET,
+    to: STUDIO_NEW_PATH,
   },
   {
     label: t("page.homepage.owner_empty.read_docs"),

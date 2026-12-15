@@ -247,7 +247,7 @@ describe("a homepage without a page, in a project with no page of its own", () =
     );
     const links = [...host.querySelectorAll("a")];
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/mockups?new=1",
+      "/studio/new",
       "https://dms.antelopejs.com/docs/building/pages-and-components",
     ]);
     expect(links[0]?.textContent).toBe("Créer une maquette");

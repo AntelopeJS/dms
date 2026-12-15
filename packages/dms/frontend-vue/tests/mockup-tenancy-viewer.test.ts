@@ -145,10 +145,10 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
   });
 
   it("selects the first tenant while no page is open, on the Overview that opens the viewer, so the first page opened is drawn for it with no pick made (fails when SaaS mode needs a page to be open)", async () => {
-    await mount(SAAS_STATE, { name: "demo" });
+    await mount(SAAS_STATE, {});
     expect(rendered(viewer.posted)).toEqual([]);
 
-    runtime.route.query = { name: "demo", page: "orders" };
+    runtime.route.query = { page: "orders" };
     await flush();
     await viewer.say({ type: "ready" });
 
@@ -157,11 +157,11 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
   });
 
   it("starts on the tenant the page's query names, and on the first when it names none the spec lists (fails when the query is ignored or an unknown id stays active)", async () => {
-    await mount(SAAS_STATE, { name: "demo", page: "orders", tenant: "nordic" });
+    await mount(SAAS_STATE, { page: "orders", tenant: "nordic" });
     expect(navigationOf(lastRender()).workspace?.active).toBe("nordic");
     viewer.unmount();
 
-    await mount(SAAS_STATE, { name: "demo", page: "orders", tenant: "ghost" });
+    await mount(SAAS_STATE, { page: "orders", tenant: "ghost" });
     expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
   });
 

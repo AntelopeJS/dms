@@ -144,7 +144,7 @@ afterEach(() => {
 
 describe("Sync from build in the top bar", () => {
   it("offers the action on Home copied from the built page and extended in the mockup while its built file is unchanged, saying the mockup changed it (fails when the action waits for the built page to change)", async () => {
-    await mount({ name: "demo", page: "home" });
+    await mount({ page: "home" });
 
     expect(button()?.getAttribute("aria-label")).toBe(
       "dms.mockup.built_status_sync dms.mockup.built_status_edited_locally",
@@ -159,7 +159,7 @@ describe("Sync from build in the top bar", () => {
   it("offers it on every page related to a built page, with the status and the cause of each, and on no other page (fails when a page in sync loses the action, or one that differs shows no cause)", async () => {
     const shown = async (page: string) => {
       viewer?.unmount();
-      await mount({ name: "demo", page });
+      await mount({ page });
       return {
         status: button()?.getAttribute("data-dms-mockup-built-status"),
         hint: button() ? reasonOf(SYNC) : undefined,
@@ -185,7 +185,7 @@ describe("Sync from build in the top bar", () => {
   });
 
   it("shows the action disabled, the reason in its tooltip, while the built page cannot be read (fails when the action disappears instead)", async () => {
-    await mount({ name: "demo", page: "gone" });
+    await mount({ page: "gone" });
 
     expect(button()?.hasAttribute("disabled")).toBe(true);
     expect(reasonOf(SYNC)).toBe("dms.mockup.resync_blocked_builder_off");
@@ -196,7 +196,7 @@ describe("Sync from build in the top bar", () => {
 
 describe("Sync from build in the top bar, run", () => {
   it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would overwrite the current spec instead of the version on screen)", async () => {
-    await mount({ name: "demo", page: "home" });
+    await mount({ page: "home" });
     const past = mockupState({ revision: 0, pages: pages() });
     const version = (seq: number, summary: string) => ({
       seq,
@@ -232,7 +232,7 @@ describe("Sync from build in the top bar, run", () => {
   });
 
   it("asks to confirm, listing the blocks of the mockup the sync loses, and posts nothing when the developer cancels (fails on overwriting the page without a confirmation, or one that hides what is lost)", async () => {
-    await mount({ name: "demo", page: "home" });
+    await mount({ page: "home" });
     runtime.confirms.answer = false;
 
     await click();
@@ -247,7 +247,7 @@ describe("Sync from build in the top bar, run", () => {
   });
 
   it("once confirmed, posts the mockup, the page and the session's viewer to the one sync route, and a second click while it runs posts nothing more (fails on picking a route by the page's fields, syncing without the viewer, or running twice at once)", async () => {
-    await mount({ name: "demo", page: "home" });
+    await mount({ page: "home" });
 
     await click();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
@@ -260,7 +260,7 @@ describe("Sync from build in the top bar, run", () => {
     await click();
     expect(posts).toHaveLength(1);
 
-    posts[0]?.answer({ url: "/mockup?name=demo&page=home" });
+    posts[0]?.answer({ url: "/studio/demo?page=home" });
     await vi.waitFor(() =>
       expect(button()?.hasAttribute("disabled")).toBe(false),
     );
@@ -268,7 +268,7 @@ describe("Sync from build in the top bar, run", () => {
   });
 
   it("syncs an extension through the same route and dialog (fails when an extension is synced another way)", async () => {
-    await mount({ name: "demo", page: "orders-plus" });
+    await mount({ page: "orders-plus" });
 
     await click();
 
@@ -278,7 +278,7 @@ describe("Sync from build in the top bar, run", () => {
   });
 
   it("keeps the refusal of a held block in the dialog and lets the next click run (fails when a 409 is swallowed, or the button stays disabled after a failure)", async () => {
-    await mount({ name: "demo", page: "home" });
+    await mount({ page: "home" });
 
     await click();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
@@ -298,13 +298,13 @@ describe("Sync from build in the top bar, run", () => {
 
 describe("Sync from build in the Overview", () => {
   it("leaves the top bar without the status button, which belongs to an open page (fails when the bar shows the button of the page last opened over the diagram)", async () => {
-    await mount({ name: "demo" });
+    await mount({});
 
     expect(button()).toBeNull();
   });
 
   it("shows under Open on Home copied and extended in the mockup, with the warning on its title, and on no page related to no built page (fails when the Overview offers it only once the built page changed)", async () => {
-    await mount({ name: "demo" });
+    await mount({});
 
     await click('[data-dms-mockup-overview-frame="home"]');
     expect(find(OVERVIEW_SYNC("home"))?.textContent?.trim()).toBe(
@@ -326,7 +326,7 @@ describe("Sync from build in the Overview", () => {
   });
 
   it("shows it disabled, with the reason, on a page whose built page cannot be read (fails when it disappears)", async () => {
-    await mount({ name: "demo" });
+    await mount({});
 
     await click('[data-dms-mockup-overview-frame="gone"]');
 
@@ -337,7 +337,7 @@ describe("Sync from build in the Overview", () => {
   });
 
   it("syncs the picked page once confirmed, and opens nothing (fails on syncing another page, skipping the confirmation, or navigating to the page)", async () => {
-    await mount({ name: "demo" });
+    await mount({});
     await click('[data-dms-mockup-overview-frame="home"]');
 
     await click(OVERVIEW_SYNC("home"));

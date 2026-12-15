@@ -17,6 +17,7 @@ import {
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
 import {
   mockupLinkOf,
+  mockupPageHref,
   mockupPageParams,
 } from "../layers/dms-ui/app/entries/utils/mockupLinks";
 import {
@@ -38,17 +39,22 @@ import {
 const ORIGIN = window.location.origin;
 
 describe("mockup links", () => {
-  it("reads the page and the row a viewer URL of this dashboard opens, and nothing from any other URL", () => {
+  it("reads the page and the row a Studio URL of this dashboard opens, and nothing from any other URL (fails when a link to the Studio's list, another page of the Studio, a viewer URL naming no page, or another site opens a page)", () => {
     expect(
-      mockupLinkOf("/mockup?name=demo&page=order&record=o2", ORIGIN),
+      mockupLinkOf("/studio/demo?page=order&record=o2", ORIGIN),
     ).toEqual({ page: "order", record: "o2" });
-    expect(mockupLinkOf("/mockup?name=demo&page=orders", ORIGIN)).toEqual({
+    expect(mockupLinkOf("/studio/demo?page=orders", ORIGIN)).toEqual({
+      page: "orders",
+    });
+    expect(mockupLinkOf(mockupPageHref("orders"), ORIGIN)).toEqual({
       page: "orders",
     });
     expect(mockupLinkOf("/orders/o2", ORIGIN)).toBeUndefined();
-    expect(mockupLinkOf("/mockup?name=demo", ORIGIN)).toBeUndefined();
+    expect(mockupLinkOf("/studio/demo", ORIGIN)).toBeUndefined();
+    expect(mockupLinkOf("/studio/new?page=orders", ORIGIN)).toBeUndefined();
+    expect(mockupLinkOf("/studio/demo/x?page=orders", ORIGIN)).toBeUndefined();
     expect(
-      mockupLinkOf("https://elsewhere.test/mockup?page=orders", ORIGIN),
+      mockupLinkOf("https://elsewhere.test/studio/demo?page=orders", ORIGIN),
     ).toBeUndefined();
   });
 
@@ -182,7 +188,7 @@ describe("links in the preview frame", () => {
   });
 
   it("hands the viewer a visit to a page of the mockup and cancels every visit off the preview's page (fails when a link loads the dashboard in the frame)", () => {
-    const toMockupPage = visit("/mockup?name=demo&page=order&record=o2");
+    const toMockupPage = visit("/studio/demo?page=order&record=o2");
     const toDashboard = visit("/orders/o2");
     const sameQuery = visit(`${window.location.pathname}?orders.view=paid`);
 
@@ -200,7 +206,7 @@ describe("links in the preview frame", () => {
   });
 
   it("cancels the prefetch of a hovered link and opens nothing (fails when resting the pointer on a link opens its page)", () => {
-    const toMockupPage = visit("/mockup?name=demo&page=order&record=o2", {
+    const toMockupPage = visit("/studio/demo?page=order&record=o2", {
       prefetch: true,
     });
     const toDashboard = visit("/orders/o2", { prefetch: true });
@@ -211,7 +217,7 @@ describe("links in the preview frame", () => {
   });
 
   it("follows a plain click on a link to a page of the mockup while nothing is inspected, and only a Ctrl or ⌘ click while inspecting, which then picks nothing (fails when a plain click leaves edit mode)", async () => {
-    const anchor = anchorTo("/mockup?name=demo&page=orders");
+    const anchor = anchorTo("/studio/demo?page=orders");
 
     const plain = click(anchor);
     expect(plain.defaultPrevented).toBe(true);
@@ -303,7 +309,6 @@ describe("following links in the viewer", () => {
     await viewer?.say({ type: "navigate", id: "order", record: "o2" });
 
     expect(runtime.pushes.at(-1)).toEqual({
-      name: "demo",
       page: "order",
       record: "o2",
     });
@@ -312,7 +317,7 @@ describe("following links in the viewer", () => {
       params: { id: "o2" },
     });
 
-    runtime.route.query = { name: "demo", page: "orders" };
+    runtime.route.query = { page: "orders" };
     await flush();
     const back = rendered(viewer?.posted ?? []).at(-1);
     expect(back?.tree).toEqual(LIST.tree);
@@ -323,20 +328,19 @@ describe("following links in the viewer", () => {
     await viewer?.say({ type: "navigate", id: "order", record: "o2" });
     await viewer?.say({ type: "navigate", id: "order-edit" });
     expect(runtime.pushes.at(-1)).toEqual({
-      name: "demo",
       page: "order-edit",
       record: "o2",
     });
 
     await viewer?.say({ type: "navigate", id: "orders" });
     await viewer?.say({ type: "navigate", id: "order-edit" });
-    expect(runtime.pushes.at(-1)).toEqual({ name: "demo", page: "order-edit" });
+    expect(runtime.pushes.at(-1)).toEqual({ page: "order-edit" });
   });
 
   it("shows a page with a route on its sample row when no link named one", async () => {
     await viewer?.say({ type: "navigate", id: "order" });
 
-    expect(runtime.pushes.at(-1)).toEqual({ name: "demo", page: "order" });
+    expect(runtime.pushes.at(-1)).toEqual({ page: "order" });
     expect(rendered(viewer?.posted ?? []).at(-1)?.params).toEqual({ id: "o1" });
   });
 

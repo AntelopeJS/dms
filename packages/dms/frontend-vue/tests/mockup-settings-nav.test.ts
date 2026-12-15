@@ -70,13 +70,13 @@ describe("the settings navigation a mockup preview takes from its navigation", (
             "settings.workspace.general",
             "General",
             "i-ph-gear",
-            "/mockup?page=settings.workspace.general",
+            "/studio?page=settings.workspace.general",
           ],
           [
             "billing-notes",
             "Billing",
             "i-ph-credit-card",
-            "/mockup?page=billing-notes",
+            "/studio?page=billing-notes",
           ],
         ],
       ],
@@ -87,7 +87,7 @@ describe("the settings navigation a mockup preview takes from its navigation", (
             "notifications",
             "Notifications",
             "i-ph-gear-six",
-            "/mockup?page=notifications",
+            "/studio?page=notifications",
           ],
         ],
       ],
@@ -212,7 +212,7 @@ describe("the settings navigation of a mockup preview acts for the viewer", () =
       parentWindow.postMessage.mock.calls.map(([message]) => message),
     ).toMatchObject([{ type: "navigate", id: SETTINGS_ROOT_PAGE_ID }]);
     expect(all?.getAttribute("to")).toBe(
-      "/mockup?page=" + encodeURIComponent(SETTINGS_ROOT_PAGE_ID),
+      "/studio?page=" + encodeURIComponent(SETTINGS_ROOT_PAGE_ID),
     );
     expect(all?.hasAttribute("aria-current")).toBe(false);
   });

@@ -74,7 +74,7 @@ describe("the page fills the canvas", () => {
   });
 
   it("fills the canvas at the mobile width too", async () => {
-    stubMockupRuntime({ query: { name: "demo", width: "mobile" } });
+    stubMockupRuntime({ query: { width: "mobile" } });
     viewer = await mountViewer();
     await viewer.publish("state", mockupState());
     await viewer.say({ type: "ready" });

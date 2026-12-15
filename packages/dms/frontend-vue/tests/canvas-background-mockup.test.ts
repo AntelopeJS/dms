@@ -33,7 +33,7 @@ function dotsOf(element: HTMLElement) {
 }
 
 async function mountOverview(): Promise<HTMLElement> {
-  ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
+  ({ viewer } = await mountOverviewViewer(3, [], {}));
   await driver.measure();
   return defined(driver.overview());
 }

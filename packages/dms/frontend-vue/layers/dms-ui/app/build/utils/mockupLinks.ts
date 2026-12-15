@@ -30,14 +30,11 @@ export function mockupNameOfPath(path: string): string | undefined {
   }
 }
 
-/** Where the viewer draws a mockup: a spec's `page:<id>` link compiles to it. */
-export const MOCKUP_VIEWER_PATH = "/mockup";
-
 const PAGE_QUERY = "page";
 
-/** The link to the page `id` of the mockup, in the viewer: what a click in the preview follows to open it. */
+/** The link to the page `id` of the mockup the viewer shows: what a click in the preview follows to open it. */
 export function mockupPageHref(id: string): string {
-  return `${MOCKUP_VIEWER_PATH}?${PAGE_QUERY}=${encodeURIComponent(id)}`;
+  return `${STUDIO_PATH}?${PAGE_QUERY}=${encodeURIComponent(id)}`;
 }
 
 /** The viewer's query naming the row a page with a route shows. */
@@ -57,12 +54,11 @@ export const FOCUS_QUERY = "focus";
 
 /**
  * The query parameters the viewer and its preview read themselves: the
- * mockup, the page, the open module store, the canvas width, the data shown,
+ * page, the open module store, the canvas width, the data shown,
  * the preview's state, its fixtures-only switch, and the editor's mode and
  * Components selection.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
-  "name",
   PAGE_QUERY,
   STORE_QUERY,
   "width",
@@ -103,7 +99,9 @@ export interface MockupLink {
 /**
  * The mockup page `href` links to, read against `base`, or undefined for a
  * link anywhere else: another site, another page of the dashboard, or a
- * viewer URL naming no page.
+ * Studio URL naming no page. A compiled spec's links point at a mockup's
+ * viewer, and {@link mockupPageHref}'s at the Studio itself, which opens the
+ * mockup on screen.
  */
 export function mockupLinkOf(
   href: string,
@@ -112,7 +110,12 @@ export function mockupLinkOf(
   if (!URL.canParse(href, base)) return undefined;
   const url = new URL(href, base);
   if (url.origin !== new URL(base).origin) return undefined;
-  if (url.pathname !== MOCKUP_VIEWER_PATH) return undefined;
+  if (
+    url.pathname !== STUDIO_PATH &&
+    mockupNameOfPath(url.pathname) === undefined
+  ) {
+    return undefined;
+  }
   const page = url.searchParams.get(PAGE_QUERY);
   if (!page) return undefined;
   const record = url.searchParams.get(RECORD_QUERY);

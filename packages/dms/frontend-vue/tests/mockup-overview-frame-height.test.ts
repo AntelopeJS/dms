@@ -82,7 +82,7 @@ async function openBoard(
   ({ viewer, runtime } = await mountOverviewViewer(
     pages.length,
     [],
-    { name: "demo" },
+    {},
     pages,
     { stored },
   ));

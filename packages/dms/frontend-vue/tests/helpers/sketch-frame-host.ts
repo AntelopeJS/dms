@@ -63,7 +63,7 @@ export function mountSketchRef(sketch: Readonly<Ref<PreviewSketch>>): void {
 }
 
 export const PAGE_LINK_SKETCH: PreviewSketch = {
-  html: '<a href="/mockup?name=demo&amp;page=order-edit&amp;record={{params.id}}" target="_top">Edit</a>',
+  html: '<a href="/studio/demo?page=order-edit&amp;record={{params.id}}" target="_top">Edit</a>',
   height: 120,
 };
 
@@ -79,7 +79,7 @@ export const frame = () =>
   );
 
 export const PAGE_LINK =
-  '<a href="/mockup?name=demo&amp;page=order" target="_top">Order</a>';
+  '<a href="/studio/demo?page=order" target="_top">Order</a>';
 
 /** Mounts each test's sketch in a fresh host, with the translations and theme it needs, and unmounts it after. */
 export function useSketchHost(): void {

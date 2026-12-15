@@ -182,7 +182,7 @@ describe("the Health menu entry and panel", () => {
 
   it.each([
     ["the Diagram with a page open", undefined, "view_pages", "pages"],
-    ["the Diagram's Overview", { name: "demo" }, "view_pages", "pages"],
+    ["the Diagram's Overview", undefined, "view_pages", "pages"],
     ["the Database", undefined, "view_database", "pages"],
     ["the Design system", undefined, "mode_design", "design"],
   ] as const)(

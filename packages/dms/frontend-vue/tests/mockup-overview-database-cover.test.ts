@@ -37,7 +37,7 @@ const liveFrames = () => findAll("[data-dms-mockup-overview-preview]").length;
 
 describe("the Overview's live frames under the DB explorer", () => {
   it("unloads every live frame while the explorer covers the canvas, then boots them again one at a time on the same camera (fails when the frames stay loaded under the explorer, all boot at once on the way back, or the camera moves)", async () => {
-    ({ viewer } = await mountOverviewViewer(3, [], { name: "demo" }));
+    ({ viewer } = await mountOverviewViewer(3, [], {}));
     await viewer.publish(
       "state",
       mockupState({ pages: overviewPages(3), entities: ENTITIES }),

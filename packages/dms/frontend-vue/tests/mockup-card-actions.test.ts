@@ -31,7 +31,7 @@ it("gives each card a labelled menu that opens its viewer, renames, copies and d
   ).toBe("Actions for Bike rental");
 
   await click(menuItem(own, "Open"));
-  expect(navigateTo).toHaveBeenCalledWith("/mockup?name=bike-rental");
+  expect(navigateTo).toHaveBeenCalledWith("/studio/bike-rental");
 });
 
 it("deletes a mockup only once the user confirmed, then reads the list again (fails on deleting without asking or after a refusal, deleting another mockup than the card's, or leaving the card on screen)", async () => {
@@ -93,6 +93,8 @@ it("renames through a form that sends only what changed and refuses a name the A
   expect(root.querySelector("[data-modal]")?.textContent).toContain("reserved");
   await type("[data-dms-mockup-rename-name]", "example");
   expect(save()?.hasAttribute("disabled")).toBe(true);
+  await type("[data-dms-mockup-rename-name]", "new");
+  expect(save()?.hasAttribute("disabled")).toBe(true);
 
   await type("[data-dms-mockup-rename-name]", "bike-hire");
   expect(save()?.hasAttribute("disabled")).toBe(false);
@@ -143,7 +145,7 @@ it("opens the New mockup page from the first card without dispatching any reques
   window.removeEventListener("dms:assistant-prompt", listen);
 
   expect(details).toEqual([]);
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockups/new");
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/new");
   expect(root.querySelector("[data-modal]")).toBeNull();
   expect(root.querySelector("[data-dms-mockup-prompt]")).toBeNull();
 });
@@ -156,5 +158,5 @@ it("offers New mockup under the empty state too, and it goes to the page (fails 
   expect(button?.textContent?.trim()).toBe("New mockup");
 
   await click(button ?? root);
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockups/new");
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/new");
 });

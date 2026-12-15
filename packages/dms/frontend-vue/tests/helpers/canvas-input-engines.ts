@@ -75,7 +75,7 @@ const ZOOM_BOUNDS = { min: 0.02, max: 2 } as const;
 
 /** The Overview of a mockup, read through the transform of its world. */
 export async function mountOverviewCanvas(): Promise<MountedCanvas> {
-  const mounted = await mountOverviewViewer(3, [], { name: "demo" });
+  const mounted = await mountOverviewViewer(3, [], {});
   const driver = overviewDriver(() => mounted.viewer);
   await driver.measure();
   const box = {

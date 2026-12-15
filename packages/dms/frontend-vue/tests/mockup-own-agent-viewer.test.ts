@@ -164,7 +164,7 @@ describe("the modal", () => {
     viewer.unmount();
     vi.unstubAllGlobals();
 
-    await open({}, { name: "demo" });
+    await open({}, {});
     await click(ITEM);
     expect(find('[data-dms-mockup-own-agent-prompt="build"]')).not.toBeNull();
     expect(

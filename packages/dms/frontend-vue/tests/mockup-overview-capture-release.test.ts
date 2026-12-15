@@ -45,7 +45,7 @@ async function openBoard(count: number): Promise<void> {
   ({ viewer, runtime } = await mountOverviewViewer(
     count,
     [],
-    { name: "demo" },
+    {},
     overviewPages(count),
   ));
   vi.stubGlobal("fetch", async (url: string) => ({

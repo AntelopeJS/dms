@@ -17,11 +17,11 @@ function backend(answer: Answer) {
 }
 
 it("syncs a page of a mockup in one request, whatever it copies or extends, and answers the synced page's URL (fails on a client that picks its endpoint by the page's fields)", async () => {
-  const fetch = backend({ url: "/mockup?name=demo&page=home" });
+  const fetch = backend({ url: "/studio/demo?page=home" });
 
   const url = await syncFromBuild(fetch, "demo", "home", "viewer-1");
 
-  expect(url).toBe("/mockup?name=demo&page=home");
+  expect(url).toBe("/studio/demo?page=home");
   expect(fetch.mock.calls).toEqual([
     [
       ENDPOINT,

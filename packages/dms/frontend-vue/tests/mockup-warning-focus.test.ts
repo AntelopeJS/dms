@@ -122,7 +122,7 @@ async function goTo(index: number): Promise<void> {
 let runtime: ReturnType<typeof stubMockupRuntime>;
 
 async function mount(
-  query: Record<string, string> = { name: "demo", page: "orders" },
+  query: Record<string, string> = { page: "orders" },
 ) {
   scrollTo.mockClear();
   Object.defineProperty(HTMLElement.prototype, "scrollTo", {
@@ -234,7 +234,7 @@ describe("the warnings in the floating Health panel", () => {
 });
 
 describe("the warnings in Health on the Overview", () => {
-  beforeEach(() => mount({ name: "demo" }));
+  beforeEach(() => mount({}));
 
   it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {
     await goTo(2);

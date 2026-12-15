@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
 import { nextTick } from "vue";
 import { expect, it } from "vitest";
-import {
-  built,
-  mountCards,
-  mountNewPage,
-  replaceRoute,
-} from "./helpers/mockup-cards-runtime";
+import { mountNewPage } from "./helpers/mockup-cards-runtime";
 
 const TITLE = "[data-dms-mockup-new-title]";
 const DESCRIPTION = "[data-dms-mockup-new-description]";
@@ -31,67 +26,6 @@ async function type(
   input.dispatchEvent(new Event("input"));
   await nextTick();
 }
-
-it("replaces /mockups?new=1 with /mockups/new, carrying the title and the description and dropping every other key (fails on a link that stays on the list, a table page, sort or search carried to the new page, or a prefill that is dropped)", async () => {
-  await mountCards(
-    [built],
-    {},
-    {
-      query: {
-        new: "1",
-        title: "Order desk",
-        description: "A back office for orders",
-        page: "2",
-        q: "bike",
-      },
-    },
-  );
-
-  expect(replaceRoute).toHaveBeenCalledExactlyOnceWith({
-    path: "/mockups/new",
-    query: { title: "Order desk", description: "A back office for orders" },
-  });
-});
-
-it("redirects with an empty query when the link carries neither prefill (fails on a redirect that invents a title or keeps new=1)", async () => {
-  await mountCards([built], {}, { query: { new: "1" } });
-
-  expect(replaceRoute).toHaveBeenCalledExactlyOnceWith({
-    path: "/mockups/new",
-    query: {},
-  });
-});
-
-it("does not redirect for another value of new, or without it (fails on a list that leaves for the new page on any query)", async () => {
-  const queries: Record<string, string>[] = [
-    {},
-    { new: "0" },
-    { new: "" },
-    { page: "2" },
-  ];
-  for (const query of queries) {
-    const root = await mountCards([built], {}, { query });
-
-    expect(root.querySelector("[data-dms-mockup-cards]")).not.toBeNull();
-    expect(replaceRoute).not.toHaveBeenCalled();
-  }
-});
-
-it("redirects again when a link to /mockups?new=1 is followed while the list is open (fails on a watcher that never sees the second link)", async () => {
-  await mountCards([built], {}, { query: { new: "1" } });
-  expect(replaceRoute).toHaveBeenCalledTimes(1);
-
-  await replaceRoute({
-    path: "/mockups",
-    query: { new: "1", title: "Second" },
-  });
-  await nextTick();
-
-  expect(replaceRoute).toHaveBeenLastCalledWith({
-    path: "/mockups/new",
-    query: { title: "Second" },
-  });
-});
 
 it("prefills the title and the description from the query, with or without an assistant (fails on a prefill that is dropped, put in the wrong field, or dropped for want of an assistant)", async () => {
   const root = await mountNewPage({

@@ -35,7 +35,7 @@ describe("sketch frame navigation", () => {
     ],
     [
       "a page of the mockup on another site",
-      '<a href="https://example.invalid/mockup?name=demo&amp;page=x" target="_top">Out</a>',
+      '<a href="https://example.invalid/studio/demo?page=x" target="_top">Out</a>',
     ],
     [
       "an area of an image map",

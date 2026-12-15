@@ -1,5 +1,4 @@
-/** The paths of the Studio: the viewer of one mockup, and the list of mockups with the page that creates one under it. */
-const STUDIO_PATHS = ["/mockup", "/mockups"];
+import { isStudioPath } from "#dms-ui/app/entries/utils/mockupLinks";
 
 /** The corners the toaster stacks its toasts in. */
 export type ToasterPosition = "bottom-left" | "bottom-right";
@@ -10,8 +9,5 @@ export type ToasterPosition = "bottom-left" | "bottom-right";
  * elsewhere.
  */
 export function toasterPositionFor(path: string): ToasterPosition {
-  const isStudio = STUDIO_PATHS.some(
-    (studio) => path === studio || path.startsWith(`${studio}/`),
-  );
-  return isStudio ? "bottom-left" : "bottom-right";
+  return isStudioPath(path) ? "bottom-left" : "bottom-right";
 }

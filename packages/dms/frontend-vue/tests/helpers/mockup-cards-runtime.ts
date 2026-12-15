@@ -389,7 +389,7 @@ export function mountCards(
   );
 }
 
-/** Mounts the New mockup page, as the router would at `/mockups/new`. */
+/** Mounts the New mockup page, as the router would at `/studio/new`. */
 export function mountNewPage(options: CardsOptions = {}): Promise<HTMLElement> {
   return mountApp(MockupNew, {}, options);
 }

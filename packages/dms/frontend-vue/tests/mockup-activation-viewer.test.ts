@@ -83,7 +83,7 @@ async function openBoard(stored: Record<string, StoredPageCapture>) {
   ({ viewer, runtime } = await mountOverviewViewer(
     PAGES.length,
     [],
-    { name: "demo" },
+    {},
     PAGES,
     { stored },
   ));
@@ -202,7 +202,7 @@ describe("opening a page", () => {
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
 
-    runtime.route.query = { name: "demo", page: "p3" };
+    runtime.route.query = { page: "p3" };
     await flush();
     await viewer.say({ type: "layout", blocks: LAYOUT });
     expect(phase()).toBe("swapping");
@@ -239,7 +239,7 @@ describe("switching pages", () => {
     await wait(FADE_WAIT_MS);
     const first = defined(lastRenderScope());
 
-    runtime.route.query = { name: "demo", page: "p3" };
+    runtime.route.query = { page: "p3" };
     await flush();
 
     expect(phase()).toBe("swapping");
@@ -284,7 +284,7 @@ describe("switching pages", () => {
     await openPage("p2");
     const before = defined(lastRenderScope());
 
-    runtime.route.query = { name: "demo", page: "p3" };
+    runtime.route.query = { page: "p3" };
     await flush();
     await viewer.say({ type: "drawn", scope: before });
 
@@ -347,7 +347,7 @@ describe("the image shown in the frame's place", () => {
       "p1",
     );
 
-    runtime.route.query = { name: "demo", page: "p3" };
+    runtime.route.query = { page: "p3" };
     await flush();
 
     expect(image()?.getAttribute("data-dms-mockup-activation-capture")).toBe(

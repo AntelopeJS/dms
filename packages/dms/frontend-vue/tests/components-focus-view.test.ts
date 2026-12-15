@@ -332,7 +332,7 @@ describe("the keyboard and the ring when Focus opens", () => {
     viewer.unmount();
     vi.unstubAllGlobals();
     const focus = "block:TableView";
-    await openComponents({ name: "demo", page: "orders", focus });
+    await openComponents({ page: "orders", focus });
 
     expect(center()).toBe("block:TableView");
     expect(document.activeElement).toBe(find("[data-dms-focus-stage]"));

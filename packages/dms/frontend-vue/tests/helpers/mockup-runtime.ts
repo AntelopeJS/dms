@@ -39,6 +39,7 @@ import type {
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import { mockupViewerPath } from "../../layers/dms-ui/app/entries/utils/mockupLinks";
 import { ASSISTANT_ACTIONS_KEY } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
 import type { ConfirmOptions } from "../../layers/dms-ui/app/composables/confirm/types";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
@@ -124,8 +125,22 @@ function sharedRefs(): (
   };
 }
 
+/** What a router push or replace names: a push of a query alone keeps the path the route is on. */
+interface RouteTarget {
+  path?: string;
+  query?: Record<string, string>;
+}
+
+function moveRoute(
+  route: { path: string; query: Record<string, string> },
+  to: RouteTarget,
+): void {
+  if (to.query) route.query = to.query;
+  if (to.path !== undefined) route.path = to.path;
+}
+
 interface RuntimeOptions {
-  /** The viewer's URL query: by default the first page of {@link mockupSpec} open, not the Overview. */
+  /** The viewer's URL query, on the path of the mockup `demo`: by default the first page of {@link mockupSpec} open, not the Overview. */
   query?: Record<string, string>;
   mockups?: Array<{ name: string; title?: string; pages: number }>;
   spec?: MockupSpecDocument;
@@ -332,20 +347,18 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     processI18n: (text: string) => text,
   }));
   const route = reactive({
-    path: "/mockup",
-    query: options.query ?? { name: "demo", page: "orders" },
+    path: mockupViewerPath("demo"),
+    query: options.query ?? { page: "orders" },
   });
   const pushes: Record<string, string>[] = [];
   vi.stubGlobal("useDmsRoute", () => route);
   vi.stubGlobal("useDmsRouter", () => ({
-    push: async (to: { query?: Record<string, string> }) => {
+    push: async (to: RouteTarget) => {
       if (!to.query) return;
       pushes.push(to.query);
-      route.query = to.query;
+      moveRoute(route, to);
     },
-    replace: async (to: { query?: Record<string, string> }) => {
-      if (to.query) route.query = to.query;
-    },
+    replace: async (to: RouteTarget) => moveRoute(route, to),
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend/" } },
@@ -429,13 +442,13 @@ const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
 
 /** What a viewer is mounted with besides its stubs. */
 export interface ViewerOptions {
-  /** Inside `/mockup`'s layout. */
+  /** Inside the Studio's layout. */
   inLayout?: boolean;
   /** The assistant the tab has, provided under its public key as dms-assistant does; absent, the tab has none. */
   assistant?: { isAvailable: boolean };
 }
 
-/** `DmsMockupViewer`'s app, with `standIns` for the components the stubs leave out, inside `/mockup`'s layout with `inLayout`. */
+/** `DmsMockupViewer`'s app, with `standIns` for the components the stubs leave out, inside the Studio's layout with `inLayout`. */
 export async function createViewerApp(
   standIns: Readonly<Record<string, Component>> = {},
   options: ViewerOptions = {},
@@ -466,7 +479,7 @@ export async function createViewerApp(
 
 /**
  * Mounts `DmsMockupViewer` against the fake feed and a spied preview window,
- * inside `/mockup`'s layout with `inLayout`. The spy follows the preview's
+ * inside the Studio's layout with `inLayout`. The spy follows the preview's
  * current window, because switching the page replaces the frame.
  */
 export async function mountViewer(

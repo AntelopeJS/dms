@@ -60,7 +60,7 @@ export function overviewPages(count: number, prefix = "p") {
 export async function mountOverviewViewer(
   count: number,
   notes: MockupAnnotation[] = [],
-  query: Record<string, string> = { name: "demo", page: "p1" },
+  query: Record<string, string> = { page: "p1" },
   pages: MockupPageState[] = overviewPages(count),
   captures?: FakePageCapturesOptions,
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {

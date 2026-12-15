@@ -363,7 +363,7 @@ describe("the page header a mockup draws", () => {
 });
 
 describe("pressing a button of the page header a mockup draws", () => {
-  const VIEWER_URL = "/mockup?name=shop&page=order-new";
+  const VIEWER_URL = "/studio/shop?page=order-new";
   const PRESSABLE: PreviewHeader = {
     title: "Orders",
     actions: [
@@ -434,7 +434,7 @@ describe("the top bar a mockup draws", () => {
       id: "dev:mockups",
       icon: "i-ph-frame-corners-light",
       label: "Mockups",
-      onSelect: () => void navigateDms("/mockups"),
+      onSelect: () => void navigateDms("/studio"),
     });
     app = createApp(PreviewTopBar, {
       title: "Orders",
