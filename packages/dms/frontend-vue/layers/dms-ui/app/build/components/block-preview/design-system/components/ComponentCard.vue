@@ -127,7 +127,9 @@ const isAtom = computed(
             :selected="isSelected ? variant : undefined"
             :focused="focusedCell"
             :is-reached="!!reach"
-            @pick="(sample, state) => emit('select', { variant: sample, state })"
+            @pick="
+              (sample, state) => emit('select', { variant: sample, state })
+            "
           />
           <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
           <template v-else-if="card.kind === 'block'">

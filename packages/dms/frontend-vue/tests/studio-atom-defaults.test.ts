@@ -20,9 +20,9 @@ import MockupLayout from "../layers/dms-layout/app/custom-layouts/MockupLayout.v
 import { designUi } from "../layers/dms-layout/app/theme/design";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import design from "./fixtures/dms-design";
-import DesignSurfaceAtoms from "../layers/dms-ui/app/build/components/block-preview/design-system/components/DesignSurfaceAtoms.vue";
-import { useStudioAtoms } from "../layers/dms-ui/app/build/composables/layout/studioAtoms";
-import { DMS_ATOM_DEFAULTS } from "../layers/dms-ui/app/build/utils/designComponents";
+import DesignSurfaceAtoms from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/DesignSurfaceAtoms";
+import { useStudioAtoms } from "../layers/dms-ui/app/entries/composables/layout/studioAtoms";
+import { DMS_ATOM_DEFAULTS } from "../layers/dms-ui/app/entries/utils/designComponents";
 import { stubMockupRuntime } from "./helpers/mockup-runtime";
 
 const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
