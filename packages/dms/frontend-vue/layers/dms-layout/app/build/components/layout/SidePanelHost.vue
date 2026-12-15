@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DashboardSidePanel from "./DashboardSidePanel.vue";
 import { useActiveSidePanel } from "#dms-ui/app/entries/composables/layout/sidePanelState";
+import { useStudioAtoms } from "#dms-ui/app/entries/composables/layout/studioAtoms";
 
 /**
  * The open side panel, rendered once for the whole app as an app overlay, outside
@@ -10,6 +11,7 @@ import { useActiveSidePanel } from "#dms-ui/app/entries/composables/layout/sideP
  * bookkeeping.
  */
 const { panel } = useActiveSidePanel();
+useStudioAtoms();
 </script>
 
 <template>

@@ -9,6 +9,7 @@ import type {
 import AtomVariants from "./AtomVariants.vue";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
 import ComponentCardPreview from "./ComponentCardPreview.vue";
+import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 import ComponentCardTabs from "./ComponentCardTabs.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
@@ -119,24 +120,26 @@ const isAtom = computed(
         data-dms-component-card-body
         data-dms-design-surface
       >
-        <AtomVariants
-          v-if="isAtom && card.family"
-          :family="card.family"
-          :selected="isSelected ? variant : undefined"
-          :focused="focusedCell"
-          :is-reached="!!reach"
-          @pick="(sample, state) => emit('select', { variant: sample, state })"
-        />
-        <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-        <template v-else-if="card.kind === 'block'">
-          <ComponentCardTabs
-            :card="card"
-            :tab="tab"
-            @pick="(sample) => emit('select', { sample })"
+        <DesignSurfaceAtoms>
+          <AtomVariants
+            v-if="isAtom && card.family"
+            :family="card.family"
+            :selected="isSelected ? variant : undefined"
+            :focused="focusedCell"
+            :is-reached="!!reach"
+            @pick="(sample, state) => emit('select', { variant: sample, state })"
           />
-          <ComponentCardPreview :card="card" :tab="tab" />
-        </template>
-        <ComponentCardAbout v-else :card="card" />
+          <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+          <template v-else-if="card.kind === 'block'">
+            <ComponentCardTabs
+              :card="card"
+              :tab="tab"
+              @pick="(sample) => emit('select', { sample })"
+            />
+            <ComponentCardPreview :card="card" :tab="tab" />
+          </template>
+          <ComponentCardAbout v-else :card="card" />
+        </DesignSurfaceAtoms>
         <CanvasNameTile :name="title" />
         <ReachTint v-if="reach" :reach="reach" />
       </div>

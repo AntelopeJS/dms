@@ -9,6 +9,7 @@ import {
 } from "../../../../utils/designComponents";
 import type { AtomUsage } from "../../../../utils/mockupAtomUsage";
 import DesignAtomSample from "./DesignAtomSample.vue";
+import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 
 /**
  * The variants of the atom the inspector tunes, as compact live tiles in two
@@ -139,7 +140,9 @@ function pick(sample: RegistryVariant): void {
               class="pointer-events-none"
               :style="sampleStyle(sample, 0.75)"
             >
-              <DesignAtomSample :sample="sample" />
+              <DesignSurfaceAtoms>
+                <DesignAtomSample :sample="sample" />
+              </DesignSurfaceAtoms>
             </span>
           </span>
           <span
@@ -232,7 +235,9 @@ function pick(sample: RegistryVariant): void {
                     class="pointer-events-none"
                     :style="sampleStyle(sample, 0.5)"
                   >
-                    <DesignAtomSample :sample="sample" />
+                    <DesignSurfaceAtoms>
+                      <DesignAtomSample :sample="sample" />
+                    </DesignSurfaceAtoms>
                   </span>
                 </span>
                 <span

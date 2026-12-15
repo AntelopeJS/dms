@@ -4,6 +4,7 @@ import {
   SIDE_PANEL_ROOM_CLASS,
   useSidePanelRoom,
 } from "#dms-ui/app/entries/composables/layout/sidePanelState";
+import { useStudioAtoms } from "#dms-ui/app/entries/composables/layout/studioAtoms";
 import { STUDIO_PATH } from "#dms-ui/app/entries/utils/mockupLinks";
 
 defineOptions({
@@ -14,7 +15,8 @@ defineOptions({
  * The layout of every page of the Studio, which draws no DMS sidebar and no
  * DMS header, and marks `<html>` with `data-dms-studio` so the Studio's fixed
  * theme applies, and itself with `data-dms-chrome` so the platform design
- * system's atom settings stay off its pages. The mockup's viewer draws its own header. The list and the
+ * system's atom settings stay off its pages, its atoms' variants and colors
+ * included (`useStudioAtoms`). The mockup's viewer draws its own header. The list and the
  * New mockup page set `place`, which makes the layout draw the Studio's header
  * with that page's crumb, bind it as the side panel's header, and scroll the
  * page under it, under the page's `description` when it has one.
@@ -31,6 +33,7 @@ const { t } = useI18n();
 const { processI18n } = useTranslation();
 const { vars, headerRef } = useSidePanelRoom({ fallbackTop: TOP_BAR_HEIGHT });
 useHead({ htmlAttrs: { "data-dms-studio": "" } });
+useStudioAtoms();
 </script>
 
 <template>

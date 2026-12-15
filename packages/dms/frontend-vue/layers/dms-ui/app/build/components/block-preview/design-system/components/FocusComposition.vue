@@ -4,6 +4,7 @@ import { drawComposition } from "../../../../composition/drawComposition";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import type { CardReach } from "../../../../utils/canvasReach";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
+import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 import ReachTint from "./ReachTint.vue";
 
 /**
@@ -45,8 +46,10 @@ Drawn.props = ["tree"];
       data-dms-design-surface
     >
       <div class="pointer-events-none">
-        <Drawn v-if="tree !== undefined" :tree="tree" />
-        <p v-else class="text-warning text-sm">{{ entry.invalid }}</p>
+        <DesignSurfaceAtoms>
+          <Drawn v-if="tree !== undefined" :tree="tree" />
+          <p v-else class="text-warning text-sm">{{ entry.invalid }}</p>
+        </DesignSurfaceAtoms>
       </div>
       <ReachTint v-if="reach" :reach="reach" />
     </div>

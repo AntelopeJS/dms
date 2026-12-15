@@ -26,6 +26,7 @@ import {
   type ConfirmValues,
 } from "../../composables/confirm/types";
 import { isConfirmTextMatch } from "../../build/composables/confirm/confirmTextMatch";
+import { useStudioAtoms } from "../../build/composables/layout/studioAtoms";
 import type { ConfirmDialogField } from "#dms-core/app/types/confirm-dialog";
 import {
   fieldErrorMessage,
@@ -116,6 +117,7 @@ const emit = defineEmits<ConfirmModalEmits>();
 const slots = defineSlots<ConfirmModalSlots>();
 const { t } = useI18n();
 const { resolveError } = useApiErrorPresenter();
+useStudioAtoms();
 
 const BodyRender: FunctionalComponent = () => props.body?.();
 
