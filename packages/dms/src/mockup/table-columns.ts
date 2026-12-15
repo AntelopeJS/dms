@@ -1,17 +1,12 @@
 import type { BlockOptionSchema } from "@antelopejs/interface-dms/base/block-types";
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
 import {
-  CreateDataType,
-  type DataType,
-} from "@antelopejs/interface-dms/base/data-types";
-import {
   ColumnDisplay,
   DefaultDisplays,
   type TableViewSourceColumn,
 } from "@antelopejs/interface-dms/base/table-view";
 import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/column-display";
 import { allowedKeysError } from "../validation";
-import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { MONEY_UNITS } from "@antelopejs/interface-dms/base/types/money";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import type { ColumnDisplay as MappedDisplay } from "@antelopejs/interface-dms-builder";
@@ -19,7 +14,14 @@ import { z } from "zod";
 import { cellDisplayIssues } from "../implementations/dms-builder/engine/cell-displays";
 import { displayRefusal } from "../implementations/dms-builder/engine/column-display";
 import { displayValuesDataType } from "./display-values";
+import type { FixtureScope } from "./fixtures";
 import type { MockupIssue } from "./model";
+import {
+  type ColumnType,
+  type ColumnTypeScope,
+  createColumnType,
+  typeOptionsSchema,
+} from "./table-column-types";
 import { zodIssues } from "./model";
 import { userText } from "./warning-text";
 
@@ -57,6 +59,14 @@ export const COLUMN_DISPLAY_OPTION: BlockOptionSchema = {
     'How the cells draw the column: the builder\'s display of a mapped column, { kind: "badge", items: [{ value, label, tone }] } on a string or select column or { kind: "price", currency?, unit? } (unit: "minor", whole cents, the default, or "major", a decimal amount) on a number or price column, else a cell display of the TableView, { type: "identity", options }, its options the ones its DefaultDisplays class takes, as builder_configure_field checks them.',
 };
 
+/** A column's `typeOptions`, described for the JSON Schema. */
+export const COLUMN_TYPE_OPTIONS: BlockOptionSchema = {
+  type: "object",
+  optional: true,
+  description:
+    'The options of the column\'s data type, as its constructor takes them. A "company_number" needs { "country": "BE" or "FR" }; a "code" takes { "language" } ("text" by default); an "array" lists the fields of each item, { "of": { "<field>": "<data type id>" } }; a "relation" or a "cascader_relation" picks its rows from a fixture, { "rows": "fixture:<key>", "keyMapping": { "label", "value", "parent" } }, and its cells hold the related row, an object holding the label key.',
+};
+
 /** A column as a spec writes it: a `@Column`'s options and its display. */
 export const columnSchema = z
   .object({
@@ -71,6 +81,7 @@ export const columnSchema = z
     sortable: z.boolean().optional(),
     display: z.record(z.string(), z.unknown()).optional(),
     group: z.string().optional(),
+    typeOptions: typeOptionsSchema.optional(),
   })
   .strict();
 
@@ -117,6 +128,8 @@ const CELL_DISPLAYS: ReadonlyMap<string, CellDisplayClass> = new Map(
   ),
 );
 
+const PRICE_CONFIG = { unit: "minor" };
+
 /** A column built: what `TableView.fromSource` takes, or why it cannot be built. */
 type BuiltColumn =
   | { ok: true; column: TableViewSourceColumn }
@@ -130,40 +143,33 @@ function refused(
   return { ok: false, issues: [{ path, message, ...text }] };
 }
 
-type WrittenDataType = ReturnType<typeof displayValuesDataType>;
-
-function dataTypeOf(
-  id: string,
-  config?: WrittenDataType["config"],
-): DataType | undefined {
-  try {
-    return CreateDataType(
-      id,
-      config ?? (id === "price" ? { unit: "minor" } : undefined),
-    );
-  } catch {
-    return undefined;
-  }
+/** The data type of a column as it writes it: its `type` and `typeOptions`. */
+function typeOf(column: SpecColumn, where: ColumnTypeScope): ColumnType {
+  return createColumnType(column.type, column.typeOptions, where);
 }
 
 function withType(
   column: SpecColumn,
   key: string,
-  type: DataType | undefined,
+  created: ColumnType,
   pointer: string,
 ): BuiltColumn {
-  if (!type) {
-    return refused(
-      `${pointer}/type`,
-      `no data type is registered as "${column.type}"; the data types are ${registeredDataTypeIds().join(", ")}`,
-      userText(
-        `Unknown data type "${column.type}"`,
-        "Use a registered data type",
-      ),
-    );
+  if (!created.ok) {
+    return refused(`${pointer}/type`, created.message, {
+      title: created.title,
+      hint: created.hint,
+    });
   }
-  const { display: _display, group: _group, ...options } = column;
-  return { ok: true, column: { ...options, name: column.name ?? key, type } };
+  const {
+    display: _display,
+    group: _group,
+    typeOptions: _typeOptions,
+    ...options
+  } = column;
+  return {
+    ok: true,
+    column: { ...options, name: column.name ?? key, type: created.type },
+  };
 }
 
 function mappedColumn(
@@ -185,10 +191,13 @@ function mappedColumn(
     );
   }
   const written = displayValuesDataType(display);
+  const config =
+    written.config ??
+    (written.$dataType === "price" ? PRICE_CONFIG : undefined);
   return withType(
     column,
     key,
-    dataTypeOf(written.$dataType, written.config),
+    createColumnType(written.$dataType, config),
     pointer,
   );
 }
@@ -197,8 +206,9 @@ function cellColumn(
   column: SpecColumn,
   key: string,
   display: CellDisplay,
-  pointer: string,
+  where: ColumnTypeScope,
 ): BuiltColumn {
+  const { pointer } = where;
   const issues = cellDisplayIssues(display);
   const Display = CELL_DISPLAYS.get(display.type);
   if (issues.length > 0 || !Display) {
@@ -216,7 +226,7 @@ function cellColumn(
       })),
     };
   }
-  const built = withType(column, key, dataTypeOf(column.type), pointer);
+  const built = withType(column, key, typeOf(column, where), pointer);
   return built.ok
     ? {
         ok: true,
@@ -233,10 +243,12 @@ export function buildColumn(
   column: SpecColumn,
   key: string,
   pointer: string,
+  scope: FixtureScope,
 ): BuiltColumn {
   const { display } = column;
+  const where = { scope, pointer };
   if (!display) {
-    return withType(column, key, dataTypeOf(column.type), pointer);
+    return withType(column, key, typeOf(column, where), pointer);
   }
   const at = `${pointer}/display`;
   if (Object.hasOwn(display, "kind")) {
@@ -251,6 +263,6 @@ export function buildColumn(
     error: allowedKeysError,
   });
   return cell.success
-    ? cellColumn(column, key, cell.data, pointer)
+    ? cellColumn(column, key, cell.data, where)
     : { ok: false, issues: zodIssues(at, cell.error) };
 }

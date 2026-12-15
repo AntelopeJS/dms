@@ -38,6 +38,7 @@ import {
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
+  COLUMN_TYPE_OPTIONS,
   columnSchema,
 } from "./table-columns";
 import {
@@ -251,7 +252,7 @@ function buildTable(
 ): JsonObject | undefined {
   const columns: TableViewSourceOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`);
+    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
     if (built.ok) columns[key] = built.column;
     else scope.issues.push(...built.issues);
   }
@@ -393,6 +394,7 @@ const tableView: ControllerBlock = {
           filterable: { type: "boolean", optional: true },
           order: { type: "number", optional: true },
           display: COLUMN_DISPLAY_OPTION,
+          typeOptions: COLUMN_TYPE_OPTIONS,
           group: {
             type: "string",
             optional: true,

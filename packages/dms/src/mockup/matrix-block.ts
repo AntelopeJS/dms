@@ -18,6 +18,7 @@ import { jsonObjectSchema, zodIssues } from "./model";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
+  COLUMN_TYPE_OPTIONS,
   columnSchema,
 } from "./table-columns";
 import { rowsOf, type TableRows } from "./table-rows";
@@ -98,7 +99,7 @@ function buildColumns(
 ): MatrixOptions["columns"] | undefined {
   const columns: MatrixOptions["columns"] = {};
   for (const [key, column] of Object.entries(source.columns)) {
-    const built = buildColumn(column, key, `${pointer}/columns/${key}`);
+    const built = buildColumn(column, key, `${pointer}/columns/${key}`, scope);
     if (built.ok) {
       const matrixColumn: MatrixColumn = {
         ...built.column,
@@ -182,6 +183,7 @@ export const matrix: ControllerBlock = {
           editable: { type: "boolean", optional: true },
           order: { type: "number", optional: true },
           display: COLUMN_DISPLAY_OPTION,
+          typeOptions: COLUMN_TYPE_OPTIONS,
         },
       },
     } satisfies BlockOptionSchema,
