@@ -47,9 +47,10 @@ describe("the samples of the block cards", () => {
     expect(authFetch).toHaveBeenCalledTimes(2);
   });
 
-  it("groups the tabs of a type in the order they came, and leaves a loading tab's fixtures unanswered while every other tab's are answered (fails when the tabs are keyed by type alone, or a loading tab's rows are answered and it never shows loading)", async () => {
+  it("groups the tabs of a card in the order they came, and leaves a loading tab's fixtures unanswered while every other tab's are answered (fails when the tabs are keyed by type alone, or by a bare name a block type and a component share, or a loading tab's rows are answered and it never shows loading)", async () => {
     const base = "/api/mockup/component-samples/pages";
     const tab = (id: string, page: string, calls: number, loading?: true) => ({
+      kind: "block",
       type: "Guard",
       id,
       label: id,
@@ -80,12 +81,11 @@ describe("the samples of the block cards", () => {
       },
     });
     app.mount(document.createElement("div"));
-    await vi.waitFor(() => expect(found?.byType.value.size).toBe(1));
+    await vi.waitFor(() => expect(found?.byCard.value.size).toBe(1));
 
-    expect(found?.byType.value.get("Guard")?.map(({ id }) => id)).toEqual([
-      "default",
-      "loading",
-    ]);
+    expect(found?.byCard.value.get("block:Guard")?.map(({ id }) => id)).toEqual(
+      ["default", "loading"],
+    );
     await expect(
       answerFetchLocally(`${base}/guard/fixtures/usage`, undefined),
     ).resolves.toEqual({ calls: 12 });
@@ -97,5 +97,36 @@ describe("the samples of the block cards", () => {
     await expect(
       Promise.race([loading, Promise.resolve("still pending")]),
     ).resolves.toBe("still pending");
+  });
+
+  it("keeps a block type's tabs and a module component's of the same name under two cards (fails when the tabs are keyed by the bare name, so the component's tab joins the block's list or replaces it)", async () => {
+    const tab = { id: "default", tree: { type: "Card" }, fixtures: {} };
+    const authFetch = vi.fn(async (url: string) =>
+      url.endsWith("/schema/samples")
+        ? {
+            samples: [
+              { ...tab, kind: "block", type: "Card" },
+              { ...tab, kind: "component", component: "Card", id: "own" },
+            ],
+          }
+        : {},
+    );
+    vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+    let found: ReturnType<typeof useComponentSamples> | undefined;
+    app = createApp({
+      setup() {
+        found = useComponentSamples(ref(true));
+        return () => null;
+      },
+    });
+    app.mount(document.createElement("div"));
+    await vi.waitFor(() => expect(found?.byCard.value.size).toBe(2));
+
+    expect(found?.byCard.value.get("block:Card")?.map(({ id }) => id)).toEqual([
+      "default",
+    ]);
+    expect(
+      found?.byCard.value.get("component:Card")?.map(({ id }) => id),
+    ).toEqual(["own"]);
   });
 });

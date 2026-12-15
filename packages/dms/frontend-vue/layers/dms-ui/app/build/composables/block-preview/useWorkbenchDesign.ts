@@ -66,7 +66,7 @@ export function useWorkbenchDesign(
     name,
     mode,
     cards,
-    tabs: componentSamples.byType,
+    tabs: componentSamples.byCard,
     component,
     focus,
   });

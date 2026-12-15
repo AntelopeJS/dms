@@ -13,6 +13,7 @@ const TABLE = "block:TableView";
 const FORM = "block:Form";
 
 const tab = (type: string, id: string, label: string, loading?: true) => ({
+  kind: "block",
   type,
   id,
   label,
@@ -30,8 +31,8 @@ const SAMPLES = [
 ];
 
 const TABS = new Map([
-  ["TableView", [{ id: "default" }, { id: "kanban" }, { id: "loading" }]],
-  ["Form", [{ id: "default" }, { id: "sections" }]],
+  [TABLE, [{ id: "default" }, { id: "kanban" }, { id: "loading" }]],
+  [FORM, [{ id: "default" }, { id: "sections" }]],
 ]);
 
 let viewer: MountedViewer | undefined;

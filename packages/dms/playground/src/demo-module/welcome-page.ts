@@ -44,9 +44,10 @@ export class DemoModuleWelcomePage extends PageController("welcome", {
       },
       {
         label: "Custom components",
-        value: "PlaygroundCodeBlock, FormRequiredLegendDemo",
+        value:
+          "PlaygroundCodeBlock, FormRequiredLegendDemo, PlaygroundSeatMeter",
         detail:
-          "The mockup's Components tab leaves them out: a custom component is listed only when it declares a level and a sample.",
+          "The mockup's Components tab lists PlaygroundSeatMeter, which declares a level and a sample, and draws it on that sample. It leaves out the other two: a custom component is listed only when it declares both.",
       },
       {
         label: "Catalog tile",
@@ -72,4 +73,15 @@ export class DemoModuleWelcomePage extends PageController("welcome", {
     description: "A hand-built form that marks its required fields.",
     icon: "i-ph-asterisk",
   });
+
+  static seats = CustomComponent("PlaygroundSeatMeter")
+    .options({ title: "Seats in use", seats: 3, limit: 10 })
+    .meta({
+      name: "Seat meter",
+      description: "A seat quota as a count, a status and a bar.",
+      icon: "i-ph-users-three",
+      level: "molecule",
+      madeOf: ["card", "status"],
+      sample: { options: { title: "Team seats", seats: 9, limit: 10 } },
+    });
 }

@@ -220,6 +220,9 @@
       "code": {
         "generated": "Preset configuration, generated {at}"
       },
+      "seat_meter": {
+        "usage": "{used} of {limit} seats"
+      },
       "live": {
         "new_requests": "{count} new request | {count} new requests",
         "in_5xx": "{count} in 5xx",
