@@ -27,6 +27,8 @@ describe("the Studio's paths", () => {
 
   it.each([
     ["/studio/x", "x"],
+    ["/studio/x/", "x"],
+    ["/studio/new/", undefined],
     ["/studio/a%20b%26c", "a b&c"],
     ["/studio", undefined],
     ["/studio/", undefined],
@@ -36,7 +38,7 @@ describe("the Studio's paths", () => {
     ["/studios/x", undefined],
     ["/studio/%E0%A4%A", undefined],
   ])(
-    "names the mockup of %s: %s (fails when the New mockup page, the list, a deeper path or a path that only starts like /studio/ names a mockup, or an undecodable name throws)",
+    "names the mockup of %s: %s (fails when a trailing slash hides the name, or when the New mockup page, the list, a deeper path or a path that only starts like /studio/ names a mockup, or an undecodable name throws)",
     (path, expected) => {
       expect(mockupNameOfPath(path)).toBe(expected);
     },

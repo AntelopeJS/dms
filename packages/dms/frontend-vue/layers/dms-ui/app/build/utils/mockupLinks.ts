@@ -16,12 +16,13 @@ export function isStudioPath(path: string): boolean {
   return path === STUDIO_PATH || path.startsWith(`${STUDIO_PATH}/`);
 }
 
-/** The mockup whose viewer `path` is, or undefined for any other path, the New mockup page included. */
+/** The mockup whose viewer `path` is, a trailing slash or not, or undefined for any other path, the New mockup page included. */
 export function mockupNameOfPath(path: string): string | undefined {
-  if (!path.startsWith(`${STUDIO_PATH}/`) || path === STUDIO_NEW_PATH) {
+  const trimmed = path.replace(/\/+$/, "");
+  if (!trimmed.startsWith(`${STUDIO_PATH}/`) || trimmed === STUDIO_NEW_PATH) {
     return undefined;
   }
-  const segment = path.slice(STUDIO_PATH.length + 1);
+  const segment = trimmed.slice(STUDIO_PATH.length + 1);
   if (segment === "" || segment.includes("/")) return undefined;
   try {
     return decodeURIComponent(segment);
