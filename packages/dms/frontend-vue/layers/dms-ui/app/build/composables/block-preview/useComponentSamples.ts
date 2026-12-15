@@ -20,8 +20,8 @@ import { createPreviewFixtureAnswers } from "../../utils/previewFixtureAnswers";
 
 /** The samples the block cards draw, and the block types their trees resolve against. */
 export interface ComponentSamples {
-  /** Each block type's sample, by type; a type with none draws no preview. */
-  byType: ComputedRef<ReadonlyMap<string, ComponentSample>>;
+  /** Each block type's tabs, by type, in the order its card draws them: the type's own sample first. A type with none draws no preview. */
+  byType: ComputedRef<ReadonlyMap<string, readonly ComponentSample[]>>;
   /** The allowlist `DmsBlockPreview` resolves a tree against, read once for every card. */
   blockTypes: Readonly<Ref<PreviewBlockTypes | undefined>>;
 }
@@ -35,7 +35,8 @@ const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
  * editor opened on another mode reads neither, and answers the fixture reads
  * of every sample from their batches, as a mockup page's frame answers its
  * own: a GET under one of their fixture routes gets its rows with no request,
- * every other request goes to the network. The answerer goes with the mode.
+ * every other request goes to the network. The fixtures of a loading tab are
+ * never answered, so its block stays loading. The answerer goes with the mode.
  */
 export function useComponentSamples(
   isOpen: Readonly<Ref<boolean>>,
@@ -64,11 +65,13 @@ export function useComponentSamples(
       authFetch<PreviewBlockTypes>(BLOCK_TYPES_ENDPOINT).catch(() => undefined),
     ]);
     samples.value = parseComponentSamples(read) ?? [];
-    answers.replace(
+    const fixturesOf = (isLoading: boolean) =>
       Object.fromEntries(
-        samples.value.flatMap((sample) => Object.entries(sample.fixtures)),
-      ),
-    );
+        samples.value
+          .filter((sample) => !!sample.loading === isLoading)
+          .flatMap((sample) => Object.entries(sample.fixtures)),
+      );
+    answers.replace(fixturesOf(false), fixturesOf(true));
     setLocalFetchAnswerer(answers.answer);
     isInstalled = true;
     blockTypes.value = types;
@@ -77,9 +80,15 @@ export function useComponentSamples(
     if (isInstalled) setLocalFetchAnswerer(undefined);
   });
   return {
-    byType: computed(
-      () => new Map(samples.value.map((sample) => [sample.type, sample])),
-    ),
+    byType: computed(() => {
+      const tabs = new Map<string, ComponentSample[]>();
+      for (const sample of samples.value) {
+        const own = tabs.get(sample.type);
+        if (own) own.push(sample);
+        else tabs.set(sample.type, [sample]);
+      }
+      return tabs;
+    }),
     blockTypes,
   };
 }

@@ -1823,6 +1823,7 @@
         "made_of": "Fait de",
         "used_by": "Utilisé par",
         "through_atoms": "Se règle par ses atomes : un changement de l'un d'eux se voit ici et dans chaque carte qui l'utilise.",
+        "sample_tabs": "Exemples de ce bloc",
         "sample_filters": "Filtres",
         "sample_field_email": "E-mail",
         "sample_field_name": "Nom",

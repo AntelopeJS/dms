@@ -82,6 +82,8 @@ const props = defineProps<{
   reach: ReadonlyMap<string, CardReach> | undefined;
   /** The `atom:variant` the inspector tunes. */
   variant: string | undefined;
+  /** The tab each block card shows, by card. */
+  shown: ReadonlyMap<string, string>;
   /** Focus was opened with the pointer: its stage takes the keyboard with no ring. */
   byPointer: boolean;
   /** The camera of the Focus canvas, which the toolbar drives while Focus is on. */
@@ -94,7 +96,10 @@ const props = defineProps<{
 const center = defineModel<string>("center", { required: true });
 const emit = defineEmits<{
   exit: [];
-  pick: [card: string, pick: { variant: RegistryVariant; state: SampleState }];
+  pick: [
+    card: string,
+    pick: { variant: RegistryVariant; state: SampleState } | { sample: string },
+  ];
 }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -206,7 +211,7 @@ const canvasView =
   useTemplateRef<InstanceType<typeof MockupCanvas>>("canvasView");
 const stage = computed(() => canvasView.value?.viewport ?? null);
 provide(COMPONENT_PREVIEWS, {
-  sampleOf: (type) => props.samples.byType.value.get(type),
+  samplesOf: (type) => props.samples.byType.value.get(type) ?? [],
   blockTypes: props.samples.blockTypes,
   root: stage,
   isTile: computed(() => props.camera.camera.value.zoom < PREVIEW_TILE_ZOOM),
@@ -377,6 +382,7 @@ onMounted(async () => {
                 :card="card"
                 :pages="0"
                 :variant="variant"
+                :tab="shown.get(center)"
                 :focused-cell="undefined"
                 :is-selected="true"
                 :reach="reach?.get(center)"
@@ -431,6 +437,7 @@ onMounted(async () => {
                   :card="drawing.card"
                   :pages="0"
                   :variant="undefined"
+                  :tab="shown.get(drawing.card.id)"
                   :focused-cell="undefined"
                   :is-selected="false"
                   :reach="reach?.get(entry.id)"

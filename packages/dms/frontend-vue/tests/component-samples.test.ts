@@ -5,6 +5,7 @@ const FIXTURE_ROUTE = "/api/mockup/demo/pages/sample/fixtures/customers";
 
 const TABLE_SAMPLE = {
   type: "TableView",
+  id: "default",
   tree: {
     type: "TableView",
     options: { fetchUrl: FIXTURE_ROUTE },
@@ -25,10 +26,26 @@ describe("the samples of the block cards", () => {
     expect(parseComponentSamples({ samples: [list] })).toEqual([list]);
   });
 
-  it("drops a sample that names no type, no tree or a batch that is no JSON, and keeps the others (fails when one bad sample empties every preview)", () => {
+  it("reads the tab a sample is: its id, its label and whether it draws a loading block (fails when a tab loses its id or its loading mark)", () => {
+    const tab = {
+      ...TABLE_SAMPLE,
+      id: "loading",
+      label: "Loading",
+      loading: true,
+    };
+
+    expect(parseComponentSamples({ samples: [tab] })).toEqual([tab]);
+  });
+
+  it("drops a sample that names no type, no id, no tree or a batch that is no JSON, a label that is no text and a loading mark that is not true, and keeps the others (fails when one bad sample empties every preview, or a tab with no id is let through)", () => {
+    const { id: _id, ...unnamed } = TABLE_SAMPLE;
     const parsed = parseComponentSamples({
       samples: [
         { ...TABLE_SAMPLE, type: 4 },
+        unnamed,
+        { ...TABLE_SAMPLE, id: 1 },
+        { ...TABLE_SAMPLE, label: 2 },
+        { ...TABLE_SAMPLE, loading: false },
         { ...TABLE_SAMPLE, tree: "TableView" },
         { ...TABLE_SAMPLE, fixtures: [] },
         { ...TABLE_SAMPLE, type: "Card" },

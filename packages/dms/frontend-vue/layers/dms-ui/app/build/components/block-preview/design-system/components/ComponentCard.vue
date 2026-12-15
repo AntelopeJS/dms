@@ -9,6 +9,7 @@ import type {
 import AtomVariants from "./AtomVariants.vue";
 import ComponentCardAbout from "./ComponentCardAbout.vue";
 import ComponentCardPreview from "./ComponentCardPreview.vue";
+import ComponentCardTabs from "./ComponentCardTabs.vue";
 import { useCardTitle } from "../../../../composables/block-preview/useCardTitle";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import ProjectCardBody from "./ProjectCardBody.vue";
@@ -22,7 +23,8 @@ import ReachTint from "./ReachTint.vue";
  * design, light or dark with the canvas: the card's box binds the canvas's
  * scheme, its label above it stays in the user's own. The page count shows
  * while the card is hovered, focused or selected. A click on a sample picks
- * its variant and state, anywhere else the card. The only ring is the card's
+ * its variant and state, a click on a tab of a block card that has several
+ * picks that tab, anywhere else the card. The only ring is the card's
  * own, for its selection or the pointer, an outline of its surface that
  * follows the surface's corner at a fixed distance, whatever the project's
  * radius; no card fades or is outlined for the chain of another. What a
@@ -36,6 +38,8 @@ const props = defineProps<{
   pages: number;
   /** The `atom:variant` the inspector tunes, when this card is selected. */
   variant: string | undefined;
+  /** The id of the tab a block card shows; the first while none is picked. */
+  tab?: string;
   /** The cell the keyboard is on, `atom:variant:state`, when this card is selected. */
   focusedCell: string | undefined;
   isSelected: boolean;
@@ -43,7 +47,10 @@ const props = defineProps<{
   reach: CardReach | undefined;
 }>();
 const emit = defineEmits<{
-  select: [pick?: { variant: RegistryVariant; state: SampleState }];
+  select: [
+    pick?:
+      { variant: RegistryVariant; state: SampleState } | { sample: string },
+  ];
 }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
@@ -121,7 +128,14 @@ const isAtom = computed(
           @pick="(sample, state) => emit('select', { variant: sample, state })"
         />
         <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
-        <ComponentCardPreview v-else-if="card.kind === 'block'" :card="card" />
+        <template v-else-if="card.kind === 'block'">
+          <ComponentCardTabs
+            :card="card"
+            :tab="tab"
+            @pick="(sample) => emit('select', { sample })"
+          />
+          <ComponentCardPreview :card="card" :tab="tab" />
+        </template>
         <ComponentCardAbout v-else :card="card" />
         <CanvasNameTile :name="title" />
         <ReachTint v-if="reach" :reach="reach" />

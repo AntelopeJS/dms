@@ -1823,6 +1823,7 @@
         "made_of": "Made of",
         "used_by": "Used by",
         "through_atoms": "Tuned through its atoms: a change to one of them shows here and in every card that uses it.",
+        "sample_tabs": "Samples of this block",
         "sample_filters": "Filters",
         "sample_field_email": "Email",
         "sample_field_name": "Name",

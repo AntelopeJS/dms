@@ -23,14 +23,30 @@ const TABLE = defined(CARDS.byId("block:TableView"));
 const SPACER = defined(CARDS.byId("block:Spacer"));
 const SAMPLE = {
   type: "TableView",
+  id: "default",
+  label: "Table",
   tree: { type: "TableView", options: { caption: "Orders" } },
+  fixtures: {},
+};
+const KANBAN_SAMPLE = {
+  type: "TableView",
+  id: "kanban",
+  label: "Kanban",
+  tree: { type: "TableView", options: { caption: "Board" } },
   fixtures: {},
 };
 
 const BLOCK_PREVIEW = {
   name: "DmsBlockPreview",
-  props: ["tree", "blockTypes"],
-  render: () => h("div", { "data-test-block-preview": "" }),
+  props: ["tree", "blockTypes", "componentId"],
+  render: (props: {
+    tree: { options: { caption: string } };
+    componentId: string;
+  }) =>
+    h("div", {
+      "data-test-block-preview": props.tree.options.caption,
+      "data-test-component-id": props.componentId,
+    }),
 };
 const BROKEN_PREVIEW = {
   name: "DmsBlockPreview",
@@ -44,15 +60,19 @@ let host: HTMLElement;
 let ticks: Array<() => void>;
 let isTile: Ref<boolean>;
 
+const tab = ref<string>();
+
 async function mount(
   card = TABLE,
   preview: Component = BLOCK_PREVIEW,
 ): Promise<void> {
   host = document.createElement("div");
   document.body.append(host);
-  app = createApp({ render: () => h(ComponentCardPreview, { card }) });
+  app = createApp({
+    render: () => h(ComponentCardPreview, { card, tab: tab.value }),
+  });
   app.provide(COMPONENT_PREVIEWS, {
-    sampleOf: (type) => (type === "TableView" ? SAMPLE : undefined),
+    samplesOf: (type) => (type === "TableView" ? [SAMPLE, KANBAN_SAMPLE] : []),
     blockTypes: ref({}),
     root: ref(null),
     isTile,
@@ -74,9 +94,18 @@ const tick = async () => {
   await nextTick();
 };
 const hasPreview = () => !!host.querySelector("[data-test-block-preview]");
+const idOf = () =>
+  host
+    .querySelector("[data-test-block-preview]")
+    ?.getAttribute("data-test-component-id");
+const drawn = () =>
+  host
+    .querySelector("[data-test-block-preview]")
+    ?.getAttribute("data-test-block-preview");
 const hasAbout = () => !!host.querySelector("[data-dms-component-card-about]");
 
 beforeEach(() => {
+  tab.value = undefined;
   ticks = [];
   isTile = ref(false);
   stubObservers();
@@ -118,6 +147,37 @@ describe("a block card's live preview", () => {
     await nextTick();
     await tick();
     expect(hasPreview()).toBe(true);
+  });
+
+  it("draws the tab the card shows, the first while none is picked or the one picked is gone (fails when the preview always draws the first tab, or a tab that is not there empties the card)", async () => {
+    await mount();
+    scrollAllIntoView();
+    await nextTick();
+    await tick();
+    expect(drawn()).toBe("Orders");
+
+    tab.value = "kanban";
+    await nextTick();
+    expect(drawn()).toBe("Board");
+
+    tab.value = "gone";
+    await nextTick();
+    expect(drawn()).toBe("Orders");
+  });
+
+  it("draws each tab of a card under an id of its own, so the styles a block keys by its id never reach another preview of the canvas (fails when every preview is drawn under the same id)", async () => {
+    await mount();
+    scrollAllIntoView();
+    await nextTick();
+    await tick();
+    const first = idOf();
+
+    tab.value = "kanban";
+    await nextTick();
+
+    expect(first).toContain("TableView");
+    expect(idOf()).toContain("TableView");
+    expect(idOf()).not.toBe(first);
   });
 
   it("keeps the icon and description of a type with no sample, such as a Spacer (fails when a block that draws nothing alone gets an empty preview)", async () => {
