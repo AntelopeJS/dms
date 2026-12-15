@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSampleVariant,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import type { BaseComponentProps } from "./types";
 import {
   blockActionsOption,
@@ -160,6 +165,60 @@ export const EmptyStateSchema = z.object({
   card: blockCardOption(EMPTY_STATE_DEFAULTS.card),
 }) satisfies BlockOptionsFor<EmptyStateProps>;
 
+/** Each tab sets no `icon`, which would hide the one its variant comes with. */
+const EMPTY_STATE_VARIANT_TABS: BlockSampleVariant[] = [
+  {
+    id: "no-result",
+    label: "No result",
+    options: {
+      variant: "no-result",
+      title: "No invoices match",
+      description: "Try another search or clear the filters.",
+      actions: [{ label: "Clear filters", to: "#" }],
+    },
+  },
+  {
+    id: "no-access",
+    label: "No access",
+    options: {
+      variant: "no-access",
+      title: "You cannot see invoices",
+      description: "Ask an admin of the workspace for the Billing role.",
+      actions: [{ label: "Request access", to: "#" }],
+    },
+  },
+  {
+    id: "error",
+    label: "Error",
+    options: {
+      variant: "error",
+      title: "Invoices did not load",
+      description: "The billing service did not answer in time.",
+      actions: [{ label: "Try again", to: "#" }],
+    },
+  },
+  {
+    id: "small",
+    label: "Small",
+    options: {
+      size: "sm",
+      title: "No invoices yet",
+      description: "Invoices appear here after your first billing cycle.",
+      actions: [{ label: "Create invoice", to: "#" }],
+    },
+  },
+  {
+    id: "unframed",
+    label: "Unframed",
+    options: {
+      card: false,
+      title: "No invoices yet",
+      description: "Invoices appear here after your first billing cycle.",
+      actions: [{ label: "Create invoice", to: "#" }],
+    },
+  },
+];
+
 RegisterBlockType({
   type: "EmptyState",
   componentName: EMPTY_STATE_COMPONENT_NAME,
@@ -177,7 +236,15 @@ RegisterBlockType({
       title: "No invoices yet",
       description: "Invoices appear here after your first billing cycle.",
       icon: "i-ph-receipt",
+      tone: "primary",
+      hatched: true,
       actions: [{ label: "Create invoice", to: "#" }],
+      code: {
+        content: "curl -X POST api.example.com/v1/invoices",
+        language: "shell",
+      },
     },
+    label: "No data",
+    variants: EMPTY_STATE_VARIANT_TABS,
   },
 });
