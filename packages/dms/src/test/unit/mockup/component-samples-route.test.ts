@@ -35,7 +35,7 @@ describe("[unit] mockup component samples route", () => {
     ]);
   });
 
-  it("lists one entry per tab of a card, a type's own sample first under its label, then each variant, a loading tab marked (fails on a route that answers one entry per type, or drops a tab's label or loading mark)", async () => {
+  it("lists one entry per tab of a card, a type's own sample first under its label, then each variant, a tab with no loading mark unless it sets one (fails on a route that answers one entry per type, drops a tab's label, or marks a tab loading)", async () => {
     const { owner } = served();
 
     const { samples } = samplesSchema.parse(
@@ -55,7 +55,6 @@ describe("[unit] mockup component samples route", () => {
     ).to.deep.equal([
       ["default", undefined],
       ["blocked", undefined],
-      ["loading", true],
     ]);
     expect(tabsOf("Spacer")[0].tree.type).to.equal("HStack");
   });

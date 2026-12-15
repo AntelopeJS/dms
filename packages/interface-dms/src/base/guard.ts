@@ -194,13 +194,6 @@ RegisterBlockType({
         label: "Blocked",
         fixtures: { usage: { calls: 0 } },
       },
-      {
-        ...GUARD_SAMPLE_BODY,
-        id: "loading",
-        label: "Loading",
-        loading: true,
-        fixtures: { usage: { calls: 0 } },
-      },
     ],
   },
 });
