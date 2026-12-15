@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MODE_QUERY, MOCKUP_VIEWER_PATH } from "../../../utils/mockupLinks";
+import { MODE_QUERY, mockupViewerPath } from "../../../utils/mockupLinks";
 import type { DesignDeleteStep } from "../../../utils/designSystemView";
 
 /**
@@ -13,7 +13,7 @@ const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
 function mockupHref(mockup: string): string {
-  return `${MOCKUP_VIEWER_PATH}?name=${encodeURIComponent(mockup)}&${MODE_QUERY}=design`;
+  return `${mockupViewerPath(mockup)}?${MODE_QUERY}=design`;
 }
 </script>
 
