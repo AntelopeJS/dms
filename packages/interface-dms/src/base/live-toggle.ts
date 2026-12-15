@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ComponentBuilder } from "../component";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import type { BaseComponentProps } from "./types";
 
 /** Where the toggle sits in its row. */
@@ -109,6 +114,11 @@ export const LiveToggleSchema = z.object({
   ),
 }) satisfies BlockOptionsFor<LiveToggleProps>;
 
+/** What both tabs draw: the "updated" time beside the toggle, at the medium size, centred in the card. */
+const LIVE_TOGGLE_SAMPLE_BODY: BlockSample = {
+  options: { showUpdatedAt: true, size: "md", align: "center" },
+};
+
 RegisterBlockType({
   type: "LiveToggle",
   componentName: LIVE_TOGGLE_COMPONENT_NAME,
@@ -122,5 +132,15 @@ RegisterBlockType({
     level: "molecule",
     madeOf: ["segmented", "button"],
   },
-  sample: {},
+  sample: {
+    options: { ...LIVE_TOGGLE_SAMPLE_BODY.options, variant: "segmented" },
+    label: "Segmented",
+    variants: [
+      {
+        id: "pill",
+        label: "Pill",
+        options: { ...LIVE_TOGGLE_SAMPLE_BODY.options, variant: "pill" },
+      },
+    ],
+  },
 });
