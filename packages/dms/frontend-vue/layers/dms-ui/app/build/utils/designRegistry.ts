@@ -129,6 +129,7 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "segmented", variant: "icons" },
     ],
     states: ["rest"],
+    spanning: ["segmented:default", "segmented:mono", "segmented:icons"],
   },
   {
     id: "cards",
@@ -138,6 +139,7 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "card", variant: "selected" },
     ],
     states: ["rest"],
+    spanning: ["card:default", "card:elevated", "card:selected"],
   },
   {
     id: "tables",

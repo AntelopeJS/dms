@@ -328,11 +328,31 @@ describe("the tab, segmented, card and table samples", () => {
     expect(loading?.querySelector("[data-empty]")).toBeNull();
   });
 
-  it("draws a table row of its own across the card, not a narrow tile (fails when a table is a figure beside another)", () => {
-    expect(family("tables").spanning).toEqual([
-      "table:default",
-      "table:empty",
-      "table:loading",
-    ]);
+  it("gives a sample too wide for a tile a row of its own across the card: the tables, the tabs, the segmented controls and the cards, whose action would wrap in a tile (fails when one is a narrow tile beside another)", () => {
+    const spanning = (id: RegistryFamily["id"]) => family(id).spanning;
+    const keys = (id: RegistryFamily["id"], atom: string) =>
+      family(id).variants.map((entry) => `${atom}:${entry.variant}`);
+
+    expect(spanning("tables")).toEqual(keys("tables", "table"));
+    expect(spanning("tabs")).toEqual(keys("tabs", "tabs"));
+    expect(spanning("segmented")).toEqual(keys("segmented", "segmented"));
+    expect(spanning("cards")).toEqual(keys("cards", "card"));
+  });
+
+  it("takes the whole row of a card of figures for a spanning variant only (fails when every figure spans, or none)", async () => {
+    await mount(() =>
+      h(AtomVariants, {
+        family: { ...family("badges"), spanning: ["badge:primary-soft"] },
+        selected: undefined,
+        focused: undefined,
+      }),
+    );
+
+    const spans = (key: string) =>
+      defined(
+        host.querySelector(`[data-dms-design-variant="${key}"]`),
+      ).classList.contains("col-span-full");
+    expect(spans("badge:primary-soft")).toBe(true);
+    expect(spans("badge:primary-default")).toBe(false);
   });
 });
