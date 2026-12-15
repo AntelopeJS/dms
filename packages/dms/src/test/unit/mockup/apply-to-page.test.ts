@@ -138,7 +138,21 @@ describe("[unit] mockup apply to its live page, written", () => {
         opts: { expectedVersion: CONVERTED },
       },
     ]);
-    expect(await t.specText()).to.equal(before.replace(CONVERTED, WRITTEN));
+    const after = specSchema.parse(JSON.parse(await t.specText()));
+    const recordedAt = (text: string) =>
+      Date.parse(
+        specSchema.parse(JSON.parse(text)).pages[0].livePage?.recordedAt ?? "",
+      );
+    expect(recordedAt(before)).to.be.greaterThan(0);
+    expect(after.pages[0].livePage?.recordedAt).to.be.a("string");
+    expect(recordedAt(await t.specText())).to.be.at.least(recordedAt(before));
+    const withoutDate = (text: string) =>
+      text
+        .replace(/\n\s*"recordedAt": "[^"]*",?/, "")
+        .replace(/,(\s*\})/, "$1");
+    expect(withoutDate(await t.specText())).to.equal(
+      withoutDate(before).replace(CONVERTED, WRITTEN),
+    );
   });
 
   it("records the name of each new block with no id as its node's id, and keeps an id a node took during the write (fails an apply that leaves the next apply nothing to pair the block by, or renames a node)", async () => {
@@ -184,8 +198,11 @@ describe("[unit] mockup apply to its live page, written", () => {
     expect(answer).to.deep.include({
       ok: false,
       error: "stale",
-      livePage: { ref: "/books", version: CONVERTED },
       currentVersion: MOVED,
+    });
+    expect(answer).to.have.deep.property("livePage").that.deep.include({
+      ref: "/books",
+      version: CONVERTED,
     });
     expect(builder.writes).to.deep.equal([]);
     expect(await t.specText()).to.equal(before);

@@ -88,9 +88,12 @@ describe("[unit] mockup of a live page, opened twice", () => {
       liveRoutes: ["api-books-revenue"],
     });
     expect(spec.title).to.equal("Page /books");
-    expect(spec.pages.map((page) => page.livePage)).to.deep.equal([
-      { ref: "/books", version: "0123456789abcdef" },
+    expect(spec.pages.map(({ livePage }) => livePage?.version)).to.deep.equal([
+      "0123456789abcdef",
     ]);
+    expect(
+      Date.parse(spec.pages[0].livePage?.recordedAt ?? ""),
+    ).to.be.greaterThan(0);
   });
 
   it("reopens the same mockup on a second click and writes nothing", async () => {

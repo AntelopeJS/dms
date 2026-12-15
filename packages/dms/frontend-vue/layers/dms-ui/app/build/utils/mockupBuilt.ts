@@ -22,6 +22,8 @@ export interface MockupBuiltRelation {
   kind: "copy" | "extension";
   ref?: string;
   recorded?: string;
+  /** When the recorded version was recorded or last changed, ISO 8601. */
+  recordedAt?: string;
   current?: string;
   /** The built page moved past the version the mockup records. */
   builtChanged: boolean;
@@ -74,6 +76,7 @@ export function isBuiltRelation(
     (value.kind === "copy" || value.kind === "extension") &&
     isOptionalString(value.ref) &&
     isOptionalString(value.recorded) &&
+    isOptionalString(value.recordedAt) &&
     isOptionalString(value.current) &&
     typeof value.builtChanged === "boolean" &&
     typeof value.editedLocally === "boolean" &&

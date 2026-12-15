@@ -5,7 +5,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { builtPageLinks, fullIdOf } from "./built-relation";
 import { openOracle } from "./compile";
-import { collectControllers, convertPage } from "./from-page";
+import { collectControllers, convertPage, recordedNow } from "./from-page";
 import { freePageId, type LivePages, readResources } from "./live-page";
 import { sectionCategory } from "./live-page-section";
 import {
@@ -217,13 +217,15 @@ async function drawn(
       return undefined;
     }
     const id = freePageId(seeded, ref);
-    const { page } = convertPage(read.data, id, {
-      oracle: openOracle(name, id),
-      resources: await readResources(
-        collectControllers(read.data.blocks),
-        pages,
-      ),
-    });
+    const { page } = recordedNow(
+      convertPage(read.data, id, {
+        oracle: openOracle(name, id),
+        resources: await readResources(
+          collectControllers(read.data.blocks),
+          pages,
+        ),
+      }),
+    );
     return { page, category: sectionCategory(read.data, categories) };
   } catch (error) {
     Logging.Warn(`[DMS] mockup "${name}": the page ${ref} is not drawn`, error);

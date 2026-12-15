@@ -79,6 +79,21 @@ async function seededDesk(): Promise<JsonObject> {
   );
 }
 
+const RECORDED_AT = "2026-11-13T10:30:00.000Z";
+
+/** `spec` with its first page recorded at {@link RECORDED_AT}, as the date the version was recorded. */
+function withRecordedAt(spec: JsonObject): JsonObject {
+  const [home, ...rest] = Array.isArray(spec.pages) ? spec.pages : [];
+  if (!isJsonObject(home) || !isJsonObject(home.livePage)) return spec;
+  return {
+    ...spec,
+    pages: [
+      { ...home, livePage: { ...home.livePage, recordedAt: RECORDED_AT } },
+      ...rest,
+    ],
+  };
+}
+
 /** `spec` with `node` added to the blocks of its first page. */
 function extendedHome(spec: JsonObject, node: JsonObject): JsonObject {
   const [home, ...rest] = Array.isArray(spec.pages) ? spec.pages : [];
@@ -115,12 +130,15 @@ describe("[unit] how a mockup page stands against its built page", () => {
   overTheBuild();
 
   it("offers Sync from build on Home seeded as a copy of the built page and extended in the mockup while its built file is unchanged, on the page state and the listing card alike (fails when the action waits for the built page to change)", async () => {
-    await writeSpecObject(extendedHome(await seededDesk(), PROMO));
+    await writeSpecObject(
+      withRecordedAt(extendedHome(await seededDesk(), PROMO)),
+    );
 
     const relation = {
       kind: "copy",
       ref: "/",
       recorded: "v1",
+      recordedAt: RECORDED_AT,
       current: "v1",
       builtChanged: false,
       editedLocally: true,

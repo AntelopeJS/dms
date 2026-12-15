@@ -43,6 +43,8 @@ export type MockupBuiltRelation =
       ref?: string;
       /** The built page's version the mockup records: `livePage.version`, or the extension's `sourceVersion`. */
       recorded?: string;
+      /** When the recorded version was recorded or last changed, an ISO 8601 date and time; absent for an extension and for a page recorded before dates were kept. */
+      recordedAt?: string;
       /** The built page's version now; absent while it cannot be read. */
       current?: string;
       /** The built page moved past the recorded version. */

@@ -282,6 +282,12 @@ function pageDefinition(): JsonObject {
             type: "string",
             description: "Its source file's version at the conversion.",
           },
+          recordedAt: {
+            type: "string",
+            format: "date-time",
+            description:
+              "When that version was recorded, an ISO 8601 date and time: the conversion, or the last build into the page.",
+          },
         },
       },
       liveRoutes: {

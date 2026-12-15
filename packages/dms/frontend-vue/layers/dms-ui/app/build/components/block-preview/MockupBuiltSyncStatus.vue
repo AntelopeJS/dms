@@ -27,7 +27,7 @@ const emit = defineEmits<{ sync: [] }>();
 
 const VERSION_LENGTH = 8;
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const status = computed(() => builtStatus(props.relation));
 const blocked = computed(() => syncBlockedKey(props.relation));
@@ -44,9 +44,19 @@ const hint = computed(() => {
   const cause = builtDifferenceKey(props.relation);
   if (cause !== undefined) return t(`dms.mockup.${cause}`);
   const version = props.relation.current?.slice(0, VERSION_LENGTH);
-  return version === undefined
-    ? statusLabel.value
-    : t("dms.mockup.built_status_matches_hint", { version });
+  if (version === undefined) return statusLabel.value;
+  const { recordedAt } = props.relation;
+  const recordedOn =
+    recordedAt === undefined ? undefined : new Date(recordedAt);
+  return recordedOn === undefined || Number.isNaN(recordedOn.getTime())
+    ? t("dms.mockup.built_status_matches_hint", { version })
+    : t("dms.mockup.built_status_matches_hint_dated", {
+        version,
+        date: new Intl.DateTimeFormat(locale.value, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(recordedOn),
+      });
 });
 </script>
 

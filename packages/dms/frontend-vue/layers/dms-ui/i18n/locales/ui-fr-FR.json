@@ -910,6 +910,7 @@
       "built_status_sync_action": "Synchroniser",
       "built_status_syncing": "Synchronisation…",
       "built_status_matches_hint": "Version construite {version}",
+      "built_status_matches_hint_dated": "Version construite {version}, enregistrée le {date}",
       "built_cause_edited": "Modifiée dans la maquette",
       "built_cause_built": "La page construite a changé",
       "built_cause_both": "Modifiée dans la maquette, et la page construite a changé",

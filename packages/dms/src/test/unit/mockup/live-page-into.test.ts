@@ -136,10 +136,11 @@ describe("[unit] a live page converted into an existing mockup", () => {
       liveRoutes: ["api-books-revenue"],
     });
     const page = (await t.spec()).pages.find(({ id }) => id === "invoices");
-    expect(page?.livePage).to.deep.equal({
+    expect(page?.livePage).to.deep.include({
       ref: "/invoices",
       version: "0123456789abcdef",
     });
+    expect(Date.parse(page?.livePage?.recordedAt ?? "")).to.be.greaterThan(0);
     expect(page?.liveRoutes).to.deep.equal({
       "api-books-revenue": "/api/books/revenue",
     });
