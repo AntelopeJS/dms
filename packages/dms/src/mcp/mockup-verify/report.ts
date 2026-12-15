@@ -9,6 +9,8 @@ const CONSOLE_WARNING = "console warning";
 const INVALID_SKETCH = "invalid_sketch";
 const PROBLEM_STATES = ["empty", "error", "loading", "needs_backend"] as const;
 const PAGE_PATH = "page";
+/** What the development Studio logs on every page of every mockup, whatever it draws: not a finding of the page. */
+const VIEWER_NOISE = ["Hydration completed but contains mismatches"];
 
 /** One contrast finding of the design system, as the Studio's Health panel lists it. */
 export interface ContrastAlert {
@@ -121,6 +123,7 @@ function consoleEntries(
 ): ConsoleEntry[] {
   const entries = new Map<string, ConsoleEntry>();
   for (const message of messages) {
+    if (VIEWER_NOISE.some((noise) => message.text.startsWith(noise))) continue;
     const text = shownText(message, restricted);
     const key = `${message.level}\u0000${text}`;
     const known = entries.get(key);
@@ -217,14 +220,17 @@ function sketchProblems(
   return [...problems.values()];
 }
 
+/** The overshoot of each block by its spec pointer, and of the frame's own layout, which no spec node holds, as `page`. */
 function overflows(
   frame: FrameFacts | undefined,
-  pointerOf: (path: string) => string,
+  pointers: ReadonlyMap<string, string>,
 ): Overflow[] {
-  return (frame?.overflow ?? []).map(({ path, overflowPx }) => ({
-    path: path === PAGE_PATH ? PAGE_PATH : pointerOf(path),
-    overflowPx,
-  }));
+  const widest = new Map<string, number>();
+  for (const { path, overflowPx } of frame?.overflow ?? []) {
+    const at = pointers.get(path) ?? PAGE_PATH;
+    widest.set(at, Math.max(widest.get(at) ?? 0, overflowPx));
+  }
+  return [...widest].map(([path, overflowPx]) => ({ path, overflowPx }));
 }
 
 function failureLines(
@@ -279,7 +285,7 @@ export function assemblePage(
     failedRequests: requestFailures(observation.requests, context),
     blocks: blockProblems(observation.frame, nodePointer),
     sketches: sketchProblems(observation, sketchPointer),
-    overflow: overflows(observation.frame, nodePointer),
+    overflow: overflows(observation.frame, facts.paths),
   };
   return {
     ...found,

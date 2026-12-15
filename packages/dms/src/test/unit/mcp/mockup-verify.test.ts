@@ -145,6 +145,40 @@ describe("[unit] mockup_verify report", () => {
   });
 });
 
+describe("[unit] mockup_verify overflow findings", () => {
+  it("names an overflowing block by its spec pointer and the frame's own layout as the page, the widest overshoot each (fails a report that names a layout path no spec holds)", () => {
+    const facts = factsOf({
+      version: 1,
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          tree: [{ type: "sketch", options: { html: "<p>a</p>" } }],
+        },
+      ],
+    });
+    const block = layoutPathOf(facts, "/pages/0/tree/0");
+    const page = assemblePage(
+      observation(facts, {
+        frame: {
+          ...SOUND_FRAME,
+          overflow: [
+            { path: block, overflowPx: 40 },
+            { path: "content", overflowPx: 30 },
+            { path: "page", overflowPx: 90 },
+          ],
+        },
+      }),
+      SHOWN,
+    );
+
+    expect(page.overflow).to.deep.equal([
+      { path: "/pages/0/tree/0", overflowPx: 40 },
+      { path: "page", overflowPx: 90 },
+    ]);
+  });
+});
+
 describe("[unit] mockup_verify sketch findings", () => {
   it("reports a sketch the compiler refused once, as refused and not again as drawn empty (fails a report that lists the DOM's empty frame beside the refusal)", () => {
     const drawnAt = layoutPathOf(REFUSED_PAGE, "/pages/0/tree/0");
@@ -248,6 +282,23 @@ describe("[unit] mockup_verify console and requests", () => {
     });
     expect(page.console[1]?.text).to.have.lengthOf(300);
     expect(page.failures[0]).to.include("(×80)");
+  });
+
+  it("leaves out the hydration notice the development Studio logs on every page, and keeps any other error (fails a report that is never ok)", () => {
+    const page = assemblePage(
+      observation(PLAIN_PAGE, {
+        console: [
+          {
+            level: "error",
+            text: "Hydration completed but contains mismatches.",
+          },
+          { level: "error", text: "Error: boom" },
+        ],
+      }),
+      SHOWN,
+    );
+
+    expect(page.console.map(({ text }) => text)).to.deep.equal(["Error: boom"]);
   });
 
   it("shows a failed request of the dashboard by its path and any other origin as `other origin` (fails a report that leaks a query or a foreign URL)", () => {
