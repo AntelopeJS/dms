@@ -4,7 +4,11 @@ import * as oauth from "./layers/dms-auth/app/entries/server/oauth";
 import * as session from "./layers/dms-auth/app/entries/server/session";
 import { renderHtml } from "./layers/dms-layout/app/entries/server/html-render";
 import { previewFrameAncestors } from "./server/preview-framing";
-import { OLD_STUDIO_PATHS, studioRedirect } from "./server/studio-redirects";
+import {
+  OLD_STUDIO_PATHS,
+  servesStudio,
+  studioRedirect,
+} from "./server/studio-redirects";
 
 const STORAGE_UPLOAD_MAX_BYTES = 500 * 1024 * 1024;
 
@@ -88,8 +92,10 @@ export default defineDmsServer((server) => {
     publicSession: session.publicSession,
   });
 
-  for (const path of OLD_STUDIO_PATHS) {
-    server.registerRoute("GET", path, studioRedirect);
+  if (servesStudio()) {
+    for (const path of OLD_STUDIO_PATHS) {
+      server.registerRoute("GET", path, studioRedirect);
+    }
   }
 
   server.registerRoute("POST", "/api/html/render", renderHtml, {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createServerRoutesFixture } from "./helpers/server-routes-fixture";
 import { studioLocation } from "../server/studio-redirects";
 
@@ -71,7 +71,10 @@ describe("the old Studio URLs' new places", () => {
   });
 });
 
-describe("the dashboard's answer to an old Studio URL", () => {
+describe("the dashboard's answer to an old Studio URL, in development", () => {
+  beforeAll(() => {
+    process.env.DMS_DEV = "true";
+  });
   const fixture = createServerRoutesFixture();
 
   it("redirects for good, 308, to the new place (fails on a 302 or 301, which a browser follows with another method or caches wrongly, or on a route the dashboard does not declare)", async () => {
@@ -90,5 +93,20 @@ describe("the dashboard's answer to an old Studio URL", () => {
     const answer = await fixture.askDms("/mockups", { method: "HEAD" });
     expect(answer.status).toBe(308);
     expect(answer.location).toBe("/studio");
+  });
+});
+
+describe("the dashboard's answer to an old Studio URL, outside development", () => {
+  beforeAll(() => {
+    delete process.env.DMS_DEV;
+  });
+  const fixture = createServerRoutesFixture();
+
+  it("leaves the old paths to the app's own pages, since only development serves the Studio (fails on a 308 a browser keeps to a /studio that answers 404 there)", async () => {
+    for (const old of ["/mockups", "/mockups/new", "/mockup?name=x"]) {
+      const answer = await fixture.askDms(old, { method: "GET" });
+      expect(answer.status).not.toBe(308);
+      expect(answer.location).toBeNull();
+    }
   });
 });

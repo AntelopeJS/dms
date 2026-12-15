@@ -53,6 +53,17 @@ const OLD_URLS: ReadonlyMap<string, (url: URL) => string> = new Map([
   ["/mockup", oldViewer],
 ]);
 
+/**
+ * Whether this dashboard serves the Studio, which exists in development
+ * alone: the dashboard `ajs dms dev` serves, which sets `DMS_DEV`. Elsewhere
+ * the old paths stay free for the app's own pages.
+ */
+export function servesStudio(
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return environment.DMS_DEV === "true";
+}
+
 /** The paths of the Studio's old URLs, which answer a permanent redirect. */
 export const OLD_STUDIO_PATHS: readonly string[] = [...OLD_URLS.keys()];
 
