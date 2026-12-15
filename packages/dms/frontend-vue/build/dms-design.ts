@@ -153,9 +153,11 @@ function platformFile(
  *   marker, a stylesheet the plugin writes into Vite's cache folder: the
  *   `@font-face` rules of the hosted fonts in the ★ folder's `fonts/`, the
  *   Tailwind `@theme reference` block that gives the design's palettes, fonts
- *   and text steps their utility classes, and the compiled CSS. Tailwind, which
- *   runs first, compiles them, and compiles again when that file changes on
- *   disk.
+ *   and text steps their utility classes, the `dms` layer that keeps the
+ *   Studio, whose `<html>` carries `data-dms-studio`, on the DMS default
+ *   design system whatever the ★ system sets (see `studioStylesheet`), and the
+ *   compiled CSS. Tailwind, which runs first, compiles them, and compiles
+ *   again when that file changes on disk.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
  *   settingSteps, brand, preview }` by default, the atoms a design system
  *   tunes and their steps for the editor, which runs no package code of its
