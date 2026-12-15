@@ -80,12 +80,12 @@ const hint = computed(() => {
         <template v-if="isSyncing">
           {{ t("dms.mockup.built_status_syncing") }}
         </template>
-        <template v-else>
+        <span v-else>
           {{ statusLabel }}
           <span v-if="offersSync" class="hidden xl:inline">
             · {{ t("dms.mockup.built_status_sync_action") }}
           </span>
-        </template>
+        </span>
       </UButton>
     </span>
   </UTooltip>

@@ -124,7 +124,7 @@ export const BUILT_STATUS_DOT: Record<MockupBuiltStatus, string> = {
   built_changed: "bg-warning",
   edited_locally: "bg-info",
   both_changed: "bg-warning",
-  unreachable: "bg-accented",
+  unreachable: "bg-inverted/50",
 };
 
 /** The status of a page against its built page: unreadable first, then which side changed. */
