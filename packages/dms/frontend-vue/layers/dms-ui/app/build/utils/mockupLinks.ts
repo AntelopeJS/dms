@@ -1,5 +1,35 @@
 import { type MockupPageState, readQueryValue } from "./mockup";
 
+/** The Studio's list of the project's mockups; every page of the Studio is under it. */
+export const STUDIO_PATH = "/studio";
+
+/** The Studio's page that creates a mockup, which is why no mockup is named `new`. */
+export const STUDIO_NEW_PATH = `${STUDIO_PATH}/new`;
+
+/** The viewer of the mockup `name`, in the Studio. */
+export function mockupViewerPath(name: string): string {
+  return `${STUDIO_PATH}/${encodeURIComponent(name)}`;
+}
+
+/** Whether `path` is a page of the Studio: the list, the New mockup page or a mockup's viewer. */
+export function isStudioPath(path: string): boolean {
+  return path === STUDIO_PATH || path.startsWith(`${STUDIO_PATH}/`);
+}
+
+/** The mockup whose viewer `path` is, or undefined for any other path, the New mockup page included. */
+export function mockupNameOfPath(path: string): string | undefined {
+  if (!path.startsWith(`${STUDIO_PATH}/`) || path === STUDIO_NEW_PATH) {
+    return undefined;
+  }
+  const segment = path.slice(STUDIO_PATH.length + 1);
+  if (segment === "" || segment.includes("/")) return undefined;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Where the viewer draws a mockup: a spec's `page:<id>` link compiles to it. */
 export const MOCKUP_VIEWER_PATH = "/mockup";
 
