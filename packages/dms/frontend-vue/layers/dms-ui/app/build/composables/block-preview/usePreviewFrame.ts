@@ -31,7 +31,9 @@ interface PreviewFrameOptions {
   onDrawn?: (scope: string, renderId?: number) => void;
   /** A block of the preview was picked, by its layout path, with the atom of the canvas the click landed on in it and the item of its static items it landed in, when it did. */
   onSelect: (path: string, atom?: PreviewAtom, item?: BlockItemAddress) => void;
-  /** The preview's page header was picked: the page itself. */
+  /** The preview's page header was picked. */
+  onSelectHeader?: () => void;
+  /** The preview's page was clicked on no block and not on its header. */
   onSelectPage?: () => void;
   /** Where each block, and each static item of a list block, now sits, while inspecting. */
   onLayout?: (
@@ -192,6 +194,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
         options.onSelect(message.path, message.atom, message.item);
       }
     },
+    "select-header": () => options.onSelectHeader?.(),
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
       if (message.type === "layout")

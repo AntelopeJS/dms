@@ -20,12 +20,14 @@ import PreviewTopBar from "../layers/dms-layout/app/entries/components/layout/Pr
 import { registerHeaderAction } from "../layers/dms-layout/app/composables/useHeaderActions";
 import {
   previewHeader,
+  previewHeaderSelected,
   previewNavigation,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import {
   PREVIEW_CHANNEL,
   type PreviewBlockTypes,
   type PreviewHeader,
+  type PreviewHeaderSelectedMessage,
   type PreviewInspectMessage,
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
@@ -156,7 +158,8 @@ function install(target: App): void {
 
 type FromParent =
   | Omit<PreviewRenderMessage, "channel">
-  | Omit<PreviewInspectMessage, "channel">;
+  | Omit<PreviewInspectMessage, "channel">
+  | Omit<PreviewHeaderSelectedMessage, "channel">;
 
 function postFromParent(data: FromParent): void {
   window.dispatchEvent(
@@ -215,6 +218,7 @@ afterEach(() => {
   app = undefined;
   host.remove();
   previewHeader.value = undefined;
+  previewHeaderSelected.value = false;
   previewNavigation.value = undefined;
   sidebarState.clear();
   Object.defineProperty(window, "parent", {
@@ -275,25 +279,32 @@ describe("the page header a mockup draws", () => {
     expect(host.querySelector("[data-dms-preview-header]")).toBeNull();
   });
 
-  it("picks the page, not a block, when it is clicked while inspecting (fails when the click is swallowed or selects a block)", async () => {
+  it("reports itself, not a block and not the empty page, when its icon, title or description is clicked while inspecting (fails when the click is swallowed, selects a block, or is reported as a click on the empty page)", async () => {
     await mountPreview(HEADER);
     postFromParent({ type: "inspect", enabled: true });
     await nextTick();
 
-    const title = host.querySelector("[data-dms-preview-header] h1");
-    if (!title) throw new Error("no title");
-    click(title);
-    expect(posted("select-page")).toHaveLength(1);
+    for (const part of [
+      "[data-dms-preview-header] h1",
+      "[data-dms-preview-header] p",
+      "[data-dms-preview-header] [data-icon=i-ph-shopping-cart]",
+    ]) {
+      const target = host.querySelector(part);
+      if (!target) throw new Error(`no ${part}`);
+      click(target);
+    }
+    expect(posted("select-header")).toHaveLength(3);
+    expect(posted("select-page")).toEqual([]);
     expect(posted("select")).toEqual([]);
 
     const probe = host.querySelector("[data-probe]");
     if (!probe) throw new Error("no probe");
     click(probe);
     expect(posted("select")).toHaveLength(1);
-    expect(posted("select-page")).toHaveLength(1);
+    expect(posted("select-header")).toHaveLength(3);
   });
 
-  it("picks the page when the empty space around its blocks is clicked while inspecting, which is how the frame's click deselects a block (fails when only a click on the header reaches the viewer)", async () => {
+  it("reports a click on the empty space around its blocks as a click on the page, which clears the selection (fails when that click selects the header too)", async () => {
     await mountPreview(HEADER);
     postFromParent({ type: "inspect", enabled: true });
     await nextTick();
@@ -301,7 +312,39 @@ describe("the page header a mockup draws", () => {
     click(host);
 
     expect(posted("select-page")).toHaveLength(1);
+    expect(posted("select-header")).toEqual([]);
     expect(posted("select")).toEqual([]);
+  });
+
+  it("stays outlined while the parent says it is selected, and not once it says it is not (fails when the outline follows the pointer alone, or outlasts the selection)", async () => {
+    await mountPreview(HEADER);
+    postFromParent({ type: "inspect", enabled: true });
+    const header = () => host.querySelector("[data-dms-preview-header]");
+    expect(header()?.hasAttribute("data-dms-preview-header-selected")).toBe(
+      false,
+    );
+
+    postFromParent({ type: "header-selected", selected: true });
+    await nextTick();
+    expect(header()?.hasAttribute("data-dms-preview-header-selected")).toBe(
+      true,
+    );
+
+    postFromParent({
+      type: "render",
+      tree: [{ type: "Probe" }],
+      header: HEADER,
+    });
+    await nextTick();
+    expect(header()?.hasAttribute("data-dms-preview-header-selected")).toBe(
+      true,
+    );
+
+    postFromParent({ type: "header-selected", selected: false });
+    await nextTick();
+    expect(header()?.hasAttribute("data-dms-preview-header-selected")).toBe(
+      false,
+    );
   });
 
   it("is outlined under the pointer while inspecting, as a block is", async () => {

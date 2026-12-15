@@ -132,6 +132,10 @@ export function useMockupViewerShortcuts(
     editing.markMoved();
   }
 
+  function hasSelection(): boolean {
+    return editing.selection.value !== undefined || editing.pageSelected.value;
+  }
+
   function stepBack(): boolean {
     if (editing.cancelPlacing() || pins.cancel()) return true;
     if (editing.itemSelection.value !== undefined) {
@@ -139,9 +143,9 @@ export function useMockupViewerShortcuts(
       panels.reveal("right");
       return true;
     }
-    const hasSelection = editing.selection.value !== undefined;
+    const wasSelected = hasSelection();
     editing.selection.value = undefined;
-    return hasSelection || showsEveryPage(overview);
+    return wasSelected || showsEveryPage(overview);
   }
 
   function onSelection(act: () => void): () => boolean {
@@ -211,9 +215,7 @@ export function useMockupViewerShortcuts(
   }
 
   function onFieldEscape(event: KeyboardEvent): void {
-    if (!isFieldKey(event.target) || editing.selection.value === undefined) {
-      return;
-    }
+    if (!isFieldKey(event.target) || !hasSelection()) return;
     if (isInspectorEscape(event) && run(event)) event.preventDefault();
   }
 
