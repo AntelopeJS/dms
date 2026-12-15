@@ -34,7 +34,6 @@ const INPUTS = defined(
 );
 const ROWS = INPUT_FAMILIES.flatMap((family) => family.rows);
 
-/** The `FormComponents` names a form can draw: what each of its constructors answers. */
 interface FormComponentInfo {
   componentName?: string;
 }
@@ -51,17 +50,22 @@ for (const make of Object.values<unknown>(FormComponents)) {
 
 const REGISTERED = DECLARED_DATA_TYPE_IDS;
 
-/** The control each data type declares as its input, none for a type a bare construction cannot build (its options name a data API). */
+const BUILT_ONLY_WITH_OPTIONS: ReadonlySet<string> = new Set([
+  "array",
+  "company_number",
+  "relation",
+  "cascader_relation",
+]);
+
 function declaredControls(): Map<string, string | undefined> {
-  const declared = new Map<string, string | undefined>();
-  for (const id of REGISTERED) {
-    try {
-      declared.set(id, CreateDataType(id, {}).inputComponent().componentName);
-    } catch {
-      declared.set(id, undefined);
-    }
-  }
-  return declared;
+  return new Map(
+    REGISTERED.map((id) => [
+      id,
+      BUILT_ONLY_WITH_OPTIONS.has(id)
+        ? undefined
+        : CreateDataType(id, {}).inputComponent().componentName,
+    ]),
+  );
 }
 
 describe("the Inputs card's table", () => {
