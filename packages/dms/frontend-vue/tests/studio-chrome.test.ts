@@ -69,7 +69,9 @@ describe("the Studio layout", () => {
     "holds %s inside the DMS chrome, which the platform's atom settings skip (fails on a list or New mockup page that a platform button setting restyles)",
     async (_, props) => {
       const host = await mountLayout(props);
-      expect(host.querySelector("article")?.closest("[data-dms-chrome]")).not.toBeNull();
+      expect(
+        host.querySelector("article")?.closest("[data-dms-chrome]"),
+      ).not.toBeNull();
     },
   );
 
