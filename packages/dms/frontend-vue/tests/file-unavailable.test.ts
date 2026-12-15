@@ -16,7 +16,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FileInput from "../layers/dms-ui/app/components/form/components/InputFile.vue";
 import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
-import { browserRuntime, stubApiData } from "./helpers/api-data-runtime";
+import {
+  type ApiAnswer,
+  browserRuntime,
+  stubApiData,
+} from "./helpers/api-data-runtime";
 
 const STORED_KEY = "files/profile/avatar.pdf";
 const authFetch = vi.fn();
@@ -182,7 +186,7 @@ it.each([
 ])(
   "names the uploaded file's remove button in $locale, falling back to the key while metadata loads",
   async ({ locale, expectedLoading, expectedLoaded }) => {
-    let resolveMetadata: ((value: unknown) => void) | undefined;
+    let resolveMetadata: ((value: ApiAnswer) => void) | undefined;
     authFetch.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
