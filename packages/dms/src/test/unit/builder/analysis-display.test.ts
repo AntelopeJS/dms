@@ -381,14 +381,17 @@ describe("the money unit of a document source's column (D2)", () => {
     });
   });
 
-  it("proposes major for a RethinkDB NUMBER with a decimal value, or no profile range", () => {
+  it("proposes major for a RethinkDB NUMBER with a decimal range end", () => {
     expect(priceUnitOf("NUMBER 100%", { min: 5.5, max: 120 })).to.deep.equal({
       kind: "price",
       unit: "major",
     });
+  });
+
+  it("proposes minor for a RethinkDB NUMBER whose profile has neither range nor categories (fails when no evidence reads as major)", () => {
     expect(priceUnitOf("NUMBER 100%")).to.deep.equal({
       kind: "price",
-      unit: "major",
+      unit: "minor",
     });
   });
 
