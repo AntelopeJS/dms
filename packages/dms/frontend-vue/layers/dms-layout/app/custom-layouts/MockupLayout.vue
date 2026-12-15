@@ -71,13 +71,13 @@ useHead({ htmlAttrs: { "data-dms-studio": "" } });
         </template>
       </StudioHeader>
       <main
-        class="bg-default min-h-0 min-w-0 flex-1 overflow-y-auto"
+        class="bg-default min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6"
         :class="SIDE_PANEL_ROOM_CLASS"
         data-dms-page-content
       >
         <p
           v-if="props.description"
-          class="text-muted px-4 pt-4 text-sm sm:px-6"
+          class="text-muted mb-4 text-sm"
           data-dms-studio-description
         >
           {{ processI18n(props.description) }}

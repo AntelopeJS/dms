@@ -65,6 +65,7 @@ export class MockupsPage extends PageController(
   studioLayout("list"),
 ) {
   static table = TableView.fromSource({
+    caption: `${TEXTS}.studio.mockups`,
     fetchUrl: MOCKUP_API,
     rowIdKey: "name",
     labelKey: "name",
