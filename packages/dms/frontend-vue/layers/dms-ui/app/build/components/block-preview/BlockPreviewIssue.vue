@@ -20,6 +20,6 @@ const message = computed(() =>
     variant="subtle"
     icon="i-ph-warning"
     :title="message"
-    data-dms-preview-issue
+    :data-dms-preview-issue="issue.key"
   />
 </template>
