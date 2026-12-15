@@ -37,8 +37,18 @@ export interface PreviewFrozenMessage {
   type: "frozen";
 }
 
+/** Iframe → parent, while inspecting: the page header was clicked, which selects it. */
+export interface PreviewSelectHeaderMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "select-header";
+}
+
 export function previewFrozenMessage(): PreviewFrozenMessage {
   return { channel: PREVIEW_CHANNEL, type: "frozen" };
+}
+
+export function previewSelectHeaderMessage(): PreviewSelectHeaderMessage {
+  return { channel: PREVIEW_CHANNEL, type: "select-header" };
 }
 
 export function previewPressMessage(button: number): PreviewPressMessage {

@@ -62,10 +62,20 @@ import {
   parsePressMessage,
   parseZoomMessage,
   previewFrozenMessage,
+  previewSelectHeaderMessage,
   type PreviewFrozenMessage,
   type PreviewPressMessage,
+  type PreviewSelectHeaderMessage,
   type PreviewZoomMessage,
 } from "./blockPreviewPointer";
+import {
+  isHeaderSelectedMessage,
+  isInspectMessage,
+  isMinHeightMessage,
+  type PreviewHeaderSelectedMessage,
+  type PreviewInspectMessage,
+  type PreviewMinHeightMessage,
+} from "./blockPreviewView";
 import {
   isDismissMessage,
   isHelloMessage,
@@ -80,6 +90,7 @@ export * from "./blockPreviewCapture";
 export * from "./blockPreviewVariables";
 export * from "./blockPreviewSignals";
 export * from "./blockPreviewPointer";
+export * from "./blockPreviewView";
 
 export { isPreviewNavigation } from "./blockPreviewNavigation";
 export type {
@@ -139,31 +150,11 @@ export interface PreviewThemeMessage {
   theme: PreviewTheme;
 }
 
-/**
- * Parent → iframe: while enabled, hovering a block outlines it and a click
- * selects it instead of reaching it.
- */
-export interface PreviewInspectMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "inspect";
-  enabled: boolean;
-}
-
-/**
- * Parent → iframe: the frame is at least this tall, in CSS pixels, so a short
- * page fills the window it is drawn in: the sidebar and the background reach
- * the bottom. A longer page grows past it; 0 lifts the floor.
- */
-export interface PreviewMinHeightMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "min-height";
-  height: number;
-}
-
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
+  | PreviewHeaderSelectedMessage
   | PreviewMinHeightMessage
   | PreviewDismissMessage
   | PreviewCaptureRequestMessage
@@ -249,7 +240,7 @@ export interface PreviewOpenMessage {
   text?: PreviewText;
 }
 
-/** Iframe → parent, while inspecting: the page header was clicked, which picks the page itself. */
+/** Iframe → parent, while inspecting: the page was clicked on no block and not on its header, which clears the selection. */
 export interface PreviewSelectPageMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "select-page";
@@ -299,6 +290,7 @@ export type PreviewOutboundMessage =
   | PreviewLayoutMessage
   | PreviewOpenMessage
   | PreviewSelectPageMessage
+  | PreviewSelectHeaderMessage
   | PreviewNavigateMessage
   | PreviewTenantMessage
   | PreviewModulesMessage
@@ -353,30 +345,6 @@ function isThemeMessage(
   );
 }
 
-function isInspectMessage(
-  value: Parameters<typeof isRecord>[0],
-): value is PreviewInspectMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "inspect" &&
-    isBoolean(value.enabled)
-  );
-}
-
-function isMinHeightMessage(
-  value: Parameters<typeof isRecord>[0],
-): value is PreviewMinHeightMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "min-height" &&
-    isNumber(value.height) &&
-    Number.isFinite(value.height) &&
-    value.height >= 0
-  );
-}
-
 /**
  * The preview message `data` is, or undefined for anything else posted to the
  * window (another channel, a malformed tree): the page ignores those.
@@ -387,6 +355,7 @@ export function parsePreviewMessage(
   return isRenderMessage(data) ||
     isThemeMessage(data) ||
     isInspectMessage(data) ||
+    isHeaderSelectedMessage(data) ||
     isMinHeightMessage(data) ||
     isDismissMessage(data) ||
     isCaptureRequestMessage(data) ||
@@ -514,16 +483,6 @@ export function previewRenderMessage(
   return { channel: PREVIEW_CHANNEL, type: "render", ...state };
 }
 
-export function previewInspectMessage(enabled: boolean): PreviewInspectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "inspect", enabled };
-}
-
-export function previewMinHeightMessage(
-  height: number,
-): PreviewMinHeightMessage {
-  return { channel: PREVIEW_CHANNEL, type: "min-height", height };
-}
-
 /** The fields of a posted message the outbound parsers read, unchecked. */
 interface PostedFields {
   scope?: JsonValue;
@@ -586,6 +545,7 @@ const OUTBOUND_PARSERS: Record<
     return parsed && previewOpenMessage(path, parsed);
   },
   "select-page": () => previewSelectPageMessage(),
+  "select-header": () => previewSelectHeaderMessage(),
   navigate: ({ id, record }) =>
     isString(id) && (record === undefined || isString(record))
       ? previewNavigateMessage(id, record)

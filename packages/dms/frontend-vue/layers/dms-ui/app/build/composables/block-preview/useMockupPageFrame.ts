@@ -14,6 +14,7 @@ import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
 import type { PreviewAtom } from "../../utils/previewAtom";
 import {
+  previewHeaderSelectedMessage,
   previewInspectMessage,
   previewMeasureMessage,
   previewMinHeightMessage,
@@ -138,7 +139,7 @@ function openBlock(
   detach(nextTick(() => post(previewMeasureMessage())));
 }
 
-/** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
+/** Deselects the block, or the page header, on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
 function canvasClickHandler(
   tool: CanvasTool,
   deselect: () => void,
@@ -147,6 +148,35 @@ function canvasClickHandler(
     if (event.target !== event.currentTarget || tool.isHand.value) return;
     deselect();
   };
+}
+
+/** What a click on the page, or on the canvas around it, selects, each handing the focus back to the canvas. */
+function pageSelecting(
+  editing: MockupEditing,
+  canvas: Readonly<ShallowRef<HTMLElement | null>>,
+) {
+  function focusCanvas(): void {
+    canvas.value?.focus({ preventScroll: true });
+  }
+  return {
+    focusCanvas,
+    deselect: (): void => {
+      editing.selection.value = undefined;
+      focusCanvas();
+    },
+    selectHeader: (): void => {
+      editing.selectPage();
+      focusCanvas();
+    },
+  };
+}
+
+/** Tells the preview whether the page header is selected, so it keeps it outlined. */
+function postHeaderSelected(
+  editing: MockupEditing,
+  post: (message: PreviewInboundMessage) => void,
+): void {
+  post(previewHeaderSelectedMessage(editing.pageSelected.value));
 }
 
 /**
@@ -184,6 +214,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     bridge.post(render.message);
     if (bridge.isReady.value) options.onPosted(render.activation);
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
+    postHeaderSelected(options.editing, bridge.post);
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }
 
@@ -192,14 +223,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     return sync();
   }
 
-  function focusCanvas(): void {
-    elements.canvas.value?.focus({ preventScroll: true });
-  }
-
-  function deselect(): void {
-    options.editing.selection.value = undefined;
-    focusCanvas();
-  }
+  const { focusCanvas, deselect, selectHeader } = pageSelecting(
+    options.editing,
+    elements.canvas,
+  );
 
   const bridge = usePreviewFrame({
     frame: elements.preview,
@@ -210,6 +237,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       picked.record(reported);
       focusCanvas();
     },
+    onSelectHeader: selectHeader,
     onSelectPage: deselect,
     onLayout: (blocks, _renderId, items) =>
       options.editing.setLayout(blocks, items),
@@ -250,6 +278,9 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),
   );
+  watch(options.editing.pageSelected, () =>
+    postHeaderSelected(options.editing, bridge.post),
+  );
   watch(
     () => options.currentPage.value?.id,
     () => options.editing.setLayout([]),
@@ -279,7 +310,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     picked: picked.atom,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
-    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
+    /** Deselects the block, or the page header, on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
     onCanvasClick: canvasClickHandler(options.tool, deselect),
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */

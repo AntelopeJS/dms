@@ -25,6 +25,7 @@ import {
   previewReadyMessage,
   previewResizeMessage,
   previewSelectMessage,
+  previewSelectHeaderMessage,
   previewSelectPageMessage,
   previewOpenMessage,
   type PreviewInboundMessage,
@@ -35,6 +36,7 @@ import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf, itemRects } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
+  previewHeaderSelected,
   previewPadding,
   previewPreferences,
   previewSketchesFramed,
@@ -378,6 +380,7 @@ function useEmbedInspector(options: {
     enabled: options.inspecting,
     onSelect: (path, atom, item) =>
       postToParent(previewSelectMessage(path, atom, item)),
+    onSelectHeader: () => postToParent(previewSelectHeaderMessage()),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onOpen: postOpen,
     isBuilt: (path) => built.value.has(path),
@@ -385,6 +388,11 @@ function useEmbedInspector(options: {
     onFrozen: options.onFrozen,
   });
 }
+
+type InboundHandlers = Record<
+  PreviewInboundMessage["type"],
+  (message: PreviewInboundMessage) => void
+>;
 
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
@@ -431,10 +439,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     onFrozen: options.onFrozen,
   });
 
-  const handlers: Record<
-    PreviewInboundMessage["type"],
-    (message: PreviewInboundMessage) => void
-  > = {
+  const handlers: InboundHandlers = {
     render: (message) => {
       if (message.type !== "render") return;
       hold.beforeRender(message);
@@ -456,6 +461,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       if (message.type !== "inspect") return;
       inspecting.value = message.enabled;
       previewSketchesFramed.value = message.enabled;
+    },
+    "header-selected": (message) => {
+      if (message.type === "header-selected")
+        previewHeaderSelected.value = message.selected;
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;

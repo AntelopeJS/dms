@@ -44,6 +44,12 @@ export const previewNavigation = shallowRef<PreviewNavigation>();
 export const previewHeader = shallowRef<PreviewHeader>();
 
 /**
+ * Whether the embedding page selected the page header, which the preview keeps
+ * outlined. Only ever written in the browser, from a message.
+ */
+export const previewHeaderSelected = shallowRef(false);
+
+/**
  * The layout the last `render` asked the preview to draw the page in, read by
  * the preview and its layout. Only ever written in the browser, from a message.
  */
@@ -64,8 +70,12 @@ export function takeRenderChrome(message: PreviewRenderMessage): void {
   previewPadding.value = message.padding ?? previewPadding.value;
 }
 
-/** Marks the page header, whose click picks the page while inspecting. */
+/** Marks the page header, whose click selects it while inspecting. */
 export const PREVIEW_HEADER_ATTRIBUTE = "data-dms-preview-header";
+
+/** Marks the page header while it is the selection, which outlines it. */
+export const PREVIEW_HEADER_SELECTED_ATTRIBUTE =
+  "data-dms-preview-header-selected";
 
 /** Marks the sidebar and the module store, whose clicks reach them even while inspecting. */
 export const PREVIEW_NAVIGATION_ATTRIBUTE = "data-dms-preview-navigation";

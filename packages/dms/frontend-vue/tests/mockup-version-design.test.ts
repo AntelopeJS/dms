@@ -147,7 +147,7 @@ describe("a past mockup version drawn with its design version", () => {
     await settleVariables();
     expect(variables.value).not.toEqual({});
 
-    await click("[data-dms-mockup-history-close]");
+    await click("[data-dms-floating-panel-close]");
     await settleVariables();
 
     expect(variables.value).toEqual(WRITTEN_VARIABLES);

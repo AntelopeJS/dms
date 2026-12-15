@@ -205,13 +205,28 @@ describe("the DB explorer's table inspector as a panel", () => {
     expect(find(DRAWER)).toBeNull();
   });
 
-  it("gives the right panel to the history while it is open (fails when the table inspector keeps the panel from the history)", async () => {
+  it("floats the history over the canvas while it is open, and leaves the right panel to the table inspector (fails when the history takes the right panel from the table inspector)", async () => {
     await openExplorer({ entities: ENTITIES });
     await click('.vue-flow__node[data-id="orders"]');
 
     await click("[data-dms-mockup-history]");
 
-    expect(find(`${RIGHT} [data-dms-mockup-history-panel]`)).not.toBeNull();
-    expect(find(DRAWER)).toBeNull();
+    expect(
+      find('[data-dms-floating-panel="right"] [data-dms-mockup-history-panel]'),
+    ).toBeNull();
+    expect(
+      find('[data-dms-floating-panel="right"][data-dms-mockup-history-panel]'),
+    ).not.toBeNull();
+    expect(find(`${RIGHT} [data-dms-mockup-history-panel]`)).toBeNull();
+    expect(find(`${RIGHT} ${DRAWER}`)).not.toBeNull();
+  });
+
+  it("names the selected table on the right rail, in capitals (fails when the rail keeps the bare inspector name over a selected table)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await click('.vue-flow__node[data-id="orders"]');
+
+    expect(
+      find(`${RIGHT} [data-dms-drawer-rail-label]`)?.textContent?.trim(),
+    ).toBe("DMS.MOCKUP.INSPECTOR_NAMED ORDERS");
   });
 });

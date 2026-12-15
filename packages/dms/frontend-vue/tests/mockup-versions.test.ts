@@ -168,10 +168,16 @@ describe("mockup version history: the list", () => {
     expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
       "soft",
     );
+    expect(find("[data-dms-mockup-history]")?.dataset.menuItem).toBe(
+      "dms.mockup.history_hide",
+    );
 
-    await click("[data-dms-mockup-history-close]");
+    await click("[data-dms-floating-panel-close]");
 
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-history]")?.dataset.menuItem).toBe(
+      "dms.mockup.history",
+    );
   });
 
   it("says so when the history cannot be loaded", async () => {
@@ -332,7 +338,7 @@ describe("mockup version history: previewing a version", () => {
     await openHistory();
     await preview(2);
 
-    await click("[data-dms-mockup-history-close]");
+    await click("[data-dms-floating-panel-close]");
 
     expect(find("[data-dms-mockup-version-banner]")).toBeNull();
     expect(lastTitle()).toBe("Revenue");

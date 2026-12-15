@@ -33,7 +33,6 @@ import {
   pageFixtures,
   parentPointer,
   parseNodePointer,
-  pointersOfId,
   siblingsAt,
   type MockupSpecDocument,
   type MockupSpecNode,
@@ -41,7 +40,9 @@ import {
 import type { MockupCatalog } from "./useMockupCatalog";
 import { useLayerDragging, type LayerDragging } from "./useLayerDragging";
 import { useMockupLayout, type MockupSelectedBox } from "./useMockupLayout";
-import type { MockupAdoption, MockupSpecEditor } from "./useMockupSpec";
+import { followedPointer, isSameNode } from "./mockupAdoptedPointer";
+import { useMockupPageSelection } from "./useMockupPageSelection";
+import type { MockupSpecEditor } from "./useMockupSpec";
 
 /** A text of a block being edited in place, and the option it is. */
 export interface MockupInlineText {
@@ -84,7 +85,10 @@ export interface MockupPlacing {
 
 /** Edit mode's state: what is selected, dragged, armed and edited in place, and the actions on it. */
 export interface MockupEditing {
+  /** The pointer of the selected block. Any write to it, a deselect that changes nothing included, ends the page header's selection. */
   selection: Ref<string | undefined>;
+  /** Whether the open page's header is the selection: never while a block is, and it ends with a change of page. */
+  pageSelected: Readonly<Ref<boolean>>;
   /** The item of the selected block's static items that is selected, when one is: it belongs to `selection` and goes with it. */
   itemSelection: Ref<BlockItemAddress | undefined>;
   /** The open page's blocks as the Layers panel lists them; none without a spec. */
@@ -109,6 +113,8 @@ export interface MockupEditing {
   markMoved: () => void;
   /** Trusts the drawn boxes again: a write that changes nothing on screen. */
   settle: () => void;
+  /** Selects the open page's header, which deselects the block. */
+  selectPage: () => void;
   /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. */
   selectPath: (layoutPath: string, item?: BlockItemAddress) => void;
   /** Selects the node at `pointer` alone and reveals its panel, its selected item dropped even when it was already selected. */
@@ -139,33 +145,6 @@ export interface MockupEditing {
    */
   openBlock: (message: PreviewOpenMessage) => boolean;
   commitText: (value: string) => void;
-}
-
-/**
- * Where the node at `pointer` before an outside change is after it, when it
- * has an id no other node carries: undefined once it is gone.
- */
-function followedPointer(
-  adopted: MockupAdoption,
-  pointer: string,
-): string | undefined {
-  const id = adopted.previous && nodeAt(adopted.previous, pointer)?.id;
-  if (id === undefined) return undefined;
-  const [only, ...others] = pointersOfId(adopted.next, id);
-  return others.length === 0 ? only : undefined;
-}
-
-/**
- * Whether `pointer` names the same node before and after an outside change:
- * the same id and type, or, for a node with no id, the very same node.
- */
-function isSameNode(adopted: MockupAdoption, pointer: string): boolean {
-  const before = adopted.previous && nodeAt(adopted.previous, pointer);
-  const after = nodeAt(adopted.next, pointer);
-  if (!before || !after || before.type !== after.type) return false;
-  return before.id === undefined || after.id === undefined
-    ? JSON.stringify(before) === JSON.stringify(after)
-    : before.id === after.id;
 }
 
 interface EditingCore {
@@ -397,7 +376,9 @@ function watchSelection(
 ): void {
   const { options, spec, selection } = core;
   watch([spec, () => options.pageIndex.value], () => {
-    if (!selectedNode.value) selection.value = undefined;
+    if (selection.value !== undefined && !selectedNode.value) {
+      selection.value = undefined;
+    }
     const address = selection.value && parseNodePointer(selection.value);
     if (address && !drawsSpecPage(options, address.page)) {
       selection.value = undefined;
@@ -468,7 +449,8 @@ function useNodeActions(
 /** Wires edit mode: every action becomes one reducer edit, whose result picks the selection. */
 export function useMockupEditing(options: EditingOptions): MockupEditing {
   const { editor, catalog } = options;
-  const selection = options.selection ?? ref<string>();
+  const { selection, deselect, ...pageSelection } =
+    useMockupPageSelection(options);
   const spec = editor.spec;
   const core: EditingCore = {
     options,
@@ -507,7 +489,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     if (next.kind !== "setOption" && next.kind !== "setText") markMoved();
     if (result.page !== undefined) {
       options.openPage(result.page);
-      selection.value = undefined;
+      deselect(next.kind === "updatePage");
       return;
     }
     selection.value = result.select;
@@ -550,6 +532,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
 
   return {
     selection,
+    ...pageSelection,
     itemSelection: layout.itemSelection,
     rows: computed(() =>
       spec.value

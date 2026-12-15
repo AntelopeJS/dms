@@ -7,6 +7,7 @@ import {
   type DrawerSide,
   useDrawerLayout,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useDrawerLayout";
+import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 /** Stands in for Nuxt UI's tooltip: its text and keys as attributes on a wrapper. */
@@ -108,6 +109,35 @@ afterEach(() => {
   host?.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("a drawer's resize edge", () => {
+  it.each([
+    ["left", "-end-1"],
+    ["right", "-start-1"],
+  ] as const)(
+    "sits outside the rail, on the edge of the %s drawer that faces the canvas, and is no part of the panel's content (fails when the edge stays inside the body, between the rail and the panel)",
+    async (side, offset) => {
+      const root = await mount(side);
+      const aside = find(root, "[data-dms-drawer]");
+      const edge = find(root, "[data-dms-drawer-resize]");
+
+      expect(edge.parentElement).toBe(aside);
+      expect(edge.closest("[data-dms-drawer-body]")).toBeNull();
+      expect(edge.classList.contains(offset)).toBe(true);
+      const rail = defined(aside.firstElementChild);
+      expect(rail.contains(find(root, "[data-dms-drawer-toggle]"))).toBe(true);
+      expect(rail.contains(edge)).toBe(false);
+    },
+  );
+
+  it("leaves a folded drawer with its rail alone (fails when a folded drawer keeps an edge to resize nothing)", async () => {
+    const root = await mount("right");
+    find(root, "[data-dms-drawer-toggle]").click();
+    await nextTick();
+
+    expect(root.querySelector("[data-dms-drawer-resize]")).toBeNull();
+  });
 });
 
 describe("a drawer's width", () => {

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
+import { DESIGN_BOARD_SELECTED } from "../../../composables/block-preview/useDesignBoardFrame";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
 import { logoChange } from "../../../utils/designLogoUploads";
+import type { DesignSection } from "../../../utils/designSections";
 import type { DesignLogoSlot } from "../../../utils/designSystemEdits";
 import type { DesignScheme } from "../../../utils/designSystem";
 import {
@@ -35,7 +37,10 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  * and the organisms. While the design system is not loaded, or failed to
  * load, the status takes the board's place in the canvas. A version being
  * previewed from the history has its banner float over the canvas at its own
- * size, whatever the zoom, and is drawn on the board read-only.
+ * size, whatever the zoom, and is drawn on the board read-only. A click on a
+ * region of the board opens the settings, unfolded when they were folded, at
+ * the section the region belongs to, and the board stays outlined until they
+ * fold or a card of the canvas is selected.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t, locale } = useI18n();
@@ -60,6 +65,16 @@ const isLogoLocked = computed(
   () => !design.isEditable.value || status.value === "writing",
 );
 const settingsDrawer = useDrawerLayout(DRAWERS.designInspector);
+const inspector =
+  useTemplateRef<InstanceType<typeof DesignInspector>>("inspector");
+const isBoardSelected = ref(false);
+provide(DESIGN_BOARD_SELECTED, isBoardSelected);
+watch(settingsDrawer.collapsed, (isFolded) => {
+  if (isFolded) isBoardSelected.value = false;
+});
+watch(props.workbench.components.selected, (selected) => {
+  if (selected) isBoardSelected.value = false;
+});
 const name = computed(
   () =>
     designSystems.current.value?.name ??
@@ -76,6 +91,13 @@ const viewing = computed(() => {
   });
   return t(`${K}.history_viewing`, { number: version.seq, day });
 });
+
+async function openSettings(section: DesignSection | undefined): Promise<void> {
+  isBoardSelected.value = true;
+  settingsDrawer.collapsed.value = false;
+  await nextTick();
+  await inspector.value?.reveal(section);
+}
 
 async function setLogo(
   slot: DesignLogoSlot,
@@ -102,11 +124,13 @@ async function setLogo(
       :resize-label="t('dms.mockup.panel_resize')"
     >
       <DesignInspector
+        ref="inspector"
         v-model:scheme="canvasScheme"
         :canvas-values="canvasValues"
         :design="design"
         :systems="designSystems"
         :logos="logos"
+        :is-history-open="versions.isOpen.value"
         @start="workbench.designStart.open"
         @logo="workbench.designFromLogo"
         @history="versions.toggle"
@@ -129,6 +153,7 @@ async function setLogo(
           :focus="health.focus.value"
           @health="health.isOpen.value = true"
           @logo="setLogo"
+          @section="openSettings"
         />
       </template>
       <template v-else #status>

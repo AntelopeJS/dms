@@ -34,8 +34,8 @@ import type { MockupUses } from "../../../../utils/projectCompositions";
 import VariantTiles from "./VariantTiles.vue";
 
 /**
- * The component inspector of the Design system tab, at the right of its canvas.
- * An atom is tuned here: the variant clicked on the canvas heads it, and its
+ * The component inspector of the Design system tab, at the right of its canvas,
+ * which its rail closes. An atom is tuned here: the variant clicked on the canvas heads it, and its
  * body scrolls through a live tile per variant to switch, then "Apply to",
  * and the Tuner's controls. A molecule or an organism says what it is made
  * of, each part a way to its card: it is tuned through its atoms, never on
@@ -193,18 +193,11 @@ watch(card, () => {
       v-if="card && isAtom && variant"
       :card="card"
       :variant="variant"
-      @close="emit('select', undefined)"
     />
     <header
       v-else-if="card"
       class="border-default flex items-center gap-2.5 border-b px-4 py-3"
     >
-      <span
-        class="bg-elevated text-toned flex size-8 shrink-0 items-center justify-center rounded-lg"
-        aria-hidden="true"
-      >
-        <UIcon :name="card.icon" class="size-4" />
-      </span>
       <div class="flex min-w-0 flex-1 flex-col">
         <h2
           class="text-highlighted truncate text-sm font-semibold"
@@ -226,15 +219,6 @@ watch(card, () => {
           </template>
         </p>
       </div>
-      <UButton
-        size="sm"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-x"
-        :aria-label="t(`${K}.bubble_close`)"
-        data-dms-components-inspector-close
-        @click="emit('select', undefined)"
-      />
     </header>
     <DmsEmptyState
       v-if="!card"

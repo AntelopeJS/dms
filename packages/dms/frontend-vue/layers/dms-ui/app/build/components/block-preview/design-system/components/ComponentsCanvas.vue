@@ -21,7 +21,10 @@ import type { ReachTest } from "../../../../composables/block-preview/components
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ComponentsCanvas } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
-import { useDesignBoardFrame } from "../../../../composables/block-preview/useDesignBoardFrame";
+import {
+  DESIGN_BOARD_SELECTED,
+  useDesignBoardFrame,
+} from "../../../../composables/block-preview/useDesignBoardFrame";
 import type { HealthFocus } from "../../../../composables/block-preview/useDesignHealth";
 import { SPACE_PANS_ATTRIBUTE } from "../../../../composables/block-preview/useMockupViewerTool";
 import {
@@ -64,7 +67,9 @@ import CompositionLinks from "./CompositionLinks.vue";
  * card of the board it names. A click selects what it lands on and leaves the
  * camera where it is: a card, or the row of the variant whose sample was
  * clicked; a press on bare canvas, off every card and control, the board's
- * bare area included, clears the selection. The arrows walk the cells of an
+ * bare area included, clears the selection. The board is outlined as a
+ * selected card is from a click on it, which opens the settings of the design
+ * system, until they fold or a card is selected. The arrows walk the cells of an
  * atom card, then the cards; Enter goes into an atom's card, Escape climbs
  * back to it, then to the whole canvas. Enter on any other card or on a cell,
  * or a double click on a card, asks for Focus. While a choice of "Apply to"
@@ -107,6 +112,7 @@ const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
+const isBoardSelected = inject(DESIGN_BOARD_SELECTED, undefined);
 useSurfaceStyleRule(
   "[data-dms-components-world] :is([data-dms-component-card-body], [data-dms-component-card-frame])",
 );
@@ -291,6 +297,16 @@ function onDoubleClick(event: MouseEvent): void {
       >
         <slot name="board" />
       </div>
+      <span
+        v-if="$slots.board && isBoardSelected && canvas.board.value"
+        class="dms-board-frame pointer-events-none absolute top-0 left-0 rounded-2xl"
+        :style="{
+          width: `${canvas.board.value.rect.width}px`,
+          height: `${canvas.board.value.rect.height}px`,
+        }"
+        aria-hidden="true"
+        data-dms-design-board-outline
+      />
       <div
         v-else-if="$slots.status"
         class="absolute top-0 left-0"
@@ -401,6 +417,11 @@ function onDoubleClick(event: MouseEvent): void {
   :deep(:is([data-dms-design-frame], [data-dms-component-card-surface])) {
   --dms-zoom: initial;
   --dms-line: initial;
+}
+
+.dms-board-frame {
+  outline: calc(var(--dms-line, 1px) * 2.5) solid var(--ui-primary);
+  outline-offset: calc(var(--dms-line, 1px) * 6);
 }
 
 .dms-components-column {

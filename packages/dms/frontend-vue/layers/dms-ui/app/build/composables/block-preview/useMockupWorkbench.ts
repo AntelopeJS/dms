@@ -257,14 +257,12 @@ function useWorkbenchLayout(
   isPreviewing: Readonly<Ref<boolean>>,
 ) {
   const grid = useMockupGridLayout({
-    panels: mockup.panels,
     spec: mockup.spec,
     isReadOnly: mockup.isReadOnly,
     isOverview: mockup.isOverview,
     isDatabase: mockup.database.isOpen,
     isPreviewing,
     isVirtual: mockup.isVirtual,
-    isHistoryOpen: mockup.history.isOpen,
   });
   const navigation = useMockupNavigation({
     title: mockup.title,
@@ -291,7 +289,7 @@ function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   edits: WorkbenchEditing,
   studio: WorkbenchDesign,
-  openSearch: () => void,
+  keys: { openSearch: () => void; closePanel: () => boolean },
 ) {
   const { editing, overview, previewVariables } = edits;
   const { spec, history, viewedPage, isOverview, isReadOnly, database } =
@@ -349,7 +347,8 @@ function useWorkbenchCanvas(
     isReadOnly,
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
-    openSearch,
+    openSearch: keys.openSearch,
+    closePanel: keys.closePanel,
     chooseTool: (tool) => viewerTool.choose(tool),
     closePage: mockup.closePage,
     stepBackDatabase: database.stepBack,
@@ -402,15 +401,14 @@ function useWorkbenchCanvas(
     frame,
     /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
     previewVariables,
-    showsRight: layout.showsRight,
   };
 }
 
 /**
  * Everything the mockup editor's top bar and modes read: the mockup's session
  * and spec, the current mode, the project's design system and its health, and
- * what the Pages mode edits and draws. The right drawer has one slot, so
- * opening Health closes the history and opening the history closes Health.
+ * what the Pages mode edits and draws. Health and the histories float over a
+ * canvas one at a time, so opening one closes the others.
  * `isPageOpen` tells whether a page of the spec is on screen: not the
  * Overview, the DB explorer, nor another mode than Pages.
  */
@@ -438,25 +436,30 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     canvasScheme: studio.canvasScheme,
     focusSpec: (pointer) => {
       mockup.database.close();
+      mockup.panels.reveal("right");
       canvas.frame.focusWarning({ path: pointer });
     },
   });
-  const showInspector = inspectorReveal({ ...mockup, health });
+  const showInspector = inspectorReveal(mockup);
   const edits = useWorkbenchEditing(options, mockup, studio, showInspector);
-  const canvas = useWorkbenchCanvas(mockup, edits, studio, () => search.open());
+  const canvas = useWorkbenchCanvas(mockup, edits, studio, {
+    openSearch: () => search.open(),
+    closePanel: () => versions.closePanel(),
+  });
   const search = useMockupSearch({
     ...mockup,
     ...studio,
     ...edits,
     ...canvas,
   });
-  const { designVersions } = useWorkbenchVersions({
+  const versions = useWorkbenchVersions({
     authFetch: mockup.$authFetch,
     history: mockup.history,
     design: studio.design,
     mode: studio.mode,
     health,
   });
+  const { designVersions } = versions;
   const isPageOpen = computed(
     () =>
       studio.mode.value === "pages" &&

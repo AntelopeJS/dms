@@ -1,9 +1,13 @@
 import { useResizeObserver } from "@vueuse/core";
-import { ref, watch, type Ref } from "vue";
+import { ref, watch, type InjectionKey, type Ref } from "vue";
 import type { DesignRole } from "../../utils/designSystem";
 import { rectIn } from "./componentsReach";
 import type { ComponentsCanvas } from "./useComponentsCanvas";
 import type { HealthFocus } from "./useDesignHealth";
+
+/** Whether the board is the selection: a click on it opened the Design system's settings, which are still open, and the canvas outlines it. */
+export const DESIGN_BOARD_SELECTED: InjectionKey<Readonly<Ref<boolean>>> =
+  Symbol("design-board-selected");
 
 /**
  * The board of the Design system canvas, in the world: its layout size is the

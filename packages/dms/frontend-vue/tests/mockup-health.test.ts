@@ -133,23 +133,30 @@ afterEach(() => {
 });
 
 describe("the Health menu entry and panel", () => {
-  it("opens in the right-hand drawer, where the Inspector was, and not in a dialog over the page (fails when the panel stays a slideover teleported out of the drawer)", async () => {
+  it("floats over the canvas beside the Inspector, which keeps its drawer, and not in a dialog over the page (fails when the panel takes the Inspector's drawer, or stays a slideover teleported out of the page)", async () => {
     await mount();
     expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
 
     await openHealth();
 
     const panel = defined(find("[data-dms-mockup-health-panel]"));
-    expect(panel.closest('[data-dms-drawer="right"]')).not.toBeNull();
+    expect(panel.closest('[data-dms-floating-panel="right"]')).not.toBeNull();
+    expect(panel.closest("[data-dms-drawer]")).toBeNull();
     expect(find('[role="dialog"]')).toBeNull();
-    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+    expect(
+      find('[data-dms-drawer="right"] [data-dms-mockup-inspector]'),
+    ).not.toBeNull();
   });
 
-  it("closes from its ✕ and gives the Inspector back, and the menu entry toggles it (fails when the ✕ or the entry cannot close it, or the Inspector does not come back)", async () => {
+  it("closes from its ✕, and the menu entry toggles it, naming it Hide health while it is open (fails when the ✕ or the entry cannot close it, or the entry keeps its opening name)", async () => {
     await mount();
+    const entry = () =>
+      find("[data-dms-mockup-health]")?.getAttribute("data-menu-item");
+    expect(entry()).toBe(HEALTH_ITEM);
     await openHealth();
+    expect(entry()).toBe("dms.mockup.health.hide");
 
-    find("[data-dms-mockup-health-close]")?.click();
+    find("[data-dms-floating-panel-close]")?.click();
     await settle();
     expect(find("[data-dms-mockup-health-panel]")).toBeNull();
     expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
@@ -160,7 +167,7 @@ describe("the Health menu entry and panel", () => {
     expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
   });
 
-  it("scrolls its list in the drawer, apart from its header (fails when the rows grow the drawer past the window instead of scrolling)", async () => {
+  it("scrolls its list in the panel, apart from its header (fails when the rows grow the drawer past the window instead of scrolling)", async () => {
     await mount();
     await openHealth();
 
@@ -179,7 +186,7 @@ describe("the Health menu entry and panel", () => {
     ["the Database", undefined, "view_database", "pages"],
     ["the Design system", undefined, "mode_design", "design"],
   ] as const)(
-    "opens from the menu in the right-hand drawer of %s (fails when a tab keeps Health out of its drawer)",
+    "floats over the canvas of %s, next to its inspector (fails when a tab keeps Health out of its canvas, or in a drawer)",
     async (_name, query, tab, view) => {
       await mount(fakeDesign(), [], query);
       await openTab(tab);
@@ -188,13 +195,16 @@ describe("the Health menu entry and panel", () => {
 
       const [panel, ...others] = shownPanels();
       expect(others).toEqual([]);
-      expect(panel?.closest('[data-dms-drawer="right"]')).not.toBeNull();
+      expect(
+        panel?.closest('[data-dms-floating-panel="right"]'),
+      ).not.toBeNull();
+      expect(panel?.closest("[data-dms-drawer]")).toBeNull();
       expect(
         panel?.closest(`[data-dms-mockup-mode-view="${view}"]`),
       ).not.toBeNull();
       expect(findAll('[role="dialog"]')).toEqual([]);
 
-      find("[data-dms-mockup-health-close]")?.click();
+      find("[data-dms-floating-panel-close]")?.click();
       await settle();
       expect(shownPanels()).toEqual([]);
     },
@@ -202,7 +212,7 @@ describe("the Health menu entry and panel", () => {
 });
 
 describe("the Health panel and the history", () => {
-  it("replaces the history and gives the Inspector back once closed, and opening the history closes it (fails when both fill the drawer, or the history stays open behind Health)", async () => {
+  it("closes the history when Health opens, and Health when the history opens, the Inspector staying in its drawer throughout (fails when both panels float at once, or either takes the drawer)", async () => {
     await mount();
     runtime.intercept((url) =>
       url.endsWith("/history") ? Promise.resolve({ versions: [] }) : undefined,
@@ -215,7 +225,7 @@ describe("the Health panel and the history", () => {
 
     expect(find("[data-dms-mockup-health-panel]")).not.toBeNull();
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
-    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+    expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
 
     defined(menuItem(viewer.host, MENU_ITEM.history)).click();
     await settle();
@@ -224,14 +234,31 @@ describe("the Health panel and the history", () => {
     expect(find("[data-dms-mockup-health-panel]")).toBeNull();
 
     await openHealth();
-    find("[data-dms-mockup-health-close]")?.click();
+    find("[data-dms-floating-panel-close]")?.click();
     await settle();
 
     expect(find("[data-dms-mockup-history-panel]")).toBeNull();
+    expect(find("[data-dms-mockup-health-panel]")).toBeNull();
     expect(find("[data-dms-mockup-inspector]")).not.toBeNull();
   });
 
-  it("drops a version being previewed when Health takes the drawer (fails when Health closes the history with a raw assignment that keeps its preview)", async () => {
+  it("leaves an Escape alone in the Design system while the only open panel is the history of the Pages canvas, which is out of view (fails when Escape closes a panel nobody sees)", async () => {
+    await mount(fakeDesign());
+    runtime.intercept((url) =>
+      url.endsWith("/history") ? Promise.resolve({ versions: [] }) : undefined,
+    );
+    defined(menuItem(viewer.host, MENU_ITEM.history)).click();
+    await settle();
+    await openTab("mode_design");
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settle();
+    await openTab("view_pages");
+
+    expect(find("[data-dms-mockup-history-panel]")).not.toBeNull();
+  });
+
+  it("drops a version being previewed when Health opens (fails when Health closes the history with a raw assignment that keeps its preview)", async () => {
     await mount();
     const at = new Date().toISOString();
     const older = { seq: 1, by: "ai", comments: 0, summary: "a", at };

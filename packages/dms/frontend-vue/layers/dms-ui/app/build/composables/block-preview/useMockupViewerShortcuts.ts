@@ -38,6 +38,8 @@ interface ViewerShortcutsOptions {
   chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
+  /** Closes the floating panel in view, History or Health; false when none is open. */
+  closePanel: () => boolean;
   mode: Readonly<Ref<MockupMode>>;
   /** The design system the Design system mode edits, which has its own history. */
   design: Pick<DesignSystem, "undo" | "redo">;
@@ -77,6 +79,11 @@ function showsEveryPage(overview: MockupOverview): boolean {
   return true;
 }
 
+/** Whether a block or the page header is selected. */
+function hasSelection(editing: MockupEditing): boolean {
+  return editing.selection.value !== undefined || editing.pageSelected.value;
+}
+
 /**
  * The viewer's keyboard: the shortcuts table's actions, each of the view the
  * canvas shows, fired by the window's key presses outside a field, by an
@@ -87,9 +94,9 @@ function showsEveryPage(overview: MockupOverview): boolean {
  * the innermost thing going on: an armed block, the comment tool, a pin, a
  * selected item (its block stays selected), the selection, an isolated page
  * of the Overview, and in Preview, the comment tool or a pin before Preview
- * itself. The actions on a block, moving,
- * duplicating, removing and stepping to a neighbour, wait while one of its
- * items is selected: what the canvas outlines is the item.
+ * itself. An open floating panel closes before any of them. The actions on a
+ * block, moving, duplicating, removing and stepping to a neighbour, wait while
+ * one of its items is selected: what the canvas outlines is the item.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -139,9 +146,9 @@ export function useMockupViewerShortcuts(
       panels.reveal("right");
       return true;
     }
-    const hasSelection = editing.selection.value !== undefined;
+    const wasSelected = hasSelection(editing);
     editing.selection.value = undefined;
-    return hasSelection || showsEveryPage(overview);
+    return wasSelected || showsEveryPage(overview);
   }
 
   function onSelection(act: () => void): () => boolean {
@@ -160,6 +167,7 @@ export function useMockupViewerShortcuts(
     hand_tool: always(() => options.chooseTool("hand")),
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
+    close_panel: options.closePanel,
     shortcuts: always(() => (options.showsShortcuts.value = true)),
     search: always(options.openSearch),
     select_previous: onSelection(() => editing.selectSibling(-1)),
@@ -211,9 +219,7 @@ export function useMockupViewerShortcuts(
   }
 
   function onFieldEscape(event: KeyboardEvent): void {
-    if (!isFieldKey(event.target) || editing.selection.value === undefined) {
-      return;
-    }
+    if (!isFieldKey(event.target) || !hasSelection(editing)) return;
     if (isInspectorEscape(event) && run(event)) event.preventDefault();
   }
 
