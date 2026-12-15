@@ -6,6 +6,8 @@ import {
   type Json,
   type JsonObject,
   mockupNameSchema,
+  mockupViewerPath,
+  mockupViewerUrl,
   parseSpec,
 } from "../../../mockup";
 
@@ -20,6 +22,17 @@ const COLUMNS = {
   customer: { type: "string" },
   total: { type: "number" },
 };
+
+describe("[unit] the viewer's URL of a mockup", () => {
+  it("is /studio/<name>, the name encoded as one path segment, and the query as written (fails on a name left in the query, or one with a slash or a question mark that leaves its segment)", () => {
+    expect(mockupViewerPath("demo")).to.equal("/studio/demo");
+    expect(mockupViewerPath("a b/c?d")).to.equal("/studio/a%20b%2Fc%3Fd");
+    expect(mockupViewerUrl("demo")).to.equal("/studio/demo");
+    expect(mockupViewerUrl("demo", "page=orders&record={{row._id}}")).to.equal(
+      "/studio/demo?page=orders&record={{row._id}}",
+    );
+  });
+});
 
 function compile(spec: Json): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
