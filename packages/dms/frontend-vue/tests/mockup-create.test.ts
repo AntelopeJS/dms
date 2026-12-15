@@ -87,7 +87,7 @@ it("creates the mockup the page describes, hands the assistant a request that st
   expect(prompt).toContain("mockups/order-desk-2/references/sketch.png");
   expect(options).toEqual({ send: true });
   expect(navigateTo).toHaveBeenCalledExactlyOnceWith(
-    "/mockup?name=order-desk-2",
+    "/studio/order-desk-2",
   );
   expect(startConversation.mock.invocationCallOrder[0]).toBeLessThan(
     navigateTo.mock.invocationCallOrder[0] ?? 0,
@@ -209,7 +209,7 @@ it("creates without the assistant too: the references are sent, the request is o
     },
   });
   expect(startConversation).not.toHaveBeenCalled();
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockup?name=desk");
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio/desk");
   expect(offered?.startsWith(SKILL)).toBe(true);
   expect(offered).toContain("A back office for orders");
   expect(offered).toContain("mockups/desk/references/sketch.png");
@@ -235,7 +235,7 @@ it("cancels back to the Mockups page without creating anything (fails on a Cance
 
   await click(cancel ?? root);
 
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/mockups");
+  expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/studio");
   expect(createCalls()).toEqual([]);
 });
 
