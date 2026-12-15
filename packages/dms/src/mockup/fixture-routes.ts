@@ -147,14 +147,18 @@ function fixtureController(store: MockupStore, prefix: string) {
       return (await readRows(store, context)).at(0) ?? {};
     }
 
-    /** Where a table's add and edit forms and a new ResourceForm save: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
+    /** Where a table's add and edit forms save over a fixture of rows, and a new ResourceForm over its record: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
     @Put(`${fixtures}/rows`)
     async save(
       @Context() context: RequestContext,
       @JSONBody() body: unknown,
     ): Promise<JsonObject> {
       await this.assertOwner();
-      const rows = parseRows(await readFixture(store, context)) ?? [];
+      const fixture = await readFixture(store, context);
+      const rows =
+        parseRows(fixture) ??
+        (jsonObjectSchema.safeParse(fixture).success ? [] : undefined);
+      if (!rows) throw notFound("rows");
       const sent = jsonObjectSchema.safeParse(body);
       if (!sent.success) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {

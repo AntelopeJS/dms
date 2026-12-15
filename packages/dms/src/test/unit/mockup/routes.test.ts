@@ -26,7 +26,12 @@ const SPEC = JSON.stringify({
     {
       id: "home",
       title: "Home",
-      fixtures: { orders: ORDERS, revenue: { value: 9 }, none: [] },
+      fixtures: {
+        orders: ORDERS,
+        revenue: { value: 9 },
+        none: [],
+        label: "Weekly",
+      },
       tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     },
   ],
@@ -87,15 +92,17 @@ describe("[unit] mockup routes: listing and fixtures", () => {
     expect(after.data).to.deep.equal(ORDERS);
   });
 
-  it("serves a fixture as JSON and refuses a save over one that is not an array of rows (fails when a fixture is not served as it is written, or a save over a fixture that holds no rows is taken)", async () => {
-    const fixture = await owner.get(`${BASE}/desk/pages/home/fixtures/revenue`);
-    const save = await owner.put(
-      `${BASE}/desk/pages/home/fixtures/revenue/rows`,
-      { value: 1 },
-    );
+  it("serves a fixture as JSON, takes a save over rows or over a record as a new ResourceForm sends it, and refuses one over a fixture that is neither (fails when a fixture is not served as it is written, a record's save is refused, or a save over a fixture of no rows and no record is taken)", async () => {
+    const fixtures = `${BASE}/desk/pages/home/fixtures`;
+    const fixture = await owner.get(`${fixtures}/revenue`);
+    const overRecord = await owner.put(`${fixtures}/revenue/rows`, {
+      value: 1,
+    });
+    const overText = await owner.put(`${fixtures}/label/rows`, { value: 1 });
 
     expect(fixture.data).to.deep.equal({ value: 9 });
-    expect(save.status).to.equal(404);
+    expect(overRecord.data).to.deep.equal({ value: 1 });
+    expect(overText.status).to.equal(404);
   });
 
   it("answers no row route of a fixture: the frame reads its rows from the page's batch (fails when a route that lists, searches or reads one row of a fixture stands again)", async () => {
