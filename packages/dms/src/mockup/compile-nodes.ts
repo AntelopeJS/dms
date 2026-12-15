@@ -32,6 +32,8 @@ export interface PageScope extends FixtureScope {
   vocabulary: SketchVocabulary;
   paths: Record<string, string>;
   answers: FixtureAnswers;
+  /** The names of the custom components a node may draw by its `componentName`, which the dashboard registers: none for a spec a person wrote. */
+  moduleComponents?: ReadonlySet<string>;
 }
 
 type NodeCompiler = (pointer: string, layoutPath: string) => MockupNode;
@@ -198,6 +200,22 @@ const blockKind: NodeKind = {
   },
 };
 
+/** A custom component a module registers, drawn on the options its node gives. */
+const moduleComponentKind: NodeKind = {
+  resolve: (node, scope) =>
+    node.type === undefined &&
+    node.componentName !== undefined &&
+    scope.moduleComponents?.has(node.componentName)
+      ? (pointer, layoutPath) =>
+          compileChildren(
+            withOptions(node, pointer, scope),
+            pointer,
+            layoutPath,
+            scope,
+          )
+      : undefined,
+};
+
 function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
   if (node.type !== undefined) {
     return {
@@ -244,6 +262,7 @@ const NODE_KINDS: readonly NodeKind[] = [
   controllerKind,
   compositionKind,
   blockKind,
+  moduleComponentKind,
   unknownKind,
 ];
 

@@ -162,6 +162,8 @@ export interface CompileSpecOptions {
   definitions?: CompositionDefinitions;
   /** The ids of the catalog modules the project runs. */
   installed?: readonly string[];
+  /** The custom components a node may draw by its `componentName`, which the spec of a person may not: each is drawn on its options, with no block type behind it. */
+  moduleComponents?: ReadonlySet<string>;
 }
 
 /**
@@ -177,7 +179,9 @@ export interface CompileSpecOptions {
  * `options.definitions` holds the named compositions its Composition blocks may
  * use. `options.installed` holds the ids of the catalog modules the project
  * runs: a page extending one of theirs is listed in the module's root, as one
- * extending a module the spec lists is.
+ * extending a module the spec lists is. `options.moduleComponents` names the
+ * custom components a node may draw by its `componentName`; without it, such a
+ * node is an unknown block.
  */
 export function compileSpec(
   name: MockupName,
@@ -189,6 +193,7 @@ export function compileSpec(
     live = new Map<string, RegisteredPage>(),
     definitions = NO_DEFINITIONS,
     installed = [],
+    moduleComponents,
   } = options;
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
@@ -222,6 +227,7 @@ export function compileSpec(
       pages,
       (node) => descriptorOf(node, catalog)?.type === "PeriodSelector",
     ),
+    ...(moduleComponents && { moduleComponents }),
   };
   const compiled = entries.map((entry) => compileEntry(entry, scope));
   compiled.push(...scope.generated);

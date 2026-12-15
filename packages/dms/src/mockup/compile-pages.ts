@@ -73,6 +73,7 @@ export interface SpecScope extends Pick<
   | "warnings"
   | "answers"
   | "vocabulary"
+  | "moduleComponents"
 > {
   name: MockupName;
   /** The spec's custom layouts, by id. */
@@ -110,6 +111,7 @@ function scopeOf(
     generatedPages: [],
     ancestors,
     answers: spec.answers,
+    ...(spec.moduleComponents && { moduleComponents: spec.moduleComponents }),
     ...(param !== undefined && { route: { param } }),
     ...(page.livePage && { livePage: true }),
     paths: {},
