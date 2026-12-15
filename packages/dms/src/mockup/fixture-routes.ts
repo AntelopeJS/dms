@@ -4,6 +4,7 @@ import {
   Get,
   HTTPResult,
   JSONBody,
+  Post,
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
@@ -161,6 +162,14 @@ function fixtureController(store: MockupStore, prefix: string) {
         });
       }
       return { ...rowOf(rows, context.url.searchParams), ...sent.data };
+    }
+
+    /** Where a mockup grid (`Matrix`) sends its changed cells, `<rows>/save`: it answers that every change was saved, and keeps nothing. */
+    @Post(`${fixtures}/rows/save`)
+    async saveCells(@Context() context: RequestContext): Promise<JsonObject> {
+      await this.assertOwner();
+      await readRows(store, context);
+      return {};
     }
 
     /** Where a table in archive mode archives and restores rows, `<rows>/archive` and `<rows>/restore`: it answers that every row went, and keeps nothing. */

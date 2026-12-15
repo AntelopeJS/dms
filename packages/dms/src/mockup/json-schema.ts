@@ -147,11 +147,11 @@ function blockNode(type: string, options: JsonObject): JsonObject {
 /** The options a spec writes for a block type, or undefined if none can be. */
 function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
   if (descriptor.type === COMPOSITION_TYPE) return COMPOSITION_OPTIONS;
-  if (!descriptor.controllerArg) {
-    return objectSchema(previewOptionsOf(descriptor));
-  }
   const block = CONTROLLER_BLOCKS.get(descriptor.type);
-  return block ? objectSchema(block.options(descriptor)) : undefined;
+  if (block) return objectSchema(block.options(descriptor));
+  return descriptor.controllerArg
+    ? undefined
+    : objectSchema(previewOptionsOf(descriptor));
 }
 
 const SKETCH_NODE: JsonObject = {

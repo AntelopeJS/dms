@@ -15,16 +15,12 @@ import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/in
 import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
-import { checkFixture, dataUrl, fixtureKeyOf, parseRows } from "./fixtures";
 import type { JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
 import { userText } from "./warning-text";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
-import {
-  fixtureQueryIssue,
-  paramFilterIssues,
-  paramFilterOptions,
-} from "./table-param-filters";
+import { paramFilterIssues, paramFilterOptions } from "./table-param-filters";
+import { rowsOf, type TableRows } from "./table-rows";
 import {
   archiveActionIssues,
   archiveModeRowActions,
@@ -52,6 +48,7 @@ import {
   tableOptionsSchema,
 } from "./table-options";
 import { unknownKeyWarnings } from "./unknown-keys";
+import { MATRIX_TYPE, matrix } from "./matrix-block";
 import { RESOURCE_FORM_TYPE, resourceForm } from "./resource-form-block";
 
 /**
@@ -142,49 +139,6 @@ const ROWS_CAPABILITIES = {
   paginate: true,
   filter: true,
 };
-
-/** Where a table reads its rows: the route, and the page and key of the fixture holding them. */
-interface TableRows {
-  url: string;
-  pageId: string;
-  key: string;
-}
-
-function rowsOf(
-  node: MockupNode,
-  pointer: string,
-  scope: FixtureScope,
-): TableRows | undefined {
-  const at = `${pointer}/fetchUrl`;
-  const key = fixtureKeyOf(node.options?.fetchUrl);
-  if (key === undefined) {
-    scope.issues.push({
-      path: at,
-      message: 'a mockup table reads its rows from "fixture:<key>"',
-      ...userText("Table reads no fixture", "Set fetchUrl to a fixture key"),
-    });
-    return undefined;
-  }
-  const query = fixtureQueryIssue(key, at);
-  if (query) {
-    scope.issues.push(query);
-    return undefined;
-  }
-  const source = checkFixture(scope, key, at);
-  if (!source) return undefined;
-  if (!parseRows(source.value)) {
-    scope.issues.push({
-      path: at,
-      message: `the fixture "${key}" is not an array of row objects`,
-      ...userText(
-        `Fixture "${key}" is not table rows`,
-        "Make it an array of row objects",
-      ),
-    });
-    return undefined;
-  }
-  return { url: dataUrl(scope, key, "rows"), pageId: source.pageId, key };
-}
 
 type TableSource = z.infer<typeof tableSourceSchema>;
 
@@ -509,4 +463,5 @@ const tableView: ControllerBlock = {
 export const CONTROLLER_BLOCKS = new Map<string, ControllerBlock>([
   [TABLE_VIEW_TYPE, tableView],
   [RESOURCE_FORM_TYPE, resourceForm],
+  [MATRIX_TYPE, matrix],
 ]);

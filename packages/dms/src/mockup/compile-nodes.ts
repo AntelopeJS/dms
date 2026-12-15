@@ -93,8 +93,9 @@ const sketchKind: NodeKind = {
 const controllerKind: NodeKind = {
   resolve(node, scope) {
     const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor?.controllerArg) return undefined;
+    if (!descriptor) return undefined;
     const block = CONTROLLER_BLOCKS.get(descriptor.type);
+    if (!descriptor.controllerArg && !block) return undefined;
     return (pointer, layoutPath) => {
       if (block) {
         const built = block.compile(node, pointer, scope);
