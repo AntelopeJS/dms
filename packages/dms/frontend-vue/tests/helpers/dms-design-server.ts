@@ -179,9 +179,20 @@ export function design(
   writeJson(`${folder}/tokens/light.tokens.json`, light);
 }
 
+/**
+ * Vite's own cache folder of the test's root. Left to its default, it is the
+ * `node_modules/.vite` of the nearest ancestor that holds a `node_modules`,
+ * which the temp folder's parent may: the plugin writes the design tokens
+ * there, and every worker would overwrite the others' file.
+ */
+function cacheDir(): string {
+  return join(dirs.base, ".vite");
+}
+
 export async function serve(): Promise<ViteDevServer> {
   const server = await createServer({
     root: dirs.root,
+    cacheDir: cacheDir(),
     logLevel: "silent",
     configFile: false,
     plugins: [
@@ -261,6 +272,7 @@ export async function watchEmail(
   const outDir = join(dirs.base, "out");
   const config = {
     root: dirs.root,
+    cacheDir: cacheDir(),
     logLevel: "silent",
     configFile: false,
     plugins: [plugin],
@@ -337,6 +349,7 @@ export async function buildEmail(
   writeFileSync(join(dirs.root, "email.ts"), source);
   const result = await build({
     root: dirs.root,
+    cacheDir: cacheDir(),
     logLevel: "silent",
     configFile: false,
     plugins: [plugin],
