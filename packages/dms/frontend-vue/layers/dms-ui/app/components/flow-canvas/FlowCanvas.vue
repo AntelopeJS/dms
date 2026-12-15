@@ -223,7 +223,10 @@ const backgrounds = computed(() => {
     (layer) => ({
       gap: layer.step / zoom,
       size: (2 * radius) / zoom,
-      offset: [layer.shiftX / zoom, layer.shiftY / zoom],
+      offset: [layer.shiftX / zoom, layer.shiftY / zoom] satisfies [
+        number,
+        number,
+      ],
       color: dotGridColor(layer.opacity, props.gridColor),
     }),
   );
