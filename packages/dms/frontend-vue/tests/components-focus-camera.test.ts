@@ -228,6 +228,6 @@ describe("the keys in Focus's canvas", () => {
     expect(tab.focusCamera().x).toBe(start.x);
 
     await inFocus("ArrowLeft");
-    expect(center()).toBe("fields");
+    expect(center()).toBe("inputs");
   });
 });

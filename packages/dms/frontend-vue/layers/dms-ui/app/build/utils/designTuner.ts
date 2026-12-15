@@ -43,7 +43,12 @@ export function tunerTarget(
   if (!ROLE_ATOMS.includes(atom))
     return { atom, variant, role: null, fill: null };
   if (!ROLE_FILL_ATOMS.includes(atom)) {
-    return { atom, variant, role: variant, fill: null };
+    return {
+      atom,
+      variant,
+      role: variant.split("-")[0] ?? variant,
+      fill: null,
+    };
   }
   const [role = "primary", named = "default"] = variant.split("-");
   const fill = named === "default" ? defaultFillOf(atom, settings) : named;

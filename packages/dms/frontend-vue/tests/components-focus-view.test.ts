@@ -151,7 +151,7 @@ describe("the keys in Focus", () => {
 
   it("follows links with Left and Right, steps through the column with Down, comes back a step the way it went, and walks the path with Alt (fails when a key moves the camera in place of following a link)", async () => {
     await inFocus("ArrowLeft");
-    expect(center()).toBe("fields");
+    expect(center()).toBe("inputs");
     await inFocus("ArrowDown");
     expect(center()).toBe("buttons");
 
@@ -239,7 +239,7 @@ describe("the keyboard after each action in Focus", () => {
     );
     expect(center()).toBe("block:SearchToolbar");
     await pressWhereFocused("ArrowLeft");
-    expect(center()).toBe("fields");
+    expect(center()).toBe("inputs");
   });
 
   it("follows a link with the arrows after a pick in the search, with Enter on the canvas it hands the keyboard to (fails when the keyboard stays off the canvas after a pick)", async () => {

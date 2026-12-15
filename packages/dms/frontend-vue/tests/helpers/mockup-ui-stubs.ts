@@ -452,6 +452,8 @@ export const MOCKUP_UI_STUBS = {
   UCollapsible: UContainer,
   UTabs: UContainer,
   UTable: UContainer,
+  DmsDisplayValue: UContainer,
   UColorPicker: UContainer,
   USlider: UContainer,
+  USkeleton: UContainer,
 } satisfies Record<string, Component>;

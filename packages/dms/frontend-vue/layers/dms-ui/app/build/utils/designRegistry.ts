@@ -1,4 +1,13 @@
 import type { AtomName } from "./atomKey";
+import { INPUT_FAMILIES, type InputRow } from "./designInputRows";
+
+export {
+  INPUT_FAMILIES,
+  INPUT_ROWS,
+  type InputFamily,
+  type InputFamilyId,
+  type InputRow,
+} from "./designInputRows";
 
 /** One variant of a public atom, as the Design system tab draws it. */
 export interface RegistryVariant {
@@ -10,22 +19,38 @@ export type RegistryFamilyId =
   | "buttons"
   | "badges"
   | "statuses"
-  | "fields"
+  | "inputs"
   | "tabs"
   | "segmented"
   | "cards"
   | "tables"
   | "kpis";
 
-/** The states a sample is drawn in: hover and focus by the atom's own CSS, disabled and loading by its props. */
-export type SampleState = "rest" | "hover" | "focus" | "disabled" | "loading";
+/** The states a sample is drawn in: hover and focus by the atom's own CSS, disabled and loading by its props, invalid by its field's error, readonly by the display a read-only field shows. */
+export type SampleState =
+  "rest" | "hover" | "focus" | "disabled" | "loading" | "invalid" | "readonly";
+
+/** A run of variants a card sets apart under a heading. */
+export interface RegistryGroup {
+  id: string;
+  variants: RegistryVariant[];
+}
 
 export interface RegistryFamily {
   id: RegistryFamilyId;
   variants: RegistryVariant[];
   /** The states each variant is drawn in, side by side. */
   states: SampleState[];
+  /** The variants by heading, in the order the card draws them: `variants` flattened. */
+  groups?: RegistryGroup[];
+  /** The `atom:variant` keys of a sample too wide for a cell: drawn once across every state column in a card of states (the button sizes), on a row of its own in a card of figures (a table). */
+  spanning?: string[];
 }
+
+const inputVariant = (row: InputRow): RegistryVariant => ({
+  atom: "input",
+  variant: row.variant,
+});
 
 /**
  * The atoms of the Components canvas, the closed list of D14 and the public
@@ -42,8 +67,13 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "button", variant: "primary-soft" },
       { atom: "button", variant: "neutral-outline" },
       { atom: "button", variant: "neutral-ghost" },
+      { atom: "button", variant: "primary-subtle" },
+      { atom: "button", variant: "neutral-link" },
+      { atom: "button", variant: "primary-default-icon" },
+      { atom: "button", variant: "primary-default-sizes" },
     ],
     states: ["rest", "hover", "focus", "disabled", "loading"],
+    spanning: ["button:primary-default-sizes"],
   },
   {
     id: "badges",
@@ -51,6 +81,9 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "badge", variant: "primary-default" },
       { atom: "badge", variant: "success-solid" },
       { atom: "badge", variant: "neutral-outline" },
+      { atom: "badge", variant: "primary-soft" },
+      { atom: "badge", variant: "neutral-subtle" },
+      { atom: "badge", variant: "primary-default-icon" },
     ],
     states: ["rest"],
   },
@@ -63,39 +96,60 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
       { atom: "status", variant: "primary" },
       { atom: "status", variant: "secondary" },
       { atom: "status", variant: "neutral" },
+      { atom: "status", variant: "info" },
+      { atom: "status", variant: "success-live" },
+      { atom: "status", variant: "warning-outline" },
+      { atom: "status", variant: "neutral-text" },
     ],
     states: ["rest"],
   },
   {
-    id: "fields",
-    variants: [
-      { atom: "input", variant: "search" },
-      { atom: "input", variant: "default" },
-    ],
-    states: ["rest", "hover", "focus", "disabled"],
+    id: "inputs",
+    variants: INPUT_FAMILIES.flatMap((family) => family.rows.map(inputVariant)),
+    states: ["rest"],
+    groups: INPUT_FAMILIES.map((family) => ({
+      id: family.id,
+      variants: family.rows.map(inputVariant),
+    })),
   },
   {
     id: "tabs",
-    variants: [{ atom: "tabs", variant: "table" }],
+    variants: [
+      { atom: "tabs", variant: "table" },
+      { atom: "tabs", variant: "icons" },
+    ],
     states: ["rest"],
+    spanning: ["tabs:table", "tabs:icons"],
   },
   {
     id: "segmented",
-    variants: [{ atom: "segmented", variant: "default" }],
+    variants: [
+      { atom: "segmented", variant: "default" },
+      { atom: "segmented", variant: "mono" },
+      { atom: "segmented", variant: "icons" },
+    ],
     states: ["rest"],
+    spanning: ["segmented:default", "segmented:mono", "segmented:icons"],
   },
   {
     id: "cards",
     variants: [
       { atom: "card", variant: "default" },
       { atom: "card", variant: "elevated" },
+      { atom: "card", variant: "selected" },
     ],
     states: ["rest"],
+    spanning: ["card:default", "card:elevated", "card:selected"],
   },
   {
     id: "tables",
-    variants: [{ atom: "table", variant: "default" }],
+    variants: [
+      { atom: "table", variant: "default" },
+      { atom: "table", variant: "empty" },
+      { atom: "table", variant: "loading" },
+    ],
     states: ["rest"],
+    spanning: ["table:default", "table:empty", "table:loading"],
   },
   {
     id: "kpis",

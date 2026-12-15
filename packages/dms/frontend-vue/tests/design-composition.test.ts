@@ -53,7 +53,7 @@ describe("the cards of the Components canvas", () => {
         "badges",
         "buttons",
         "cards",
-        "fields",
+        "inputs",
         "statuses",
         "tables",
         "tabs",
@@ -141,7 +141,7 @@ describe("what a card counts", () => {
 
   it("lands an atom picked on a page on the card that draws it (fails when a KPI or a field lands on no card)", () => {
     expect(cards.cardOfAtom("kpi")).toBe("block:KpiCard");
-    expect(cards.cardOfAtom("input")).toBe("fields");
+    expect(cards.cardOfAtom("input")).toBe("inputs");
     expect(cards.cardOfAtom("button")).toBe("buttons");
   });
 });
