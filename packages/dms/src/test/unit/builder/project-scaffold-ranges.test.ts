@@ -9,20 +9,9 @@ import { gitInit, runScript } from "./helpers/processes";
 const CHECK_TIMEOUT = 180_000;
 const RANGES_STEP = "dependency:ranges";
 const SKIP_VARIABLE = "ANTELOPEJS_CHECKS_SKIP";
+/** The registry steps `--registry` runs besides `dependency:ranges`. */
 const OTHER_STEPS = [
-  "typecheck",
-  "lint",
-  "format:check",
-  "knip",
-  "test",
-  "size",
-  "suppressions",
-  "sync:check",
-  "lockfile:singletons",
   "lockfile:module-peers",
-  "pnpm:release-age",
-  "dependency:one-range",
-  "git:identity",
   "readme:version",
   "published:types",
 ];
@@ -35,7 +24,11 @@ let skipped: string | undefined;
 
 /** The `dependency:ranges` step of the AntelopeJS checks, alone, on the repository at `directory`. */
 function checkRanges(directory: string) {
-  return runScript("antelopejs-checks --no-services", directory, PACKAGE_BIN);
+  return runScript(
+    "antelopejs-checks --no-services --registry",
+    directory,
+    PACKAGE_BIN,
+  );
 }
 
 describe("the manifest of a scaffolded module", function () {
