@@ -144,7 +144,7 @@ const color = computed(() =>
             :aria-label="field.label"
           />
           <template #content>
-            <LazyUColorPicker
+            <UColorPicker
               class="p-2"
               :model-value="color"
               @update:model-value="emitText"

@@ -84,7 +84,10 @@ async function mountInField(
   app.component("UPopover", passThrough("div"));
   app.component("UButton", passThrough("button"));
   app.component("UCalendar", passThrough("div"));
-  app.component("UColorPicker", passThrough("div"));
+  app.component(
+    "UColorPicker",
+    defineComponent({ render: () => h("div", { "data-picker": "" }) }),
+  );
   app.component("UInput", passThrough("input"));
   app.mount(host);
   await flush();
@@ -157,6 +160,15 @@ it("keeps the date bounds on the calendar", async () => {
 
   expect(calendar.getAttribute("min-value")).toContain("2026");
   expect(calendar.getAttribute("max-value")).toContain("2026");
+});
+
+it("opens the real colour picker from the colour field's swatch (fails when the picker is written with a Lazy prefix the Vite resolver cannot find)", async () => {
+  const { default: InputColor } =
+    await import("../layers/dms-ui/app/components/form/components/InputColor.vue");
+  await mountInField(InputColor);
+
+  expect(host.querySelector("[data-picker]")).not.toBeNull();
+  expect(host.querySelector("lazyucolorpicker")).toBeNull();
 });
 
 it("marks the colour field invalid on both its swatch and its input", async () => {
