@@ -4,7 +4,7 @@ import {
   isBoardControl,
   sectionAt,
   type DesignSection,
-} from "../layers/dms-ui/app/build/utils/designSections";
+} from "../layers/dms-ui/app/entries/utils/designSections";
 import type { DesignDocument } from "../layers/dms-ui/app/entries/utils/designSystem";
 import { CANVAS_BLOCKS } from "./helpers/component-blocks";
 import { flush } from "./helpers/mockup-runtime";

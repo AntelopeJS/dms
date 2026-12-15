@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toasterPositionFor } from "../layers/dms-layout/app/build/mockups/studioToaster";
+import { toasterPositionFor } from "../layers/dms-layout/app/entries/mockups/studioToaster";
 
 describe("the corner the toasts stack in", () => {
   it.each(["/mockup", "/mockups", "/mockups/", "/mockups/new"])(

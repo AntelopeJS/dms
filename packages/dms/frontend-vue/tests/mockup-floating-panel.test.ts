@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
-import MockupFloatingPanel from "../layers/dms-ui/app/build/components/block-preview/MockupFloatingPanel.vue";
+import MockupFloatingPanel from "../layers/dms-ui/app/entries/components/block-preview/MockupFloatingPanel";
 import { defined } from "./helpers/defined";
 import { UButton } from "./helpers/mockup-runtime";
 

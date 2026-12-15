@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, type App } from "vue";
-import AtomVariants from "../layers/dms-ui/app/build/components/block-preview/design-system/components/AtomVariants.vue";
+import AtomVariants from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/AtomVariants";
 import {
   REGISTRY_FAMILIES,
   type RegistryFamily,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   matchShortcuts,
   type MockupView,
-} from "../layers/dms-ui/app/build/utils/mockupShortcuts";
+} from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 
 const VIEWS: readonly MockupView[] = [
   "current",

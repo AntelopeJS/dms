@@ -4,9 +4,9 @@ import {
   INSPECTOR_RAIL_NAME_LIMIT,
   inspectorRailText,
   variantSelectionName,
-} from "../layers/dms-ui/app/build/utils/mockupInspectorRail";
-import type { MockupBlockType } from "../layers/dms-ui/app/build/utils/mockupCatalog";
-import type { MockupSpecNode } from "../layers/dms-ui/app/build/utils/mockupSpec";
+} from "../layers/dms-ui/app/entries/utils/mockupInspectorRail";
+import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
+import type { MockupSpecNode } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 
 const PHRASES = {
   bare: "Inspector",
