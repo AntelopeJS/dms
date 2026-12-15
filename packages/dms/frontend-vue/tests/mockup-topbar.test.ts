@@ -19,6 +19,16 @@ import type {
   MockupWarning,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 
+/** A window whose media queries all hold, as a wide one answers the search's breakpoint. */
+const WIDE = (query: string) => ({
+  matches: true,
+  media: query,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+});
+/** A window whose media queries none holds. */
+const NARROW = (query: string) => ({ ...WIDE(query), matches: false });
+
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
@@ -109,8 +119,8 @@ describe("the top bar", () => {
       "dms.mockup.view_database",
       "dms.mockup.mode_design",
     ]);
+    expect(controlsOf(left ?? bar)).toContain("data-dms-mockup-search");
     expect(controlsOf(right ?? bar)).toEqual([
-      "data-dms-mockup-search",
       "data-dms-mockup-preview-toggle",
       "data-dms-mockup-build",
       "data-dms-mockup-build-menu",
@@ -134,13 +144,48 @@ describe("the top bar", () => {
     expect(bar.querySelector("[data-dms-mockup-issue-count]")).toBeNull();
   });
 
+  it("draws Search as a field right after the title, ahead of the view tabs, labelled and hinted with the shortcut the table holds (fails when it stays a bare magnifier on the right, or hard-codes the hint)", async () => {
+    vi.stubGlobal("matchMedia", WIDE);
+    await mountBuilder();
+    const left = defined(find("[data-dms-mockup-topbar]")?.children[0]);
+    const search = defined(find("[data-dms-mockup-search]"));
+
+    expect(search.parentElement).toBe(left);
+    expect(
+      search.previousElementSibling?.querySelector(
+        "[data-dms-mockup-title-menu]",
+      ),
+    ).not.toBeNull();
+    expect(search.dataset.searchCollapsed).toBe("false");
+    expect(search.textContent).toBe("dms.mockup.search.field");
+    expect(JSON.parse(search.dataset.searchKbds ?? "[]")).toEqual(["Ctrl K"]);
+  });
+
+  it("collapses Search to its bare magnifier, named for assistive tech, below the breakpoint (fails when a narrow window keeps the 200 px field)", async () => {
+    vi.stubGlobal("matchMedia", NARROW);
+    await mountBuilder();
+    const search = defined(find("[data-dms-mockup-search]"));
+
+    expect(search.dataset.searchCollapsed).toBe("true");
+    expect(search.textContent).toBe("");
+    expect(search.getAttribute("aria-label")).toBe("dms.mockup.search.button");
+  });
+
+  it("opens the mockup search from a click on Search, once (fails when the button is not wired to the search, or its own handler opens it before the toggle closes it again)", async () => {
+    await mountBuilder();
+
+    defined(find("[data-dms-mockup-search]")).click();
+    await flush();
+
+    expect(find("[data-dms-mockup-search-dialog]")).not.toBeNull();
+  });
+
   it("shows no Preview on a bar without a page open, which holds the same controls otherwise (fails when Preview shows on the Overview)", async () => {
     await mountBuilder({}, { name: "demo" });
     const bar = defined(find("[data-dms-mockup-topbar]"));
 
     expect(bar.querySelector("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(controlsOf(bar.children[2] ?? bar)).toEqual([
-      "data-dms-mockup-search",
       "data-dms-mockup-build",
       "data-dms-mockup-build-menu",
       "data-dms-mockup-more",

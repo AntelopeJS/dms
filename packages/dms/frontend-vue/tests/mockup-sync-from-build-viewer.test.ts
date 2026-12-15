@@ -14,7 +14,6 @@ import { mountOverviewViewer } from "./helpers/mockup-overview";
 
 const SYNC_ROUTE = "/api/mockup/sync-from-build";
 const SYNC = "[data-dms-mockup-sync-build]";
-const DIFFERS = "[data-dms-mockup-built-pill] [data-dms-mockup-built-differs]";
 const OVERVIEW_SYNC = (id: string) =>
   `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-overview-sync]`;
 const OVERVIEW_DIFFERS = (id: string) =>
@@ -143,40 +142,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Sync from build over the canvas", () => {
-  it("offers the action on Home copied from the built page and extended in the mockup while its built file is unchanged, warning that the mockup changed it (fails when the action waits for the built page to change)", async () => {
+describe("Sync from build in the top bar", () => {
+  it("offers the action on Home copied from the built page and extended in the mockup while its built file is unchanged, saying the mockup changed it (fails when the action waits for the built page to change)", async () => {
     await mount({ name: "demo", page: "home" });
 
-    expect(button()?.textContent?.trim()).toBe("dms.mockup.resync");
+    expect(button()?.textContent?.trim()).toBe(
+      "dms.mockup.built_status_sync dms.mockup.built_status_edited_locally",
+    );
     expect(button()?.hasAttribute("disabled")).toBe(false);
-    expect(find(DIFFERS)?.getAttribute("data-dms-mockup-built-differs")).toBe(
-      "built_cause_edited",
+    expect(button()?.getAttribute("data-dms-mockup-built-status")).toBe(
+      "edited_locally",
     );
-    expect(find(DIFFERS)?.getAttribute("title")).toBe(
-      "dms.mockup.built_cause_edited",
-    );
+    expect(reasonOf(SYNC)).toBe("dms.mockup.built_cause_edited");
   });
 
-  it("offers it on every page related to a built page, warning only on one that differs and saying why, and on no other page (fails when a page in sync loses the action, or one that differs shows no cause)", async () => {
+  it("offers it on every page related to a built page, with the status and the cause of each, and on no other page (fails when a page in sync loses the action, or one that differs shows no cause)", async () => {
     const shown = async (page: string) => {
       viewer?.unmount();
       await mount({ name: "demo", page });
       return {
-        action: button() !== null,
-        cause: find(DIFFERS)?.getAttribute("data-dms-mockup-built-differs"),
+        status: button()?.getAttribute("data-dms-mockup-built-status"),
+        hint: button() ? reasonOf(SYNC) : undefined,
       };
     };
 
-    expect(await shown("stock")).toEqual({ action: true, cause: undefined });
+    expect(await shown("stock")).toEqual({
+      status: "matches",
+      hint: "dms.mockup.built_status_matches_hint v1",
+    });
     expect(await shown("moved")).toEqual({
-      action: true,
-      cause: "built_cause_built",
+      status: "built_changed",
+      hint: "dms.mockup.built_cause_built",
     });
     expect(await shown("orders-plus")).toEqual({
-      action: true,
-      cause: "built_cause_both",
+      status: "both_changed",
+      hint: "dms.mockup.built_cause_both",
     });
-    expect(await shown("notes")).toEqual({ action: false, cause: undefined });
+    expect(await shown("notes")).toEqual({
+      status: undefined,
+      hint: undefined,
+    });
   });
 
   it("shows the action disabled, the reason in its tooltip, while the built page cannot be read (fails when the action disappears instead)", async () => {
@@ -189,7 +194,7 @@ describe("Sync from build over the canvas", () => {
   });
 });
 
-describe("Sync from build over the canvas, run", () => {
+describe("Sync from build in the top bar, run", () => {
   it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would overwrite the current spec instead of the version on screen)", async () => {
     await mount({ name: "demo", page: "home" });
     const past = mockupState({ revision: 0, pages: pages() });
@@ -292,6 +297,12 @@ describe("Sync from build over the canvas, run", () => {
 });
 
 describe("Sync from build in the Overview", () => {
+  it("leaves the top bar without the status button, which belongs to an open page (fails when the bar shows the button of the page last opened over the diagram)", async () => {
+    await mount({ name: "demo" });
+
+    expect(button()).toBeNull();
+  });
+
   it("shows under Open on Home copied and extended in the mockup, with the warning on its title, and on no page related to no built page (fails when the Overview offers it only once the built page changed)", async () => {
     await mount({ name: "demo" });
 
