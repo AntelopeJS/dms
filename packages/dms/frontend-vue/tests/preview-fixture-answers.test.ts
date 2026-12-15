@@ -241,6 +241,24 @@ describe("the rows and records a preview frame answers", () => {
   });
 });
 
+describe("the footer figures a preview frame answers", () => {
+  it("sums a field and counts the rows over every row the query lists, not the page shown (fails when the summary route is left to the network, or counts one page)", () => {
+    const url = `${FIXTURES}/orders/rows/summary?ids=sum:total&ids=count&limit=2`;
+
+    expect(data(url)).toEqual({ "sum:total": 1205, count: 5 });
+  });
+
+  it("follows the filters, tabs and search of the table (fails when the figures ignore the list query)", () => {
+    const url = `${FIXTURES}/orders/rows/summary?ids=sum:total&ids=count&filter_status=is:paid`;
+
+    expect(data(url)).toEqual({ "sum:total": 195, count: 2 });
+  });
+
+  it("answers no figure for an id it does not read", () => {
+    expect(data(`${FIXTURES}/orders/rows/summary?ids=avg:total`)).toEqual({});
+  });
+});
+
 describe("replacing the fixtures a preview frame answers from", () => {
   it("reports no change for the same data posted again as a new object, and a change for an entry that was altered, added or dropped (fails when entries compare by reference, or an added key goes unseen)", () => {
     const answers = createPreviewFixtureAnswers();

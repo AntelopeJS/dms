@@ -4,8 +4,9 @@ import type {
   LocalFetchAnswerer,
   LocalFetchRequest,
 } from "../../../../dms-core/app/utils/localFetchAnswers";
+import { isNumber } from "../../../../dms-core/app/utils/type-check";
 import { HTTP_NOT_FOUND } from "../../../../dms-core/app/utils/http-status";
-import { isJsonValue, isObjectValue } from "./json";
+import { isJsonValue, isObjectValue, type JsonObject } from "./json";
 import { isRecord } from "./recordGuards";
 import { findRow, listRows, parseRows, parseRowsQuery } from "./previewRows";
 
@@ -36,10 +37,11 @@ const ROWS_NOT_FOUND = "$dms.refusals.mockup.rows_not_found";
 const ROW_NOT_FOUND = "$dms.refusals.mockup.row_not_found";
 
 /** What a read of a fixture asks for, by the route's suffix after the fixture's own. */
-type Read = "fixture" | "rows" | "record" | "first";
+type Read = "fixture" | "rows" | "record" | "first" | "summary";
 
 /** The suffixes a fixture's routes carry after its own, longest first. */
 const SUFFIXES: ReadonlyArray<readonly [string, Read]> = [
+  ["/rows/summary", "summary"],
   ["/rows/list", "rows"],
   ["/rows/get", "record"],
   ["/rows", "rows"],
@@ -93,6 +95,31 @@ function readOf(
   return undefined;
 }
 
+/**
+ * The figures of a table's footer, each asked by an id that names its
+ * operation, `count` or `sum:<field>`: computed over every row the query
+ * lists, not only the page shown.
+ */
+function answerSummary(
+  rows: JsonObject[],
+  query: LocalFetchRequest["query"],
+): LocalFetchAnswer {
+  const { limit: _limit, ...listing } = parseRowsQuery(query);
+  const { results } = listRows(rows, { ...listing, offset: 0 });
+  const figures: Record<string, number> = {};
+  for (const id of query.getAll("ids")) {
+    const [op, field] = id.split(":");
+    if (op === "count") figures[id] = results.length;
+    else if (op === "sum" && field !== undefined) {
+      figures[id] = results.reduce((total, row) => {
+        const value = Object.hasOwn(row, field) ? row[field] : undefined;
+        return total + (isNumber(value) ? value : 0);
+      }, 0);
+    }
+  }
+  return { data: figures };
+}
+
 /** The answer of a read of `fixture` that lists rows or names one. */
 function answerRows(
   fixture: JsonValue,
@@ -102,6 +129,7 @@ function answerRows(
   const rows = parseRows(fixture);
   if (!rows) return notFound(ROWS_NOT_FOUND);
   if (read === "first") return { data: copyOf(rows.at(0) ?? {}) };
+  if (read === "summary") return answerSummary(rows, query);
   if (read === "rows") {
     const { results, total } = listRows(rows, parseRowsQuery(query));
     return { data: copyOf({ results, total }) };
