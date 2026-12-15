@@ -1030,6 +1030,12 @@
       "back": "Maquettes",
       "rename_title": "Renommer la maquette",
       "back_hint": "Retour aux maquettes",
+      "studio": {
+        "name": "Studio",
+        "back_to_app": "Retour à l’application",
+        "mockups": "Maquettes",
+        "new_mockup": "Nouvelle maquette"
+      },
       "back_diagram": "Diagramme",
       "back_design": "Design system",
       "build_hint": "Confier cette maquette à l’IA pour la construire",

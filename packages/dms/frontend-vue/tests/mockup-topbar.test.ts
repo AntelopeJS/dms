@@ -101,6 +101,29 @@ const tab = (value: string) =>
     find(`[data-dms-mockup-mode-switch] [aria-label="dms.mockup.${value}"]`),
   );
 
+describe("the Studio header of the top bar", () => {
+  it("draws the Studio's header: the wordmark first, drawn in capitals by CSS, and Back to app last (fails on a bar without the Studio's chrome, on a typed `STUDIO` a screen reader would spell, or on Back to app before the actions)", async () => {
+    await mountBuilder();
+    const bar = defined(find("[data-dms-mockup-topbar]"));
+    const [left, , right] = [...bar.children];
+    const wordmark = left?.firstElementChild;
+    expect(wordmark?.hasAttribute("data-dms-studio-wordmark")).toBe(true);
+    expect(wordmark?.textContent?.trim()).toBe("dms.mockup.studio.name");
+    expect(wordmark?.classList.contains("uppercase")).toBe(true);
+    expect(wordmark?.classList.contains("text-primary")).toBe(true);
+    expect(
+      right?.lastElementChild?.hasAttribute("data-dms-studio-back-to-app"),
+    ).toBe(true);
+  });
+
+  it("titles the tab with the mockup's title, else its name, then the Studio (fails on a tab still named for the app, or one that drops the mockup)", async () => {
+    await mountBuilder({ title: "Order desk" });
+    await vi.waitFor(() =>
+      expect(document.title).toBe("Order desk · dms.mockup.studio.name"),
+    );
+  });
+});
+
 describe("the top bar", () => {
   it("holds the way back, the title, the view tabs, Search, Preview, Build it with its arrow and the menu, and no health badge, no Export PDF and no agent button (fails when a control stays in the bar that the menu now holds)", async () => {
     await mountBuilder();
@@ -109,7 +132,7 @@ describe("the top bar", () => {
 
     expect(left?.querySelector("[data-dms-mockup-back]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-title-menu]")).not.toBeNull();
-    expect(middle?.hasAttribute("data-dms-mockup-view")).toBe(true);
+    expect(middle?.querySelector("[data-dms-mockup-view]")).not.toBeNull();
     expect(
       [...(middle?.querySelectorAll('[role="radio"]') ?? [])].map((segment) =>
         segment.getAttribute("aria-label"),
@@ -427,7 +450,7 @@ describe("the top bar: the way back", () => {
     await mountBuilder({}, { name: "demo" });
 
     expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    expect(back().getAttribute("to")).toBe("/mockups");
+    expect(back().getAttribute("to")).toBe("/studio");
     expect(back().textContent?.trim()).toBe("dms.mockup.back");
   });
 
@@ -440,7 +463,7 @@ describe("the top bar: the way back", () => {
       await flush();
 
       expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-      expect(back().getAttribute("to")).toBe("/mockups");
+      expect(back().getAttribute("to")).toBe("/studio");
       expect(runtime.pushes).toEqual([]);
     },
   );
@@ -465,7 +488,7 @@ describe("the top bar: the way back from the deep view of the Design system", ()
     expect(runtime.route.query.focus).toBeUndefined();
     expect(runtime.pushes).toEqual([]);
     expect(back().getAttribute("data-dms-mockup-back")).toBe("mockups");
-    expect(back().getAttribute("to")).toBe("/mockups");
+    expect(back().getAttribute("to")).toBe("/studio");
   });
 
   it("keeps linking to the mockups on the other tabs, though a deep view is open behind (fails when the back button leaves a deep view the tab does not show)", async () => {

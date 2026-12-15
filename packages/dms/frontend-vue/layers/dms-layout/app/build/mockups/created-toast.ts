@@ -1,7 +1,7 @@
 import { watch } from "vue";
 import { isPreviewFrame } from "#dms-core/app/entries/utils/previewFrame";
 import { isString } from "#dms-core/app/utils/type-check";
-import { MOCKUPS_PATH } from "./header-action";
+import { STUDIO_PATH } from "#dms-ui/app/entries/utils/mockupLinks";
 import {
   CREATED_FEED_ENDPOINT,
   type CreatedMockup,
@@ -36,7 +36,7 @@ export default defineDmsPlugin(() => {
     const reaction = reactionTo(
       created,
       route.path,
-      MOCKUPS_PATH,
+      STUDIO_PATH,
       isString(viewing) ? viewing : undefined,
     );
     if (reaction.kind === "none") return;

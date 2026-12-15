@@ -80,6 +80,46 @@ describe("header action buttons", () => {
   });
 });
 
+describe("header action with a text", () => {
+  const STUDIO = "Open the Studio";
+
+  it("draws an outlined primary button with its word, solid and current while engaged, and no pressed state (fails on an icon-only button, on a solid button at rest, or on `aria-pressed` for a link to a page)", async () => {
+    const isOn = ref(false);
+    registerHeaderAction(
+      action("studio", {
+        label: STUDIO,
+        text: "Studio",
+        onSelect: vi.fn(),
+        isActive: () => isOn.value,
+      }),
+    );
+    const host = await mountHeader();
+    const studio = button(host, STUDIO);
+    expect(studio?.textContent?.trim()).toBe("Studio");
+    expect(studio?.querySelector("[data-icon]")).toBeNull();
+    expect(studio?.dataset.color).toBe(ACTIVE_COLOR);
+    expect(studio?.dataset.variant).toBe("outline");
+    expect(studio?.classList.contains("uppercase")).toBe(true);
+    expect(studio?.hasAttribute("aria-current")).toBe(false);
+    expect(studio?.hasAttribute("aria-pressed")).toBe(false);
+    isOn.value = true;
+    await nextTick();
+    expect(studio?.dataset.variant).toBe("solid");
+    expect(studio?.getAttribute("aria-current")).toBe("page");
+    expect(studio?.hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("runs the action's onSelect on click (fails on a text button that is not wired to the action)", async () => {
+    const onSelect = vi.fn();
+    registerHeaderAction(
+      action("studio", { label: STUDIO, text: "Studio", onSelect }),
+    );
+    const host = await mountHeader();
+    button(host, STUDIO)?.click();
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+});
+
 describe("header action icon component", () => {
   it("draws the registered component inside the button instead of the icon", async () => {
     registerHeaderAction(

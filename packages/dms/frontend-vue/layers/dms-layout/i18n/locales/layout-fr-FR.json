@@ -1360,7 +1360,7 @@
   },
   "mockups": {
     "header": {
-      "open": "Maquettes"
+      "open": "Ouvrir le Studio"
     },
     "created": {
       "title": "Maquette « {title} » créée",

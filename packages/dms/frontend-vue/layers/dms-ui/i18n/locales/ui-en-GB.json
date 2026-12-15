@@ -1030,6 +1030,12 @@
       "back": "Mockups",
       "rename_title": "Rename mockup",
       "back_hint": "Back to the mockups",
+      "studio": {
+        "name": "Studio",
+        "back_to_app": "Back to app",
+        "mockups": "Mockups",
+        "new_mockup": "New mockup"
+      },
       "back_diagram": "Diagram",
       "back_design": "Design system",
       "build_hint": "Hand this mockup to the AI to build",

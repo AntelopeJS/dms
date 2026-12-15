@@ -49,7 +49,7 @@ function cookie(
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
-  props: { color: String, icon: String, onClick: Function },
+  props: { color: String, icon: String, variant: String, onClick: Function },
   setup:
     (props, { attrs, slots }) =>
     () =>
@@ -58,12 +58,16 @@ const ButtonStub = defineComponent({
         {
           "aria-label": attrs["aria-label"],
           "aria-pressed": attrs["aria-pressed"],
+          "aria-current": attrs["aria-current"],
+          class: attrs.class,
           "data-color": props.color,
+          "data-variant": props.variant,
           onClick: () => {
             props.onClick?.();
           },
         },
-        slots.leading?.() ?? [h("i", { "data-icon": props.icon })],
+        slots.leading?.() ??
+          slots.default?.() ?? [h("i", { "data-icon": props.icon })],
       ),
 });
 
