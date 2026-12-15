@@ -73,7 +73,7 @@ function onPicker(open: boolean): void {
     <UInput
       v-model="text"
       size="sm"
-      class="w-24 font-mono"
+      class="w-20 font-mono"
       :disabled="disabled"
       :aria-label="label"
       :aria-invalid="text !== '' && !colorHex(text)"

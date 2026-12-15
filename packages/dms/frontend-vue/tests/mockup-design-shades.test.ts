@@ -33,6 +33,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function openRow(role: string): Promise<void> {
+  const toggle = find(
+    `[data-dms-design-role-row="${role}"] button[aria-expanded]`,
+  );
+  if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
+  await settle();
+}
+
 describe("a shade edited by hand in the Design system mode", () => {
   const edited = (role: string) =>
     findAll(
@@ -40,6 +48,7 @@ describe("a shade edited by hand in the Design system mode", () => {
     ).map((chip) => chip.getAttribute("data-dms-design-shade"));
 
   async function editShade(role: string, step: string, hex: string) {
+    await openRow(role);
     find(
       `[data-dms-design-shades="${role}"] [data-dms-design-shade="${step}"]`,
     )?.click();
@@ -97,6 +106,7 @@ describe("a shade edited by hand in the Design system mode", () => {
 describe("the neutral tiles of the Design system mode", () => {
   it("applies Tailwind's true grey with 'neutral' and gives the surfaces back to the DMS default with 'DMS' (fails when 'neutral' is a reset)", async () => {
     await openDesign();
+    await openRow("neutral");
 
     find('[data-dms-design-neutral-choice="neutral"]')?.click();
     await settle();

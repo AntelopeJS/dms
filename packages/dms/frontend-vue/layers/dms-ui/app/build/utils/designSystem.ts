@@ -262,6 +262,49 @@ export function parseCreatedSystem(
   return parsed.success ? parsed.data : undefined;
 }
 
+const usesSchema = z.object({
+  mockups: z.array(z.string()),
+  versions: z.number(),
+});
+
+/** What a design system is used by and keeps: the mockups whose spec names it, and how many versions its history holds. */
+export type DesignSystemUses = z.infer<typeof usesSchema>;
+
+/** What `GET /systems/:name/uses` answered; undefined when it is not shaped like it. */
+export function parseSystemUses(answer: unknown): DesignSystemUses | undefined {
+  const parsed = usesSchema.safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
+}
+
+const deletedSchema = z.object({ ok: z.literal(true), data: systemsSchema });
+const blockedSchema = z.object({
+  ok: z.literal(false),
+  error: z.object({
+    code: z.literal("referential_integrity"),
+    blockedBy: z.array(z.string()),
+  }),
+});
+
+/** What `DELETE /systems/:name` answered: the systems left, the mockups that block it, or why it was refused (`default` and the ★ platform system are). */
+export type SystemDeletion =
+  | { kind: "deleted"; systems: readonly DesignSystemInfo[] }
+  | { kind: "blocked"; mockups: readonly string[] }
+  | { kind: "refused"; error: DesignRefusal };
+
+export function parseSystemDeletion(
+  answer: unknown,
+): SystemDeletion | undefined {
+  const parsed = z
+    .union([deletedSchema, blockedSchema, designRefusalSchema])
+    .safeParse(answer);
+  if (!parsed.success) return undefined;
+  const { data } = parsed;
+  if (data.ok) return { kind: "deleted", systems: data.data.systems };
+  return "blockedBy" in data.error
+    ? { kind: "blocked", mockups: data.error.blockedBy }
+    : { kind: "refused", error: data.error };
+}
+
 /** What a write answered: the new version, or why it was refused. */
 export function parseWritten(
   answer: unknown,

@@ -2,20 +2,64 @@ import { computed, ref, shallowRef } from "vue";
 import {
   DESIGN_API,
   type DesignSystemInfo,
+  type DesignSystemUses,
+  type SystemDeletion,
   parseCreatedSystem,
+  parseSystemDeletion,
   parseSystems,
+  parseSystemUses,
 } from "../../utils/designSystem";
 import type { DesignSystem } from "./useDesignSystem";
 import type { MockupSpecEditor } from "./useMockupSpec";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
+/** How deleting a system ended: it is gone, a mockup still names it, or it stayed (refused or failed, which the presenter has told). */
+export type SystemRemoval =
+  | { kind: "deleted" }
+  | { kind: "blocked"; mockups: readonly string[] }
+  | { kind: "kept" };
+
 export interface DesignSystemsOptions {
   authFetch: AuthFetch;
   /** The mockup that picks a system: it names a new system after itself, and selecting one is an edit of its spec. */
   mockup: string;
-  design: DesignSystem;
+  design: Pick<DesignSystem, "snapshot" | "load">;
   editor: Pick<MockupSpecEditor, "apply" | "file" | "saved">;
+}
+
+/** What a deletion of a system loses, as `GET /systems/:name/uses` answers it. */
+async function readUses(
+  authFetch: AuthFetch,
+  name: string,
+): Promise<DesignSystemUses | undefined> {
+  return parseSystemUses(
+    await authFetch(`${DESIGN_API}/systems/${encodeURIComponent(name)}/uses`),
+  );
+}
+
+/** `uses` without `mockup`, which a deletion does not wait on: it moves off the system first. */
+function usesOf(
+  uses: DesignSystemUses | undefined,
+  mockup: string,
+): DesignSystemUses | undefined {
+  return (
+    uses && {
+      ...uses,
+      mockups: uses.mockups.filter((each) => each !== mockup),
+    }
+  );
+}
+
+async function sendDeletion(
+  authFetch: AuthFetch,
+  name: string,
+): Promise<SystemDeletion | undefined> {
+  return parseSystemDeletion(
+    await authFetch(`${DESIGN_API}/systems/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    }),
+  );
 }
 
 /**
@@ -25,6 +69,8 @@ export interface DesignSystemsOptions {
  * changes the dashboard for everyone. Selecting is a spec edit (`setDesign`),
  * so it is saved, undone and recorded like any other; the design is read
  * again once the spec is saved, and a system made is selected at once.
+ * Deleting a system first moves this mockup to the ★ platform system when it
+ * reads the one deleted.
  */
 export function useDesignSystems(options: DesignSystemsOptions) {
   const presenter = useApiErrorPresenter();
@@ -97,6 +143,24 @@ export function useDesignSystems(options: DesignSystemsOptions) {
     return (await select(answer.data.name)) ? answer.data.name : undefined;
   }
 
+  async function remove(name: string): Promise<SystemRemoval> {
+    const platform = systems.value.find((system) => system.platform);
+    if (name === current.value?.name) {
+      if (!platform || !(await select(platform.name))) return { kind: "kept" };
+    }
+    const answer = await attempt(() => sendDeletion(options.authFetch, name));
+    if (!answer) return { kind: "kept" };
+    if (answer.kind === "blocked") return answer;
+    if (answer.kind === "refused") {
+      presenter.presentError(answer.error, {
+        fallbackKey: "dms.mockup.design_system.systems_failed",
+      });
+      return { kind: "kept" };
+    }
+    listed.value = answer.systems;
+    return { kind: "deleted" };
+  }
+
   return {
     /** Every system of the project, `default` first, the one read with its version as the editor holds it. */
     systems,
@@ -118,6 +182,16 @@ export function useDesignSystems(options: DesignSystemsOptions) {
         ? Promise.resolve(undefined)
         : busy(() => make({ name: from, from }));
     },
+    /** What a deletion of `name` loses: its versions, and the mockups other than this one whose spec names it; undefined when it could not be read. */
+    uses: (name: string) =>
+      busy(async () =>
+        usesOf(
+          await attempt(() => readUses(options.authFetch, name)),
+          options.mockup,
+        ),
+      ),
+    /** Deletes `name`, after moving this mockup to the ★ platform system when it reads `name`; the refusal when a mockup still names it. */
+    remove: (name: string) => busy(() => remove(name)),
     /** Makes `name` the ★ platform system the dashboard draws, for every user; false when the server refuses. */
     setPlatform: (name: string) =>
       busy(async () => {

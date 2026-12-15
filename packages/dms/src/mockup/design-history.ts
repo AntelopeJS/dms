@@ -65,6 +65,8 @@ export interface DesignHistoryOperations {
   /** The number of the newest version of `system`, after {@link keepDesign}. */
   newest(system: DesignSystemName): Promise<number>;
   list(system: DesignSystemName): Promise<MockupVersionSummary[]>;
+  /** {@link removeDesignHistory}: drops every version of `system`, so a system created under its name later starts with none. */
+  remove(system: DesignSystemName): Promise<void>;
   read(
     system: DesignSystemName,
     seq: number,
@@ -269,6 +271,19 @@ export async function listDesignVersions(
     designHistoryDirectory(projectRoot, system),
   );
   return versions.map(({ pages: _pages, ...summary }) => summary);
+}
+
+/**
+ * Drops the versions of the design system `system`, with their blobs, once
+ * the writes queued for its history are done.
+ */
+export function removeDesignHistory(
+  projectRoot: string,
+  system: DesignSystemName,
+): Promise<void> {
+  return locked(projectRoot, system, (directory) =>
+    rm(directory, { recursive: true, force: true }),
+  );
 }
 
 const SEGMENT = /^[^/\\]+$/;
@@ -507,6 +522,7 @@ export function designHistoryOperations(
       ),
     newest: async (system) => (await keepDesign(projectRoot(), system)).seq,
     list: (system) => listDesignVersions(projectRoot(), system),
+    remove: (system) => removeDesignHistory(projectRoot(), system),
     read: (system, seq) => designVersionAnswer(projectRoot(), system, seq),
     restore: (system, seq) => restoreDesignVersion(projectRoot(), system, seq),
   };

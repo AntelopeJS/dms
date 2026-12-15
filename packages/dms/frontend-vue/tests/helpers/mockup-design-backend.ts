@@ -24,6 +24,7 @@ import {
 export { FAKE_SEED_ANCHOR, fakeComponentsCss, fakeValues, rolesOf };
 import {
   type FakeSystem,
+  type FakeUses,
   type MadeSystem,
   readSystem,
   systemsRoute,
@@ -78,6 +79,14 @@ export interface FakeDesign {
   made: MadeSystem[];
   /** The systems `PUT /platform` moved the ★ to, oldest first. */
   moved: string[];
+  /** What `GET /systems/:name/uses` answers for a system: the other mockups naming it and its versions; a system with none is used by no one and keeps one version. */
+  uses: Record<string, FakeUses>;
+  /** The systems `GET /systems/:name/uses` was asked about, oldest first. */
+  usesRead: string[];
+  /** The systems `DELETE /systems/:name` was sent for, oldest first, refused or not. */
+  deleted: string[];
+  /** The mockups `DELETE` answers are blocking, in place of the ones the uses and the mockup's spec name; a mockup that took the system after the uses were read. */
+  blockedBy: string[] | undefined;
   document: DesignDocument;
   platform: DesignDocument;
   version: number;
@@ -197,6 +206,10 @@ export function fakeDesign(
     mockupDesign: undefined,
     made: [],
     moved: [],
+    uses: {},
+    usesRead: [],
+    deleted: [],
+    blockedBy: undefined,
     document,
     platform: document,
     version: 1,

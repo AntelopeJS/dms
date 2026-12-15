@@ -69,10 +69,11 @@ USwitch.props = ["modelValue"];
 USwitch.emits = ["update:modelValue"];
 
 type SelectItem = { label: string; value: unknown };
+/** Stands in for Nuxt UI's select: a native `<select>` of the items, followed by what the `default` slot draws in the trigger. */
 const USelect: FunctionalComponent<
   { modelValue?: unknown; items?: SelectItem[] },
   ["update:modelValue"]
-> = (props, { emit, attrs }) =>
+> = (props, { emit, attrs, slots }) => [
   h(
     "select",
     {
@@ -87,7 +88,10 @@ const USelect: FunctionalComponent<
     (props.items ?? []).map((item) =>
       h("option", { value: String(item.value) }, item.label),
     ),
-  );
+  ),
+  slots.default?.({ modelValue: props.modelValue, open: false }),
+];
+USelect.inheritAttrs = false;
 USelect.props = ["modelValue", "items"];
 USelect.emits = ["update:modelValue"];
 

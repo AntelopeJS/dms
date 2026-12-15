@@ -19,6 +19,7 @@ import type {
 import {
   advancedTokens,
   defaultFontFamily,
+  type DesignDeleteStep,
   densityPercent,
   designPalettes,
   fontFamily,
@@ -27,6 +28,7 @@ import {
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
+import DesignDeleteConfirm from "./DesignDeleteConfirm.vue";
 import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
@@ -37,21 +39,23 @@ import DesignPresetConfirm from "./DesignPresetConfirm.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedApply from "./DesignSeedApply.vue";
 import DesignSeedModal from "./DesignSeedModal.vue";
+import DesignSystemSelect from "./DesignSystemSelect.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
 /**
  * The Design system's settings, in the panel at the left of the Design system
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
- * roles, the neutral, the fonts, radius and density, and the brand vision;
- * Advanced lists every public variable. Each change is written to the system
- * at once: there is no Save. The top row keeps the version of the system read
- * and a ★ badge when the dashboard draws it, and a "…" menu: on a design
- * system that keeps versions, it opens or hides its history, duplicates it, and, when
- * it is not the ★, makes it the platform's after a confirmation; then it
- * offers the starting points, and a design system from a logo. The footer says
- * what was written last, or why a write failed, and exports the design
- * system. The system's name is the panel rail's, not the inspector's. It
+ * roles with the neutral last, the fonts, radius and density, and the brand
+ * vision; Advanced lists every public variable. Each change is written to the
+ * system at once: there is no Save. The top row is a select of the project's
+ * design systems, which shows the one read with its colour, version and a ★
+ * when the dashboard draws it, and a "…" menu: on a design system that keeps
+ * versions, it opens or hides its history and duplicates it; when it is not
+ * the ★, it makes it the platform's after a confirmation, and deletes it
+ * after one, or refuses with the other mockups that use it; then it offers
+ * the starting points, and a design system from a logo. The footer says what
+ * was written last, or why a write failed, and exports the design system. It
  * scrolls to a section of Simple when asked: Logos, Colours (from the seed
  * colour), Typography or Shape; Advanced, which has none, gives way to Simple
  * for it. With no section it scrolls to the top.
@@ -74,6 +78,7 @@ const emit = defineEmits<{
 }>();
 const isMenuOpen = ref(false);
 const isPlatformAsked = ref(false);
+const deleting = ref<DesignDeleteStep>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -173,6 +178,32 @@ function setPlatform(): void {
   if (system.value) void props.systems.setPlatform(system.value.name);
 }
 
+async function askDelete(): Promise<void> {
+  isMenuOpen.value = false;
+  const name = system.value?.name;
+  if (name === undefined) return;
+  const uses = await props.systems.uses(name);
+  if (!uses) return;
+  deleting.value =
+    uses.mockups.length > 0
+      ? { kind: "refused", name, mockups: uses.mockups }
+      : { kind: "confirm", name, versions: uses.versions };
+}
+
+async function deleteSystem(): Promise<void> {
+  const step = deleting.value;
+  if (step?.kind !== "confirm") return;
+  deleting.value = undefined;
+  const removal = await props.systems.remove(step.name);
+  if (removal.kind === "blocked") {
+    deleting.value = {
+      kind: "refused",
+      name: step.name,
+      mockups: removal.mockups,
+    };
+  }
+}
+
 function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
@@ -200,22 +231,7 @@ function commitVision(): void {
   >
     <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
       <div class="flex items-center gap-2">
-        <span
-          v-if="system"
-          class="text-muted font-mono text-xs"
-          data-dms-design-system-version
-        >
-          v{{ system.seq }}
-        </span>
-        <UBadge
-          v-if="system?.platform"
-          size="sm"
-          color="neutral"
-          variant="soft"
-          data-dms-design-system-platform
-        >
-          ★ {{ t(`${K}.platform`) }}
-        </UBadge>
+        <DesignSystemSelect :design="design" :systems="systems" />
         <UPopover
           v-model:open="isMenuOpen"
           :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
@@ -225,7 +241,7 @@ function commitVision(): void {
             size="xs"
             color="neutral"
             variant="ghost"
-            class="ms-auto rounded-md"
+            class="shrink-0 rounded-md"
             icon="i-ph-dots-three-bold"
             :aria-label="t(`${K}.menu`)"
             data-dms-design-menu-open
@@ -285,6 +301,22 @@ function commitVision(): void {
                       </span>
                     </DmsRowButton>
                   </li>
+                  <li v-if="!system.platform && system.name !== 'default'">
+                    <DmsRowButton
+                      class="rounded-md px-2 py-1.5"
+                      :disabled="systems.isBusy.value"
+                      data-dms-design-delete
+                      @click="askDelete"
+                    >
+                      <UIcon
+                        name="i-ph-trash"
+                        class="text-muted size-4 shrink-0"
+                      />
+                      <span class="text-highlighted min-w-0 flex-1 text-sm">
+                        {{ t(`${K}.delete`) }}
+                      </span>
+                    </DmsRowButton>
+                  </li>
                 </ul>
                 <div
                   class="bg-accented my-1.5 h-px"
@@ -309,6 +341,12 @@ function commitVision(): void {
         :name="system.name"
         @confirm="setPlatform"
         @cancel="isPlatformAsked = false"
+      />
+      <DesignDeleteConfirm
+        v-if="deleting"
+        :step="deleting"
+        @confirm="deleteSystem"
+        @cancel="deleting = undefined"
       />
       <DmsSegmentedControl
         v-model="levelModel"
@@ -375,14 +413,16 @@ function commitVision(): void {
               @shade="(step, hex) => colors.setShade(role, step, hex)"
               @reset="colors.reset(role)"
             />
+            <DesignNeutral
+              :design="design"
+              :colors="colors"
+              :palettes="palettes"
+              :disabled="isLocked"
+              :open="openRole === 'neutral'"
+              @update:open="openRole = $event ? 'neutral' : undefined"
+            />
           </div>
         </section>
-        <DesignNeutral
-          :design="design"
-          :colors="colors"
-          :palettes="palettes"
-          :disabled="isLocked"
-        />
         <DesignPresetConfirm
           v-if="pending"
           :change="pending"

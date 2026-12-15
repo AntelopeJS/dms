@@ -9,7 +9,9 @@ import DesignShadeRamp from "./DesignShadeRamp.vue";
  * A colour role in the Simple inspector: its colour, typed or picked, which
  * makes the role's own palette at once, its palette, and, opened, its
  * eleven shades to edit one by one and every palette to point it at, the
- * project's first.
+ * project's first. The `choices` slot draws other choices in place of the
+ * palettes, and `summary` words what it stands on, which the neutral role
+ * gives its presets.
  */
 const props = defineProps<{
   role: DesignRole;
@@ -20,6 +22,8 @@ const props = defineProps<{
   shades: Partial<Record<PaletteStep, string>>;
   edited: readonly PaletteStep[];
   disabled: boolean;
+  /** What the closed row says the role stands on, in place of its palette's name. */
+  summary?: string;
 }>();
 const isOpen = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{
@@ -74,7 +78,9 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
         @click="isOpen = !isOpen"
       >
         <span class="text-default flex-1 shrink-0 text-sm">{{ name }}</span>
-        <span class="text-muted min-w-0 truncate text-xs">{{ palette }}</span>
+        <span class="text-muted min-w-0 truncate text-xs">
+          {{ summary ?? palette }}
+        </span>
         <UIcon
           name="i-ph-caret-down"
           class="text-dimmed size-3.5 shrink-0 transition-transform"
@@ -95,36 +101,38 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
         @shade="(step, hex) => emit('shade', step, hex)"
         @reset="emit('reset')"
       />
-      <div v-for="group in groups" :key="String(group.isProject)">
-        <p class="text-dimmed text-2xs mb-1 font-medium">
-          {{
-            t(
-              `dms.mockup.design_system.palettes_${group.isProject ? "project" : "all"}`,
-            )
-          }}
-        </p>
-        <div class="grid grid-cols-9 gap-1">
-          <UButton
-            v-for="choice in group.palettes"
-            :key="choice.name"
-            color="neutral"
-            variant="ghost"
-            class="relative aspect-square rounded-full p-0 hover:scale-110 motion-safe:transition-transform"
-            :class="
-              choice.name === palette
-                ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'
-                : 'ring-default ring-1'
-            "
-            :style="{ background: choice.steps['500'] }"
-            :title="choice.name"
-            :aria-label="choice.name"
-            :aria-pressed="choice.name === palette"
-            :disabled="disabled"
-            :data-dms-design-palette="choice.name"
-            @click="emit('pick', choice.name)"
-          />
+      <slot name="choices">
+        <div v-for="group in groups" :key="String(group.isProject)">
+          <p class="text-dimmed text-2xs mb-1 font-medium">
+            {{
+              t(
+                `dms.mockup.design_system.palettes_${group.isProject ? "project" : "all"}`,
+              )
+            }}
+          </p>
+          <div class="grid grid-cols-9 gap-1">
+            <UButton
+              v-for="choice in group.palettes"
+              :key="choice.name"
+              color="neutral"
+              variant="ghost"
+              class="relative aspect-square rounded-full p-0 hover:scale-110 motion-safe:transition-transform"
+              :class="
+                choice.name === palette
+                  ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'
+                  : 'ring-default ring-1'
+              "
+              :style="{ background: choice.steps['500'] }"
+              :title="choice.name"
+              :aria-label="choice.name"
+              :aria-pressed="choice.name === palette"
+              :disabled="disabled"
+              :data-dms-design-palette="choice.name"
+              @click="emit('pick', choice.name)"
+            />
+          </div>
         </div>
-      </div>
+      </slot>
     </div>
   </div>
 </template>

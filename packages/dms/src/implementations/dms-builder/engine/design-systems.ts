@@ -188,6 +188,31 @@ function readSpec(root: string, mockup: string) {
 }
 
 /**
+ * The mockups of the project at `root`, the current project by default, whose
+ * `spec.json` names the design system `name`, by name. A mockup whose spec
+ * cannot be read or is not an object names none.
+ */
+export function designSystemUsers(
+  name: DesignSystemName,
+  root: string = resolveProjectPath(),
+): string[] {
+  const directory = path.join(root, MOCKUPS_DIRECTORY);
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter(
+      (entry) =>
+        entry.isDirectory() && readSpec(root, entry.name).design === name,
+    )
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
  * The design system a read or a write stands on, in the project at `root`,
  * the current project by default: the one the spec of `mockup` names when the
  * project lists it, else the platform system, which is also what no mockup
