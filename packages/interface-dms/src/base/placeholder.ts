@@ -88,5 +88,7 @@ RegisterBlockType({
     level: "atom",
     madeOf: [],
   },
-  sample: {},
+  sample: {
+    options: { label: "Placeholder", height: "96px", width: "320px" },
+  },
 });
