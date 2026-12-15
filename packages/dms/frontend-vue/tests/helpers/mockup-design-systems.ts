@@ -52,6 +52,51 @@ function freeName(systems: readonly FakeSystem[], name: string): string {
   return candidate;
 }
 
+/** The mockups other than the one the viewer edits that name a system, and the versions its history keeps. */
+export interface FakeUses {
+  mockups: string[];
+  versions: number;
+}
+
+/** The mockup the fake viewer edits, which a deletion of the system it names is refused for. */
+const EDITED_MOCKUP = "demo";
+
+/** What `GET /systems/:name/uses` and `DELETE /systems/:name` answer, or undefined for another route. */
+function nameRoute(
+  design: FakeDesign,
+  url: string,
+  init: { method?: string; body?: unknown } | undefined,
+) {
+  const named = /^\/api\/mockup-design\/systems\/([^/]+)(\/uses)?$/u.exec(url);
+  if (!named?.[1]) return undefined;
+  const name = decodeURIComponent(named[1]);
+  if (named[2]) {
+    design.usesRead.push(name);
+    return design.uses[name] ?? { mockups: [], versions: 1 };
+  }
+  if (init?.method !== "DELETE") return undefined;
+  design.deleted.push(name);
+  const system = listed(design).find((each) => each.name === name);
+  if (name === "default" || system?.platform) {
+    return {
+      ok: false,
+      error: {
+        code: "unsupported",
+        detail: name === "default" ? "default" : "platform",
+      },
+    };
+  }
+  const blockedBy = design.blockedBy ?? [
+    ...(design.uses[name]?.mockups ?? []),
+    ...(design.mockupDesign === name ? [EDITED_MOCKUP] : []),
+  ];
+  if (blockedBy.length > 0) {
+    return { ok: false, error: { code: "referential_integrity", blockedBy } };
+  }
+  design.systems = listed(design).filter((each) => each.name !== name);
+  return { ok: true, data: { systems: design.systems } };
+}
+
 /** What the routes of the named systems answer, or undefined for another route. */
 export function systemsRoute(
   design: FakeDesign,
@@ -72,6 +117,8 @@ export function systemsRoute(
   if (url === `${DESIGN_API}/systems`) {
     return { systems: listed(design) };
   }
+  const named = nameRoute(design, url, init);
+  if (named) return named;
   if (url === `${DESIGN_API}/platform` && init?.method === "PUT") {
     const { system } = platformBody.parse(init.body);
     design.moved.push(system);
