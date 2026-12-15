@@ -46,17 +46,16 @@ import type { DesignStart } from "../../../utils/designImport";
 /**
  * The Design system's settings, in the panel at the left of the Design system
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
- * roles, the neutral, the fonts, radius and density, and the brand vision;
- * Advanced lists every public variable. Each change is written to the system
- * at once: there is no Save. The top row is a select of the project's design
- * systems, which shows the one read with its colour, version and a ★ when the
- * dashboard draws it, and a "…" menu: on a design system that keeps versions,
- * it opens or hides its history, duplicates it, and, when it is not the ★,
- * makes it the platform's after a confirmation or deletes it after one, or
- * a refusal naming the mockups that use it; then it offers the starting
- * points, and a design system from a logo. The footer says
- * what was written last, or why a write failed, and exports the design
- * system. The system's name is the panel rail's, not the inspector's. It
+ * roles with the neutral last, the fonts, radius and density, and the brand
+ * vision; Advanced lists every public variable. Each change is written to the
+ * system at once: there is no Save. The top row is a select of the project's
+ * design systems, which shows the one read with its colour, version and a ★
+ * when the dashboard draws it, and a "…" menu: on a design system that keeps
+ * versions, it opens or hides its history and duplicates it; when it is not
+ * the ★, it makes it the platform's after a confirmation, and deletes it
+ * after one, or refuses with the other mockups that use it; then it offers
+ * the starting points, and a design system from a logo. The footer says what
+ * was written last, or why a write failed, and exports the design system. It
  * scrolls to a section of Simple when asked: Logos, Colours (from the seed
  * colour), Typography or Shape; Advanced, which has none, gives way to Simple
  * for it. With no section it scrolls to the top.
