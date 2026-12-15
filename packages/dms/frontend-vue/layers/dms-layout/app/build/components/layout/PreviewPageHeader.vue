@@ -2,6 +2,8 @@
 import type { ButtonProps } from "@nuxt/ui";
 import {
   PREVIEW_HEADER_ATTRIBUTE,
+  PREVIEW_HEADER_SELECTED_ATTRIBUTE,
+  previewHeaderSelected,
   previewPageLayout,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { useActionConfirm } from "#dms-ui/app/entries/composables/confirm/useActionConfirm";
@@ -19,7 +21,7 @@ import { headerButtonProps } from "./headerButton";
  * with its buttons drawn as the page header bar draws them. A button asks
  * its confirmation, then opens the page of the mockup its target names, as
  * a row action does; one with neither does nothing. Clicking the header
- * while inspecting picks the page.
+ * while inspecting selects it, and it stays outlined while it is selected.
  */
 const props = defineProps<{ header: PreviewHeader }>();
 
@@ -31,7 +33,12 @@ const headerClass = computed(() =>
 const ACTIONS_CLASS =
   "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
 
-const marker = { [PREVIEW_HEADER_ATTRIBUTE]: "" };
+const marker = computed(() => ({
+  [PREVIEW_HEADER_ATTRIBUTE]: "",
+  ...(previewHeaderSelected.value && {
+    [PREVIEW_HEADER_SELECTED_ATTRIBUTE]: "",
+  }),
+}));
 
 const { confirmAction } = useActionConfirm();
 

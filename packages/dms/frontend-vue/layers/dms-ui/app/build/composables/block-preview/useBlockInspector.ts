@@ -39,7 +39,9 @@ interface InspectorOptions {
    * static items the click landed in, when it did.
    */
   onSelect: (path: string, atom?: CanvasAtom, item?: BlockItemAddress) => void;
-  /** Called when a click landed on the page and in no block: its header, or the empty space around its blocks. */
+  /** Called when a click landed on the page header, which is in no block. */
+  onSelectHeader?: () => void;
+  /** Called when a click landed on the page in no block and not on its header: the empty space around its blocks. */
   onSelectPage?: () => void;
   /** Called with the layout path of a block double-clicked, and the element of the text the pointer is on when it is on one. */
   onOpen?: (path: string, text?: Element) => void;
@@ -160,8 +162,8 @@ function sameElements(left: Element[], right: Element[]): boolean {
  * over an item of a list block's static items, the item is outlined and picked
  * in its block's place;
  * a Ctrl or ⌘ click on a link follows it instead. A click on the page that
- * lands on no block, its header or the empty space around its blocks, picks the
- * page. Over a built block drawn read-only, the block of the spec drawn inside
+ * lands on no block picks its header when it is on the header, and the page
+ * itself when it is on the empty space around its blocks. Over a built block drawn read-only, the block of the spec drawn inside
  * it under the pointer is outlined and picked as any other; a click on the
  * built block itself picks nothing and tells it is read-only.
  * A block is found through the anchors `RecursiveComponent` registers by layout
@@ -213,6 +215,11 @@ export function useBlockInspector(options: InspectorOptions): void {
     outline([]);
   }
 
+  function onPageClick(target: EventTarget | null): void {
+    if (headerAt(target)) options.onSelectHeader?.();
+    else options.onSelectPage?.();
+  }
+
   function onSwallowed(event: Event): void {
     if (isInNavigation(event.target)) return;
     event.preventDefault();
@@ -225,7 +232,7 @@ export function useBlockInspector(options: InspectorOptions): void {
     const target = throughFrozenLayer(event);
     const path = blockAnchorAt(target, PREVIEW_ROOT_ID_PREFIX);
     if (!path) {
-      if (event.type === "click") options.onSelectPage?.();
+      if (event.type === "click") onPageClick(event.target);
       return;
     }
     if (options.isBuilt?.(path)) {

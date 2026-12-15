@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import type { DesignSystems } from "../../../composables/block-preview/useDesignSystems";
 import { useDesignRoleColors } from "../../../composables/block-preview/useDesignRoleColors";
@@ -10,6 +10,7 @@ import {
   type DesignValues,
 } from "../../../utils/designSystem";
 import type { LogoTile } from "../../../utils/designLogos";
+import type { DesignSection } from "../../../utils/designSections";
 import { logoChange } from "../../../utils/designLogoUploads";
 import type {
   DesignChange,
@@ -50,7 +51,10 @@ import type { DesignStart } from "../../../utils/designImport";
  * it is not the ★, makes it the platform's after a confirmation; then it
  * offers the starting points, and a design system from a logo. The footer says
  * what was written last, or why a write failed, and exports the design
- * system. The system's name is the panel rail's, not the inspector's.
+ * system. The system's name is the panel rail's, not the inspector's. It
+ * scrolls to a section of Simple when asked: Logos, Colours (from the seed
+ * colour), Typography or Shape; Advanced, which has none, gives way to Simple
+ * for it. With no section it scrolls to the top.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -114,6 +118,31 @@ const levels = computed(() =>
   })),
 );
 
+const root = useTemplateRef<HTMLElement>("root");
+const scroller = useTemplateRef<HTMLElement>("scroller");
+
+async function reveal(section?: DesignSection): Promise<void> {
+  if (section && level.value !== "simple") {
+    level.value = "simple";
+    await nextTick();
+  }
+  const area = scroller.value;
+  if (!area) return;
+  const anchor =
+    section &&
+    root.value?.querySelector<HTMLElement>(
+      `[data-dms-design-section="${section}"]`,
+    );
+  area.scrollTop += anchor
+    ? anchor.getBoundingClientRect().top - area.getBoundingClientRect().top
+    : -area.scrollTop;
+}
+
+defineExpose({
+  /** Scrolls the settings to `section`, or to their top when none is given. */
+  reveal,
+});
+
 function pickStart(start: DesignStart): void {
   isMenuOpen.value = false;
   emit("start", start);
@@ -164,7 +193,11 @@ function commitVision(): void {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col" data-dms-design-inspector>
+  <div
+    ref="root"
+    class="flex min-h-0 flex-1 flex-col"
+    data-dms-design-inspector
+  >
     <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
       <div class="flex items-center gap-2">
         <span
@@ -286,7 +319,11 @@ function commitVision(): void {
         data-dms-design-level
       />
     </header>
-    <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+    <div
+      ref="scroller"
+      class="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+      data-dms-design-scroller
+    >
       <DesignAdvanced
         v-if="level === 'advanced'"
         :tokens="tokens"
@@ -296,12 +333,13 @@ function commitVision(): void {
       />
       <div v-else-if="shown" class="flex flex-col gap-5">
         <DesignLogo
+          data-dms-design-section="logos"
           :tiles="logos"
           :values="canvasValues ?? shown"
           :disabled="isLocked"
           @set="setLogo"
         />
-        <section>
+        <section data-dms-design-section="colours">
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>
           <DesignSeedApply
             :design="design"
@@ -351,7 +389,11 @@ function commitVision(): void {
           @confirm="colors.confirm"
           @cancel="colors.cancel"
         />
-        <section class="flex flex-col gap-1.5" data-dms-design-fonts>
+        <section
+          class="flex flex-col gap-1.5"
+          data-dms-design-section="typography"
+          data-dms-design-fonts
+        >
           <h3 :class="LABEL">{{ t(`${K}.fonts`) }}</h3>
           <DesignFontSelect
             v-for="font in ['sans', 'heading', 'mono'] as const"
@@ -366,6 +408,7 @@ function commitVision(): void {
           />
         </section>
         <DesignRadiusDensity
+          data-dms-design-section="shape"
           :radius-px="radiusPx(document)"
           :density-percent="densityPercent(document)"
           :disabled="isLocked"

@@ -344,7 +344,8 @@ onMounted(async () => {
   pointer-events: none;
 }
 
-[data-dms-inspecting] [data-dms-inspect-target] {
+[data-dms-inspecting] [data-dms-inspect-target],
+[data-dms-inspecting] [data-dms-preview-header-selected] {
   outline: 2px solid var(--ui-primary);
   outline-offset: -2px;
 }
