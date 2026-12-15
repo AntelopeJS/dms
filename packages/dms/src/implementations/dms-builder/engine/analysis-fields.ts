@@ -345,6 +345,24 @@ function labelOf(
   return byDefault(titleOf(column.comment, column.name), "L2");
 }
 
+/**
+ * Whether a column's profile shows only whole numbers: both ends of its range and every category
+ * value are integers. The profile holds no sample of values, so a decimal between whole ends goes
+ * unseen.
+ */
+function isWholeProfile(profile: ColumnProfile): boolean {
+  const range =
+    profile.range?.status === "ok" ? profile.range.value : undefined;
+  if (!range || !Number.isInteger(range.min) || !Number.isInteger(range.max)) {
+    return false;
+  }
+  const categories =
+    profile.categories?.status === "ok" ? profile.categories.value : undefined;
+  return (
+    categories?.values.every(({ value }) => Number.isInteger(value)) ?? true
+  );
+}
+
 /** What the display rules read about a column of a relation, from the relation's profile. */
 export function displayFactsOf(
   facts: RelationFacts,
@@ -364,6 +382,7 @@ export function displayFactsOf(
     rows: profiledRowsOf(facts),
     native: facts.description.columns.find((entry) => entry.name === column)
       ?.native,
+    wholeNumbers: profile && isWholeProfile(profile),
     currency:
       declared === NUMBER_DECLARATION
         ? currencyOfColumn(
