@@ -169,6 +169,7 @@ function tune(): void {
         :pages="spec.pages"
         :categories="specCategories(spec)"
         :current-page="viewedPage?.id"
+        :built="syncBuild.relations.value"
         @arm="editing.armPlacing"
         @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
         @drag-end="editing.drag.value = undefined"
@@ -281,8 +282,6 @@ function tune(): void {
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
         :is-resolving="runs.isRunning('resolve-comments')"
-        :built="syncBuild.open.value"
-        @sync="syncBuild.syncOpen"
         @resolve="resolveComments"
         @copy-prompt="copy('resolve-comments')"
       />

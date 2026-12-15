@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useMockupSectionEditing } from "../../composables/block-preview/useMockupSectionEditing";
 import type { MockupCategory } from "../../utils/mockup";
+import type { MockupBuiltRelation } from "../../utils/mockupBuilt";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
   groupSections,
@@ -17,6 +18,7 @@ import {
 } from "../../utils/mockupPageTree";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
 import MockupIconInput from "./MockupIconInput.vue";
+import MockupPageBuiltMarker from "./MockupPageBuiltMarker.vue";
 import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
@@ -31,6 +33,8 @@ const props = defineProps<{
   pages: readonly MockupSpecPage[];
   categories: readonly MockupCategory[];
   current: string | undefined;
+  /** The built page each page copies or extends, by page id: its status dot follows the title, or "new" for a page without one. */
+  built: ReadonlyMap<string, MockupBuiltRelation>;
 }>();
 const emit = defineEmits<{
   open: [page: string];
@@ -240,6 +244,7 @@ const isLast = computed(() => props.pages.length <= 1);
               @dblclick="startRename(page)"
             >
               {{ page.title }}
+              <MockupPageBuiltMarker :relation="built.get(page.id)" />
               <span v-if="page.id === home" class="text-dimmed ms-1 text-xs">
                 {{ t("dms.mockup.page_home") }}
               </span>
@@ -345,6 +350,7 @@ const isLast = computed(() => props.pages.length <= 1);
                 @dblclick="startRename(child.page)"
               >
                 {{ child.page.title }}
+                <MockupPageBuiltMarker :relation="built.get(child.page.id)" />
                 <UIcon
                   v-if="isHiddenPage(child.page)"
                   name="i-ph-eye-slash"
