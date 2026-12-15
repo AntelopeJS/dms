@@ -88,7 +88,9 @@ describe("the sync status button", () => {
       app.component(name, component);
     }
     app.mount(host);
-    return defined(host.querySelector("[data-dms-mockup-sync-build]"));
+    return defined(
+      host.querySelector<HTMLElement>("[data-dms-mockup-sync-build]"),
+    );
   }
 
   beforeEach(() => {
