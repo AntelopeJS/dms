@@ -1,6 +1,11 @@
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
-import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
+import {
+  type BlockOptionsFor,
+  type BlockSample,
+  RegisterBlockType,
+  ui,
+} from "./block-registry";
 import { blockActionsOption, type BlockLinkAction } from "./display";
 import type { BaseComponentProps } from "./types";
 
@@ -105,6 +110,44 @@ export const CardSchema = z.object({
   }),
 }) satisfies BlockOptionsFor<CardProps>;
 
+/** What every tab of the sample draws: the head with its count and action, a list, and a block in the head's actions slot and in the footer slot. */
+const CARD_SAMPLE_BODY: BlockSample = {
+  options: {
+    title: "Subscriptions",
+    count: 2,
+    description: "Pro plan, billed monthly",
+    actions: [{ label: "Manage", to: "#" }],
+    footer: "Renews on 1 Jan 2027",
+  },
+  children: [
+    {
+      type: "KeyValueList",
+      options: {
+        card: false,
+        items: [
+          { label: "Seats", value: "12" },
+          {
+            label: "Status",
+            value: "Active",
+            type: "status",
+            tone: "success",
+          },
+        ],
+      },
+    },
+    {
+      type: "Placeholder",
+      slot: CARD_ACTIONS_SLOT,
+      options: { label: "Actions", height: "28px", width: "88px" },
+    },
+    {
+      type: "Placeholder",
+      slot: CARD_FOOTER_SLOT,
+      options: { label: "Footer", height: "28px", width: "88px" },
+    },
+  ],
+};
+
 RegisterBlockType({
   type: "Card",
   componentName: CARD_COMPONENT_NAME,
@@ -131,26 +174,19 @@ RegisterBlockType({
     madeOf: ["card", "button"],
   },
   sample: {
-    options: {
-      title: "Subscription",
-      description: "Pro plan, billed monthly",
-      footer: "Renews on 1 Jan 2027",
-    },
-    children: [
+    ...CARD_SAMPLE_BODY,
+    variants: [
       {
-        type: "KeyValueList",
-        options: {
-          card: false,
-          items: [
-            { label: "Seats", value: "12" },
-            {
-              label: "Status",
-              value: "Active",
-              type: "status",
-              tone: "success",
-            },
-          ],
-        },
+        ...CARD_SAMPLE_BODY,
+        id: "elevated",
+        label: "Elevated",
+        options: { ...CARD_SAMPLE_BODY.options, variant: "elevated" },
+      },
+      {
+        ...CARD_SAMPLE_BODY,
+        id: "unpadded",
+        label: "Unpadded",
+        options: { ...CARD_SAMPLE_BODY.options, padded: false },
       },
     ],
   },
