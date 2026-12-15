@@ -1269,7 +1269,7 @@ A patch applies whole or not at all: a failed one leaves the spec as it was, so 
 
 ## The preview
 
-`/mockup?name=<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `&page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
+`/studio/<name>` on the running DMS (`ajs project dev`, dev only) draws the spec and redraws it on every save; `?page=<id>` opens one page and `&width=mobile` the phone width (`desktop` by default). The user clicks an element there to comment on it.
 
 ## PDF export
 

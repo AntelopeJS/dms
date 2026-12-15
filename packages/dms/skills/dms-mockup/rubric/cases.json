@@ -65,7 +65,7 @@
       "rubric": [
         {
           "id": "empty-first",
-          "text": "The first write of the spec is mockup_write_spec with pages: [] (a title and a source, no page yet), and the agent gives the /mockup?name=<name> link right after it, before any page is added."
+          "text": "The first write of the spec is mockup_write_spec with pages: [] (a title and a source, no page yet), and the agent gives the /studio/<name> link right after it, before any page is added."
         },
         {
           "id": "pages-by-patch",
