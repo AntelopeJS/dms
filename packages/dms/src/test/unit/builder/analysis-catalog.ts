@@ -90,6 +90,8 @@ export interface ColumnTraits {
   nulls?: number;
   /** The categories by value with their rows, as a profile counts them. */
   categories?: Record<string, number>;
+  /** The ends of a number column, as a profile measures them. */
+  range?: { min: number; max: number };
 }
 
 function ColumnProfileOf(name: string, traits: ColumnTraits): ColumnProfile {
@@ -102,6 +104,9 @@ function ColumnProfileOf(name: string, traits: ColumnTraits): ColumnProfile {
   }
   if (traits.nulls !== undefined) {
     profile.nulls = { status: "ok", value: traits.nulls };
+  }
+  if (traits.range) {
+    profile.range = { status: "ok", value: traits.range };
   }
   if (traits.categories) {
     profile.categories = {
