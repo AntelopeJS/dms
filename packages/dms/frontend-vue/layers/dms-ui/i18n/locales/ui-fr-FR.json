@@ -992,6 +992,7 @@
         "folder": "Dossier",
         "folder_note": "Un numéro est ajouté si ce dossier existe déjà.",
         "source": "Dessinée d’après",
+        "source_none": "Rien pour l’instant : décrivez-la ou joignez des fichiers.",
         "source_words": "{count} mot de description | {count} mots de description",
         "source_images": "{count} image | {count} images",
         "source_pdfs": "{count} PDF | {count} PDF",

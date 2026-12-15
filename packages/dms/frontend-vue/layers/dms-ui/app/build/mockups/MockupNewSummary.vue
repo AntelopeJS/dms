@@ -58,7 +58,7 @@ const dataText = computed(() => {
       </div>
       <div v-if="summary.folder" data-dms-mockup-new-summary-folder>
         <dt class="text-muted text-xs">{{ t(`${PREFIX}.folder`) }}</dt>
-        <dd class="text-default break-all">
+        <dd class="text-default break-words">
           <code>{{ summary.folder }}</code>
           <span class="text-muted block text-xs">
             {{ t(`${PREFIX}.folder_note`) }}
@@ -68,7 +68,7 @@ const dataText = computed(() => {
       <div data-dms-mockup-new-summary-source>
         <dt class="text-muted text-xs">{{ t(`${PREFIX}.source`) }}</dt>
         <dd>
-          <ul class="text-default">
+          <ul v-if="sources.length > 0" class="text-default">
             <li
               v-for="source in sources"
               :key="source.key"
@@ -77,6 +77,13 @@ const dataText = computed(() => {
               {{ source.text }}
             </li>
           </ul>
+          <span
+            v-else
+            class="text-muted"
+            data-dms-mockup-new-summary-source-none
+          >
+            {{ t(`${PREFIX}.source_none`) }}
+          </span>
         </dd>
       </div>
       <div data-dms-mockup-new-summary-data>

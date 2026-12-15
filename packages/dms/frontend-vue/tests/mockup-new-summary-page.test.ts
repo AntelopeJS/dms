@@ -149,6 +149,18 @@ it("counts the words and the attached files by type, and drops a file when it is
   expect(text(root, row("source"))).not.toContain("image");
 });
 
+it("says the mockup is drawn from nothing yet before a word or a file, and stops once one is there (fails on an empty row under Drawn from)", async () => {
+  const root = await mountNewPage();
+  expect(text(root, row("source"))).toContain(
+    "Nothing yet: describe it or attach files.",
+  );
+
+  await type(root, DESCRIPTION, "one");
+
+  expect(text(root, row("source"))).not.toContain("Nothing yet");
+  expect(text(root, row("source"))).toContain("1 word of description");
+});
+
 it("says the own agent draws it, with the prompt steps, when no assistant is connected, and the assistant's when it is (fails on the assistant wording without an assistant, or a column that stays on the own-agent wording after sign-in)", async () => {
   const assistant = reactive({ isAvailable: false, startConversation });
   routeBuilder();

@@ -992,6 +992,7 @@
         "folder": "Folder",
         "folder_note": "A number is added if this folder already exists.",
         "source": "Drawn from",
+        "source_none": "Nothing yet: describe it or attach files.",
         "source_words": "{count} word of description | {count} words of description",
         "source_images": "{count} image | {count} images",
         "source_pdfs": "{count} PDF | {count} PDFs",
