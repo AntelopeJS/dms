@@ -338,13 +338,14 @@ let searchReturnTo: Element | null = null;
  */
 let toggleSearch: (() => void) | undefined;
 
-/** Stands in for Nuxt UI's dashboard search button: it draws a button that toggles the dashboard's search, with the label and key badges it would show. */
+/** Stands in for Nuxt UI's dashboard search button: a button that toggles the dashboard's search, with the label and key badges it would show, and, collapsed, its tooltip around it. */
 const UDashboardSearchButton: FunctionalComponent<{
   label?: string;
   kbds?: string[];
   collapsed?: boolean;
-}> = (props, { attrs }) =>
-  h(
+  tooltip?: { text?: string; kbds?: string[] };
+}> = (props, { attrs }) => {
+  const button = h(
     "button",
     {
       type: "button",
@@ -355,6 +356,11 @@ const UDashboardSearchButton: FunctionalComponent<{
     },
     props.collapsed ? undefined : props.label,
   );
+  return props.collapsed && props.tooltip
+    ? h(UTooltip, { ...props.tooltip }, () => button)
+    : button;
+};
+UDashboardSearchButton.inheritAttrs = false;
 UDashboardSearchButton.props = ["label", "kbds", "collapsed", "tooltip"];
 
 /**
