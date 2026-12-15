@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, h } from "vue";
+import { createApp, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   builtStatus,
@@ -73,6 +73,7 @@ describe("the sync status button", () => {
     vi.stubGlobal("useI18n", () => ({
       t: (key: string, params?: Record<string, string>) =>
         [key, ...Object.values(params ?? {})].join(" "),
+      locale: ref("en-GB"),
     }));
     host = document.createElement("div");
     const app = createApp({
@@ -136,6 +137,19 @@ describe("the sync status button", () => {
     );
     button.click();
     expect(syncs).toBe(1);
+  });
+
+  it("adds the date the built version was recorded, localised with its time (fails when the tooltip shows the version alone, or the date raw)", () => {
+    const recordedAt = "2026-11-13T10:30:00.000Z";
+    const button = mount({ current: "0123456789abcdef", recordedAt });
+    const date = new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(recordedAt));
+
+    expect(button.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+      `dms.mockup.built_status_matches_hint_dated 01234567 ${date}`,
+    );
   });
 });
 

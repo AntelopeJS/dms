@@ -910,6 +910,7 @@
       "built_status_sync_action": "Sync",
       "built_status_syncing": "Syncing…",
       "built_status_matches_hint": "Built version {version}",
+      "built_status_matches_hint_dated": "Built version {version}, recorded {date}",
       "built_cause_edited": "Changed in the mockup",
       "built_cause_built": "The built page changed",
       "built_cause_both": "Changed in the mockup, and the built page changed",

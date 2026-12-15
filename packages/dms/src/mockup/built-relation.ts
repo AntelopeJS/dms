@@ -268,11 +268,12 @@ async function copyRelation(
   index: number,
   reads: BuilderReads | undefined,
 ): Promise<MockupBuiltLink> {
-  const { ref, version: recorded } = page.livePage;
+  const { ref, version: recorded, recordedAt } = page.livePage;
   const unread = (unreadable: BuiltPageUnreadable): MockupBuiltLink => ({
     kind: "copy",
     ref,
     recorded,
+    ...(recordedAt !== undefined && { recordedAt }),
     builtChanged: false,
     editedLocally: false,
     localBlocks: [],
@@ -310,6 +311,7 @@ async function copyRelation(
     kind: "copy",
     ref,
     recorded,
+    ...(recordedAt !== undefined && { recordedAt }),
     current,
     builtChanged,
     editedLocally:

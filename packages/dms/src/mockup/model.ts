@@ -143,7 +143,11 @@ export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
  * version of its source file at the conversion.
  */
 const livePageSchema = z
-  .object({ ref: z.string().min(1), version: z.string() })
+  .object({
+    ref: z.string().min(1),
+    version: z.string(),
+    recordedAt: z.string().datetime({ offset: true }).optional(),
+  })
   .strict();
 
 export type MockupLivePage = z.infer<typeof livePageSchema>;

@@ -222,6 +222,7 @@ function stampSpec(
     const onePage = specValueAt(spec, "/pages/1") === undefined;
     await set(text, [
       { path: page, key: "version", value: livePage.version },
+      { path: page, key: "recordedAt", value: new Date().toISOString() },
       ...ids,
       ...(title !== undefined && onePage
         ? [{ path: "", key: "title", value: title }]

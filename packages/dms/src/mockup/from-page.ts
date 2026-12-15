@@ -420,3 +420,19 @@ export function slugOf(ref: string): string {
   const slug = slugOfText(ref.toLowerCase(), MAX_NAME_STEM) || HOME;
   return RESERVED_MOCKUP_NAMES.includes(slug) ? `${slug}-page` : slug;
 }
+
+/** `converted` with the time `livePage.version` is recorded: when a conversion is written, not when it is read, so a conversion stays the same for the same source. */
+export function recordedNow<T extends { page: MockupSpecPage }>(
+  converted: T,
+): T {
+  const { livePage } = converted.page;
+  return livePage
+    ? {
+        ...converted,
+        page: {
+          ...converted.page,
+          livePage: { ...livePage, recordedAt: new Date().toISOString() },
+        },
+      }
+    : converted;
+}

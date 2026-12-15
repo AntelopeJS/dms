@@ -15,6 +15,7 @@ import { openOracle } from "./compile";
 import {
   collectControllers,
   convertPage,
+  recordedNow,
   type SketchNote,
   slugOf,
 } from "./from-page";
@@ -400,10 +401,16 @@ async function convertLivePage(
     collectControllers(structure.blocks),
     pages,
   );
-  const converted = convertPage(structure, pageId, {
-    oracle: openOracle(slot.name, pageId, await projectDefinitions(mockupsDir)),
-    resources,
-  });
+  const converted = recordedNow(
+    convertPage(structure, pageId, {
+      oracle: openOracle(
+        slot.name,
+        pageId,
+        await projectDefinitions(mockupsDir),
+      ),
+      resources,
+    }),
+  );
   const spec = inCategory(
     specWith(replaced, structure, converted.page),
     pageId,
@@ -515,10 +522,15 @@ async function convertInto(
   }
   const spec = read.data;
   const pageId = linked?.id ?? freePageId(spec, ref);
-  const converted = convertPage(structure, pageId, {
-    oracle: openOracle(into, pageId, await projectDefinitions(mockupsDir)),
-    resources: await readResources(collectControllers(structure.blocks), pages),
-  });
+  const converted = recordedNow(
+    convertPage(structure, pageId, {
+      oracle: openOracle(into, pageId, await projectDefinitions(mockupsDir)),
+      resources: await readResources(
+        collectControllers(structure.blocks),
+        pages,
+      ),
+    }),
+  );
   const categories = await pages.listCategories();
   const category = sectionCategory(structure, categories);
   const next = linked
