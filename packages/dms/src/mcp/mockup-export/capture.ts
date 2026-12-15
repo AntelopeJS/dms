@@ -1,27 +1,12 @@
-import { mockupViewerPath } from "../../mockup";
 import { loadWorkspace, ownerAccount, Sessions } from "../page-verify";
 import { launchBrowser } from "../page-verify/browser";
-import { drawnPreview } from "../page-verify/mockup";
-import type {
-  BrowserContext,
-  Page,
-  PdfOptions,
-} from "../page-verify/playwright";
+import type { BrowserContext, PdfOptions } from "../page-verify/playwright";
+import { frameDrawn, shootFrame, studioUrl } from "../page-verify/studio-frame";
 import type { ScreenShots } from "./document";
 
 /** Wide enough that the viewer draws the 1280 px desktop frame unscaled beside its panels. */
 const VIEWPORT = { width: 2400, height: 1000 };
 const DEVICE_SCALE = 2;
-/** The frame the viewer draws the page in, its sidebar and header included. */
-const FRAME_SELECTOR = "[data-dms-mockup-canvas] iframe";
-/** Hides what the viewer draws over the frame: the edit overlay, the pins and the comment bar. */
-const HIDE_OVERLAYS = `${FRAME_SELECTOR} ~ *, [data-dms-mockup-canvas] ~ * { visibility: hidden !important; }`;
-/** Room left below a frame taller than the window once the window grows to show it whole. */
-const BOTTOM_MARGIN_PX = 80;
-/** How long the frame takes to settle at a new window height. */
-const SETTLE_MS = 500;
-/** How long the viewer may take to draw the frame of a page with no block. */
-const EMPTY_FRAME_TIMEOUT_MS = 10_000;
 
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
@@ -33,29 +18,6 @@ export interface CaptureRequest {
   origin: string;
 }
 
-function viewerUrl(request: CaptureRequest, pageId: string): string {
-  const url = new URL(mockupViewerPath(request.name), request.origin);
-  url.searchParams.set("page", pageId);
-  url.searchParams.set("width", "desktop");
-  url.searchParams.set("data", "sample");
-  if (request.saasTenant !== undefined) {
-    url.searchParams.set("tenant", request.saasTenant);
-  }
-  return url.href;
-}
-
-/** Waits until the viewer draws its frame, its blocks too when the page has any; false when it does not in time. */
-async function frameDrawn(page: Page, hasBlocks: boolean): Promise<boolean> {
-  if (hasBlocks) return (await drawnPreview(page)) !== undefined;
-  const deadline = Date.now() + EMPTY_FRAME_TIMEOUT_MS;
-  while ((await page.locator(FRAME_SELECTOR).count()) === 0) {
-    if (Date.now() > deadline) return false;
-    await page.waitForTimeout(SETTLE_MS);
-  }
-  await page.waitForTimeout(SETTLE_MS * 2);
-  return true;
-}
-
 async function capturePage(
   context: BrowserContext,
   request: CaptureRequest,
@@ -64,20 +26,17 @@ async function capturePage(
   const page = await context.newPage();
   try {
     await page.setViewportSize(VIEWPORT);
-    await page.goto(viewerUrl(request, target.id), { waitUntil: "load" });
-    if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
-    const frame = page.locator(FRAME_SELECTOR).first();
-    const bottom = await frame.evaluateAll(
-      (elements) => elements[0]?.getBoundingClientRect().bottom ?? 0,
+    await page.goto(
+      studioUrl({
+        name: request.name,
+        page: target.id,
+        origin: request.origin,
+        ...(request.saasTenant !== undefined && { tenant: request.saasTenant }),
+      }),
+      { waitUntil: "load" },
     );
-    if (bottom > VIEWPORT.height) {
-      await page.setViewportSize({
-        width: VIEWPORT.width,
-        height: Math.ceil(bottom + BOTTOM_MARGIN_PX),
-      });
-      await page.waitForTimeout(SETTLE_MS);
-    }
-    return await frame.screenshot({ type: "png", style: HIDE_OVERLAYS });
+    if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
+    return await shootFrame(page, VIEWPORT);
   } catch {
     return undefined;
   } finally {

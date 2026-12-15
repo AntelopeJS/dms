@@ -27,6 +27,16 @@ const EXPECTED_FAILURES = [
   NETWORK_CHANGED,
 ];
 const RESOURCE_LOAD_ERROR = "Failed to load resource";
+
+/** Whether a request failed for a reason that is no fault of the page: see {@link EXPECTED_FAILURES}. */
+export function isExpectedFailure(failure: string): boolean {
+  return EXPECTED_FAILURES.some((expected) => failure.startsWith(expected));
+}
+
+/** Whether a console error only reports a resource the browser failed to load, which its request records. */
+export function isResourceLoadError(text: string): boolean {
+  return text.startsWith(RESOURCE_LOAD_ERROR);
+}
 const HTTP_ERROR_STATUS = 400;
 
 /**
@@ -166,7 +176,7 @@ export function captureErrors(
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
-    if (text.startsWith(RESOURCE_LOAD_ERROR)) return;
+    if (isResourceLoadError(text)) return;
     sink.console.push({ viewport: sink.viewport, text });
   });
   page.on("pageerror", (error) => {
@@ -187,8 +197,7 @@ export function captureErrors(
   });
   page.on("requestfailed", (request) => {
     const failure = request.failure()?.errorText ?? "failed";
-    if (EXPECTED_FAILURES.some((expected) => failure.startsWith(expected)))
-      return;
+    if (isExpectedFailure(failure)) return;
     sink.failedRequests.push({
       viewport: sink.viewport,
       method: request.method(),

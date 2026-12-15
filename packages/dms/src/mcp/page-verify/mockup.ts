@@ -67,6 +67,11 @@ async function frameBlocks(frame: Frame): Promise<ProbedBlock[]> {
   );
 }
 
+/** The frame of the `/studio` viewer that draws the previewed page, once it exists. */
+export function previewFrameOf(page: Page): Frame | undefined {
+  return page.frames().find((frame) => frame.url().includes(PREVIEW_PATH));
+}
+
 /**
  * Waits until the preview frame draws the mockup and its blocks stop
  * changing: nested blocks mount after their parents, once their own
@@ -78,9 +83,7 @@ export async function drawnPreview(
   const deadline = Date.now() + FRAME_TIMEOUT_MS;
   let previous = "";
   while (Date.now() < deadline) {
-    const frame = page
-      .frames()
-      .find((candidate) => candidate.url().includes(PREVIEW_PATH));
+    const frame = previewFrameOf(page);
     const blocks = frame ? await frameBlocks(frame) : [];
     const drawn = blocks.map((block) => block.path).join(" ");
     if (frame && blocks.length > 0 && drawn === previous) return blocks;

@@ -123,7 +123,10 @@ function message(finding: HealthFinding): string {
             <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
               {{ kindLabel(finding) }}
             </p>
-            <p class="text-default mt-0.5 text-sm break-words">
+            <p
+              class="text-default mt-0.5 text-sm break-words"
+              data-dms-health-message
+            >
               {{ message(finding) }}
             </p>
             <p
