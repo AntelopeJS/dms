@@ -43,7 +43,6 @@ const SELECT_ENDPOINT = "rows";
 
 const rowsOptionSchema = z.string();
 
-/** An item field of an `array` column: a data type id, or its id with a label. */
 const itemFieldSchema = z.union([
   z.string().transform((type) => ({ type })),
   z
@@ -56,7 +55,6 @@ const itemFieldSchema = z.union([
     .strict(),
 ]);
 
-/** An item field of an `array` column, its data type created. */
 type ArrayItem = Omit<z.infer<typeof itemFieldSchema>, "type"> & {
   type: DataType;
 };
@@ -71,12 +69,7 @@ function refusal(
   return { ok: false, message, title, hint };
 }
 
-/**
- * The controller a relation column picks its rows from: a stand-in whose
- * select route is the rows route of the fixture the column names, since a
- * mockup has no data controller.
- */
-function relatedController(rowsUrl: string) {
+function fixtureRowsController(rowsUrl: string) {
   class RelatedRows {}
   Object.defineProperty(GetMetadata(RelatedRows, ControllerMeta), "location", {
     value: rowsUrl,
@@ -114,7 +107,7 @@ function relationOptions(
     ok: true,
     options: {
       ...rest,
-      dataApiController: relatedController(dataUrl(scope, key, "fixture")),
+      dataApiController: fixtureRowsController(dataUrl(scope, key, "fixture")),
     },
   };
 }

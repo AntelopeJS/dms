@@ -21,7 +21,11 @@ import {
   COLUMN_TYPE_OPTIONS,
   columnSchema,
 } from "./table-columns";
-import { rowsOf, type TableRows } from "./table-rows";
+import {
+  FIXTURE_ROWS_CAPABILITIES,
+  rowsOf,
+  type TableRows,
+} from "./table-rows";
 import { strictTabsSchema } from "./table-options";
 import { unknownKeyWarnings } from "./unknown-keys";
 import { userText } from "./warning-text";
@@ -43,12 +47,10 @@ const MATRIX_PICKED = {
 
 const SAVE_SUFFIX = "/save";
 
-/** A column of a mockup grid: a table's column, editable unless it says otherwise. */
 const matrixColumnSchema = columnSchema.extend({
   editable: z.boolean().optional(),
 });
 
-/** `Matrix` options as a spec writes them. */
 const matrixSourceSchema = MatrixSchema.pick(MATRIX_PICKED)
   .extend({
     fetchUrl: z.string(),
@@ -60,15 +62,6 @@ const matrixSourceSchema = MatrixSchema.pick(MATRIX_PICKED)
 
 type MatrixSource = z.infer<typeof matrixSourceSchema>;
 
-/** What the rows route does itself: it reads every parameter of the list query. */
-const ROWS_CAPABILITIES = {
-  search: true,
-  sort: true,
-  paginate: true,
-  filter: true,
-};
-
-/** Where the grid sends its changes: the save route of the fixture `saveUrl` names, which keeps nothing. */
 function savingTo(
   source: MatrixSource,
   pointer: string,
@@ -129,7 +122,7 @@ function buildMatrix(
       ...source,
       fetchUrl: rows.url,
       saveUrl,
-      capabilities: source.capabilities ?? ROWS_CAPABILITIES,
+      capabilities: source.capabilities ?? FIXTURE_ROWS_CAPABILITIES,
       columns,
     }).serializeSync();
     const options = jsonObjectSchema.safeParse(

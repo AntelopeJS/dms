@@ -79,6 +79,11 @@ async function readRows(
   return rows;
 }
 
+function rowsToSaveOver(fixture: Json): JsonObject[] | undefined {
+  if (jsonObjectSchema.safeParse(fixture).success) return [];
+  return parseRows(fixture);
+}
+
 /**
  * The answer to a request for a fixture batch: the batch with its strong
  * `ETag`, or, when the request's `If-None-Match` lists that tag, `304` and no
@@ -147,17 +152,13 @@ function fixtureController(store: MockupStore, prefix: string) {
       return (await readRows(store, context)).at(0) ?? {};
     }
 
-    /** Where a table's add and edit forms save over a fixture of rows, and a new ResourceForm over its record: it answers the row `?id=` names, if any, with the changes it was sent, and keeps nothing. */
     @Put(`${fixtures}/rows`)
     async save(
       @Context() context: RequestContext,
       @JSONBody() body: unknown,
     ): Promise<JsonObject> {
       await this.assertOwner();
-      const fixture = await readFixture(store, context);
-      const rows =
-        parseRows(fixture) ??
-        (jsonObjectSchema.safeParse(fixture).success ? [] : undefined);
+      const rows = rowsToSaveOver(await readFixture(store, context));
       if (!rows) throw notFound("rows");
       const sent = jsonObjectSchema.safeParse(body);
       if (!sent.success) {
@@ -168,7 +169,6 @@ function fixtureController(store: MockupStore, prefix: string) {
       return { ...rowOf(rows, context.url.searchParams), ...sent.data };
     }
 
-    /** Where a mockup grid (`Matrix`) sends its changed cells, `<rows>/save`: it answers that every change was saved, and keeps nothing. */
     @Post(`${fixtures}/rows/save`)
     async saveCells(@Context() context: RequestContext): Promise<JsonObject> {
       await this.assertOwner();

@@ -21,20 +21,12 @@ const FORM_TYPE = "Form";
 
 export const RESOURCE_FORM_TYPE = "ResourceForm";
 
-/** The `ResourceForm` mode that shows a row read-only. */
 const VIEW_MODE = "view";
 
-/** The `ResourceForm` mode that starts from an empty form and creates a row. */
 const NEW_MODE = "new";
 
-/** The `ResourceForm` option a mockup reads itself, which a `Form` lacks. */
 const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
 
-/**
- * The form of `new` mode, as the real `ResourceForm` creates a row: it reads
- * no record, and saves to the rows route of the fixture `fetchUrl` names,
- * which answers the row and keeps nothing.
- */
 function creatingForm(
   options: JsonObject,
   key: string,
