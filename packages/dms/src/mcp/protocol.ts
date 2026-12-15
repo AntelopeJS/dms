@@ -13,6 +13,7 @@ import type { McpMember } from "./member";
 import { sessionCapabilities } from "./session-capabilities";
 import {
   type McpInputSchema,
+  type McpImageContent,
   type McpTextContent,
   type McpTool,
   type McpToolResult,
@@ -177,6 +178,11 @@ function contentBlock({ type, text, annotations }: McpTextContent): JsonValue {
     : { type, text, annotations };
 }
 
+/** One image block as `tools/call` answers it. */
+function imageBlock({ type, data, mimeType }: McpImageContent): JsonValue {
+  return { type, data, mimeType };
+}
+
 async function callTool(
   session: McpSession,
   params: JsonValue | undefined,
@@ -214,7 +220,10 @@ async function callTool(
           mockupNamed(parsed.data.arguments, tool.mockupArgument),
         )
       : ran;
-  const content = result.content.map(contentBlock);
+  const content = [
+    ...result.content.map(contentBlock),
+    ...(result.images ?? []).map(imageBlock),
+  ];
   return result.isError === true ? { content, isError: true } : { content };
 }
 
