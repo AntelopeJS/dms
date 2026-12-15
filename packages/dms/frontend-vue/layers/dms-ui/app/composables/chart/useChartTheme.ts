@@ -99,7 +99,21 @@ function toApexColor(color: string, fallback: string): string {
  * chart mounted afterwards would otherwise read the other theme's colours.
  */
 function themeCacheScope(): string {
-  return document.documentElement?.className ?? "";
+  const surface = document.querySelector(DESIGN_SURFACE_SELECTOR)
+    ? "surface:"
+    : "";
+  return `${surface}${document.documentElement?.className ?? ""}`;
+}
+
+const DESIGN_SURFACE_SELECTOR = "[data-dms-component-card-body]";
+
+/**
+ * The element the colour probe sits in: a card of the mockup's design surface
+ * when the page has one, since its variables are scoped to that card and the
+ * platform's `:root` values are not the design's.
+ */
+function probeHost(): Element {
+  return document.querySelector(DESIGN_SURFACE_SELECTOR) ?? document.body;
 }
 
 function computedBackground(expression: string): string {
@@ -109,9 +123,10 @@ function computedBackground(expression: string): string {
   probe.style.position = "absolute";
   probe.style.visibility = "hidden";
   probe.style.pointerEvents = "none";
-  document.body.appendChild(probe);
+  const host = probeHost();
+  host.appendChild(probe);
   const computed = getComputedStyle(probe).backgroundColor.trim();
-  document.body.removeChild(probe);
+  host.removeChild(probe);
   return computed;
 }
 

@@ -37,6 +37,7 @@ const createElement = vi.fn<(tag: string) => typeof probe | typeof canvas>(
 function mockBrowser() {
   vi.stubGlobal("document", {
     body: { appendChild, removeChild },
+    querySelector: () => null,
     createElement,
   });
   vi.stubGlobal("getComputedStyle", () => ({ backgroundColor: computedColor }));
