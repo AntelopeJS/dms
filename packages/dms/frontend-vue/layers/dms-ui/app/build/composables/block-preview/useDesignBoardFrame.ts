@@ -5,7 +5,7 @@ import { rectIn } from "./componentsReach";
 import type { ComponentsCanvas } from "./useComponentsCanvas";
 import type { HealthFocus } from "./useDesignHealth";
 
-/** Whether the board is the selection: the Design system's settings are open, and the canvas outlines it. */
+/** Whether the board is the selection: a click on it opened the Design system's settings, which are still open, and the canvas outlines it. */
 export const DESIGN_BOARD_SELECTED: InjectionKey<Readonly<Ref<boolean>>> =
   Symbol("design-board-selected");
 

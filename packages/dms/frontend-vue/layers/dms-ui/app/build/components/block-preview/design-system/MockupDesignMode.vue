@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, useTemplateRef } from "vue";
+import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { DESIGN_BOARD_SELECTED } from "../../../composables/block-preview/useDesignBoardFrame";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
@@ -39,8 +39,8 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  * previewed from the history has its banner float over the canvas at its own
  * size, whatever the zoom, and is drawn on the board read-only. A click on a
  * region of the board opens the settings, unfolded when they were folded, at
- * the section the region belongs to, and the board is outlined while they are
- * open.
+ * the section the region belongs to, and the board stays outlined until they
+ * fold or a card of the canvas is selected.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t, locale } = useI18n();
@@ -67,10 +67,14 @@ const isLogoLocked = computed(
 const settingsDrawer = useDrawerLayout(DRAWERS.designInspector);
 const inspector =
   useTemplateRef<InstanceType<typeof DesignInspector>>("inspector");
-provide(
-  DESIGN_BOARD_SELECTED,
-  computed(() => !settingsDrawer.collapsed.value),
-);
+const isBoardSelected = ref(false);
+provide(DESIGN_BOARD_SELECTED, isBoardSelected);
+watch(settingsDrawer.collapsed, (isFolded) => {
+  if (isFolded) isBoardSelected.value = false;
+});
+watch(props.workbench.components.selected, (selected) => {
+  if (selected) isBoardSelected.value = false;
+});
 const name = computed(
   () =>
     designSystems.current.value?.name ??
@@ -89,6 +93,7 @@ const viewing = computed(() => {
 });
 
 async function openSettings(section: DesignSection | undefined): Promise<void> {
+  isBoardSelected.value = true;
   settingsDrawer.collapsed.value = false;
   await nextTick();
   await inspector.value?.reveal(section);

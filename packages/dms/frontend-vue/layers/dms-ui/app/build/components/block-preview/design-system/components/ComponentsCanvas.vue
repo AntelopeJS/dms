@@ -68,8 +68,8 @@ import CompositionLinks from "./CompositionLinks.vue";
  * camera where it is: a card, or the row of the variant whose sample was
  * clicked; a press on bare canvas, off every card and control, the board's
  * bare area included, clears the selection. The board is outlined as a
- * selected card is while the settings of the design system, which a click on
- * it opens, are open. The arrows walk the cells of an
+ * selected card is from a click on it, which opens the settings of the design
+ * system, until they fold or a card is selected. The arrows walk the cells of an
  * atom card, then the cards; Enter goes into an atom's card, Escape climbs
  * back to it, then to the whole canvas. Enter on any other card or on a cell,
  * or a double click on a card, asks for Focus. While a choice of "Apply to"

@@ -268,8 +268,12 @@ describe("a click on the design system's board", () => {
     expect(scroller.scrollTop).toBe(500);
   });
 
-  it("outlines the board while the settings are open, as a selected card is, and no longer once they are folded (fails when the board is outlined with the settings folded, or never)", async () => {
+  it("outlines the board from a click on it, as a selected card is, until the settings fold (fails when the board is outlined before any click, or stays outlined once the settings are folded and unfolded again)", async () => {
     const mounted = await mountDesign();
+    expect(mounted.find(OUTLINE)).toBeNull();
+
+    required(mounted, `${BOARD} [data-dms-design-group="shape"]`).click();
+    await settle();
     expect(mounted.find(OUTLINE)).not.toBeNull();
 
     required(mounted, FOLD).click();
@@ -278,6 +282,18 @@ describe("a click on the design system's board", () => {
 
     required(mounted, UNFOLD).click();
     await settle();
+    expect(mounted.find(OUTLINE)).toBeNull();
+  });
+
+  it("drops the board's outline once a card of the canvas is selected (fails when the board and a card both read as selected)", async () => {
+    const mounted = await mountDesign();
+    required(mounted, `${BOARD} [data-dms-design-group="shape"]`).click();
+    await settle();
     expect(mounted.find(OUTLINE)).not.toBeNull();
+
+    required(mounted, `${DESIGN} [data-dms-component-card="buttons"]`).click();
+    await settle();
+
+    expect(mounted.find(OUTLINE)).toBeNull();
   });
 });
