@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.31.8
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.7...v0.31.8)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Brand the Studio header and match input states to the canvas ([#1870](https://github.com/AntelopeJS/dms/pull/1870))
+- **mockup:** Key card images by DMS version, scheme and locale, and redraw stale ones from the list ([#1871](https://github.com/AntelopeJS/dms/pull/1871))
+
+### 🩹 Fixes
+
+- **dms-ui:** Keep the viewer header's title and search clear of each other ([#1872](https://github.com/AntelopeJS/dms/pull/1872))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.7
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.6...v0.31.7)
