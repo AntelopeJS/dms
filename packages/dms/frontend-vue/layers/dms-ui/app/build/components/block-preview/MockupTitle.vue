@@ -68,7 +68,7 @@ function onBlur(): void {
 
 <template>
   <h1
-    class="text-highlighted mx-1 min-w-0 text-sm font-semibold"
+    class="text-highlighted mx-1 flex min-w-0 shrink text-sm font-semibold"
     data-dms-mockup-title
   >
     <span v-if="isEditing" ref="field" class="block">
@@ -89,7 +89,7 @@ function onBlur(): void {
       <UButton
         color="neutral"
         variant="ghost"
-        class="text-highlighted data-[state=open]:bg-elevated -mx-1 max-w-72 gap-1.5 rounded-md px-1 py-0.5 text-sm"
+        class="text-highlighted data-[state=open]:bg-elevated -mx-1 max-w-72 min-w-0 gap-1.5 rounded-md px-1 py-0.5 text-sm"
         data-dms-mockup-title-menu
       >
         <span class="truncate">{{ title }}</span>

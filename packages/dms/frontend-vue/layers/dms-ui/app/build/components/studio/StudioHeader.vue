@@ -15,7 +15,7 @@ const ICON = "/images/antelope-logo/icon.svg";
 
 <template>
   <header
-    class="border-default bg-default grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2"
+    class="border-default bg-default grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b px-3 py-2"
   >
     <div class="flex min-w-0 items-center gap-2">
       <div class="flex shrink-0 items-center gap-2" data-dms-studio-brand>
