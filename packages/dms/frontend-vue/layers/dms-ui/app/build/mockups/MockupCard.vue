@@ -15,8 +15,8 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  * One mockup of the Mockups page, laid out as a template card of the mailing
  * module: the stored image of its first page in the dashboard's scheme (an
  * icon when it has none, a dimmed image under an Updating pill while it is
- * redrawn), its stage over the image, its title with a menu to open, rename, copy or delete
- * it, where it came from, its open comments, and when it last changed. The
+ * redrawn), its stage over the image, its title with a menu to open,
+ * rename, copy or delete it, where it came from, its open comments, and when it last changed. The
  * whole card opens the viewer. It lists the real pages a built mockup made,
  * each a link of its own, and each page of the mockup that copies or extends
  * a built page, with Sync from build and the warning when the page differs
