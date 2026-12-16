@@ -284,23 +284,6 @@ describe("[unit] mockup_verify console and requests", () => {
     expect(page.failures[0]).to.include("(×80)");
   });
 
-  it("leaves out the hydration notice the development Studio logs on every page, and keeps any other error (fails a report that is never ok)", () => {
-    const page = assemblePage(
-      observation(PLAIN_PAGE, {
-        console: [
-          {
-            level: "error",
-            text: "Hydration completed but contains mismatches.",
-          },
-          { level: "error", text: "Error: boom" },
-        ],
-      }),
-      SHOWN,
-    );
-
-    expect(page.console.map(({ text }) => text)).to.deep.equal(["Error: boom"]);
-  });
-
   it("shows a failed request of the dashboard by its path and any other origin as `other origin` (fails a report that leaks a query or a foreign URL)", () => {
     const page = assemblePage(
       observation(PLAIN_PAGE, {
