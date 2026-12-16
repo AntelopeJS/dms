@@ -21,6 +21,7 @@ import { designUi } from "../layers/dms-layout/app/theme/design";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import design from "./fixtures/dms-design";
 import DesignSurfaceAtoms from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/DesignSurfaceAtoms";
+import StudioAppWrapper from "../layers/dms-layout/app/entries/components/layout/StudioAppWrapper";
 import { useStudioAtoms } from "../layers/dms-ui/app/entries/composables/layout/studioAtoms";
 import { DMS_ATOM_DEFAULTS } from "../layers/dms-ui/app/entries/utils/designComponents";
 import { stubMockupRuntime } from "./helpers/mockup-runtime";
@@ -148,6 +149,24 @@ describe("a platform design system's button setting", () => {
         },
       });
       expect(await drawn((atom) => h(Overlay, null, atom))).toBe(
+        isStudio ? dmsDefault : platform,
+      );
+    },
+  );
+});
+
+describe("the app wrapper of the Studio, around the shell's UApp", () => {
+  it.each([
+    ["/studio/orders", true],
+    ["/orders", false],
+  ])(
+    "gives the toasts and overlays of %s the Studio's button variant only in the Studio (fails when the wrapper themes a route outside the Studio, or leaves the Studio's toast action on the platform's variant)",
+    async (path, isStudio) => {
+      const dmsDefault = await drawn(alone);
+      nuxtUi.button = softPlatformButton;
+      const platform = await drawn(alone);
+      vi.stubGlobal("useDmsRoute", () => ({ path }));
+      expect(await drawn((atom) => h(StudioAppWrapper, null, atom))).toBe(
         isStudio ? dmsDefault : platform,
       );
     },

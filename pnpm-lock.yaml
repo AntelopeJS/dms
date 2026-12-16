@@ -18,8 +18,8 @@ importers:
         specifier: workspace:*
         version: link:packages/dms
       '@antelopejs/dms-frontend':
-        specifier: ~0.13.0
-        version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
+        specifier: ~0.13.3
+        version: 0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -517,8 +517,8 @@ importers:
         specifier: ~1.26.0
         version: 1.26.1(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: ~0.13.0
-        version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
+        specifier: ~0.13.3
+        version: 0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@26.6.12))
@@ -614,8 +614,8 @@ importers:
         specifier: workspace:*
         version: link:../../dms-eslint-plugin
       '@antelopejs/dms-frontend':
-        specifier: ~0.13.0
-        version: 0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))
+        specifier: ~0.13.3
+        version: 0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.9
         version: 0.11.9(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.53.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6)
@@ -750,8 +750,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-frontend@0.13.2':
-    resolution: {integrity: sha512-9VQlEYnYux4cx5w7l7iwvBrwA4ocFaeXVTGQzu1fwtcweq1DLjGmTwkRGIPqF2+iRwY4sIGv1/DRv6CCmmNz4w==}
+  '@antelopejs/dms-frontend@0.13.3':
+    resolution: {integrity: sha512-k0r2FNp6A9Db/YwgpBleqaJgX8wGZNGQptIcrf2ILdJRXbk++BRS8CDzPcf0czSPQ8H+MzlJ1ed/HnkgrHBeOg==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -7699,7 +7699,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.13.2(@antelopejs/core@1.26.1(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.26.1(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.29
