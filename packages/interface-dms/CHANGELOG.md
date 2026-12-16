@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.21.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.1...interface-v0.21.2)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Draw every block on the Components canvas on its fullest sample, one tab per mode ([#1855](https://github.com/AntelopeJS/dms/pull/1855))
+- **dms:** Draw a module's custom component on its own sample on the Components canvas ([#1858](https://github.com/AntelopeJS/dms/pull/1858))
+
+### 🩹 Fixes
+
+- **mockup:** Draw what a block's options say on a mockup page and the Components canvas ([#1853](https://github.com/AntelopeJS/dms/pull/1853))
+- **dms-ui:** Plain text countLabel and no Geist preload on preview frames ([#1865](https://github.com/AntelopeJS/dms/pull/1865))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.11.9 and run dependency:ranges with --registry ([#1846](https://github.com/AntelopeJS/dms/pull/1846))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.1
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.21.0...interface-v0.21.1)

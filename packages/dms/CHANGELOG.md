@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.31.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.5...v0.31.6)
+
+### 🚀 Enhancements
+
+- **dms-ui:** Float History and Health over the mockup canvas, and select the page header, the design card and variant rows ([#1849](https://github.com/AntelopeJS/dms/pull/1849))
+- **dms-ui:** Search field and per-page sync status in the mockup top bar ([#1851](https://github.com/AntelopeJS/dms/pull/1851))
+- **dms:** Switch and delete design systems from the Design system panel ([#1850](https://github.com/AntelopeJS/dms/pull/1850))
+- **dms-ui:** Show when the built version was recorded in the Matches build tooltip ([#1854](https://github.com/AntelopeJS/dms/pull/1854))
+- **dms:** Turn the mockup space into the Studio at /studio ([#1852](https://github.com/AntelopeJS/dms/pull/1852))
+- **dms-ui:** Draw every block on the Components canvas on its fullest sample, one tab per mode ([#1855](https://github.com/AntelopeJS/dms/pull/1855))
+- **dms-ui:** Show what the New mockup page will get, computed from its form ([#1857](https://github.com/AntelopeJS/dms/pull/1857))
+- **dms-ui:** Show every DMS form input on an Inputs card and every atom variant on the Components canvas ([#1856](https://github.com/AntelopeJS/dms/pull/1856))
+- **dms:** Draw a module's custom component on its own sample on the Components canvas ([#1858](https://github.com/AntelopeJS/dms/pull/1858))
+- **mcp:** Mockup_verify checks what the Studio drew for a mockup page ([#1864](https://github.com/AntelopeJS/dms/pull/1864))
+
+### 🩹 Fixes
+
+- **dms-ui:** Chart colours follow design system edits live ([#1847](https://github.com/AntelopeJS/dms/pull/1847))
+- **dms-ui:** Open the colour picker from the colour swatches ([#1848](https://github.com/AntelopeJS/dms/pull/1848))
+- **mockup:** Draw what a block's options say on a mockup page and the Components canvas ([#1853](https://github.com/AntelopeJS/dms/pull/1853))
+- **dms-ui:** Keep the DMS defaults on Studio atoms under a platform design system ([#1860](https://github.com/AntelopeJS/dms/pull/1860))
+- **dms-onboarding:** Link the Ready step to the DMS and framework docs separately ([#1862](https://github.com/AntelopeJS/dms/pull/1862))
+- **dms-ui:** Plain text countLabel and no Geist preload on preview frames ([#1865](https://github.com/AntelopeJS/dms/pull/1865))
+- **dms-ui:** Keep the canvas dots on the world lattice and fade the density between levels ([#1867](https://github.com/AntelopeJS/dms/pull/1867))
+- **dms-ui:** Draw a sketch's frame transparent with no margin ([#1866](https://github.com/AntelopeJS/dms/pull/1866))
+- **dms-ui:** Hydrate the Studio top bar's search as the server drew it ([#1868](https://github.com/AntelopeJS/dms/pull/1868))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.11.9 and run dependency:ranges with --registry ([#1846](https://github.com/AntelopeJS/dms/pull/1846))
+- **deps:** Update the AntelopeJS module locks ([#1810](https://github.com/AntelopeJS/dms/pull/1810))
+- **deps:** Update the AntelopeJS module locks ([#1869](https://github.com/AntelopeJS/dms/pull/1869))
+
+### ✅ Tests
+
+- **dms-design:** Give each test its own Vite cacheDir (W5348998d-16) ([#1859](https://github.com/AntelopeJS/dms/pull/1859))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.4...v0.31.5)
