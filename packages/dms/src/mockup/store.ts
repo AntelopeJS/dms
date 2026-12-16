@@ -154,8 +154,8 @@ export class MockupStore {
 
   /**
    * Every mockup whose directory holds a spec, the one changed last first
-   * and by name among those changed at the same time. An image is current
-   * while drawn with the design `fingerprint` names, by the DMS `dmsVersion`.
+   * and by name among those changed at the same time, each image judged
+   * against `fingerprint` and `dmsVersion`.
    */
   list(
     fingerprint: DesignFingerprint,
