@@ -119,7 +119,8 @@ export function judgeCardImage(
       now.drawn !== undefined &&
       entry.page === now.drawn.page &&
       entry.drawing === now.drawn.drawing &&
-      entry.design === now.design,
+      entry.design === now.design &&
+      entry.dms === now.dms,
   };
   if (entry) image.locale = entry.locale;
   return image;
