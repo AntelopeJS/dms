@@ -103,7 +103,10 @@ export function startMockupEngine(
     undefined,
     undefined,
     undefined,
-    process.env[SKIP_BUILT_PAGES_ENV] === SKIP_BUILT_PAGES_ENABLED,
+    {
+      skipBuiltPages:
+        process.env[SKIP_BUILT_PAGES_ENV] === SKIP_BUILT_PAGES_ENABLED,
+    },
   );
   registerMockupRoutes(engine);
   registerMockupPage();

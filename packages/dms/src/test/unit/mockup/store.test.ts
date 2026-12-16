@@ -390,7 +390,7 @@ describe("[unit] mockup store names and annotations", () => {
     await mkdir(join(root, "Bad Name"));
     await writeFile(join(root, "Bad Name", "spec.json"), spec("Hidden"));
 
-    const listed = await store.list(noCaptureDesign);
+    const listed = await store.list(noCaptureDesign, "0.0.0");
 
     expect(listed.map(({ name, status }) => [name, status])).to.deep.equal([
       [NAME, "draft"],

@@ -107,7 +107,7 @@ async function stateOf(id: string) {
 }
 
 async function relatedOnCard() {
-  const [summary] = await store.list(noCaptureDesign);
+  const [summary] = await store.list(noCaptureDesign, "0.0.0");
   return summary?.relatedPages;
 }
 
@@ -395,7 +395,7 @@ describe("[unit] the version an extension is written against", () => {
     });
     const before = await specText();
 
-    await store.list(noCaptureDesign);
+    await store.list(noCaptureDesign, "0.0.0");
     await store.state(NAME);
 
     expect(await specText()).to.equal(before);

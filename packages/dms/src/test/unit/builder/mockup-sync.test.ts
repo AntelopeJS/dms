@@ -65,7 +65,7 @@ async function writeSpec(name: string, spec: MockupSpec): Promise<void> {
 
 /** Each page of mockup `name` related to a built page, as its card on the Mockups page lists it. */
 async function relatedPages(name: string) {
-  const summary = (await store.list(noCaptureDesign)).find(
+  const summary = (await store.list(noCaptureDesign, "0.0.0")).find(
     (entry) => entry.name === name,
   );
   if (!summary) throw new Error(`${name} is not listed`);
@@ -209,7 +209,9 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
       { id: "shop-stock", builtChanged: true, editedLocally: false },
     ]);
     expect(
-      (await store.list(noCaptureDesign)).map((entry) => entry.name).sort(),
+      (await store.list(noCaptureDesign, "0.0.0"))
+        .map((entry) => entry.name)
+        .sort(),
     ).to.deep.equal([HAND, BUILT].sort());
   });
 
@@ -239,7 +241,9 @@ describe("[unit] mockup pages against the real builder, over one built mockup of
     );
     expect(answer).to.deep.include({ ok: false, error: "not_found" });
     expect(
-      (await store.list(noCaptureDesign)).map((entry) => entry.name).sort(),
+      (await store.list(noCaptureDesign, "0.0.0"))
+        .map((entry) => entry.name)
+        .sort(),
     ).to.deep.equal([HAND, BUILT].sort());
   });
 });
