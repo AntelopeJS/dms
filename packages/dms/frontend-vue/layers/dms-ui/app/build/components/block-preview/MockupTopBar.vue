@@ -48,9 +48,9 @@ const {
   components,
   syncBuild,
 } = props.workbench;
-const fitsSearchField = useMediaQuery("(min-width: 1280px)");
+const fitsSearchField = useMediaQuery("(min-width: 1536px)");
 const hydrated = useHydrated();
-/** The search shows as a field from 1280 px, and as its bare magnifier below it. The server has no window and draws the field, so the render that hydrates it draws the field too. */
+/** The search shows as a field from 1536 px, and as its bare magnifier below it. The server has no window and draws the field, so the render that hydrates it draws the field too. */
 const isWide = computed(() => !hydrated.value || fitsSearchField.value);
 const searchHint = computed(() => hintOf("search"));
 /** The field of the search as the dashboard's sidebar draws its own, its width and label the bar's. */
