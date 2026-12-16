@@ -1,6 +1,7 @@
 import "./table-runtime";
 import {
   createApp,
+  createSSRApp,
   defineComponent,
   h,
   nextTick,
@@ -10,6 +11,7 @@ import {
   type FunctionalComponent,
   type Ref,
 } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, vi } from "vitest";
 import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
@@ -265,7 +267,7 @@ interface MenuItem {
 }
 
 let app: App | undefined;
-let host: HTMLElement;
+let host: HTMLElement | undefined;
 
 export const authFetch =
   vi.fn<(url: string, options?: FetchOptions) => Promise<object>>();
@@ -322,7 +324,7 @@ beforeEach(() => {
 
 afterEach(() => {
   app?.unmount();
-  host.remove();
+  host?.remove();
   app = undefined;
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -356,7 +358,14 @@ async function mountApp(
     route.query = target.query;
   });
   vi.stubGlobal("useDmsRoute", () => route);
-  app = createApp(component, props);
+  app = withComponents(createApp(component, props), options);
+  app.mount(host);
+  await nextTick();
+  return host;
+}
+
+function withComponents(target: App, options: CardsOptions): App {
+  const app = target;
   if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
   if (options.signIn) app.provide(ASSISTANT_SIGN_IN_KEY, options.signIn);
   app.component("UTextarea", MOCKUP_UI_STUBS.UTextarea);
@@ -374,9 +383,24 @@ async function mountApp(
   app.component("UFormField", UFormField);
   app.component("USkeleton", defineComponent({ setup: () => () => h("i") }));
   app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
-  app.mount(host);
-  await nextTick();
-  return host;
+  return app;
+}
+
+/** Renders the cards of `items` as the server does, where there is no `document`. */
+export async function renderCardsOnServer(items: unknown[]): Promise<string> {
+  vi.stubGlobal("useDmsRoute", () => reactive({ query: {} }));
+  const app = withComponents(
+    createSSRApp(MockupCards, {
+      context: { items, firstPageLoading: false, refresh },
+    }),
+    {},
+  );
+  vi.stubGlobal("document", undefined);
+  try {
+    return await renderToString(app);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 }
 
 export function mountCards(
@@ -419,6 +443,6 @@ export const click = async (element: Element) => {
 /** Takes the mounted cards off the page, as a test that mounts a second state does. */
 export function unmountCards(): void {
   app?.unmount();
-  host.remove();
+  host?.remove();
   app = undefined;
 }

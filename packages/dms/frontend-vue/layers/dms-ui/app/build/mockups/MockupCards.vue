@@ -52,7 +52,10 @@ const mockups = computed(() =>
   props.context.items.flatMap((row) => parseMockupSummary(row) ?? []),
 );
 
-const scheme = computed(() => currentSketchScheme());
+const isMounted = ref(false);
+const scheme = computed(() =>
+  isMounted.value ? currentSketchScheme() : "light",
+);
 const redraws = useMockupCardRedraws({
   mockups,
   scheme,
@@ -60,7 +63,10 @@ const redraws = useMockupCardRedraws({
   refresh: () => props.context.refresh(),
 });
 
-onMounted(() => releaseVanishedMockupCaptures($authFetch));
+onMounted(() => {
+  isMounted.value = true;
+  return releaseVanishedMockupCaptures($authFetch);
+});
 
 function labelOf(mockup: MockupSummary): string {
   return mockup.title || mockup.name;
