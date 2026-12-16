@@ -37,6 +37,7 @@ function builtInto(
     pages,
     openComments: 0,
     updatedAt: UPDATED,
+    captures: {},
     status: "built",
     builtAt: UPDATED,
     builtPages: built.map((_page, index) => ({

@@ -120,10 +120,19 @@ interface Posted {
   answered: Set<number>;
 }
 
+/** The selector of the element that holds the live frame of `page`: the Overview's slot, unless told another. */
+type SlotSelector = (page: string) => string;
+
+const overviewSlot: SlotSelector = (page) =>
+  `[data-dms-mockup-overview-slot="${page}"]`;
+
 /** The live frames of the overview, and what their previews say and are told. */
-function liveFrames(find: Find, findAll: FindAll) {
-  const live = (page: string) =>
-    find(`[data-dms-mockup-overview-slot="${page}"]`);
+export function liveFrames(
+  find: Find,
+  findAll: FindAll,
+  slotOf: SlotSelector = overviewSlot,
+) {
+  const live = (page: string) => find(slotOf(page));
   const windowOf = (page: string): Window => {
     const target = live(page)?.querySelector("iframe")?.contentWindow;
     if (!target) throw new Error(`${page} is not drawn live`);

@@ -920,6 +920,7 @@
       "mockups_description": "Des brouillons cliquables de vos pages. Commentez-les, puis faites-les construire par l’IA.",
       "status_progress": "{built} sur {total} pages construites",
       "card_updated": "Modifiée {time}",
+      "card_updating": "Mise à jour",
       "card_actions": "Actions pour {name}",
       "card_open": "Ouvrir",
       "card_rename": "Renommer",

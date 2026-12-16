@@ -18,7 +18,7 @@ import {
   ASSISTANT_ACTIONS_KEY,
   ASSISTANT_SIGN_IN_KEY,
 } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
-import type { BuilderAnswer, FetchOptions } from "./fake-builder";
+import type { FetchOptions } from "./fake-builder";
 import { stubDmsState } from "./dms-state-stub";
 import { stubObservers } from "./fake-observers";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
@@ -28,16 +28,27 @@ const { default: MockupCards } =
 const { default: MockupNew } =
   await import("../../layers/dms-ui/app/entries/mockups/MockupNew");
 
+/** The language the cards' dashboard is in. */
+export const LOCALE = "en";
+
 export const en = { ...core, ...ui, dms: { ...core.dms, ...ui.dms } };
 
-const i18n = createI18n({
+export const i18n = createI18n({
   legacy: false,
-  locale: "en",
-  messages: { en },
+  locale: LOCALE,
+  fallbackLocale: LOCALE,
+  messages: { en, fr: {} },
 });
 
 export const NOW = new Date("2026-11-13T12:30:00.000Z");
 export const UPDATED = "2026-11-13T10:00:00.000Z";
+export const CAPTURED = "2026-11-13T11:00:00.000Z";
+
+/** An image the server judges current, drawn in the dashboard's language: a card that has one in each scheme is redrawn in neither. */
+export function currentImage(capturedAt = CAPTURED) {
+  return { capturedAt, isCurrent: true, locale: LOCALE };
+}
+const currentImages = { light: currentImage(), dark: currentImage() };
 
 export const built = {
   name: "bike-rental",
@@ -46,6 +57,7 @@ export const built = {
   openComments: 0,
   source: "claude-code",
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "built",
   builtAt: UPDATED,
   builtPages: [
@@ -68,6 +80,7 @@ export const draft = {
   openComments: 2,
   source: "chat",
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "draft",
   relatedPages: [],
 };
@@ -78,6 +91,7 @@ export const bare = {
   pages: 2,
   openComments: 0,
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "draft",
   relatedPages: [],
 };
@@ -253,20 +267,8 @@ interface MenuItem {
 let app: App | undefined;
 let host: HTMLElement;
 
-interface Reply {
-  name?: string;
-  references?: string[];
-  pages?: unknown[];
-  results?: unknown;
-  url?: string;
-  stale?: boolean;
-  digest?: string;
-}
-
 export const authFetch =
-  vi.fn<
-    (url: string, options?: FetchOptions) => Promise<Reply | BuilderAnswer>
-  >();
+  vi.fn<(url: string, options?: FetchOptions) => Promise<object>>();
 export const navigateTo = vi.fn();
 export const replaceRoute =
   vi.fn<

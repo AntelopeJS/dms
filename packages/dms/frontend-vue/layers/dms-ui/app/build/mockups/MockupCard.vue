@@ -6,13 +6,16 @@ import MockupSyncButton from "../components/block-preview/MockupSyncButton.vue";
 import type { MockupSource, MockupSummary } from "../utils/mockup";
 import type { MockupRelatedPage } from "../utils/mockupBuilt";
 import { badgeOf, pageRowsOf, stageOf } from "../utils/mockupCard";
+import type { CardImageState } from "../utils/mockupCardImage";
 import { mockupViewerPath } from "../utils/mockupLinks";
+import type { SketchScheme } from "../utils/sketch";
 import MockupThumbnail from "./MockupThumbnail.vue";
 
 /**
  * One mockup of the Mockups page, laid out as a template card of the mailing
- * module: the stored image of its first page (an icon when it has none), its
- * stage over the image, its title with a menu to open, rename, copy or delete
+ * module: the stored image of its first page in the dashboard's scheme (an
+ * icon when it has none, a dimmed image under an Updating pill while it is
+ * redrawn), its stage over the image, its title with a menu to open, rename, copy or delete
  * it, where it came from, its open comments, and when it last changed. The
  * whole card opens the viewer. It lists the real pages a built mockup made,
  * each a link of its own, and each page of the mockup that copies or extends
@@ -21,6 +24,10 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  */
 const props = defineProps<{
   mockup: MockupSummary;
+  /** The color scheme of the dashboard, whose stored image the card shows. */
+  scheme: SketchScheme;
+  /** Where the image of `scheme` stands against the dashboard's scheme and locale. */
+  imageState: CardImageState;
   /** The id of the mockup page being synced from its built page, while one is. */
   resyncing?: string;
 }>();
@@ -106,7 +113,12 @@ const menu = computed(() => [
     :data-dms-mockup-card="mockup.name"
   >
     <div class="relative">
-      <MockupThumbnail :name="mockup.name" :captured-at="mockup.capturedAt" />
+      <MockupThumbnail
+        :name="mockup.name"
+        :scheme="scheme"
+        :captured-at="mockup.captures[scheme]?.capturedAt"
+        :state="imageState"
+      />
       <span
         class="bg-default pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full"
       >
