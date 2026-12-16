@@ -7,7 +7,8 @@ import {
   builtRelations,
   type PageReader,
 } from "./built-relation";
-import { currentCaptureUpdatedAt } from "./capture";
+import { type CardImages, cardImages } from "./capture";
+import { firstPageDrawing } from "./capture-drawing";
 import {
   MISSING_FILE,
   mockupDirectory,
@@ -35,8 +36,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
-  /** When the image of the first page was last written, ISO 8601; absent when the mockup has none. */
-  capturedAt?: string;
+  /** The images of the first page, one per colour scheme that has one. */
+  captures: CardImages;
   /** Why `spec.json` does not read, when it does not: the mockup lists with no pages, and can still be deleted or written over. */
   unreadable?: string;
   /** Each page that copies or extends a page the app built, in spec order: Sync from build is offered on each. */
@@ -74,9 +75,10 @@ export interface MockupListing {
 /** What the pages of a mockup are drawn with of the design system, as the design routes' fingerprint answers it. */
 export type DesignFingerprint = (name: MockupName) => Promise<string>;
 
-/** What listing the mockups reads: the files, and the design each one's image must be drawn with to be current. */
+/** What listing the mockups reads: the files, and the design and the DMS version each one's images must be drawn with to be current. */
 interface MockupList extends MockupListing {
   fingerprint: DesignFingerprint;
+  dmsVersion: string;
 }
 
 /** The annotations of `name` that are open; a file that cannot be read counts none. */
@@ -135,6 +137,7 @@ async function summary(
       pages: 0,
       openComments: openCount,
       updatedAt: file.updatedAt,
+      captures: {},
       unreadable: file.read.reason,
       relatedPages: [],
       status: "draft",
@@ -147,15 +150,13 @@ async function summary(
     pages: pages.length,
     openComments: openCount,
     updatedAt: file.updatedAt,
+    captures: await cardImages(listing.mockupsDir, name, {
+      drawn: firstPageDrawing(text),
+      design: await listing.fingerprint(name),
+      dms: listing.dmsVersion,
+    }),
     relatedPages: await relatedPagesOf(name, text, reads),
   };
-  const capturedAt = await currentCaptureUpdatedAt(
-    listing.mockupsDir,
-    name,
-    text,
-    await listing.fingerprint(name),
-  );
-  if (capturedAt) base.capturedAt = capturedAt.toISOString();
   if (title !== undefined) base.title = title;
   if (source !== undefined) base.source = source;
   if (!built) return { ...base, status: "draft" };

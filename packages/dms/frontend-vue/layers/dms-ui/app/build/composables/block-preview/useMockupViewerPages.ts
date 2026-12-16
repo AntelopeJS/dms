@@ -1,12 +1,8 @@
 import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
-import type { MockupPageState, MockupState } from "../../utils/mockup";
-import {
-  modulePageStates,
-  settingsPageStates,
-} from "../../utils/mockupSettings";
+import type { MockupState } from "../../utils/mockup";
+import { drawnPagesOf } from "../../utils/mockupDrawnPages";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
-import { withDisplayTitles } from "../../utils/mockupTitles";
 import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
 
@@ -19,27 +15,6 @@ interface ViewerPagesOptions {
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
   /** The page, its row and the editor's mode as the URL names them. */
   route: MockupRoutePage;
-}
-
-/** The ids of the pages the spec's pages extend: an extension stands for its target, so the target is not drawn beside it. */
-function extendedIds(pages: readonly MockupPageState[]): Set<string> {
-  return new Set(
-    pages.flatMap(({ place }) =>
-      place.kind === "extension" ? [place.target] : [],
-    ),
-  );
-}
-
-/** The pages the installed modules own, without one whose id `drawn` already has or one a page of `drawn` extends. */
-function newModulePages(
-  state: MockupState | undefined,
-  drawn: readonly MockupPageState[],
-): MockupPageState[] {
-  const taken = new Set(drawn.map((page) => page.id));
-  const extended = extendedIds(drawn);
-  return modulePageStates(state?.modules, state?.modulePages).filter(
-    (page) => !taken.has(page.id) && !extended.has(page.id),
-  );
 }
 
 /**
@@ -64,20 +39,9 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
-  const pages = computed(() => {
-    const specPages = shown.value?.pages ?? [];
-    const extended = extendedIds(specPages);
-    const drawn = [
-      ...specPages,
-      ...settingsPageStates(shown.value?.settings).filter(
-        (page) => !extended.has(page.id),
-      ),
-    ];
-    return withDisplayTitles(
-      [...drawn, ...newModulePages(shown.value, drawn)],
-      (text) => processI18n(text),
-    );
-  });
+  const pages = computed(() =>
+    drawnPagesOf(shown.value, (text) => processI18n(text)),
+  );
   const currentPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??

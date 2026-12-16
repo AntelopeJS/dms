@@ -154,11 +154,14 @@ export class MockupStore {
 
   /**
    * Every mockup whose directory holds a spec, the one changed last first
-   * and by name among those changed at the same time. An image counts while
-   * drawn with the design `fingerprint` names.
+   * and by name among those changed at the same time, each image judged
+   * against `fingerprint` and `dmsVersion`.
    */
-  list(fingerprint: DesignFingerprint): Promise<MockupSummary[]> {
-    return listMockups({ ...this.listing(), fingerprint });
+  list(
+    fingerprint: DesignFingerprint,
+    dmsVersion: string,
+  ): Promise<MockupSummary[]> {
+    return listMockups({ ...this.listing(), fingerprint, dmsVersion });
   }
 
   /** Whether the mockups are read against the built pages, as they are while the builder is on. */

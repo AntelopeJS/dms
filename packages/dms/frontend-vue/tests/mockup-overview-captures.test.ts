@@ -6,6 +6,7 @@ import {
   mockupState,
   type MockupRuntime,
   type MountedViewer,
+  VIEWER_LOCALE,
 } from "./helpers/mockup-runtime";
 import {
   mountOverviewViewer,
@@ -400,6 +401,17 @@ describe("storing the image of the first page", () => {
     await vi.waitFor(() => expect(sentPages()).toEqual(["p1"]));
 
     expect(await sentImages()[0]?.text()).toMatch(/^p1-/);
+  });
+
+  it("sends the scheme the image was taken in and the viewer's language with it (fails when the server is left to guess them, which it cannot, a scheme that is the other canvas's, or a language that is not the viewer's)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    await vi.waitFor(() => expect(sentPages()).toEqual(["p1"]));
+
+    expect(runtime.captureUploads[0]).toMatchObject({
+      scheme: "light",
+      locale: VIEWER_LOCALE,
+    });
   });
 
   it("sends it once, and again when the first page is drawn differently (fails when the same capture is sent on each change of the board, or a recapture is never sent)", async () => {

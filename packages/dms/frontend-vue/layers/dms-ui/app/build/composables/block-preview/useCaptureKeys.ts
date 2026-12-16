@@ -57,5 +57,5 @@ export function useCaptureKeys(options: OverviewCaptureOptions) {
       ),
     );
   });
-  return { scheme, keys, otherKeys };
+  return { scheme, keys, otherKeys, locale };
 }

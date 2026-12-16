@@ -15,10 +15,15 @@ export const ANNOTATIONS_FILE = "annotations.json";
 /** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
 export const EXPORT_PDF_FILE = "export.pdf";
 
-/** The base name of the image of a mockup's first page, which `.webp` or `.png` follows. */
+/**
+ * The base name of the images of a mockup's first page: `capture-light` and
+ * `capture-dark` each take `.webp` or `.png`. The bare `capture.webp` and
+ * `capture.png` of an earlier format are never listed and go with the next
+ * write or delete.
+ */
 export const CAPTURE_BASENAME = "capture";
 
-/** What the image of a mockup's first page shows, in its directory. */
+/** What each scheme's image of a mockup's first page shows, in its directory. */
 export const CAPTURE_RECORD_FILE = "capture.json";
 
 /** `mockups/` in the AntelopeJS project folder, where the dashboard reads it. */

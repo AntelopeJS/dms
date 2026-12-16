@@ -6,7 +6,9 @@ import DmsTablePagination from "../components/table/TablePagination.vue";
 import { useMockupBuiltSync } from "../composables/block-preview/useMockupBuiltSync";
 import { parseMockupSummary, type MockupSummary } from "../utils/mockup";
 import { mockupViewerPath, STUDIO_NEW_PATH } from "../utils/mockupLinks";
+import { currentSketchScheme } from "../utils/sketch";
 import MockupCard from "./MockupCard.vue";
+import MockupCardCapture from "./MockupCardCapture.vue";
 import {
   deleteMockup,
   duplicateMockup,
@@ -17,6 +19,7 @@ import {
 import MockupOwnAgentLine from "./MockupOwnAgentLine.vue";
 import MockupOwnAgentModal from "./MockupOwnAgentModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
+import { useMockupCardRedraws } from "./useMockupCardRedraws";
 
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
@@ -24,13 +27,16 @@ import MockupRenameModal from "./MockupRenameModal.vue";
  * or delete it. The new mockup card goes to the New mockup page. A line under the New mockup button opens the own-agent
  * panel, which lists the prompts to copy into a coding agent of the
  * developer's own. Once mounted, it releases the Overview's captures of every
- * mockup the full list no longer names.
+ * mockup the full list no longer names, and redraws the image of each card
+ * that is out of date for the dashboard's scheme and language, two at a time,
+ * each in a hidden frame of the app, which a card shows dimmed under an
+ * Updating pill meanwhile.
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
 const SKELETON_COUNT = 6;
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { $authFetch } = useAuthFetch();
 const { presentError } = useApiErrorPresenter();
 const { confirm } = useConfirm();
@@ -46,7 +52,21 @@ const mockups = computed(() =>
   props.context.items.flatMap((row) => parseMockupSummary(row) ?? []),
 );
 
-onMounted(() => releaseVanishedMockupCaptures($authFetch));
+const isMounted = ref(false);
+const scheme = computed(() =>
+  isMounted.value ? currentSketchScheme() : "light",
+);
+const redraws = useMockupCardRedraws({
+  mockups,
+  scheme,
+  locale,
+  refresh: () => props.context.refresh(),
+});
+
+onMounted(() => {
+  isMounted.value = true;
+  return releaseVanishedMockupCaptures($authFetch);
+});
 
 function labelOf(mockup: MockupSummary): string {
   return mockup.title || mockup.name;
@@ -186,6 +206,8 @@ async function remove(mockup: MockupSummary): Promise<void> {
         v-for="mockup in mockups"
         :key="mockup.name"
         :mockup="mockup"
+        :scheme="scheme"
+        :image-state="redraws.stateOf(mockup)"
         :resyncing="builtSync.syncing.value"
         @open="open(mockup)"
         @rename="renaming = mockup"
@@ -194,6 +216,27 @@ async function remove(mockup: MockupSummary): Promise<void> {
         @resync="(page) => resync(mockup.name, page)"
       />
     </ul>
+
+    <div
+      v-if="redraws.running.value.length > 0"
+      class="pointer-events-none invisible fixed top-0 left-0 -z-10 size-0 overflow-hidden"
+      aria-hidden="true"
+      inert
+      data-dms-mockup-card-captures
+    >
+      <div
+        v-for="redraw in redraws.running.value"
+        :key="redraw.id"
+        :data-dms-mockup-card-capture="redraw.name"
+      >
+        <MockupCardCapture
+          :name="redraw.name"
+          :scheme="redraw.scheme"
+          :locale="redraw.locale"
+          @settled="(outcome) => redraws.finish(redraw, outcome)"
+        />
+      </div>
+    </div>
 
     <DmsTablePagination />
     <MockupRenameModal

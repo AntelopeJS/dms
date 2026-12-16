@@ -53,6 +53,7 @@ import type {
   MockupSummary,
 } from "./store";
 import { registerCaptureRoutes } from "./capture-routes";
+import { DMS_VERSION } from "./dms-version";
 import {
   BUILDER_DESIGN,
   type DesignOperations,
@@ -82,6 +83,16 @@ export interface MockupEngine {
   builtPages: LivePages | undefined;
   captures: PageCaptureStore;
   design: DesignOperations;
+  /** The running DMS version, which a card image is drawn by and stamped with. */
+  dmsVersion: () => string;
+}
+
+/** What an engine reads beyond its store. */
+export interface MockupEngineOptions {
+  /** Leaves the built pages out of the mockups, as when nothing adds them. */
+  skipBuiltPages?: boolean;
+  /** The running DMS version, which the card images are stamped with and judged by. */
+  dmsVersion?: () => string;
 }
 
 /**
@@ -94,7 +105,10 @@ export function createMockupEngine(
   presence = new PresenceBoard(store),
   pages: LivePages = BUILDER_PAGES,
   design: DesignOperations = BUILDER_DESIGN,
-  skipBuiltPages = false,
+  {
+    skipBuiltPages = false,
+    dmsVersion = () => DMS_VERSION,
+  }: MockupEngineOptions = {},
 ): MockupEngine {
   return {
     store,
@@ -104,6 +118,7 @@ export function createMockupEngine(
     builtPages: store.readsBuild && !skipBuiltPages ? pages : undefined,
     captures: new PageCaptureStore(pageCaptureCacheDir(store.mockupsDir)),
     design,
+    dmsVersion,
   };
 }
 
@@ -190,7 +205,8 @@ export function registerMockupRoutes(engine: MockupEngine) {
     @Get("/")
     async list(): Promise<{ results: MockupSummary[]; total: number }> {
       await this.assertOwner();
-      const results = await store.list(engine.design.fingerprint);
+      const { design, dmsVersion } = engine;
+      const results = await store.list(design.fingerprint, dmsVersion());
       return { results, total: results.length };
     }
 
@@ -307,7 +323,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerDesignRoutes(engine.design);
   registerDesignHistoryRoutes(engine.design);
   registerDesignSystemRoutes(engine.design);
-  registerCaptureRoutes(store, engine.design);
+  registerCaptureRoutes(store, engine.design, engine.dmsVersion);
   registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(
     store.mockupsDir,

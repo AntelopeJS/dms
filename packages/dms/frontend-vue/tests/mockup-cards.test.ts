@@ -12,11 +12,14 @@ import { stubObjectUrls } from "./helpers/object-urls";
 import {
   authFetch,
   built,
+  CAPTURED,
   card,
   confirm,
+  currentImage,
   draft,
   bare,
   en,
+  LOCALE,
   mountCards,
   navigateTo,
   partial,
@@ -194,21 +197,32 @@ it("shows a skeleton while the first answer is on its way, and the empty state o
   expect(empty.querySelector("[data-dms-mockup-card]")).toBeNull();
 });
 
-it("shows each card's stored image at its own versioned URL, and a placeholder where a mockup has none, without loading any page (fails on a live frame, a read of the mockup, every card handed the same image, or an image for a mockup with no capture)", async () => {
-  const captured = { ...built, capturedAt: "2026-11-13T11:00:00.000Z" };
+it("shows each card's stored image of the dashboard's scheme at its own versioned URL, and a placeholder where a mockup has no page to draw, without loading any page (fails on a live frame, a read of the mockup, every card handed the same image, the image of the other scheme, or an image for a mockup with none)", async () => {
+  const captured = {
+    ...built,
+    captures: {
+      light: currentImage("2026-11-13T11:00:00.000Z"),
+      dark: currentImage("2026-11-13T12:00:00.000Z"),
+    },
+  };
+  const empty = { ...bare, pages: 0, captures: {} };
   const others = Array.from({ length: 18 }, (_, index) => ({
-    ...bare,
+    ...empty,
     name: `mockup-${index}`,
   }));
 
-  const root = await mountCards([captured, draft, ...others]);
+  const root = await mountCards([
+    captured,
+    { ...draft, pages: 0, captures: {} },
+    ...others,
+  ]);
 
   expect(
     card(root, "bike-rental")
       .querySelector("[data-dms-mockup-thumbnail-image]")
       ?.getAttribute("src"),
   ).toBe(
-    `http://backend/api/mockup/bike-rental/capture?v=${encodeURIComponent("2026-11-13T11:00:00.000Z")}`,
+    `http://backend/api/mockup/bike-rental/capture?scheme=light&v=${encodeURIComponent("2026-11-13T11:00:00.000Z")}`,
   );
   const placeholders = root.querySelectorAll(
     "[data-dms-mockup-thumbnail-placeholder]",
@@ -220,6 +234,27 @@ it("shows each card's stored image at its own versioned URL, and a placeholder w
   scrollAllIntoView();
   await nextTick();
   expect(authFetch).not.toHaveBeenCalled();
+});
+
+it("draws no card for a row whose stored images are not the images of a light and a dark scheme (fails on a row with a malformed capture drawn, or thrown on)", async () => {
+  const malformed = [
+    { ...bare, name: "no-captures", captures: undefined },
+    { ...bare, name: "no-time", captures: { light: { isCurrent: true } } },
+    {
+      ...bare,
+      name: "no-verdict",
+      captures: { dark: { capturedAt: CAPTURED, locale: LOCALE } },
+    },
+    { ...bare, name: "legacy", capturedAt: CAPTURED, captures: undefined },
+  ];
+
+  const root = await mountCards([built, ...malformed]);
+
+  expect(
+    [...root.querySelectorAll("[data-dms-mockup-card]")].map((entry) =>
+      entry.getAttribute("data-dms-mockup-card"),
+    ),
+  ).toEqual(["bike-rental"]);
 });
 
 /** How a page stands against the built page it copies at `ref`, in sync unless `overrides` says otherwise. */

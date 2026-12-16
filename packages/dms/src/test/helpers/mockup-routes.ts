@@ -40,6 +40,22 @@ function mockupRouteIds(): number[] {
     .map((route) => Number(route.id));
 }
 
+/** What {@link serveMockupRoutesWith} serves the routes with. */
+export interface ServeOptions {
+  /** The text of the spec of the mockup `desk`. */
+  spec: string;
+  /** Replaces the time the viewers' locks run out by. */
+  clock?: PresenceClock;
+  /** Replaces the live pages a conversion reads. */
+  pages?: LivePages;
+  /** Replaces the builder's design operations. */
+  design?: DesignOperations;
+  /** Reads `pages` as the build, as the store does while the builder is on, so opening a mockup adds them. */
+  readsBuild?: boolean;
+  /** Replaces the version the card images are stamped with and judged by. */
+  dmsVersion?: () => string;
+}
+
 /**
  * Serves `spec` as the mockup `desk` through `/api/mockup` routes registered
  * for the enclosing suite, signs a platform owner up, and removes the routes
@@ -56,6 +72,18 @@ export function serveMockupRoutes(
   design?: DesignOperations,
   readsBuild = false,
 ): () => ServedMockups {
+  return serveMockupRoutesWith({ spec, clock, pages, design, readsBuild });
+}
+
+/** {@link serveMockupRoutes} with its options named, and the DMS version a test sets. */
+export function serveMockupRoutesWith({
+  spec,
+  clock,
+  pages,
+  design,
+  readsBuild = false,
+  dmsVersion,
+}: ServeOptions): () => ServedMockups {
   let served: ServedMockups | undefined;
 
   before(async () => {
@@ -75,6 +103,7 @@ export function serveMockupRoutes(
       new PresenceBoard(store, clock),
       pages,
       design,
+      { dmsVersion },
     );
     registerMockupRoutes(engine);
     served = {

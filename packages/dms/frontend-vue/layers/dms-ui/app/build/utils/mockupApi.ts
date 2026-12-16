@@ -1,3 +1,5 @@
+import type { SketchScheme } from "./sketch";
+
 export type MockupWidth = "desktop" | "mobile";
 
 export const MOCKUP_WIDTH_OPTIONS: readonly MockupWidth[] = [
@@ -13,7 +15,7 @@ export const MOCKUP_WIDTHS: Record<MockupWidth, number> = {
 
 export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 
-/** The path under a mockup's endpoint of the stored image of its first page. */
+/** The path under a mockup's endpoint of the stored images of its first page, one per color scheme: `?scheme=` picks the image on a `GET`, a `PUT` or a `DELETE`. */
 export const MOCKUP_CAPTURE_SUFFIX = "/capture";
 
 /** The path under a mockup's endpoint of the images the Overview captured of its pages: all of them on a `GET`, `/<page>` on a `PUT`. */
@@ -34,18 +36,19 @@ export function mockupEndpoint(name: string, suffix = ""): string {
 }
 
 /**
- * The URL of the stored image of a mockup's first page. `capturedAt` makes
- * it a new URL each time the image is written, so a browser that kept the
- * old one asks again. `baseURL` is the API's own, which the session cookie
- * authenticates an image request on.
+ * The URL of the stored image of a mockup's first page in `scheme`.
+ * `capturedAt` makes it a new URL each time the image is written, so a browser
+ * that kept the old one asks again. `baseURL` is the API's own, which the
+ * session cookie authenticates an image request on.
  */
 export function mockupCaptureUrl(
   baseURL: string | undefined,
   name: string,
+  scheme: SketchScheme,
   capturedAt: string,
 ): string {
   const origin = baseURL?.replace(/\/+$/, "") ?? "";
-  return `${origin}${mockupEndpoint(name, MOCKUP_CAPTURE_SUFFIX)}?v=${encodeURIComponent(capturedAt)}`;
+  return `${origin}${mockupEndpoint(name, MOCKUP_CAPTURE_SUFFIX)}?scheme=${scheme}&v=${encodeURIComponent(capturedAt)}`;
 }
 
 export function isMockupWidth(value: string | undefined): value is MockupWidth {

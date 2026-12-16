@@ -1,6 +1,7 @@
 import "./table-runtime";
 import {
   createApp,
+  createSSRApp,
   defineComponent,
   h,
   nextTick,
@@ -10,6 +11,7 @@ import {
   type FunctionalComponent,
   type Ref,
 } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, vi } from "vitest";
 import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json";
@@ -18,7 +20,7 @@ import {
   ASSISTANT_ACTIONS_KEY,
   ASSISTANT_SIGN_IN_KEY,
 } from "../../layers/dms-ui/app/entries/composables/block-preview/useAssistantActions";
-import type { BuilderAnswer, FetchOptions } from "./fake-builder";
+import type { FetchOptions } from "./fake-builder";
 import { stubDmsState } from "./dms-state-stub";
 import { stubObservers } from "./fake-observers";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
@@ -28,16 +30,27 @@ const { default: MockupCards } =
 const { default: MockupNew } =
   await import("../../layers/dms-ui/app/entries/mockups/MockupNew");
 
+/** The language the cards' dashboard is in. */
+export const LOCALE = "en";
+
 export const en = { ...core, ...ui, dms: { ...core.dms, ...ui.dms } };
 
-const i18n = createI18n({
+export const i18n = createI18n({
   legacy: false,
-  locale: "en",
-  messages: { en },
+  locale: LOCALE,
+  fallbackLocale: LOCALE,
+  messages: { en, fr: {} },
 });
 
 export const NOW = new Date("2026-11-13T12:30:00.000Z");
 export const UPDATED = "2026-11-13T10:00:00.000Z";
+export const CAPTURED = "2026-11-13T11:00:00.000Z";
+
+/** An image the server judges current, drawn in the dashboard's language: a card that has one in each scheme is redrawn in neither. */
+export function currentImage(capturedAt = CAPTURED) {
+  return { capturedAt, isCurrent: true, locale: LOCALE };
+}
+const currentImages = { light: currentImage(), dark: currentImage() };
 
 export const built = {
   name: "bike-rental",
@@ -46,6 +59,7 @@ export const built = {
   openComments: 0,
   source: "claude-code",
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "built",
   builtAt: UPDATED,
   builtPages: [
@@ -68,6 +82,7 @@ export const draft = {
   openComments: 2,
   source: "chat",
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "draft",
   relatedPages: [],
 };
@@ -78,6 +93,7 @@ export const bare = {
   pages: 2,
   openComments: 0,
   updatedAt: UPDATED,
+  captures: currentImages,
   status: "draft",
   relatedPages: [],
 };
@@ -251,22 +267,10 @@ interface MenuItem {
 }
 
 let app: App | undefined;
-let host: HTMLElement;
-
-interface Reply {
-  name?: string;
-  references?: string[];
-  pages?: unknown[];
-  results?: unknown;
-  url?: string;
-  stale?: boolean;
-  digest?: string;
-}
+let host: HTMLElement | undefined;
 
 export const authFetch =
-  vi.fn<
-    (url: string, options?: FetchOptions) => Promise<Reply | BuilderAnswer>
-  >();
+  vi.fn<(url: string, options?: FetchOptions) => Promise<object>>();
 export const navigateTo = vi.fn();
 export const replaceRoute =
   vi.fn<
@@ -320,7 +324,7 @@ beforeEach(() => {
 
 afterEach(() => {
   app?.unmount();
-  host.remove();
+  host?.remove();
   app = undefined;
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -354,7 +358,14 @@ async function mountApp(
     route.query = target.query;
   });
   vi.stubGlobal("useDmsRoute", () => route);
-  app = createApp(component, props);
+  app = withComponents(createApp(component, props), options);
+  app.mount(host);
+  await nextTick();
+  return host;
+}
+
+function withComponents(target: App, options: CardsOptions): App {
+  const app = target;
   if (options.assistant) app.provide(ASSISTANT_ACTIONS_KEY, options.assistant);
   if (options.signIn) app.provide(ASSISTANT_SIGN_IN_KEY, options.signIn);
   app.component("UTextarea", MOCKUP_UI_STUBS.UTextarea);
@@ -372,9 +383,24 @@ async function mountApp(
   app.component("UFormField", UFormField);
   app.component("USkeleton", defineComponent({ setup: () => () => h("i") }));
   app.component("UIcon", defineComponent({ setup: () => () => h("i") }));
-  app.mount(host);
-  await nextTick();
-  return host;
+  return app;
+}
+
+/** Renders the cards of `items` as the server does, where there is no `document`. */
+export async function renderCardsOnServer(items: unknown[]): Promise<string> {
+  vi.stubGlobal("useDmsRoute", () => reactive({ query: {} }));
+  const app = withComponents(
+    createSSRApp(MockupCards, {
+      context: { items, firstPageLoading: false, refresh },
+    }),
+    {},
+  );
+  vi.stubGlobal("document", undefined);
+  try {
+    return await renderToString(app);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 }
 
 export function mountCards(
@@ -417,6 +443,6 @@ export const click = async (element: Element) => {
 /** Takes the mounted cards off the page, as a test that mounts a second state does. */
 export function unmountCards(): void {
   app?.unmount();
-  host.remove();
+  host?.remove();
   app = undefined;
 }

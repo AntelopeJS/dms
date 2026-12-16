@@ -62,10 +62,11 @@ export interface OverviewCaptureOptions {
  * them all at once, so a page whose key they hold is not drawn live, and each
  * capture a live frame takes is sent to it. The capture of the first page,
  * once current and drawn from fixtures, is also sent to the server with the
- * drawing it shows and the fingerprint of the design it was drawn with, which
- * keeps it beside the spec for the cards of the Mockups page, and refuses it
- * when the spec or the design changed since. The same capture is sent again
- * when the drawing moves without its key. A drawing of real rows is never
+ * drawing it shows, the fingerprint of the design it was drawn with, and the
+ * scheme and language it was drawn in, which keeps it beside the spec for the
+ * cards of the Mockups page, and refuses it when the spec or the design
+ * changed since. The same capture is sent again when the drawing moves
+ * without its key. A drawing of real rows is never
  * sent, since a capture is kept on disk and `mockups/` is committed and read
  * by the AI, nor is one drawn with a design the editor has not written yet,
  * nor the drawing of a past version, which would replace the capture of the
@@ -85,7 +86,7 @@ export function useOverviewCaptures(
   useMockupCaptureRelease(options.name, options.state);
   let upload: AbortController | undefined;
   const failures = useCaptureFailures(options.isOpen);
-  const { scheme, keys, otherKeys } = useCaptureKeys(options);
+  const { scheme, keys, otherKeys, locale } = useCaptureKeys(options);
   const isPreviewOnly = () => {
     const written = options.design.value;
     return (
@@ -127,18 +128,24 @@ export function useOverviewCaptures(
     design: string;
   }): void {
     const { page, key, drawing, design } = first;
-    const url = findCapture(captures.value, page, key)?.url;
+    const taken = findCapture(captures.value, page, key);
     const claim = JSON.stringify([key, drawing, design]);
-    if (!url || !claimCaptureUpload(options.name, page, claim)) return;
+    if (!taken || !claimCaptureUpload(options.name, page, claim)) return;
     upload?.abort();
     const current = new AbortController();
     upload = current;
-    fetch(url, { signal: current.signal })
+    fetch(taken.url, { signal: current.signal })
       .then((response) => response.blob())
       .then((image) =>
         $authFetch(mockupEndpoint(options.name, MOCKUP_CAPTURE_SUFFIX), {
           method: "PUT",
-          query: { page, drawing, design },
+          query: {
+            page,
+            drawing,
+            design,
+            scheme: taken.scheme,
+            locale: locale.value,
+          },
           body: image,
           signal: current.signal,
         }),

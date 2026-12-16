@@ -920,6 +920,7 @@
       "mockups_description": "Clickable drafts of your pages. Comment on them, then have the AI build them.",
       "status_progress": "{built} of {total} pages built",
       "card_updated": "Updated {time}",
+      "card_updating": "Updating",
       "card_actions": "Actions for {name}",
       "card_open": "Open",
       "card_rename": "Rename",

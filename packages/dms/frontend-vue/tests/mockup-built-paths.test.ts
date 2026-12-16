@@ -8,6 +8,7 @@ function builtSummary(path: string) {
     pages: 1,
     openComments: 0,
     updatedAt: "2026-11-13T10:00:00.000Z",
+    captures: {},
     status: "built",
     builtAt: "2026-11-13T10:00:00.000Z",
     builtPages: [{ path, title: "Bikes" }],
