@@ -1,15 +1,16 @@
 import type { InjectionKey, Ref } from "vue";
 import type { PreviewBlockTypes } from "../../utils/blockPreview";
 import type { ComponentSample } from "../../utils/componentSamples";
+import type { ComponentCard } from "../../utils/designComposition";
 import type { MountQueue } from "../../utils/mountQueue";
 
 /** Below this zoom a Components canvas draws every card as its name tile, and no preview mounts. */
 export const PREVIEW_TILE_ZOOM = 0.35;
 
-/** What a block card of the Components canvas draws its live preview with, and when. */
+/** What a card of the Components canvas draws its live preview with, and when. */
 export interface ComponentPreviewStage {
-  /** The tabs of a block type's card, its own sample first; none for a type that draws nothing on its own. */
-  samplesOf: (type: string) => readonly ComponentSample[];
+  /** The tabs of a card, its own sample first; none for a card that draws nothing on its own. */
+  samplesOf: (card: ComponentCard) => readonly ComponentSample[];
   /** The allowlist every preview resolves its tree against. */
   blockTypes: Readonly<Ref<PreviewBlockTypes | undefined>>;
   /** The canvas's viewport: a preview mounts once its card comes near it. */

@@ -510,6 +510,7 @@ function describesSafeMode(): void {
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
         mockup_export_pdf: "builder",
+        mockup_verify: "read",
       });
     });
 

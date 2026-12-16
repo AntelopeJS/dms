@@ -13,8 +13,11 @@ import {
   pageExtensions,
   pageMetadataByFullId,
 } from "@antelopejs/interface-dms/page/internal/registry";
-import type { RegistrySnapshot } from "../implementations/dms/services";
-import type { RuntimeModule } from "../store";
+import {
+  type RegistrySnapshot,
+  readRegistrySnapshot,
+} from "../implementations/dms/services";
+import { listRuntimeModules, type RuntimeModule } from "../store";
 import { descriptorOfComponent, readCatalog } from "./block-catalog";
 import type { MockupModuleComponent } from "./module-component";
 import { DMS_PACKAGE, runningModuleIds } from "./module-install";
@@ -103,6 +106,12 @@ function moduleComponent(
   };
 }
 
+/** A reusable custom component the modules register: its card, and the declaration its sample is read from. */
+export interface ReusableComponent {
+  entry: MockupModuleComponent;
+  component: Component;
+}
+
 /**
  * The reusable custom components the modules of `registry` register, each
  * once, the first found kept: for every `RegisterModule` root but those the
@@ -110,13 +119,13 @@ function moduleComponent(
  * extensions that no registered block type draws and whose `.meta()` declares
  * both a `level` and a `sample`.
  */
-export function readModuleComponents(
+export function readReusableComponents(
   registry: RegistrySnapshot,
   runtime: readonly RuntimeModule[],
-): MockupModuleComponent[] {
+): ReusableComponent[] {
   const dms = runningModuleIds(DMS_PACKAGE, runtime);
   const catalog = readCatalog();
-  const found = new Map<string, MockupModuleComponent>();
+  const found = new Map<string, ReusableComponent>();
   for (const root of registry.modules) {
     if (root.owner !== undefined && dms.has(root.owner)) continue;
     for (const component of componentsOf(root, registry)) {
@@ -130,11 +139,26 @@ export function readModuleComponents(
       }
       const level = reusableLevel(componentName, component.metadata);
       if (level === undefined) continue;
-      found.set(
-        componentName,
-        moduleComponent(componentName, component.metadata, level, root),
-      );
+      found.set(componentName, {
+        entry: moduleComponent(componentName, component.metadata, level, root),
+        component,
+      });
     }
   }
   return [...found.values()];
+}
+
+/** The cards of {@link readReusableComponents}, as a mockup's state carries them. */
+export function readModuleComponents(
+  registry: RegistrySnapshot,
+  runtime: readonly RuntimeModule[],
+): MockupModuleComponent[] {
+  return readReusableComponents(registry, runtime).map(({ entry }) => entry);
+}
+
+/** The reusable custom components the running project registers now. */
+export async function readRegisteredComponents(): Promise<ReusableComponent[]> {
+  return readReusableComponents(readRegistrySnapshot(), [
+    ...(await listRuntimeModules()).values(),
+  ]);
 }

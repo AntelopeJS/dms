@@ -8,6 +8,7 @@ import { useTemplateRef, type ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import { DEFAULT_PAGE_SIZE } from "../../composables/table/constants";
+import { formatCountLabel } from "../../composables/table/utils/archivedCount";
 import { pageSizeOptions } from "../../composables/table/utils/pageSizeOptions";
 import { toneTextClass } from "../../utils/tone";
 
@@ -86,10 +87,7 @@ const showPageSize = computed(
 );
 const showPager = computed(() => showPageSize.value || pageCount.value > 1);
 
-const countLabelKey = computed(() => {
-  const key = tableSharedData.value?.footer?.countLabel;
-  return key?.startsWith("$") ? key.slice(1) : key;
-});
+const countLabel = computed(() => tableSharedData.value?.footer?.countLabel);
 const summaries = computed(
   () => tableSharedData.value?.footer?.summaries ?? [],
 );
@@ -160,8 +158,15 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
           </span>
         </template>
       </i18n-t>
-      <span v-else-if="countLabelKey" :class="uiTablePagination.info()">
-        {{ t(countLabelKey, { count: rowCount }, rowCount) }}
+      <span v-else-if="countLabel" :class="uiTablePagination.info()">
+        {{
+          formatCountLabel(
+            t,
+            rowCount,
+            numberFormat.format(rowCount),
+            countLabel,
+          )
+        }}
       </span>
       <i18n-t
         v-else

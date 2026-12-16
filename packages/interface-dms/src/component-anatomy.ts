@@ -69,7 +69,10 @@ export interface ComponentAnatomy {
 
 /**
  * What the Components tab draws a custom component with: the options it is
- * given over its defaults.
+ * given over the ones its `.options()` sets. The card mounts the component the
+ * dashboard registers under its name, so its options reach no route of the
+ * project, and keeps its icon and description while the dashboard registers
+ * none.
  */
 export interface ComponentSample {
   options?: { [key: string]: JsonValue };

@@ -925,6 +925,7 @@ With `read`, each option that writes rows is an issue at its pointer, and the sa
 
 A sketch is the static HTML and CSS of one custom part, drawn hatched, outlined and labelled _Custom_. Keep it to the element alone; the blocks around it stay blocks. Cut sketches by block when the mockup is made: one `sketch` node per block the part stands for, never one sketch for several blocks for the build to cut.
 
+- The frame is transparent, with no margin or padding on the document: the sketch draws its own card and its own padding.
 - `html` is required; `height` is 80 to 3000 px (default 320); `caption` (up to 200 characters) says what the part does.
 - It runs in a sandbox with no script: the spec refuses `<script>`, embedding elements, `on*` handlers, `<meta http-equiv>`, `@import`, `javascript:` and `vbscript:` URLs, any `url()` or `src` that is not a `data:` URL, any `href` that is not a `data:` URL, an `#anchor` or a page link, and any `target` the sketch writes.
 - **Page link.** `<a href="page:<id>">`, on an HTML `<a>`, links to that spec page; an id no page has is an issue at the sketch's `html`. The link is followed in the viewer's Preview only: while editing, a click on the sketch selects it.

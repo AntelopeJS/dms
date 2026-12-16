@@ -3,6 +3,7 @@ import { createApp, h, nextTick, type App } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FlowCanvas from "../layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue";
 import { defined } from "./helpers/defined";
+import { styleLayers, worldDots } from "./helpers/dot-grid";
 import {
   mockupPage,
   mockupState,
@@ -47,13 +48,6 @@ function tileDot(style: CSSStyleDeclaration) {
 const hasGrid = (element: HTMLElement) =>
   element.style.backgroundImage.includes("radial-gradient");
 
-/** The whole-pixel step between two dots at `zoom`: the 24px gap scaled by the zoom, doubled until it reaches 12px. */
-function stepAt(zoom: number): number {
-  let span = 24 * zoom;
-  while (span < 12) span *= 2;
-  return Math.round(span);
-}
-
 describe("the dot grid of the mockup viewer", () => {
   it("draws the grid around the page in edit mode and in Preview, and never on the page frame (fails when the canvas stays flat, or the grid is drawn on the page)", async () => {
     stubMockupRuntime();
@@ -73,18 +67,23 @@ describe("the dot grid of the mockup viewer", () => {
     expect(hasGrid(find("[data-dms-mockup-canvas]"))).toBe(true);
   });
 
-  it("moves and scales the Overview's grid with its camera, and draws none on its frames (fails when the grid stays still while the canvas pans or zooms)", async () => {
+  it("keeps the Overview's dots on the world's 24px cells as its camera pans and zooms, and draws none on its frames (fails when the grid stays still, or slides against the frames, while the canvas pans or zooms)", async () => {
     ({ viewer } = await mountOverviewViewer(3, undefined, {}));
     const driver = overviewDriver(() => defined(viewer));
     await driver.measure();
 
+    const middleOfCell = (value: number) =>
+      Math.abs((value - 12) / 24 - Math.round((value - 12) / 24)) < 1e-6;
     const expectGridAt = () => {
-      const { x, y, zoom } = driver.camera();
-      const style = defined(driver.overview()).style;
-      expect(style.backgroundSize).toBe(`${stepAt(zoom)}px ${stepAt(zoom)}px`);
-      expect(style.backgroundPosition).toBe(
-        `${x - 1 - 12 * zoom}px ${y - 1 - 12 * zoom}px`,
+      const dots = worldDots(
+        styleLayers(defined(driver.overview()).style),
+        driver.camera(),
+        600,
       );
+      expect(dots.length).toBeGreaterThan(0);
+      expect(
+        dots.filter((dot) => !middleOfCell(dot.x) || !middleOfCell(dot.y)),
+      ).toEqual([]);
     };
     expectGridAt();
 

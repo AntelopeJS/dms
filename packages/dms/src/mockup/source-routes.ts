@@ -15,7 +15,7 @@ import {
 import { z } from "zod";
 import type { PageReader } from "./built-relation";
 import { withExtensionBaselines } from "./built-sync";
-import { type ComponentSample, componentSamples } from "./component-samples";
+import { type SampleEntry, sampleEntries } from "./component-samples";
 import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
@@ -55,9 +55,9 @@ export interface BlockCatalogAnswer {
   blocks: BlockTypeDescriptor[];
 }
 
-/** What `GET /api/mockup/schema/samples` answers: the tabs of the card of every block type that draws on a sample, a type's tabs together and in the order of its card. */
+/** What `GET /api/mockup/schema/samples` answers: the tabs of the card of every block type that draws on a sample, a type's tabs together and in the order of its card, then the tab of the card of every reusable custom component of the modules. */
 export interface ComponentSamplesAnswer {
-  samples: ComponentSample[];
+  samples: SampleEntry[];
 }
 
 /** What `GET /api/mockup/:name/spec` answers. */
@@ -111,15 +111,17 @@ export function registerSpecRoutes(
     }
 
     /**
-     * What the Components tab draws each block card from: for every block type
+     * What the Components tab draws each card from: for every block type
      * whose `sample` is not `null`, one entry per tab of its card, its own
      * sample and then each variant, compiled as a mockup page compiles it, with
-     * the fixtures its tree reads.
+     * the fixtures its tree reads; then one entry per reusable custom component
+     * of the modules, its sample's options over its defaults. An entry's `kind`
+     * tells a block type's from a component's.
      */
     @Get("schema/samples")
     async samples(): Promise<ComponentSamplesAnswer> {
       await this.assertOwner();
-      return { samples: componentSamples() };
+      return { samples: await sampleEntries() };
     }
 
     /**

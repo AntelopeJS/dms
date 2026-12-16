@@ -5,16 +5,25 @@ import {
   type BlockTypeDescriptor,
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
+import { stripWatchActions } from "@antelopejs/interface-dms/internal/component-watches";
+import { getDeclaredComponentInfo } from "@antelopejs/interface-dms/page/internal/component-target";
 import { compileSpec } from "./compile";
 import { type FixtureBatch, readBatch } from "./fixture-batch";
-import { type MockupNode, mockupNameSchema, slugOfText } from "./model";
+import {
+  type JsonObject,
+  jsonObjectSchema,
+  type MockupNode,
+  mockupNameSchema,
+  slugOfText,
+} from "./model";
+import {
+  readRegisteredComponents,
+  type ReusableComponent,
+} from "./module-components";
 import { parseSpec } from "./parse-spec";
 
-/** One tab of a block type's card, compiled as a mockup page draws it. */
-export interface ComponentSample {
-  /** The block type, a key of the catalog. */
-  type: string;
-  /** The tab's id on its card: {@link DEFAULT_SAMPLE_ID} for the type's own sample, the variant's `id` for each other tab. */
+interface SampleTab {
+  /** The tab's id on its card: {@link DEFAULT_SAMPLE_ID} for the card's own sample, the variant's `id` for each other tab. */
   id: string;
   /** The tab label, on every tab of a type that has variants and on none of a type that has not. */
   label?: string;
@@ -25,6 +34,23 @@ export interface ComponentSample {
   /** The fixtures the tree reads, keyed by their fixture route (`/api/mockup/<name>/pages/<page>/fixtures/<key>`), exactly what the page's batch route answers before it is serialized; `{}` when it reads none. */
   fixtures: FixtureBatch;
 }
+
+/** One tab of a block type's card, compiled as a mockup page draws it. */
+export interface ComponentSample extends SampleTab {
+  kind: "block";
+  /** The block type, a key of the catalog. */
+  type: string;
+}
+
+/** The tab of a module's custom component's card: its sample's options over its defaults, as a one-node page. Its tree names the component by `componentName`, never by a block `type`. */
+export interface ModuleComponentSample extends SampleTab {
+  kind: "component";
+  /** The name the component is registered under, as its card's `componentName`. */
+  component: string;
+}
+
+/** An entry of the samples answer: a block type's tab or a module component's, told apart by `kind`, so no block type and component name can be taken for each other. */
+export type SampleEntry = ComponentSample | ModuleComponentSample;
 
 /** The id of the tab a block type's own `sample` draws; no variant takes it. */
 export const DEFAULT_SAMPLE_ID = "default";
@@ -174,39 +200,57 @@ function specOf(
   });
 }
 
+interface DrawnPage {
+  tree: MockupNode;
+  fixtures: FixtureBatch;
+}
+
+interface Refused {
+  reasons: string[];
+}
+
+function compileOnePage(
+  spec: string,
+  pageId: string,
+  moduleComponents?: ReadonlySet<string>,
+): DrawnPage | Refused {
+  const read = parseSpec(spec);
+  if (!read.ok) {
+    return {
+      reasons: read.issues.map(({ path, message }) => `${path}: ${message}`),
+    };
+  }
+  const compiled = compileSpec(SAMPLES_MOCKUP, read.spec, {
+    ...(moduleComponents && { moduleComponents }),
+  });
+  const page = compiled.pages.find(({ id }) => id === pageId);
+  if (compiled.issues.length > 0 || !page || page.tree.length !== 1) {
+    return {
+      reasons:
+        compiled.issues.length > 0
+          ? compiled.issues.map(({ path, message }) => `${path}: ${message}`)
+          : ["the page compiled to no single block"],
+    };
+  }
+  const { batch } = readBatch({ name: SAMPLES_MOCKUP }, compiled, page);
+  return { tree: page.tree[0], fixtures: batch };
+}
+
 function sampleOf(
   descriptor: BlockTypeDescriptor,
   tab: Tab,
   pageId: string,
 ): ComponentSample | undefined {
   const { type } = descriptor;
-  const read = parseSpec(specOf(descriptor, tab, pageId));
-  if (!read.ok) {
-    return leaveOut(
-      type,
-      tab.id,
-      read.issues.map(({ path, message }) => `${path}: ${message}`),
-    );
-  }
-  const compiled = compileSpec(SAMPLES_MOCKUP, read.spec);
-  const page = compiled.pages.find(({ id }) => id === pageId);
-  if (compiled.issues.length > 0 || !page || page.tree.length !== 1) {
-    return leaveOut(
-      type,
-      tab.id,
-      compiled.issues.length > 0
-        ? compiled.issues.map(({ path, message }) => `${path}: ${message}`)
-        : ["the page compiled to no single block"],
-    );
-  }
-  const { batch } = readBatch({ name: SAMPLES_MOCKUP }, compiled, page);
+  const drawn = compileOnePage(specOf(descriptor, tab, pageId), pageId);
+  if ("reasons" in drawn) return leaveOut(type, tab.id, drawn.reasons);
   return {
+    kind: "block",
     type,
     id: tab.id,
     ...(tab.label !== undefined && { label: tab.label }),
     ...(tab.loading && { loading: tab.loading }),
-    tree: page.tree[0],
-    fixtures: batch,
+    ...drawn,
   };
 }
 
@@ -264,4 +308,111 @@ export function componentSamples(): ComponentSample[] {
   const samples = compileSamples(catalog);
   memo = { descriptors: catalog, samples };
   return samples;
+}
+
+function componentOptionsOf({ component }: ReusableComponent) {
+  const declared = jsonObjectSchema.safeParse(
+    stripWatchActions(getDeclaredComponentInfo(component).options),
+  );
+  const defaults = declared.success ? declared.data : undefined;
+  return jsonObjectSchema.safeParse({
+    ...defaults,
+    ...component.metadata.sample?.options,
+  });
+}
+
+function componentSpecOf(
+  { entry }: ReusableComponent,
+  options: JsonObject,
+  pageId: string,
+): string {
+  return JSON.stringify({
+    version: 1,
+    pages: [
+      {
+        id: pageId,
+        title: entry.name,
+        tree: [{ componentName: entry.componentName, options }],
+      },
+    ],
+  });
+}
+
+function leaveComponentOut(
+  name: string,
+  reasons: readonly string[],
+): undefined {
+  warnOnce(
+    `component:${name}`,
+    `the Components tab draws no sample for component "${name}": it does not compile`,
+    reasons,
+  );
+  return undefined;
+}
+
+function componentSampleOf(
+  reusable: ReusableComponent,
+  pageId: string,
+): ModuleComponentSample | undefined {
+  const { componentName } = reusable.entry;
+  const options = componentOptionsOf(reusable);
+  if (!options.success) {
+    return leaveComponentOut(
+      componentName,
+      options.error.issues.map(
+        ({ path, message }) => `${path.join(".")}: ${message}`,
+      ),
+    );
+  }
+  const drawn = compileOnePage(
+    componentSpecOf(reusable, options.data, pageId),
+    pageId,
+    new Set([componentName]),
+  );
+  if ("reasons" in drawn)
+    return leaveComponentOut(componentName, drawn.reasons);
+  return {
+    kind: "component",
+    component: componentName,
+    id: DEFAULT_SAMPLE_ID,
+    ...drawn,
+  };
+}
+
+/**
+ * The tab of the card of each reusable custom component of `components`, its
+ * `sample`'s options over what its declaration sets, compiled as a one-node
+ * page through the compiler a block's tab goes through. A component whose
+ * sample does not compile is left out, and logged once. Compiled at each read,
+ * as the registry may hold other components since the last.
+ */
+export function moduleComponentSamples(
+  components: readonly ReusableComponent[],
+): ModuleComponentSample[] {
+  const ids = pageIdsOf(
+    components.map(({ entry }) => `component ${entry.componentName}`),
+  );
+  return components.flatMap((reusable, index) => {
+    try {
+      const sample = componentSampleOf(reusable, ids[index]);
+      return sample ? [sample] : [];
+    } catch (error) {
+      leaveComponentOut(reusable.entry.componentName, [
+        error instanceof Error ? error.message : String(error),
+      ]);
+      return [];
+    }
+  });
+}
+
+/**
+ * What the samples route answers: the tabs of every block type, then the tab
+ * of every reusable custom component the modules register, each told apart by
+ * its `kind`.
+ */
+export async function sampleEntries(): Promise<SampleEntry[]> {
+  return [
+    ...componentSamples(),
+    ...moduleComponentSamples(await readRegisteredComponents()),
+  ];
 }

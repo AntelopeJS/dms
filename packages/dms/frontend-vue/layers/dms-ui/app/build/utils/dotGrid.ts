@@ -15,53 +15,116 @@ export interface DotGridView {
   zoom: number;
 }
 
-/** How the grid lands on the screen at a view. */
-export interface DotGridTile {
-  /** Whole pixels between two drawn dots on the screen. */
+/** One tile-sized share of the dots, which a canvas repeats every `step` pixels. */
+export interface DotGridLayer {
+  /** Pixels between two dots of the layer on the screen, along each axis. */
   step: number;
-  /** How large the dot is drawn against its size at zoom 1: `step` / `gap`, so the screen pattern keeps its proportions at every zoom. */
+  /** How far the layer's tile starts back from the view's origin, in screen pixels, in (0, `step`]: the tile draws its dot at its top left corner, `radius` from each edge. */
+  shiftX: number;
+  shiftY: number;
+  /** The share of the dot's colour the layer draws, from 0 to 1. */
+  opacity: number;
+}
+
+/** How the grid lands on the screen at a zoom. */
+export interface DotGridTile {
+  /** How large the dot is drawn against its size at zoom 1. */
   scale: number;
-  /** How far the tile is shifted back from the view's origin, in screen pixels: Vue Flow's phase for the dots of the zoom-1 lattice. */
-  shift: number;
+  /** The dot's radius on the screen, in px. */
+  radius: number;
+  /** The fine lattice alone once its dots are drawn in full; else the coarse lattice at full colour, then the three dots the fine lattice adds in each coarse tile, which fade in as the canvas zooms in. */
+  layers: readonly DotGridLayer[];
 }
 
 const FLAT_VIEW: DotGridView = { x: 0, y: 0, zoom: 1 };
 
-/** The least step between two dots on the screen, in px. */
+/** The step on the screen where a fine lattice's extra dots have faded out, in px: they are drawn in full from twice this step. */
 const MIN_STEP_PX = 12;
 
-const radius = DOT_GRID.size / 2;
+/** Where the dots sit in the world: at the middle of every `gap`-wide cell, so the lattices of every density share them. */
+const LATTICE_ANCHOR = 0.5;
+
+/** The fine lattice's dots that the coarse lattice lacks in each of its tiles, in fine steps along each axis. */
+const EXTRA_DOTS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [0, 1],
+  [1, 1],
+];
+
 const DOT_EDGE_PX = 0.75;
 
+/** `value` wrapped into (0, `step`]. */
+function wrap(value: number, step: number): number {
+  const rest = ((value % step) + step) % step;
+  return rest === 0 ? step : rest;
+}
+
 /**
- * The tile of a grid of `gap` at `zoom`, at a constant density on the screen:
- * while the zoomed gap is under {@link MIN_STEP_PX}, every other dot of the
- * lattice is drawn, as many times as it takes to reach it, and the step is
- * rounded to whole pixels, so the tiles never fall between two pixels.
+ * The tile of a grid of `gap` and `size` at `zoom`. Its dots sit on the world
+ * lattice of `gap`, at the middle of every cell, at any zoom. Below 100% the
+ * grid draws two levels of that lattice: the coarse one, whose step stays
+ * between 24px and 48px on the screen, and the fine one at half its step,
+ * whose extra dots fade from full at 24px to none at {@link MIN_STEP_PX}, so
+ * the density changes smoothly across a level. The dot keeps its size on the
+ * screen below 100% and grows with the zoom above.
  */
 export function dotGridTile(
   zoom: number,
   gap: number = DOT_GRID.gap,
+  size: number = DOT_GRID.size,
 ): DotGridTile {
   const span = gap * zoom;
-  const doublings = Math.max(0, Math.ceil(Math.log2(MIN_STEP_PX / span)));
-  const step = Math.round(span * 2 ** doublings);
-  return { step, scale: step / gap, shift: 1 + span / 2 };
+  const level = Math.max(0, Math.ceil(Math.log2(MIN_STEP_PX / span)));
+  const fine = span * 2 ** level;
+  const fade = Math.min(1, Math.max(0, Math.log2(fine / MIN_STEP_PX)));
+  const scale = Math.max(1, zoom);
+  const radius = (size * scale) / 2;
+  const layer = (
+    step: number,
+    [dx, dy]: readonly [number, number],
+    opacity: number,
+  ): DotGridLayer => ({
+    step,
+    shiftX: wrap(radius - span * LATTICE_ANCHOR - dx * fine, step),
+    shiftY: wrap(radius - span * LATTICE_ANCHOR - dy * fine, step),
+    opacity,
+  });
+  const layers =
+    fade === 1
+      ? [layer(fine, [0, 0], 1)]
+      : [
+          layer(2 * fine, [0, 0], 1),
+          ...EXTRA_DOTS.map((dot) => layer(2 * fine, dot, fade)),
+        ];
+  return { scale, radius, layers };
+}
+
+/** `color` drawn at `opacity` of its own alpha. */
+export function dotGridColor(opacity: number, color: string = DOT_GRID.color) {
+  return opacity === 1
+    ? color
+    : `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`;
 }
 
 /**
  * The CSS background that draws {@link DOT_GRID} on a surface seen through
- * `view`, in {@link dotGridTile}'s tile. It repeats the tile Vue Flow's
- * `<Background variant="dots">` draws, at the same phase, so a dot sits where
- * the flow canvas would put it, its soft edge scaled with it.
+ * `view`, one background layer per {@link dotGridTile} layer. It draws the
+ * dots Vue Flow's `<Background variant="dots">` draws on the flow canvas, at
+ * the same place, their soft edge scaled with them.
  */
 export function dotGridStyle(view: DotGridView = FLAT_VIEW) {
-  const { step, scale, shift } = dotGridTile(view.zoom);
-  const dotRadius = radius * scale;
-  const edge = dotRadius + DOT_EDGE_PX * scale;
+  const { scale, radius, layers } = dotGridTile(view.zoom);
+  const edge = radius + DOT_EDGE_PX * scale;
   return {
-    backgroundImage: `radial-gradient(circle at ${dotRadius}px ${dotRadius}px, ${DOT_GRID.color} ${dotRadius}px, transparent ${edge}px)`,
-    backgroundSize: `${step}px ${step}px`,
-    backgroundPosition: `${view.x - shift}px ${view.y - shift}px`,
+    backgroundImage: layers
+      .map(
+        ({ opacity }) =>
+          `radial-gradient(circle at ${radius}px ${radius}px, ${dotGridColor(opacity)} ${radius}px, transparent ${edge}px)`,
+      )
+      .join(", "),
+    backgroundSize: layers.map(({ step }) => `${step}px ${step}px`).join(", "),
+    backgroundPosition: layers
+      .map(({ shiftX, shiftY }) => `${view.x - shiftX}px ${view.y - shiftY}px`)
+      .join(", "),
   };
 }

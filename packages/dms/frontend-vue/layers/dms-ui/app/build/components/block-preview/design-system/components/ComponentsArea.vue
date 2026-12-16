@@ -253,8 +253,8 @@ const sampleLabel = computed(() => {
   const selection = canvas.selected.value;
   const card = selection && canvas.cards.value.byId(selection.card);
   return selection?.sample && card?.kind === "block"
-    ? samples.byType.value
-        .get(card.source)
+    ? samples.byCard.value
+        .get(card.id)
         ?.find((tab) => tab.id === selection.sample)?.label
     : undefined;
 });

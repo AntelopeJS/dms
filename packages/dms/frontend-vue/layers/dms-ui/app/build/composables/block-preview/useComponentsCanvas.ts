@@ -38,7 +38,7 @@ export interface ComponentsSelection {
   composition?: string;
 }
 
-/** The tabs of each block type's card, by type, in the order the card draws them: what `useComponentSamples` reads. */
+/** The tabs of each card, by card id, in the order the card draws them: what `useComponentSamples` reads. */
 export type ComponentTabs = ReadonlyMap<string, readonly { id: string }[]>;
 
 function tabIdsOf(
@@ -46,7 +46,7 @@ function tabIdsOf(
   tabs: ComponentTabs | undefined,
 ): readonly string[] {
   return card?.kind === "block"
-    ? (tabs?.get(card.source) ?? []).map(({ id }) => id)
+    ? (tabs?.get(card.id) ?? []).map(({ id }) => id)
     : [];
 }
 

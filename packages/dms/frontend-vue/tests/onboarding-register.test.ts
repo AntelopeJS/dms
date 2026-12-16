@@ -349,6 +349,21 @@ it("opens a next step's page from the Ready step", async () => {
   );
 });
 
+it("links the Ready step to the DMS documentation first, then the framework documentation, each in a new tab (fails on one antelopejs.com/docs row)", async () => {
+  const container = await mountReady();
+  const links = Array.from(container.querySelectorAll("a")).filter((link) =>
+    link.textContent?.includes("docs_title"),
+  );
+  expect(links.map((link) => link.getAttribute("href"))).toEqual([
+    "https://dms.antelopejs.com/docs/",
+    "https://framework.antelopejs.com/docs",
+  ]);
+  expect(links.map((link) => link.getAttribute("target"))).toEqual([
+    "_blank",
+    "_blank",
+  ]);
+});
+
 it.each(["Session failed", "Layout failed"])(
   "uses a full reload to recover from %s when leaving the Ready step",
   async (message) => {

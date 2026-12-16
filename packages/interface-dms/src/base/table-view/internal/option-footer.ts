@@ -55,8 +55,8 @@ export interface TableViewFooterOptions<
   T extends object = Record<string, unknown>,
 > {
   /**
-   * Row count text, an i18n key with `$` receiving `{ count }` and pluralized
-   * on it ("7 members"). Defaults to "{count} items".
+   * Row count text: an i18n key with `$` receiving `{ count }` and pluralized
+   * on it ("7 members"), or a text whose `{count}` is replaced ("{count} members"). Defaults to "{count} items".
    */
   countLabel?: string;
   /** A hint at the right of the count. `$`-prefixed: an i18n key. */

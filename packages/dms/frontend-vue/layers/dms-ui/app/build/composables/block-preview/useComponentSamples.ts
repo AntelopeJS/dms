@@ -13,15 +13,16 @@ import type { PreviewBlockTypes } from "../../utils/blockPreview";
 import {
   type ComponentSample,
   parseComponentSamples,
+  sampleCardId,
 } from "../../utils/componentSamples";
 import type { JsonWritable } from "../../utils/json";
 import { MOCKUP_LIST_ENDPOINT } from "../../utils/mockup";
 import { createPreviewFixtureAnswers } from "../../utils/previewFixtureAnswers";
 
-/** The samples the block cards draw, and the block types their trees resolve against. */
+/** The samples the cards draw, and the block types their trees resolve against. */
 export interface ComponentSamples {
-  /** Each block type's tabs, by type, in the order its card draws them: the type's own sample first. A type with none draws no preview. */
-  byType: ComputedRef<ReadonlyMap<string, readonly ComponentSample[]>>;
+  /** Each card's tabs, by card id, in the order the card draws them: its own sample first. A card with none draws no preview. A block type and a module component of one name are two cards, so two lists. */
+  byCard: ComputedRef<ReadonlyMap<string, readonly ComponentSample[]>>;
   /** The allowlist `DmsBlockPreview` resolves a tree against, read once for every card. */
   blockTypes: Readonly<Ref<PreviewBlockTypes | undefined>>;
 }
@@ -80,12 +81,13 @@ export function useComponentSamples(
     if (isInstalled) setLocalFetchAnswerer(undefined);
   });
   return {
-    byType: computed(() => {
+    byCard: computed(() => {
       const tabs = new Map<string, ComponentSample[]>();
       for (const sample of samples.value) {
-        const own = tabs.get(sample.type);
+        const card = sampleCardId(sample);
+        const own = tabs.get(card);
         if (own) own.push(sample);
-        else tabs.set(sample.type, [sample]);
+        else tabs.set(card, [sample]);
       }
       return tabs;
     }),

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import type { DropdownMenuItem } from "@nuxt/ui";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
@@ -47,8 +48,10 @@ const {
   components,
   syncBuild,
 } = props.workbench;
-/** The search shows as a field from this width, and as its bare magnifier below it. */
-const isWide = useMediaQuery("(min-width: 1280px)");
+const fitsSearchField = useMediaQuery("(min-width: 1280px)");
+const hydrated = useHydrated();
+/** The search shows as a field from 1280 px, and as its bare magnifier below it. The server has no window and draws the field, so the render that hydrates it draws the field too. */
+const isWide = computed(() => !hydrated.value || fitsSearchField.value);
 const searchHint = computed(() => hintOf("search"));
 /** The field of the search as the dashboard's sidebar draws its own, its width and label the bar's. */
 const SEARCH_UI = {

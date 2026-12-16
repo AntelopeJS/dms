@@ -23,7 +23,11 @@ import fr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 
 let app: App | undefined;
 
-function countText(locale: "en" | "fr", rowCount: number): string {
+function countText(
+  locale: "en" | "fr",
+  rowCount: number,
+  countLabel?: string,
+): string {
   const Host = defineComponent({
     setup() {
       provide(
@@ -32,6 +36,7 @@ function countText(locale: "en" | "fr", rowCount: number): string {
           rowCount,
           firstPageLoading: false,
           paginationState: ref({ pageIndex: 0, pageSize: 25 }),
+          footer: countLabel ? { countLabel } : undefined,
           chrome: computed(() => ({ pageSize: false })),
           table: {
             getCanPreviousPage: () => false,
@@ -72,4 +77,20 @@ it("counts one row in the singular and several in the plural", () => {
   expect(countText("fr", 2)).toBe("2 éléments");
   expect(countText("en", 1)).toBe("1 item");
   expect(countText("en", 3)).toBe("3 items");
+});
+
+it("replaces {count} in a plain text countLabel without looking it up as a key", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  try {
+    expect(countText("en", 12, "{count} devis")).toBe("12 devis");
+    expect(
+      warn.mock.calls.filter((call) => String(call[0]).includes("intlify")),
+    ).toEqual([]);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("still translates a $ key countLabel", () => {
+  expect(countText("en", 3, "$dms.pagination.count")).toBe("3 items");
 });

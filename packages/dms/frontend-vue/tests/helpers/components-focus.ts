@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { MockupState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import { fakeDesign } from "./mockup-design-backend";
 import { CANVAS_BLOCKS } from "./component-blocks";
 import {
@@ -40,6 +41,7 @@ export async function settle(): Promise<void> {
 
 /** The sample the `KpiCard` block's card draws its preview with. */
 export const KPI_CARD_SAMPLE = {
+  kind: "block",
   type: "KpiCard",
   id: "default",
   tree: { type: "KpiCard", options: {} },
@@ -55,6 +57,7 @@ export async function openComponents(
   query?: Record<string, string>,
   samples: readonly object[] = [],
   extraCompositions: readonly object[] = [],
+  state: Partial<MockupState> = {},
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   const runtime = stubMockupRuntime({
     blocks: CANVAS_BLOCKS,
@@ -73,7 +76,7 @@ export async function openComponents(
     return undefined;
   });
   const viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
-  await viewer.publish("state", mockupState());
+  await viewer.publish("state", mockupState(state));
   await viewer.say({ type: "ready" });
   await settle();
   viewer.host
