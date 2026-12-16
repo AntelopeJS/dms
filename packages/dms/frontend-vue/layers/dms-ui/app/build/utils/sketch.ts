@@ -107,8 +107,8 @@ export interface SketchVocabulary {
 const UNSAFE_VALUE = /[{};]/;
 
 const SKETCH_BASE_CSS = `*,*::before,*::after{box-sizing:border-box}
-html{color-scheme:var(--sketch-scheme);background:var(--ui-bg-muted)}
-body{margin:0;padding:16px;font:14px/1.5 var(--font-sans);color:var(--ui-text);-webkit-font-smoothing:antialiased}
+html{color-scheme:var(--sketch-scheme);background:transparent}
+body{margin:0;padding:0;background:transparent;font:14px/1.5 var(--font-sans);color:var(--ui-text);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{margin:0 0 .5em;color:var(--ui-text-highlighted);line-height:1.25}
 p{margin:0 0 .5em}
 img,svg{max-width:100%}
