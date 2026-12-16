@@ -43,6 +43,7 @@ import {
   type MockupSettings,
 } from "./mockupSettings";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
+import type { SketchScheme } from "./sketch";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
 export type {
@@ -222,6 +223,19 @@ export interface MockupBuiltPage {
   title: string;
 }
 
+/** One stored image of a card, as `GET /api/mockup` lists it. */
+export interface MockupCardImage {
+  /** When the image file was written, ISO 8601; the URL's cache-buster. */
+  capturedAt: string;
+  /** Whether the server judges the image current: its record holds the mockup's first page, drawing and design, the running DMS version and the card capture format. */
+  isCurrent: boolean;
+  /** The locale the image was drawn in; absent when no record vouches for the image. */
+  locale?: string;
+}
+
+/** The stored images of a mockup's card, one per color scheme; a scheme with no image has no key. */
+export type MockupCardImages = Partial<Record<SketchScheme, MockupCardImage>>;
+
 interface MockupSummaryBase {
   name: string;
   title?: string;
@@ -231,8 +245,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
-  /** When the stored image of the first page was last written, ISO 8601; absent when the mockup has none. */
-  capturedAt?: string;
+  /** The stored images of the first page, one per color scheme the dashboard draws them in. */
+  captures: MockupCardImages;
   /** Why `spec.json` does not read, when it does not: the mockup can still be deleted or written over. */
   unreadable?: string;
   /** Each page that copies or extends a built page, in spec order: Sync from build is offered on each. */
@@ -399,6 +413,27 @@ export function parseMockupState(
   return isMockupState(state) ? state : undefined;
 }
 
+function isCardImage(
+  value: Parameters<typeof isObject>[0],
+): value is MockupCardImage {
+  return (
+    isRecord(value) &&
+    isString(value.capturedAt) &&
+    typeof value.isCurrent === "boolean" &&
+    isOptionalString(value.locale)
+  );
+}
+
+function isCardImages(
+  value: Parameters<typeof isObject>[0],
+): value is MockupCardImages {
+  return (
+    isRecord(value) &&
+    (value.light === undefined || isCardImage(value.light)) &&
+    (value.dark === undefined || isCardImage(value.dark))
+  );
+}
+
 function isSource(
   value: Parameters<typeof isString>[0],
 ): value is MockupSource {
@@ -436,7 +471,7 @@ function isSummaryBase(
     isNumber(value.openComments) &&
     (value.source === undefined || isSource(value.source)) &&
     isString(value.updatedAt) &&
-    isOptionalString(value.capturedAt) &&
+    isCardImages(value.captures) &&
     isOptionalString(value.unreadable) &&
     Array.isArray(value.relatedPages) &&
     value.relatedPages.every(isRelatedPage)

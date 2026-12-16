@@ -255,6 +255,7 @@ function mockupList(options: RuntimeOptions) {
     ...mockup,
     openComments: 0,
     updatedAt: "2026-11-13T10:00:00.000Z",
+    captures: {},
     status: "draft",
     relatedPages: [],
   }));

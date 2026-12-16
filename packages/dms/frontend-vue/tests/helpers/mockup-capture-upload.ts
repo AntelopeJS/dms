@@ -5,6 +5,8 @@ export interface CaptureUpload {
   page: string | undefined;
   drawing: string | undefined;
   design: string | undefined;
+  scheme: string | undefined;
+  locale: string | undefined;
   image: unknown;
 }
 
@@ -14,6 +16,8 @@ export function uploadOf(init: FakeRequest): CaptureUpload {
     page: init.query?.page,
     drawing: init.query?.drawing,
     design: init.query?.design,
+    scheme: init.query?.scheme,
+    locale: init.query?.locale,
     image: init.body,
   };
 }
