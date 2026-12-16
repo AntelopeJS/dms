@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.31.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.6...v0.31.7)
+
+### 🚀 Enhancements
+
+- **dms-layout:** Wrap the shell's UApp with the Studio's atom defaults ([#1863](https://github.com/AntelopeJS/dms/pull/1863))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.31.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.31.5...v0.31.6)
