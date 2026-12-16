@@ -86,11 +86,16 @@ describe("the Studio header of the top bar", () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, , right] = [...bar.children];
-    const wordmark = left?.firstElementChild;
+    const wordmark = left?.querySelector(
+      "[data-dms-studio-brand] > [data-dms-studio-wordmark]",
+    );
     expect(wordmark?.hasAttribute("data-dms-studio-wordmark")).toBe(true);
     expect(wordmark?.textContent?.trim()).toBe("dms.mockup.studio.name");
     expect(wordmark?.classList.contains("uppercase")).toBe(true);
-    expect(wordmark?.classList.contains("text-primary")).toBe(true);
+    expect(
+      left?.querySelector("[data-dms-studio-icon]")?.getAttribute("src"),
+    ).toBe("/images/antelope-logo/icon.svg");
+    expect(left?.textContent).toContain("AntelopeJS");
     expect(
       right?.lastElementChild?.querySelector("[data-dms-studio-back-to-app]"),
     ).not.toBeNull();

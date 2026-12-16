@@ -8,11 +8,12 @@ import {
   type SampleState,
 } from "../../../../utils/designRegistry";
 import DesignInputSample from "./DesignInputSample.vue";
+import DesignSurfaceAtoms from "./DesignSurfaceAtoms.vue";
 
 /**
  * The inspector's states of the input selected on the canvas: the same
  * control drawn at rest and in each state it has, one under the other, each
- * on the project's surface so the Tuner's shapes reach it as they reach the
+ * on the project's surface and under its atom settings so the Tuner's shapes reach it as they reach the
  * canvas. Hover and focus are forced on their sample, the rest are the
  * control's own props and its field's error. An atom that is no input has none.
  */
@@ -59,7 +60,9 @@ const forced = (state: SampleState): Record<string, string> =>
         data-dms-design-surface
         v-bind="forced(state)"
       >
-        <DesignInputSample :variant="variant.variant" :state="state" />
+        <DesignSurfaceAtoms>
+          <DesignInputSample :variant="variant.variant" :state="state" />
+        </DesignSurfaceAtoms>
       </div>
     </div>
   </section>
