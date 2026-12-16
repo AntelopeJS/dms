@@ -9,8 +9,6 @@ const CONSOLE_WARNING = "console warning";
 const INVALID_SKETCH = "invalid_sketch";
 const PROBLEM_STATES = ["empty", "error", "loading", "needs_backend"] as const;
 const PAGE_PATH = "page";
-/** What the development Studio logs on every page of every mockup, whatever it draws: not a finding of the page. */
-const VIEWER_NOISE = ["Hydration completed but contains mismatches"];
 
 /** One contrast finding of the design system, as the Studio's Health panel lists it. */
 export interface ContrastAlert {
@@ -123,7 +121,6 @@ function consoleEntries(
 ): ConsoleEntry[] {
   const entries = new Map<string, ConsoleEntry>();
   for (const message of messages) {
-    if (VIEWER_NOISE.some((noise) => message.text.startsWith(noise))) continue;
     const text = shownText(message, restricted);
     const key = `${message.level}\u0000${text}`;
     const known = entries.get(key);
