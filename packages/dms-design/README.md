@@ -63,6 +63,7 @@ Every field is optional. Paths are relative to the folder and written plain, wit
 | `brand.logo` | The logos by slot (`default`, `collapsed`, `favicon`, `email`), each `{ "light": "brand/…", "dark": "brand/…" }`. Logos live in `brand/`. The `email` logo is a PNG or a JPEG. |
 | `vision` | A Markdown file of at most 2,000 characters, the brand vision an agent reads before it designs. |
 | `resolver` | The DTCG resolver document that lists the token files. |
+| `colorModes` | The color modes the design system supports: `["light"]`, `["dark"]` or both. Absent means both. A system with one mode renders in it whatever the person picks as light or dark: the dashboard and the mockup previews draw it in that mode, and the mode switch shows it as fixed. The list holds each mode once and is never empty. |
 | `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. A role's palette holds every step from 50 to 950 in light and in dark, because Nuxt UI and the DMS read each one. A missing step is an issue at `roles.<role>`. |
 | `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles. A design system only points each at one of the seven roles. |
 | `components` | The settings of the atoms the design system tunes, by atom and scope. See [Atom settings](#atom-settings). |
@@ -84,7 +85,7 @@ The resolver document follows the DTCG 2025.10 resolver module, `"version": "202
 - `theme`: `light` and `dark`
 - `contrast`: `normal` and `increased`
 
-A context may hold no source (`"normal": []`). The `resolutionOrder` lists the sets and the modifiers, in order. Each item is either a reference, such as `{ "$ref": "#/sets/base" }` or `{ "$ref": "#/modifiers/theme" }`, or a set or a modifier written in place with a `type` and a `name`, such as `{ "type": "set", "name": "brand", "sources": [ … ] }`. Each item written in place has a name of its own, and nothing may reference it. A source, in a set or in a context, is one of these:
+A design system whose `colorModes` lists one mode may leave the other out of its `theme` modifier: it declares that mode alone, or `light` and `dark`, and a `theme` modifier that declares only the other mode is an issue at `modifiers.theme.contexts`. A system that lists both modes, or none, declares both. `contrast` always declares both contexts. A context may hold no source (`"normal": []`). The `resolutionOrder` lists the sets and the modifiers, in order. Each item is either a reference, such as `{ "$ref": "#/sets/base" }` or `{ "$ref": "#/modifiers/theme" }`, or a set or a modifier written in place with a `type` and a `name`, such as `{ "type": "set", "name": "brand", "sources": [ … ] }`. Each item written in place has a name of its own, and nothing may reference it. A source, in a set or in a context, is one of these:
 
 - Inline tokens.
 - A token file, `{ "$ref": "base.tokens.json" }`, relative to the resolver document.
