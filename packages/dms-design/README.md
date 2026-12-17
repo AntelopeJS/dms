@@ -145,7 +145,7 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell` and the `surface` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface` and the `chart` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
@@ -158,6 +158,7 @@ A variable stays public when a later design system sets its value without the fl
 | `nav` | `*` | `active` |
 | `iconWell` | `*` | `corners` |
 | `surface` | `*` | `border`, `cardShadow`, `controlShadow` |
+| `chart` | `*` | `barRadius`, `legendMarker`, `grid`, `seriesFill`, `donutThickness`, `lineWidth`, `labelFont` |
 
 Each stepped setting takes a step:
 
@@ -183,7 +184,7 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 ### The named choices
 
-`sidebar`, `nav`, `iconWell` and `surface` take a named choice, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md) and [Icon wells and surfaces](docs/icon-wells-and-surfaces.md) list the variables each choice compiles to and the tokens that pin them.
+`sidebar`, `nav`, `iconWell`, `surface` and `chart` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md) and [The chart](docs/chart.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 
@@ -219,7 +220,7 @@ A design system sets the width of every border, the pill radius and two more fon
 
 - `border-width.thin` is the width of every border and divider, 1 px by default: `border-thin`, `border-b-thin`, `divide-y-thin`. The bare `border`, `divide-x`, `divide-y` and `ring` classes follow it through `--default-border-width` and `--default-ring-width`. `--border-width-thick`, as `border-thick`, is twice it until a `border-width.thick` token pins it.
 - `radius.pill` is the rounding of pills, chips and status dots, `calc(infinity * 1px)` by default: `rounded-pill`. A project that sets it to `0px` squares each element that takes `rounded-pill`.
-- `font.data` is the font of KPI values, amounts, chart axes and data labels, as `font-data`. It follows `font.sans` until set.
+- `font.data` is the font of KPI values and amounts, and of chart labels when `chart.labelFont` is `data`, as `font-data`. It follows `font.sans` until set.
 - `font.label` is the font of small labels, IDs, counts and the eyebrow, as `font-label`. It follows `font.mono` until set.
 
 The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, because a picture is. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.

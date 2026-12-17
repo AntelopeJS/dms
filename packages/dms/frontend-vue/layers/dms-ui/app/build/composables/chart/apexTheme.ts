@@ -7,9 +7,13 @@ import type { UseApexChartInput } from "../../../composables/chart/useApexChart.
 import {
   readThemeBorder,
   readThemeDimmed,
-  readThemeLabelFont,
   readThemeSurface,
 } from "../../../composables/chart/useChartTheme";
+import {
+  readChartAtom,
+  type ChartAtom,
+  type ChartGridStyle,
+} from "./chartAtom";
 
 const GRID_PADDING = { left: 8, right: 8, top: 0, bottom: 0 };
 const AXIS_LABEL_FONT_SIZE = "11px";
@@ -30,29 +34,32 @@ const POINT_MARKER_TYPES: ChartType[] = ["scatter"];
 const POINT_LABEL_CLEARANCE = 11;
 const HALF = 2;
 const HEAD_MARKER_SIZE = 5;
-const SOLID_GRID = 0;
+const DASHED_GRID_DASH_LENGTH = 4;
 const HEAD_MARKER_TYPES: ChartType[] = ["line", "area"];
 /** A radar draws its own polygon grid; the cartesian one would cross the card. */
 const OWN_GRID_TYPES: ChartType[] = ["radar"];
 const BOTTOM_LEGEND_TYPES: ChartType[] = ["radar"];
 
-/** Theme colors every section of an Apex config reads once per build. */
+/**
+ * What every section of an Apex config reads once per build: the theme's
+ * colors and the design system's chart atom.
+ */
 export interface ApexThemeColors {
   muted: string;
   dimmed: string;
   border: string;
   surface: string;
-  labelFont: string;
+  atom: ChartAtom;
 }
 
-/** Resolve the theme colors for one options build. */
+/** Resolve the theme colors and the chart atom for one options build. */
 export function readApexThemeColors(muted: string): ApexThemeColors {
   return {
     muted,
     dimmed: readThemeDimmed(),
     border: readThemeBorder(),
     surface: readThemeSurface(),
-    labelFont: readThemeLabelFont(),
+    atom: readChartAtom(),
   };
 }
 
@@ -61,12 +68,15 @@ export function axisLabelStyle(color: string, theme: ApexThemeColors) {
   return {
     colors: color,
     fontSize: AXIS_LABEL_FONT_SIZE,
-    fontFamily: theme.labelFont,
+    fontFamily: theme.atom.font,
     fontWeight: AXIS_LABEL_FONT_WEIGHT,
   };
 }
 
-/** Legend with small square keys; the rounding comes from the host CSS. */
+/**
+ * Legend with small keys in the design system's marker shape, square until it
+ * says otherwise. The host CSS rounds the element that holds the key.
+ */
 export function buildLegend(
   input: UseApexChartInput,
   isCircular: boolean,
@@ -76,7 +86,7 @@ export function buildLegend(
     size: LEGEND_MARKER_SIZE,
     strokeWidth: 0,
   };
-  markers.shape = "square";
+  markers.shape = theme.atom.legendMarker;
   return {
     show: input.showLegend ?? true,
     position:
@@ -92,19 +102,30 @@ export function buildLegend(
   };
 }
 
-/** Horizontal, solid grid lines only (v2 `showGrid`). */
+const GRID_DASH_LENGTHS: Readonly<Record<ChartGridStyle, number>> = {
+  solid: 0,
+  dashed: DASHED_GRID_DASH_LENGTH,
+  none: 0,
+};
+
+/**
+ * Horizontal grid lines (v2 `showGrid`), drawn in the design system's grid
+ * style. `showGrid: false` hides them whatever the design system says.
+ */
 export function buildGrid(
   input: UseApexChartInput,
   isCircular: boolean,
   theme: ApexThemeColors,
 ): NonNullable<ApexOptions["grid"]> {
+  const style = theme.atom.gridStyle;
   return {
     show:
       !isCircular &&
       !OWN_GRID_TYPES.includes(input.type) &&
-      (input.showGrid ?? true),
+      (input.showGrid ?? true) &&
+      style !== "none",
     borderColor: theme.border,
-    strokeDashArray: SOLID_GRID,
+    strokeDashArray: GRID_DASH_LENGTHS[style],
     padding: GRID_PADDING,
     xaxis: { lines: { show: false } },
     yaxis: { lines: { show: true } },
@@ -238,7 +259,7 @@ export function buildDataLabels(
     dropShadow: { enabled: false },
     style: {
       fontSize: DATA_LABEL_FONT_SIZE,
-      fontFamily: theme.labelFont,
+      fontFamily: theme.atom.font,
       fontWeight: DATA_LABEL_FONT_WEIGHT,
     },
   };

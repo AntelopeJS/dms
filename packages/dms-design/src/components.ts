@@ -36,9 +36,16 @@ export const SETTING_CHOICES = {
   border: ["thin", "thick", "none"],
   cardShadow: SHADOW_STYLES,
   controlShadow: SHADOW_STYLES,
+  barRadius: ["default", ...SETTING_STEPS.radius],
+  legendMarker: ["square", "circle"],
+  grid: ["solid", "dashed", "none"],
+  seriesFill: ["flat", "gradient", "outlined", "hatched"],
+  donutThickness: ["regular", "thin", "thick"],
+  lineWidth: ["regular", "thin", "thick"],
+  labelFont: ["label", "data"],
 } as const;
 
-/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, and the border and shadows of cards and controls. */
+/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, and the seven settings of the chart. */
 export type ChoiceKey = keyof typeof SETTING_CHOICES;
 
 /** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
@@ -57,6 +64,7 @@ export const COMPONENT_ATOM_NAMES = [
   "nav",
   "iconWell",
   "surface",
+  "chart",
 ] as const;
 
 /** An atom a design system tunes. */
@@ -85,9 +93,9 @@ export interface ComponentAtom {
 /**
  * The closed list of atoms a design system tunes, each compiled to its Nuxt
  * UI `ui` key: the stepped settings per scope, and the fill and color role as
- * `defaultVariants` of the whole atom. The `sidebar`, the `nav`, the `iconWell`
- * and the `surface` take a named choice of the whole atom, which compiles to
- * variables and to no rule.
+ * `defaultVariants` of the whole atom. The `sidebar`, the `nav`, the `iconWell`,
+ * the `surface` and the `chart` take named choices of the whole atom, which
+ * compile to variables and to no rule.
  */
 export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
   new Map<ComponentAtomName, ComponentAtom>([
@@ -200,6 +208,26 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         leading: false,
       },
     ],
+    [
+      "chart",
+      {
+        ui: "chart",
+        slot: "root",
+        keys: [
+          "barRadius",
+          "legendMarker",
+          "grid",
+          "seriesFill",
+          "donutThickness",
+          "lineWidth",
+          "labelFont",
+        ],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
   ]);
 
 function atomOf(name: ComponentAtomName): ComponentAtom {
@@ -305,6 +333,7 @@ export const componentsSchema = z.strictObject({
   nav: atomSchema("nav"),
   iconWell: atomSchema("iconWell"),
   surface: atomSchema("surface"),
+  chart: atomSchema("chart"),
 });
 
 /** The settings of design systems laid one over the other: a later one wins per atom, scope and setting. */
@@ -382,7 +411,8 @@ const RADIUS_LITERALS = new Map([
   ["full", "calc(infinity * 1px)"],
 ]);
 
-function radiusValue(step: string): string {
+/** The CSS length of a step of the radius scale. */
+export function radiusValue(step: string): string {
   return RADIUS_LITERALS.get(step) ?? `var(--radius-${step})`;
 }
 

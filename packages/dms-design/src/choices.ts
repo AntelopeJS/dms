@@ -30,6 +30,15 @@ export type ChoiceFormulas = {
   readonly nav: ChoicesOf<"active">;
   readonly iconWell: ChoicesOf<"corners">;
   readonly surface: ChoicesOf<"border" | "cardShadow" | "controlShadow">;
+  readonly chart: ChoicesOf<
+    | "barRadius"
+    | "legendMarker"
+    | "grid"
+    | "seriesFill"
+    | "donutThickness"
+    | "lineWidth"
+    | "labelFont"
+  >;
 };
 
 type ChoiceTable = Readonly<

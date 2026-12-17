@@ -9,6 +9,7 @@ export type AtomName =
   | "nav"
   | "iconWell"
   | "surface"
+  | "chart"
   | "status"
   | "kpi"
   | "table"

@@ -39,10 +39,10 @@ export interface DmsLayer {
   readonly publicFormulas?: Readonly<Record<string, string>>;
   /**
    * The variables each named choice of an atom compiles to (`sidebar` layout,
-   * `nav` active). The compiler adds the variables of the chosen value, else
-   * the first one, to the formulas, so they flow through the CSS and the
-   * resolved values as the formulas do. Without it, a choice compiles to
-   * nothing.
+   * `nav` active, `chart` settings). The compiler adds the variables of the
+   * chosen value, else the first one, to the formulas, so they flow through the
+   * CSS and the resolved values as the formulas do. Without it, a choice
+   * compiles to nothing.
    */
   readonly choiceFormulas?: ChoiceFormulas;
   /**

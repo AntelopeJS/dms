@@ -60,6 +60,7 @@ const FILLS_CELL: ReadonlySet<AtomName> = new Set([
   "nav",
   "iconWell",
   "surface",
+  "chart",
   "kpi",
   "table",
   "tabs",

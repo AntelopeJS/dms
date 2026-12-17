@@ -6,12 +6,18 @@ import type {
   ComparisonStyle,
 } from "../../../composables/chart/types";
 import type { UseApexChartInput } from "../../../composables/chart/useApexChart.types";
+import type { ApexThemeColors } from "./apexTheme";
+import type { ChartAtom } from "./chartAtom";
+import {
+  buildSeriesFill,
+  dimFill,
+  seriesCount,
+  seriesFillOf,
+} from "./apexSeriesFill";
 
 const DASHED_DASH_LENGTH = 5;
 const DIMMED_OPACITY = 0.4;
 const FULL_OPACITY = 1;
-const PRIMARY_STROKE_WIDTH = 2.5;
-const COMPARISON_STROKE_WIDTH = 1.75;
 const AREA_PRIMARY_FROM = 0.26;
 const AREA_PRIMARY_TO = 0;
 const AREA_COMPARISON_OPACITY = 0.7;
@@ -106,20 +112,35 @@ function buildAreaFill(
 export function buildFill(
   input: UseApexChartInput,
   comparison: ComparisonContext,
+  theme: ApexThemeColors,
 ): NonNullable<ApexOptions["fill"]> | null {
-  return FILL_BUILDERS[input.type]?.(input, comparison) ?? null;
+  return (
+    FILL_BUILDERS[input.type]?.(input, comparison) ??
+    buildSeriesFill(
+      input,
+      theme.atom,
+      seriesCount(input, comparison.totalSeries),
+    )
+  );
 }
 
+/**
+ * A chart's own `strokeWidth` wins; else a line draws at the design system's
+ * line width and a comparison series at its comparison line width.
+ */
 function buildStrokeWidths(
   input: UseApexChartInput,
   comparison: ComparisonContext,
   defaultWidth: number | undefined,
+  theme: ApexThemeColors,
 ): number | number[] {
   if (input.strokeWidth !== undefined) return input.strokeWidth;
-  if (!comparison.enabled) return defaultWidth ?? PRIMARY_STROKE_WIDTH;
-  const primaryWidth = defaultWidth ?? PRIMARY_STROKE_WIDTH;
+  const primaryWidth = defaultWidth ?? theme.atom.lineWidth;
+  if (!comparison.enabled) return primaryWidth;
   return Array.from({ length: comparison.totalSeries }, (_, index) =>
-    index >= comparison.startIndex ? COMPARISON_STROKE_WIDTH : primaryWidth,
+    index >= comparison.startIndex
+      ? theme.atom.comparisonLineWidth
+      : primaryWidth,
   );
 }
 
@@ -155,7 +176,7 @@ export function buildStroke(
   config: ApexTypeConfig,
   comparisonDashArray: number[] | undefined,
   comparison: ComparisonContext,
-  surface: string,
+  theme: ApexThemeColors,
 ): NonNullable<ApexOptions["stroke"]> {
   const stroke = defaultStroke(config.defaultStroke);
   if (input.smooth === false && stroke.curve) stroke.curve = "straight";
@@ -164,11 +185,30 @@ export function buildStroke(
     input,
     comparison,
     config.defaultStroke.width,
+    theme,
   );
   stroke.lineCap = "round";
   if (comparisonDashArray) stroke.dashArray = comparisonDashArray;
-  applySegmentGap(stroke, input, config, surface);
+  if (seriesFillOf(input, theme.atom) === "outlined") {
+    applyOutline(stroke, input, theme.atom);
+  } else {
+    applySegmentGap(stroke, input, config, theme.surface);
+  }
   return stroke;
+}
+
+/**
+ * Outlines every bar, slice and segment in the border colour, which takes the
+ * place of the card-coloured gap. A chart's own `strokeWidth` wins over the
+ * outline width.
+ */
+function applyOutline(
+  stroke: NonNullable<ApexOptions["stroke"]>,
+  input: UseApexChartInput,
+  atom: ChartAtom,
+): void {
+  stroke.colors = [atom.outlineColor];
+  if (input.strokeWidth === undefined) stroke.width = atom.outlineWidth;
 }
 
 /** Separates donut slices and stacked segments with a card-coloured stroke. */
@@ -222,7 +262,7 @@ export function applyFillWithComparison(
   const isDimmed = comparisonStyling && comparisonStyle === "dimmed";
   if (fill) {
     baseOptions.fill = isDimmed
-      ? { ...fill, opacity: comparisonStyling.opacities }
+      ? dimFill(fill, comparisonStyling.opacities)
       : fill;
     return;
   }
