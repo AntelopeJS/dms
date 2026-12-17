@@ -68,28 +68,38 @@ function codes(values: readonly string[]): string {
   return values.map((value) => `\`${value}\``).join(", ");
 }
 
-export function scopesOf({ scoped, fills, settings }: AtomChoices): string {
-  if (!scoped) return `\`${EVERY_INSTANCE}\` only`;
-  const wide = settings
-    .filter(({ key, named }) => named || key === "fill" || key === "color")
-    .map(({ key }) => key);
-  return `\`${EVERY_INSTANCE}\`, a color role (\`primary\`), or a role and a fill (\`primary-${fills[0] ?? "solid"}\`), ${codes(wide).replace(/, (?=[^,]*$)/u, " and ")} under \`${EVERY_INSTANCE}\` only`;
+function listed(values: readonly string[]): string {
+  return codes(values).replace(/, (?=[^,]*$)/u, " and ");
+}
+
+export function scopesLine(): string {
+  const scoped = atomChoices().filter((atom) => atom.scoped);
+  const wide = new Set(
+    scoped.flatMap(({ settings }) =>
+      settings
+        .filter(({ key, named }) => named || key === "fill" || key === "color")
+        .map(({ key }) => key),
+    ),
+  );
+  return `Every atom is tuned under \`${EVERY_INSTANCE}\`. ${listed(scoped.map(({ name }) => name))} also take a color role (\`primary\`) or a role and a fill (\`primary-${scoped[0]?.fills[0] ?? "solid"}\`), except ${listed([...wide])}, which stay under \`${EVERY_INSTANCE}\`.`;
 }
 
 export function atomLine(atom: AtomChoices): string {
   const settings = atom.settings.map(({ key, values, named }) =>
-    named || key === "fill" ? `\`${key}\` (${codes(values)})` : `\`${key}\``,
+    named || key === "fill"
+      ? `\`${key}\` (${values.join(", ")})`
+      : `\`${key}\``,
   );
-  return `\`${atom.name}\` takes ${settings.join(", ")} at ${scopesOf(atom)}`;
+  return `\`${atom.name}\`: ${settings.join(", ")}`;
 }
 
 export function stepsLine(): string {
   const steps = Object.entries(SETTING_STEPS).map(
-    ([key, values]) => `\`${key}\` ${codes(values)}`,
+    ([key, values]) => `\`${key}\` ${values.join(", ")}`,
   );
   return `A stepped setting takes one of its steps: ${steps.join("; ")}. \`color\` takes a color role.`;
 }
 
 export function componentsDescription(): string {
-  return `The settings of the atoms the design system tunes, per scope: \`{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }\`. ${atomChoices().map(atomLine).join("; ")}. The first value of a named choice is its default. ${stepsLine()} \`null\` removes a setting, a scope or an atom.`;
+  return `The settings of the atoms the design system tunes, per scope: \`{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }\`. ${atomChoices().map(atomLine).join("; ")}. ${scopesLine()} The first value of a named choice is its default. ${stepsLine()} \`null\` removes a setting, a scope or an atom.`;
 }

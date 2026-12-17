@@ -8,6 +8,7 @@ import {
   atomChoices,
   atomLine,
   PRESET_LOOKS,
+  scopesLine,
   stepsLine,
 } from "./design-choices";
 import type { DefinitionRead } from "../named-compositions";
@@ -170,6 +171,8 @@ function atomsSection(): string {
     'The design system tunes these atoms, set in `theme.components` of design_update as `{ "<atom>": { "<scope>": { "<setting>": "<value>" } } }`. The first value of a named choice is the DMS default, kept until it is set.',
     "",
     ...atomChoices().map((atom) => `- ${atomLine(atom)}`),
+    "",
+    scopesLine(),
     "",
     stepsLine(),
     "",

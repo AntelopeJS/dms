@@ -12,8 +12,8 @@ import {
   renderDesignContext,
 } from "../../../utils/design-context";
 
-function codes(values: readonly string[]): string {
-  return values.map((value) => `\`${value}\``).join(", ");
+function listed(values: readonly string[]): string {
+  return values.join(", ");
 }
 
 const context = renderDesignContext({
@@ -42,16 +42,16 @@ function updateSchema() {
 describe("[unit] what the design context and design_update tell an agent of the atoms and the presets", function () {
   it("names every atom of the registry, each of its settings, every value of a named choice and every step in the design context; a hand-written list misses the next atom the registry gains", () => {
     for (const [name, atom] of COMPONENT_ATOMS) {
-      expect(context, name).to.include(`- \`${name}\` takes`);
+      expect(context, name).to.include(`- \`${name}\`: `);
       for (const key of atom.keys) {
         expect(context, `${name}.${key}`).to.include(`\`${key}\``);
       }
     }
     for (const [key, values] of Object.entries(SETTING_CHOICES)) {
-      expect(context, key).to.include(`\`${key}\` (${codes(values)})`);
+      expect(context, key).to.include(`\`${key}\` (${listed(values)})`);
     }
     for (const [key, values] of Object.entries(SETTING_STEPS)) {
-      expect(context, key).to.include(`\`${key}\` ${codes(values)}`);
+      expect(context, key).to.include(`\`${key}\` ${listed(values)}`);
     }
   });
 
@@ -75,12 +75,12 @@ describe("[unit] what the design context and design_update tell an agent of the 
     }
     for (const name of COMPONENT_ATOMS.keys()) {
       expect(theme.properties.components.description, name).to.include(
-        `\`${name}\` takes`,
+        `\`${name}\`: `,
       );
     }
     for (const [key, values] of Object.entries(SETTING_CHOICES)) {
       expect(theme.properties.components.description, key).to.include(
-        `\`${key}\` (${codes(values)})`,
+        `\`${key}\` (${listed(values)})`,
       );
     }
   });
