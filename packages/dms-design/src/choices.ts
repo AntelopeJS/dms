@@ -39,6 +39,7 @@ export type ChoiceFormulas = {
     | "lineWidth"
     | "labelFont"
   >;
+  readonly canvas: ChoicesOf<"backdrop">;
 };
 
 type ChoiceTable = Readonly<

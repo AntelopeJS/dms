@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
 import type { ChoiceFormulas } from "./choices";
+import { CANVAS_CHOICES } from "./dms-canvas";
 import { CHART_CHOICES } from "./dms-chart";
 import {
   SIDEBAR_DESCRIPTIONS,
@@ -38,10 +39,11 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly publicFormulas: Readonly<Record<string, string>>;
   /**
    * The variables of the named choices of the `sidebar`, `nav`, `iconWell`,
-   * `surface` and `chart` atoms: the sidebar's layout (`flush`, `floating`),
-   * the style of the active menu item (`tinted`, `solid`, `outline`), the
-   * corners of the icon wells (`rounded`, `circle`, `square`), the border and
-   * the shadows of cards and controls, and the seven settings of the chart.
+   * `surface`, `chart` and `canvas` atoms: the sidebar's layout (`flush`,
+   * `floating`), the style of the active menu item (`tinted`, `solid`,
+   * `outline`), the corners of the icon wells (`rounded`, `circle`, `square`),
+   * the border and the shadows of cards and controls, the seven settings of the
+   * chart and the backdrop of the canvas (`glow`, `none`, `wash`, `aurora`).
    * The compiler adds those of the chosen value to the formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
@@ -108,6 +110,10 @@ const FORMULAS: Formulas = {
     "--dms-radius-tab-badge": "calc(var(--ui-radius) * 0.75)",
     "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow": "none",
+    "--dms-canvas-gradient-1":
+      "color-mix(in srgb, var(--ui-color-primary-500) 8%, transparent), transparent 70%",
+    "--dms-canvas-gradient-2":
+      "color-mix(in srgb, var(--ui-color-secondary-500) 6%, transparent), transparent 70%",
     "--dms-stage-glow": "none",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-600) 55%, transparent)",
@@ -168,7 +174,11 @@ const FORMULAS: Formulas = {
     "--dms-accent-fill-hover": "var(--ui-color-primary-300)",
     "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow":
-      "radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%)",
+      "radial-gradient(900px 600px at 85% -10%, var(--dms-canvas-gradient-1))",
+    "--dms-canvas-gradient-1":
+      "color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%",
+    "--dms-canvas-gradient-2":
+      "color-mix(in srgb, var(--ui-color-secondary-400) 5.5%, transparent), transparent 70%",
     "--dms-stage-glow":
       "radial-gradient(closest-side, color-mix(in srgb, var(--ui-color-primary-400) 10%, transparent), transparent)",
     "--dms-focus-ring":
@@ -341,6 +351,7 @@ const CHOICE_FORMULAS = {
   ...SIDEBAR_NAV_CHOICES,
   ...SURFACE_CHOICES,
   chart: CHART_CHOICES,
+  canvas: CANVAS_CHOICES,
 } as const satisfies ChoiceFormulas;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<
