@@ -38,7 +38,6 @@ const valueSets = ({ resolved, increasedContrast }) =>
 
 const NO_SHADOW = "0 0 #0000";
 
-/** The page variable each output follows under the first value of its choice. */
 const FOLLOWS = {
   "--dms-card-border-width": "--border-width-thin",
   "--dms-card-shadow": "--dms-shadow-card",
@@ -76,7 +75,6 @@ const CARD_TABLE = {
   glow: "var(--dms-shadow-glow)",
 };
 
-/** The raised controls, every other boxed button, and the active tile of the pill tabs, per style. */
 const CONTROL_TABLE = {
   soft: ["var(--shadow-xs)", NO_SHADOW, "var(--shadow-sm)"],
   none: [NO_SHADOW, NO_SHADOW, NO_SHADOW],
@@ -140,6 +138,17 @@ await test("the default compile gives each output the value of the page variable
     "var(--radius-md)",
     NO_SHADOW,
   ]);
+});
+
+await test("a style that casts no shadow compiles each shadow output to a zero shadow, never `none`, since a Tailwind shadow class lays the output in one comma list with the ring and the inset highlight and `none` in that list voids the whole box-shadow; an output written `none` fails it", () => {
+  const none = { cardShadow: "none", controlShadow: "none" };
+  const shadows = OUTPUTS.filter((output) => output.includes("shadow"));
+  for (const [name, values] of valueSets(
+    compiledWith({ surface: { "*": none } }),
+  )) {
+    for (const output of shadows)
+      assert.equal(values[output], NO_SHADOW, `${output} ${name}`);
+  }
 });
 
 await test("the three shadow styles draw as the table says, the hard one in the strongest text color and the diffuse and glow ones in the primary color, lighter in light and from step 400 in dark; a hard shadow that blurs, a diffuse one that reads one primary step in both schemes, or a glow without its ring fails it", () => {

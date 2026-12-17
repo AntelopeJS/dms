@@ -33,7 +33,6 @@ async function render(
   return renderToString(app);
 }
 
-/** The tag that opens the card: the first element of the markup. */
 function cardRoot(html: string): string {
   const root = /^<[^>]+>/.exec(html.trim())?.[0];
   if (root === undefined) throw new Error(`no root element in ${html}`);
@@ -66,6 +65,17 @@ describe("the wash of a toned KPI card", () => {
       const root = cardRoot(await render({ variant }));
       expect(root).not.toContain("bg-linear-to-b");
       expect(root).not.toContain("-line)");
+    },
+  );
+
+  it.each(TONES)(
+    "lays the %s tint over the card's surface as a gradient and sets no background colour, so the surface shows through the translucent tint (fails when a wash replaces the surface with a bg colour)",
+    (tone) => {
+      const classes = DMS_TONE_CARD[tone].split(" ");
+      expect(classes).toContain("bg-linear-to-b");
+      expect(classes.filter((name) => /^bg-(?!linear-)/.test(name))).toEqual(
+        [],
+      );
     },
   );
 
