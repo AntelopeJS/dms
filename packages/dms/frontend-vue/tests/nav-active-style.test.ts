@@ -290,9 +290,25 @@ describe("the active item of the collapsed rail", () => {
       "UIcon",
       defineComponent(() => () => h("i")),
     );
+    app.component(
+      "UPopover",
+      defineComponent(
+        (_, { slots }) =>
+          () =>
+            h("span", slots.default?.()),
+      ),
+    );
+    app.component(
+      "DmsRowButton",
+      defineComponent(
+        (_, { slots }) =>
+          () =>
+            h("button", slots.default?.()),
+      ),
+    );
     app.mount(host);
     await nextTick();
-    return defined(host.querySelector<HTMLElement>("a, div"));
+    return defined(host.querySelector<HTMLElement>("a, div, button"));
   }
 
   it("draws the nav variables for the tint, the hover tint, the label and the ring of the active item (fails when the rail draws no active state)", async () => {
@@ -317,5 +333,19 @@ describe("the active item of the collapsed rail", () => {
     });
     expect(link.classList).toContain("hover:bg-elevated");
     expect(link.className).not.toContain("--dms-nav-active");
+  });
+
+  it("marks a category whose page is current, which the rail draws as one button over a popover (fails when only a leaf of the rail can be active)", async () => {
+    const category = await mountItem({
+      label: "Sales",
+      icon: "i-ph-receipt",
+      children: [
+        { label: "Quotes", to: "/quotes" },
+        { label: "Orders", to: "/orders/123", active: true },
+      ],
+    });
+    expect(category.tagName).toBe("BUTTON");
+    expect(category.classList).toContain("bg-(--dms-nav-active-bg)");
+    expect(category.classList).toContain("text-(--dms-nav-active-text)");
   });
 });

@@ -87,11 +87,22 @@ const props = withDefaults(defineProps<CollapsedMenuItemProps>(), {
   level: 0,
 });
 
+interface ActiveTree {
+  active?: boolean;
+  children?: readonly ActiveTree[];
+}
+
+function holdsCurrent(item: ActiveTree): boolean {
+  return item.active === true || (item.children ?? []).some(holdsCurrent);
+}
+
 const ui = computed(() =>
   theme({
     isTopLevel: props.isTopLevel,
     isAccent: props.item.variant === "accent",
-    isActive: props.item.active === true,
+    isActive: props.isTopLevel
+      ? holdsCurrent(props.item)
+      : props.item.active === true,
     previewState: props.item.lockReason ? undefined : props.item.previewState,
     locked: props.item.lockReason !== undefined,
   }),
