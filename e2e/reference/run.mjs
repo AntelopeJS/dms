@@ -137,19 +137,13 @@ function removeContainer() {
 async function main(argv) {
   const args = argv.filter((arg, at) => at > 0 || arg !== "--");
   for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.on(signal, () => {
-      removeContainer();
-      process.exit(1);
-    });
+    process.on(signal, () => process.exit(1));
   }
   ensureImage();
-  try {
-    startServer();
-    await waitForServer();
-    return await playwrightTest(serverAddress(), args);
-  } finally {
-    removeContainer();
-  }
+  process.on("exit", removeContainer);
+  startServer();
+  await waitForServer();
+  return playwrightTest(serverAddress(), args);
 }
 
 process.exit(await main(process.argv.slice(2)));
