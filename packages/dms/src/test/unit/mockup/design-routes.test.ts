@@ -494,9 +494,9 @@ describe("[unit] mockup design routes starting from a preset", function () {
 
     expect(previewed.document).to.deep.equal(stored);
     expect(previewed.document.tokens.base).to.deep.include(RADIUS);
-    expect(previewed.document.theme).to.deep.include({
-      roles: { primary: "violet" },
-    });
+    expect(previewed.document.theme)
+      .to.deep.include({ colorModes: ["dark"] })
+      .and.to.have.nested.property("roles.primary", "violet");
     expect(previewed.values.light["--ui-radius"]).to.equal("0.5rem");
   });
 
