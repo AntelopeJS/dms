@@ -177,6 +177,7 @@ function designModule(
   ]);
   const design = objectCode([
     ["uiColors", JSON.stringify(compiled.uiColors)],
+    ["colorModes", JSON.stringify(compiled.colorModes)],
     ["inputRoles", JSON.stringify(compiled.inputRoles)],
     ["ui", JSON.stringify(compiled.ui)],
     ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
