@@ -46,6 +46,7 @@ import {
   isFullRadius,
 } from "./full-radius.mjs";
 import { monoFontClassDebt } from "./mono-font.mjs";
+import { effectClassDebt } from "./effects.mjs";
 import { layerMessage } from "./layers.mjs";
 import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
@@ -54,7 +55,7 @@ import { HALO_STEPS, SHADOW_STEPS } from "./vocabulary.mjs";
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable" | "no-raw-border-width" | "no-full-radius" | "no-mono-outside-code" | "no-raw-nav-style" | "no-fixed-surface-shadow" | "no-fixed-card-frame"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-raw-effect" | "no-unknown-variable" | "no-raw-border-width" | "no-full-radius" | "no-mono-outside-code" | "no-raw-nav-style" | "no-fixed-surface-shadow" | "no-fixed-card-frame"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {object} Debt
  * @property {DesignRule} rule
@@ -318,16 +319,15 @@ function hinted(raw) {
   return match ? { hint: match[1], value: match[2] } : { hint: "", value: raw };
 }
 
-const LAYER_UTILITY = /^(?:z|backdrop-blur)$/;
+const LAYER_UTILITY = /^z$/;
 
 /**
  * @param {Subject} subject
- * @param {string} root
  * @param {string} value
- * @returns {Debt | undefined} The debt of an arbitrary `z-[N]` or `backdrop-blur-[...]`.
+ * @returns {Debt | undefined} The debt of an arbitrary `z-[N]`.
  */
-function layerDebt(subject, root, value) {
-  const message = layerMessage(subject, root, value);
+function layerDebt(subject, value) {
+  const message = layerMessage(subject, value);
   return message ? debt("no-arbitrary-layer", message) : undefined;
 }
 
@@ -344,7 +344,7 @@ function arbitraryClassDebt(subject, root, raw, modifier) {
   const value = hinted(raw).value.replace(/_/g, " ");
   return KEYWORDS.has(value.toLowerCase())
     ? undefined
-    : layerDebt(subject, root, value);
+    : layerDebt(subject, value);
 }
 
 /**
@@ -391,7 +391,8 @@ function findClassDebt(token) {
   const raw =
     borderWidthClassDebt(token, parts) ??
     fullRadiusClassDebt(token, parts) ??
-    monoFontClassDebt(parts);
+    monoFontClassDebt(parts) ??
+    effectClassDebt(token, parts);
   if (raw) return raw;
   if (utility.startsWith("[") && utility.endsWith("]")) {
     const colon = utility.indexOf(":");

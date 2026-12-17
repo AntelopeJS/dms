@@ -27,8 +27,9 @@ const RULES = {
   "no-off-scale-radius": "Disallow a radius off the radius scale.",
   "no-raw-shadow": "Disallow a shadow that is not a shadow token.",
   "no-off-scale-spacing": "Disallow a spacing off the spacing scale.",
-  "no-arbitrary-layer":
-    "Disallow an arbitrary z-index or backdrop blur instead of a step.",
+  "no-arbitrary-layer": "Disallow an arbitrary z-index instead of a step.",
+  "no-raw-effect":
+    "Disallow a backdrop blur or a gradient that does not read a themed variable.",
   "no-unknown-variable":
     "Disallow a CSS variable that the design, the settings and the file do not name.",
   "no-raw-border-width":
@@ -110,6 +111,7 @@ const rules = {
   "no-raw-shadow": ruleModule("no-raw-shadow"),
   "no-off-scale-spacing": ruleModule("no-off-scale-spacing"),
   "no-arbitrary-layer": ruleModule("no-arbitrary-layer"),
+  "no-raw-effect": ruleModule("no-raw-effect"),
   "no-unknown-variable": ruleModule("no-unknown-variable"),
   "no-raw-border-width": ruleModule("no-raw-border-width"),
   "no-full-radius": ruleModule("no-full-radius"),

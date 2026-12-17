@@ -1,0 +1,204 @@
+import { RuleTester } from "eslint";
+import dms from "../src/index.mjs";
+import { EMAIL_FILE } from "./helpers/email.mjs";
+import { fails, passes, typescript, vue } from "./helpers.mjs";
+
+const rule = dms.rules["no-raw-effect"];
+const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
+
+/**
+ * @param {string} token
+ * @returns {{ message: RegExp }} The report of a backdrop blur: the class, then the three themed blurs it offers.
+ */
+const blur = (token) => ({
+  message: new RegExp(
+    `^'${escaped(token)}' blurs the backdrop with a value of its own: use backdrop-blur-\\(--dms-blur-<purpose>\\), which the design system sets: --dms-blur-badge, --dms-blur-chrome or --dms-blur-veil\\.$`,
+    "u",
+  ),
+});
+
+/**
+ * @param {string} token
+ * @param {string} what
+ * @returns {{ message: RegExp }} The report of a gradient: the class, what it does, then the themed images it offers.
+ */
+const gradient = (token, what) => ({
+  message: new RegExp(
+    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-avatar-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.$`,
+    "u",
+  ),
+});
+
+/** @param {string} text @returns {string} `text` as a pattern. */
+const escaped = (text) => text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&");
+
+/**
+ * @param {string} name
+ * @param {string} html
+ * @param {{ message: RegExp }[]} errors
+ * @returns {import("eslint").RuleTester.InvalidTestCase} A template that reports `errors` in order.
+ */
+const reports = (name, html, errors) => ({
+  ...fails(name, html, []),
+  errors,
+});
+
+vue.run("no-raw-effect in a class", rule, {
+  valid: [
+    passes(
+      "a blur that reads a themed variable passes, in each way Tailwind writes a variable and under a variant; a reader that refuses every blur reports them",
+      '<div class="backdrop-blur-(--dms-blur-veil) backdrop-blur-(length:--dms-blur-chrome) backdrop-blur-[var(--dms-blur-badge)] data-[state=open]:backdrop-blur-(--dms-blur-veil)" />',
+    ),
+    passes(
+      "an image that reads a themed variable passes, with a state variant and a pseudo-element; a reader that refuses every background image reports them",
+      '<div class="bg-(image:--dms-wash-primary-image) hover:bg-(image:--dms-row-current-image) after:bg-(image:--dms-loading-sweep-image)" />',
+    ),
+    passes(
+      "a background colour, a size, a position, a repeat and an opacity pass; a reader that matches every bg- class reports them",
+      '<div class="bg-default bg-(--ui-bg) bg-primary/10 bg-[length:14px_14px] bg-size-[100%_12px] bg-center bg-no-repeat bg-none" />',
+    ),
+    passes(
+      "a mask gradient and the other filters pass, since they draw no background; a reader that matches any gradient( or any blur reports them",
+      '<div class="[mask-image:linear-gradient(to_bottom,black,transparent)] blur-[3px] backdrop-saturate-150 [background:var(--dms-wash-warning-image)] [backdrop-filter:blur(var(--dms-blur-veil))]" />',
+    ),
+    passes(
+      "classes that only start like a stop pass; a reader that matches by prefix without the hyphen reports them",
+      '<div class="top-0 tracking-wide translate-x-1 tooltip viaduct fromage" />',
+    ),
+    {
+      name: "an e-mail file reports nothing, because a mail client reads no variable",
+      filename: EMAIL_FILE,
+      code: '<template><p class="backdrop-blur-sm bg-linear-to-b" /></template>',
+    },
+  ],
+  invalid: [
+    reports(
+      "a step, the bare class, none, a literal, a Tailwind theme variable and a variable of no theme are refused; a reader that lets a step or any var() through passes them",
+      '<div class="backdrop-blur backdrop-blur-xs backdrop-blur-sm backdrop-blur-3xl backdrop-blur-none backdrop-blur-[3px] backdrop-blur-(--blur-xs) backdrop-blur-[var(--b)]" />',
+      [
+        blur("backdrop-blur"),
+        blur("backdrop-blur-xs"),
+        blur("backdrop-blur-sm"),
+        blur("backdrop-blur-3xl"),
+        blur("backdrop-blur-none"),
+        blur("backdrop-blur-[3px]"),
+        blur("backdrop-blur-(--blur-xs)"),
+        blur("backdrop-blur-[var(--b)]"),
+      ],
+    ),
+    reports(
+      "a blur under a variant names the whole class; a reader that reads only the bare utility misses it",
+      '<div class="hover:backdrop-blur-md max-sm:backdrop-blur-none!" />',
+      [blur("hover:backdrop-blur-md"), blur("max-sm:backdrop-blur-none!")],
+    ),
+    reports(
+      "an arbitrary property that blurs without a themed variable is refused, also next to a themed one; a reader that tests only the class forms misses it",
+      '<div class="[backdrop-filter:blur(8px)] [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)_var(--dms-blur-veil)]" />',
+      [
+        blur("[backdrop-filter:blur(8px)]"),
+        blur("[-webkit-backdrop-filter:blur(8px)]"),
+        blur("[backdrop-filter:blur(8px)_var(--dms-blur-veil)]"),
+      ],
+    ),
+    reports(
+      "every gradient image utility is refused, linear, radial, conic, the v3 direction and one that reads a variable; a reader that checks only bg-linear-to-* misses the rest",
+      '<div class="bg-linear-to-b bg-linear-100 bg-linear-(--angle) bg-radial bg-radial-[at_50%_50%] bg-conic-180 bg-gradient-to-r" />',
+      [
+        gradient("bg-linear-to-b", "draws a gradient"),
+        gradient("bg-linear-100", "draws a gradient"),
+        gradient("bg-linear-(--angle)", "draws a gradient"),
+        gradient("bg-radial", "draws a gradient"),
+        gradient("bg-radial-[at_50%_50%]", "draws a gradient"),
+        gradient("bg-conic-180", "draws a gradient"),
+        gradient("bg-gradient-to-r", "draws a gradient"),
+      ],
+    ),
+    reports(
+      "every stop utility is refused, with its position, a colour, a variable, an opacity and a variant; a reader that checks only from- misses via- and to-",
+      '<div class="from-primary-500 via-(--ui-assistant)/25 to-transparent from-30% to-70% after:from-transparent" />',
+      [
+        gradient("from-primary-500", "sets a gradient stop"),
+        gradient("via-(--ui-assistant)/25", "sets a gradient stop"),
+        gradient("to-transparent", "sets a gradient stop"),
+        gradient("from-30%", "sets a gradient stop"),
+        gradient("to-70%", "sets a gradient stop"),
+        gradient("after:from-transparent", "sets a gradient stop"),
+      ],
+    ),
+    reports(
+      "an arbitrary gradient background is refused whatever its kind and its type hint; a reader that matches only bg-[linear-gradient( misses the repeating and the radial ones",
+      '<div class="bg-[repeating-linear-gradient(-45deg,red_0_1px,transparent_1px_10px)] bg-[radial-gradient(var(--ui-border)_1px,transparent_1px)] bg-[image:linear-gradient(red,blue)]" />',
+      [
+        gradient(
+          "bg-[repeating-linear-gradient(-45deg,red_0_1px,transparent_1px_10px)]",
+          "draws a gradient",
+        ),
+        gradient(
+          "bg-[radial-gradient(var(--ui-border)_1px,transparent_1px)]",
+          "draws a gradient",
+        ),
+        gradient("bg-[image:linear-gradient(red,blue)]", "draws a gradient"),
+      ],
+    ),
+    reports(
+      "an arbitrary background property with a gradient is refused; a reader that tests only bg-[...] misses it",
+      '<div class="[background:linear-gradient(red,blue),var(--ui-bg)] [background-image:radial-gradient(red,blue)]" />',
+      [
+        gradient(
+          "[background:linear-gradient(red,blue),var(--ui-bg)]",
+          "draws a gradient",
+        ),
+        gradient(
+          "[background-image:radial-gradient(red,blue)]",
+          "draws a gradient",
+        ),
+      ],
+    ),
+  ],
+});
+
+typescript.run("no-raw-effect in a script", rule, {
+  valid: [
+    {
+      name: "a tv() slot with themed variables passes",
+      filename: "card.ts",
+      code: 'export const card = tv({ slots: { base: "bg-(image:--dms-wash-primary-image) backdrop-blur-(--dms-blur-chrome)" } });',
+    },
+  ],
+  invalid: [
+    {
+      name: "a tv() slot and a template literal report the blur and the gradient; a reader that reads only template markup misses them",
+      filename: "card.ts",
+      code: 'export const card = tv({ slots: { base: "bg-linear-to-b from-a to-b backdrop-blur-sm" } });\nexport const veilClass = `backdrop-blur-xs ${x}`;',
+      errors: [
+        gradient("bg-linear-to-b", "draws a gradient"),
+        gradient("from-a", "sets a gradient stop"),
+        gradient("to-b", "sets a gradient stop"),
+        blur("backdrop-blur-sm"),
+        blur("backdrop-blur-xs"),
+      ],
+    },
+  ],
+});
+
+css.run("no-raw-effect in a stylesheet", rule, {
+  valid: [
+    {
+      name: "a themed @apply passes, and a declaration is no class",
+      filename: "main.css",
+      code: ".a { @apply backdrop-blur-(--dms-blur-veil) bg-(image:--dms-wash-info-image); backdrop-filter: blur(4px); }\n",
+    },
+  ],
+  invalid: [
+    {
+      name: "an @apply of a blur step and a gradient is refused",
+      filename: "main.css",
+      code: ".a { @apply backdrop-blur-sm bg-linear-to-r from-red-500; }\n",
+      errors: [
+        blur("backdrop-blur-sm"),
+        gradient("bg-linear-to-r", "draws a gradient"),
+        gradient("from-red-500", "sets a gradient stop"),
+      ],
+    },
+  ],
+});

@@ -26,11 +26,10 @@ const EMAIL_COLOURS =
   "a light colour of the design that virtual:dms-design/resolved gives, since a mail client reads no theme variable";
 
 export const COLOUR_ROOT =
-  "bg|text|border(?:-[xytrblse])?|divide|ring(?:-offset)?|inset-ring|outline|decoration|accent|caret|fill|stroke|from|via|to|placeholder|(?:inset-|drop-|text-)?shadow";
+  "bg|text|border(?:-[xytrblse])?|divide|ring(?:-offset)?|inset-ring|outline|decoration|accent|caret|fill|stroke|placeholder|(?:inset-|drop-|text-)?shadow";
 export const PALETTE_CLASS = new RegExp(
   `^(${COLOUR_ROOT})-(white|black|(${Object.keys(ROLE_OF_PALETTE).join("|")})-(\\d{2,3}))(?:/(\\S+))?$`,
 );
-const OVERLAY_ROOT = /^(?:from|via|to)$/;
 
 /**
  * @param {string} message
@@ -116,10 +115,6 @@ export function paletteDebt(token, parts, match) {
       `Use ${classOf(parts, stepOf(root, `${exact}${alpha}`))} instead of '${token}': colours come from the theme${media}.`,
     );
   }
-  if (colour === "black" && OVERLAY_ROOT.test(root))
-    return hardColour(
-      `Use ${classOf(parts, stepOf(root, `media-overlay${alpha}`))} instead of '${token}': a scrim over a picture is the media overlay.`,
-    );
   return literalColourDebt(subject, root, token);
 }
 

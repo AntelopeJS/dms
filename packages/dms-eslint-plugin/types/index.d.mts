@@ -9,6 +9,7 @@ export type DesignSystemRule =
   | "no-raw-shadow"
   | "no-off-scale-spacing"
   | "no-arbitrary-layer"
+  | "no-raw-effect"
   | "no-unknown-variable"
   | "no-raw-border-width"
   | "no-full-radius"
