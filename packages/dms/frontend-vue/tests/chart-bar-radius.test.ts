@@ -11,9 +11,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ApexChartHost from "../layers/dms-ui/app/components/chart/ApexChartHost.vue";
 import {
   barRadiusToRedraw,
+  barSizeOf,
   bearableBarRadius,
-  requestedBarRadius,
-  withBearableBarRadius,
+  heatmapCellSize,
+  liveCorner,
+  requestedRadius,
+  withBearableRadius,
 } from "../layers/dms-ui/app/composables/chart/apexBarRadius";
 import { installApexDom } from "./helpers/chart-extra-runtime";
 
@@ -47,23 +50,84 @@ describe("the radius a bar can bear", () => {
 
   it("reads the radius an options tree asks for, if any", () => {
     expect(
-      requestedBarRadius({ plotOptions: { bar: { borderRadius: 7 } } }),
+      requestedRadius({ plotOptions: { bar: { borderRadius: 7 } } }, "bar"),
     ).toBe(7);
-    expect(requestedBarRadius({ plotOptions: { bar: {} } })).toBeUndefined();
-    expect(requestedBarRadius({ plotOptions: null })).toBeUndefined();
-    expect(requestedBarRadius({})).toBeUndefined();
+    expect(
+      requestedRadius({ plotOptions: { heatmap: { radius: 5 } } }, "heatmap"),
+    ).toBe(5);
+    expect(
+      requestedRadius({ plotOptions: { bar: {} } }, "bar"),
+    ).toBeUndefined();
+    expect(requestedRadius({ plotOptions: null }, "bar")).toBeUndefined();
+    expect(requestedRadius({}, "heatmap")).toBeUndefined();
+    expect(
+      requestedRadius({ plotOptions: { heatmap: { radius: 5 } } }, "bar"),
+    ).toBeUndefined();
   });
 
-  it("cuts the options' radius to the last bar size, and leaves them without one", () => {
+  it("cuts the options' radius to the last size of its own kind, and leaves them without one", () => {
     const options = {
       plotOptions: { bar: { borderRadius: 1000, columnWidth: "60%" } },
     };
-    expect(withBearableBarRadius(options, 40)).toEqual({
+    expect(withBearableRadius(options, "bar", 40)).toEqual({
       plotOptions: { bar: { borderRadius: 20, columnWidth: "60%" } },
     });
-    expect(withBearableBarRadius(options, undefined)).toBe(options);
+    expect(withBearableRadius(options, "bar", undefined)).toBe(options);
+    expect(withBearableRadius(options, undefined, 40)).toBe(options);
     const heatmap = { plotOptions: { heatmap: { radius: 1000 } } };
-    expect(withBearableBarRadius(heatmap, 40)).toBe(heatmap);
+    expect(withBearableRadius(heatmap, "bar", 40)).toBe(heatmap);
+    expect(withBearableRadius(heatmap, "heatmap", 18)).toEqual({
+      plotOptions: { heatmap: { radius: 9 } },
+    });
+  });
+});
+
+describe("the size a corner radius is cut against", () => {
+  it("reads a column's width and a horizontal bar's height (fails when the size is read from the other axis)", () => {
+    expect(barSizeOf(false, 30, 12)).toBe(30);
+    expect(barSizeOf(true, 30, 12)).toBe(12);
+    expect(barSizeOf(undefined, 30, 12)).toBe(30);
+    expect(barSizeOf(false, undefined, 12)).toBeUndefined();
+    expect(barSizeOf(false, 0, 12)).toBeUndefined();
+  });
+
+  it.each([
+    [600, 60, 5, 3, 20],
+    [100, 300, 5, 3, 20],
+    [60, 20, 1, 1, 20],
+  ])(
+    "is the shorter side of a cell in a %s by %s grid of %s points and %s series (fails when the cell's width alone, or its area, is read)",
+    (gridWidth, gridHeight, dataPoints, seriesCount, expected) => {
+      expect(
+        heatmapCellSize(gridWidth, gridHeight, dataPoints, seriesCount),
+      ).toBe(expected);
+    },
+  );
+
+  it.each([
+    [undefined, 60, 5, 3],
+    [600, 60, 0, 3],
+    [600, 60, 5, 0],
+    [Number.NaN, 60, 5, 3],
+  ])(
+    "is unknown while the grid is not laid out (%s, %s, %s, %s)",
+    (gridWidth, gridHeight, dataPoints, seriesCount) => {
+      expect(
+        heatmapCellSize(gridWidth, gridHeight, dataPoints, seriesCount),
+      ).toBeUndefined();
+    },
+  );
+
+  it("cuts a 60 by 20 cell's pill radius to 10, so the corners stay circles (fails when only the cell's width bounds it, which draws an ellipse)", () => {
+    const state = {
+      globals: { gridWidth: 300, gridHeight: 60, dataPoints: 5, series: [1, 2, 3] },
+      config: { plotOptions: { bar: {}, heatmap: { radius: 33_554_428 } } },
+    };
+    const corner = liveCorner("heatmap", state);
+    expect(corner?.size).toBe(20);
+    expect(barRadiusToRedraw(33_554_428, corner?.drawn ?? 0, corner?.size ?? 0)).toBe(10);
+    corner?.set(10);
+    expect(state.config.plotOptions.heatmap.radius).toBe(10);
   });
 });
 
@@ -127,8 +191,17 @@ afterEach(() => {
 interface DrawnChart {
   update: () => Promise<DrawnChart>;
   w: {
-    globals: { barWidth: number; animationEnded: boolean };
-    config: { plotOptions: { bar: { borderRadius: number } } };
+    globals: {
+      barWidth: number;
+      gridWidth: number;
+      gridHeight: number;
+      dataPoints: number;
+      series: unknown[];
+      animationEnded: boolean;
+    };
+    config: {
+      plotOptions: { bar: { borderRadius: number }; heatmap: { radius: number } };
+    };
   };
 }
 
@@ -173,9 +246,22 @@ interface ColumnOptions {
   redrawCeiling?: number;
 }
 
-/** Mount a column chart host and give back the chart Apex drew once it has settled. */
-async function drawnColumns(
-  radius: number,
+interface PlotOptions {
+  bar?: { horizontal: boolean; borderRadius: number; columnWidth: string };
+  heatmap?: { radius: number };
+}
+
+interface ChartInput {
+  apexType: string;
+  /** Tall enough that jsdom's stand-in text sizes leave Apex a grid. */
+  height: number;
+  plotOptions: PlotOptions;
+  series: unknown[];
+}
+
+/** Mount a chart host and give back the chart Apex drew once it has settled. */
+async function drawnChart(
+  { apexType, height, plotOptions, series }: ChartInput,
   { animations = ANIMATIONS_OFF, responsive = [], redrawCeiling }: ColumnOptions = {},
 ): Promise<DrawnChart> {
   const root = document.createElement("div");
@@ -183,8 +269,8 @@ async function drawnColumns(
   const drawn: DrawnChart[] = [];
   app = createApp(() =>
     h(ApexChartHost, {
-      apexType: "bar",
-      height: 300,
+      apexType,
+      height,
       options: {
         responsive,
         chart: {
@@ -200,11 +286,9 @@ async function drawnColumns(
             updated,
           },
         },
-        plotOptions: {
-          bar: { horizontal: false, borderRadius: radius, columnWidth: "60%" },
-        },
+        plotOptions,
       },
-      series: [{ name: "Billed", data: [3, 5, 4] }],
+      series,
     }),
   );
   app.mount(root);
@@ -215,6 +299,36 @@ async function drawnColumns(
   const [chart] = drawn;
   if (!chart) throw new Error("Apex drew no chart");
   return chart;
+}
+
+function drawnColumns(
+  radius: number,
+  options: ColumnOptions = {},
+): Promise<DrawnChart> {
+  return drawnChart(
+    {
+      apexType: "bar",
+      height: 300,
+      plotOptions: {
+        bar: { horizontal: false, borderRadius: radius, columnWidth: "60%" },
+      },
+      series: [{ name: "Billed", data: [3, 5, 4] }],
+    },
+    options,
+  );
+}
+
+function drawnHeatmap(radius: number): Promise<DrawnChart> {
+  return drawnChart({
+    apexType: "heatmap",
+    height: 600,
+    plotOptions: { heatmap: { radius } },
+    series: [
+      { name: "Mon", data: [1, 2, 3, 4, 5] },
+      { name: "Tue", data: [5, 4, 3, 2, 1] },
+      { name: "Wed", data: [2, 3, 1, 5, 4] },
+    ],
+  });
 }
 
 describe("the host's bars", () => {
@@ -263,6 +377,25 @@ describe("the host's bars under raw responsive options", () => {
     });
     expect(updated).toHaveBeenCalledTimes(1);
     await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(updated).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the host's heatmap cells", () => {
+  it("leaves a radius the cells can bear without a redraw (fails when it redraws on every draw)", async () => {
+    const chart = await drawnHeatmap(4);
+    expect(chart.w.config.plotOptions.heatmap.radius).toBe(4);
+    expect(updated).not.toHaveBeenCalled();
+  });
+
+  it("cuts a pill radius to half the cell's shorter side in one redraw (fails when the radius is left to SVG, which draws the corners of a wide cell as ellipses)", async () => {
+    const { globals, config } = (await drawnHeatmap(33_554_428)).w;
+    const shorterSide = Math.min(
+      globals.gridWidth / globals.dataPoints,
+      globals.gridHeight / globals.series.length,
+    );
+    expect(globals.gridWidth / globals.dataPoints).toBeGreaterThan(shorterSide);
+    expect(config.plotOptions.heatmap.radius).toBe(shorterSide / 2);
     expect(updated).toHaveBeenCalledTimes(1);
   });
 });

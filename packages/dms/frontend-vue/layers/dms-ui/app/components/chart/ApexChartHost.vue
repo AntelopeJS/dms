@@ -27,8 +27,11 @@ import type { RawOptionSection } from "../../build/composables/chart/apexRawOpti
 import { ensureApexLocale } from "../../composables/chart/apexLocales";
 import {
   barRadiusToRedraw,
-  requestedBarRadius,
-  withBearableBarRadius,
+  liveCorner,
+  requestedRadius,
+  roundedKindOf,
+  withBearableRadius,
+  type RadiusFitState,
 } from "../../composables/chart/apexBarRadius";
 
 interface Props {
@@ -55,22 +58,12 @@ interface ApexCore {
   update: () => Promise<ApexCore>;
   /**
    * Apex's state: `animationEnded` is false while the chart is animating, and
-   * the bars' laid-out sizes and the radius they were drawn with are known
-   * once it has drawn (`barWidth` for columns, `barHeight` for horizontal bars).
-   * `resized` and `dataChanged` are what its own resize redraw sets for a
-   * redraw that animates nothing.
+   * the laid-out sizes of its bars and cells and the radius they were drawn
+   * with are known once it has drawn. `resized` and `dataChanged` are what
+   * its own resize redraw sets for a redraw that animates nothing.
    */
-  w: {
-    globals: {
-      animationEnded: boolean;
-      resized: boolean;
-      dataChanged: boolean;
-      barWidth?: number;
-      barHeight?: number;
-    };
-    config: {
-      plotOptions: { bar: { horizontal?: boolean; borderRadius?: number } };
-    };
+  w: RadiusFitState & {
+    globals: { animationEnded: boolean; resized: boolean; dataChanged: boolean };
   };
 }
 
@@ -101,10 +94,10 @@ const ApexChart = defineAsyncComponent<Component>(async () => {
 const hostRef = ref<HTMLElement | null>(null);
 const chartRef = ref<ApexChartInstance | null>(null);
 let hostResizes: ResizeObserver | undefined;
-/** Size in px of one bar in the layout Apex drew last, which its radius is cut to. */
-let drawnBarSize: number | undefined;
-/** The bar size and requested radius the radius was last cut for. */
-let fittedFor: { barSize: number; requested: number } | undefined;
+/** Size in px of one bar or heatmap cell in the layout Apex drew last, which its radius is cut to. */
+let drawnCornerSize: number | undefined;
+/** The size and requested radius the radius was last cut for. */
+let fittedFor: { size: number; requested: number } | undefined;
 
 onMounted(() => {
   void ensureApexLocale(locale.value).catch(() => undefined);
@@ -198,7 +191,11 @@ const apexSeries = computed(() => rawApexInput(props.series ?? []));
 function apexOptions(options: Props["options"]): ApexInput {
   const chart = isObject(options.chart) ? options.chart : {};
   return rawApexInput({
-    ...withBearableBarRadius(options, drawnBarSize),
+    ...withBearableRadius(
+      options,
+      roundedKindOf(props.apexType),
+      drawnCornerSize,
+    ),
     chart: { ...chart, redrawOnParentResize: false },
   });
 }
@@ -246,19 +243,20 @@ watch(
 );
 
 function onDrawn() {
-  fitBarRadius();
+  fitCornerRadius();
   emit("drawn");
 }
 
 /**
- * Apex does not clamp a bar's corner radius to the bar, so once it has laid
- * the bars out the radius is cut to half the bar and the chart redrawn when
- * that is not what it drew (a design system's pill radius, a narrow column).
- * The redraw fires `updated` again and stops there: it draws what it was told.
- * A pair of bar size and requested radius is cut once. With `responsive`
- * options Apex rebuilds its configuration from the initial one, the requested
- * radius included, on every redraw, and a cut that is redone on each of them
- * would never end.
+ * Apex does not clamp a corner radius to the shape it rounds, so once it has
+ * laid the bars or heatmap cells out the radius is cut to half the bar, or to
+ * half the cell's shorter side, and the chart redrawn when that is not what it
+ * drew (a design system's pill radius, a narrow column, a short cell). The
+ * redraw fires `updated` again and stops there: it draws what it was told.
+ * A pair of size and requested radius is cut once. With `responsive` options
+ * Apex rebuilds its configuration from the initial one, the requested radius
+ * included, on every redraw, and a cut that is redone on each of them would
+ * never end.
  *
  * It sets the radius on Apex's live configuration and redraws from it:
  * Apex 4.7's `updateOptions` merges options of this size and then skips the
@@ -267,24 +265,23 @@ function onDrawn() {
  * and leaves `animationEnded` true: a redraw that still animates but is told
  * not to never reports its end, and the host's resize redraw waits for it.
  */
-function fitBarRadius(): void {
+function fitCornerRadius(): void {
   const chart = chartRef.value?.chart;
-  const requested = requestedBarRadius(props.options);
-  if (!chart || requested === undefined) return;
-  const { globals, config } = chart.w;
-  const bar = config.plotOptions.bar;
-  const barSize = bar.horizontal ? globals.barHeight : globals.barWidth;
-  if (barSize === undefined) return;
-  drawnBarSize = barSize;
-  if (fittedFor?.barSize === barSize && fittedFor.requested === requested) {
-    return;
-  }
-  const radius = barRadiusToRedraw(requested, bar.borderRadius ?? 0, barSize);
+  const kind = roundedKindOf(props.apexType);
+  const requested =
+    kind === undefined ? undefined : requestedRadius(props.options, kind);
+  if (!chart || kind === undefined || requested === undefined) return;
+  const corner = liveCorner(kind, chart.w);
+  if (!corner) return;
+  const { size } = corner;
+  drawnCornerSize = size;
+  if (fittedFor?.size === size && fittedFor.requested === requested) return;
+  const radius = barRadiusToRedraw(requested, corner.drawn, size);
   if (radius === undefined) return;
-  fittedFor = { barSize, requested };
-  bar.borderRadius = radius;
-  globals.resized = true;
-  globals.dataChanged = false;
+  fittedFor = { size, requested };
+  corner.set(radius);
+  chart.w.globals.resized = true;
+  chart.w.globals.dataChanged = false;
   void chart.update().catch(() => undefined);
 }
 
