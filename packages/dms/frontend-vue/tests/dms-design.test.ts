@@ -84,6 +84,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
       error: "red",
       neutral: "neutral",
     },
+    colorModes: ["light", "dark"],
     inputRoles: { assistant: "secondary" },
     ui: {},
     brand: {},
