@@ -251,7 +251,7 @@ function cycleGrid() {
   border: var(--border-width-thin) solid var(--ui-border);
   border-radius: var(--radius-lg);
   background: var(--dms-surface-card);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--dms-card-shadow);
   font-size: var(--text-sm);
   color: var(--ui-text-highlighted);
 }

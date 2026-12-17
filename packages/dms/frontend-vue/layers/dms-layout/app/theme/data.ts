@@ -94,7 +94,7 @@ const emptyTheme = {
   slots: {
     root: "gap-3 rounded-(--dms-radius-card)",
     avatar:
-      "rounded-lg bg-default bg-none ring ring-inset ring-accented shadow-(--shadow-sm) [&_[data-slot=icon]]:text-muted",
+      "rounded-lg bg-default bg-none ring ring-inset ring-accented shadow-(--dms-control-shadow-tile) [&_[data-slot=icon]]:text-muted",
     title: "font-semibold text-highlighted",
     description: "text-muted",
     actions: "mt-1",
@@ -109,7 +109,7 @@ const emptyTheme = {
     },
     variant: {
       outline: {
-        root: "bg-(--dms-surface-card) ring-default shadow-(--dms-shadow-card)",
+        root: "bg-(--dms-surface-card) ring-default shadow-(--dms-card-shadow)",
       },
       soft: { root: "bg-(--dms-bg-muted)", description: "text-muted" },
       subtle: {

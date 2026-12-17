@@ -152,7 +152,7 @@ const SELECT_TRIGGER_SIZES = {
  */
 const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
-  content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
+  content: "bg-default ring-accented rounded-lg shadow-(--dms-shadow-pop)",
   label: `${LABEL_MARKER_CLASS} font-label font-semibold uppercase tracking-widest text-dimmed`,
   item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",
@@ -308,7 +308,7 @@ const formFieldTheme = {
 
 /** v2 slider: 6px track on the pressed tint, accent-fill range and ring. */
 const sliderTheme = {
-  slots: { thumb: "bg-default shadow-sm" },
+  slots: { thumb: "bg-default shadow-(--dms-control-shadow-tile)" },
   variants: {
     color: {
       primary: {

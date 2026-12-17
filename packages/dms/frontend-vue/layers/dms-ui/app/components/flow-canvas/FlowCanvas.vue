@@ -513,7 +513,7 @@ defineExpose(flow);
   background: var(--dms-surface-card);
   border: var(--border-width-thin) solid var(--ui-border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--dms-shadow-pop);
   overflow: hidden;
 }
 
@@ -576,7 +576,7 @@ defineExpose(flow);
   border-radius: var(--radius-pill);
   background: var(--dms-surface-card);
   color: var(--ui-text-muted);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--dms-shadow-pop);
   cursor: pointer;
   pointer-events: auto;
   transition:

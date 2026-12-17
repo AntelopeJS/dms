@@ -82,7 +82,7 @@ const theme = tv({
     variant: {
       floating: {
         root: "pointer-events-none sticky bottom-1 z-5 h-0 [--dms-save-bar-h:50px]",
-        bar: "border-accented pointer-events-auto absolute inset-x-0 bottom-3 h-(--dms-save-bar-h) gap-3 rounded-lg border-thin bg-(--ui-bg) ps-4 pe-3 text-md shadow-lg transition-[opacity,translate,visibility] duration-200 ease-out",
+        bar: "border-accented pointer-events-auto absolute inset-x-0 bottom-3 h-(--dms-save-bar-h) gap-3 rounded-lg border-thin bg-(--ui-bg) ps-4 pe-3 text-md shadow-(--dms-shadow-pop) transition-[opacity,translate,visibility] duration-200 ease-out",
       },
       band: {
         root: "transition-[opacity,translate,visibility] duration-200 ease-out",
