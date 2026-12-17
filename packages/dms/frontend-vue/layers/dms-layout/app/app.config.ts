@@ -123,20 +123,23 @@ export default {
       },
       compoundVariants: [
         {
+          orientation: "vertical",
           variant: "pill",
           active: true,
-          highlight: false,
           class: {
-            link: "before:bg-primary/10 font-semibold",
+            link: "font-semibold text-(--dms-nav-active-text) before:bg-(--dms-nav-active-bg) before:inset-ring before:inset-ring-(--dms-nav-active-border)",
+            linkLeadingIcon:
+              "text-(--dms-nav-active-text) group-data-[state=open]:text-(--dms-nav-active-text)",
           },
         },
         {
+          orientation: "vertical",
           variant: "pill",
           active: true,
           highlight: true,
           disabled: false,
           class: {
-            link: "before:bg-primary/10 hover:before:bg-primary/15 font-semibold",
+            link: "hover:before:bg-(--dms-nav-active-bg-hover)",
           },
         },
 

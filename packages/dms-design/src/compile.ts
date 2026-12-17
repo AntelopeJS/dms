@@ -1,4 +1,5 @@
 import { renderAgentContext } from "./agent-context";
+import { chosenFormulas } from "./choices";
 import {
   componentCss,
   type ComponentUi,
@@ -16,7 +17,12 @@ import {
 } from "./axes";
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
-import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
+import {
+  type DmsLayer,
+  mergeFormulas,
+  prepareFormulas,
+  resolveInputRoles,
+} from "./formulas";
 import { chooseInks, prepareOnColours } from "./on-colours";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
@@ -387,7 +393,17 @@ export function compileDesign(
 ): CompiledDesign {
   const issues: DesignIssue[] = [];
   const inputRoles = resolveInputRoles(sources, dms.inputRoles ?? {}, issues);
-  const prepared = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const components = mergeComponents(
+    sources.map((source) => source.envelope.components),
+  );
+  const prepared = prepareFormulas(
+    mergeFormulas([
+      dms.formulas ?? {},
+      chosenFormulas(dms.choiceFormulas, components),
+    ]),
+    inputRoles,
+    issues,
+  );
   const onColours = prepareOnColours(dms.onColours ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
   const tokens = new Map<DesignInput, ResolvedToken[]>();
@@ -452,9 +468,6 @@ export function compileDesign(
       ]),
     );
   }
-  const components = mergeComponents(
-    sources.map((source) => source.envelope.components),
-  );
   return {
     css: `${cascade.css()}${componentCss(components)}`,
     uiColors: roles,

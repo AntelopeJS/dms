@@ -14,6 +14,7 @@ export {
   type ColorSpace,
   type ColorValue,
 } from "./color";
+export type { ChoiceFormulas, ChoiceVariables } from "./choices";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export {
   type AtomSettingKey,
@@ -21,6 +22,7 @@ export {
   ATOM_MARKERS,
   type AtomUi,
   CHROME_ATTRIBUTE,
+  type ChoiceKey,
   type ComponentAtom,
   COMPONENT_ATOM_NAMES,
   COMPONENT_ATOMS,
@@ -28,6 +30,7 @@ export {
   type ComponentSettings,
   type ComponentUi,
   EVERY_INSTANCE,
+  SETTING_CHOICES,
   SETTING_STEPS,
   type SettingsPlacement,
   type SteppedKey,

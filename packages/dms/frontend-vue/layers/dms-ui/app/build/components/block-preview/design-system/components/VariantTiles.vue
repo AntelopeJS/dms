@@ -38,6 +38,8 @@ const FILLS_TILE: ReadonlySet<AtomName> = new Set([
   "kpi",
   "table",
   "tabs",
+  "sidebar",
+  "nav",
 ]);
 
 const label = (sample: RegistryVariant): string =>

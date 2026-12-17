@@ -434,6 +434,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     catalog: mockup.catalog.byType,
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
+    land: studio.components.land,
     focusSpec: (pointer) => {
       mockup.database.close();
       mockup.panels.reveal("right");

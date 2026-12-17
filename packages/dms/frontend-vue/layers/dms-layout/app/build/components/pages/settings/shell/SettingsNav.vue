@@ -40,7 +40,7 @@ const theme = tv({
   variants: {
     active: {
       true: {
-        item: "bg-primary/10 font-semibold text-primary hover:bg-primary/10 hover:text-primary max-lg:border-primary/35",
+        item: "bg-(--dms-nav-active-bg) font-semibold text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg) hover:text-(--dms-nav-active-text) max-lg:border-primary/35",
       },
     },
     status: {

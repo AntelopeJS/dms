@@ -111,6 +111,34 @@
     background-attachment: fixed;
   }
 
+  .dms-sidebar {
+    --ui-text-highlighted: var(--dms-sidebar-text-highlighted);
+    --ui-text: var(--dms-sidebar-text);
+    --ui-text-toned: var(--dms-sidebar-text-toned);
+    --ui-text-muted: var(--dms-sidebar-text-muted);
+    --ui-text-dimmed: var(--dms-sidebar-text-dimmed);
+    --ui-border: var(--dms-sidebar-border);
+    --ui-bg-elevated: var(--dms-sidebar-hover);
+    --ui-primary: var(--dms-sidebar-active);
+    --dms-accent-fill: var(--dms-sidebar-active-fill);
+    --dms-accent-on-fill: var(--dms-sidebar-on-active);
+    --ui-on-primary: var(--dms-sidebar-on-active);
+    --ui-bg: var(--dms-sidebar-surface);
+    --dms-bg-field: var(--dms-sidebar-field);
+    --dms-nav-active-bg: var(--dms-sidebar-nav-active-bg);
+    --dms-nav-active-bg-hover: var(--dms-sidebar-nav-active-bg-hover);
+    --dms-nav-active-text: var(--dms-sidebar-nav-active-text);
+    --dms-nav-active-border: var(--dms-sidebar-nav-active-border);
+
+    background-color: var(--dms-sidebar-bg);
+    color: var(--dms-sidebar-text);
+    margin-block: var(--dms-sidebar-inset);
+    margin-inline-start: var(--dms-sidebar-inset);
+    border-radius: var(--dms-sidebar-radius);
+    border-block-width: var(--dms-sidebar-frame);
+    border-inline-start-width: var(--dms-sidebar-frame);
+  }
+
   .dms-card {
     background-color: var(--dms-surface-card);
     border: var(--border-width-thin) solid var(--ui-border);

@@ -194,6 +194,55 @@ describe("[unit] the design tools through the MCP server under safe access", fun
   });
 });
 
+describe("[unit] the design tools on the sidebar and nav choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the active item's style and the sidebar's layout, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Fill the active item and float the sidebar",
+      theme: {
+        components: {
+          nav: { "*": { active: "solid" } },
+          sidebar: { "*": { layout: "floating" } },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-nav-active-bg"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-nav-active-text"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-sidebar-nav-active-bg"]).to.match(/^#[\da-f]{6}$/);
+      expect(scheme["--dms-sidebar-frame"]).to.equal("1px");
+      expect(scheme["--dms-sidebar-inset"]).to.be.a("string");
+    }
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update refuses a style the nav does not list, and writes nothing (fails when the choice is stored unchecked)", async () => {
+    const refused = await callTool("design_update", {
+      action: "Ghost the active item",
+      theme: { components: { nav: { "*": { active: "ghost" } } } },
+    });
+    expect(refused.isError, refused.text).to.equal(true);
+    expect(designFileNames()).to.deep.equal([]);
+  });
+});
+
 describe("[unit] the design tools on a mockup's design system", function () {
   this.timeout(OP_TIMEOUT);
 

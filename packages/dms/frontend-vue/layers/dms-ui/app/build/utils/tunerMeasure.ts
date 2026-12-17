@@ -7,6 +7,13 @@ export interface TunerMetrics {
   radius: number;
 }
 
+export const TUNER_METRIC_KEYS: readonly (keyof TunerMetrics)[] = [
+  "padX",
+  "padY",
+  "text",
+  "radius",
+];
+
 const STEP_STYLE: Record<keyof TunerMetrics, (step: string) => string> = {
   padX: (step) => `padding-left: calc(var(--spacing) * ${step})`,
   padY: (step) => `padding-left: calc(var(--spacing) * ${step})`,

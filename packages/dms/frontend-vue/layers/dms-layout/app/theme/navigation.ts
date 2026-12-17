@@ -192,11 +192,14 @@ const linkTheme = {
 };
 
 /**
- * Horizontal navigation menu (`.hnav`): 32px muted items on a hover tint;
- * the active item is ink and semibold with an accent icon and a 2px accent
- * underline on the bar's bottom edge, never a filled pill. `variant="link"`
- * is the record sub-navigation: 40px items, the underline on the hairline.
- * Dropdown panels reuse the menu surface with rich two-line items.
+ * Horizontal navigation menu (`.hnav`): 32px muted items on a hover tint.
+ * The active item is semibold and reads the `--dms-nav-bar-active-*`
+ * variables, which the design system's `nav.active` fills: by default ink
+ * with an accent icon and a 2px accent underline on the bar's bottom edge,
+ * never a filled pill. `variant="link"` is the record sub-navigation, a tab
+ * strip that keeps the accent underline whatever the style: 40px items, the
+ * underline on the hairline. Dropdown panels reuse the menu surface with rich
+ * two-line items.
  */
 export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   {
@@ -224,6 +227,17 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   },
   {
     orientation: "horizontal",
+    variant: "pill",
+    active: true,
+    class: {
+      link: "font-semibold text-(--dms-nav-bar-active-text) before:bg-(--dms-nav-bar-active-bg) before:inset-ring before:inset-ring-(--dms-nav-bar-active-border) hover:before:bg-(--dms-nav-bar-active-bg-hover) after:absolute after:inset-x-2.5 after:-bottom-2.25 after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-(--dms-nav-bar-active-underline)",
+      linkLeadingIcon:
+        "text-(--dms-nav-bar-active-icon) group-data-[state=open]:text-(--dms-nav-bar-active-icon)",
+    },
+  },
+  {
+    orientation: "horizontal",
+    variant: "link",
     active: true,
     class: {
       link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-2.25 after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-primary",

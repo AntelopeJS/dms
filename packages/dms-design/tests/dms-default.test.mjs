@@ -47,6 +47,32 @@ await test("a design value declared in a stylesheet, an unclassified variable or
         "main.css outside .dms-card --dms-card-gap: hold it in a token of the DMS default, or keep it in the layout with why",
     },
     {
+      declarations: [
+        ...declarations,
+        {
+          file: "main.css",
+          block: "outside .dms-sidebar",
+          variable: "--ui-text-muted",
+          value: "#a9c9bb",
+        },
+      ],
+      finding:
+        "main.css outside .dms-sidebar --ui-text-muted: the DMS default compiles it, so the stylesheet declares a design value a second time",
+    },
+    {
+      declarations: [
+        ...declarations,
+        {
+          file: "main.css",
+          block: "outside .dms-card",
+          variable: "--ui-text-muted",
+          value: "var(--dms-sidebar-text-muted)",
+        },
+      ],
+      finding:
+        "main.css outside .dms-card --ui-text-muted: the DMS default compiles it, so the stylesheet declares a design value a second time",
+    },
+    {
       declarations: declarations.filter(
         ({ variable }) => variable !== "--dms-icon-warning-circle",
       ),

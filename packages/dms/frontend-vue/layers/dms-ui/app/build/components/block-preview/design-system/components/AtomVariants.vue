@@ -56,6 +56,8 @@ const label = (sample: RegistryVariant): string =>
 const FILLS_CELL: ReadonlySet<AtomName> = new Set([
   "input",
   "card",
+  "sidebar",
+  "nav",
   "kpi",
   "table",
   "tabs",
