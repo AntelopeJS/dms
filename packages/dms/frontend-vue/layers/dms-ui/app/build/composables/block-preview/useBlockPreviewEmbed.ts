@@ -51,7 +51,7 @@ import {
 import { createRenderScope } from "./previewRenderScope";
 import { createSwapHold } from "./previewSwapHold";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
-import { applyVariables } from "./previewVariables";
+import { type AtomConfigs, applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -94,6 +94,8 @@ interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
   /** The dashboard's branding, whose logo a mockup's system draws over in the preview. */
   brand?: { logo?: DmsBrandingLogo };
+  /** The app config's `ui`, whose atoms' default variants a mockup's system draws over in the preview. */
+  ui?: AtomConfigs;
   initialState: PreviewState | undefined;
   setLocale: PreviewLocaleSetter;
   /**

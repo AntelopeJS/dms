@@ -3,8 +3,10 @@ import {
   type DesignDocument,
 } from "../../layers/dms-ui/app/entries/utils/designSystem";
 import type { SummaryPhrase } from "../../layers/dms-ui/app/entries/utils/mockupVersions";
+import { compiledComponents } from "./mockup-design-values";
 import {
   fakeComponentsCss,
+  fakeComponentUi,
   fakeValues,
   rolesOf,
   type FakeDesign,
@@ -45,7 +47,13 @@ export interface FakeDesignHistory {
   answer: (url: string, init?: Init) => Promise<object> | undefined;
 }
 
-/** A document that names `brand` and gives `role` the palette `palette`, with a logo file when `logo` is set. */
+const RADIUS_OF_PALETTE = new Map([
+  ["dms", "sm"],
+  ["violet", "md"],
+  ["emerald", "lg"],
+]);
+
+/** A document that names `brand` and gives `role` the palette `palette`, with a logo file when `logo` is set, and a button radius that tells the palettes apart: `sm` for dms, `md` for violet, `lg` for emerald. */
 export function brandDocument(
   brand: string,
   palette: string,
@@ -58,7 +66,9 @@ export function brandDocument(
         ...(logo && { logo: { default: { light: logo } } }),
       },
       roles: { primary: palette },
-      components: { button: { padX: palette } },
+      components: {
+        button: { "*": { radius: RADIUS_OF_PALETTE.get(palette) } },
+      },
     },
     tokens: { base: {}, light: {}, dark: {} },
   };
@@ -68,10 +78,11 @@ export function brandDocument(
 export const V1_LOGO = "data:image/svg+xml;base64,djE=";
 const SERVED_LOGO = "/@dms-design/systems/omnitec/brand/logo-v3.svg";
 
-/** What the page previews are sent while nothing is previewed and the fake's system `omnitec`, which is not the platform's, is written: no variable, and the files of its own folder, which the dashboard's stylesheet does not draw. */
+/** What the page previews are sent while nothing is previewed and the fake's system `omnitec`, which is not the platform's, is written: no variable, and the files of its own folder, which the dashboard's stylesheet does not draw, and the atoms of its written design. */
 export const WRITTEN_VARIABLES = {
   light: {},
   dark: {},
+  atoms: compiledComponents({ button: { "*": { radius: "lg" } } }),
   assets: {
     faces: "/@dms-design/systems/omnitec/faces.css?v=v1",
     logo: {
@@ -192,6 +203,7 @@ export function fakeDesignHistory(
             increasedContrast: fakeValues(document),
             colors: Object.fromEntries(rolesOf(document)),
             componentsCss: fakeComponentsCss(document),
+            ui: fakeComponentUi(document),
           },
           document,
           logos: found.logos,

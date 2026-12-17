@@ -1,3 +1,4 @@
+import { compileDesign, parseDesign } from "@antelopejs/dms-design";
 import { z } from "zod";
 import type {
   DesignDocument,
@@ -230,10 +231,22 @@ export function fakeValues(document: DesignDocument): DesignValues {
   };
 }
 
-/** The surface rules a document compiles to here: its atom settings, named so a test can tell which design they hold. */
+/** What the design compiler writes for the atom settings `components`: the surface rules and the `ui` app config. */
+export function compiledComponents(components: DesignJson) {
+  const source = parseDesign((file) =>
+    file === "theme.json" ? JSON.stringify({ components }) : undefined,
+  );
+  if (!source) throw new Error("theme.json did not parse");
+  const { componentsCss, ui } = compileDesign([source]);
+  return { css: componentsCss, ui };
+}
+
+/** The surface rules a document's atom settings compile to, as the design compiler writes them. */
 export function fakeComponentsCss(document: DesignDocument): string {
-  const components = document.theme.components;
-  return components === undefined
-    ? ""
-    : `/* components ${JSON.stringify(components)} */`;
+  return compiledComponents(document.theme.components ?? {}).css;
+}
+
+/** The `ui` app config a document's atom settings compile to, as the design compiler writes it. */
+export function fakeComponentUi(document: DesignDocument) {
+  return compiledComponents(document.theme.components ?? {}).ui;
 }
