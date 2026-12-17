@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { ShadowStyle } from "@antelopejs/dms-design";
-import { SHADOW_STYLES } from "../../../utils/designComponents";
 import {
-  type DesignChange,
+  SHADOW_STYLES,
   shadowChange,
-} from "../../../utils/designSystemEdits";
+} from "../../../utils/designComponents";
+import type { DesignChange } from "../../../utils/designSystemEdits";
 
 /**
  * The shadow of the cards and the controls as one choice: a preset for each

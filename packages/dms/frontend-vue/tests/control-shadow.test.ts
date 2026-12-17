@@ -5,7 +5,7 @@ import UButton from "@nuxt/ui/runtime/components/Button.vue";
 import UInput from "@nuxt/ui/runtime/components/Input.vue";
 import { useAppConfig } from "@nuxt/ui/runtime/vue/composables/useAppConfig.js";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
-import { FIELD_TRIGGER_CLASS } from "../layers/dms-ui/app/build/utils/fieldTrigger";
+import { FIELD_TRIGGER_CLASS } from "../layers/dms-ui/app/entries/utils/fieldTrigger";
 
 const RAISED = "shadow-(--dms-control-shadow)";
 const FLAT = "shadow-(--dms-control-shadow-flat)";

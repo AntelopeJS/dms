@@ -9,6 +9,7 @@ import design from "virtual:dms-design";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./atomKey";
 import { DESIGN_ROLES, type DesignDocument } from "./designSystem";
+import type { DesignChange } from "./designSystemEdits";
 
 export { atomKey, type AtomName };
 
@@ -160,6 +161,25 @@ export function shadowStyleOf(
   const card = wide?.cardShadow ?? fallback;
   if (card !== (wide?.controlShadow ?? fallback)) return undefined;
   return SHADOW_STYLES.find((style) => style === card);
+}
+
+/**
+ * The change that gives the cards and the controls one shadow style. The
+ * DMS default's style is written as nothing, so the design system holds no
+ * setting for it.
+ */
+export function shadowChange(style: ShadowStyle): DesignChange {
+  const value = style === SHADOW_STYLES[0] ? null : style;
+  return {
+    kind: "atoms",
+    changes: (["cardShadow", "controlShadow"] as const).map((key) => ({
+      kind: "atom",
+      atom: "surface",
+      scope: "*",
+      key,
+      value,
+    })),
+  };
 }
 
 /** The settings of `atom` by scope, none for an atom the design system does not tune. */

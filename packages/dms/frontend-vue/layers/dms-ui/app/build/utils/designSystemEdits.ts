@@ -1,10 +1,5 @@
-import type {
-  AtomSettingKey,
-  ComponentAtomName,
-  ShadowStyle,
-} from "@antelopejs/dms-design";
+import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
-import { SHADOW_STYLES } from "./designComponents";
 import { atPath, isObject, tokensAt } from "./designTokenTree";
 import {
   type DesignDocument,
@@ -186,25 +181,6 @@ function radiusPatch(px: number): DesignPatch {
         ],
       ]),
     },
-  };
-}
-
-/**
- * The change that gives the cards and the controls one shadow style. The
- * DMS default's style is written as nothing, so the design system holds no
- * setting for it.
- */
-export function shadowChange(style: ShadowStyle): DesignChange {
-  const value = style === SHADOW_STYLES[0] ? null : style;
-  return {
-    kind: "atoms",
-    changes: (["cardShadow", "controlShadow"] as const).map((key) => ({
-      kind: "atom",
-      atom: "surface",
-      scope: "*",
-      key,
-      value,
-    })),
   };
 }
 

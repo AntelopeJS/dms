@@ -5,7 +5,7 @@ import IconWell, {
   type IconWellSize,
 } from "../layers/dms-ui/app/components/icon-well/IconWell.vue";
 import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vue";
-import StatCell from "../layers/dms-ui/app/build/components/stat/StatCell.vue";
+import StatCell from "../layers/dms-ui/app/entries/components/stat/StatCell";
 import type { ApiAnswer } from "./helpers/api-data-runtime";
 import { chartRuntime } from "./helpers/charts-runtime";
 
