@@ -3,8 +3,8 @@ import { createSSRApp, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import KpiCard from "../layers/dms-ui/app/components/kpi/KpiCard.vue";
-import { DMS_TONE_CARD } from "../layers/dms-ui/app/build/utils/tone";
-import { TONES } from "../../../interface-dms/src/tones";
+import { DMS_TONE_CARD } from "../layers/dms-ui/app/entries/utils/tone";
+import { TONES } from "@antelopejs/interface-dms/tones";
 import {
   extraRuntime,
   provideExtraRuntime,
