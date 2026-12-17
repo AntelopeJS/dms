@@ -120,12 +120,19 @@ describe("the size a corner radius is cut against", () => {
 
   it("cuts a 60 by 20 cell's pill radius to 10, so the corners stay circles (fails when only the cell's width bounds it, which draws an ellipse)", () => {
     const state = {
-      globals: { gridWidth: 300, gridHeight: 60, dataPoints: 5, series: [1, 2, 3] },
+      globals: {
+        gridWidth: 300,
+        gridHeight: 60,
+        dataPoints: 5,
+        series: [1, 2, 3],
+      },
       config: { plotOptions: { bar: {}, heatmap: { radius: 33_554_428 } } },
     };
     const corner = liveCorner("heatmap", state);
     expect(corner?.size).toBe(20);
-    expect(barRadiusToRedraw(33_554_428, corner?.drawn ?? 0, corner?.size ?? 0)).toBe(10);
+    expect(
+      barRadiusToRedraw(33_554_428, corner?.drawn ?? 0, corner?.size ?? 0),
+    ).toBe(10);
     corner?.set(10);
     expect(state.config.plotOptions.heatmap.radius).toBe(10);
   });
@@ -200,7 +207,10 @@ interface DrawnChart {
       animationEnded: boolean;
     };
     config: {
-      plotOptions: { bar: { borderRadius: number }; heatmap: { radius: number } };
+      plotOptions: {
+        bar: { borderRadius: number };
+        heatmap: { radius: number };
+      };
     };
   };
 }
@@ -262,7 +272,11 @@ interface ChartInput {
 /** Mount a chart host and give back the chart Apex drew once it has settled. */
 async function drawnChart(
   { apexType, height, plotOptions, series }: ChartInput,
-  { animations = ANIMATIONS_OFF, responsive = [], redrawCeiling }: ColumnOptions = {},
+  {
+    animations = ANIMATIONS_OFF,
+    responsive = [],
+    redrawCeiling,
+  }: ColumnOptions = {},
 ): Promise<DrawnChart> {
   const root = document.createElement("div");
   document.body.append(root);

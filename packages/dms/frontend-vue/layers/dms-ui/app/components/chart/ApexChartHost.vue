@@ -63,7 +63,11 @@ interface ApexCore {
    * its own resize redraw sets for a redraw that animates nothing.
    */
   w: RadiusFitState & {
-    globals: { animationEnded: boolean; resized: boolean; dataChanged: boolean };
+    globals: {
+      animationEnded: boolean;
+      resized: boolean;
+      dataChanged: boolean;
+    };
   };
 }
 
