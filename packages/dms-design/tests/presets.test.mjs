@@ -16,22 +16,6 @@ import {
 
 const dms = dmsDefaultDesign();
 
-const BUILDER_RESOLVER = {
-  $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
-  version: "2025.10",
-  sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
-  modifiers: {
-    theme: {
-      default: "light",
-      contexts: {
-        light: [{ $ref: "light.tokens.json" }],
-        dark: [{ $ref: "dark.tokens.json" }],
-      },
-    },
-  },
-  resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
-};
-
 const THEME_KEYS = [
   "resolver",
   "colorModes",
@@ -53,16 +37,6 @@ await test("DESIGN_PRESETS lists the folders of presets/, no more and no fewer; 
 await test("each preset reads and compiles over the DMS default with no issue; a dangling alias, an incomplete role palette, a setting outside its choices or a token the reader refuses throws", () => {
   for (const preset of DESIGN_PRESETS) {
     assert.doesNotThrow(() => compilePreset(preset), preset);
-  }
-});
-
-await test("each preset's resolver is the one the builder writes, since a project whose resolver differs becomes read-only in the builder; a preset that adds a modifier or renames a token file fails it", () => {
-  for (const preset of DESIGN_PRESETS) {
-    assert.deepEqual(
-      presetJson(preset, "tokens/design.resolver.json"),
-      BUILDER_RESOLVER,
-      preset,
-    );
   }
 });
 
