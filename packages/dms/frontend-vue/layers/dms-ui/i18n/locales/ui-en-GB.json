@@ -1929,6 +1929,7 @@
         "to_compose_ask": "Ask the agent to compose it",
         "to_create_sketch": "Sketch",
         "change_atom": "component setting",
+        "change_atoms": "component settings",
         "health_mark": "{count} contrast alert(s), lowest {ratio}:1: open Health",
         "ratio": "{ratio}:1",
         "export": "Export",

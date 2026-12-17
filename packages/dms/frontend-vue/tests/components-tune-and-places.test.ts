@@ -29,6 +29,24 @@ import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mock
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 import { buildCanvasCards } from "../layers/dms-ui/app/entries/utils/designComposition";
+import type { DesignChange } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
+
+const CHANGE_KINDS: Record<DesignChange["kind"], true> = {
+  role: true,
+  neutral: true,
+  seed: true,
+  "role-color": true,
+  shade: true,
+  font: true,
+  radius: true,
+  density: true,
+  token: true,
+  vision: true,
+  atom: true,
+  atoms: true,
+  logo: true,
+  start: true,
+};
 
 let app: App | undefined;
 let host: HTMLElement;
@@ -241,8 +259,15 @@ describe("a refused write in the component inspector", () => {
     expect(line.textContent).toContain("design/ changed since it was read");
   });
 
-  it("names a written atom setting in words (fails when the status prints the bare key of the atom change)", () => {
-    expect(en.dms.mockup.design_system.change_atom).toBeTypeOf("string");
-    expect(fr.dms.mockup.design_system.change_atom).toBeTypeOf("string");
-  });
+  it.each(Object.keys(CHANGE_KINDS))(
+    "names a written %s change in words in both locales (fails when the status prints the bare key of a change kind)",
+    (kind) => {
+      for (const phrases of [
+        en.dms.mockup.design_system,
+        fr.dms.mockup.design_system,
+      ]) {
+        expect(Object.keys(phrases)).toContain(`change_${kind}`);
+      }
+    },
+  );
 });
