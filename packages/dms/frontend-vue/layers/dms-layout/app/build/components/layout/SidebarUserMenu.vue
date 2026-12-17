@@ -75,7 +75,6 @@ function pickLanguage(code: string): void {
   else if (!props.preview) void changeLanguage(code);
 }
 
-/** The entry drawn as picked: the design system's only mode while it fixes one, else the user's choice. */
 const selectedColorMode = computed(
   () => forcedColorMode.value ?? colorModePreference.value,
 );

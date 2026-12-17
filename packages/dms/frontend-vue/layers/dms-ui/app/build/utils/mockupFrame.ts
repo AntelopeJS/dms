@@ -321,11 +321,6 @@ interface RenderRoute {
   fixed?: PreviewTheme;
 }
 
-/**
- * The theme the preview draws `page` in: the only mode of the mockup's design
- * system, `fixed`, which no page overrides; else the page's own theme; else
- * the canvas's `scheme`.
- */
 function pageTheme(
   page: MockupPageState,
   scheme: PreviewTheme,

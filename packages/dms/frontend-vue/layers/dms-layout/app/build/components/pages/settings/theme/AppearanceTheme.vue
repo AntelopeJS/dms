@@ -35,7 +35,6 @@ const { preferences, pick } = useAppearanceSave();
 const forcedColorMode = useForcedColorMode();
 const forcedColorModeReason = useForcedColorModeReason();
 
-/** The tile drawn as picked: the design system's only mode while it fixes one, else the user's choice. */
 const selectedColorMode = computed(
   () => forcedColorMode.value ?? preferences.colorMode.value,
 );
@@ -64,11 +63,7 @@ function pickColorMode(value: string): void {
         <ThemePreview :mode="option.value" class="h-29.5 w-full" />
       </template>
     </AppearanceOptionTile>
-    <p
-      v-if="forcedColorModeReason"
-      class="text-muted text-xs sm:col-span-3"
-      data-testid="color-mode-reason"
-    >
+    <p v-if="forcedColorModeReason" class="text-muted text-xs sm:col-span-3">
       {{ forcedColorModeReason }}
     </p>
   </div>
