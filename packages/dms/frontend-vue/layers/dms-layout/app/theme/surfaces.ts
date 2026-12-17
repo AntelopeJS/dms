@@ -17,9 +17,9 @@ import {
   UNCOVERED_PANEL_CLASS,
 } from "#dms-ui/app/entries/components/containers/constants";
 
-/** Floating panels (menus, popovers, toasts): accented hairline and the pop shadow. */
+/** Floating panels (menus and popovers): the popover surface, an accented hairline and the pop shadow. */
 const FLOATING_SURFACE =
-  "bg-default ring-accented shadow-(--dms-shadow-pop) rounded-lg";
+  "bg-(--dms-surface-popover) dms-surface-backdrop ring-accented shadow-(--dms-shadow-pop) rounded-lg";
 
 /** Topmost overlays: the brightest border and the modal shadow. */
 const OVERLAY_SURFACE =

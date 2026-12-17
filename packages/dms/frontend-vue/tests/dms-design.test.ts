@@ -74,6 +74,8 @@ it("gives a project without design/ the DMS default design system; a plugin that
     border: ["thin", "thick", "none"],
     cardShadow: ["soft", "none", "hard", "diffuse", "glow"],
     controlShadow: ["soft", "none", "hard", "diffuse", "glow"],
+    translucency: ["opaque", "frosted", "glass"],
+    blur: ["none", "sm", "md", "lg", "xl"],
     barRadius: ["default", "none", "xs", "sm", "md", "lg", "xl", "2xl", "full"],
     legendMarker: ["square", "circle"],
     grid: ["solid", "dashed", "none"],
@@ -135,6 +137,33 @@ it("draws a .dms-card from the border width and the shadow variables, which the 
   );
   expect(tuned).toContain("--dms-card-shadow: var(--dms-shadow-hard);");
   expect(tuned).not.toContain("--dms-card-shadow: var(--dms-shadow-card);");
+});
+
+it("draws the card, the sidebar and the ground behind the shell from the surface variables, and blurs the card and the sidebar through the one dms-surface-backdrop utility, which the default leaves at none; a stylesheet that paints the sidebar from its own colour, blurs with a Tailwind step or writes blur(0) fails it", async () => {
+  const rule = (css: string, selector: string) =>
+    new RegExp(`${selector.replaceAll(".", "\\.")} \\{[^}]*\\}`, "u").exec(
+      css,
+    )?.[0] ?? "";
+  const css = await stylesheet(await serve());
+  expect(rule(css, ".dms-sidebar")).toContain(
+    "background-color: var(--dms-surface-sidebar);",
+  );
+  expect(rule(css, ".dms-card")).toContain(
+    "background-color: var(--dms-surface-card);",
+  );
+  for (const selector of [".dms-sidebar", ".dms-card"]) {
+    expect(rule(css, selector), selector).toContain(
+      "backdrop-filter: var(--dms-surface-backdrop);",
+    );
+  }
+  expect(rule(css, ".dms-ground")).toContain(
+    "background-color: var(--dms-surface-ground);",
+  );
+  expect(rule(css, ".dms-ground")).toContain(
+    "background-image: var(--dms-surface-ground-layer);",
+  );
+  expect(css).toContain("--dms-surface-backdrop: none;");
+  expect(css).not.toMatch(/blur\(0/u);
 });
 
 it("exports the resolved light and dark values with the project's tokens; a plugin that exports the DMS default only fails it", async () => {

@@ -100,6 +100,14 @@
   );
 }
 
+/* The backdrop blur of a surface, the step the surface atom's blur chooses:
+   `none` unless the design system blurs, so an element that carries it is
+   neither a stacking context nor a containing block until then. */
+@utility dms-surface-backdrop {
+  -webkit-backdrop-filter: var(--dms-surface-backdrop);
+  backdrop-filter: var(--dms-surface-backdrop);
+}
+
 /* Card frame around primary components (design .card: surface-card
    background, hairline border, radius-xl, soft shadow). */
 @layer components {
@@ -109,6 +117,15 @@
   .dms-canvas {
     background-color: var(--ui-bg-muted);
     background-image: var(--dms-canvas-layer);
+    background-attachment: fixed;
+  }
+
+  /* What the shell draws behind its translucent surfaces: the page colour
+     while they are opaque, else the canvas, so the sidebar shows what the
+     pages show. */
+  .dms-ground {
+    background-color: var(--dms-surface-ground);
+    background-image: var(--dms-surface-ground-layer);
     background-attachment: fixed;
   }
 
@@ -131,13 +148,14 @@
     --dms-nav-active-text: var(--dms-sidebar-nav-active-text);
     --dms-nav-active-border: var(--dms-sidebar-nav-active-border);
 
-    background-color: var(--dms-sidebar-bg);
+    background-color: var(--dms-surface-sidebar);
     color: var(--dms-sidebar-text);
     margin-block: var(--dms-sidebar-inset);
     margin-inline-start: var(--dms-sidebar-inset);
     border-radius: var(--dms-sidebar-radius);
     border-block-width: var(--dms-sidebar-frame);
     border-inline-start-width: var(--dms-sidebar-frame);
+    @apply dms-surface-backdrop;
   }
 
   .dms-sidebar-logo-light {
@@ -153,6 +171,7 @@
     border: var(--dms-card-border-width) solid var(--ui-border);
     border-radius: var(--dms-radius-card);
     box-shadow: var(--dms-card-shadow);
+    @apply dms-surface-backdrop;
   }
 
   /* Floating surfaces (auth boxes, full-page panels) sit on an empty

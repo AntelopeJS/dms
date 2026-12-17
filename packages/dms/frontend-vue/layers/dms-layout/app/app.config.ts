@@ -61,7 +61,7 @@ export default {
     },
     dashboardNavbar: {
       slots: {
-        root: "gap-2 px-3 sm:px-4",
+        root: "gap-2 px-3 sm:px-4 bg-(--dms-surface-header) dms-surface-backdrop",
         left: "gap-1",
         right: "gap-0.5",
       },
