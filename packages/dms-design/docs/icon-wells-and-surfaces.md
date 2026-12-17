@@ -4,7 +4,7 @@ description: "The corners of the icon wells and the border and shadows of cards 
 mode: reference
 ---
 
-`iconWell` is the tinted tile behind an icon: the icon wells of the dashboard, the rank tiles and the icon chips of its lists. `surface` is what a card and a control draw around themselves: a border and a shadow. Both are tuned as a whole, under `*`. Each key takes one named choice, and the first value of its list is the look of the DMS default, so a design system that sets none renders the same as the default.
+`iconWell` is the tinted tile behind an icon: the icon wells of the dashboard, the rank tiles and the icon chips of its lists, and the icon tile of the page header. `surface` is what a card and a control draw around themselves: a border and a shadow. Both are tuned as a whole, under `*`. Each key takes one named choice, and the first value of its list is the look of the DMS default, so a design system that sets none renders the same as the default.
 
 | Atom | Setting | Values |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ mode: reference
 
 A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, no `ui` config and no marker. The variables are DMS formulas, so a token of the variable's path pins one and wins over the choice, as `dms.card-shadow` pins `--dms-card-shadow`. They hold in `resolved` and in `increasedContrast` as values, so a mockup frame drawn under another design system reads them. They need the DMS layer: `compileDesign(sources)` without it declares none of them.
 
-`iconWell.corners` sets the corners of the wells. A well of 36 px and up, the `lg`, `xl` and `2xl` sizes, reads `--dms-icon-well-radius`. The smaller wells, from `2xs` to `md`, the rank tiles and the icon chips of the rows read `--dms-icon-well-radius-sm`.
+`iconWell.corners` sets the corners of the wells. A well of 36 px and up, the `lg`, `xl` and `2xl` sizes, reads `--dms-icon-well-radius`. The smaller wells, from `2xs` to `md`, the rank tiles, the icon chips of the rows and the icon tile of the page header read `--dms-icon-well-radius-sm`.
 
 | Corners | `--dms-icon-well-radius` | `--dms-icon-well-radius-sm` |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ const theme = tv({
   slots: {
     root: "flex flex-wrap gap-x-3.5 gap-y-4 items-start",
     badge:
-      "mt-px rounded-md bg-primary/10 shrink-0 ring ring-inset ring-primary/35 flex items-center justify-center size-9",
+      "mt-px rounded-(--dms-icon-well-radius-sm) bg-primary/10 shrink-0 ring ring-inset ring-primary/35 flex items-center justify-center size-9",
     icon: "text-primary",
 
     content: "flex-1 min-w-0 md:flex-[1_1_16rem]",

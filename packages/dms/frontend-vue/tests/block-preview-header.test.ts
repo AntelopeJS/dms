@@ -362,6 +362,18 @@ describe("the page header a mockup draws", () => {
   });
 });
 
+describe("the icon tile of the page header a mockup draws", () => {
+  it("takes the small icon well radius, so the icon wells' corners reach it (fails when the tile keeps a step of the radius scale)", async () => {
+    await mountPreview(HEADER);
+    const tile = host.querySelector(
+      "[data-dms-preview-header] [data-icon=i-ph-shopping-cart]",
+    )?.parentElement;
+    const classes = tile?.className.split(" ") ?? [];
+    expect(classes).toContain("rounded-(--dms-icon-well-radius-sm)");
+    expect(classes).not.toContain("rounded-md");
+  });
+});
+
 describe("pressing a button of the page header a mockup draws", () => {
   const VIEWER_URL = "/studio/shop?page=order-new";
   const PRESSABLE: PreviewHeader = {
