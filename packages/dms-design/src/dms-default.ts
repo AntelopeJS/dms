@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
 import type { ChoiceFormulas } from "./choices";
+import { CHART_CHOICES } from "./dms-chart";
 import {
   SIDEBAR_DESCRIPTIONS,
   SIDEBAR_NAV_CHOICES,
@@ -36,12 +37,12 @@ export interface DmsDefaultDesign extends DmsLayer {
   /** The formulas in the contract the DMS gives agents and sketches, each with what it is for. */
   readonly publicFormulas: Readonly<Record<string, string>>;
   /**
-   * The variables of the named choices of the `sidebar`, `nav`, `iconWell` and
-   * `surface` atoms: the sidebar's layout (`flush`, `floating`), the style of
-   * the active menu item (`tinted`, `solid`, `outline`), the corners of the icon
-   * wells (`rounded`, `circle`, `square`), and the border and the shadows of
-   * cards and controls. The compiler adds those of the chosen value to the
-   * formulas.
+   * The variables of the named choices of the `sidebar`, `nav`, `iconWell`,
+   * `surface` and `chart` atoms: the sidebar's layout (`flush`, `floating`),
+   * the style of the active menu item (`tinted`, `solid`, `outline`), the
+   * corners of the icon wells (`rounded`, `circle`, `square`), the border and
+   * the shadows of cards and controls, and the seven settings of the chart.
+   * The compiler adds those of the chosen value to the formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
 }
@@ -270,7 +271,7 @@ const PUBLIC_FORMULAS = {
   "--font-heading":
     "The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.",
   "--font-data":
-    "The font of KPI values, amounts, chart axes and data labels, as font-data: the body font until a font.data token sets one.",
+    "The font of KPI values and amounts, and of the chart's axes and data labels when the chart atom's labelFont is data, as font-data: the body font until a font.data token sets one.",
   "--font-label":
     "The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.",
   "--border-width-thick":
@@ -339,6 +340,7 @@ const PUBLIC_FORMULAS = {
 const CHOICE_FORMULAS = {
   ...SIDEBAR_NAV_CHOICES,
   ...SURFACE_CHOICES,
+  chart: CHART_CHOICES,
 } as const satisfies ChoiceFormulas;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<
