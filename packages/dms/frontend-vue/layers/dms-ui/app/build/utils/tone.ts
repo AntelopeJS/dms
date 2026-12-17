@@ -26,6 +26,27 @@ export const DMS_TONE_WELL: Record<Tone, string> = {
   info: "bg-(--dms-info-tint) text-info ring-(--dms-info-line)",
 };
 
+/**
+ * The wash of a tinted card: the tone's tint laid over the card's own surface
+ * (a gradient of one colour, so the surface shows through the translucent
+ * tint) and its line as the border.
+ */
+export const DMS_TONE_CARD: Record<Tone, string> = {
+  neutral:
+    "bg-linear-to-b from-(--ui-bg-elevated) to-(--ui-bg-elevated) border-(--ui-border-accented)",
+  primary:
+    "bg-linear-to-b from-(--dms-accent-tint) to-(--dms-accent-tint) border-(--dms-accent-line)",
+  secondary:
+    "bg-linear-to-b from-secondary/10 to-secondary/10 border-secondary/35",
+  success:
+    "bg-linear-to-b from-(--dms-success-tint) to-(--dms-success-tint) border-(--dms-success-line)",
+  warning:
+    "bg-linear-to-b from-(--dms-warning-tint) to-(--dms-warning-tint) border-(--dms-warning-line)",
+  error:
+    "bg-linear-to-b from-(--dms-error-tint) to-(--dms-error-tint) border-(--dms-error-line)",
+  info: "bg-linear-to-b from-(--dms-info-tint) to-(--dms-info-tint) border-(--dms-info-line)",
+};
+
 /** v2 .status: the tone text on a soft tint of it. */
 export const DMS_TONE_SOFT: Record<Tone, string> = {
   neutral: "bg-elevated text-muted",
