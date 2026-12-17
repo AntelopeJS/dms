@@ -332,10 +332,10 @@ export function componentUi(components: ComponentSettings): ComponentUi {
 /** The attribute that keeps an element and its descendants out of the stylesheet's settings: the mockup editor's chrome. */
 export const CHROME_ATTRIBUTE = "data-dms-chrome";
 
-/** The attribute of the editor's design surfaces, inside its chrome, which only the editor's own settings rules reach. */
+/** The attribute of a design surface, which only the surfaces' settings rules reach: the editor's design boards, inside its chrome, and a mockup's page preview, which marks its document with it. The stylesheet's settings stay off a surface. */
 export const SURFACE_ATTRIBUTE = "data-dms-design-surface";
 
-/** Where a settings rule applies: the dashboard outside the editor's chrome, or the editor's design surfaces. */
+/** Where a settings rule applies: the dashboard outside the editor's chrome and the design surfaces, or the design surfaces. */
 export type SettingsPlacement = "dashboard" | "surfaces";
 
 const RADIUS_LITERALS = new Map([
@@ -408,7 +408,7 @@ function scopeSelector(scope: string): string {
 function placed(selector: string, placement: SettingsPlacement): string {
   return placement === "surfaces"
     ? `[${SURFACE_ATTRIBUTE}] ${selector}`
-    : `${selector}:not([${CHROME_ATTRIBUTE}] *)`;
+    : `${selector}:not(:is([${CHROME_ATTRIBUTE}], [${SURFACE_ATTRIBUTE}]) *)`;
 }
 
 function scopeRules(
@@ -438,9 +438,9 @@ function scopeRules(
 
 /**
  * The CSS of the settings, in the utilities layer, selecting the markers
- * every instance carries: the dashboard's outside the editor's chrome, or
- * the editor's design surfaces, which draw what the editor edits (a draft
- * among them). A scope's markers weigh more than Nuxt UI's own size classes,
+ * every instance carries: the dashboard's outside the editor's chrome and
+ * the design surfaces, or the design surfaces', which draw what the editor
+ * edits (a draft among them) and a mockup's page preview. A scope's markers weigh more than Nuxt UI's own size classes,
  * and a narrower scope more than a wider one. Empty without stepped settings.
  */
 export function componentCss(
