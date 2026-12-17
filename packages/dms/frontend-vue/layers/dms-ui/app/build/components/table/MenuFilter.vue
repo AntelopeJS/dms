@@ -4,7 +4,7 @@ import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 
 import type { Data, TableFilter, TableSharedData } from "./TableRoot.vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 import defu from "defu";
 import type { SelectItem } from "@nuxt/ui";

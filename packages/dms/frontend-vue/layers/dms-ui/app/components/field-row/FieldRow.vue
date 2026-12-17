@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
 import { atomMarker } from "../../build/atoms/marker";
 import { atomTheme } from "../../build/atoms/themeOverride";

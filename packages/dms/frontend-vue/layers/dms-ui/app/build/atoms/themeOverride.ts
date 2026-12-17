@@ -1,5 +1,5 @@
 import { type ComputedRef, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../utils/tv";
 import {
   isBoolean,
   isNull,

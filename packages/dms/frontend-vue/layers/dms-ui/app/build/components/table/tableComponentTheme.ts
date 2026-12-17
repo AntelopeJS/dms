@@ -1,5 +1,5 @@
 import { REORDER_HANDLE_CLASS } from "../../composables/table-view/useReorderHandles";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 
 const PANEL_MATCH_BG = "bg-(--dms-surface-card)";

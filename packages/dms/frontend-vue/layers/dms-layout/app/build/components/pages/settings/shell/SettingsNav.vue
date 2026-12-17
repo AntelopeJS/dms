@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,

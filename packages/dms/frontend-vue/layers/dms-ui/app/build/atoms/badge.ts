@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "../utils/tv";
 
 /**
  * `DmsStatusPill`: a tone's label in a soft or outline pill, led by a dot or

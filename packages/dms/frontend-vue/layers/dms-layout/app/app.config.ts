@@ -1,6 +1,7 @@
 import design from "virtual:dms-design";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
+import { DMS_TW_MERGE_CONFIG } from "#dms-ui/app/entries/utils/tv";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
 import { designBrandingLogo, designUi, designUiColors } from "./theme/design";
@@ -9,7 +10,6 @@ import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
   navigationTheme,
 } from "./theme/navigation";
-import { DMS_SHADOWS } from "./theme/shadows";
 import { surfacesTheme } from "./theme/surfaces";
 
 const ANTELOPE_ICON = "/images/antelope-logo/icon.svg";
@@ -28,11 +28,7 @@ function dmsLogo(): DmsBrandingLogo {
 
 export default {
   ui: {
-    tv: {
-      twMergeConfig: {
-        extend: { classGroups: { shadow: [{ shadow: [...DMS_SHADOWS] }] } },
-      },
-    },
+    tv: { twMergeConfig: DMS_TW_MERGE_CONFIG },
     colors: designUiColors(design),
     icons: {
       arrowDown: "i-ph-arrow-down-light",

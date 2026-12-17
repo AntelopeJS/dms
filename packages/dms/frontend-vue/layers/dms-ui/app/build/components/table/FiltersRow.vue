@@ -3,7 +3,7 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { nextTick, watch, type ShallowRef } from "vue";
 import { isJsonObject } from "../../utils/json";
 import type {

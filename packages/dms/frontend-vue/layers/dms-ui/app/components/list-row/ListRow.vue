@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed, useSlots } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";

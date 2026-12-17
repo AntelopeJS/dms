@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { Data } from "./TableRoot.vue";
 import { useTableConfigClipboard } from "../../composables/table/useTableConfigClipboard";
 

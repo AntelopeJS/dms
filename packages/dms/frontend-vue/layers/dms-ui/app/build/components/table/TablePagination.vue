@@ -3,7 +3,7 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { injectLocal, useIntersectionObserver } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { useTemplateRef, type ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";

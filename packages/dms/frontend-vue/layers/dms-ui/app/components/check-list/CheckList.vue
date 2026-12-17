@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 
 export type CheckListState = "ok" | "warn" | "error" | "pending" | "info";
 export type CheckListMarker = "icon" | "plain" | "glyph";

@@ -3,7 +3,7 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { TableViewViewsLayout } from "../../../composables/table-view/types";
 import type { TableViewChange } from "../../composables/table-view/utils/views";
 import { toneTextClass } from "../../utils/tone";

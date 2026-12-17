@@ -12,6 +12,20 @@ import dms, { variablesDeclaredIn } from "@antelopejs/dms-eslint-plugin";
  */
 const LIBRARY_VARIABLES = ["--front-height"];
 
+const FORGED_TOKEN_PATH = {
+  name: "jsonwebtoken",
+  importNames: ["decode", "default"],
+  message:
+    "decode() reads a forged token. Take the claims from verifiedSessionClaims() or from the route guard request context.",
+};
+
+const DMS_TV_PATH = {
+  name: "tailwind-variants",
+  importNames: ["tv", "createTV"],
+  message:
+    "tailwind-variants' own tv() merges with tailwind-merge's default config, which files border-thin as a border color and keeps rounded-md beside rounded-pill. Import tv from the DMS: #dms-ui/app/entries/utils/tv, or layers/dms-ui/app/build/utils/tv inside the dms-ui layer.",
+};
+
 export default antelopeNuxtConfig()
   .append(
     dms.configs.recommended,
@@ -43,22 +57,21 @@ export default antelopeNuxtConfig()
         "vue/attributes-order": "error",
         "no-restricted-imports": [
           "error",
-          {
-            paths: [
-              {
-                name: "jsonwebtoken",
-                importNames: ["decode", "default"],
-                message:
-                  "decode() reads a forged token. Take the claims from verifiedSessionClaims() or from the route guard request context.",
-              },
-            ],
-          },
+          { paths: [FORGED_TOKEN_PATH, DMS_TV_PATH] },
         ],
       },
     },
   )
-  .append({
-    files: ["layers/**/*.{ts,vue}"],
-    plugins: { "dms-layers": dmsLayers },
-    rules: { "dms-layers/no-public-component-import": "error" },
-  });
+  .append(
+    {
+      files: ["layers/**/*.{ts,vue}"],
+      plugins: { "dms-layers": dmsLayers },
+      rules: { "dms-layers/no-public-component-import": "error" },
+    },
+    {
+      files: ["layers/dms-ui/app/build/utils/tv.ts"],
+      rules: {
+        "no-restricted-imports": ["error", { paths: [FORGED_TOKEN_PATH] }],
+      },
+    },
+  );

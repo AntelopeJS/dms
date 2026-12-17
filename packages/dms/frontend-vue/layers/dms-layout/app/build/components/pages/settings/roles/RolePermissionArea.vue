@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 import RolePermissionWarning from "./RolePermissionWarning.vue";
 import {
   childrenElementId,

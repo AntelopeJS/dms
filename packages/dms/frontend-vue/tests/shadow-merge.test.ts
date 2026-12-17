@@ -1,9 +1,6 @@
 import { compileDesign, dmsDefaultDesign } from "@antelopejs/dms-design";
-import { createTV } from "tailwind-variants";
 import { describe, expect, it } from "vitest";
-import appConfig from "../layers/dms-layout/app/app.config";
-
-const tv = createTV(appConfig.ui.tv);
+import { tv } from "../layers/dms-ui/app/entries/utils/tv";
 
 function namedShadows(): string[] {
   const dms = dmsDefaultDesign();

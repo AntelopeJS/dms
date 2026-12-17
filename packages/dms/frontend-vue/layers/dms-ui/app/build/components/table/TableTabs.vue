@@ -5,7 +5,7 @@ import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { onMounted, useTemplateRef, watch } from "vue";
 import { useDragScroll } from "../../composables/scroll/useDragScroll";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import ULink from "@nuxt/ui/components/Link.vue";
 import { toneTextClass, uiColorVar } from "../../utils/tone";
 import { safeLinkTarget } from "../../utils/link";

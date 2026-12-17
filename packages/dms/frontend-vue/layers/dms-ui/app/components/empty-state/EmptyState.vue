@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import type { ButtonProps } from "@nuxt/ui";
 import type { IconWellSize } from "../icon-well/IconWell.vue";
 import { boundButtons } from "../../build/utils/boundOptions";

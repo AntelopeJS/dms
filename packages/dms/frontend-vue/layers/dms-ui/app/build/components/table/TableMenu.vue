@@ -11,7 +11,7 @@ import TableMenuFilter from "./MenuFilter.vue";
 import TableMenuImport from "./MenuImport.vue";
 import TableMenuViewMode from "./MenuViewMode.vue";
 import TableMenuDensity from "./MenuDensity.vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 
 const theme = tv({
   slots: {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 interface AppearanceOptionTileProps {
   /** Radio group name shared by the tiles of one choice. */

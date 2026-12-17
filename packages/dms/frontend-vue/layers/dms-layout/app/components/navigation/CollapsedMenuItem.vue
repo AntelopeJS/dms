@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 const theme = tv({
   slots: {

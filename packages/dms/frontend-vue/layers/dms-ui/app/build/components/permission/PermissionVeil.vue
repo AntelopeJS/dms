@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { computed } from "vue";
 
 interface Props {

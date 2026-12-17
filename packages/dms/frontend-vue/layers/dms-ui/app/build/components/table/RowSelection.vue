@@ -9,7 +9,7 @@ import { useTableContext } from "../../composables/table/useTableContext";
 import { selectedRowIds } from "../../composables/table-view/utils/bulkActions";
 import { isAllMatchingAction } from "../../composables/actions/bulkSelection";
 import type { CustomRowAction } from "../../../types/row-action";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 
 const theme = tv({
   slots: {

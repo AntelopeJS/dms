@@ -1,4 +1,4 @@
-import { tv } from "tailwind-variants";
+import { tv } from "../utils/tv";
 
 const CARD_FRAME = {
   slots: { root: "dms-card", header: "", body: "", footer: "" },

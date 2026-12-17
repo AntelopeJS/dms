@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { ATOM_MARKERS } from "@antelopejs/dms-design";
-import { tv } from "tailwind-variants";
 import { describe, expect, it } from "vitest";
 import appConfig from "../layers/dms-layout/app/app.config";
+import { tv } from "../layers/dms-ui/app/entries/utils/tv";
 import {
   ATOM_CLASS_PREFIX,
   ATOM_COLOR_CLASS_PREFIX,

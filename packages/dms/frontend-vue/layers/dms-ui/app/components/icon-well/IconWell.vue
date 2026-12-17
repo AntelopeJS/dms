@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { DMS_TONE_WELL } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 

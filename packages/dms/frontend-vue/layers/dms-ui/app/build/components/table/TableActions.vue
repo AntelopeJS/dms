@@ -2,7 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { nextTick, type ShallowRef } from "vue";
 
 import TableMenu from "./TableMenu.vue";

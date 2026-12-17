@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 import { atomMarker, atomTheme } from "#dms-ui/app/entries/utils/atoms";
 import { GITHUB_REPOSITORY_URL } from "../../utils/github-repository";
 

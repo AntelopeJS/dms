@@ -6,7 +6,7 @@ import {
   normalizeClass,
   useTemplateRef,
 } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
 interface RadioRowProps {
