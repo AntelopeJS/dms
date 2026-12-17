@@ -7,11 +7,11 @@ const BLURS = {
   "--dms-blur-badge": "12px",
 } as const satisfies Readonly<Record<string, string>>;
 
-/** The tones a card is washed in, each with its colour. A mix with `transparent` keeps the colour in any space, so `srgb` stands for the `oklab` Tailwind mixes in, which `--dms-wash-*` values the compiler can then reduce. */
+/** The tones a card is washed in, each with its colour. The secondary tone mixes in oklab, as Tailwind mixes `secondary/10`. */
 const TONES = {
   neutral: "var(--ui-bg-elevated)",
   primary: "var(--dms-accent-tint)",
-  secondary: "color-mix(in srgb, var(--ui-secondary) 10%, transparent)",
+  secondary: "color-mix(in oklab, var(--ui-secondary) 10%, transparent)",
   success: "var(--dms-success-tint)",
   warning: "var(--dms-warning-tint)",
   error: "var(--dms-error-tint)",
@@ -43,7 +43,7 @@ const IMAGES = {
       `--dms-notice-${role}-image`,
       linear(
         "100deg",
-        `color-mix(in srgb, var(--ui-${role}) 10%, transparent) 0%`,
+        `color-mix(in oklab, var(--ui-${role}) 10%, transparent) 0%`,
         "transparent 70%",
       ),
     ]),
@@ -98,7 +98,7 @@ function loadingSweep(step: number) {
     "--dms-loading-sweep-image": linear(
       "100deg",
       "transparent 30%",
-      `color-mix(in srgb, var(--ui-color-assistant-${step}) 25%, transparent) 50%`,
+      `color-mix(in oklab, var(--ui-color-assistant-${step}) 25%, transparent) 50%`,
       "transparent 70%",
     ),
   };

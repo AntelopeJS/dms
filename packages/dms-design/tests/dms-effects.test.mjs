@@ -91,3 +91,17 @@ await test("a token named after a blur or an image replaces its formula, so a de
     "8px",
   );
 });
+
+await test("an oklab mix with transparent reduces to the colour at its strength, as it does in srgb, while an oklab mix of two colours stays unresolved; an evaluator that reads every oklab mix as srgb gives the second a wrong colour, and one that refuses every oklab mix leaves the washes unresolved", () => {
+  const layer = {
+    formulas: {
+      light: {
+        "--test-wash": "color-mix(in oklab, #ff0000 10%, transparent)",
+        "--test-between": "color-mix(in oklab, #ff0000 50%, #0000ff)",
+      },
+    },
+  };
+  const resolved = compileDesign(dms.sources, layer).resolved.light;
+  assert.equal(resolved["--test-wash"], "rgba(255, 0, 0, 0.1)");
+  assert.equal(resolved["--test-between"], undefined);
+});

@@ -11,6 +11,9 @@ const REFERENCE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^(),]*?)\s*)?\)/gu;
 const COLOR_KEYWORD = /^(?:black|white|transparent)$/iu;
 const COLOR_MIX = "color-mix(";
 const IN_SRGB = /^in\s+srgb$/iu;
+const COLOR_KEYWORD_TRANSPARENT =
+  /^transparent(?:\s+\d+(?:\.\d+)?%)?$|^\d+(?:\.\d+)?%\s+transparent$/iu;
+const IN_OKLAB = /^in\s+oklab$/iu;
 const TRAILING_PERCENT = /^(.*\S)\s+(\d+(?:\.\d+)?)%$/su;
 const LEADING_PERCENT = /^(\d+(?:\.\d+)?)%\s+(\S.*)$/su;
 
@@ -56,11 +59,15 @@ function withColorMixes(text: string): string | undefined {
     const [space, first, second, ...rest] = topLevelArguments(
       result.slice(open, close),
     );
-    if (space === undefined || !IN_SRGB.test(space) || rest.length > 0) {
-      return undefined;
-    }
+    if (space === undefined || rest.length > 0) return undefined;
     const firstPart = mixPart(first ?? "");
     const secondPart = mixPart(second ?? "");
+    const clearEnd = [first, second].some((part) =>
+      COLOR_KEYWORD_TRANSPARENT.test(part ?? ""),
+    );
+    if (!IN_SRGB.test(space) && !(IN_OKLAB.test(space) && clearEnd)) {
+      return undefined;
+    }
     const mixed =
       firstPart && secondPart ? mixSrgb(firstPart, secondPart) : undefined;
     if (mixed === undefined) return undefined;
