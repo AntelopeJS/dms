@@ -1,0 +1,4 @@
+[data-dms-mockup-canvas] iframe ~ *,
+[data-dms-mockup-canvas] ~ * {
+  visibility: hidden !important;
+}

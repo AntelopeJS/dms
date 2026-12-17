@@ -1,0 +1,397 @@
+{
+  "$schema": "../../node_modules/@antelopejs/dms/data/mockup-spec.schema.json",
+  "version": 1,
+  "title": "Kora",
+  "sidebar": {
+    "widgets": [
+      {
+        "id": "atelier-lumen",
+        "html": "<div class=\"workspace\"><span class=\"initial\">A</span><span class=\"identity\"><small>Atelier</small><strong>Atelier Lumen</strong></span></div>",
+        "css": ".workspace{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--dms-radius-card);background:var(--ui-bg-elevated);font-family:var(--font-sans)}.initial{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:var(--dms-accent-fill);color:var(--ui-text-highlighted);font-weight:700}.identity{display:flex;flex-direction:column;line-height:1.2}small{color:var(--ui-text-muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}strong{color:var(--ui-text-highlighted);font-size:14px;font-weight:600}",
+        "height": 80
+      }
+    ]
+  },
+  "categories": [
+    { "id": "pages", "title": "Pages", "icon": "i-ph-squares-four" },
+    { "id": "crm", "title": "CRM", "icon": "i-ph-users-three" },
+    { "id": "ventes", "title": "Ventes", "icon": "i-ph-storefront" },
+    { "id": "facturation", "title": "Facturation", "icon": "i-ph-receipt" },
+    { "id": "reglages", "title": "Réglages", "icon": "i-ph-gear" }
+  ],
+  "pages": [
+    {
+      "id": "tableau-de-bord",
+      "title": "Tableau de bord",
+      "category": "pages",
+      "icon": "i-ph-squares-four",
+      "description": "Encaissements, factures et clients de l'atelier ce mois-ci.",
+      "options": { "theme": "light", "locale": "fr" },
+      "headerActions": [
+        {
+          "label": "Nouveau devis",
+          "icon": "i-ph-file-plus",
+          "variant": "outline",
+          "color": "neutral"
+        },
+        {
+          "label": "Nouvelle facture",
+          "icon": "i-ph-plus",
+          "color": "primary"
+        }
+      ],
+      "tree": [
+        {
+          "id": "encaissements",
+          "type": "Card",
+          "options": {
+            "title": "Suivi des encaissements",
+            "description": "Montants facturés ce mois-ci, par état de paiement."
+          },
+          "children": [
+            {
+              "id": "montants",
+              "type": "StatGroup",
+              "options": {
+                "layout": "cards",
+                "columns": 3,
+                "items": [
+                  {
+                    "id": "paye",
+                    "icon": "i-ph-check-circle",
+                    "tone": "success",
+                    "eyebrow": "Payé",
+                    "value": "38 240 €",
+                    "detail": "24 factures réglées"
+                  },
+                  {
+                    "id": "en-attente",
+                    "icon": "i-ph-hourglass",
+                    "tone": "warning",
+                    "eyebrow": "En attente",
+                    "value": "16 890 €",
+                    "detail": "11 factures à échéance"
+                  },
+                  {
+                    "id": "en-retard",
+                    "icon": "i-ph-warning-octagon",
+                    "tone": "error",
+                    "eyebrow": "En retard",
+                    "value": "7 320 €",
+                    "detail": "5 factures relancées",
+                    "detailTone": "error"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sante",
+              "type": "KeyValueList",
+              "options": {
+                "card": false,
+                "dense": true,
+                "items": [
+                  {
+                    "label": "Trésorerie du mois",
+                    "value": "Sous contrôle",
+                    "type": "status",
+                    "tone": "success"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "repartition",
+              "type": "Meter",
+              "options": {
+                "label": "Répartition des factures",
+                "hint": "62 450 € facturés",
+                "max": 100,
+                "format": "none",
+                "legend": true,
+                "size": "md",
+                "segments": [
+                  { "value": 61, "tone": "success", "label": "Payé · 61 %" },
+                  {
+                    "value": 27,
+                    "tone": "warning",
+                    "label": "En attente · 27 %"
+                  },
+                  { "value": 12, "tone": "error", "label": "En retard · 12 %" }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "Grid",
+          "options": { "gap": "1rem", "minColumnWidth": "220px" },
+          "children": [
+            {
+              "id": "indicateurs",
+              "type": "GridRow",
+              "children": [
+                {
+                  "id": "chiffre-affaires",
+                  "type": "KpiCard",
+                  "options": {
+                    "title": "Chiffre d'affaires",
+                    "icon": "i-ph-currency-eur",
+                    "valueFormat": "currency",
+                    "currencyCode": "EUR",
+                    "showDelta": true,
+                    "showSparkline": true,
+                    "compareLabel": "vs mois préc.",
+                    "staticValue": 6245000,
+                    "staticDelta": 12.4,
+                    "staticSparkline": [31, 34, 33, 38, 41, 39, 44, 48]
+                  }
+                },
+                {
+                  "id": "factures-emises",
+                  "type": "KpiCard",
+                  "options": {
+                    "title": "Factures émises",
+                    "icon": "i-ph-receipt",
+                    "valueFormat": "number",
+                    "showDelta": true,
+                    "showSparkline": true,
+                    "compareLabel": "vs mois préc.",
+                    "staticValue": 40,
+                    "staticDelta": 5.3,
+                    "staticSparkline": [22, 25, 24, 28, 27, 31, 36, 40]
+                  }
+                },
+                {
+                  "id": "delai-paiement",
+                  "type": "KpiCard",
+                  "options": {
+                    "title": "Délai moyen (jours)",
+                    "icon": "i-ph-clock",
+                    "valueFormat": "number",
+                    "invert": true,
+                    "showDelta": true,
+                    "showSparkline": true,
+                    "compareLabel": "vs mois préc.",
+                    "staticValue": 21,
+                    "staticDelta": -8.7,
+                    "staticSparkline": [29, 28, 27, 27, 25, 24, 22, 21]
+                  }
+                },
+                {
+                  "id": "taux-recouvrement",
+                  "type": "KpiCard",
+                  "options": {
+                    "title": "Taux de recouvrement",
+                    "icon": "i-ph-percent",
+                    "valueFormat": "percent",
+                    "showDelta": true,
+                    "showSparkline": true,
+                    "compareLabel": "vs mois préc.",
+                    "staticValue": 88.4,
+                    "staticDelta": 2.1,
+                    "staticSparkline": [79, 81, 80, 83, 84, 85, 87, 88]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "graphiques",
+              "type": "GridRow",
+              "children": [
+                {
+                  "id": "facture-encaisse",
+                  "type": "ChartColumn",
+                  "colSpan": 3,
+                  "options": {
+                    "title": "Facturé et encaissé par mois",
+                    "height": "280px",
+                    "roundedCorners": true,
+                    "legendPosition": "bottom",
+                    "staticDataset": [
+                      {
+                        "name": "Facturé",
+                        "data": [
+                          { "x": "Juil.", "y": 41200 },
+                          { "x": "Août", "y": 36800 },
+                          { "x": "Sept.", "y": 48300 },
+                          { "x": "Oct.", "y": 52100 },
+                          { "x": "Nov.", "y": 57600 },
+                          { "x": "Déc.", "y": 62450 }
+                        ]
+                      },
+                      {
+                        "name": "Encaissé",
+                        "data": [
+                          { "x": "Juil.", "y": 38900 },
+                          { "x": "Août", "y": 35200 },
+                          { "x": "Sept.", "y": 44700 },
+                          { "x": "Oct.", "y": 49800 },
+                          { "x": "Nov.", "y": 53400 },
+                          { "x": "Déc.", "y": 38240 }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "statuts",
+                  "type": "ChartDonut",
+                  "options": {
+                    "title": "Factures par statut",
+                    "height": "280px",
+                    "centralLabel": "40",
+                    "centralSubLabel": "factures",
+                    "legendPosition": "bottom",
+                    "staticDataset": [
+                      { "label": "Payées", "value": 24 },
+                      { "label": "En attente", "value": 11 },
+                      { "label": "En retard", "value": 5 }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "listes",
+              "type": "GridRow",
+              "children": [
+                {
+                  "id": "meilleurs-clients",
+                  "type": "TopListCard",
+                  "colSpan": 2,
+                  "options": {
+                    "title": "Meilleurs clients",
+                    "valueFormat": "currency",
+                    "currencyCode": "EUR",
+                    "showRank": true,
+                    "highlightTopN": 3,
+                    "showDelta": true,
+                    "showBar": true,
+                    "staticItems": [
+                      {
+                        "id": "c1",
+                        "title": "Maison Deschamps",
+                        "description": "Agencement de boutique",
+                        "value": 1284000,
+                        "delta": 14.2
+                      },
+                      {
+                        "id": "c2",
+                        "title": "Atelier Bellevue",
+                        "description": "Mobilier sur mesure",
+                        "value": 986000,
+                        "delta": 6.8
+                      },
+                      {
+                        "id": "c3",
+                        "title": "Hôtel des Tilleuls",
+                        "description": "Rénovation de chambres",
+                        "value": 742000,
+                        "delta": -3.1
+                      },
+                      {
+                        "id": "c4",
+                        "title": "Brasserie du Port",
+                        "description": "Comptoir et banquettes",
+                        "value": 518000,
+                        "delta": 1.4
+                      },
+                      {
+                        "id": "c5",
+                        "title": "Cabinet Morel",
+                        "description": "Aménagement de bureaux",
+                        "value": 391000,
+                        "delta": -7.9
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "activite",
+                  "type": "ActivityFeed",
+                  "colSpan": 2,
+                  "options": {
+                    "title": "Activité récente",
+                    "groupByDay": false,
+                    "items": [
+                      {
+                        "id": "a1",
+                        "icon": "i-ph-check-circle",
+                        "tone": "success",
+                        "title": "Facture F-2026-0481 payée",
+                        "meta": ["Maison Deschamps", "4 980,00 €"],
+                        "time": "09:18",
+                        "unread": true
+                      },
+                      {
+                        "id": "a2",
+                        "icon": "i-ph-file-text",
+                        "tone": "primary",
+                        "title": "Devis D-2026-0212 envoyé",
+                        "meta": ["Hôtel des Tilleuls"],
+                        "time": "08:02"
+                      },
+                      {
+                        "id": "a3",
+                        "icon": "i-ph-warning",
+                        "tone": "warning",
+                        "title": "Relance envoyée",
+                        "meta": ["Cabinet Morel", "1 240,00 €"],
+                        "time": "Hier"
+                      },
+                      {
+                        "id": "a4",
+                        "icon": "i-ph-user-plus",
+                        "tone": "info",
+                        "title": "Nouveau client ajouté",
+                        "meta": ["Boulangerie Lenoir"],
+                        "time": "Hier"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clients",
+      "title": "Clients",
+      "category": "crm",
+      "icon": "i-ph-users-three",
+      "description": "Les clients de l'atelier et leurs contacts.",
+      "options": { "locale": "fr" },
+      "tree": []
+    },
+    {
+      "id": "devis",
+      "title": "Devis",
+      "category": "ventes",
+      "icon": "i-ph-file-text",
+      "description": "Les devis envoyés et leur état.",
+      "options": { "locale": "fr" },
+      "tree": []
+    },
+    {
+      "id": "factures",
+      "title": "Factures",
+      "category": "facturation",
+      "icon": "i-ph-receipt",
+      "description": "Les factures émises et leur état de paiement.",
+      "options": { "locale": "fr" },
+      "tree": []
+    },
+    {
+      "id": "parametres",
+      "title": "Paramètres",
+      "category": "reglages",
+      "icon": "i-ph-gear",
+      "description": "Le profil de l'atelier et ses préférences.",
+      "options": { "locale": "fr" },
+      "tree": []
+    }
+  ]
+}
