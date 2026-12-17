@@ -237,8 +237,8 @@ export interface BarChartProps extends XYChartProps {
   stacked?: boolean;
   barWidth?: number;
   /**
-   * Rounds the bars' ends with the design system's bar radius, which is true
-   * by default. `false` draws square ends whatever the design system says.
+   * Whether the bars' ends are rounded. `true`, the default, rounds them with
+   * the design system's bar radius; `false` draws square ends.
    */
   roundedCorners?: boolean;
   orientation?: EnumOption<AxeOrientation>;
@@ -249,8 +249,8 @@ export interface ColumnChartProps extends XYChartProps {
   stacked?: boolean;
   columnWidth?: number;
   /**
-   * Rounds the columns' tops with the design system's bar radius, which is
-   * true by default. `false` draws square tops whatever the design system says.
+   * Whether the columns' tops are rounded. `true`, the default, rounds them
+   * with the design system's bar radius; `false` draws square tops.
    */
   roundedCorners?: boolean;
 }
