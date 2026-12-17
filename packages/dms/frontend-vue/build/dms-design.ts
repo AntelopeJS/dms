@@ -159,8 +159,8 @@ function platformFile(
  *   compiled CSS. Tailwind, which runs first, compiles them, and compiles
  *   again when that file changes on disk.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
- *   settingSteps, brand, preview }` by default, the atoms a design system
- *   tunes and their steps for the editor, which runs no package code of its
+ *   settingSteps, settingChoices, brand, preview }` by default, the atoms a
+ *   design system tunes with their steps and named choices for the editor, which runs no package code of its
  *   own, the brand's logos as URLs (inlined as `data:` URLs in a watching
  *   build, whose files no server serves), `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the

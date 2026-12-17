@@ -145,12 +145,6 @@ const BAR_STYLES = {
   Record<ActiveStyleName, Readonly<Record<string, ActiveFill>>>
 >;
 
-/**
- * The places the active item draws in. A context names its variables by a
- * prefix, the colours it reads and, for each style, the parts it fills: the
- * menu fills a background, its hover, a text and a border, and the bar adds
- * an icon and an underline.
- */
 const ACTIVE_CONTEXTS = [
   {
     prefix: "--dms-nav-active",

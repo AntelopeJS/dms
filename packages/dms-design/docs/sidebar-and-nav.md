@@ -63,7 +63,7 @@ The sidebar has a color scheme of its own. Each input is a DMS formula that foll
 | `dms.sidebar.active-fill` | `--dms-sidebar-active-fill` | `--dms-accent-fill` |
 | `dms.sidebar.on-active` | `--dms-sidebar-on-active` | `--ui-on-primary` |
 
-`--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style, and `--dms-sidebar-on-active` the text and icons on that fill. A design system that sets `dms.sidebar.active-fill` sets `dms.sidebar.on-active` with it, so the label reads at 4.5:1 or more. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
+`--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style, and `--dms-sidebar-on-active` the text and icons on that fill. A design system that sets `dms.sidebar.active-fill` sets `dms.sidebar.on-active` with it, so the label reads at 4.5:1 or more. Inside the sidebar, the accented and muted borders and backgrounds (`--ui-border-accented`, `--ui-border-muted`, `--ui-bg-muted`, `--ui-bg-accented`) and the inverted colors keep the page's values: a dark sidebar draws a field's hover border, a kbd's border or a switch's track in the page's colors. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
 
 ```json
 {
