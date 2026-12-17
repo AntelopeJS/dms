@@ -10,7 +10,6 @@ const SURFACE_FALLBACK = "var(--ui-bg)";
 const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
-const LABEL_FONT_VARIABLE = "--font-label";
 const OUTLINE_FALLBACK = "var(--ui-border)";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];
 const SHADE_TOKEN =
@@ -304,13 +303,4 @@ function readFontStack(variable: string): string {
  */
 export function readThemeMonoFont(): string {
   return readFontStack(MONO_FONT_VARIABLE);
-}
-
-/**
- * The label font stack (`--font-label`: the mono font until a design sets
- * one) for the axis and data labels of a chart, as {@link readThemeMonoFont}
- * reads the mono one.
- */
-export function readThemeLabelFont(): string {
-  return readFontStack(LABEL_FONT_VARIABLE);
 }

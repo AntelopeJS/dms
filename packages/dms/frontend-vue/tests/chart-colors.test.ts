@@ -40,7 +40,11 @@ function mockBrowser() {
     querySelector: () => null,
     createElement,
   });
-  vi.stubGlobal("getComputedStyle", () => ({ backgroundColor: computedColor }));
+  vi.stubGlobal("getComputedStyle", () => ({
+    backgroundColor: computedColor,
+    getPropertyValue: () => "",
+    width: "",
+  }));
 }
 
 beforeEach(() => {

@@ -8,7 +8,8 @@ export interface ApexTypeConfig {
   sharedTooltip: boolean;
 }
 
-const SMOOTH_LINE_STROKE = { curve: "smooth", width: 2.5 } as const;
+/** The width of a smooth line is the design system's chart line width. */
+const SMOOTH_LINE_STROKE = { curve: "smooth" } as const;
 const SMOOTH_BAND_STROKE = { curve: "smooth", width: 1 } as const;
 const NO_STROKE = { width: 0 } as const;
 const THIN_STROKE = { width: 2 } as const;
