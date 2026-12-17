@@ -54,11 +54,17 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "label",
     "sidebar",
     "nav",
+    "iconWell",
+    "surface",
   ]);
   expect(settingSteps.radius).toContain("full");
   expect(settingChoices).toEqual({
     layout: ["flush", "floating"],
     active: ["tinted", "solid", "outline"],
+    corners: ["rounded", "circle", "square"],
+    border: ["thin", "thick", "none"],
+    cardShadow: ["soft", "none", "hard", "diffuse", "glow"],
+    controlShadow: ["soft", "none", "hard", "diffuse", "glow"],
   });
   expect(loaded).toEqual({
     uiColors: {
@@ -84,6 +90,32 @@ it("styles the atoms a project tunes in design/theme.json by their markers, outs
   expect(await stylesheet(server)).toMatch(
     /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(\[data-dms-chrome\] \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
   );
+});
+
+it("draws a .dms-card from the border width and the shadow variables, which the surface settings of design/theme.json set and the default gives today's values; a stylesheet that keeps the fixed thin border or the card token, or a design whose choice never reaches the variables, fails it", async () => {
+  const card = (css: string) => /\.dms-card \{[^}]*\}/u.exec(css)?.[0] ?? "";
+  const server = await serve();
+  const fallback = await stylesheet(server);
+  expect(card(fallback)).toContain(
+    "border: var(--dms-card-border-width) solid var(--ui-border);",
+  );
+  expect(card(fallback)).toContain("box-shadow: var(--dms-card-shadow);");
+  expect(fallback).toContain(
+    "--dms-card-border-width: var(--border-width-thin);",
+  );
+  expect(fallback).toContain("--dms-card-shadow: var(--dms-shadow-card);");
+  design(
+    {},
+    {
+      components: { surface: { "*": { border: "thick", cardShadow: "hard" } } },
+    },
+  );
+  const tuned = await stylesheet(await serve());
+  expect(tuned).toContain(
+    "--dms-card-border-width: var(--border-width-thick);",
+  );
+  expect(tuned).toContain("--dms-card-shadow: var(--dms-shadow-hard);");
+  expect(tuned).not.toContain("--dms-card-shadow: var(--dms-shadow-card);");
 });
 
 it("exports the resolved light and dark values with the project's tokens; a plugin that exports the DMS default only fails it", async () => {
