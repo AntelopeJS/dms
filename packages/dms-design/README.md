@@ -179,6 +179,8 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 - `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
 - `choiceFormulas`: the variables of each value of each [named choice](#the-named-choices), by atom, key and value. Every value of a key has its entry.
 
+The DMS default also holds three backdrop blurs and twenty-five gradient images as formulas, which the dashboard reads in place of a blur step or a gradient class, since the design-system lint refuses those. A token of a variable's path pins it. See [Glass and gradients](docs/effects.md).
+
 The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
 
 A project changes a value of the default with a token of the same path, such as `ui.bg` in its `light` context. It changes a derived variable with a token of its name, such as `ui.primary`, which replaces the formula. It points the assistant at another role in its `theme.json`, `{ "inputRoles": { "assistant": "primary" } }`, without copying a formula.

@@ -143,7 +143,7 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--color-brand-claude`: Claude: text-brand-claude, bg-brand-claude/12.
 - `--color-brand-openai`: OpenAI: text-brand-openai, bg-brand-openai/12.
 - `--color-data-1`, `--color-data-2`, `--color-data-3`, `--color-data-4`, `--color-data-5`, `--color-data-6`, `--color-data-7`, `--color-data-8`: The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.
-- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
+- `--color-media-overlay`: Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.
 - `--color-on-media-overlay`: Text and icons on color.media-overlay: text-on-media-overlay. dms.on-scrim is this color.
 - `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
 - `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
