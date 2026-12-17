@@ -252,12 +252,12 @@ typescript.run(
       {
         name: "a theme file and a render function",
         filename: "theme.ts",
-        code: 'export const theme = { slots: { base: "rounded-md text-[13px]" } };\nexport const label = () => h("span", { class: "text-[11px]" });',
+        code: 'export const baseTheme = { slots: { base: "rounded-md text-[13px]" } };\nexport const label = () => h("span", { class: "text-[11px]" });',
         errors: [
           {
             message: use("text-md (13 px)", "text-[13px]", TEXT),
             line: 1,
-            column: 51,
+            column: 55,
           },
           {
             message: use("text-2xs (11 px)", "text-[11px]", TEXT),

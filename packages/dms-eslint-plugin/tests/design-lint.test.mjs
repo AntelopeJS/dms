@@ -17,8 +17,8 @@ const ESLINT_BIN = join(
 const PRESET = `import dms from ${JSON.stringify(
   pathToFileURL(join(PACKAGE, "src", "index.mjs")).href,
 )};\nexport default [...dms.configs.recommended];\n`;
-const OLD_CASE = 'export const old = "text-[#ff0000]";\n';
-const NEW_CASE = 'export const added = "text-[#00ff00]";\n';
+const OLD_CASE = 'export const OLD_CLASS = "text-[#ff0000]";\n';
+const NEW_CASE = 'export const ADDED_CLASS = "text-[#00ff00]";\n';
 const CLEAN = "export const clean = 1;\n";
 
 const root = mkdtempSync(join(tmpdir(), "dms-design-lint-"));
@@ -131,7 +131,7 @@ await test("a case on a line the change edits fails even when it was already the
   const cwd = repository();
   writeFileSync(
     join(cwd, "a.js"),
-    `export const old = "text-[#ff0000]"; // moved\n${CLEAN}`,
+    `export const OLD_CLASS = "text-[#ff0000]"; // moved\n${CLEAN}`,
   );
   git(cwd, "add", "a.js");
   const { status, lines } = await lint(cwd, ["--staged"]);
@@ -155,7 +155,7 @@ await test("the token rules are in the preset the hook runs; a hook that lists t
   const cwd = repository();
   writeFileSync(
     join(cwd, "b.js"),
-    'export const added = "border rounded-full font-mono";\n',
+    'export const ADDED_CLASS = "border rounded-full font-mono";\n',
   );
   git(cwd, "add", "b.js");
   const { status, lines } = await lint(cwd, ["--staged"]);

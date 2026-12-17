@@ -1,4 +1,5 @@
 import { createBindings } from "./bindings.mjs";
+import { CLASS_NAME, classPositions } from "./class-positions.mjs";
 import { controlDebt } from "./controls.mjs";
 import {
   CssSourceCode,
@@ -24,7 +25,6 @@ import { undoListener } from "./undo-listener.mjs";
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const PLAIN_CSS = new Set(["css", "postcss"]);
 const SCSS = "scss";
-const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
 
 /**
  * @param {unknown} value
@@ -228,16 +228,19 @@ export function listen(context, rule) {
         if (isApplyNode(node)) reader.cssApply(node);
       },
     };
+  const positions = classPositions(context.sourceCode);
   /** @type {RuleListener} */
   const script = {
     Literal(node) {
       if (!isString(node.value)) return;
-      reader.classes(node, node.value);
+      if (positions.has(node)) reader.classes(node, node.value);
+      else reader.variables(node, node.value);
       reader.colour(node, node.value);
     },
     TemplateElement(node) {
       const text = node.value.cooked ?? node.value.raw;
-      reader.classes(node, text, !node.tail);
+      if (positions.has(node)) reader.classes(node, text, !node.tail);
+      else reader.variables(node, text, !node.tail);
       reader.colour(node, text);
     },
     Property(node) {
@@ -266,7 +269,7 @@ export function listen(context, rule) {
         const { value } = node;
         if (!value?.value) return;
         const name = node.key.name;
-        if (CLASS_ATTRIBUTE.test(node.key.rawName))
+        if (CLASS_NAME.test(node.key.rawName))
           reader.classes(value, value.value);
         else if (name === "style") reader.declarations(value, value.value);
         else if (scaleOfProperty(name) !== "colour") return;

@@ -17,43 +17,6 @@ const DMS_SHADOWS = [
 /** The border widths of a design system, as the suffix of their class: `thin` for `border-thin`. */
 const DMS_BORDER_WIDTHS = ["thin", "thick"] as const;
 
-/** The sides of a border that have a width class: `x` for `border-x-thin`, `bs` for `border-bs-thin`. */
-const BORDER_SIDES = [
-  "x",
-  "y",
-  "s",
-  "e",
-  "bs",
-  "be",
-  "t",
-  "r",
-  "b",
-  "l",
-] as const;
-
-/** The axes of a divider that have a width class: `x` for `divide-x-thin`. */
-const DIVIDE_AXES = ["x", "y"] as const;
-
-/** A class group with the widths of a design system as the values of `prefix`. */
-function widthGroup(
-  group: string,
-  prefix: string,
-): [string, Record<string, string[]>[]] {
-  return [group, [{ [prefix]: [...DMS_BORDER_WIDTHS] }]];
-}
-
-/**
- * The class group of each border side and divider axis, with the widths of a
- * design system added to its own. The names are built from the side, so they
- * read as the keys of a merge config and not as the classes they stand for.
- */
-const SIDE_WIDTH_GROUPS = Object.fromEntries([
-  ...BORDER_SIDES.map((side) =>
-    widthGroup(`border-w-${side}`, `border-${side}`),
-  ),
-  ...DIVIDE_AXES.map((axis) => widthGroup(`divide-${axis}`, `divide-${axis}`)),
-]);
-
 /** The font families of a design system besides `sans`, `mono` and `heading`, as the suffix of their class: `data` for `font-data`. */
 const DMS_FONTS = ["data", "label"] as const;
 
@@ -73,7 +36,18 @@ export const DMS_TW_MERGE_CONFIG = {
     classGroups: {
       shadow: [{ shadow: [...DMS_SHADOWS] }],
       "border-w": [{ border: [...DMS_BORDER_WIDTHS] }],
-      ...SIDE_WIDTH_GROUPS,
+      "border-w-x": [{ "border-x": [...DMS_BORDER_WIDTHS] }],
+      "border-w-y": [{ "border-y": [...DMS_BORDER_WIDTHS] }],
+      "border-w-s": [{ "border-s": [...DMS_BORDER_WIDTHS] }],
+      "border-w-e": [{ "border-e": [...DMS_BORDER_WIDTHS] }],
+      "border-w-bs": [{ "border-bs": [...DMS_BORDER_WIDTHS] }],
+      "border-w-be": [{ "border-be": [...DMS_BORDER_WIDTHS] }],
+      "border-w-t": [{ "border-t": [...DMS_BORDER_WIDTHS] }],
+      "border-w-r": [{ "border-r": [...DMS_BORDER_WIDTHS] }],
+      "border-w-b": [{ "border-b": [...DMS_BORDER_WIDTHS] }],
+      "border-w-l": [{ "border-l": [...DMS_BORDER_WIDTHS] }],
+      "divide-x": [{ "divide-x": [...DMS_BORDER_WIDTHS] }],
+      "divide-y": [{ "divide-y": [...DMS_BORDER_WIDTHS] }],
       "font-family": [{ font: [...DMS_FONTS] }],
     },
   },

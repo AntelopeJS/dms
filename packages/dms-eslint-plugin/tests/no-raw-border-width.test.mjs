@@ -179,12 +179,12 @@ typescript.run("no-raw-border-width in a script", rule, {
     ),
     fixedFile(
       "a template literal class is fixed in place",
-      "export const a = (x: string) => `border ${x} border-t-2`;",
+      "export const frameClass = (x: string) => `border ${x} border-t-2`;",
       [
         useClass("border-thin", "border"),
         useClass("border-t-thick", "border-t-2"),
       ],
-      "export const a = (x: string) => `border-thin ${x} border-t-thick`;",
+      "export const frameClass = (x: string) => `border-thin ${x} border-t-thick`;",
       "a.ts",
     ),
   ],
