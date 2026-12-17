@@ -36,6 +36,18 @@
         "legendMarker": "circle",
         "seriesFill": "gradient"
       }
+    },
+    "iconWell": {
+      "*": {
+        "corners": "circle"
+      }
+    },
+    "surface": {
+      "*": {
+        "border": "none",
+        "cardShadow": "diffuse",
+        "controlShadow": "diffuse"
+      }
     }
   }
 }

@@ -16,6 +16,12 @@
         "barRadius": "none",
         "labelFont": "data"
       }
+    },
+    "surface": {
+      "*": {
+        "cardShadow": "none",
+        "controlShadow": "none"
+      }
     }
   }
 }

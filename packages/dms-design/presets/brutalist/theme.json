@@ -29,6 +29,18 @@
         "barRadius": "none",
         "grid": "solid"
       }
+    },
+    "iconWell": {
+      "*": {
+        "corners": "square"
+      }
+    },
+    "surface": {
+      "*": {
+        "border": "thick",
+        "cardShadow": "hard",
+        "controlShadow": "hard"
+      }
     }
   }
 }

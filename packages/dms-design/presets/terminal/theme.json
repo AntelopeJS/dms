@@ -30,6 +30,17 @@
         "barRadius": "none",
         "grid": "dashed"
       }
+    },
+    "iconWell": {
+      "*": {
+        "corners": "square"
+      }
+    },
+    "surface": {
+      "*": {
+        "cardShadow": "none",
+        "controlShadow": "none"
+      }
     }
   }
 }
