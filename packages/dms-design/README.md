@@ -127,7 +127,7 @@ A variable stays public when a later design system sets its value without the fl
 | `sidebar` | `*` | `layout` |
 | `nav` | `*` | `active` |
 | `iconWell` | `*` | `corners` |
-| `surface` | `*` | `border`, `cardShadow`, `controlShadow` |
+| `surface` | `*` | `border`, `cardShadow`, `controlShadow`, `translucency`, `blur` |
 | `chart` | `*` | `barRadius`, `legendMarker`, `grid`, `seriesFill`, `donutThickness`, `lineWidth`, `labelFont` |
 | `canvas` | `*` | `backdrop` |
 
@@ -155,7 +155,7 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 ### The named choices
 
-`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `backdrop` (`glow`, `none`, `wash`, `aurora`). The `button` takes one too under `*`, `primaryFill` (`solid`, `gradient`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md), [The canvas](docs/canvas.md) and [The primary button's fill](docs/button.md) list the variables each choice compiles to and the tokens that pin them.
+`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `translucency` (`opaque`, `frosted`, `glass`), `blur` (`none`, `sm`, `md`, `lg`, `xl`), `backdrop` (`glow`, `none`, `wash`, `aurora`). The `button` takes one too under `*`, `primaryFill` (`solid`, `gradient`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md), [The canvas](docs/canvas.md) and [The primary button's fill](docs/button.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 

@@ -45,9 +45,11 @@ export const SETTING_CHOICES = {
   labelFont: ["label", "data"],
   backdrop: ["glow", "none", "wash", "aurora"],
   primaryFill: ["solid", "gradient", "glow"],
+  translucency: ["opaque", "frosted", "glass"],
+  blur: ["none", "sm", "md", "lg", "xl"],
 } as const;
 
-/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, the seven settings of the chart, the backdrop of the canvas and the fill of the primary button. */
+/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, the seven settings of the chart, the backdrop of the canvas, the fill of the primary button, and the translucency and the backdrop blur of the surfaces. */
 export type ChoiceKey = keyof typeof SETTING_CHOICES;
 
 /** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
@@ -205,7 +207,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "surface",
         slot: "root",
-        keys: ["border", "cardShadow", "controlShadow"],
+        keys: ["border", "cardShadow", "controlShadow", "translucency", "blur"],
         fills: [],
         scoped: false,
         square: false,

@@ -44,9 +44,10 @@ export interface DmsDefaultDesign extends DmsLayer {
    * `surface`, `chart`, `canvas` and `button` atoms: the sidebar's layout
    * (`flush`, `floating`), the style of the active menu item (`tinted`,
    * `solid`, `outline`), the corners of the icon wells (`rounded`, `circle`,
-   * `square`), the border and the shadows of cards and controls, the seven
-   * settings of the chart, the backdrop of the canvas (`glow`, `none`, `wash`,
-   * `aurora`) and the fill of the primary button (`solid`, `gradient`, `glow`).
+   * `square`), the border, the shadows, the translucency and the backdrop blur
+   * of the surfaces, the seven settings of the chart, the backdrop of the
+   * canvas (`glow`, `none`, `wash`, `aurora`) and the fill of the primary
+   * button (`solid`, `gradient`, `glow`).
    * The compiler adds those of the chosen value to the formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
@@ -114,7 +115,6 @@ const FORMULAS: Formulas = {
     "--dms-radius-tab-list": "calc(var(--ui-radius) * 1.875)",
     "--dms-radius-tab": "calc(var(--ui-radius) * 1.3125)",
     "--dms-radius-tab-badge": "calc(var(--ui-radius) * 0.75)",
-    "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow": "none",
     "--dms-canvas-gradient-1":
       "color-mix(in srgb, var(--ui-color-primary-500) 8%, transparent), transparent 70%",
@@ -179,7 +179,6 @@ const FORMULAS: Formulas = {
     "--ui-error": "var(--ui-color-error-400)",
     "--ui-info": "var(--ui-color-info-400)",
     "--dms-accent-fill-hover": "var(--ui-color-primary-300)",
-    "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow":
       "radial-gradient(900px 600px at 85% -10%, var(--dms-canvas-gradient-1))",
     "--dms-canvas-gradient-1":

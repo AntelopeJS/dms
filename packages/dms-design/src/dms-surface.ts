@@ -53,6 +53,49 @@ const CARD_SHADOWS = {
 const cardShadow = (style: ShadowStyle) =>
   ({ "--dms-card-shadow": CARD_SHADOWS[style] }) as const;
 
+const mixed = (colour: string, share: number) =>
+  `color-mix(in srgb, ${colour} ${share}%, transparent)`;
+
+/**
+ * Today's surfaces: the card and the floating panels are the page colour, the
+ * sidebar its own colour, and the header draws no fill. The ground behind the
+ * shell is the page colour with no image, which the body paints already.
+ */
+const OPAQUE = {
+  "--dms-surface-card": "var(--ui-bg)",
+  "--dms-surface-sidebar": "var(--dms-sidebar-bg)",
+  "--dms-surface-header": "transparent",
+  "--dms-surface-popover": "var(--ui-bg)",
+  "--dms-surface-ground": "var(--ui-bg)",
+  "--dms-surface-ground-layer": "none",
+} as const;
+
+/**
+ * A translucent look: the card, the sidebar and the floating panels keep
+ * `share` percent of their colour and let the rest of what lies behind them
+ * through. The header carries a title and a few actions on a hairline, so it
+ * keeps `headerShare`, less than a card. What lies behind the sidebar is the
+ * canvas, drawn by the shell as the pages draw it.
+ */
+const translucent = (share: number, headerShare: number) =>
+  ({
+    "--dms-surface-card": mixed("var(--ui-bg)", share),
+    "--dms-surface-sidebar": mixed("var(--dms-sidebar-bg)", share),
+    "--dms-surface-header": mixed("var(--ui-bg)", headerShare),
+    "--dms-surface-popover": mixed("var(--ui-bg)", share),
+    "--dms-surface-ground": "var(--ui-bg-muted)",
+    "--dms-surface-ground-layer": "var(--dms-canvas-layer)",
+  }) as const;
+
+/**
+ * A backdrop blur: Tailwind's `sm` to `xl` blur lengths written out, since
+ * Tailwind emits a `--blur-*` theme variable only when a class uses it. The
+ * first step is `none`, never `blur(0)`: any other backdrop filter makes its
+ * element a stacking context and a containing block, which moves pixels.
+ */
+const backdrop = (filter: string) =>
+  ({ "--dms-surface-backdrop": filter }) as const;
+
 export const SURFACE_CHOICES = {
   iconWell: {
     corners: {
@@ -84,5 +127,17 @@ export const SURFACE_CHOICES = {
       glow: cardShadow("glow"),
     },
     controlShadow: CONTROL_SHADOWS,
+    translucency: {
+      opaque: OPAQUE,
+      frosted: translucent(80, 40),
+      glass: translucent(60, 25),
+    },
+    blur: {
+      none: backdrop("none"),
+      sm: backdrop("blur(8px)"),
+      md: backdrop("blur(12px)"),
+      lg: backdrop("blur(16px)"),
+      xl: backdrop("blur(24px)"),
+    },
   },
 } as const satisfies Pick<ChoiceFormulas, "iconWell" | "surface">;
