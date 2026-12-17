@@ -1,6 +1,7 @@
 import {
   type ColorMode,
   COMPONENT_ATOMS,
+  DESIGN_PRESETS,
   SETTING_CHOICES,
   SETTING_STEPS,
 } from "@antelopejs/dms-design";
@@ -30,6 +31,7 @@ const design = {
   atoms: Object.fromEntries(COMPONENT_ATOMS),
   settingSteps: SETTING_STEPS,
   settingChoices: SETTING_CHOICES,
+  presets: DESIGN_PRESETS,
   brand: {},
   get preview() {
     return preview;

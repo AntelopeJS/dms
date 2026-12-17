@@ -1,3 +1,5 @@
+import type { DesignPreset } from "@antelopejs/dms-design";
+import design from "virtual:dms-design";
 import { z } from "zod";
 import {
   type DesignAnswer,
@@ -17,30 +19,35 @@ export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 /** The most characters an import reads, all files together. */
 export const MAX_IMPORT_CHARACTERS = 16_000_000;
 
-/** Where a design system can start from: the DMS default, or another tool's theme. */
+/** Where a design system can start from: the DMS default, one of the presets the DMS ships, or another tool's theme. */
 export type DesignStart =
-  { kind: "dms-default" } | { kind: "import"; format: ImportFormat };
+  | { kind: "dms-default" }
+  | { kind: "preset"; preset: DesignPreset }
+  | { kind: "import"; format: ImportFormat };
 
 export const DESIGN_STARTS: readonly DesignStart[] = [
   { kind: "dms-default" },
+  ...design.presets.map((preset) => ({ kind: "preset" as const, preset })),
   ...IMPORT_FORMATS.map((format) => ({ kind: "import" as const, format })),
 ];
 
 /** A name for `start`, the same in the history, the markup and the labels. */
 export function startId(start: DesignStart): string {
-  return start.kind === "import" ? `import-${start.format}` : start.kind;
+  switch (start.kind) {
+    case "import":
+      return `import-${start.format}`;
+    case "preset":
+      return `preset-${start.preset}`;
+    case "dms-default":
+      return start.kind;
+  }
 }
 
-/** The DMS default made from `current`: its brand, vision and input roles kept, its roles and tokens removed. */
-export function dmsDefaultDocument(current: DesignDocument): DesignDocument {
-  const document: DesignDocument = {
-    theme: Object.fromEntries(
-      Object.entries(current.theme).filter(([key]) => key !== "roles"),
-    ),
-    tokens: { base: {}, light: {}, dark: {} },
-  };
-  if (current.vision !== undefined) document.vision = current.vision;
-  return document;
+/** The `preset` the design routes take for a start that is not an import: `dms-default`, or the preset's name. */
+export function presetOf(
+  start: Exclude<DesignStart, { kind: "import" }>,
+): "dms-default" | DesignPreset {
+  return start.kind === "preset" ? start.preset : start.kind;
 }
 
 const value = z.object({

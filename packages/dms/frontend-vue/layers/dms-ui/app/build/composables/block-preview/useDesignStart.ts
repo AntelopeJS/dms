@@ -4,21 +4,16 @@ import {
   type DesignAfter,
   type DesignStart,
   choiceOf,
-  dmsDefaultDocument,
   type ImportAnalysis,
   importAfter,
   MAX_IMPORT_CHARACTERS,
   parseImport,
+  presetOf,
   previewAfter,
   sourceLength,
   startId,
 } from "../../utils/designImport";
-import {
-  DESIGN_API,
-  type DesignSnapshot,
-  parsePreview,
-} from "../../utils/designSystem";
-import { documentPatch } from "../../utils/designSystemEdits";
+import { DESIGN_API, parsePreview } from "../../utils/designSystem";
 import type { DesignSystem } from "./useDesignSystem";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -91,22 +86,21 @@ async function readImport(
   return { analysis: answer.data, after: importAfter(answer.data) };
 }
 
-async function readDmsDefault(
+async function readPreset(
   authFetch: AuthFetch,
   query: string,
-  now: DesignSnapshot | undefined,
+  preset: ReturnType<typeof presetOf>,
 ): Promise<Reading> {
-  const current = now?.document;
-  if (!current) return { problem: "the design system cannot be edited here" };
-  const document = dmsDefaultDocument(current);
   const answer = parsePreview(
     await authFetch(`${DESIGN_API}/preview${query}`, {
       method: "POST",
-      body: documentPatch(current, document),
+      body: { preset },
     }).catch((error: unknown) => refused(thrownMessage.parse(error))),
   );
   if (!answer) return { problem: "unexpected answer" };
   if (!answer.ok) return { problem: refusalText(answer.error) };
+  const { document } = answer.data;
+  if (!document) return { problem: "unexpected answer" };
   return { after: previewAfter(document, answer.data) };
 }
 
@@ -148,7 +142,7 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
             files.value,
             mapping.value,
           )
-        : await readDmsDefault(authFetch, design.query, design.snapshot.value);
+        : await readPreset(authFetch, design.query, presetOf(shown));
     if (id !== asked) return;
     if ("problem" in reading) {
       status.value = "failed";

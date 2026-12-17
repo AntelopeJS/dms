@@ -3,6 +3,7 @@ import type {
   ComponentAtom,
   ComponentAtomName,
   ComponentUi,
+  DESIGN_PRESETS,
   Role,
   SETTING_CHOICES,
   SETTING_STEPS,
@@ -42,6 +43,8 @@ export interface DmsDesign {
   readonly settingSteps: typeof SETTING_STEPS;
   /** The values of each named choice, such as the layout of the sidebar, for the mockup editor. */
   readonly settingChoices: typeof SETTING_CHOICES;
+  /** The design systems the DMS ships as starting points, for the mockup editor. */
+  readonly presets: typeof DESIGN_PRESETS;
   readonly brand: DmsDesignBrand;
   /**
    * Whether this build shows the design to its author on this machine: the

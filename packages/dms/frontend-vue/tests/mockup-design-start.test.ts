@@ -283,14 +283,19 @@ describe("the start screen in the editor chrome", () => {
 
 describe("a starting point", () => {
   beforeEach(() =>
-    mount({ roles: { secondary: "rose" }, brand: { name: "Harbor" } }),
+    mount({
+      roles: { secondary: "rose" },
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "outline" } } },
+    }),
   );
 
-  it("previews the DMS default, then writes it in one entry: roles gone, brand kept (fails when a starting point keeps the project's roles)", async () => {
+  it("previews the DMS default by its name, then writes the answered document in one entry: roles and style gone, brand kept (fails when the client builds the document itself and keeps the components, or sends the preset's patches)", async () => {
     await pickFromInspector("dms-default");
 
-    expect(runtime.design.previews.at(-1)).toMatchObject({
-      theme: { roles: null },
+    expect(runtime.design.previews.at(-1)).toEqual({
+      action: "",
+      preset: "dms-default",
     });
     expect(boardSide()).toBe("after");
 
@@ -298,12 +303,71 @@ describe("a starting point", () => {
     await settle();
 
     expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]?.expectedVersion).toBe("v1");
     expect(runtime.design.document.theme).toEqual({
       brand: { name: "Harbor" },
     });
   });
 
-  it("offers the DMS default and the three imports, and no Blank start (fails when the list offers a start the DMS default already covers)", async () => {
+  it("previews a preset by its name, draws the document the server answered, and Apply writes it in one versioned entry named after the preset (fails when the preset's name is not sent, the board draws the design now, or Apply writes more than one request)", async () => {
+    await pickFromInspector("preset-editorial");
+
+    expect(runtime.design.previews.at(-1)).toEqual({
+      action: "",
+      preset: "editorial",
+    });
+    expect(runtime.design.writes).toEqual([]);
+    expect(
+      find("[data-dms-design-start-modal]")?.dataset.dmsDesignStartModal,
+    ).toBe("preset-editorial");
+    expect(find("[data-dms-design-start-board]")).not.toBeNull();
+
+    find("[data-dms-design-start-apply]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      action:
+        "Design system mode: Start the design system from preset-editorial",
+      phrases: [{ kind: "start", values: { start: "preset-editorial" } }],
+      expectedVersion: "v1",
+    });
+    expect(runtime.design.document.theme).toEqual({
+      brand: { name: "Harbor" },
+      components: { nav: { "*": { active: "solid" } } },
+    });
+    expect(runtime.design.document.tokens.base).toHaveProperty(
+      "border-width.thin",
+    );
+  });
+
+  it("writes nothing when the preset is cancelled (fails when a preset is written before Apply)", async () => {
+    await pickFromInspector("preset-pastel");
+    find("[data-dms-design-start-cancel]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toEqual([]);
+    expect(runtime.design.document.theme).toMatchObject({
+      components: { nav: { "*": { active: "outline" } } },
+    });
+  });
+
+  it("shows why a preset cannot be read, and Apply stays off (fails when a refused preview leaves Apply on)", async () => {
+    runtime.design.previewRefusal = {
+      code: "invalid",
+      message: "no such preset",
+    };
+    await pickFromInspector("preset-clean");
+
+    expect(find("[data-dms-design-start-problem]")?.textContent).toContain(
+      "no such preset",
+    );
+    expect(
+      find("[data-dms-design-start-apply]")?.hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  it("offers the DMS default, the five presets, then the three imports, and no Blank start (fails when the list offers a start the DMS default already covers or the presets come last)", async () => {
     const list = await openInspectorStarts();
 
     const starts = [
@@ -311,6 +375,11 @@ describe("a starting point", () => {
     ].map((start) => start.getAttribute("data-dms-design-start"));
     expect(starts).toEqual([
       "dms-default",
+      "preset-clean",
+      "preset-editorial",
+      "preset-brutalist",
+      "preset-pastel",
+      "preset-terminal",
       "import-tailwind",
       "import-figma",
       "import-tokens-studio",

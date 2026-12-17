@@ -53,6 +53,7 @@ const IDENTIFIER_KEYS = new Map([
   ["role", `${DESIGN_SYSTEM_KEYS}.role_`],
   ["slot", `${DESIGN_SYSTEM_KEYS}.font_`],
   ["mode", `${DESIGN_SYSTEM_KEYS}.scheme_`],
+  ["start", `${DESIGN_SYSTEM_KEYS}.start_`],
 ]);
 
 const PHRASE_SEPARATOR = " · ";
@@ -77,7 +78,9 @@ function phraseText(
     if (value === undefined) return undefined;
     const prefix = IDENTIFIER_KEYS.get(name);
     const wordKey =
-      prefix !== undefined && isString(value) ? `${prefix}${value}` : undefined;
+      prefix !== undefined && isString(value)
+        ? `${prefix}${value.replaceAll("-", "_")}`
+        : undefined;
     values[name] = wordKey !== undefined && te(wordKey) ? t(wordKey) : value;
   }
   const { count } = values;

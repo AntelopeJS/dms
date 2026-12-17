@@ -153,6 +153,23 @@ describe("the summary of a version in the history panel", () => {
       "Logo Sombre défini",
     ]);
   });
+
+  it("words the start a version began from by its label, for a preset, the DMS default and an import (fails when the history prints the raw id, hyphens included)", () => {
+    const started = (start: string) =>
+      entry(1, "Start", [{ kind: "start", values: { start } }]);
+
+    expect(
+      summaries("en-GB", [
+        started("preset-terminal"),
+        started("dms-default"),
+        started("import-tokens-studio"),
+      ]),
+    ).toEqual([
+      "Started from Terminal",
+      "Started from DMS default",
+      "Started from Tokens Studio",
+    ]);
+  });
 });
 
 describe("the words of every phrase kind", () => {
