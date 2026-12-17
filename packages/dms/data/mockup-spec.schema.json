@@ -264,12 +264,31 @@
     },
     "sidebar": {
       "type": "object",
-      "required": [
-        "widgets"
-      ],
       "additionalProperties": false,
       "description": "What the mockup adds to the dashboard's sidebar, drawn in every page of the mockup.",
       "properties": {
+        "workspace": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "The workspace the sidebar header names, drawn by the workspace switcher the tenancy module uses, non-interactive, with no tenancy module installed. It follows the design system, which a sketch does not. With a tenancy module, the switcher over `fixtures.tenants` replaces it.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "The workspace's name, such as `Atelier Lumen`."
+            },
+            "plan": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24,
+              "description": "The plan label drawn over the name, such as `PRO`. Left out, the switcher draws its default caption."
+            }
+          }
+        },
         "widgets": {
           "type": "array",
           "maxItems": 10,

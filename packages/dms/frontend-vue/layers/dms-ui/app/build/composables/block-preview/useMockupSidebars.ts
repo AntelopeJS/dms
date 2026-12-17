@@ -1,12 +1,13 @@
 import { computed, type Ref } from "vue";
 import type { MockupPageState, MockupState } from "../../utils/mockup";
 import type { MockupSidebarExtras } from "../../utils/mockupFrame";
-import { mockupWorkspace } from "../../utils/mockupTenancy";
+import { mockupSidebarWorkspace } from "../../utils/mockupTenancy";
 
 /**
  * What the frame draws besides the sidebar's menu, as the page view and every
  * frame of the Overview draw it: the spec's sketches and, in SaaS mode, the
- * workspace switcher on the active tenant, with only that tenant's rows hidden,
+ * workspace switcher on the active tenant, with only that tenant's rows hidden
+ * (or the workspace the spec names, fixed, when SaaS mode gives none),
  * and the top bar's actions and the dock's chips the spec adds.
  * `sidebars` holds each page's, built once and rebuilt when the spec, the
  * tenant or the pages change; `sidebarOf` builds the one of `id`, which is
@@ -22,7 +23,7 @@ export function useMockupSidebars(
       widgets: spec.value?.sidebar?.widgets,
       topBarActions: spec.value?.topBar?.actions,
       dockWidgets: spec.value?.dock?.widgets,
-      workspace: mockupWorkspace(spec.value, tenant.value, id),
+      workspace: mockupSidebarWorkspace(spec.value, tenant.value, id),
     };
   }
   const sidebars = computed(

@@ -241,14 +241,7 @@ export function compileSpec(
   return {
     title: spec.title,
     categories: spec.categories,
-    ...(spec.sidebar &&
-      spec.sidebar.widgets.length > 0 && {
-        sidebar: compileSidebar(
-          spec.sidebar,
-          scope.issues,
-          vocabularyReader(scope),
-        ),
-      }),
+    ...compileSidebar(spec.sidebar, scope.issues, vocabularyReader(scope)),
     ...(spec.topBar &&
       spec.topBar.actions.length > 0 && {
         topBar: compileTopBar(spec.topBar, chrome),

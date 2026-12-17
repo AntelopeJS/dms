@@ -17,6 +17,7 @@ import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame
 import {
   activeTenantId,
   hiddenRows,
+  mockupSidebarWorkspace,
   mockupWorkspace,
   withTenantFixtures,
 } from "../layers/dms-ui/app/entries/utils/mockupTenancy";
@@ -266,6 +267,38 @@ function navigationOf(
     workspace,
   });
 }
+
+describe("the workspace a spec names in its sidebar", () => {
+  const NAMED = {
+    sidebar: { workspace: { name: "Atelier Lumen", plan: "PRO" } },
+  };
+
+  it("is drawn as one fixed workspace when SaaS mode gives none, and not at all when the spec names none (fails when the name is dropped, the plan is lost, or the workspace is not fixed)", () => {
+    expect(mockupSidebarWorkspace(NAMED, undefined, undefined)).toEqual({
+      tenants: [{ id: "declared", name: "Atelier Lumen", plan: "PRO" }],
+      active: "declared",
+      hidden: [],
+      fixed: true,
+    });
+    expect(
+      mockupSidebarWorkspace(
+        { sidebar: { workspace: { name: "A" } } },
+        undefined,
+        undefined,
+      )?.tenants,
+    ).toEqual([{ id: "declared", name: "A" }]);
+    expect(mockupSidebarWorkspace({}, undefined, undefined)).toBeUndefined();
+    expect(
+      mockupSidebarWorkspace(undefined, undefined, undefined),
+    ).toBeUndefined();
+  });
+
+  it("gives way to the tenants of SaaS mode (fails when the named workspace hides the tenant switcher)", () => {
+    expect(
+      mockupSidebarWorkspace({ ...NAMED, tenants: TENANTS }, "acme", undefined),
+    ).toEqual({ tenants: TENANTS, active: "acme", hidden: [] });
+  });
+});
 
 describe("what the modules put in the navigation", () => {
   it("carries the workspace it is given, and none otherwise, whatever modules are installed (fails when the workspace is dropped or invented from a module)", () => {

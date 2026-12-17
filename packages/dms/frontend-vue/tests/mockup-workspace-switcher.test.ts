@@ -22,10 +22,19 @@ const WORKSPACE: PreviewWorkspace = {
 /** Keeps the popover's trigger and its content in the page, open or not. */
 const UPopover = defineComponent({
   props: { open: Boolean, content: { type: Object, default: undefined } },
+  emits: ["update:open"],
   setup:
-    (_props, { slots, attrs }) =>
+    (props, { slots, attrs, emit }) =>
     () =>
-      h("div", attrs, [slots.default?.(), slots.content?.()]),
+      h(
+        "div",
+        {
+          ...attrs,
+          "data-open": String(props.open),
+          onClick: () => emit("update:open", true),
+        },
+        [slots.default?.(), slots.content?.()],
+      ),
 });
 
 /** Prints the key a banner translates and the part it slots in. */
@@ -127,5 +136,35 @@ describe("the mockup's workspace switcher", () => {
 
     const trigger = host.querySelector("[data-dms-mockup-workspace-trigger]");
     expect(trigger?.textContent?.trim()).toBe("A");
+  });
+
+  it("draws the workspace a spec names as a fixed switcher: its name and plan, no caret, and a click opens nothing (fails when the fixed one opens its list or draws the caret, or a switcher with tenants loses its caret)", async () => {
+    const fixed: PreviewWorkspace = {
+      tenants: [{ id: "declared", name: "Atelier Lumen", plan: "PRO" }],
+      active: "declared",
+      hidden: [],
+      fixed: true,
+    };
+    await mount(MockupWorkspaceSwitcher, { workspace: fixed });
+
+    const trigger = host.querySelector("[data-dms-mockup-workspace-trigger]");
+    expect(trigger?.textContent).toContain("PRO");
+    expect(trigger?.textContent).toContain("Atelier Lumen");
+    expect(trigger?.getAttribute("aria-disabled")).toBe("true");
+    expect(trigger?.querySelector("[name='i-ph-caret-up-down']")).toBeNull();
+    await click("[data-dms-mockup-workspace-trigger]");
+    expect(host.firstElementChild?.getAttribute("data-open")).toBe("false");
+  });
+
+  it("opens the list of a workspace with no fixed flag on a click (fails when every switcher is inert)", async () => {
+    await mount(MockupWorkspaceSwitcher, { workspace: WORKSPACE });
+
+    expect(
+      host
+        .querySelector("[data-dms-mockup-workspace-trigger]")
+        ?.getAttribute("aria-disabled"),
+    ).toBeNull();
+    await click("[data-dms-mockup-workspace-trigger]");
+    expect(host.firstElementChild?.getAttribute("data-open")).toBe("true");
   });
 });

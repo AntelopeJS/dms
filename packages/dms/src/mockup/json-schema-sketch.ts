@@ -14,6 +14,8 @@ import { SIDEBAR_WIDGET_MAX_HEIGHT } from "./sketch-limits";
 import {
   MAX_SIDEBAR_WIDGETS,
   SIDEBAR_WIDGET_DEFAULT_HEIGHT,
+  SIDEBAR_WORKSPACE_MAX_NAME,
+  SIDEBAR_WORKSPACE_MAX_PLAN,
   SLUG_PATTERN,
 } from "./model";
 
@@ -103,11 +105,32 @@ export const CUSTOM_PAGE_RULE: JsonObject = {
 /** The `sidebar` of a spec: the widget sketches it adds to the dashboard's sidebar. */
 export const SIDEBAR_SCHEMA: JsonObject = {
   type: "object",
-  required: ["widgets"],
   additionalProperties: false,
   description:
     "What the mockup adds to the dashboard's sidebar, drawn in every page of the mockup.",
   properties: {
+    workspace: {
+      type: "object",
+      required: ["name"],
+      additionalProperties: false,
+      description:
+        "The workspace the sidebar header names, drawn by the workspace switcher the tenancy module uses, non-interactive, with no tenancy module installed. It follows the design system, which a sketch does not. With a tenancy module, the switcher over `fixtures.tenants` replaces it.",
+      properties: {
+        name: {
+          type: "string",
+          minLength: 1,
+          maxLength: SIDEBAR_WORKSPACE_MAX_NAME,
+          description: "The workspace's name, such as `Atelier Lumen`.",
+        },
+        plan: {
+          type: "string",
+          minLength: 1,
+          maxLength: SIDEBAR_WORKSPACE_MAX_PLAN,
+          description:
+            "The plan label drawn over the name, such as `PRO`. Left out, the switcher draws its default caption.",
+        },
+      },
+    },
     widgets: {
       type: "array",
       maxItems: MAX_SIDEBAR_WIDGETS,

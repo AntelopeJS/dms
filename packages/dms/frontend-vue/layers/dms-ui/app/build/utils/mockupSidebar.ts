@@ -12,9 +12,24 @@ export interface MockupSidebarWidget {
   height: number;
 }
 
+/** The workspace the sidebar header names, as the spec writes it. */
+export interface MockupSidebarWorkspace {
+  name: string;
+  plan?: string;
+}
+
 /** What the mockup adds to the sidebar beside its pages. */
 export interface MockupSidebar {
   widgets: MockupSidebarWidget[];
+  workspace?: MockupSidebarWorkspace;
+}
+
+function isSidebarWorkspace(
+  value: Parameters<typeof isRecord>[0],
+): value is MockupSidebarWorkspace {
+  return (
+    isRecord(value) && isString(value.name) && isOptionalString(value.plan)
+  );
 }
 
 function isSidebarWidget(
@@ -37,6 +52,7 @@ export function isSidebar(
   return (
     isRecord(value) &&
     Array.isArray(value.widgets) &&
-    value.widgets.every(isSidebarWidget)
+    value.widgets.every(isSidebarWidget) &&
+    (value.workspace === undefined || isSidebarWorkspace(value.workspace))
   );
 }

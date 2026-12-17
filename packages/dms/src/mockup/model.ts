@@ -202,10 +202,25 @@ const sidebarWidgetSchema = z
 
 export type MockupSidebarWidget = z.infer<typeof sidebarWidgetSchema>;
 
+/** The longest workspace name or plan label the sidebar header draws. */
+export const SIDEBAR_WORKSPACE_MAX_NAME = 80;
+export const SIDEBAR_WORKSPACE_MAX_PLAN = 24;
+
+/** The workspace the sidebar header names, drawn by the workspace switcher with no tenancy module. */
+const sidebarWorkspaceSchema = z
+  .object({
+    name: z.string().min(1).max(SIDEBAR_WORKSPACE_MAX_NAME),
+    plan: z.string().min(1).max(SIDEBAR_WORKSPACE_MAX_PLAN).optional(),
+  })
+  .strict();
+
+export type MockupSidebarWorkspace = z.infer<typeof sidebarWorkspaceSchema>;
+
 /** What a mockup adds to the sidebar beside its pages. */
 const sidebarSchema = z
   .object({
-    widgets: z.array(sidebarWidgetSchema).max(MAX_SIDEBAR_WIDGETS),
+    workspace: sidebarWorkspaceSchema.optional(),
+    widgets: z.array(sidebarWidgetSchema).max(MAX_SIDEBAR_WIDGETS).optional(),
   })
   .strict();
 
@@ -461,7 +476,7 @@ export const specSchema = z
       categories.add(category.id);
     });
     const widgets = new Set<string>();
-    spec.sidebar?.widgets.forEach((widget, index) => {
+    spec.sidebar?.widgets?.forEach((widget, index) => {
       if (widgets.has(widget.id)) {
         issue(
           ["sidebar", "widgets", index, "id"],
