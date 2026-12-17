@@ -82,6 +82,7 @@ const selectedColorMode = computed(
 const themeItem = computed<DropdownMenuItem>(() => ({
   label: t("page.settings.appearance.theme_title"),
   description: forcedColorModeReason.value,
+  ui: { itemDescription: "whitespace-normal" },
   icon: THEME_ICON,
   children: COLOR_MODE_ENTRIES.map((entry) => ({
     label: t(entry.labelKey),
