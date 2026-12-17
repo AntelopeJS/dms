@@ -57,11 +57,14 @@ interface ApexCore {
    * Apex's state: `animationEnded` is false while the chart is animating, and
    * the bars' laid-out sizes and the radius they were drawn with are known
    * once it has drawn (`barWidth` for columns, `barHeight` for horizontal bars).
+   * `resized` and `dataChanged` are what its own resize redraw sets for a
+   * redraw that animates nothing.
    */
   w: {
     globals: {
       animationEnded: boolean;
-      shouldAnimate: boolean;
+      resized: boolean;
+      dataChanged: boolean;
       barWidth?: number;
       barHeight?: number;
     };
@@ -253,7 +256,10 @@ function onDrawn() {
  *
  * It sets the radius on Apex's live configuration and redraws from it:
  * Apex 4.7's `updateOptions` merges options of this size and then skips the
- * redraw as "identical" to the update it has just recorded.
+ * redraw as "identical" to the update it has just recorded. The redraw is
+ * flagged as Apex flags its own resize redraw, so it paints the final paths
+ * and leaves `animationEnded` true: a redraw that still animates but is told
+ * not to never reports its end, and the host's resize redraw waits for it.
  */
 function fitBarRadius(): void {
   const chart = chartRef.value?.chart;
@@ -267,7 +273,8 @@ function fitBarRadius(): void {
   const radius = barRadiusToRedraw(requested, bar.borderRadius ?? 0, barSize);
   if (radius === undefined) return;
   bar.borderRadius = radius;
-  globals.shouldAnimate = false;
+  globals.resized = true;
+  globals.dataChanged = false;
   void chart.update().catch(() => undefined);
 }
 

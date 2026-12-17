@@ -67,33 +67,88 @@ describe("the radius a bar can bear", () => {
   });
 });
 
+const HOST_WIDTH = 600;
+const STALE_WIDTH = 520;
+let drawnWidth = HOST_WIDTH;
 const updated = vi.fn();
 const mounted = vi.fn();
+const observers: Array<{ deliver: () => void }> = [];
 let app: ReturnType<typeof createApp> | undefined;
+
+/**
+ * A ResizeObserver whose deliveries the test triggers, as a browser makes one
+ * each time the observed box changes size.
+ */
+class ControlledResizeObserver implements ResizeObserver {
+  readonly #callback: ResizeObserverCallback;
+
+  constructor(callback: ResizeObserverCallback) {
+    this.#callback = callback;
+    observers.push(this);
+  }
+
+  deliver() {
+    this.#callback([], this);
+  }
+
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 beforeEach(() => {
   installApexDom();
+  vi.stubGlobal("ResizeObserver", ControlledResizeObserver);
+  observers.length = 0;
+  drawnWidth = HOST_WIDTH;
   updated.mockClear();
   mounted.mockClear();
   vi.stubGlobal("useI18n", () => ({ locale: ref("en") }));
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      return new DOMRect(
+        0,
+        0,
+        this.matches("svg.apexcharts-svg") ? drawnWidth : HOST_WIDTH,
+        300,
+      );
+    },
+  );
 });
 
 afterEach(() => {
   app?.unmount();
   document.body.replaceChildren();
+  observers.length = 0;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 interface DrawnChart {
   w: {
-    globals: { barWidth: number };
+    globals: { barWidth: number; animationEnded: boolean };
     config: { plotOptions: { bar: { borderRadius: number } } };
   };
 }
 
+interface Animations {
+  enabled: boolean;
+  speed?: number;
+  animateGradually?: { enabled: boolean };
+}
+
+const ANIMATIONS_OFF: Animations = { enabled: false };
+const ANIMATIONS_ON: Animations = {
+  enabled: true,
+  speed: 20,
+  animateGradually: { enabled: false },
+};
+
 /** Mount a column chart host and give back the chart Apex drew once it has settled. */
-async function drawnColumns(radius: number): Promise<DrawnChart> {
+async function drawnColumns(
+  radius: number,
+  animations: Animations = ANIMATIONS_OFF,
+): Promise<DrawnChart> {
   const root = document.createElement("div");
   document.body.append(root);
   const drawn: DrawnChart[] = [];
@@ -103,7 +158,7 @@ async function drawnColumns(radius: number): Promise<DrawnChart> {
       height: 300,
       options: {
         chart: {
-          animations: { enabled: false },
+          animations,
           events: {
             mounted: (chart: DrawnChart) => {
               drawn.push(chart);
@@ -143,5 +198,24 @@ describe("the host's bars", () => {
       chart.w.globals.barWidth / 2,
     );
     expect(updated).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the host's resize redraw after the radius fit, animations on", () => {
+  it("leaves Apex's animation finished after the fit (fails when the fit redraws with the animation flag off, which leaves animationEnded false and the host's resize redraw idle)", async () => {
+    const chart = await drawnColumns(33_554_428, ANIMATIONS_ON);
+    expect(updated).toHaveBeenCalledTimes(1);
+    expect(chart.w.globals.animationEnded).toBe(true);
+  });
+
+  it("redraws a fitted chart when its host's width changes (fails when the chart stays at its old width after a sidebar collapses)", async () => {
+    await drawnColumns(33_554_428, ANIMATIONS_ON);
+    const redrawsBefore = updated.mock.calls.length;
+    drawnWidth = STALE_WIDTH;
+    for (const observer of observers) observer.deliver();
+    await vi.waitFor(
+      () => expect(updated.mock.calls.length).toBeGreaterThan(redrawsBefore),
+      { timeout: 3000 },
+    );
   });
 });
