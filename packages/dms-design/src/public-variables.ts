@@ -68,7 +68,7 @@ export function publicVariables(
     [...formulas.values()].flatMap((block) => [...block.keys()]),
   );
   for (const [name, description] of Object.entries(publicFormulas)) {
-    if (!formulaNames.has(name)) {
+    if (!formulaNames.has(name) && !tokenOf.has(name)) {
       issues.push({
         path: `publicFormulas.${name}`,
         message: "names no formula of the DMS layer",
