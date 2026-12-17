@@ -59,8 +59,9 @@ export interface LogoUpload {
 export interface DesignDocument {
   /**
    * `theme.json` without the two paths the builder writes, `vision` and
-   * `resolver`: `brand` (the name, and the logos in `brand/`), `roles`,
-   * `inputRoles` and `$extensions`.
+   * `resolver`: `brand` (the name, and the logos in `brand/`),
+   * `colorModes` (`["light"]`, `["dark"]` or both, both when absent),
+   * `roles`, `inputRoles` and `$extensions`.
    */
   theme: DesignJsonObject;
   /** The text of `vision.md`, the brand vision an agent reads before it designs. */
@@ -75,6 +76,12 @@ export interface CompiledDesignValues {
   colors: Partial<Record<DesignRole, string>>;
   /** The role each DMS input role follows, such as `assistant`. */
   inputRoles: Record<string, DesignRole>;
+  /**
+   * The color modes the design system supports, light before dark: both
+   * unless its `theme.json` lists one. A system with one mode renders in it
+   * whatever the person picks.
+   */
+  colorModes: ColorMode[];
   /** The CSS value of every variable the design system declares, in each mode, at normal contrast. */
   values: Record<ColorMode, Record<string, string>>;
   /** The same values at increased contrast, in each mode. */
