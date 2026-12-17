@@ -1,10 +1,10 @@
 import type { Role } from "./axes";
 import type { CssBlock } from "./compile";
-import { fillSurfaces } from "./css-image";
+import { canvasColours, fillSurfaces, surfaceColours } from "./css-image";
 import type { DesignIssue } from "./design-error";
 import { formulaValue } from "./formulas";
 import { evaluate, type ValueReader } from "./resolved-values";
-import { contrastRatio, parseSrgb, type Srgb } from "./srgb";
+import { compositeOver, contrastRatio, parseSrgb, type Srgb } from "./srgb";
 
 /**
  * Text on a fill, such as a solid button's label: the compiler writes, in
@@ -12,7 +12,10 @@ import { contrastRatio, parseSrgb, type Srgb } from "./srgb";
  * more on `fill`, else black or white, whichever reads better, which always
  * reaches 4.5:1. With an `image` that is not `none`, the ink reads at 4.5:1 on
  * the fill and on every stop colour of the image composited over it, the worst
- * case. A token of the variable is a design system's own ink and wins.
+ * case. A fill that is translucent sits on the card surface over the canvas
+ * (`--dms-surface-card` over `--ui-bg-muted` and `--dms-canvas-layer`), so the
+ * ink reads on the fill composited over each colour that shows there. A token
+ * of the variable is a design system's own ink and wins.
  */
 export interface OnColour {
   /** The fill the text sits on, a CSS value such as `var(--ui-color-success-500)`. */
@@ -66,10 +69,46 @@ export function prepareOnColours(
   return prepared;
 }
 
-function opaque(expression: string, values: ValueReader): Srgb | undefined {
+function colour(expression: string, values: ValueReader): Srgb | undefined {
   const text = evaluate(expression, values);
-  const color = text === undefined ? undefined : parseSrgb(text);
+  return text === undefined ? undefined : parseSrgb(text);
+}
+
+function opaque(expression: string, values: ValueReader): Srgb | undefined {
+  const color = colour(expression, values);
   return color?.alpha === 1 ? color : undefined;
+}
+
+/**
+ * The colours a translucent fill sits on: the card surface where a button is,
+ * composited over every colour the canvas can show. `undefined` when the card
+ * surface, the canvas colour or its layer cannot be read, so a design without
+ * the DMS layer reads none.
+ */
+function backdrops(values: ValueReader): readonly Srgb[] | undefined {
+  const ground = opaque("var(--ui-bg-muted)", values);
+  const layer = evaluate("var(--dms-canvas-layer)", values);
+  const card = colour("var(--dms-surface-card)", values);
+  if (ground === undefined || layer === undefined || card === undefined) {
+    return undefined;
+  }
+  const canvas = canvasColours(ground, layer);
+  return canvas && surfaceColours(card, canvas);
+}
+
+/**
+ * The opaque colours a fill shows as: itself when it is opaque, else itself
+ * composited over each of the {@link backdrops}. `undefined` when it is
+ * translucent and nothing can be read behind it.
+ */
+function shownFills(
+  fill: string,
+  values: ValueReader,
+): readonly Srgb[] | undefined {
+  const color = colour(fill, values);
+  if (color === undefined) return undefined;
+  if (color.alpha === 1) return [color];
+  return backdrops(values)?.map((under) => compositeOver(color, under));
 }
 
 /**
@@ -78,15 +117,15 @@ function opaque(expression: string, values: ValueReader): Srgb | undefined {
  * the fill. `undefined` when the image cannot be evaluated or read.
  */
 function surfaces(
-  fillColor: Srgb,
+  fills: readonly Srgb[],
   image: string | undefined,
   values: ValueReader,
 ): readonly Srgb[] | undefined {
-  if (image === undefined) return [fillColor];
+  if (image === undefined) return fills;
   const evaluated = evaluate(image, values);
-  return evaluated === undefined
-    ? undefined
-    : fillSurfaces(fillColor, evaluated);
+  if (evaluated === undefined) return undefined;
+  const lists = fills.map((fill) => fillSurfaces(fill, evaluated));
+  return lists.every((list) => list !== undefined) ? lists.flat() : undefined;
 }
 
 function chooseInk(
@@ -123,12 +162,12 @@ export function chooseInks(
     const unreadableImage: CssBlock[] = [];
     for (const { block, values, fallbackOrders } of contexts) {
       if (values.read(variable) !== undefined) continue;
-      const fillColor = opaque(onColour.fill, values);
-      if (fillColor === undefined) {
+      const fills = shownFills(onColour.fill, values);
+      if (fills === undefined) {
         unreadable.push(block);
         continue;
       }
-      const on = surfaces(fillColor, onColour.image, values);
+      const on = surfaces(fills, onColour.image, values);
       if (on === undefined) {
         unreadableImage.push(block);
         continue;
@@ -142,7 +181,7 @@ export function chooseInks(
     if (unreadable.length > 0) {
       issues.push({
         path: `onColours.${variable}`,
-        message: `its fill, ${onColour.fill}, has no opaque color in ${unreadable.join(", ")}, so no ink can be chosen by contrast: declare a token of ${variable}`,
+        message: `its fill, ${onColour.fill}, has no color to read in ${unreadable.join(", ")}, opaque or translucent over the card surface and the canvas, so no ink can be chosen by contrast: declare a token of ${variable}`,
       });
     }
     if (unreadableImage.length > 0) {

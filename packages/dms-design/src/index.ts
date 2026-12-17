@@ -38,7 +38,15 @@ export {
   SURFACE_ATTRIBUTE,
 } from "./components";
 export { parseCssColor } from "./css-color";
-export { fillSurfaces, fillSurfaceTexts, imageStopColours } from "./css-image";
+export {
+  canvasColours,
+  canvasTexts,
+  fillSurfaces,
+  fillSurfaceTexts,
+  imageStopColours,
+  surfaceColours,
+  surfaceTextsOverCanvas,
+} from "./css-image";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export {
   DESIGN_PRESETS,

@@ -97,3 +97,109 @@ export function fillSurfaceTexts(
   const surfaces = base === undefined ? undefined : fillSurfaces(base, image);
   return surfaces?.map(formatSrgb);
 }
+
+/**
+ * The colours the canvas can show: `ground`, the colour it is painted in, and
+ * every combination of one stop or none from each layer of `layer`, each stop
+ * composited over what lies under it in paint order, the last layer first and
+ * the first layer on top. Two layers of eight stops make 81 colours at most.
+ * `layer` is an evaluated CSS image, such as the resolved
+ * `--dms-canvas-layer`. `undefined` when {@link imageStopColours} cannot read
+ * it.
+ */
+export function canvasColours(
+  ground: Srgb,
+  layer: string,
+): readonly Srgb[] | undefined {
+  const layers = imageStopColours(layer);
+  if (layers === undefined) return undefined;
+  let shown: readonly Srgb[] = [ground];
+  for (const stops of [...layers].reverse()) {
+    shown = shown.flatMap((under) => [
+      under,
+      ...stops.map((stop) => compositeOver(stop, under)),
+    ]);
+  }
+  return shown;
+}
+
+/**
+ * The colours a surface shows over `canvas`, the colours the canvas can show:
+ * the surface itself when it is opaque, else the surface composited over each
+ * of them, the worst case a text on a translucent surface can meet.
+ */
+export function surfaceColours(
+  surface: Srgb,
+  canvas: readonly Srgb[],
+): readonly Srgb[] {
+  return surface.alpha >= 1
+    ? [surface]
+    : canvas.map((under) => compositeOver(surface, under));
+}
+
+const ALIAS = /^var\(\s*(--[\w-]+)\s*\)$/u;
+const MAX_ALIASES = 8;
+
+function valueOf(
+  values: Readonly<Record<string, string>>,
+  name: string,
+  aliases = 0,
+): string | undefined {
+  const value = Object.hasOwn(values, name) ? values[name] : undefined;
+  if (value === undefined || aliases > MAX_ALIASES) return undefined;
+  const alias = ALIAS.exec(value.trim())?.[1];
+  return alias === undefined ? value : valueOf(values, alias, aliases + 1);
+}
+
+function colourOf(
+  values: Readonly<Record<string, string>>,
+  name: string,
+): Srgb | undefined {
+  const value = valueOf(values, name);
+  return value === undefined ? undefined : parseSrgb(value);
+}
+
+/** The variables the canvas is drawn from: its colour and its image. */
+const CANVAS_GROUND = "--ui-bg-muted";
+const CANVAS_LAYER = "--dms-canvas-layer";
+
+/**
+ * {@link canvasColours} over the resolved values of a design, a variable and
+ * its text, which the Vue layer holds: the colours of `--ui-bg-muted` and
+ * `--dms-canvas-layer`, as `#rrggbb` when opaque, else `rgba()`, with a plain
+ * `var()` alias followed. `undefined` when a value is missing or cannot be
+ * read, and for a ground that is not opaque.
+ */
+export function canvasTexts(
+  values: Readonly<Record<string, string>>,
+): readonly string[] | undefined {
+  const ground = colourOf(values, CANVAS_GROUND);
+  const layer = valueOf(values, CANVAS_LAYER);
+  if (ground === undefined || ground.alpha < 1 || layer === undefined) {
+    return undefined;
+  }
+  return canvasColours(ground, layer)?.map(formatSrgb);
+}
+
+/**
+ * The colours the variable `surface` shows over the canvas of `values`
+ * ({@link canvasTexts}): the surface itself when it is opaque, else the surface
+ * composited over every colour the canvas can show ({@link surfaceColours}),
+ * each as `#rrggbb`. `undefined` when the surface, the canvas colour or its
+ * image cannot be read.
+ */
+export function surfaceTextsOverCanvas(
+  values: Readonly<Record<string, string>>,
+  surface: string,
+): readonly string[] | undefined {
+  const colour = colourOf(values, surface);
+  if (colour === undefined) return undefined;
+  if (colour.alpha >= 1) return [formatSrgb(colour)];
+  const ground = colourOf(values, CANVAS_GROUND);
+  const layer = valueOf(values, CANVAS_LAYER);
+  if (ground === undefined || ground.alpha < 1 || layer === undefined) {
+    return undefined;
+  }
+  const canvas = canvasColours(ground, layer);
+  return canvas && surfaceColours(colour, canvas).map(formatSrgb);
+}

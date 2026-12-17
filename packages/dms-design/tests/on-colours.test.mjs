@@ -228,19 +228,44 @@ await test("a role palette that lacks a step from 50 to 950 is an issue that nam
   );
 });
 
-await test("an on-colour whose fill has no opaque value is an issue that says to declare the ink; a compiler that writes an ink it could not check fails it", () => {
+await test("an on-colour whose translucent fill has no card surface or canvas to be read on is an issue that says to declare the ink, and a token of the ink wins; a compiler that writes an ink it could not check fails it", () => {
   const dms = dmsDefaultDesign();
   const veiled = tokensDesign({
     base: {
       dms: { "accent-fill": { $type: "color", $value: srgb("#336699", 0.5) } },
     },
   });
+  const { "--dms-surface-card": _card, ...publicFormulas } = dms.publicFormulas;
+  const bare = { ...dms, choiceFormulas: undefined, publicFormulas };
   assert.deepEqual(
-    issuesOf(() => compileDesign([...dms.sources, veiled], dms)).map(
+    issuesOf(() => compileDesign([...dms.sources, veiled], bare)).map(
       ({ path }) => path,
     ),
     ["onColours.--dms-accent-on-fill"],
   );
+  const own = tokensDesign({
+    base: {
+      dms: { "accent-on-fill": { $type: "color", $value: srgb("#ffffff") } },
+    },
+  });
+  assert.equal(
+    compileDesign([...dms.sources, veiled, own], bare).resolved.light[
+      "--dms-accent-on-fill"
+    ],
+    "#ffffff",
+  );
+});
+
+await test("a translucent fill is read on the card surface, whatever the DMS default draws behind it: the DMS default compiles it with no issue and an ink that reads on the fill over the page; a compiler that keeps the issue for every translucent fill fails it", () => {
+  const dms = dmsDefaultDesign();
+  const veiled = tokensDesign({
+    base: {
+      dms: { "accent-fill": { $type: "color", $value: srgb("#336699", 0.5) } },
+    },
+  });
+  const { resolved } = compileDesign([...dms.sources, veiled], dms);
+  assert.equal(resolved.dark["--dms-accent-on-fill"], "#e6fbfc");
+  assert.equal(resolved.light["--dms-accent-on-fill"], "#03171b");
 });
 
 const hexes = (/** @type {string} */ text) =>
