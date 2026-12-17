@@ -1,5 +1,3 @@
-import type { ChoiceKey, ComponentAtomName } from "@antelopejs/dms-design";
-import { componentSettings } from "./designComponents";
 import { z } from "zod";
 import type { DesignDocument, DesignJson, TokenFile } from "./designSystem";
 import type { DesignPatch } from "./designSystemEdits";
@@ -159,25 +157,4 @@ export function borderWidth(
   return parsed.success
     ? parsed.data["border-width"].thin.$value.value
     : undefined;
-}
-
-/** A named choice of an atom that the Style section offers. */
-interface StyleChoice {
-  atom: ComponentAtomName;
-  key: ChoiceKey;
-}
-
-/** The style of the active menu item, the layout of the sidebar and the fill of the chart's series. */
-export const STYLE_CHOICES = {
-  active: { atom: "nav", key: "active" },
-  layout: { atom: "sidebar", key: "layout" },
-  seriesFill: { atom: "chart", key: "seriesFill" },
-} as const satisfies Record<string, StyleChoice>;
-
-/** The value of `choice` the design holds for every instance of its atom, or undefined when it holds none, which draws the DMS default. */
-export function styleChoiceValue(
-  document: DesignDocument | undefined,
-  choice: StyleChoice,
-): string | undefined {
-  return componentSettings(document)[choice.atom]?.["*"]?.[choice.key];
 }

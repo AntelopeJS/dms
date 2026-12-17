@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { ChoiceKey, ComponentAtomName } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { computed } from "vue";
+import { componentSettings } from "../../../utils/designComponents";
 import type { DesignStart } from "../../../utils/designImport";
 import type { DesignDocument } from "../../../utils/designSystem";
 import type { DesignChange } from "../../../utils/designSystemEdits";
@@ -11,8 +13,6 @@ import {
   leftoverSidebarTokens,
   SIDEBAR_SCHEMES,
   sidebarScheme,
-  STYLE_CHOICES,
-  styleChoiceValue,
 } from "../../../utils/designStyle";
 
 /**
@@ -45,30 +45,34 @@ interface StyleRow {
   pick: (value: string | number | undefined) => void;
 }
 
-function choiceRow(name: keyof typeof STYLE_CHOICES, label: string): StyleRow {
-  const choice = STYLE_CHOICES[name];
-  const values = design.settingChoices[choice.key];
+/** The row of a named choice of `atom`, the design's value for every instance shown. */
+function choiceRow(
+  atom: ComponentAtomName,
+  key: ChoiceKey,
+  label: string,
+): StyleRow {
+  const values = design.settingChoices[key];
   return {
-    name,
+    name: key,
     label,
     items: values.map((value) => ({
       label: t(`${K}.style_value_${value}`),
       value,
     })),
-    current: styleChoiceValue(props.document, choice) ?? values[0],
+    current: componentSettings(props.document)[atom]?.["*"]?.[key] ?? values[0],
     pick: (value) =>
       emit("change", {
         kind: "atom",
-        atom: choice.atom,
+        atom,
         scope: "*",
-        key: choice.key,
+        key,
         value: String(value),
       }),
   };
 }
 
 const rows = computed((): StyleRow[] => [
-  choiceRow("active", t(`${K}.style_active`)),
+  choiceRow("nav", "active", t(`${K}.style_active`)),
   {
     name: "sidebar-scheme",
     label: t(`${K}.style_sidebar_scheme`),
@@ -87,7 +91,7 @@ const rows = computed((): StyleRow[] => [
       });
     },
   },
-  choiceRow("layout", t(`${K}.style_sidebar_layout`)),
+  choiceRow("sidebar", "layout", t(`${K}.style_sidebar_layout`)),
   {
     name: "borders",
     label: t(`${K}.style_borders`),
@@ -108,7 +112,7 @@ const rows = computed((): StyleRow[] => [
       });
     },
   },
-  choiceRow("seriesFill", t(`${K}.style_series_fill`)),
+  choiceRow("chart", "seriesFill", t(`${K}.style_series_fill`)),
 ]);
 </script>
 
