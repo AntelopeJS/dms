@@ -88,6 +88,8 @@ export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   card: tunedEntry("card"),
   sidebar: tunedEntry("sidebar"),
   nav: tunedEntry("nav"),
+  iconWell: tunedEntry("iconWell"),
+  surface: tunedEntry("surface"),
   tabs: NOT_TUNED,
   status: NOT_TUNED,
   kpi: NOT_TUNED,

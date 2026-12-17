@@ -25,6 +25,8 @@ export type RegistryFamilyId =
   | "cards"
   | "sidebar"
   | "nav"
+  | "iconWell"
+  | "surface"
   | "tables"
   | "kpis";
 
@@ -157,6 +159,18 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
     ],
     states: ["rest"],
     spanning: ["nav:list", "nav:bar"],
+  },
+  {
+    id: "iconWell",
+    variants: [{ atom: "iconWell", variant: "default" }],
+    states: ["rest"],
+    spanning: ["iconWell:default"],
+  },
+  {
+    id: "surface",
+    variants: [{ atom: "surface", variant: "default" }],
+    states: ["rest"],
+    spanning: ["surface:default"],
   },
   {
     id: "tables",

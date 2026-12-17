@@ -5,9 +5,11 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import TableTabs from "../../../table/TableTabs.vue";
+import DesignIconWellSample from "./DesignIconWellSample.vue";
 import DesignInputSample from "./DesignInputSample.vue";
 import DesignNavSample from "./DesignNavSample.vue";
 import DesignSidebarSample from "./DesignSidebarSample.vue";
+import DesignSurfaceSample from "./DesignSurfaceSample.vue";
 import DesignTableSample from "./DesignTableSample.vue";
 
 /**
@@ -164,6 +166,8 @@ const tabs = computed(() =>
     </template>
   </DmsCardPanel>
   <DesignSidebarSample v-else-if="sample.atom === 'sidebar'" />
+  <DesignIconWellSample v-else-if="sample.atom === 'iconWell'" />
+  <DesignSurfaceSample v-else-if="sample.atom === 'surface'" />
   <DesignNavSample
     v-else-if="sample.atom === 'nav'"
     :variant="sample.variant"

@@ -123,6 +123,8 @@ const ATOM_CARDS: readonly ComponentCard[] = [
   atom("cards", "i-ph-cards", "DmsCardPanel"),
   atom("sidebar", "i-ph-sidebar-simple", "DmsSidebar"),
   atom("nav", "i-ph-list-bullets", "DmsNavItem"),
+  atom("iconWell", "i-ph-shapes", "DmsIconWell"),
+  atom("surface", "i-ph-square-half", "DmsCardPanel · UButton · UInput"),
   atom("tables", "i-ph-table", "DmsGridTable"),
 ];
 
