@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ShadowStyle } from "@antelopejs/dms-design";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, type App } from "vue";
 import DesignShadow from "../layers/dms-ui/app/entries/components/block-preview/design-system/DesignShadow";
@@ -22,7 +23,7 @@ afterEach(() => {
 });
 
 async function mount(props: {
-  current: string | undefined;
+  current: ShadowStyle | undefined;
   disabled?: boolean;
 }): Promise<DesignChange[]> {
   const committed: DesignChange[] = [];
