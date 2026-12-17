@@ -296,7 +296,7 @@ const isStat = computed(() => props.variant === "stat");
     />
     <p
       v-else
-      class="text-highlighted mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
+      class="text-highlighted font-data mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
       :class="isRefreshing && 'opacity-55'"
     >
       <span

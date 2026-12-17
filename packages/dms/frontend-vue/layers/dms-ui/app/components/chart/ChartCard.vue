@@ -222,7 +222,7 @@ const hasMeta = computed(
           />
         </div>
         <div
-          class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
+          class="text-highlighted font-data mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
         >
           <USkeleton
             v-if="isFirstLoad"

@@ -10,6 +10,7 @@ const SURFACE_FALLBACK = "var(--ui-bg)";
 const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
+const LABEL_FONT_VARIABLE = "--font-label";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];
 const SHADE_TOKEN =
   /^(primary|secondary|success|info|warning|error|neutral|accent)-(50|[1-9]00|950)$/;
@@ -220,16 +221,29 @@ export function readThemeTrack(): string {
   return readCssVariable("--dms-bg-muted", GRID_FALLBACK);
 }
 
+function readFontStack(variable: string): string {
+  if (typeof document === "undefined" || !document.documentElement) {
+    return MONO_FONT_FALLBACK;
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue?.(variable)
+    ?.trim();
+  return value || MONO_FONT_FALLBACK;
+}
+
 /**
  * The mono font stack for SVG text: Apex writes it into a presentation
  * attribute, which cannot resolve `var()`.
  */
 export function readThemeMonoFont(): string {
-  if (typeof document === "undefined" || !document.documentElement) {
-    return MONO_FONT_FALLBACK;
-  }
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue?.(MONO_FONT_VARIABLE)
-    ?.trim();
-  return value || MONO_FONT_FALLBACK;
+  return readFontStack(MONO_FONT_VARIABLE);
+}
+
+/**
+ * The label font stack (`--font-label`: the mono font until a design sets
+ * one) for the axis and data labels of a chart, as {@link readThemeMonoFont}
+ * reads the mono one.
+ */
+export function readThemeLabelFont(): string {
+  return readFontStack(LABEL_FONT_VARIABLE);
 }

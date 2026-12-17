@@ -290,7 +290,7 @@ function redrawIfResizedWhileIdle() {
   border: 0;
   background: transparent;
   color: var(--ui-text-dimmed);
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-label) !important;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-widest);
@@ -320,7 +320,7 @@ function redrawIfResizedWhileIdle() {
   .apexcharts-tooltip-text-y-value {
   margin-left: 0;
   color: var(--ui-text-highlighted);
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-label) !important;
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;

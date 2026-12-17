@@ -176,7 +176,7 @@ const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
 const TYPE_CLASSES: Partial<Record<KeyValueType, string>> = {
   link: "text-primary font-semibold",
   mono: "font-label text-xs tabular-nums",
-  money: "tabular-nums",
+  money: "font-data tabular-nums",
 };
 
 function format(item: KeyValueItem): string {

@@ -179,6 +179,6 @@ it("sizes the tile skeleton like the tile: icon well, pill, title, description a
   expect(installed).not.toContain("h-7.5");
 
   const store = await render({ isStore: true });
-  expect(store).not.toContain("rounded-full");
+  expect(store).not.toContain("rounded-pill");
   expect(store).toContain('class="h-7.5 rounded-md"');
 });

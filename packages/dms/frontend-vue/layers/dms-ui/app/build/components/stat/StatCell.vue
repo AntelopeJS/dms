@@ -127,7 +127,7 @@ const { t } = useI18n();
         />
         <p
           v-else
-          class="text-highlighted text-xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
+          class="text-highlighted font-data text-xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>
@@ -180,7 +180,7 @@ const { t } = useI18n();
         />
         <b
           v-else
-          class="text-highlighted text-sm leading-snug font-semibold whitespace-nowrap tabular-nums transition-opacity"
+          class="text-highlighted font-data text-sm leading-snug font-semibold whitespace-nowrap tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>

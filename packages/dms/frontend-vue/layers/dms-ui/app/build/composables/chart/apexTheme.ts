@@ -7,7 +7,7 @@ import type { UseApexChartInput } from "../../../composables/chart/useApexChart.
 import {
   readThemeBorder,
   readThemeDimmed,
-  readThemeMonoFont,
+  readThemeLabelFont,
   readThemeSurface,
 } from "../../../composables/chart/useChartTheme";
 
@@ -42,7 +42,7 @@ export interface ApexThemeColors {
   dimmed: string;
   border: string;
   surface: string;
-  monoFont: string;
+  labelFont: string;
 }
 
 /** Resolve the theme colors for one options build. */
@@ -52,7 +52,7 @@ export function readApexThemeColors(muted: string): ApexThemeColors {
     dimmed: readThemeDimmed(),
     border: readThemeBorder(),
     surface: readThemeSurface(),
-    monoFont: readThemeMonoFont(),
+    labelFont: readThemeLabelFont(),
   };
 }
 
@@ -61,7 +61,7 @@ export function axisLabelStyle(color: string, theme: ApexThemeColors) {
   return {
     colors: color,
     fontSize: AXIS_LABEL_FONT_SIZE,
-    fontFamily: theme.monoFont,
+    fontFamily: theme.labelFont,
     fontWeight: AXIS_LABEL_FONT_WEIGHT,
   };
 }
@@ -238,7 +238,7 @@ export function buildDataLabels(
     dropShadow: { enabled: false },
     style: {
       fontSize: DATA_LABEL_FONT_SIZE,
-      fontFamily: theme.monoFont,
+      fontFamily: theme.labelFont,
       fontWeight: DATA_LABEL_FONT_WEIGHT,
     },
   };
