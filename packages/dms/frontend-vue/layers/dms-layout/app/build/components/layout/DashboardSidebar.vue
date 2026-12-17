@@ -71,7 +71,10 @@ const SIDEBAR_COLLAPSED_WIDTH_PX = 60;
 const SEARCH_SHORTCUT_KEYS = ["meta", "k"];
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-const SIDEBAR_UI = { body: "*:shrink-0" };
+const SIDEBAR_UI = {
+  root: "min-h-[calc(100svh-var(--dms-sidebar-inset)*2)]",
+  body: "*:shrink-0",
+};
 /** A mockup's sidebar takes its frame's height and never holds it up, so the frame shrinks with its page. */
 const MOCKUP_SIDEBAR_UI = { ...SIDEBAR_UI, root: "min-h-0" };
 
@@ -422,7 +425,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     :ui="isMockup ? MOCKUP_SIDEBAR_UI : SIDEBAR_UI"
     collapsible
     :resizable="!isMockup && !lockedCollapsed"
-    class="bg-(--dms-bg-sidebar)"
+    class="dms-sidebar"
     :class="{
       'fixed inset-y-0 start-0 z-50 flex w-70 max-w-[85vw] shadow-xl':
         sidebarOpen,
