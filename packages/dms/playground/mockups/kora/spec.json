@@ -3,14 +3,7 @@
   "version": 1,
   "title": "Kora",
   "sidebar": {
-    "widgets": [
-      {
-        "id": "atelier-lumen",
-        "html": "<div class=\"workspace\"><span class=\"initial\">A</span><span class=\"identity\"><small>Atelier</small><strong>Atelier Lumen</strong></span></div>",
-        "css": ".workspace{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--dms-radius-card);background:var(--ui-bg-elevated);font-family:var(--font-sans)}.initial{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:var(--dms-accent-fill);color:var(--ui-text-highlighted);font-weight:700}.identity{display:flex;flex-direction:column;line-height:1.2}small{color:var(--ui-text-muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}strong{color:var(--ui-text-highlighted);font-size:14px;font-weight:600}",
-        "height": 80
-      }
-    ]
+    "workspace": { "name": "Atelier Lumen", "plan": "PRO" }
   },
   "categories": [
     { "id": "pages", "title": "Pages", "icon": "i-ph-squares-four" },

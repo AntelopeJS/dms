@@ -14,6 +14,8 @@ import type { MockupTenant } from "../../utils/mockupTenants";
  * the spec, the active one checked. dms-saas's own widget reads the signed-in
  * user's workspaces, so the mockup draws this one over `fixtures.tenants`.
  * Picking a tenant tells the embedding page, which redraws the mockup as it.
+ * A `fixed` workspace, the one a spec names in `sidebar.workspace` with no
+ * tenancy module, is drawn the same and opens nothing.
  */
 const props = defineProps<{
   workspace: PreviewWorkspace;
@@ -47,9 +49,10 @@ function select(tenant: MockupTenant): void {
 
 <template>
   <UPopover
-    v-model:open="isOpen"
+    :open="isOpen"
     v-bind="navigationAttribute"
     :content="popoverPlacement"
+    @update:open="isOpen = !workspace.fixed && $event"
   >
     <DmsRowButton
       :class="[
@@ -57,6 +60,8 @@ function select(tenant: MockupTenant): void {
         collapsed ? 'size-9 justify-center p-1' : 'px-2.5 py-2.25',
       ]"
       :aria-label="t('dms.mockup.workspace_title')"
+      :aria-disabled="workspace.fixed ? 'true' : undefined"
+      :tabindex="workspace.fixed ? -1 : undefined"
       data-dms-mockup-workspace-trigger
     >
       <span
@@ -78,6 +83,7 @@ function select(tenant: MockupTenant): void {
           </span>
         </span>
         <UIcon
+          v-if="!workspace.fixed"
           name="i-ph-caret-up-down"
           class="text-dimmed ml-auto size-4 shrink-0"
         />

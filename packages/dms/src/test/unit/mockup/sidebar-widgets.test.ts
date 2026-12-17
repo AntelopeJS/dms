@@ -166,3 +166,34 @@ describe("[unit] mockup sidebar widgets", () => {
     });
   });
 });
+
+describe("[unit] mockup sidebar workspace", () => {
+  it("carries the sidebar's workspace name and plan into the compiled state, with no widget needed, and none when the spec names none (fails when the workspace is dropped, needs a widget, or appears unasked)", () => {
+    const named = compiled({
+      version: 1,
+      sidebar: { workspace: { name: "Atelier Lumen", plan: "PRO" } },
+      pages: [{ id: "home", title: "Home", tree: [] }],
+    });
+    expect(named.issues).to.deep.equal([]);
+    expect(named.sidebar).to.deep.equal({
+      widgets: [],
+      workspace: { name: "Atelier Lumen", plan: "PRO" },
+    });
+
+    const unnamed = compiled(specWith([PLAN]));
+    expect(unnamed.sidebar?.workspace).to.equal(undefined);
+  });
+
+  it("refuses a workspace with no name or an unknown field (fails when an empty name or a stray key passes)", () => {
+    const withWorkspace = (workspace: Json): JsonObject => ({
+      version: 1,
+      sidebar: { workspace },
+      pages: [{ id: "home", title: "Home", tree: [] }],
+    });
+    expect(issuesOf(withWorkspace({ name: "" }))).to.not.deep.equal([]);
+    expect(issuesOf(withWorkspace({ plan: "PRO" }))).to.not.deep.equal([]);
+    expect(
+      issuesOf(withWorkspace({ name: "A", color: "red" })),
+    ).to.not.deep.equal([]);
+  });
+});
