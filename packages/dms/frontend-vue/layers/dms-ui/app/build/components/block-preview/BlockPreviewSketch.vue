@@ -12,6 +12,7 @@ import vocabulary from "virtual:dms-design/public";
 import { PREVIEW_VARIABLES_ATTRIBUTE } from "../../composables/block-preview/previewVariables";
 import type { PreviewSketch } from "../../utils/blockPreview";
 import { designRevision } from "../../utils/designRevision";
+import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
@@ -131,7 +132,8 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </div>
     <figcaption
       v-if="isFramed"
-      class="text-muted text-2xs font-label flex items-center gap-2 font-semibold tracking-widest uppercase"
+      class="text-muted flex items-center gap-2"
+      :class="EYEBROW_CLASS"
     >
       <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
       <template v-if="sketch.caption">

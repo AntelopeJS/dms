@@ -72,7 +72,7 @@ function select(tenant: MockupTenant): void {
       <template v-if="!collapsed">
         <span class="flex min-w-0 flex-1 flex-col leading-tight">
           <span
-            class="text-primary text-3xs font-label tracking-widest uppercase"
+            class="dms-atom--label text-primary text-3xs font-label tracking-widest uppercase"
           >
             {{ current?.plan ?? t("dms.mockup.workspace_caption") }}
           </span>

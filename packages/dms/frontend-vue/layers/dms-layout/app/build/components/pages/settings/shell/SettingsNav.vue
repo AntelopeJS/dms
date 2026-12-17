@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tv } from "#dms-ui/app/entries/utils/tv";
+import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
@@ -27,8 +28,7 @@ const theme = tv({
       "hidden px-2.5 text-lg font-semibold tracking-tight text-highlighted lg:block",
     search: "hidden lg:block",
     group: "contents lg:grid lg:gap-px",
-    groupLabel:
-      "hidden px-2.5 pb-1.5 font-label text-2xs font-semibold tracking-widest text-dimmed uppercase lg:block",
+    groupLabel: `${EYEBROW_CLASS} hidden px-2.5 pb-1.5 text-dimmed lg:block`,
     item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border-thin max-lg:border-default",
     itemIcon: "size-4.25 shrink-0",
     itemLabel: "min-w-0 truncate",

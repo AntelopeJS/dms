@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tv } from "../../utils/tv";
+import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { computed } from "vue";
 
 interface Props {
@@ -36,7 +37,7 @@ const veil = tv({
     ],
     badge: [
       "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-pill border-thin px-2.5 whitespace-nowrap backdrop-blur-md",
-      "font-label text-2xs font-semibold tracking-widest uppercase",
+      EYEBROW_CLASS,
     ],
     icon: "size-3.25 shrink-0",
   },

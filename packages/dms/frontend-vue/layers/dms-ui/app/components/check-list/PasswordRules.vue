@@ -97,7 +97,7 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
           {{ $t("dms.password_rules.head", { met: score, total }) }}
         </slot>
         <b
-          class="text-2xs font-label ms-auto font-semibold tracking-wider uppercase"
+          class="dms-atom--label text-2xs font-label ms-auto font-semibold tracking-wider uppercase"
           :class="TONE_TEXT[color]"
         >
           {{ $t(verdictKey) }}

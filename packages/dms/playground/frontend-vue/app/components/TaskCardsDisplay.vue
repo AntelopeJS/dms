@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import DmsTableEmpty from "#dms-ui/app/build/components/table/TableEmpty.vue";
 import DmsTablePagination from "#dms-ui/app/build/components/table/TablePagination.vue";
 import DmsCardGridSkeleton from "#dms-ui/app/build/components/table-view/CardGridSkeleton.vue";
@@ -215,7 +216,8 @@ const openItem = (item: DisplayRow) => {
         >
           <div v-for="col in fieldColumns" :key="col.id" class="min-w-0">
             <dt
-              class="text-dimmed truncate font-label text-2xs font-semibold tracking-widest uppercase"
+              class="text-dimmed truncate"
+              :class="EYEBROW_CLASS"
             >
               {{ processI18n(col.header) }}
             </dt>

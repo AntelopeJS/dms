@@ -1,3 +1,5 @@
+import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
+
 const CHOICE_CARD = [
   "items-start rounded-lg border-accented bg-default shadow-(--shadow-xs)",
   "transition-[border-color,background-color,box-shadow] duration-150",
@@ -8,8 +10,7 @@ const CHOICE_CARD = [
 const CHOICE_CARD_LABEL = "font-semibold text-highlighted";
 
 /** Group legends read as the mono eyebrow (`.check-group > legend`). */
-const CHOICE_LEGEND =
-  "mb-2.5 font-label font-semibold uppercase tracking-widest text-dimmed";
+const CHOICE_LEGEND = `${LABEL_MARKER_CLASS} mb-2.5 font-label font-semibold uppercase tracking-widest text-dimmed`;
 
 /** Card padding, the accent border, the 12px gap and the disabled band. */
 function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {

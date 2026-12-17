@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { VNode } from "vue";
 import { tv } from "../../build/utils/tv";
+import { LABEL_MARKER_CLASS } from "../../build/utils/eyebrow";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -31,8 +32,7 @@ const theme = tv({
     layout:
       "grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[380px_minmax(0,1fr)]",
     list: "p-2",
-    listLabel:
-      "text-dimmed px-2.5 pt-2.5 pb-1 font-label text-3xs tracking-widest uppercase",
+    listLabel: `${LABEL_MARKER_CLASS} text-dimmed px-2.5 pt-2.5 pb-1 font-label text-3xs tracking-widest uppercase`,
     items: "flex flex-col gap-1.5",
     item: "items-start gap-3 rounded-md border-thin border-transparent px-3.5 py-3 text-left transition-colors",
     itemIcon: "grid size-6.5 shrink-0 place-items-center",

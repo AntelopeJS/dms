@@ -9,6 +9,7 @@ import {
   leadingMarker,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { pinInputTheme } from "./pin-input";
+import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 
 /**
  * v2 field surface: the recessed --dms-bg-field on a 1px accented border
@@ -152,7 +153,7 @@ const SELECT_TRIGGER_SIZES = {
 const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
   content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
-  label: "font-label font-semibold uppercase tracking-widest text-dimmed",
+  label: `${LABEL_MARKER_CLASS} font-label font-semibold uppercase tracking-widest text-dimmed`,
   item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",
 };
@@ -333,8 +334,7 @@ const calendarTheme = {
   variants: {
     color: {
       primary: {
-        headCell:
-          "font-label text-3xs font-semibold uppercase tracking-wider text-dimmed",
+        headCell: `${LABEL_MARKER_CLASS} font-label text-3xs font-semibold uppercase tracking-wider text-dimmed`,
       },
     },
     view: {

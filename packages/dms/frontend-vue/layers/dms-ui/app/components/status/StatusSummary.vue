@@ -167,7 +167,7 @@ const cardStyle = computed(() => ({
           "
         >
           <p
-            class="text-dimmed text-3xs font-label font-semibold tracking-widest uppercase"
+            class="dms-atom--label text-dimmed text-3xs font-label font-semibold tracking-widest uppercase"
           >
             {{ m.label }}
           </p>

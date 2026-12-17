@@ -161,7 +161,7 @@ function onRowClick(): void {
         <span
           v-if="props.change"
           :class="[
-            'text-3xs font-label before:rounded-pill inline-flex items-center gap-1 font-semibold tracking-wider uppercase before:size-1.5 before:bg-current',
+            'dms-atom--label text-3xs font-label before:rounded-pill inline-flex items-center gap-1 font-semibold tracking-wider uppercase before:size-1.5 before:bg-current',
             CHANGE_CLASSES[props.change],
           ]"
         >

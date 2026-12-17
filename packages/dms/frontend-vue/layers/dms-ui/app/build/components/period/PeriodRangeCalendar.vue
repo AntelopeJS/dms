@@ -266,7 +266,7 @@ const weekStart = computed(
             <RangeCalendarHeadCell
               v-for="day in weekDays"
               :key="day"
-              class="text-dimmed text-3xs font-label grid h-6 place-items-center font-semibold tracking-wider uppercase"
+              class="dms-atom--label text-dimmed text-3xs font-label grid h-6 place-items-center font-semibold tracking-wider uppercase"
             >
               {{ weekdayLabel(day) }}
             </RangeCalendarHeadCell>
