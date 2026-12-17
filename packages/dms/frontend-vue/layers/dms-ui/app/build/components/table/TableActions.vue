@@ -99,7 +99,7 @@ const theme = tv({
     displayActive: {
       true: {
         displaySwitchItem:
-          "bg-(--ui-bg) text-highlighted shadow-sm ring ring-(--ui-border-accented) hover:bg-(--ui-bg)",
+          "bg-(--ui-bg) text-highlighted shadow-(--dms-control-shadow-tile) ring ring-(--ui-border-accented) hover:bg-(--ui-bg)",
       },
     },
     archiveOn: {

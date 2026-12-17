@@ -39,12 +39,15 @@ const RULES = {
     "Disallow the code font outside code content instead of the label and data fonts.",
   "no-raw-nav-style":
     "Disallow a style of the sidebar or of the active menu item that does not come from the nav and sidebar variables.",
+  "no-fixed-surface-shadow":
+    "Disallow a fixed shadow step on a card or a control instead of the shadow of the design's surface atom.",
 };
 
 const FIXABLE = new Set([
   "no-raw-border-width",
   "no-full-radius",
   "no-mono-outside-code",
+  "no-fixed-surface-shadow",
 ]);
 
 const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
@@ -109,6 +112,7 @@ const rules = {
   "no-full-radius": ruleModule("no-full-radius"),
   "no-mono-outside-code": ruleModule("no-mono-outside-code"),
   "no-raw-nav-style": ruleModule("no-raw-nav-style"),
+  "no-fixed-surface-shadow": ruleModule("no-fixed-surface-shadow"),
 };
 
 /** @type {import("eslint").Linter.RulesRecord} */

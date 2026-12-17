@@ -14,12 +14,15 @@ import { isAvatar, isCodeContent } from "./exemptions.mjs";
  * @param {boolean} email Whether the file renders an e-mail.
  * @param {string} filename
  * @param {Spanned} node
- * @returns {boolean} Whether `rule` reads nothing at `node`: a mail client reads no variable and no pill class, a full radius is an avatar's, and code content has the mono font of its element.
+ * @returns {boolean} Whether `rule` reads nothing at `node`: a mail client reads no variable, no pill class and no themed shadow, a full radius is an avatar's, and code content has the mono font of its element.
  */
 function isExempt(rule, email, filename, node) {
   if (rule === "no-full-radius") return email || isAvatar(filename, node);
   if (rule === "no-mono-outside-code") return email || isCodeContent(node);
-  return rule === "no-raw-border-width" && email;
+  return (
+    (rule === "no-raw-border-width" || rule === "no-fixed-surface-shadow") &&
+    email
+  );
 }
 
 /**

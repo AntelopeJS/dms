@@ -463,7 +463,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             <div
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default border-thin grid gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-xs"
+              class="border-default border-thin grid gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-(--dms-card-shadow)"
             >
               <div class="-mb-0.5 flex min-h-5 items-center">
                 <USkeleton
@@ -518,7 +518,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 border-thin grid cursor-pointer gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-xs transition-colors"
+                  class="border-default group hover:border-primary/35 border-thin grid cursor-pointer gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-(--dms-card-shadow) transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div

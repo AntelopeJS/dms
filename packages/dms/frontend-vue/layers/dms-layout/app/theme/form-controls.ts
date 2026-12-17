@@ -308,7 +308,7 @@ const formFieldTheme = {
 
 /** v2 slider: 6px track on the pressed tint, accent-fill range and ring. */
 const sliderTheme = {
-  slots: { thumb: "bg-default shadow-sm" },
+  slots: { thumb: "bg-default shadow-(--dms-control-shadow-tile)" },
   variants: {
     color: {
       primary: {

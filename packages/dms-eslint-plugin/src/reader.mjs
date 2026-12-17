@@ -4,7 +4,13 @@ import { emailVariableMessage, isEmailFile } from "./email.mjs";
 import { followsExpression } from "./exemptions.mjs";
 import { createReporter } from "./reporter.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
+import {
+  surfaceShadowApplyDebts,
+  surfaceShadowDebts,
+  surfaceShadowDeclarationDebts,
+} from "./surface-shadow.mjs";
 import { parseStyleText } from "./declarations.mjs";
+import { isApplyNode, isDeclarationNode } from "./css-language.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
 import { variableReferences } from "./values.mjs";
 import {
@@ -22,8 +28,9 @@ import {
  * @typedef {import("./style-expressions.mjs").StyleNode} StyleNode
  * @typedef {import("./css-language.mjs").DeclarationNode} DeclarationNode
  * @typedef {import("./css-language.mjs").ApplyNode} ApplyNode
+ * @typedef {import("./css-language.mjs").StylesheetNode} StylesheetNode
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
- * @typedef {{ property: string, value: string, start: number | undefined }} Declared
+ * @typedef {{ property: string, value: string, start: number | undefined, block?: number }} Declared
  * @typedef {{ known: (name: string) => boolean, email: boolean }} Variables What a file's variable reads are measured against: the names it may read, or in an e-mail, none, because a mail client drops every one.
  */
 
@@ -33,6 +40,14 @@ const CLASS_WRITERS = new Set([
   "no-full-radius",
   "no-mono-outside-code",
 ]);
+
+/**
+ * The surface shadow findings of each stylesheet's declarations and `@apply`
+ * classes, by node: a node reads the other nodes of its rule block.
+ *
+ * @type {WeakMap<object, Map<object, Finding[]>>}
+ */
+const stylesheetShadows = new WeakMap();
 
 /**
  * The findings of each kind of reading of a node, which every rule reads
@@ -121,8 +136,19 @@ function classFindings(text, base, variables, open = false, leading = false) {
   const matches = [...text.matchAll(TOKEN)];
   const startOf = (/** @type {RegExpMatchArray} */ match) =>
     base === undefined ? undefined : base + (match.index ?? 0);
+  const isCut = (/** @type {RegExpMatchArray} */ match) =>
+    (leading && match.index === 0) ||
+    (open && (match.index ?? 0) + match[0].length === text.length);
   for (const { index, found } of ringHaloDebts(
     matches.map((match) => match[0]),
+  ))
+    findings.push({
+      found,
+      start: startOf(matches[index]),
+      length: matches[index][0].length,
+    });
+  for (const { index, found } of surfaceShadowDebts(
+    matches.map((match) => (isCut(match) ? "" : match[0])),
   ))
     findings.push({
       found,
@@ -132,9 +158,7 @@ function classFindings(text, base, variables, open = false, leading = false) {
   for (const match of matches) {
     const start = startOf(match);
     const found = classDebt(match[0]);
-    const cut =
-      (leading && match.index === 0) ||
-      (open && match.index + match[0].length === text.length);
+    const cut = isCut(match);
     if (found && !(cut && CLASS_WRITERS.has(found.rule)))
       findings.push({ found, start, length: match[0].length });
     findings.push(
@@ -176,6 +200,67 @@ function colourFindings(sourceCode, variables, node, text) {
 
 /**
  * @param {readonly Declared[]} declarations
+ * @returns {{ index: number, finding: Finding }[]} The fixed surface shadows of `declarations`, read with the others of their rule block.
+ */
+function shadowDeclarationFindings(declarations) {
+  return surfaceShadowDeclarationDebts(declarations).map(({ index, found }) => {
+    const { start, value } = declarations[index];
+    const { offset, length } = found.within ?? {
+      offset: 0,
+      length: value.length,
+    };
+    return {
+      index,
+      finding: {
+        found,
+        start: start === undefined ? undefined : start + offset,
+        length,
+      },
+    };
+  });
+}
+
+/**
+ * @param {readonly { text: string, start: number, block: number }[]} applies
+ * @returns {{ index: number, finding: Finding }[]} The fixed surface shadows among `applies`, read with the other classes of their rule block.
+ */
+function shadowApplyFindings(applies) {
+  return surfaceShadowApplyDebts(applies).map(({ index, found }) => ({
+    index,
+    finding: {
+      found,
+      start: applies[index].start,
+      length: applies[index].text.length,
+    },
+  }));
+}
+
+/**
+ * @param {readonly import("./css-language.mjs").CssNode[]} body The declarations and `@apply` classes of a stylesheet, in order.
+ * @returns {Map<object, Finding[]>} The surface shadow findings of each node of `body`.
+ */
+function stylesheetShadowFindings(body) {
+  /** @type {Map<object, Finding[]>} */
+  const byNode = new Map();
+  const declarations = body.filter(isDeclarationNode);
+  const applies = body.filter(isApplyNode);
+  const add = (/** @type {object} */ node, /** @type {Finding} */ finding) =>
+    byNode.set(node, [...(byNode.get(node) ?? []), finding]);
+  for (const { index, finding } of shadowDeclarationFindings(declarations))
+    add(declarations[index], finding);
+  for (const { index, finding } of shadowApplyFindings(
+    applies.map(({ token, range, block }) => ({
+      text: token,
+      start: range[0],
+      block,
+    })),
+  ))
+    add(applies[index], finding);
+  return byNode;
+}
+
+/**
+ * @param {readonly Declared[]} declarations
  * @param {Variables} variables
  * @returns {Finding[]} The debts of `declarations`.
  */
@@ -196,6 +281,8 @@ function declarationFindings(declarations, variables) {
       });
     }
   }
+  for (const { finding } of shadowDeclarationFindings(declarations))
+    findings.push(finding);
   return findings;
 }
 
@@ -212,8 +299,8 @@ function declarationFindings(declarations, variables) {
  *   styleBinding: (container: TemplateContainer | null) => void,
  *   styleExpression: (node: StyleNode | null | undefined, property?: string) => void,
  *   styleText: (node: Spanned, text: string, base: number, scss?: boolean) => void,
- *   cssDeclaration: (node: DeclarationNode) => void,
- *   cssApply: (node: ApplyNode) => void,
+ *   cssDeclaration: (node: DeclarationNode, stylesheet: StylesheetNode) => void,
+ *   cssApply: (node: ApplyNode, stylesheet: StylesheetNode) => void,
  * }} The readers that report `rule` for the strings of a file.
  */
 export function createReader(context, rule) {
@@ -230,6 +317,20 @@ export function createReader(context, rule) {
   const variables = { known, email: isEmailFile(context) };
 
   const report = createReporter(context, rule, variables.email);
+
+  /**
+   * @param {import("./css-language.mjs").CssNode} node
+   * @param {import("./css-language.mjs").StylesheetNode} stylesheet
+   * @returns {Finding[]} The fixed surface shadows of `node`, read with the nodes of its rule block.
+   */
+  const shadowsOf = (node, stylesheet) => {
+    let byNode = stylesheetShadows.get(stylesheet);
+    if (!byNode) {
+      byNode = stylesheetShadowFindings(stylesheet.body);
+      stylesheetShadows.set(stylesheet, byNode);
+    }
+    return byNode.get(node) ?? [];
+  };
 
   /**
    * @param {keyof typeof findingsSharedByRules} kind
@@ -336,19 +437,22 @@ export function createReader(context, rule) {
           ...applies.flatMap(({ text: token, start }) =>
             classFindings(token, start, variables),
           ),
+          ...shadowApplyFindings(applies).map(({ finding }) => finding),
         ];
       }),
-    cssDeclaration: (node) =>
-      check("declarations", node, () =>
-        declarationFindings(
+    cssDeclaration: (node, stylesheet) =>
+      check("declarations", node, () => [
+        ...declarationFindings(
           [{ property: node.property, value: node.value, start: node.start }],
           variables,
         ),
-      ),
-    cssApply: (node) =>
-      check("classes", node, () =>
-        classFindings(node.token, node.range[0], variables),
-      ),
+        ...shadowsOf(node, stylesheet),
+      ]),
+    cssApply: (node, stylesheet) =>
+      check("classes", node, () => [
+        ...classFindings(node.token, node.range[0], variables),
+        ...shadowsOf(node, stylesheet),
+      ]),
     styleBinding: (container) => styleExpression(container?.expression),
     styleExpression,
   };
