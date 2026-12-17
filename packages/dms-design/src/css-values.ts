@@ -8,6 +8,7 @@ import type {
   CubicBezierValue,
   DimensionValue,
   DurationValue,
+  GradientStop,
   ShadowLayer,
   TypedValue,
 } from "./token-values";
@@ -115,6 +116,38 @@ function shadow(layers: readonly ShadowLayer[], colorText: ColorText): string {
     .join(", ");
 }
 
+/**
+ * The percent a gradient position 0 to 1 is, as the shortest exact text:
+ * the digits of the number moved two places, never a product that rounds
+ * (0.07 gives `7`, not 7.000000000000001).
+ */
+function percentText(position: number): string {
+  const [mantissa = "0", exponent = "0"] = String(position).split("e");
+  const [whole = "0", fraction = ""] = mantissa.split(".");
+  const digits = `${whole}${fraction}`;
+  const point = whole.length + Number(exponent) + 2;
+  const shifted =
+    point <= 0
+      ? `0.${"0".repeat(-point)}${digits}`
+      : point >= digits.length
+        ? `${digits}${"0".repeat(point - digits.length)}`
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  const [integer = "", decimals = ""] = shifted.split(".");
+  const trimmed = integer.replace(/^0+(?=\d)/u, "");
+  const kept = decimals.replace(/0+$/u, "");
+  return kept === "" ? trimmed : `${trimmed}.${kept}`;
+}
+
+/** The stops of a gradient as CSS: each colour and its percent, which the place that draws the gradient puts after its shape. */
+function gradient(
+  stops: readonly GradientStop[],
+  colorText: ColorText,
+): string {
+  return stops
+    .map((stop) => `${colorText(stop.color)} ${percentText(stop.position)}%`)
+    .join(", ");
+}
+
 type ColorText = (value: ColorValue) => string;
 
 export function cssValue(
@@ -142,6 +175,8 @@ export function cssValue(
       return `${dimension(typed.value.width)} ${typed.value.style} ${colorText(typed.value.color)}`;
     case "transition":
       return `${dimension(typed.value.duration)} ${cubicBezier(typed.value.timingFunction)} ${dimension(typed.value.delay)}`;
+    case "gradient":
+      return gradient(typed.value, colorText);
   }
 }
 
