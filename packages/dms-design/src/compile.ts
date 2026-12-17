@@ -99,10 +99,12 @@ export interface CompiledDesign {
    * turns into classes, as `css` declares them under the default input:
    * colors, font families and weights, text sizes with their line heights,
    * shadows other than Tailwind's own scale, which it gives as
-   * `var(--shadow-<name>)` so a class follows light and dark, and the
-   * defaults Tailwind's base styles read. Included in the stylesheet
-   * Tailwind processes, after Tailwind and Nuxt UI, it makes `bg-dms-500` or
-   * `text-md` exist, while `css` alone gives their values.
+   * `var(--shadow-<name>)` so a class follows light and dark, border widths,
+   * the pill radius `--radius-pill`, and the defaults Tailwind's base styles
+   * and its bare `border`, `divide` and `ring` read. Included in the
+   * stylesheet Tailwind processes, after Tailwind and Nuxt UI, it makes
+   * `bg-dms-500`, `text-md`, `border-thin` or `rounded-pill` exist, while
+   * `css` alone gives their values.
    */
   readonly tailwindTheme: string;
 }
@@ -252,7 +254,23 @@ const TAILWIND_NAMESPACES = [
   "--text-",
   "--shadow-",
   "--default-",
+  "--border-width-",
 ];
+
+/**
+ * The one variable of Tailwind's radius namespace the theme names: naming
+ * `--radius-xs` to `--radius-xl` would make Tailwind inline them into the
+ * `rounded-*` classes Nuxt UI's own atoms use, in place of the variables
+ * the page declares.
+ */
+const TAILWIND_VARIABLES: ReadonlySet<string> = new Set(["--radius-pill"]);
+
+function isNamedForTailwind(variable: string): boolean {
+  return (
+    TAILWIND_VARIABLES.has(variable) ||
+    TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace))
+  );
+}
 
 /**
  * Tailwind's own shadow scale, which the theme leaves to Tailwind: naming
@@ -310,10 +328,7 @@ class Cascade {
     const lines = [...values]
       .filter(
         ([variable]) =>
-          !TAILWIND_SHADOW_SCALE.has(variable) &&
-          TAILWIND_NAMESPACES.some((namespace) =>
-            variable.startsWith(namespace),
-          ),
+          !TAILWIND_SHADOW_SCALE.has(variable) && isNamedForTailwind(variable),
       )
       .sort(([left], [right]) => compareNames(left, right))
       .map(

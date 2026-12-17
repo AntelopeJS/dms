@@ -11,15 +11,18 @@ export const SETTING_STEPS = {
   padY: ["0", "0.5", "1", "1.5", "2", "2.5", "3", "4"],
   text: ["xs", "sm", "base", "lg", "xl"],
   radius: ["none", "xs", "sm", "md", "lg", "xl", "2xl", "full"],
+  case: ["none", "uppercase", "lowercase", "capitalize"],
+  tracking: ["tighter", "tight", "normal", "wide", "wider", "widest"],
+  weight: ["normal", "medium", "semibold"],
 } as const;
 
-/** A setting on a step: the inline and block padding, the text size and the corner radius. */
+/** A setting on a step: the inline and block padding, the text size, the corner radius, and the case, letter spacing and weight of a label. */
 export type SteppedKey = keyof typeof SETTING_STEPS;
 
 /** A setting of an atom: a step, or a default of the whole atom (its fill and its color role). */
 export type AtomSettingKey = SteppedKey | "fill" | "color";
 
-const STEPPED_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
+const BOX_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
 
 /** The atoms of the closed list (D14), in the order the editor shows them. */
 export const COMPONENT_ATOM_NAMES = [
@@ -27,6 +30,7 @@ export const COMPONENT_ATOM_NAMES = [
   "badge",
   "input",
   "card",
+  "label",
 ] as const;
 
 /** An atom a design system tunes. */
@@ -34,7 +38,7 @@ export type ComponentAtomName = (typeof COMPONENT_ATOM_NAMES)[number];
 
 /** How an atom of the closed list compiles. */
 export interface ComponentAtom {
-  /** The Nuxt UI `ui` app config key the settings compile to. */
+  /** The Nuxt UI `ui` app config key the settings compile to; for a DMS atom, the name its marker carries. */
   readonly ui: string;
   /** The slot of the atom the setting classes go on. */
   readonly slot: string;
@@ -64,7 +68,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "button",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill", "color"],
+        keys: [...BOX_KEYS, "fill", "color"],
         fills: ["solid", "outline", "soft", "subtle", "ghost", "link"],
         scoped: true,
         square: true,
@@ -76,7 +80,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "badge",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill", "color"],
+        keys: [...BOX_KEYS, "fill", "color"],
         fills: ["solid", "outline", "soft", "subtle"],
         scoped: true,
         square: true,
@@ -88,7 +92,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "input",
         slot: "base",
-        keys: [...STEPPED_KEYS, "fill"],
+        keys: [...BOX_KEYS, "fill"],
         fills: ["outline", "soft", "subtle", "ghost", "none"],
         scoped: false,
         square: false,
@@ -102,6 +106,18 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "card",
         slot: "root",
         keys: ["radius"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "label",
+      {
+        ui: "label",
+        slot: "base",
+        keys: ["case", "tracking", "weight"],
         fills: [],
         scoped: false,
         square: false,
@@ -202,6 +218,7 @@ export const componentsSchema = z.strictObject({
   badge: atomSchema("badge"),
   input: atomSchema("input"),
   card: atomSchema("card"),
+  label: atomSchema("label"),
 });
 
 /** The settings of design systems laid one over the other: a later one wins per atom, scope and setting. */
@@ -289,6 +306,16 @@ function cornerDeclarations(own: AtomSettings): string[] {
     : [`border-radius: ${radiusValue(own.radius)}`];
 }
 
+function typeDeclarations(own: AtomSettings): string[] {
+  const out: string[] = [];
+  if (own.case !== undefined) out.push(`text-transform: ${own.case}`);
+  if (own.tracking !== undefined)
+    out.push(`letter-spacing: var(--tracking-${own.tracking})`);
+  if (own.weight !== undefined)
+    out.push(`font-weight: var(--font-weight-${own.weight})`);
+  return out;
+}
+
 function boxDeclarations(own: AtomSettings, leading: boolean): string[] {
   const out: string[] = [];
   if (own.padX !== undefined)
@@ -347,7 +374,7 @@ function scopeRules(
   const part = atom.part === undefined ? "" : ` ${atom.part}`;
   const labelled = atom.square ? `:not(.${ATOM_MARKERS.square})` : "";
   const parts: [string, string[]][] = [
-    [`${root}${part}`, cornerDeclarations(own)],
+    [`${root}${part}`, [...cornerDeclarations(own), ...typeDeclarations(own)]],
     [`${root}${labelled}${part}`, boxDeclarations(own, atom.leading)],
     [
       `${root}:not(.${ATOM_MARKERS.leading})${part}`,

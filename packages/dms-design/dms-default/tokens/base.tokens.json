@@ -156,6 +156,21 @@
       "$value": 600
     }
   },
+  "border-width": {
+    "$type": "dimension",
+    "$extensions": {
+      "com.antelopejs.dms": {
+        "public": true
+      }
+    },
+    "thin": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      },
+      "$description": "The width of every border and divider of the dashboard's surfaces and controls: border-thin, border-b-thin and divide-y-thin, and the bare border, divide and ring classes Nuxt UI's atoms use for their edges. border-width.thick is twice it."
+    }
+  },
   "color": {
     "$type": "color",
     "dms": {

@@ -54,6 +54,8 @@ const TAILWIND_PALETTES = [
 ];
 
 const PUBLIC_CONTRACT = [
+  "--border-width-thick",
+  "--border-width-thin",
   "--color-brand-claude",
   "--color-brand-openai",
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-data-${slot}`),
@@ -89,7 +91,9 @@ const PUBLIC_CONTRACT = [
   "--dms-surface-card",
   "--dms-warning-line",
   "--dms-warning-tint",
+  "--font-data",
   "--font-heading",
+  "--font-label",
   "--font-mono",
   "--font-sans",
   "--font-weight-medium",
@@ -97,6 +101,7 @@ const PUBLIC_CONTRACT = [
   "--font-weight-semibold",
   "--radius-lg",
   "--radius-md",
+  "--radius-pill",
   "--radius-sm",
   "--radius-xl",
   "--radius-xs",
