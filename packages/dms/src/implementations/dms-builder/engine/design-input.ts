@@ -5,7 +5,10 @@ import type {
   MutationOpts,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { componentsDescription, PRESET_LOOKS } from "./design-choices";
+import {
+  componentsDescription,
+  PRESET_LOOKS,
+} from "../../../utils/design-context";
 import { PRESET_IDS } from "./design-update";
 
 const DESIGN_JSON: z.ZodType<DesignJson> = z.lazy(() =>

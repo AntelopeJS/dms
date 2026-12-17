@@ -1,4 +1,5 @@
 import {
+  DESIGN_PRESETS,
   type DesignPreset,
   designPresetDirectory,
 } from "@antelopejs/dms-design";
@@ -6,12 +7,11 @@ import type {
   DesignDocument,
   DesignJsonObject,
 } from "@antelopejs/interface-dms-builder";
-import { PRESET_LOOKS } from "./design-choices";
 import { readDesignFiles, readDocument } from "./design-layout";
 import { DMS_DEFAULT_PRESET } from "./design-update";
 
 function isPresetName(preset: string): preset is DesignPreset {
-  return Object.hasOwn(PRESET_LOOKS, preset);
+  return DESIGN_PRESETS.some((name) => name === preset);
 }
 
 function presetDocument(preset: DesignPreset): DesignDocument {

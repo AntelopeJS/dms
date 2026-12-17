@@ -6,9 +6,11 @@ import {
 } from "@antelopejs/dms-design";
 import { expect } from "chai";
 import { z } from "zod";
-import { PRESET_LOOKS } from "../../../implementations/dms-builder/engine/design-choices";
 import { MCP_TOOLS } from "../../../mcp/tools";
-import { renderDesignContext } from "../../../utils/design-context";
+import {
+  PRESET_LOOKS,
+  renderDesignContext,
+} from "../../../utils/design-context";
 
 function codes(values: readonly string[]): string {
   return values.map((value) => `\`${value}\``).join(", ");

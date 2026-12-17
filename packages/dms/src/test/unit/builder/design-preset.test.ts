@@ -1,16 +1,10 @@
-import { DESIGN_PRESETS, designPresetDirectory } from "@antelopejs/dms-design";
+import { DESIGN_PRESETS } from "@antelopejs/dms-design";
 import type {
   DesignDocument,
-  DesignJsonObject,
   DesignUpdate,
 } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import {
-  isJsonObject,
-  readDesignFiles,
-  readDocument,
-} from "../../../implementations/dms-builder/engine/design-layout";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
@@ -18,6 +12,11 @@ import {
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "./helpers/design-harness";
+import {
+  type JsonObject,
+  jsonObject,
+  presetDocument,
+} from "./helpers/design-presets";
 import { offContractDesignUpdate } from "./helpers/off-contract";
 
 const BRAND = { name: "Shop" };
@@ -28,15 +27,7 @@ function update(change: Omit<DesignUpdate, "action">): DesignUpdate {
   return { action: "Start from a look", ...change };
 }
 
-function presetDocument(
-  preset: (typeof DESIGN_PRESETS)[number],
-): DesignDocument {
-  const read = readDocument(readDesignFiles(designPresetDirectory(preset)));
-  if (read.kind !== "document") throw new Error(`${preset} is not a document`);
-  return read.document;
-}
-
-function withoutBrand(theme: DesignJsonObject): DesignJsonObject {
+function withoutBrand(theme: JsonObject): JsonObject {
   const { brand: _brand, ...rest } = theme;
   return rest;
 }
@@ -125,8 +116,8 @@ describe("a design system that starts from a preset", function () {
 
     const { theme, tokens, vision } = await documentOf();
     const expected = presetDocument("terminal");
-    const { roles } = expected.theme;
-    const presetRoles = isJsonObject(roles) ? roles : {};
+    const roles = jsonObject.safeParse(expected.theme.roles);
+    const presetRoles = roles.success ? roles.data : {};
     expect(theme).to.deep.equal({
       brand: BRAND,
       ...withoutBrand(expected.theme),

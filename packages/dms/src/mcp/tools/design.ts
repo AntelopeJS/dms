@@ -11,10 +11,7 @@ import {
   DESIGN_UPDATE_INPUT,
   designUpdateArgs,
 } from "../../implementations/dms-builder/engine/design-input";
-import {
-  atomChoices,
-  PRESET_LOOKS,
-} from "../../implementations/dms-builder/engine/design-choices";
+import { atomChoices, PRESET_LOOKS } from "../../utils/design-context";
 import { resolveProjectPath } from "../../config";
 import { writeWithHistory } from "../../mockup";
 import { resolveDesignSystem } from "../../implementations/dms-builder/engine/design-systems";
