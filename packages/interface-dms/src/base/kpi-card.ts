@@ -14,8 +14,10 @@ import {
   type ValueFormat,
   type ValuePrecision,
 } from "./chart";
+import { toneEnum } from "./internal/display";
 import type { BaseComponentProps, EnumOption, MoneyUnit } from "./types";
 import { HttpMethod } from "./types/http";
+import { TONES, type Tone } from "./types/tone";
 
 export interface KpiCardProps extends BaseComponentProps {
   title: string;
@@ -23,6 +25,12 @@ export interface KpiCardProps extends BaseComponentProps {
   variant?: "default" | "stat";
   description?: string;
   icon?: string;
+  /**
+   * Tints the whole card in the tone's colour: its surface, its border and,
+   * in the default variant, its icon. The stat variant also draws its icon
+   * well in the tone. Absent, the card is not tinted.
+   */
+  tone?: Tone;
   /**
    * Where the data is read from. `{{params.X}}` and `{{query.X}}` name the
    * page URL, as in `BlockItemsSource.fetchUrl`.
@@ -118,6 +126,12 @@ export const KpiCardSchema = z.object({
     group: "appearance",
     widget: "icon",
   }),
+  tone: ui(
+    toneEnum(TONES)
+      .optional()
+      .describe("Tints the whole card in this tone; no tone leaves it plain."),
+    { label: "Tone", group: "appearance", widget: "select" },
+  ),
   variant: ui(
     z
       .enum(["default", "stat"])
