@@ -1,3 +1,8 @@
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  parseDesign,
+} from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -421,5 +426,60 @@ describe("what the inspector reads of the design", () => {
       dark: {},
     };
     expect(fontFamily(values, "sans")).toBe("IBM Plex Sans");
+  });
+});
+
+describe("the patch of a sidebar or nav choice", () => {
+  const themeOf = (patch: DesignPatch): string =>
+    JSON.stringify(patch.theme ?? {});
+  const compiledWith = (theme: string) => {
+    const source = parseDesign((file) =>
+      file === "theme.json" ? theme : undefined,
+    );
+    if (!source) throw new Error("the theme does not parse");
+    const dms = dmsDefaultDesign();
+    return compileDesign([...dms.sources, source], dms).resolved.light;
+  };
+
+  it("writes the choice under the atom's wide scope, and the design system compiles it to the variables it names (fails when the key lands under a role scope or the compiler never sees it)", () => {
+    const solid = patchOf({
+      kind: "atom",
+      atom: "nav",
+      scope: "*",
+      key: "active",
+      value: "solid",
+    });
+    const floating = patchOf({
+      kind: "atom",
+      atom: "sidebar",
+      scope: "*",
+      key: "layout",
+      value: "floating",
+    });
+
+    expect(solid.theme).toEqual({
+      components: { nav: { "*": { active: "solid" } } },
+    });
+    expect(floating.theme).toEqual({
+      components: { sidebar: { "*": { layout: "floating" } } },
+    });
+    expect(compiledWith(themeOf(solid))["--dms-nav-active-text"]).not.toBe(
+      compiledWith("{}")["--dms-nav-active-text"],
+    );
+    expect(compiledWith(themeOf(floating))["--dms-sidebar-frame"]).not.toBe(
+      compiledWith("{}")["--dms-sidebar-frame"],
+    );
+  });
+
+  it("is refused by the design system's schema for a value the atom does not list (fails when the editor can write a style the compiler refuses)", () => {
+    const ghost = patchOf({
+      kind: "atom",
+      atom: "nav",
+      scope: "*",
+      key: "active",
+      value: "ghost",
+    });
+
+    expect(() => compiledWith(themeOf(ghost))).toThrow();
   });
 });
