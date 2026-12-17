@@ -6,6 +6,8 @@ import type {
 } from "../../../../utils/designRegistry";
 import TableTabs from "../../../table/TableTabs.vue";
 import DesignInputSample from "./DesignInputSample.vue";
+import DesignNavSample from "./DesignNavSample.vue";
+import DesignSidebarSample from "./DesignSidebarSample.vue";
 import DesignTableSample from "./DesignTableSample.vue";
 
 /**
@@ -161,6 +163,11 @@ const tabs = computed(() =>
       <span class="text-muted text-xs">{{ s("card_footer") }}</span>
     </template>
   </DmsCardPanel>
+  <DesignSidebarSample v-else-if="sample.atom === 'sidebar'" />
+  <DesignNavSample
+    v-else-if="sample.atom === 'nav'"
+    :variant="sample.variant"
+  />
   <TableTabs
     v-else-if="sample.atom === 'tabs' && sample.variant === 'table'"
     v-model="tableTab"

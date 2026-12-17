@@ -1,5 +1,6 @@
 import type {
   AtomSettings,
+  ChoiceKey,
   ComponentAtomName,
   ComponentSettings,
 } from "@antelopejs/dms-design";
@@ -47,6 +48,11 @@ function isTunedName(name: string): name is ComponentAtomName {
   return Object.hasOwn(design.atoms, name);
 }
 
+/** Whether a setting of an atom is a named choice, such as the layout of the sidebar. */
+export function isChoiceSetting(key: string): key is ChoiceKey {
+  return Object.hasOwn(design.settingChoices, key);
+}
+
 function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
   const atom = design.atoms[name];
   if (atom === undefined) return NOT_TUNED;
@@ -54,6 +60,7 @@ function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
     atom.keys.map((key) => {
       if (key === "fill") return [key, atom.fills];
       if (key === "color") return [key, DESIGN_ROLES];
+      if (isChoiceSetting(key)) return [key, design.settingChoices[key]];
       return [key, design.settingSteps[key]];
     }),
   );
@@ -64,12 +71,23 @@ function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
   };
 }
 
+/** The named choices an atom offers, each with its values: the first is the default. */
+export function choiceSettings(
+  entry: AtomCatalogEntry,
+): { key: ChoiceKey; values: readonly string[] }[] {
+  return Object.entries(entry.settings).flatMap(([key, values]) =>
+    values !== undefined && isChoiceSetting(key) ? [{ key, values }] : [],
+  );
+}
+
 /** Each canvas atom's settings: the closed list of `@antelopejs/dms-design`, nothing for the atoms it does not tune yet. */
 export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   button: tunedEntry("button"),
   badge: tunedEntry("badge"),
   input: tunedEntry("input"),
   card: tunedEntry("card"),
+  sidebar: tunedEntry("sidebar"),
+  nav: tunedEntry("nav"),
   tabs: NOT_TUNED,
   status: NOT_TUNED,
   kpi: NOT_TUNED,

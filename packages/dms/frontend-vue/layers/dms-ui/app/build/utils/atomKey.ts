@@ -5,6 +5,8 @@ export type AtomName =
   | "input"
   | "tabs"
   | "card"
+  | "sidebar"
+  | "nav"
   | "status"
   | "kpi"
   | "table"

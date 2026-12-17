@@ -74,7 +74,7 @@ function message(finding: HealthFinding): string {
     computed: finding.computedRatio ?? "",
   };
   if (finding.pair !== "on-fill") {
-    return t(`${K}.contrast_${finding.pair.replace("-", "_")}`, values);
+    return t(`${K}.contrast_${finding.pair.replaceAll("-", "_")}`, values);
   }
   if (!finding.ownInk) return t(`${K}.contrast_on_fill`, values);
   return t(

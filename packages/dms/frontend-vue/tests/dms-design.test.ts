@@ -44,7 +44,8 @@ it("lets Tailwind, which runs before it in the dashboard, compile the design's p
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
-  const { atoms, settingSteps, ...loaded } = await loadDesign(server);
+  const { atoms, settingSteps, settingChoices, ...loaded } =
+    await loadDesign(server);
   expect(Object.keys(atoms)).toEqual([
     "button",
     "badge",
@@ -55,6 +56,10 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "nav",
   ]);
   expect(settingSteps.radius).toContain("full");
+  expect(settingChoices).toEqual({
+    layout: ["flush", "floating"],
+    active: ["tinted", "solid", "outline"],
+  });
   expect(loaded).toEqual({
     uiColors: {
       primary: "dms",

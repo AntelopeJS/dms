@@ -13,6 +13,7 @@ import {
 } from "../../utils/designSystemView";
 import {
   designHealth,
+  type HealthAtom,
   healthCount,
   type HealthFinding,
   type HealthPlace,
@@ -65,6 +66,8 @@ interface DesignHealthOptions {
   catalog: Readonly<Ref<ReadonlyMap<string, MockupBlockType>>>;
   mode: Ref<MockupMode>;
   canvasScheme: Ref<DesignScheme>;
+  /** Selects the card of an atom variant on the Components canvas, in the Design system. */
+  land: (atom: HealthAtom, variant: string) => void;
   /** Leads the Pages mode to a pointer of the spec: opens the page it is on, selects its block and scrolls to it. */
   focusSpec: (pointer: string) => void;
 }
@@ -72,7 +75,8 @@ interface DesignHealthOptions {
 /**
  * The health of the mockup and its design system (D42), never blocking:
  * what {@link designHealth} finds, counted in the top bar and listed in a
- * side panel whose "Go to" opens the role card in its scheme, or leads the
+ * side panel whose "Go to" opens the role card in its scheme or the
+ * sidebar or nav card of the Components canvas, or leads the
  * Pages mode to the block or page of a spec finding. For a label the project sets itself, the
  * dev server compiles the design without it once per version, so the
  * finding says what the compiler would choose.
@@ -130,6 +134,10 @@ export function useDesignHealth(options: DesignHealthOptions) {
     if (place.mode === "design") {
       options.mode.value = "design";
       if (place.scheme) options.canvasScheme.value = place.scheme;
+      if (place.card) {
+        options.land(place.card.atom, place.card.variant);
+        return;
+      }
       focus.value = { role: place.role, focusedAt: Date.now() };
       return;
     }

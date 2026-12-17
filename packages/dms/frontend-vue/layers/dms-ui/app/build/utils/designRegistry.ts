@@ -23,6 +23,8 @@ export type RegistryFamilyId =
   | "tabs"
   | "segmented"
   | "cards"
+  | "sidebar"
+  | "nav"
   | "tables"
   | "kpis";
 
@@ -140,6 +142,21 @@ export const REGISTRY_FAMILIES: readonly RegistryFamily[] = [
     ],
     states: ["rest"],
     spanning: ["card:default", "card:elevated", "card:selected"],
+  },
+  {
+    id: "sidebar",
+    variants: [{ atom: "sidebar", variant: "default" }],
+    states: ["rest"],
+    spanning: ["sidebar:default"],
+  },
+  {
+    id: "nav",
+    variants: [
+      { atom: "nav", variant: "list" },
+      { atom: "nav", variant: "bar" },
+    ],
+    states: ["rest"],
+    spanning: ["nav:list", "nav:bar"],
   },
   {
     id: "tables",

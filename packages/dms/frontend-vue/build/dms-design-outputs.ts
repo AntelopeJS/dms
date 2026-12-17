@@ -10,6 +10,7 @@ import {
   dmsDefaultDesign,
   type DmsDefaultDesign,
   readDesign,
+  SETTING_CHOICES,
   SETTING_STEPS,
   SKETCH_ALIASES,
   THEME_FILE,
@@ -180,6 +181,7 @@ function designModule(
     ["ui", JSON.stringify(compiled.ui)],
     ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
     ["settingSteps", JSON.stringify(SETTING_STEPS)],
+    ["settingChoices", JSON.stringify(SETTING_CHOICES)],
     ["brand", brandCode],
     ["preview", JSON.stringify(mode.preview)],
   ]);

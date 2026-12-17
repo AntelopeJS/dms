@@ -12,6 +12,7 @@ import {
   healthCount,
   healthPlace,
   resolvedColour,
+  roleFindings,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
 import type { CompiledValues } from "../layers/dms-ui/app/entries/utils/designSystem";
 
@@ -71,6 +72,17 @@ function limeWithDarkerFillAtIncreasedContrast(): DesignSource {
   );
   const source = parseDesign((file) => files.get(file));
   if (!source) throw new Error("the lime design does not parse");
+  return source;
+}
+
+/** A design system that sets only the style of the active menu item. */
+function activeStyle(style: "tinted" | "solid" | "outline"): DesignSource {
+  const source = parseDesign((file) =>
+    file === "theme.json"
+      ? JSON.stringify({ components: { nav: { "*": { active: style } } } })
+      : undefined,
+  );
+  if (!source) throw new Error(`the ${style} design does not parse`);
   return source;
 }
 
@@ -239,6 +251,97 @@ describe("the design system's health", () => {
       "error dimmed-text neutral light 1.54",
       "warning spec-warning",
     ]);
+  });
+});
+
+describe("the sidebar's health", () => {
+  const SIDEBAR_VARIABLES = [
+    "--dms-sidebar-bg",
+    "--dms-sidebar-text",
+    "--dms-sidebar-text-muted",
+    "--dms-sidebar-text-dimmed",
+    "--dms-sidebar-nav-active-text",
+  ];
+
+  it("measures every sidebar variable the DMS default compiles, in light and dark, so a probe is never skipped for want of a colour (fails when a variable does not resolve to a colour)", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      for (const name of SIDEBAR_VARIABLES) {
+        expect(
+          resolvedColour(COMPILED_DMS_DEFAULT[scheme], name),
+          `${name} in ${scheme}`,
+        ).toMatch(/^#[\da-f]{6}$/);
+      }
+    }
+  });
+
+  it.each(["tinted", "solid", "outline"] as const)(
+    "reports nothing on the DMS default with the %s active item, where the page's own probes report nothing (fails when a sidebar probe fires on a pair the page passes)",
+    (style) => {
+      expect(
+        summary(designHealth(input({ values: compiled(activeStyle(style)) }))),
+      ).toEqual([]);
+    },
+  );
+
+  it("reports the sidebar's text, muted text, dimmed text and active item on a dark sidebar that sets none of them, and none of the page's (fails when the sidebar's text is read on the page's background)", () => {
+    const dark = { "--dms-sidebar-bg": "#101418" };
+    const findings = designHealth(input({ values: dms(dark, dark) }));
+
+    expect(summary(findings)).toEqual([
+      "error sidebar-text neutral light 1.44",
+      "error sidebar-muted-text neutral light 2.32",
+      "error sidebar-active-text neutral light 2.71",
+      "warning sidebar-dimmed-text neutral light 3.52",
+    ]);
+  });
+
+  it("measures the active item on its fill when that is an opaque colour, else on the sidebar's background (fails when a tint is read as the surface or a solid fill is ignored)", () => {
+    const solid = {
+      "--dms-sidebar-nav-active-bg": "#ffee00",
+      "--dms-sidebar-nav-active-text": "#ffffff",
+    };
+    const tinted = {
+      "--dms-sidebar-nav-active-bg": "rgba(255, 238, 0, 0.1)",
+      "--dms-sidebar-nav-active-text": "#ffffff",
+    };
+    const onFill = designHealth(input({ values: dms(solid) })).find(
+      (finding) =>
+        finding.kind === "contrast" && finding.pair === "sidebar-active-text",
+    );
+    const onTint = designHealth(input({ values: dms(tinted) })).find(
+      (finding) =>
+        finding.kind === "contrast" && finding.pair === "sidebar-active-text",
+    );
+
+    expect(onFill).toMatchObject({ surface: "#ffee00", text: "#ffffff" });
+    expect(onTint).toMatchObject({ surface: "#fafbfb", text: "#ffffff" });
+  });
+
+  it("leads to the sidebar card for its text and the nav card for the active item, and marks no role card (fails when a sidebar finding marks the neutral card or leads to the board)", () => {
+    const values = dms({
+      "--dms-sidebar-bg": "#ffffff",
+      "--dms-sidebar-text": "#eeeeee",
+      "--dms-sidebar-nav-active-text": "#eeeeee",
+    });
+    const findings = designHealth(input({ values }));
+    const place = (pair: string) =>
+      findings.flatMap((finding) =>
+        finding.kind === "contrast" && finding.pair === pair
+          ? [healthPlace(finding)]
+          : [],
+      )[0];
+
+    expect(place("sidebar-text")).toEqual({
+      mode: "design",
+      scheme: "light",
+      card: { atom: "sidebar", variant: "default" },
+    });
+    expect(place("sidebar-active-text")).toEqual({
+      mode: "design",
+      scheme: "light",
+      card: { atom: "nav", variant: "list" },
+    });
+    expect(roleFindings(findings, "neutral", "light")).toEqual([]);
   });
 });
 

@@ -1826,7 +1826,13 @@
           "offscreen_hint": "Cadrer le canevas sur toutes les cartes touchées",
           "tune_atom": "Régler {atom}",
           "state_invalid": "Invalide",
-          "state_readonly": "Lecture seule"
+          "state_readonly": "Lecture seule",
+          "every_sidebar": "La barre latérale",
+          "every_nav": "Tous les éléments de menu",
+          "atoms_sidebar": "barres latérales",
+          "atoms_nav": "éléments de menu",
+          "choice_layout": "Disposition",
+          "choice_active": "Élément actif"
         },
         "variant_badge_success-solid": "succès, plein",
         "card_buttons": "Bouton",
@@ -1990,7 +1996,23 @@
         "sample_card_action": "Modifier",
         "sample_card_footer": "Mis à jour il y a 2 jours",
         "sample_table_empty_title": "Aucun client pour l'instant",
-        "sample_table_empty_description": "Les clients que vous ajoutez apparaissent ici."
+        "sample_table_empty_description": "Les clients que vous ajoutez apparaissent ici.",
+        "atom_sidebar": "Barre latérale",
+        "atom_nav": "Élément de menu",
+        "card_sidebar": "Barre latérale",
+        "card_nav": "Élément de menu",
+        "variant_sidebar_default": "panneau",
+        "variant_nav_list": "liste verticale",
+        "variant_nav_bar": "barre horizontale",
+        "value_flush": "collée",
+        "value_floating": "flottante",
+        "value_tinted": "teintée",
+        "sample_sidebar": "Barre latérale",
+        "sample_sidebar_project": "Kora",
+        "sample_sidebar_group": "Espace de travail",
+        "sample_menu_orders": "Commandes",
+        "sample_menu_customers": "Clients",
+        "sample_menu_reports": "Rapports"
       },
       "shortcut_group_components_canvas": "Canevas du design system",
       "shortcut_group_components_focus": "Focus des composants",
@@ -2014,7 +2036,11 @@
         "contrast_own_ink_computed": "Le texte du projet sur le fond plein {role} ({scheme}) lit {ratio}:1 ({text} sur {surface}) ; le calculé atteindrait {computed}:1. AA demande {aa}:1.",
         "contrast_role_text": "{ratio}:1 — texte {role} sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_muted_text": "{ratio}:1 — texte atténué sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
-        "contrast_dimmed_text": "{ratio}:1 — texte estompé sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1."
+        "contrast_dimmed_text": "{ratio}:1 — texte estompé sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_text": "{ratio}:1 — texte de la barre latérale sur son fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_muted_text": "{ratio}:1 — texte atténué sur le fond de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_dimmed_text": "{ratio}:1 — texte estompé sur le fond de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_active_text": "{ratio}:1 — élément de menu actif de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1."
       }
     },
     "drawer": {

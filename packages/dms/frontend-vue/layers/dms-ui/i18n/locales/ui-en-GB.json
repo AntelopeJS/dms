@@ -1826,7 +1826,13 @@
           "offscreen_hint": "Fit the canvas to every card this reaches",
           "tune_atom": "Tune {atom}",
           "state_invalid": "Invalid",
-          "state_readonly": "Read-only"
+          "state_readonly": "Read-only",
+          "every_sidebar": "The sidebar",
+          "every_nav": "All menu items",
+          "atoms_sidebar": "sidebars",
+          "atoms_nav": "menu items",
+          "choice_layout": "Layout",
+          "choice_active": "Active item"
         },
         "variant_badge_success-solid": "success, solid",
         "card_buttons": "Button",
@@ -1990,7 +1996,23 @@
         "sample_card_action": "Edit",
         "sample_card_footer": "Updated 2 days ago",
         "sample_table_empty_title": "No customer yet",
-        "sample_table_empty_description": "Customers you add appear here."
+        "sample_table_empty_description": "Customers you add appear here.",
+        "atom_sidebar": "Sidebar",
+        "atom_nav": "Menu item",
+        "card_sidebar": "Sidebar",
+        "card_nav": "Menu item",
+        "variant_sidebar_default": "panel",
+        "variant_nav_list": "vertical list",
+        "variant_nav_bar": "horizontal bar",
+        "value_flush": "flush",
+        "value_floating": "floating",
+        "value_tinted": "tinted",
+        "sample_sidebar": "Sidebar",
+        "sample_sidebar_project": "Kora",
+        "sample_sidebar_group": "Workspace",
+        "sample_menu_orders": "Orders",
+        "sample_menu_customers": "Customers",
+        "sample_menu_reports": "Reports"
       },
       "shortcut_group_components_canvas": "Design system canvas",
       "shortcut_group_components_focus": "Components Focus",
@@ -2014,7 +2036,11 @@
         "contrast_own_ink_computed": "The project's text on the {role} solid fill ({scheme}) reads {ratio}:1 ({text} on {surface}); the computed one would reach {computed}:1. AA needs {aa}:1.",
         "contrast_role_text": "{ratio}:1 — {role} text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_muted_text": "{ratio}:1 — muted text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
-        "contrast_dimmed_text": "{ratio}:1 — dimmed text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1."
+        "contrast_dimmed_text": "{ratio}:1 — dimmed text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_text": "{ratio}:1 — sidebar text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_muted_text": "{ratio}:1 — muted text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_dimmed_text": "{ratio}:1 — dimmed text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_active_text": "{ratio}:1 — active menu item in the sidebar ({scheme}): {text} on {surface}. AA needs {aa}:1."
       }
     },
     "drawer": {

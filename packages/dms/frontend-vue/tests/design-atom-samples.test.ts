@@ -356,3 +356,47 @@ describe("the tab, segmented, card and table samples", () => {
     expect(spans("badge:primary-default")).toBe(false);
   });
 });
+
+describe("the sidebar and nav cards", () => {
+  it("draw one panel of the sidebar atom and one menu item of each place, so a tuned choice is seen where it lands (fails when the nav card lacks its list or its bar)", () => {
+    expect(family("sidebar").variants).toEqual([
+      { atom: "sidebar", variant: "default" },
+    ]);
+    expect(family("nav").variants.map((entry) => entry.variant)).toEqual([
+      "list",
+      "bar",
+    ]);
+    expect(family("sidebar").spanning).toEqual(["sidebar:default"]);
+    expect(family("nav").spanning).toEqual(["nav:list", "nav:bar"]);
+  });
+
+  it("draws the sidebar in the dms-sidebar class with three rows, the active one reading the nav's active variables (fails when a second row is current, or the active row names its own colour instead of the variables the style of the active item sets)", async () => {
+    await mount(() => sample("sidebar", "default"));
+
+    const panel = defined(host.querySelector(".dms-sidebar"));
+    expect(
+      panel.querySelectorAll("[data-dms-sidebar-sample-row]"),
+    ).toHaveLength(3);
+    expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
+    const active = defined(panel.querySelector("[aria-current]"));
+    expect(active.className).toContain("bg-(--dms-nav-active-bg)");
+    expect(active.className).toContain("text-(--dms-nav-active-text)");
+    expect(active.className).toContain("ring-(--dms-nav-active-border)");
+  });
+
+  it("draws the nav as a list on the page's active variables and a bar on the bar's, one item active in each (fails when the bar reads the list's variables or either has two active items)", async () => {
+    await mount(() => h("div", [sample("nav", "list"), sample("nav", "bar")]));
+
+    const list = defined(host.querySelector('[data-dms-nav-sample="list"]'));
+    const bar = defined(host.querySelector('[data-dms-nav-sample="bar"]'));
+    expect(list.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(bar.querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(defined(list.querySelector("[aria-current]")).className).toContain(
+      "bg-(--dms-nav-active-bg)",
+    );
+    const barActive = defined(bar.querySelector("[aria-current]")).className;
+    expect(barActive).toContain("bg-(--dms-nav-bar-active-bg)");
+    expect(barActive).toContain("border-(--dms-nav-bar-active-underline)");
+    expect(barActive).not.toContain("--dms-nav-active-");
+  });
+});
