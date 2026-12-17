@@ -3,6 +3,7 @@ import type {
   ChoiceKey,
   ComponentAtomName,
   ComponentSettings,
+  ShadowStyle,
 } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { z } from "zod";
@@ -80,6 +81,14 @@ export function choiceSettings(
   );
 }
 
+/**
+ * The shadow styles of the cards and the controls, the first being the DMS
+ * default's. The two shadows of the surface list the same styles, so the
+ * panel's one control sets them together.
+ */
+export const SHADOW_STYLES: readonly ShadowStyle[] =
+  design.settingChoices.cardShadow;
+
 /** Each canvas atom's settings: the closed list of `@antelopejs/dms-design`, nothing for the atoms it does not tune yet. */
 export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   button: tunedEntry("button"),
@@ -136,6 +145,21 @@ export function componentSettings(
     if (isTunedName(name)) settings[name] = scopes;
   }
   return settings;
+}
+
+/**
+ * The shadow style the cards and the controls share in the design system: the
+ * DMS default's when it sets neither, and undefined when they differ, since
+ * no one style then names them both.
+ */
+export function shadowStyleOf(
+  document: DesignDocument | undefined,
+): ShadowStyle | undefined {
+  const wide = componentSettings(document).surface?.["*"];
+  const [fallback] = SHADOW_STYLES;
+  const card = wide?.cardShadow ?? fallback;
+  if (card !== (wide?.controlShadow ?? fallback)) return undefined;
+  return SHADOW_STYLES.find((style) => style === card);
 }
 
 /** The settings of `atom` by scope, none for an atom the design system does not tune. */
