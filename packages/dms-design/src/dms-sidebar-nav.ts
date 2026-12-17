@@ -178,7 +178,7 @@ function navActive(style: ActiveStyleName): ChoiceVariables {
  * The first value of each is today's look: a panel flush with the window, an
  * active item tinted in the accent.
  */
-export const CHOICE_FORMULAS: ChoiceFormulas = {
+export const SIDEBAR_NAV_CHOICES: Pick<ChoiceFormulas, "sidebar" | "nav"> = {
   sidebar: {
     layout: {
       flush: {

@@ -28,6 +28,8 @@ type ChoicesOf<K extends ChoiceKey> = {
 export type ChoiceFormulas = {
   readonly sidebar: ChoicesOf<"layout">;
   readonly nav: ChoicesOf<"active">;
+  readonly iconWell: ChoicesOf<"corners">;
+  readonly surface: ChoicesOf<"border" | "cardShadow" | "controlShadow">;
 };
 
 type ChoiceTable = Readonly<
