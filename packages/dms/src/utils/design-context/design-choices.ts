@@ -64,13 +64,16 @@ export function atomChoices(): AtomChoices[] {
   }));
 }
 
-export function scopesOf({ scoped, fills }: AtomChoices): string {
-  if (!scoped) return `\`${EVERY_INSTANCE}\` only`;
-  return `\`${EVERY_INSTANCE}\`, a color role (\`primary\`), or a role and a fill (\`primary-${fills[0] ?? "solid"}\`), \`fill\` and \`color\` under \`${EVERY_INSTANCE}\` only`;
-}
-
 function codes(values: readonly string[]): string {
   return values.map((value) => `\`${value}\``).join(", ");
+}
+
+export function scopesOf({ scoped, fills, settings }: AtomChoices): string {
+  if (!scoped) return `\`${EVERY_INSTANCE}\` only`;
+  const wide = settings
+    .filter(({ key, named }) => named || key === "fill" || key === "color")
+    .map(({ key }) => key);
+  return `\`${EVERY_INSTANCE}\`, a color role (\`primary\`), or a role and a fill (\`primary-${fills[0] ?? "solid"}\`), ${codes(wide).replace(/, (?=[^,]*$)/u, " and ")} under \`${EVERY_INSTANCE}\` only`;
 }
 
 export function atomLine(atom: AtomChoices): string {

@@ -178,4 +178,15 @@ describe("[unit] the design tools on the primary button fill", function () {
     }
     expect(designFileNames()).to.deep.equal([]);
   });
+
+  it("design_update's schema sets primaryFill under * only, with the fill and the color (fails when the scope sentence names only fill and color, so a model writes primaryFill under primary)", async () => {
+    const reply = await answerMcpMessage(
+      { access: "safe", tools: MCP_TOOLS },
+      { jsonrpc: "2.0", id: 1, method: "tools/list" },
+      "design-tools-gradients",
+    );
+    expect(JSON.stringify(reply)).to.contain(
+      "`fill`, `color` and `primaryFill` under `*` only",
+    );
+  });
 });
