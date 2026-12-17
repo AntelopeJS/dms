@@ -1,0 +1,6 @@
+{
+  "resolver": "tokens/design.resolver.json",
+  "roles": {
+    "primary": "emerald"
+  }
+}

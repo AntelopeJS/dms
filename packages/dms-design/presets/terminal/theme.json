@@ -1,0 +1,7 @@
+{
+  "resolver": "tokens/design.resolver.json",
+  "colorModes": ["dark"],
+  "roles": {
+    "primary": "lime"
+  }
+}
