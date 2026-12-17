@@ -150,6 +150,21 @@ function atomsOf(design: DesignSnapshot | undefined): PreviewAtoms {
   return { css: design?.componentsCss ?? "", ui: design?.ui ?? {} };
 }
 
+function sameAtoms(drawn: PreviewAtoms | undefined, atoms: PreviewAtoms) {
+  return (
+    drawn !== undefined &&
+    drawn.css === atoms.css &&
+    JSON.stringify(drawn.ui) === JSON.stringify(atoms.ui)
+  );
+}
+
+/** What the dashboard's stylesheet draws: the ★'s values, and its atoms once a read of the ★ gave them. */
+interface StylesheetDesign {
+  values: DesignValues;
+  atoms: PreviewAtoms | undefined;
+  fingerprint: string;
+}
+
 /**
  * What a change being made draws, before it is written: `preview` asks the
  * dev server for the compile, the latest drag step only,
@@ -157,8 +172,9 @@ function atomsOf(design: DesignSnapshot | undefined): PreviewAtoms {
  * stylesheet to draw it, in both schemes, until `settle` says the stylesheet
  * holds the written design. `writtenDesign` is what they draw once no change
  * being made shows. `shownCss` is the rules of the atom settings the design
- * surfaces draw: the change's, else the design's. A page preview of a system
- * other than the platform's draws the same atoms, which ride its variables.
+ * surfaces draw: the change's, else the design's. A page preview draws the
+ * same atoms, which ride its variables: always for a system other than the
+ * platform's, and on the platform's while they differ from the stylesheet's.
  * A `previewed` version of the design system comes before both: it is what
  * every one of them draws while it shows, and nothing written is drawn
  * under it.
@@ -171,7 +187,7 @@ function useUnwrittenDesign(
 ) {
   const unwritten = shallowRef<CompiledValues>();
   const unwrittenAtoms = shallowRef<PreviewAtoms>();
-  const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
+  const drawn = shallowRef<StylesheetDesign>();
   let generation = 0;
 
   const shown = computed(
@@ -194,8 +210,9 @@ function useUnwrittenDesign(
   ): PreviewVariables {
     if (!drawn.value || !values) return {};
     const changed = changedValues(drawn.value.values, values);
-    if (!assets) return isEmptyValues(changed) ? {} : changed;
-    return { ...changed, assets, atoms };
+    if (assets) return { ...changed, assets, atoms };
+    if (!sameAtoms(drawn.value.atoms, atoms)) return { ...changed, atoms };
+    return isEmptyValues(changed) ? {} : changed;
   }
   const previewVariables = computed(() =>
     variablesOf(
@@ -244,6 +261,7 @@ function useUnwrittenDesign(
       if (!current) return;
       drawn.value = {
         values: current.platformValues ?? current.values,
+        atoms: current.platformValues ? drawn.value?.atoms : atomsOf(current),
         fingerprint: current.fingerprint,
       };
     },
@@ -268,10 +286,19 @@ function useUnwrittenDesign(
       };
     },
     loaded: (read: DesignSnapshot) => {
-      const { fingerprint } = read;
-      if (read.platformValues) {
-        drawn.value = { values: read.platformValues, fingerprint };
-      } else drawn.value ??= { values: read.values, fingerprint };
+      const { fingerprint, platformValues } = read;
+      if (platformValues) {
+        drawn.value = {
+          values: platformValues,
+          atoms: drawn.value?.atoms,
+          fingerprint,
+        };
+      } else
+        drawn.value ??= {
+          values: read.values,
+          atoms: atomsOf(read),
+          fingerprint,
+        };
     },
   };
 }
