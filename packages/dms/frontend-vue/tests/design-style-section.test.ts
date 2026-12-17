@@ -41,17 +41,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ROWS = ["active", "sidebar-scheme", "layout", "borders", "seriesFill"];
+const ROWS = [
+  "active",
+  "sidebar-scheme",
+  "layout",
+  "borders",
+  "shadow",
+  "corners",
+  "seriesFill",
+];
 
+/** The segments of a row, and the samples of the shadow row, which is a group of buttons. */
 function segments(row: string): HTMLElement[] {
-  return findAll(`[data-dms-design-style="${row}"] [role="radio"]`);
+  return findAll(
+    row === "shadow"
+      ? '[data-dms-design-style="shadow"] [data-dms-design-shadow]'
+      : `[data-dms-design-style="${row}"] [role="radio"]`,
+  );
+}
+
+function isChecked(segment: HTMLElement): boolean {
+  return (
+    segment.getAttribute("aria-checked") === "true" ||
+    segment.getAttribute("aria-pressed") === "true"
+  );
 }
 
 /** The place of the segment of `row` that is checked, or -1 when none is. */
 function checkedAt(row: string): number {
-  return segments(row).findIndex(
-    (segment) => segment.getAttribute("aria-checked") === "true",
-  );
+  return segments(row).findIndex(isChecked);
 }
 
 async function pick(row: string, at: number): Promise<void> {
@@ -82,7 +100,7 @@ const dark = (): DesignDocument => ({
 });
 
 describe("the Style section of the Simple level", () => {
-  it("sits between Shape and the brand vision, with the five presets and the five controls in order (fails when the section moves, a preset or a control is missing, or the order changes)", async () => {
+  it("sits between Shape and the brand vision, with the five presets and the seven controls in order (fails when the section moves, a preset or a control is missing, or the order changes)", async () => {
     await mount();
 
     const radius = find('[data-dms-design-section="shape"]');
@@ -108,13 +126,28 @@ describe("the Style section of the Simple level", () => {
     expect(segments("sidebar-scheme")).toHaveLength(2);
     expect(segments("layout")).toHaveLength(2);
     expect(segments("borders")).toHaveLength(3);
+    expect(segments("shadow")).toHaveLength(5);
+    expect(segments("corners")).toHaveLength(3);
     expect(segments("seriesFill")).toHaveLength(4);
+  });
+
+  it("holds the shadow control, and no section of Simple shows it on its own (fails when the control stays after Shape as a second copy, or sits outside the Style section)", async () => {
+    await mount();
+
+    const style = find('[data-dms-design-section="style"]');
+    expect(findAll("[data-dms-design-shadows]")).toHaveLength(1);
+    expect(style?.contains(find("[data-dms-design-shadows]") ?? null)).toBe(
+      true,
+    );
+    expect(
+      findAll('[data-dms-design-section="shape"] [data-dms-design-shadow]'),
+    ).toEqual([]);
   });
 
   it("shows the DMS default's value on every control for a design that sets none (fails when a control highlights nothing or the wrong value for a design with no setting)", async () => {
     await mount();
 
-    expect(ROWS.map(checkedAt)).toEqual([0, 0, 0, 0, 0]);
+    expect(ROWS.map(checkedAt)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("shows the value the design holds on each control (fails when a control keeps showing the default over a stored value)", async () => {
@@ -125,6 +158,8 @@ describe("the Style section of the Simple level", () => {
           nav: { "*": { active: "outline" } },
           sidebar: { "*": { layout: "floating" } },
           chart: { "*": { seriesFill: "hatched" } },
+          iconWell: { "*": { corners: "square" } },
+          surface: { "*": { cardShadow: "hard", controlShadow: "hard" } },
         },
       },
       tokens: {
@@ -138,7 +173,7 @@ describe("the Style section of the Simple level", () => {
       },
     });
 
-    expect(ROWS.map(checkedAt)).toEqual([2, 1, 1, 2, 3]);
+    expect(ROWS.map(checkedAt)).toEqual([2, 1, 1, 2, 2, 2, 3]);
   });
 
   it("highlights nothing for a value the control does not offer (fails when an unoffered value shows as the default or as the nearest choice)", async () => {
@@ -148,6 +183,8 @@ describe("the Style section of the Simple level", () => {
           nav: { "*": { active: "glow" } },
           sidebar: { "*": { layout: "tiled" } },
           chart: { "*": { seriesFill: "dotted" } },
+          iconWell: { "*": { corners: "hexagon" } },
+          surface: { "*": { cardShadow: "hard" } },
         },
       },
       tokens: {
@@ -164,7 +201,7 @@ describe("the Style section of the Simple level", () => {
       },
     });
 
-    expect(ROWS.map(checkedAt)).toEqual([-1, -1, -1, -1, -1]);
+    expect(ROWS.map(checkedAt)).toEqual([-1, -1, -1, -1, -1, -1, -1]);
   });
 
   it("opens the Start screen on the preset, and writes nothing (fails when a preset button writes the preset itself)", async () => {
@@ -188,7 +225,7 @@ describe("the Style section of the Simple level", () => {
       ...ROWS.flatMap(segments),
     ];
 
-    expect(buttons).toHaveLength(5 + 3 + 2 + 2 + 3 + 4);
+    expect(buttons).toHaveLength(5 + 3 + 2 + 2 + 3 + 5 + 3 + 4);
     expect(buttons.every((button) => button.hasAttribute("disabled"))).toBe(
       true,
     );
@@ -318,5 +355,37 @@ describe("a choice of the Style section", () => {
     expect(written().theme).toEqual({
       components: { nav: { "*": { active: "solid" } } },
     });
+  });
+});
+
+describe("the shadow and the icon wells of the Style section", () => {
+  it("writes the icon well corners to iconWell under every scope, in one versioned write (fails when the write goes to another atom, key or scope, or sends no expectedVersion)", async () => {
+    await mount();
+
+    await pick("corners", 1);
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      theme: { components: { iconWell: { "*": { corners: "circle" } } } },
+      expectedVersion: "v1",
+    });
+    expect(checkedAt("corners")).toBe(1);
+  });
+
+  it("writes one shadow style to the cards and the controls together, in one versioned write (fails when the pick sets the cards only, or sends two writes)", async () => {
+    await mount();
+
+    await pick("shadow", 2);
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      theme: {
+        components: {
+          surface: { "*": { cardShadow: "hard", controlShadow: "hard" } },
+        },
+      },
+      expectedVersion: "v1",
+    });
+    expect(checkedAt("shadow")).toBe(2);
   });
 });

@@ -2,7 +2,10 @@
 import type { ChoiceKey, ComponentAtomName } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { computed } from "vue";
-import { componentSettings } from "../../../utils/designComponents";
+import {
+  componentSettings,
+  shadowStyleOf,
+} from "../../../utils/designComponents";
 import type { DesignStart } from "../../../utils/designImport";
 import type { DesignDocument } from "../../../utils/designSystem";
 import type { DesignChange } from "../../../utils/designSystemEdits";
@@ -14,6 +17,7 @@ import {
   SIDEBAR_SCHEMES,
   sidebarScheme,
 } from "../../../utils/designStyle";
+import DesignShadow from "./DesignShadow.vue";
 
 /**
  * The Style section of the Design system's Simple level: a preset to start
@@ -21,7 +25,9 @@ import {
  * choices that give a design its look. Each choice shows what the design
  * holds, none highlighted for a value the control does not offer, and writes
  * one change when picked. The rows come from one list, so a control that
- * joins the section adds one entry to it.
+ * joins the section adds one entry to it. The shadow is the one row that is
+ * not a segmented control: it draws a sample of each style, and one pick sets
+ * the shadow of the cards and of the controls.
  */
 const props = defineProps<{
   /** The files of the design system, as the panel holds them. */
@@ -37,7 +43,8 @@ const K = "dms.mockup.design_system";
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
 const ROW_LABEL = "text-muted text-xs font-medium";
 
-interface StyleRow {
+interface ChoiceRow {
+  kind: "choice";
   name: string;
   label: string;
   items: { label: string; value: string | number }[];
@@ -45,14 +52,22 @@ interface StyleRow {
   pick: (value: string | number | undefined) => void;
 }
 
+interface ShadowRow {
+  kind: "shadow";
+  name: string;
+}
+
+type StyleRow = ChoiceRow | ShadowRow;
+
 /** The row of a named choice of `atom`, the design's value for every instance shown. */
 function choiceRow(
   atom: ComponentAtomName,
   key: ChoiceKey,
   label: string,
-): StyleRow {
+): ChoiceRow {
   const values = design.settingChoices[key];
   return {
+    kind: "choice",
     name: key,
     label,
     items: values.map((value) => ({
@@ -74,6 +89,7 @@ function choiceRow(
 const rows = computed((): StyleRow[] => [
   choiceRow("nav", "active", t(`${K}.style_active`)),
   {
+    kind: "choice",
     name: "sidebar-scheme",
     label: t(`${K}.style_sidebar_scheme`),
     items: SIDEBAR_SCHEMES.map((scheme) => ({
@@ -93,6 +109,7 @@ const rows = computed((): StyleRow[] => [
   },
   choiceRow("sidebar", "layout", t(`${K}.style_sidebar_layout`)),
   {
+    kind: "choice",
     name: "borders",
     label: t(`${K}.style_borders`),
     items: BORDER_WIDTHS.map((width) => ({
@@ -112,6 +129,8 @@ const rows = computed((): StyleRow[] => [
       });
     },
   },
+  { kind: "shadow", name: "shadow" },
+  choiceRow("iconWell", "corners", t(`${K}.style_icon_wells`)),
   choiceRow("chart", "seriesFill", t(`${K}.style_series_fill`)),
 ]);
 </script>
@@ -136,22 +155,31 @@ const rows = computed((): StyleRow[] => [
       </div>
       <p class="text-dimmed text-xs">{{ t(`${K}.style_preset_hint`) }}</p>
     </div>
-    <div
-      v-for="row in rows"
-      :key="row.name"
-      class="flex flex-col gap-1.5"
-      :data-dms-design-style="row.name"
-    >
-      <span :class="ROW_LABEL">{{ row.label }}</span>
-      <DmsSegmentedControl
-        :model-value="row.current"
-        :items="row.items"
-        size="xs"
-        overflow="wrap"
+    <template v-for="row in rows" :key="row.name">
+      <DesignShadow
+        v-if="row.kind === 'shadow'"
+        :data-dms-design-style="row.name"
+        data-dms-design-shadows
+        :current="shadowStyleOf(document)"
         :disabled="disabled"
-        :aria-label="row.label"
-        @update:model-value="row.pick"
+        @commit="emit('change', $event)"
       />
-    </div>
+      <div
+        v-else
+        class="flex flex-col gap-1.5"
+        :data-dms-design-style="row.name"
+      >
+        <span :class="ROW_LABEL">{{ row.label }}</span>
+        <DmsSegmentedControl
+          :model-value="row.current"
+          :items="row.items"
+          size="xs"
+          overflow="wrap"
+          :disabled="disabled"
+          :aria-label="row.label"
+          @update:model-value="row.pick"
+        />
+      </div>
+    </template>
   </section>
 </template>
