@@ -51,6 +51,8 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "input",
     "card",
     "label",
+    "sidebar",
+    "nav",
   ]);
   expect(settingSteps.radius).toContain("full");
   expect(loaded).toEqual({
