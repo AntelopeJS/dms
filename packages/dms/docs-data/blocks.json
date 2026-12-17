@@ -15165,6 +15165,25 @@
             "widget": "icon"
           }
         },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "neutral",
+            "primary",
+            "secondary",
+            "success",
+            "warning",
+            "error",
+            "info"
+          ],
+          "optional": true,
+          "description": "Tints the whole card in this tone; no tone leaves it plain.",
+          "ui": {
+            "label": "Tone",
+            "group": "appearance",
+            "widget": "select"
+          }
+        },
         "variant": {
           "type": "string",
           "enum": [
@@ -15381,6 +15400,7 @@
           "title",
           "description",
           "icon",
+          "tone",
           "variant",
           "valueFormat",
           "currencyCode",

@@ -8882,6 +8882,19 @@
                   "type": "string",
                   "description": "The icon shown on the card."
                 },
+                "tone": {
+                  "type": "string",
+                  "description": "Tints the whole card in this tone; no tone leaves it plain.",
+                  "enum": [
+                    "neutral",
+                    "primary",
+                    "secondary",
+                    "success",
+                    "warning",
+                    "error",
+                    "info"
+                  ]
+                },
                 "variant": {
                   "type": "string",
                   "description": "Stat draws the card in a compact style.",
