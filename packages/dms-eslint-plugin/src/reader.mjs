@@ -1,9 +1,5 @@
-import {
-  classDebt,
-  colourValueDebts,
-  debt,
-  declarationDebts,
-} from "./debt.mjs";
+import { colourValueDebts } from "./colour-debt.mjs";
+import { classDebt, debt, declarationDebts } from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
 import { followsExpression } from "./exemptions.mjs";
 import { createReporter } from "./reporter.mjs";
