@@ -7,11 +7,6 @@ import { atPath, isObject, tokensAt } from "./designTokenTree";
 export const SIDEBAR_SCHEMES = ["page", "dark"] as const;
 export type SidebarScheme = (typeof SIDEBAR_SCHEMES)[number];
 
-/**
- * The `dms.sidebar` tokens of the dark scheme, each the neutral step it
- * draws. The active fill and the ink on it are not here: they follow the
- * page's accent fill and its ink.
- */
 export const DARK_SIDEBAR_TOKENS = {
   bg: "{color.neutral.900}",
   surface: "{color.neutral.800}",
@@ -26,14 +21,12 @@ export const DARK_SIDEBAR_TOKENS = {
   active: "{color.neutral.50}",
 } as const satisfies Record<string, string>;
 
-/** The token files that hold the sidebar's colours, the dark scheme's in `base` alone. */
 const SIDEBAR_FILES = [
   "base",
   "light",
   "dark",
 ] as const satisfies readonly TokenFile[];
 
-/** The `dms.sidebar` group of one token file of `document`, when it holds one. */
 function sidebarGroup(
   document: DesignDocument,
   file: TokenFile,
@@ -43,7 +36,6 @@ function sidebarGroup(
   return isObject(group) ? group : {};
 }
 
-/** The names of the tokens `group` holds, of any depth, as dotted paths. */
 function tokenNames(
   group: Readonly<Record<string, DesignJson>>,
   prefix = "",
@@ -132,7 +124,6 @@ export function sidebarPatch(
 export const BORDER_WIDTHS = [1, 2, 3] as const;
 export type BorderWidth = (typeof BORDER_WIDTHS)[number];
 
-/** The path of the token that sets the width of every border and divider. */
 export const BORDER_WIDTH_PATH = "border-width.thin";
 
 const thinBorder = z.object({

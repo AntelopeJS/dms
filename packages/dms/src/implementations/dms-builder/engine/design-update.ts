@@ -11,10 +11,8 @@ import { LOGO_SLOTS } from "./design-logo-files";
 
 const MAX_ACTION_LENGTH = 200;
 
-/** The `preset` that starts a design system from the DMS default, with no differences. */
 export const DMS_DEFAULT_PRESET = "dms-default";
 
-/** What an update's `preset` names: the DMS default, or a preset @antelopejs/dms-design ships. */
 export const PRESET_IDS = [DMS_DEFAULT_PRESET, ...DESIGN_PRESETS] as const;
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];

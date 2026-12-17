@@ -27,11 +27,6 @@ export function patchedDocument(
   return updated;
 }
 
-/**
- * The design `update` makes of `document`: the start its `preset` names, then
- * its own `theme`, `tokens` and `vision` over it. Every update and every
- * preview goes through here.
- */
 export function updatedDocument(
   document: DesignDocument,
   update: DesignUpdate,

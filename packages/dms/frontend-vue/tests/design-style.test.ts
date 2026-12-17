@@ -25,7 +25,6 @@ const EMPTY: DesignDocument = {
   tokens: { base: {}, light: {}, dark: {} },
 };
 
-/** `document` with the merge patches of `change` applied, as a write does. */
 function written(
   document: DesignDocument,
   change: Parameters<typeof patchOf>[0],
@@ -180,7 +179,6 @@ describe("the width of the borders", () => {
 
 const dms = dmsDefaultDesign();
 
-/** A design system with the dark sidebar's tokens, as the Style section writes them, and the active item style `active`. */
 function darkSidebar(active: "tinted" | "solid" | "outline"): DesignSource {
   const { tokens } = patchOf({ kind: "sidebar-scheme", scheme: "dark" });
   const files = new Map(

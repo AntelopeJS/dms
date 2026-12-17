@@ -12,7 +12,6 @@ const dms = dmsDefaultDesign();
 
 /** @typedef {import("../../dist/index.js").DesignPreset} DesignPreset */
 
-/** @returns {string[]} The names of the folders under `presets/` */
 export function presetFolders() {
   return readdirSync(join(designPresetDirectory("clean"), ".."), {
     withFileTypes: true,
@@ -21,27 +20,20 @@ export function presetFolders() {
     .map((entry) => entry.name);
 }
 
-/**
- * @param {DesignPreset} preset
- * @returns {import("../../dist/index.js").DesignSource} The preset, read as a design folder
- */
+/** @param {DesignPreset} preset */
 export function presetSource(preset) {
   const source = readDesign(designPresetDirectory(preset));
   if (!source) throw new Error(`the ${preset} preset has no theme.json`);
   return source;
 }
 
-/**
- * @param {DesignPreset} preset
- * @returns {import("../../dist/index.js").CompiledDesign} The preset compiled over the DMS default
- */
+/** @param {DesignPreset} preset */
 export const compilePreset = (preset) =>
   compileDesign([...dms.sources, presetSource(preset)], dms);
 
 /**
  * @param {DesignPreset} preset
- * @param {string} file A path relative to the preset's folder
- * @returns {Record<string, unknown>} The JSON object the file holds
+ * @param {string} file
  */
 export function presetJson(preset, file) {
   const text = readFileSync(join(designPresetDirectory(preset), file), "utf8");

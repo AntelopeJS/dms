@@ -30,11 +30,6 @@ function brandOf(document: DesignDocument): DesignJsonObject {
     : { brand: document.theme.brand };
 }
 
-/**
- * `document` started from `preset`: the DMS default (`dms-default`) or a
- * preset of `@antelopejs/dms-design`. Its theme and tokens become the
- * preset's, with the brand of `document` kept, and its vision stays.
- */
 export function startedDocument(
   document: DesignDocument,
   preset: string | undefined,

@@ -74,7 +74,6 @@ export const writeBody = z.object({
   preset: z.string().optional(),
 });
 
-/** What a preset makes of the fake system's own files: its theme and tokens, in place of the system's. */
 const FAKE_PRESETS = new Map<string, Pick<DesignDocument, "theme" | "tokens">>([
   ["dms-default", { theme: {}, tokens: { base: {}, light: {}, dark: {} } }],
   [
@@ -101,7 +100,6 @@ const FAKE_PRESETS = new Map<string, Pick<DesignDocument, "theme" | "tokens">>([
   ],
 ]);
 
-/** The files a request's `preset` makes of `document`: the preset's theme and tokens, the brand and the vision kept, as the real routes do. */
 function presetDocument(
   document: DesignDocument,
   preset: string,

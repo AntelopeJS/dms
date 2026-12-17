@@ -29,7 +29,6 @@ function fail(message) {
   process.exit(1);
 }
 
-/** Builds the design compiler, whose `dist` the spec imports to find the presets it draws when it loads. */
 function buildDesign() {
   const built = spawnSync(
     "pnpm",
@@ -142,8 +141,7 @@ function removeContainer() {
  * the installed `@playwright/test` serves Chromium over a WebSocket, so the
  * pixels of every baseline come from the same fonts and rasterizer on a
  * developer's machine and on CI. The container is removed however the run
- * ends. The design compiler is built first, since the spec reads its presets.
- * The arguments go to `playwright test`, such as `--update-snapshots`.
+ * ends. The arguments go to `playwright test`, such as `--update-snapshots`.
  *
  * @param {string[]} argv The command line's arguments
  * @returns {Promise<number>} The exit code of the check

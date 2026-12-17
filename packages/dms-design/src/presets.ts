@@ -9,7 +9,6 @@ export const DESIGN_PRESETS = [
   "terminal",
 ] as const;
 
-/** A design system the DMS ships as a starting point. */
 export type DesignPreset = (typeof DESIGN_PRESETS)[number];
 
 /**

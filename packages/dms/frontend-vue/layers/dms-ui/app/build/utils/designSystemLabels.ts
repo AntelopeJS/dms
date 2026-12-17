@@ -22,7 +22,6 @@ function colorDescribed(change: ColorChange): string {
   }
 }
 
-/** The changes that restyle the design as a whole: a starting point and the sidebar's colour scheme. */
 type StyleChange = Extract<DesignChange, { kind: "start" | "sidebar-scheme" }>;
 
 function startDescribed(change: StyleChange): string {

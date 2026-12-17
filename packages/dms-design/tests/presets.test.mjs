@@ -16,12 +16,6 @@ import {
 
 const dms = dmsDefaultDesign();
 
-/**
- * The resolver the builder writes into every design system it creates
- * (`RESOLVER` of `design-layout.ts` in `@antelopejs/dms`). The builder reads a
- * system whose resolver differs as read-only, so a preset that applies to a
- * project could never be edited there.
- */
 const BUILDER_RESOLVER = {
   $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
   version: "2025.10",
@@ -38,7 +32,6 @@ const BUILDER_RESOLVER = {
   resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
 };
 
-/** What `design_update` writes into `theme.json`; a preset leaves the rest, the brand and the vision, to the project. */
 const THEME_KEYS = [
   "resolver",
   "colorModes",
@@ -129,10 +122,6 @@ await test("each preset names first only Geist, Geist Mono or a device font in e
 });
 
 /**
- * The compiled variable each look is known by: the choice that makes it that
- * look, which a token written under a path the compiler never reads would
- * leave at the default.
- *
  * @type {readonly (readonly [import("../dist/index.js").DesignPreset, "light" | "dark", string, RegExp])[]}
  */
 const SIGNATURES = [

@@ -51,7 +51,6 @@ const ROWS = [
   "seriesFill",
 ];
 
-/** The segments of a row, and the samples of the shadow row, which is a group of buttons. */
 function segments(row: string): HTMLElement[] {
   return findAll(
     row === "shadow"
@@ -67,7 +66,6 @@ function isChecked(segment: HTMLElement): boolean {
   );
 }
 
-/** The place of the segment of `row` that is checked, or -1 when none is. */
 function checkedAt(row: string): number {
   return segments(row).findIndex(isChecked);
 }

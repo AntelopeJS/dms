@@ -206,8 +206,7 @@ export interface DesignContextInput {
 /**
  * Markdown for an agent that designs for the project: its `DESIGN.md` with
  * the component registry, or a note that `design/` does not compile and the
- * registry, then the atoms of the design system and the presets, generated
- * from `@antelopejs/dms-design`'s registry and the preset table, then the
+ * registry, then the atoms of the design system and the presets, then the
  * rules.
  */
 export function renderDesignContext({

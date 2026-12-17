@@ -47,10 +47,9 @@ import type { DesignStart } from "../../../utils/designImport";
 /**
  * The Design system's settings, in the panel at the left of the Design system
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
- * roles with the neutral last, the fonts, radius and density, the style
- * (a preset to start from, the active menu item, the sidebar's colours and
- * layout, the border width and the chart fill), and the brand vision; Advanced lists every public variable. Each change is written to the
- * system at once: there is no Save. The top row is a select of the project's
+ * roles with the neutral last, the fonts, radius and density, the style, and
+ * the brand vision; Advanced lists every public variable. Each change is
+ * written to the system at once: there is no Save. The top row is a select of the project's
  * design systems, which shows the one read with its colour, version and a ★
  * when the dashboard draws it, and a "…" menu: on a design system that keeps
  * versions, it opens or hides its history and duplicates it; when it is not

@@ -19,7 +19,6 @@ export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 /** The most characters an import reads, all files together. */
 export const MAX_IMPORT_CHARACTERS = 16_000_000;
 
-/** Where a design system can start from: the DMS default, one of the presets the DMS ships, or another tool's theme. */
 export type DesignStart =
   | { kind: "dms-default" }
   | { kind: "preset"; preset: DesignPreset }
@@ -43,7 +42,6 @@ export function startId(start: DesignStart): string {
   }
 }
 
-/** The `preset` the design routes take for a start that is not an import: `dms-default`, or the preset's name. */
 export function presetOf(
   start: Exclude<DesignStart, { kind: "import" }>,
 ): "dms-default" | DesignPreset {

@@ -41,7 +41,6 @@ export type DesignPreview = Pick<
   ui: ComponentUi;
 };
 
-/** What {@link previewDesign} answers: the preview of the design an update would write, and that design's own files as a {@link DesignDocument}. */
 export type DesignPreviewed = DesignPreview & { document: DesignDocument };
 
 /** What the design files `texts` compile to over the DMS default, nothing written. */

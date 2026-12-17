@@ -45,7 +45,6 @@ function presetNamed(design: string): DesignPreset | undefined {
   return DESIGN_PRESETS.find((preset) => preset === design);
 }
 
-/** The schemes `design` is drawn in: the color modes of a preset that supports one, both otherwise. */
 export function schemesOf(design: string): readonly Scheme[] {
   const preset = presetNamed(design);
   const modes =
@@ -53,12 +52,6 @@ export function schemesOf(design: string): readonly Scheme[] {
   return modes ? SCHEMES.filter((scheme) => modes.includes(scheme)) : SCHEMES;
 }
 
-/**
- * Puts the design system `design` in a run's playground: a preset is copied to
- * `design-systems/<design>/`. A mockup whose `design` names a folder the
- * project does not have falls back to the platform system without a word, so
- * the folder is checked, a preset's or one the playground ships.
- */
 function installDesign(playground: string, design: string): void {
   if (design === "default") return;
   const folder = join(playground, "design-systems", design);
@@ -81,7 +74,7 @@ const seedSchema = z.looseObject({
 
 /**
  * Writes the mockup `name` into a run's playground: the seed drawn with
- * `design`, installed first, its page `KORA_PAGE` in `scheme`.
+ * `design`, its page `KORA_PAGE` in `scheme`.
  */
 export function writeKoraMockup(
   playground: string,

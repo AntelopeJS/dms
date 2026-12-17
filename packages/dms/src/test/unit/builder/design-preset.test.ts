@@ -38,7 +38,6 @@ async function documentOf(): Promise<DesignDocument> {
   return design.document;
 }
 
-/** A system with a brand, a vision, colour modes, roles, components and tokens of its own: everything a preset must replace or keep. */
 async function seedSystem(): Promise<void> {
   expectOk(
     await UpdateDesign(

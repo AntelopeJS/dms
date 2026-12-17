@@ -21,15 +21,9 @@ import { contrastRatio } from "../layers/dms-ui/app/entries/utils/designSystemVi
 
 const dmsDefault = dmsDefaultDesign();
 
-/** Contrast of a data colour on the card behind it: the README's rule for `dms.data.1` to `dms.data.8`. */
 const DATA_CONTRAST = 3;
 const DATA_COLOURS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
-/**
- * The surfaces text sits on: the page and the popovers, the card, the canvas
- * behind the cards and the bands inside a card. The Health panel measures the
- * first only.
- */
 const SURFACES = [
   "--ui-bg",
   "--dms-surface-card",
@@ -51,7 +45,6 @@ function compilePreset(id: DesignPreset) {
   return compileDesign([...dmsDefault.sources, preset], dmsDefault);
 }
 
-/** The Health panel's contrast findings of a design: its labels on fills at both contrasts, and its text pairs in `canvasValues`. */
 function contrastFindings(
   values: CompiledValues,
   canvasValues: DesignValues,

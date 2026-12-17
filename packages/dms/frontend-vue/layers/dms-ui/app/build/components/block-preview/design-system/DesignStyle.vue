@@ -24,13 +24,9 @@ import DesignShadow from "./DesignShadow.vue";
  * from, which opens the Start screen and writes nothing itself, and the few
  * choices that give a design its look. Each choice shows what the design
  * holds, none highlighted for a value the control does not offer, and writes
- * one change when picked. The rows come from one list, so a control that
- * joins the section adds one entry to it. The shadow is the one row that is
- * not a segmented control: it draws a sample of each style, and one pick sets
- * the shadow of the cards and of the controls.
+ * one change when picked.
  */
 const props = defineProps<{
-  /** The files of the design system, as the panel holds them. */
   document: DesignDocument | undefined;
   disabled: boolean;
 }>();
@@ -59,7 +55,6 @@ interface ShadowRow {
 
 type StyleRow = ChoiceRow | ShadowRow;
 
-/** The row of a named choice of `atom`, the design's value for every instance shown. */
 function choiceRow(
   atom: ComponentAtomName,
   key: ChoiceKey,
