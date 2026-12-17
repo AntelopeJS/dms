@@ -122,3 +122,11 @@ describe("the active tile of the pill tabs", () => {
     expect(indicator).not.toContain("--shadow-sm");
   });
 });
+
+describe("the thumb of a slider", () => {
+  it("reads the tile shadow of the controls and keeps no step of the scale (fails when the thumb keeps shadow-sm)", () => {
+    const { thumb } = dmsAppConfig.ui.slider.slots;
+    expect(thumb.split(" ")).toContain(TILE);
+    expect(thumb).not.toContain("shadow-sm");
+  });
+});
