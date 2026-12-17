@@ -1405,6 +1405,8 @@
       "mode_design": "Design system",
       "canvas_to_light": "Canevas clair",
       "canvas_to_dark": "Canevas sombre",
+      "canvas_fixed_light": "Le design system n’a qu’un mode clair",
+      "canvas_fixed_dark": "Le design system n’a qu’un mode sombre",
       "shortcut_group_canvas": "Canevas",
       "shortcut_canvas_scheme": "Passer le canevas en clair ou en sombre",
       "search": {

@@ -210,6 +210,8 @@ describe("the preview's layout around a page", () => {
     const { default: EmptyLayout } =
       await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
     vi.stubGlobal("useColorModePreference", () => ref("light"));
+    vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+    vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
     mountInPreview(() => h(EmptyLayout));
     const layoutBrand = [...previewHost().querySelectorAll(":scope > div > *")]
       .filter((element) => element.matches(":not(main, main ~ *)"))
@@ -350,6 +352,8 @@ describe("the padding around a page", () => {
     const { default: EmptyLayout } =
       await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
     vi.stubGlobal("useColorModePreference", () => ref("light"));
+    vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+    vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
     for (const hideBrand of [false, true]) {
       mountInPreview(() => h(EmptyLayout, { hideBrand }));
       const real = spacingOf(previewHost().querySelector("main"));

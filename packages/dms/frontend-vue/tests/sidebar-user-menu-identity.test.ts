@@ -13,6 +13,11 @@ import {
   type Ref,
 } from "vue";
 import { sharedDmsState, type StateValue } from "./state-stub";
+import { supportColorModes } from "./fixtures/dms-design";
+import {
+  useForcedColorMode,
+  useForcedColorModeReason,
+} from "../layers/dms-layout/app/composables/general/useForcedColorMode";
 import SidebarUserMenu from "../layers/dms-layout/app/entries/components/layout/SidebarUserMenu";
 import type { User } from "../layers/dms-core/app/types/user";
 import {
@@ -25,6 +30,7 @@ import { previewPreferences } from "../layers/dms-ui/app/entries/composables/blo
 interface MenuItemStub {
   to?: string;
   label?: string;
+  description?: string;
   checked?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
@@ -61,6 +67,8 @@ function installRuntime(): void {
   vi.stubGlobal("useCurrentUser", () => ({ user, refresh: vi.fn() }));
   vi.stubGlobal("useLogout", () => ({ logout: vi.fn() }));
   vi.stubGlobal("useColorModePreference", () => storedColorMode);
+  vi.stubGlobal("useForcedColorMode", useForcedColorMode);
+  vi.stubGlobal("useForcedColorModeReason", useForcedColorModeReason);
   vi.stubGlobal("useUniqueLocales", () => ({
     uniqueLocales: ref([{ code: "fr-FR", name: "Français" }]),
   }));
@@ -259,5 +267,73 @@ describe("the theme and language of a mockup's user menu", () => {
 
     expect(storedColorMode.value).toBe("dark");
     expect(changeLanguage).toHaveBeenCalledWith("fr-FR");
+  });
+});
+
+describe("the theme of a design system that supports one mode", () => {
+  let restoreColorModes: (() => void) | undefined;
+
+  afterEach(() => {
+    restoreColorModes?.();
+    restoreColorModes = undefined;
+  });
+
+  it.each([
+    { modes: ["dark"] as const, picked: "dark", other: ["light", "system"] },
+    { modes: ["light"] as const, picked: "light", other: ["dark", "system"] },
+  ])(
+    "draws only $picked picked and every choice disabled, with the reason on the entry, whatever the user chose (fails when the user's own choice is drawn, or a choice stays enabled)",
+    async ({ modes, picked, other }) => {
+      restoreColorModes = supportColorModes(modes);
+      storedColorMode.value = other[0] ?? "system";
+      user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+      mount();
+      await nextTick();
+
+      const theme = defined(
+        menuItems
+          .flat()
+          .find(
+            (item) => item.label === "page.settings.appearance.theme_title",
+          ),
+      );
+      expect(theme.description).toBe(
+        `page.settings.appearance.mode_fixed_${picked}`,
+      );
+      expect(theme.disabled).toBeUndefined();
+      expect(
+        Object.fromEntries(
+          (theme.children ?? []).map((child) => [
+            child.label,
+            [child.checked, child.disabled],
+          ]),
+        ),
+      ).toEqual({
+        "page.settings.appearance.system": [false, true],
+        "page.settings.appearance.light": [picked === "light", true],
+        "page.settings.appearance.dark": [picked === "dark", true],
+      });
+    },
+  );
+
+  it("draws the user's choice, enabled and with no reason, when the design system supports both modes (fails when the reason or a disabled choice shows without a fixed mode)", async () => {
+    storedColorMode.value = "light";
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount();
+    await nextTick();
+
+    const theme = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.appearance.theme_title"),
+    );
+    expect(theme.description).toBeUndefined();
+    expect(
+      (theme.children ?? []).map((child) => [child.checked, child.disabled]),
+    ).toEqual([
+      [false, false],
+      [true, false],
+      [false, false],
+    ]);
   });
 });

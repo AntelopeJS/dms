@@ -60,6 +60,8 @@ function installRuntime() {
   vi.stubGlobal("useDmsRouter", () => ({ back: vi.fn() }));
   vi.stubGlobal("useHomepage", () => "/");
   vi.stubGlobal("useColorModePreference", () => ref("light"));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
+  vi.stubGlobal("useForcedColorModeReason", () => ref(undefined));
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(false) }));
   vi.stubGlobal("useUserLanguage", () => ({ changeLanguage: vi.fn() }));
   vi.stubGlobal("useUniqueLocales", () => ({ uniqueLocales: ref([]) }));

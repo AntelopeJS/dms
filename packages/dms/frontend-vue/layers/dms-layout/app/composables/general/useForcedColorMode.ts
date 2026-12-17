@@ -21,3 +21,17 @@ export const useForcedColorMode = (): ComputedRef<ColorMode | undefined> => {
       : onlyColorMode(design.colorModes),
   );
 };
+
+/**
+ * Why the color mode cannot be chosen, in the user's language: the design
+ * system supports only the forced mode. Undefined while the user can choose.
+ */
+export const useForcedColorModeReason = (): ComputedRef<string | undefined> => {
+  const forced = useForcedColorMode();
+  const { t } = useI18n();
+  return computed(() =>
+    forced.value === undefined
+      ? undefined
+      : t(`page.settings.appearance.mode_fixed_${forced.value}`),
+  );
+};

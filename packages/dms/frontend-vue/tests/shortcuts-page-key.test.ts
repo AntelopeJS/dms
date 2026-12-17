@@ -43,6 +43,7 @@ function installRuntime(): void {
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   vi.stubGlobal("useDmsAppConfig", () => ({ ui: { icons: {} } }));
   vi.stubGlobal("useCommandPaletteGroups", () => ({ groups: ref([]) }));
+  vi.stubGlobal("useForcedColorMode", () => ref(undefined));
   vi.stubGlobal("useDmsState", (key: string, initial: () => StoredState) => {
     if (!state.has(key)) state.set(key, ref(initial()));
     return state.get(key);

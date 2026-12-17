@@ -14,6 +14,7 @@ import {
   registerShellUi,
 } from "./helpers/live-shell-runtime";
 import { defined } from "./helpers/defined";
+import { supportColorModes } from "./fixtures/dms-design";
 
 interface EmptyLayoutProps {
   hideBrand?: boolean;
@@ -36,7 +37,15 @@ async function mount(props: EmptyLayoutProps = {}): Promise<void> {
   );
   registerShellUi(app);
   app.component("UButton", (_, { attrs, slots }) =>
-    h("button", { "aria-label": attrs["aria-label"] }, slots.default?.()),
+    h(
+      "button",
+      {
+        "aria-label": attrs["aria-label"],
+        title: attrs.title,
+        disabled: attrs.disabled,
+      },
+      slots.default?.(),
+    ),
   );
   app.component("UIcon", { render: () => null });
   app.component("DmsAppLogo", { render: () => h("img", { alt: "logo" }) });
@@ -50,7 +59,9 @@ const main = (): HTMLElement =>
   defined(host.querySelector<HTMLElement>("main[data-dms-page-content]"));
 const logo = () => host.querySelector("header img");
 const themeToggle = () =>
-  host.querySelector('button[aria-label="empty_layout.theme_toggle"]');
+  host.querySelector<HTMLButtonElement>(
+    'button[aria-label="empty_layout.theme_toggle"]',
+  );
 const footer = () => host.querySelector("footer");
 const fillHeightSeen = () => host.querySelector("output")?.textContent;
 
@@ -104,5 +115,34 @@ describe("EmptyLayout with fillHeight", () => {
     expect(main().classList.contains("flex-col")).toBe(true);
     expect(main().classList.contains("min-h-120")).toBe(true);
     expect(fillHeightSeen()).toBe("true");
+  });
+});
+
+describe("EmptyLayout under a design system that supports one mode", () => {
+  let restoreColorModes: (() => void) | undefined;
+
+  afterEach(() => {
+    restoreColorModes?.();
+    restoreColorModes = undefined;
+  });
+
+  it.each(["dark", "light"] as const)(
+    "disables the theme toggle and gives the %s-only reason as its title (fails when the toggle stays usable or says nothing)",
+    async (mode) => {
+      restoreColorModes = supportColorModes([mode]);
+      await mount();
+
+      expect(themeToggle()?.disabled).toBe(true);
+      expect(themeToggle()?.title).toBe(
+        `page.settings.appearance.mode_fixed_${mode}`,
+      );
+    },
+  );
+
+  it("keeps the theme toggle usable, titled as a toggle, while the design system supports both modes (fails when the toggle is disabled without a fixed mode)", async () => {
+    await mount();
+
+    expect(themeToggle()?.disabled).toBe(false);
+    expect(themeToggle()?.title).toBe("empty_layout.theme_toggle");
   });
 });

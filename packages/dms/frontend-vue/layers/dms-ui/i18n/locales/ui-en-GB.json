@@ -1405,6 +1405,8 @@
       "mode_design": "Design system",
       "canvas_to_light": "Light canvas",
       "canvas_to_dark": "Dark canvas",
+      "canvas_fixed_light": "The design system has a light mode only",
+      "canvas_fixed_dark": "The design system has a dark mode only",
       "shortcut_group_canvas": "Canvas",
       "shortcut_canvas_scheme": "Switch the canvas between light and dark",
       "search": {
