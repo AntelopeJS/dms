@@ -48,7 +48,7 @@ const dependents = computed(() =>
       </p>
       <div
         v-if="requirement.command"
-        class="text-highlighted text-2xs border-thin font-label flex min-w-0 items-center gap-1 rounded-sm border-(--ui-border) bg-(--dms-bg-muted) ps-2"
+        class="text-highlighted text-2xs border-thin flex min-w-0 items-center gap-1 rounded-sm border-(--ui-border) bg-(--dms-bg-muted) ps-2"
       >
         <code class="min-w-0 flex-1 truncate" :title="requirement.command">
           {{ requirement.command }}

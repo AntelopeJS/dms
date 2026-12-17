@@ -38,12 +38,10 @@ const isOpen = computed({
       >
         {{ prompt.note }}
       </p>
-      <p
-        class="border-default bg-elevated text-default border-thin font-label rounded-md p-3 text-sm break-words whitespace-pre-wrap"
+      <pre
+        class="border-default bg-elevated text-default border-thin rounded-md p-3 text-sm break-words whitespace-pre-wrap"
         data-dms-mockup-prompt
-      >
-        {{ prompt?.prompt }}
-      </p>
+        >{{ prompt?.prompt }}</pre>
     </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">

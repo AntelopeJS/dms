@@ -120,13 +120,13 @@ async function restore(seq: number): Promise<void> {
             <span class="text-highlighted font-label text-xs">
               {{ row.name }}
             </span>
-            <span
+            <code
               v-if="row.fallback"
-              class="text-muted text-2xs font-label min-w-0 truncate"
+              class="text-muted text-2xs min-w-0 truncate"
               :title="row.fallback"
             >
               = {{ row.fallback }}
-            </span>
+            </code>
           </dt>
           <dd v-if="row.description" class="text-muted text-xs">
             {{ row.description }}

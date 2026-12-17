@@ -85,11 +85,11 @@ function reset(token: AdvancedToken): void {
       data-dms-design-advanced-search
     />
     <div v-for="[group, rows] in groups" :key="group" class="flex flex-col">
-      <p
-        class="text-dimmed border-default text-2xs border-t-thin font-label mt-1 pt-2 pb-1"
+      <code
+        class="text-dimmed border-default text-2xs border-t-thin mt-1 pt-2 pb-1"
       >
         --{{ group }}
-      </p>
+      </code>
       <div
         v-for="token in rows"
         :key="token.name"
@@ -97,9 +97,9 @@ function reset(token: AdvancedToken): void {
         :title="token.description"
         :data-dms-design-token="token.name"
       >
-        <span class="text-default text-2xs font-label min-w-0 flex-1 truncate">
+        <code class="text-default text-2xs min-w-0 flex-1 truncate">
           {{ token.name }}
-        </span>
+        </code>
         <UButton
           v-if="token.ownFiles.length > 0"
           size="xs"
@@ -140,13 +140,13 @@ function reset(token: AdvancedToken): void {
           @keydown.enter="blurField"
           @change="onChange(token, $event)"
         />
-        <span
+        <code
           v-else
-          class="text-muted text-2xs font-label w-28 truncate text-end"
+          class="text-muted text-2xs w-28 truncate text-end"
           :title="valueOf(token)"
         >
           {{ valueOf(token) }}
-        </span>
+        </code>
       </div>
     </div>
   </div>

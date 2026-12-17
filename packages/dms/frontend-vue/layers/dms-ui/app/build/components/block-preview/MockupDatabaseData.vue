@@ -203,19 +203,21 @@ function cellClass(column: ExplorerColumn): string {
               <td
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default border-r-thin border-b-thin font-label max-w-80 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
+                class="border-default border-r-thin border-b-thin max-w-80 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   cellClass(column),
                   isNumber(row[column.name]) ? 'text-right' : '',
                 ]"
               >
-                <span
-                  v-if="row[column.name] === null"
-                  class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
-                >
-                  null
-                </span>
-                <template v-else>{{ cellText(row[column.name]) }}</template>
+                <code>
+                  <span
+                    v-if="row[column.name] === null"
+                    class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
+                  >
+                    null
+                  </span>
+                  <template v-else>{{ cellText(row[column.name]) }}</template>
+                </code>
               </td>
             </tr>
           </template>

@@ -233,21 +233,23 @@ const tabs = computed(() => [
               <td
                 v-for="row in columns"
                 :key="row.column.name"
-                class="border-default border-b-thin font-label max-w-60 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
+                class="border-default border-b-thin max-w-60 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   CELL_CLASSES[row.column.role],
                   isNumber(fixture[row.column.name]) ? 'text-right' : '',
                 ]"
               >
-                <span
-                  v-if="fixture[row.column.name] === null"
-                  class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
-                >
-                  null
-                </span>
-                <template v-else>
-                  {{ cellText(fixture[row.column.name]) }}
-                </template>
+                <code>
+                  <span
+                    v-if="fixture[row.column.name] === null"
+                    class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
+                  >
+                    null
+                  </span>
+                  <template v-else>
+                    {{ cellText(fixture[row.column.name]) }}
+                  </template>
+                </code>
               </td>
             </tr>
           </template>

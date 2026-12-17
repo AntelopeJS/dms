@@ -213,9 +213,9 @@ watch(card, () => {
         <p class="text-muted truncate text-xs">
           <template v-if="composition">
             {{ t(`${K}.composition_level`) }} ·
-            <span class="text-2xs font-label">
+            <code class="text-2xs">
               design/components/{{ composition.name }}.json
-            </span>
+            </code>
           </template>
           <template v-else>
             {{ t(`${K}.level_${card.lane}`) }} ·
