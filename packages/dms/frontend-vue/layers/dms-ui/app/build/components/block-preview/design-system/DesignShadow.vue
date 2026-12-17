@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { ShadowStyle } from "@antelopejs/dms-design";
-import {
-  SHADOW_STYLES,
-  shadowChange,
-} from "../../../utils/designComponents";
+import { SHADOW_STYLES, shadowChange } from "../../../utils/designComponents";
 import type { DesignChange } from "../../../utils/designSystemEdits";
 
 /**
@@ -21,7 +18,6 @@ defineProps<{
 }>();
 const emit = defineEmits<{ commit: [change: DesignChange] }>();
 
-/** The shadow each style draws on its sample: the variable the design system gives it. */
 const SAMPLE_SHADOWS = new Map([
   ["soft", "shadow-(--dms-shadow-card)"],
   ["none", "shadow-none"],

@@ -2,11 +2,6 @@ import type { ChoiceFormulas } from "./choices";
 import type { ShadowStyle } from "./components";
 import type { Formulas } from "./formulas";
 
-/**
- * The shadows of the styles that draw one of their own. They read the page's
- * colours, so each sits in the light and the dark block. A design system
- * reshapes a style by declaring a `shadow` token of its variable.
- */
 export const STYLE_SHADOW_FORMULAS = {
   light: {
     "--dms-shadow-hard": "4px 4px 0 0 var(--ui-text-highlighted)",
@@ -24,7 +19,6 @@ export const STYLE_SHADOW_FORMULAS = {
   },
 } as const satisfies Formulas;
 
-/** What each shadow of a style is for. */
 export const STYLE_SHADOW_DESCRIPTIONS = {
   "--dms-shadow-hard":
     "The hard style of the shadow of cards and controls: an offset of 4 px with no blur, in the strongest text color.",
@@ -34,11 +28,6 @@ export const STYLE_SHADOW_DESCRIPTIONS = {
     "The glow style of the shadow of cards and controls: a thin ring and a halo in the primary color.",
 } as const satisfies Readonly<Record<string, string>>;
 
-/**
- * A shadow that casts nothing. It is never `none`: Tailwind composes a shadow
- * class into one comma list with the ring and the inset highlights, and `none`
- * in that list voids the whole box-shadow.
- */
 const NO_SHADOW = "0 0 #0000";
 
 const everyPart = (shadow: string) =>
@@ -48,13 +37,6 @@ const everyPart = (shadow: string) =>
     "--dms-control-shadow-tile": shadow,
   }) as const;
 
-/**
- * The shadow of each part of a control under each style: the raised controls
- * (neutral outline buttons and the outline fields), every other boxed button
- * (solid, soft, subtle and the outline buttons of a color), and the active
- * tile of the pill tabs. Soft is today's look, where only the raised controls
- * and the tile cast a shadow; every other style draws one shadow on the three.
- */
 const CONTROL_SHADOWS = {
   soft: {
     "--dms-control-shadow": "var(--shadow-xs)",
@@ -80,11 +62,6 @@ const CARD_SHADOWS = {
 const cardShadow = (style: ShadowStyle) =>
   ({ "--dms-card-shadow": CARD_SHADOWS[style] }) as const;
 
-/**
- * The variables of the corners of the icon wells and of the border and shadows
- * of cards and controls. The first value of each is today's look: rounded
- * wells, a thin border, the soft shadows.
- */
 export const SURFACE_CHOICES = {
   iconWell: {
     corners: {

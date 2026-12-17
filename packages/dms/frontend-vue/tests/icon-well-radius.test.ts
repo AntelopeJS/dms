@@ -53,7 +53,6 @@ function register(app: ReturnType<typeof createSSRApp>) {
   return app;
 }
 
-/** The class of the first element of `html` whose class holds `marker`. */
 function classOfElementWith(html: string, marker: string): string {
   const found = [...html.matchAll(/class="([^"]*)"/g)]
     .map((match) => match[1] ?? "")

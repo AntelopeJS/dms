@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * The icon wells of the dashboard, small: a large well, a small one and the
- * rank tile of a list row. The large one reads `--dms-icon-well-radius` and
- * the other two `--dms-icon-well-radius-sm`, which the `corners` of the icon
- * well sets.
- */
 const { t } = useI18n();
 const s = (key: string): string => t(`dms.mockup.design_system.sample_${key}`);
 </script>

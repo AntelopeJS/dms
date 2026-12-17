@@ -82,11 +82,7 @@ export function choiceSettings(
   );
 }
 
-/**
- * The shadow styles of the cards and the controls, the first being the DMS
- * default's. The two shadows of the surface list the same styles, so the
- * panel's one control sets them together.
- */
+/** The shadow styles of the cards and the controls, the first being the DMS default's. */
 export const SHADOW_STYLES: readonly ShadowStyle[] =
   design.settingChoices.cardShadow;
 
@@ -150,8 +146,7 @@ export function componentSettings(
 
 /**
  * The shadow style the cards and the controls share in the design system: the
- * DMS default's when it sets neither, and undefined when they differ, since
- * no one style then names them both.
+ * DMS default's when it sets neither, and undefined when they differ.
  */
 export function shadowStyleOf(
   document: DesignDocument | undefined,

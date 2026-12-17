@@ -18,7 +18,6 @@ beforeAll(() => {
   });
 });
 
-/** The classes of the first element of a tag that a node renders, split. */
 async function classesOf(
   node: () => VNode,
   tag: string,

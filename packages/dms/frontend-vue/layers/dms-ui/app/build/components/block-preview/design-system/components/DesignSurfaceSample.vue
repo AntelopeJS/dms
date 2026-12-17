@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-/**
- * What a card and a control draw around themselves: a card, which reads the
- * border width and the shadow of `surface`, an outline and a solid button, an
- * input and a pill tab, which read the three shadows of its controls.
- */
 const { t } = useI18n();
 const s = (key: string): string => t(`dms.mockup.design_system.sample_${key}`);
 const tab = ref("all");
