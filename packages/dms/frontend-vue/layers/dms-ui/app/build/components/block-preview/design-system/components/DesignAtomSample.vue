@@ -5,6 +5,7 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import TableTabs from "../../../table/TableTabs.vue";
+import DesignChartSample from "./DesignChartSample.vue";
 import DesignIconWellSample from "./DesignIconWellSample.vue";
 import DesignInputSample from "./DesignInputSample.vue";
 import DesignNavSample from "./DesignNavSample.vue";
@@ -172,6 +173,7 @@ const tabs = computed(() =>
     v-else-if="sample.atom === 'nav'"
     :variant="sample.variant"
   />
+  <DesignChartSample v-else-if="sample.atom === 'chart'" />
   <TableTabs
     v-else-if="sample.atom === 'tabs' && sample.variant === 'table'"
     v-model="tableTab"
