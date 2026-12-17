@@ -45,7 +45,7 @@ defineSlots<IconWellSlots>();
 
 const theme = tv({
   slots: {
-    root: "grid shrink-0 place-items-center ring-1 ring-inset",
+    root: "grid shrink-0 place-items-center ring ring-inset",
     icon: "shrink-0",
   },
   variants: {

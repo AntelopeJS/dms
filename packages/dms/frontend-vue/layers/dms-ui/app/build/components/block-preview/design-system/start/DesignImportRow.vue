@@ -34,7 +34,7 @@ const CONFIDENCE_COLOR = {
           <span
             v-for="scheme in ['light', 'dark'] as const"
             :key="scheme"
-            class="ring-default size-3.5 shrink-0 rounded ring-1"
+            class="ring-default size-3.5 shrink-0 rounded ring"
             :style="{ background: rowValue(row, scheme) ?? 'transparent' }"
             :title="`${scheme} ${rowValue(row, scheme) ?? '—'}`"
           />

@@ -224,7 +224,7 @@ onMounted(async () => {
         >
           <div
             class="border-default bg-default flex w-full items-center gap-3 rounded-lg border-thin px-3.5 py-3"
-            :class="{ 'ring-primary/40 ring-1': index === 1 }"
+            :class="{ 'ring-primary/40 ring': index === 1 }"
           >
             <DmsIconWell
               :icon="layer.icon"

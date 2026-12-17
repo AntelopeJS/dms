@@ -85,7 +85,7 @@ function key(event: KeyboardEvent): void {
 <template>
   <div
     ref="pad"
-    class="bg-elevated/60 ring-default focus-visible:ring-primary relative h-36 touch-none overflow-hidden rounded-lg ring-1 outline-none select-none focus-visible:ring-2"
+    class="bg-elevated/60 ring-default focus-visible:ring-primary relative h-36 touch-none overflow-hidden rounded-lg ring outline-none select-none focus-visible:ring-2"
     :class="isDragging ? 'cursor-grabbing' : 'cursor-crosshair'"
     :style="{
       backgroundImage:

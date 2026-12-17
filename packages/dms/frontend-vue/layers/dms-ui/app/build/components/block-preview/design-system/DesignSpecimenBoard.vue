@@ -91,7 +91,7 @@ function onClick(event: MouseEvent): void {
 
 <template>
   <div
-    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring-1"
+    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring"
     :class="{ dark: scheme === 'dark' }"
     :style="variables"
     :data-dms-design-board="scheme"

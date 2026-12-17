@@ -114,7 +114,7 @@ async function duplicate(): Promise<void> {
           <span
             v-for="swatch in swatches"
             :key="swatch.role"
-            class="ring-default rounded-pill size-3 ring-1"
+            class="ring-default rounded-pill size-3 ring"
             :style="{ background: swatch.color }"
             :data-dms-design-chip-swatch="swatch.role"
           />

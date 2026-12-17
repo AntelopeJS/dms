@@ -187,7 +187,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
           @click="newMockup"
         >
           <span
-            class="bg-elevated ring-default rounded-pill grid size-10 place-items-center ring-1"
+            class="bg-elevated ring-default rounded-pill grid size-10 place-items-center ring"
           >
             <UIcon name="i-lucide-plus" class="size-5" />
           </span>

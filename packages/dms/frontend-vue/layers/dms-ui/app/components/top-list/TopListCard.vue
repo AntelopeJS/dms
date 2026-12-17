@@ -79,7 +79,7 @@ const EMPTY_LABEL_FALLBACK_KEY = "dms.top_list.empty";
 const EMPTY_LABEL_FALLBACK_TEXT = "No data";
 const EMPTY_ICON = "i-ph-rows";
 const PLAIN_RANK_CLASS =
-  "text-dimmed font-semibold ring-1 ring-default ring-inset";
+  "text-dimmed font-semibold ring ring-default ring-inset";
 const QUIET_BAR_OPACITY_CLASS = "opacity-45";
 
 const RANK_FILL_CLASSES = {

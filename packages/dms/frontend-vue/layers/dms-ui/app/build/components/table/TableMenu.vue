@@ -15,7 +15,7 @@ import { tv } from "../../utils/tv";
 
 const theme = tv({
   slots: {
-    root: "bg-default text-default ring-default w-72 rounded-sm shadow ring-1",
+    root: "bg-default text-default ring-default w-72 rounded-sm shadow ring",
     arrow: "fill-default",
 
     header: "border-default flex items-center gap-1 border-b-thin px-3 py-2",

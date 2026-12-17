@@ -54,7 +54,7 @@ const forced = (state: SampleState): Record<string, string> =>
         {{ t(`${K}.tuner.state_${state}`) }}
       </span>
       <div
-        class="bg-default ring-default rounded-lg p-2.5 ring-1"
+        class="bg-default ring-default rounded-lg p-2.5 ring"
         :class="surface.binding.value.class"
         :style="surface.binding.value.style"
         data-dms-design-surface

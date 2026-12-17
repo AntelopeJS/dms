@@ -110,7 +110,7 @@ function leaveFocus(event: FocusEvent): void {
           class="min-w-0 flex-auto justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-normal whitespace-nowrap"
           :class="
             index === rung
-              ? 'bg-default text-highlighted ring-default hover:bg-default font-medium shadow-sm ring-1'
+              ? 'bg-default text-highlighted ring-default hover:bg-default font-medium shadow-sm ring'
               : 'text-muted hover:text-default hover:bg-transparent'
           "
           :aria-checked="index === rung"

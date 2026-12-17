@@ -136,7 +136,7 @@ const summary = computed(() => {
           :key="tile.palette ?? ''"
           color="neutral"
           variant="ghost"
-          class="hover:bg-elevated focus-visible:ring-primary text-2xs flex flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
+          class="hover:bg-elevated focus-visible:ring-primary text-2xs flex flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring outline-none focus-visible:ring-2 disabled:opacity-50"
           :class="
             tile.palette === selected
               ? 'bg-elevated ring-highlighted text-highlighted font-medium'
@@ -148,7 +148,7 @@ const summary = computed(() => {
           @click="colors.pick({ kind: 'neutral', palette: tile.palette })"
         >
           <span
-            class="ring-default flex overflow-hidden rounded ring-1"
+            class="ring-default flex overflow-hidden rounded ring"
             aria-hidden="true"
           >
             <span

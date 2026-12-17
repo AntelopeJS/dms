@@ -52,7 +52,7 @@ const model = computed({
     <template v-if="current" #default>
       <span class="flex min-w-0 items-center gap-2">
         <span
-          class="ring-default rounded-pill size-3 shrink-0 ring-1"
+          class="ring-default rounded-pill size-3 shrink-0 ring"
           aria-hidden="true"
           :style="{ background: shown?.light['--ui-color-primary-500'] }"
           data-dms-design-system-swatch

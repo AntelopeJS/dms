@@ -189,7 +189,7 @@ function swatch(row: ImportRow): string | undefined {
           <span class="text-default font-label w-28 truncate">
             {{ group.palette }}
           </span>
-          <span class="ring-default flex overflow-hidden rounded ring-1">
+          <span class="ring-default flex overflow-hidden rounded ring">
             <span
               v-for="step in group.rows"
               :key="step.id"

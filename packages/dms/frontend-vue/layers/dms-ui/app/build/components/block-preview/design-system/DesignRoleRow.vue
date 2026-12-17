@@ -120,7 +120,7 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
               :class="
                 choice.name === palette
                   ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'
-                  : 'ring-default ring-1'
+                  : 'ring-default ring'
               "
               :style="{ background: choice.steps['500'] }"
               :title="choice.name"

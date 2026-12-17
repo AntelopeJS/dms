@@ -158,7 +158,7 @@ const openItem = (item: DisplayRow) => {
         :key="rowId(item)"
         class="group border-default hover:border-primary/35 @container relative rounded-lg border-thin bg-(--ui-bg) p-3.5 text-xs transition-colors"
         :class="{
-          'border-primary ring-primary ring-1': context.selection.isSelected(
+          'border-primary ring-primary ring': context.selection.isSelected(
             rowId(item),
           ),
           'cursor-pointer': context.actions.canEdit,

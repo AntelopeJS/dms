@@ -32,7 +32,7 @@ function pick(value: SegmentValue | undefined): void {
   <div
     :id="props.id"
     class="w-fit max-w-full rounded-md"
-    :class="isInvalid && 'ring-error ring-1'"
+    :class="isInvalid && 'ring-error ring'"
     v-bind="ariaAttrs"
   >
     <DmsSegmentedControl

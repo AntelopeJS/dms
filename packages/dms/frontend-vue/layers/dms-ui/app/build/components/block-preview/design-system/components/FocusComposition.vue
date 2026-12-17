@@ -39,7 +39,7 @@ Drawn.props = ["tree"];
     <div
       class="bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-lg p-5 shadow-sm"
       :class="[
-        isCenter ? 'ring-primary ring-2' : 'ring-1',
+        isCenter ? 'ring-primary ring-2' : 'ring',
         surface.binding.value.class,
       ]"
       :style="surface.binding.value.style"

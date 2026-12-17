@@ -104,7 +104,7 @@ function message(finding: HealthFinding): string {
         <li
           v-for="{ finding, key, place } in rows"
           :key="key"
-          class="ring-default flex gap-2.5 rounded-lg p-3 ring-1"
+          class="ring-default flex gap-2.5 rounded-lg p-3 ring"
           :data-dms-health-finding="finding.kind"
           :data-dms-health-severity="finding.severity"
           :data-dms-health-role="

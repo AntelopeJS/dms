@@ -38,4 +38,4 @@ export const FIELD_SURFACE_INVALID_CLASS =
  * A field whose control has no border of its own (a tree, an inline
  * calendar): an error ring around it.
  */
-export const FIELD_RING_INVALID_CLASS = "rounded-lg ring-1 ring-error";
+export const FIELD_RING_INVALID_CLASS = "rounded-lg ring ring-error";

@@ -2,7 +2,7 @@ const CHOICE_CARD = [
   "items-start rounded-lg border-accented bg-default shadow-(--shadow-xs)",
   "transition-[border-color,background-color,box-shadow] duration-150",
   "hover:not-has-data-[state=checked]:border-(--dms-field-border-hover)",
-  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-(--dms-accent-line)",
+  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:ring has-data-[state=checked]:ring-(--dms-accent-line)",
 ].join(" ");
 
 const CHOICE_CARD_LABEL = "font-semibold text-highlighted";

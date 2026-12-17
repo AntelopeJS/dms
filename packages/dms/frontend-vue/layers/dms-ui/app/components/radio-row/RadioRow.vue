@@ -53,7 +53,7 @@ const theme = tv({
     label: "text-md text-highlighted font-semibold",
     description: "text-muted text-xs leading-snug text-pretty",
     indicator:
-      "grid size-4 shrink-0 place-items-center rounded-pill ring-1 ring-(--ui-border-accented) ring-inset",
+      "grid size-4 shrink-0 place-items-center rounded-pill ring ring-(--ui-border-accented) ring-inset",
     dot: "size-1.5 rounded-pill bg-(--dms-accent-on-fill)",
   },
   variants: {

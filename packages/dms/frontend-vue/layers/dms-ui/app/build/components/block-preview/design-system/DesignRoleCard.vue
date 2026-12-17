@@ -94,7 +94,7 @@ const labelText = computed(() =>
 <template>
   <div
     class="overflow-hidden rounded-[calc(var(--ui-radius)*3)] transition-shadow"
-    :class="isFocused ? 'ring-inverted ring-2' : 'ring-default ring-1'"
+    :class="isFocused ? 'ring-inverted ring-2' : 'ring-default ring'"
     :data-dms-design-role-card="role"
     :data-dms-design-focused="isFocused || undefined"
   >
@@ -143,7 +143,7 @@ const labelText = computed(() =>
             variant="ghost"
             size="xs"
             label="Aa"
-            class="text-2xs ring-media-overlay/10 h-5 shrink-0 rounded-md px-1.5 leading-none ring-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+            class="text-2xs ring-media-overlay/10 h-5 shrink-0 rounded-md px-1.5 leading-none ring outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
             :style="{ background: label.fill, color: label.ink }"
             :aria-label="labelText"
             :data-dms-design-on-fill="label.ratio"

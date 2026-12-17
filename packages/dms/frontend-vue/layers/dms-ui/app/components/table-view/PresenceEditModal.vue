@@ -74,7 +74,7 @@ function handleCancel() {
     <template #body>
       <div class="flex flex-col items-center text-center">
         <span
-          class="bg-primary/10 text-primary ring-primary/20 relative flex size-14 items-center justify-center rounded-2xl ring-1"
+          class="bg-primary/10 text-primary ring-primary/20 relative flex size-14 items-center justify-center rounded-2xl ring"
         >
           <UIcon name="i-lucide-lock" class="size-6" />
           <span class="absolute -end-1 -top-1 flex size-3">

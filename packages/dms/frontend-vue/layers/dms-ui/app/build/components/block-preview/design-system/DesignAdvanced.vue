@@ -123,7 +123,7 @@ function reset(token: AdvancedToken): void {
         />
         <span
           v-if="token.kind === 'color'"
-          class="ring-default size-4 shrink-0 rounded ring-1"
+          class="ring-default size-4 shrink-0 rounded ring"
           :style="{ background: valueOf(token) }"
         />
         <UInput
@@ -131,7 +131,7 @@ function reset(token: AdvancedToken): void {
           size="xs"
           :ui="{
             root: 'w-28',
-            base: 'ring-default focus-visible:ring-primary bg-default text-default text-2xs h-auto rounded px-1.5 py-0.5 font-label ring-1 focus-visible:ring-2',
+            base: 'ring-default focus-visible:ring-primary bg-default text-default text-2xs h-auto rounded px-1.5 py-0.5 font-label ring focus-visible:ring-2',
           }"
           :model-value="valueOf(token)"
           :aria-label="token.name"
