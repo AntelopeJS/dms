@@ -14,7 +14,6 @@ import { either } from "./values.mjs";
  */
 
 const RULE = "no-fixed-surface-shadow";
-const POP = "--dms-shadow-pop";
 const TILE = "--dms-control-shadow-tile";
 
 /**
@@ -62,14 +61,14 @@ const SURFACES = [
   },
 ];
 
-const STEP = "2xs|xs|sm|md|lg|xl|2xl";
+/** The resting steps. The elevation steps, `md` and up, lift a surface that floats, which keeps its own shadow. */
+const STEP = "2xs|xs|sm";
 const SHADOW_CLASS = new RegExp(
   `^shadow(?:-(${STEP})|-\\(--shadow(?:-(${STEP}))?\\))?$`,
 );
 const SHADOW_VALUE = new RegExp(
   `^var\\(\\s*--shadow(?:-(${STEP}))?\\s*\\)$|^var\\(\\s*(--dms-shadow-card)\\s*\\)$`,
 );
-const RESTING = new Set(["", "2xs", "xs", "sm", "card"]);
 /** @type {Map<string, Surface>} */
 const SURFACE_OF_CLASS = new Map();
 /** @type {Record<Surface, string>} */
@@ -91,27 +90,13 @@ function verdictOf(surfaces, step) {
       reason:
         "this string marks a card and a control: split them, each takes the shadow of its own surface",
     };
-  if (surfaces.has("card")) {
-    return RESTING.has(step)
-      ? { fix: "card" }
-      : {
-          choices: [SHADOW_OF.card, POP],
-          reason:
-            "an elevation step ignores the design: a card takes the shadow of its surface atom, a surface that floats the pop shadow",
-        };
-  }
+  if (surfaces.has("card")) return { fix: "card" };
   if (step === "xs") return { fix: "control" };
-  return RESTING.has(step)
-    ? {
-        choices: [SHADOW_OF.control, TILE],
-        reason:
-          "a control takes the shadow of its surface atom, the active tile of a switch or a tab the tile shadow",
-      }
-    : {
-        choices: [SHADOW_OF.control, POP],
-        reason:
-          "an elevation step ignores the design: a control takes the shadow of its surface atom, a surface that floats the pop shadow",
-      };
+  return {
+    choices: [SHADOW_OF.control, TILE],
+    reason:
+      "a control takes the shadow of its surface atom, the active tile of a switch or a tab the tile shadow",
+  };
 }
 
 /**

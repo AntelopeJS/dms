@@ -280,7 +280,7 @@ function redrawIfResizedWhileIdle() {
   border: var(--border-width-thin) solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
   background: var(--ui-bg);
-  box-shadow: var(--dms-shadow-pop);
+  box-shadow: var(--shadow-lg);
   color: var(--ui-text);
   font-size: var(--text-xs);
 }

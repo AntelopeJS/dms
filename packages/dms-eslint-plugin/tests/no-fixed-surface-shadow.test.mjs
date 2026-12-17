@@ -2,7 +2,7 @@ import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import { fixed, fixedFile } from "./helpers/fixes.mjs";
 import { EMAIL_FILE, mail } from "./helpers/email.mjs";
-import { fails, passes, typescript, vue } from "./helpers.mjs";
+import { passes, typescript, vue } from "./helpers.mjs";
 
 const rule = dms.rules["no-fixed-surface-shadow"];
 const css = new RuleTester({ plugins: { dms }, language: "dms/css" });
@@ -33,10 +33,6 @@ const choose = (choices, token, reason) =>
 
 const CONTROL_REST =
   "a control takes the shadow of its surface atom, the active tile of a switch or a tab the tile shadow";
-const CONTROL_ELEVATED =
-  "an elevation step ignores the design: a control takes the shadow of its surface atom, a surface that floats the pop shadow";
-const CARD_ELEVATED =
-  "an elevation step ignores the design: a card takes the shadow of its surface atom, a surface that floats the pop shadow";
 const BOTH =
   "this string marks a card and a control: split them, each takes the shadow of its own surface";
 
@@ -45,6 +41,10 @@ vue.run("no-fixed-surface-shadow in a class", rule, {
     passes(
       "a popover with no mark keeps its elevation; a rule that reported every shadow step reports it",
       '<div class="bg-default shadow-lg ring ring-default" />',
+    ),
+    passes(
+      "an elevation step lifts a surface that floats, which keeps its own shadow; a rule that reported every step on a mark flattens the floating dock buttons",
+      `<button class="${CONTROL_MARKS} shadow-md hover:shadow-lg shadow-xl" /><div class="${CARD_MARKS} shadow-2xl shadow-(--shadow-lg) hover:shadow-md" />`,
     ),
     passes(
       "shadow-none on a card passes; a rule that reported every shadow class on a card reports it",
@@ -138,30 +138,6 @@ vue.run("no-fixed-surface-shadow in a class", rule, {
       null,
     ),
     fixed(
-      "an elevation step on a control has no fix and names the control shadow and the pop shadow; a fix that wrote the control shadow flattens a surface that floats",
-      `<button class="${CONTROL_MARKS} shadow-md hover:shadow-lg shadow-xl shadow-2xl" />`,
-      [
-        choose([CONTROL, POP], "shadow-md", CONTROL_ELEVATED),
-        choose(
-          [`hover:${CONTROL}`, `hover:${POP}`],
-          "hover:shadow-lg",
-          CONTROL_ELEVATED,
-        ),
-        choose([CONTROL, POP], "shadow-xl", CONTROL_ELEVATED),
-        choose([CONTROL, POP], "shadow-2xl", CONTROL_ELEVATED),
-      ],
-      null,
-    ),
-    fixed(
-      "an elevation step on a card has no fix and names the card shadow and the pop shadow; a fix that wrote the card shadow flattens a surface that floats",
-      `<div class="${CARD_MARKS} shadow-md shadow-(--shadow-lg)" />`,
-      [
-        choose([CARD, POP], "shadow-md", CARD_ELEVATED),
-        choose([CARD, POP], "shadow-(--shadow-lg)", CARD_ELEVATED),
-      ],
-      null,
-    ),
-    fixed(
       "a string that marks a card and a control has no fix and names both; a rule that took the card for the whole string wrote the card shadow on a field",
       `<div class="${CARD_MARKS} ${CONTROL_MARKS} shadow-xs" />`,
       [choose([CARD, CONTROL], "shadow-xs", BOTH)],
@@ -193,7 +169,11 @@ vue.run("no-fixed-surface-shadow in a declaration", rule, {
   valid: [
     passes(
       "a box-shadow in a block with no mark passes; a rule that reported every var(--shadow-*) reports it",
-      '<p style="background: var(--ui-bg); box-shadow: var(--shadow-md)" />',
+      '<p style="background: var(--ui-bg); box-shadow: var(--shadow-xs)" />',
+    ),
+    passes(
+      "an elevation step beside a mark floats and passes",
+      '<p style="background: var(--dms-bg-field); box-shadow: var(--shadow-lg)" />',
     ),
     passes(
       "the themed shadows and none pass on a card",
@@ -255,18 +235,13 @@ vue.run("no-fixed-surface-shadow in a declaration", rule, {
       '<p style="background: var(--dms-bg-field); box-shadow: var(--dms-control-shadow)" /><p style="border: 1px solid var(--ui-border-accented); box-shadow: var(--dms-control-shadow) !important" /><p style="border-color: var(--ui-border-accented); box-shadow: var(--dms-control-shadow)" />',
     ),
     fixed(
-      "a control's sm and an elevation step have no fix and name the variables",
-      '<p style="background: var(--dms-bg-field); box-shadow: var(--shadow-sm)" /><p style="background: var(--dms-bg-field); box-shadow: var(--shadow-lg)" />',
+      "a control's sm has no fix and names the control and the tile variables",
+      '<p style="background: var(--dms-bg-field); box-shadow: var(--shadow-sm)" />',
       [
         choose(
           ["var(--dms-control-shadow)", "var(--dms-control-shadow-tile)"],
           "box-shadow: var(--shadow-sm)",
           CONTROL_REST,
-        ),
-        choose(
-          ["var(--dms-control-shadow)", "var(--dms-shadow-pop)"],
-          "box-shadow: var(--shadow-lg)",
-          CONTROL_ELEVATED,
         ),
       ],
       null,
@@ -338,22 +313,5 @@ typescript.run("no-fixed-surface-shadow in a script", rule, {
       errors: [{ message: fix(CARD, "shadow-xs", "card") }],
       output: `export const CARD_CLASS = "dms-card ${CARD}";`,
     },
-  ],
-});
-
-vue.run("no-fixed-surface-shadow reaches a plain card of a template", rule, {
-  valid: [],
-  invalid: [
-    fails(
-      "a conditional shadow of a card is still a fixed step",
-      `<div class="dms-card hover:shadow-md" />`,
-      [
-        choose(
-          [`hover:${CARD}`, `hover:${POP}`],
-          "hover:shadow-md",
-          CARD_ELEVATED,
-        ),
-      ],
-    ),
   ],
 });
