@@ -19,6 +19,8 @@ const props = defineProps<{
   design: DesignSystem;
   systems: DesignSystems;
   scheme: DesignScheme;
+  /** The only color mode of the design system, which fixes the canvas in it: the scheme control is disabled and says why. */
+  fixed?: DesignScheme;
 }>();
 const emit = defineEmits<{
   open: [];
@@ -50,6 +52,11 @@ const schemes = computed(() =>
     icon: value === "dark" ? "i-ph-moon" : "i-ph-sun",
     label: t(`${K}.scheme_${value}`),
   })),
+);
+const fixedReason = computed(() =>
+  props.fixed === undefined
+    ? undefined
+    : t(`dms.mockup.canvas_fixed_${props.fixed}`),
 );
 const schemeModel = computed({
   get: () => props.scheme,
@@ -213,8 +220,16 @@ async function duplicate(): Promise<void> {
             :items="schemes"
             size="sm"
             block
+            :disabled="fixed !== undefined"
             :aria-label="t(`${K}.canvas_scheme`)"
           />
+          <p
+            v-if="fixedReason"
+            class="text-muted text-xs"
+            data-dms-design-scheme-reason
+          >
+            {{ fixedReason }}
+          </p>
         </section>
         <UButton
           color="neutral"

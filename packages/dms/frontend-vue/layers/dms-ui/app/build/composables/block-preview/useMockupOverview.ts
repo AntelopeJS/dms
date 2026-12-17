@@ -368,6 +368,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
         otherKey: captured.otherKeys.value.get(page),
         isBackground: background.value.has(page),
         needsCapture: key !== undefined && captured.needsCapture(page, key),
+        fixed: options.design.value?.fixedScheme,
       });
     },
     needsCapture: captured.needsCapture,

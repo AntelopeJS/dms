@@ -46,6 +46,8 @@ interface FrameRenderOptions {
   isStoreOpen: Readonly<Ref<boolean>>;
   /** Light or dark, the canvas's scheme, for a page that names none. */
   scheme: Readonly<Ref<PreviewTheme>>;
+  /** The only color mode of the mockup's design system, which every page is drawn in; undefined while it supports both. */
+  fixedScheme: Readonly<Ref<PreviewTheme | undefined>>;
 }
 
 /** The header the module store is drawn under, in the viewer's language. */
@@ -80,6 +82,7 @@ export function useMockupFrameRender(
           options.navigation.value,
           storeHeader.value,
           options.scheme.value,
+          options.fixedScheme.value,
         ),
         { scope: STORE_SCOPE },
       ),
@@ -108,7 +111,11 @@ export function useMockupFrameRender(
           tree,
           options.navigation.value,
           options.scheme.value,
-          { params, query: options.query.value },
+          {
+            params,
+            query: options.query.value,
+            fixed: options.fixedScheme.value,
+          },
         ),
         { scope, fixtures: read.fixtures },
       ),

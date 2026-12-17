@@ -89,6 +89,7 @@ const logo = z.strictObject({ light: z.string(), dark: z.string().optional() });
 const designModule = z.object({
   default: z.strictObject({
     uiColors: z.record(z.string(), z.string()),
+    colorModes: z.array(z.enum(["light", "dark"])),
     inputRoles: z.record(z.string(), z.string()),
     ui: z.record(z.string(), z.unknown()),
     atoms: z.record(z.string(), z.object({ ui: z.string() })),

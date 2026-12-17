@@ -28,6 +28,7 @@ export function useCaptureKeys(options: OverviewCaptureOptions) {
           locale.value,
           inScheme,
           options.sidebars.value.get(page.id),
+          options.design.value?.fixedScheme,
         ),
       ]),
     );

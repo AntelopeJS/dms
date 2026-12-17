@@ -69,7 +69,11 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       const key = captureKey(
         page,
         locale.value,
-        { fingerprint: design.fingerprint, variables: options.variables.value },
+        {
+          fingerprint: design.fingerprint,
+          variables: options.variables.value,
+          fixedScheme: design.fixedScheme,
+        },
         options.scheme.value,
         options.sidebars.value.get(page.id),
       );

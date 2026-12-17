@@ -13,6 +13,7 @@ import { SHORTCUTS_PAGE_SHORTCUT } from "#dms-ui/app/entries/composables/global/
 import { COMMAND_PALETTE_FUSE_OPTIONS } from "#dms-ui/app/utils/commandPaletteSearchText";
 
 const { t } = useI18n();
+const forcedColorMode = useForcedColorMode();
 const appConfig = useDmsAppConfig();
 const { groups: sourceGroups } = useCommandPaletteGroups();
 const fuse = COMMAND_PALETTE_FUSE_OPTIONS;
@@ -99,7 +100,7 @@ onBeforeUnmount(() => {
     v-model:search-term="searchTerm"
     :groups="groups"
     :fuse="fuse"
-    :color-mode="!isAssistantMode"
+    :color-mode="!isAssistantMode && forcedColorMode === undefined"
     :input="input"
     :icon="isAssistantMode ? assistant?.icon : undefined"
     :placeholder="isAssistantMode ? assistant?.placeholder : undefined"

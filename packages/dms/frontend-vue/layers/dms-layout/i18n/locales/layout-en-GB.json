@@ -601,6 +601,8 @@
         "system": "System",
         "light": "Light",
         "dark": "Dark",
+        "mode_fixed_light": "The design system has a light mode only",
+        "mode_fixed_dark": "The design system has a dark mode only",
         "scale_title": "Interface density",
         "scale_description": "Scale the whole interface up or down while keeping proportions. Use Small to fit more data on screen, Large for comfort on big displays",
         "scale_small": "Small",

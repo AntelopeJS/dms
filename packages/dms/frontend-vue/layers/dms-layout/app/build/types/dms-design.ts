@@ -1,4 +1,5 @@
 import type {
+  ColorMode,
   ComponentAtom,
   ComponentAtomName,
   ComponentUi,
@@ -29,6 +30,8 @@ export interface DmsDesignBrand {
 export interface DmsDesign {
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
+  /** The color modes the design system supports, light before dark: one mode fixes the dashboard in it. */
+  readonly colorModes: readonly ColorMode[];
   /** The role each DMS input role follows. */
   readonly inputRoles: Readonly<Record<string, Role>>;
   /** What the design system's atom settings add to the Nuxt UI `ui` app config, by key. */

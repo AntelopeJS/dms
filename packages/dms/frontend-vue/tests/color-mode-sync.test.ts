@@ -24,11 +24,13 @@ import {
   createApp,
   createSSRApp,
   effectScope,
+  reactive,
   ref,
   type EffectScope,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dmsAppContext } from "./fixtures/dmsAppContext";
+import { supportColorModes } from "./fixtures/dms-design";
 import { defined } from "./helpers/defined";
 
 interface ColorSchemeChange {
@@ -51,13 +53,16 @@ const preference = computed({
     storedPreference.value = next;
   },
 });
+const route = reactive({ path: "/" });
 let prefersDark = false;
+let restoreColorModes: (() => void) | undefined;
 let scope: EffectScope;
 let clientHead: ClientHead | undefined;
 
 vi.stubGlobal("defineDmsPlugin", <Setup>(setup: Setup) => setup);
 vi.stubGlobal("useHead", useHead);
 vi.stubGlobal("useDmsCookie", () => preference);
+vi.stubGlobal("useDmsRoute", () => route);
 
 const { default: colorModePlugin } =
   await import("../layers/dms-layout/app/plugins/color-mode");
@@ -72,7 +77,7 @@ async function renderServerHead(): Promise<string> {
   return (await renderSSRHead(head)).headTags;
 }
 
-const serverHead = await renderServerHead();
+let serverHead = await renderServerHead();
 
 function stubSystemColorScheme(): void {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -133,6 +138,7 @@ beforeEach(() => {
   clientHead = undefined;
   prefersDark = false;
   storedPreference.value = "system";
+  route.path = "/";
   cookieWrites.mockClear();
   localStorage.clear();
   document.cookie = "dms-color-mode=; max-age=0";
@@ -141,10 +147,22 @@ beforeEach(() => {
   stubSystemColorScheme();
 });
 
-afterEach(() => {
+afterEach(async () => {
   scope.stop();
   colorSchemeListeners.clear();
+  restoreColorModes?.();
+  restoreColorModes = undefined;
+  serverHead = await renderServerHead();
 });
+
+async function supportOnly(
+  modes: Parameters<typeof supportColorModes>[0],
+  path: string,
+): Promise<void> {
+  restoreColorModes = supportColorModes(modes);
+  route.path = path;
+  serverHead = await renderServerHead();
+}
 
 describe("pre-paint script", () => {
   it("hands vueuse the cookie's mode, so Nuxt UI boots agreeing", () => {
@@ -322,5 +340,110 @@ describe("sync with Nuxt UI's store", () => {
     await settle();
 
     expect(htmlClasses()).toEqual(["dark"]);
+  });
+});
+
+describe("a design system that supports one mode", () => {
+  const DASHBOARD = "/dashboard/orders";
+  const STUDIO = "/studio/kora";
+
+  it.each([
+    { modes: ["dark"] as const, cookie: "%22light%22", forced: "dark" },
+    { modes: ["light"] as const, cookie: "%22dark%22", forced: "light" },
+  ])(
+    "hands vueuse and paints the $forced mode of a $modes system over the cookie ($cookie), so Nuxt UI boots agreeing",
+    async ({ modes, cookie, forced }) => {
+      await supportOnly(modes, DASHBOARD);
+      prefersDark = forced === "light";
+
+      loadDocument(cookie);
+
+      expect(localStorage.getItem(VUEUSE_STORAGE_KEY)).toBe(forced);
+      expect(htmlClasses()).toEqual([forced]);
+      expect(bootNuxtUi().value).toBe(forced === "dark");
+      expect(htmlClasses()).toEqual([forced]);
+    },
+  );
+
+  it.each([STUDIO, "/dms-preview"])(
+    "hands vueuse the cookie's mode on %s, which the platform's modes do not reach",
+    async (path) => {
+      await supportOnly(["dark"], path);
+
+      loadDocument("%22light%22");
+
+      expect(localStorage.getItem(VUEUSE_STORAGE_KEY)).toBe("light");
+      expect(htmlClasses()).toEqual(["light"]);
+    },
+  );
+
+  it("holds the store and the class on the forced mode without ever writing the cookie, then follows the choice again on the Studio and back", async () => {
+    await supportOnly(["dark"], DASHBOARD);
+    storedPreference.value = "light";
+    loadDocument("%22light%22");
+    bootNuxtUi();
+    await bootDmsPlugin();
+    const component = mountNuxtUiComponent();
+    await settle();
+
+    expect(component.store.value).toBe("dark");
+    expect(htmlClasses()).toEqual(["dark"]);
+
+    route.path = STUDIO;
+    await settle();
+
+    expect(component.store.value).toBe("light");
+    expect(htmlClasses()).toEqual(["light"]);
+
+    route.path = DASHBOARD;
+    await settle();
+
+    expect(component.store.value).toBe("dark");
+    expect(htmlClasses()).toEqual(["dark"]);
+    expect(cookieWrites).not.toHaveBeenCalled();
+    expect(storedPreference.value).toBe("light");
+  });
+
+  it("never writes the cookie for a theme a Nuxt UI component stores while the mode is forced, so the user's choice survives", async () => {
+    await supportOnly(["dark"], DASHBOARD);
+    storedPreference.value = "light";
+    loadDocument("%22light%22");
+    bootNuxtUi();
+    await bootDmsPlugin();
+    const component = mountNuxtUiComponent();
+    await settle();
+
+    component.store.value = "auto";
+    await settle();
+
+    expect(cookieWrites).not.toHaveBeenCalled();
+    expect(storedPreference.value).toBe("light");
+  });
+
+  it("still writes a theme picked in a Nuxt UI component back to the cookie on the Studio", async () => {
+    await supportOnly(["dark"], STUDIO);
+    loadDocument();
+    bootNuxtUi();
+    await bootDmsPlugin();
+    const component = mountNuxtUiComponent();
+    await settle();
+
+    component.store.value = "dark";
+    await settle();
+
+    expect(cookieWrites.mock.calls).toEqual([["dark"]]);
+    expect(htmlClasses()).toEqual(["dark"]);
+  });
+
+  it("follows the cookie again once the system supports both modes", async () => {
+    storedPreference.value = "light";
+    loadDocument("%22light%22");
+    bootNuxtUi();
+    await bootDmsPlugin();
+    const component = mountNuxtUiComponent();
+    await settle();
+
+    expect(component.store.value).toBe("light");
+    expect(htmlClasses()).toEqual(["light"]);
   });
 });

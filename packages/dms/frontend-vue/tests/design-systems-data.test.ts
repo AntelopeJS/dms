@@ -53,6 +53,31 @@ describe("what the design routes answer about named systems", () => {
     expect(snapshotReading(undefined).system).toEqual(DEFAULT);
   });
 
+  it.each([
+    { named: ["dark"], read: ["dark"] },
+    { named: ["light"], read: ["light"] },
+    { named: ["light", "dark"], read: ["light", "dark"] },
+    { named: undefined, read: ["light", "dark"] },
+  ])(
+    "reads the color modes a system supports ($named), both when the answer names none (fails when a single mode is dropped, or an answer without the field is refused)",
+    ({ named, read }) => {
+      const design = fakeDesign(WITH_LOGO);
+      const answer = snapshotAnswer(design);
+      const { colorModes: _modes, ...rest } = answer.data.design.compiled;
+      const compiled =
+        named === undefined ? rest : { ...rest, colorModes: named };
+      const parsed = parseDesignAnswer({
+        ...answer,
+        data: {
+          ...answer.data,
+          design: { ...answer.data.design, compiled },
+        },
+      });
+
+      expect(parsed?.ok && parsed.data.colorModes).toEqual(read);
+    },
+  );
+
   it("refuses an answer whose system has no numeric version, or none at all (fails when a half-read system passes as one, or an answer without a system is read)", () => {
     const answer = snapshotAnswer(fakeDesign());
     const broken = {

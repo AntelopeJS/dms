@@ -67,7 +67,7 @@ function parseFiles(read: FileReader): DesignSource | undefined {
   const layers =
     envelope.resolver === undefined
       ? []
-      : readResolver(source, envelope.resolver);
+      : readResolver(source, envelope.resolver, envelope.colorModes);
   throwIssues(source.issues);
   return { files: source.files, envelope, vision, layers };
 }

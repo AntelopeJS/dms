@@ -10,10 +10,9 @@ import {
   createDesignSystem,
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { listDesignVersions } from "../../../mockup";
+import { callTool, DesignAnswerSchema } from "../../helpers/design-tools";
 import { fixtureRoot } from "../../helpers/design-versions";
 import { expectOk } from "../builder/harness";
 import {
@@ -26,29 +25,6 @@ import {
   createMockup,
   projectPath,
 } from "../builder/helpers/design-systems-harness";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
-
-const ValuesSchema = z.record(z.string(), z.string());
-
-const DesignAnswerSchema = z.object({
-  ok: z.literal(true),
-  data: z.object({
-    system: z.object({ name: z.string(), platform: z.boolean() }),
-    exists: z.boolean(),
-    compiled: z.object({
-      colors: z.record(z.string(), z.string()),
-      values: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-      increasedContrast: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-    }),
-    version: z.string(),
-  }),
-});
 
 const UpdatedAnswerSchema = z.object({
   ok: z.literal(true),
@@ -65,24 +41,6 @@ const UpdatedAnswerSchema = z.object({
 const KIOSK = designSystemNameSchema.parse("kiosk");
 
 const REM_HALF = { $type: "dimension", $value: { value: 0.5, unit: "rem" } };
-
-async function callTool(
-  name: string,
-  args: JsonValue,
-): Promise<{ text: string; isError: boolean }> {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    "design-tools",
-  );
-  const { content, isError } = ToolAnswerSchema.parse(reply).result;
-  return { text: content[0]?.text ?? "", isError: isError === true };
-}
 
 describe("[unit] the design tools through the MCP server under safe access", function () {
   this.timeout(OP_TIMEOUT);
@@ -105,6 +63,7 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     const design = DesignAnswerSchema.parse(JSON.parse(bare.text)).data;
     expect(design.exists).to.equal(false);
     expect(design.compiled.colors.primary).to.equal("dms");
+    expect(design.compiled.colorModes).to.deep.equal(["light", "dark"]);
     expect(design.compiled.values).to.deep.equal({ light: {}, dark: {} });
     expect(design.compiled.increasedContrast).to.deep.equal({
       light: {},

@@ -8,6 +8,7 @@ interface AppearanceOptionTileProps {
   label: string;
   hint?: string;
   icon?: string;
+  disabled?: boolean;
 }
 
 const props = defineProps<AppearanceOptionTileProps>();
@@ -25,7 +26,12 @@ const { processI18n } = useTranslation();
 </script>
 
 <template>
-  <DmsRadioRow v-model="selected" :name="props.name" :value="props.value">
+  <DmsRadioRow
+    v-model="selected"
+    :name="props.name"
+    :value="props.value"
+    :disabled="props.disabled"
+  >
     <template #media>
       <div :class="ui.preview()">
         <slot name="preview" />

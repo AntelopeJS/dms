@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AXES, type Axis, type AxisCondition } from "./axes";
+import type { ColorMode } from "./envelope";
 import {
   isJsonObject,
   isString,
@@ -15,6 +16,7 @@ import {
   valueAt,
 } from "./json-pointer";
 import { resolvePath } from "./relative-path";
+import { contextsRefusal } from "./modifier-contexts";
 import { readJson, schemaIssues, type SourceFiles } from "./source-files";
 import { readTokens, type SourceToken } from "./token-documents";
 
@@ -127,6 +129,7 @@ class ResolverReader {
     private readonly source: SourceFiles,
     private readonly file: string,
     private readonly document: JsonValue,
+    private readonly colorModes: readonly ColorMode[],
   ) {}
 
   orderLayers(entry: JsonValue, index: number): TokenLayer[] {
@@ -343,12 +346,9 @@ class ResolverReader {
     const expected = CONDITIONS.filter((condition) => condition.axis === name);
     const declared = Object.keys(modifier.contexts);
     const { at, followed } = homeOf(landing, place, "contexts");
-    if (
-      declared.length !== expected.length ||
-      !expected.every(({ context }) => declared.includes(context))
-    ) {
-      const contexts = expected.map(({ context }) => context).join(" and ");
-      this.report(at, `must be exactly ${contexts}`);
+    const refusal = contextsRefusal(name, expected, declared, this.colorModes);
+    if (refusal !== undefined) {
+      this.report(at, refusal);
       return [];
     }
     if (
@@ -510,7 +510,11 @@ class ResolverReader {
   }
 }
 
-export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
+export function readResolver(
+  source: SourceFiles,
+  file: string,
+  colorModes: readonly ColorMode[] = AXES.theme,
+): TokenLayer[] {
   const json = readJson(source, file);
   if (json === undefined) return [];
   const parsed = resolverSchema.safeParse(json);
@@ -518,7 +522,7 @@ export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
     source.issues.push(...schemaIssues(file, parsed.error));
     return [];
   }
-  const reader = new ResolverReader(source, file, json);
+  const reader = new ResolverReader(source, file, json, colorModes);
   const layers = parsed.data.resolutionOrder.flatMap((entry, index) =>
     reader.orderLayers(entry, index),
   );

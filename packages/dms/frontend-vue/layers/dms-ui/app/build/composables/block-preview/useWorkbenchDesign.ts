@@ -6,6 +6,7 @@ import {
   type Ref,
   watch,
 } from "vue";
+import { onlyColorMode } from "../../utils/colorModes";
 import type { CanvasCards } from "../../utils/designComposition";
 import type { DesignScheme } from "../../utils/designSystem";
 import { specDesign } from "../../utils/mockupSpec";
@@ -21,7 +22,14 @@ import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import { useSchemeDeclarations } from "./useSchemeDeclarations";
 
-/** The editor's mode, light or dark for its canvas alone, the design system the mockup uses, which every mode reads, the systems it can pick from, its start screen, and the Design system canvas, whose camera outlives a switch of mode. */
+/**
+ * The editor's mode, light or dark for its canvas alone, the design system the
+ * mockup uses, which every mode reads, the systems it can pick from, its start
+ * screen, and the Design system canvas, whose camera outlives a switch of mode.
+ * The canvas follows the user's pick of light or dark unless the mockup's
+ * design system supports one mode only, which fixes `fixedScheme` and the
+ * canvas in it; the pick is kept for a system that supports both again.
+ */
 export function useWorkbenchDesign(
   name: string,
   route: MockupRoutePage,
@@ -45,9 +53,19 @@ export function useWorkbenchDesign(
   });
   watch(design.systemAssets, (assets) => applySystemFaces(assets?.faces));
   onBeforeUnmount(() => applySystemFaces(undefined));
-  const canvasScheme = ref<DesignScheme>("light");
+  const pickedScheme = ref<DesignScheme>("light");
+  const fixedScheme = computed(() => {
+    const read = design.snapshot.value;
+    return read && onlyColorMode(read.colorModes);
+  });
+  const canvasScheme = computed<DesignScheme, DesignScheme>({
+    get: () => fixedScheme.value ?? pickedScheme.value,
+    set: (scheme) => {
+      if (fixedScheme.value === undefined) pickedScheme.value = scheme;
+    },
+  });
   onMounted(() => {
-    canvasScheme.value = currentSketchScheme();
+    pickedScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
     designSystems.load().catch(() => undefined);
   });
@@ -73,6 +91,7 @@ export function useWorkbenchDesign(
   return {
     mode,
     canvasScheme,
+    fixedScheme,
     design,
     designSystems,
     designStart,

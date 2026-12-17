@@ -601,6 +601,8 @@
         "system": "Système",
         "light": "Clair",
         "dark": "Sombre",
+        "mode_fixed_light": "Le design system n’a qu’un mode clair",
+        "mode_fixed_dark": "Le design system n’a qu’un mode sombre",
         "scale_title": "Densité de l'interface",
         "scale_description": "Agrandissez ou réduisez l'ensemble de l'interface en conservant les proportions. Petite pour afficher plus de données, Grande pour plus de confort sur grands écrans",
         "scale_small": "Petite",

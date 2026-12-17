@@ -89,6 +89,7 @@ function useCardFrame(
         otherKey: undefined,
         isBackground: false,
         needsCapture: true,
+        fixed: written.fixedScheme,
       }),
       variables: written.variables,
     };
