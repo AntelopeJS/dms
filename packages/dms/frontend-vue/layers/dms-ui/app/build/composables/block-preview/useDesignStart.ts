@@ -173,9 +173,9 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
   }
 
   watch([start, side, after], () => {
-    design.showUnwritten(
-      start.value && side.value === "after" ? after.value?.values : undefined,
-    );
+    const shown =
+      start.value && side.value === "after" ? after.value : undefined;
+    design.showUnwritten(shown?.values, shown?.atoms);
   });
 
   return {

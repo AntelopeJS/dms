@@ -214,19 +214,31 @@ describe("making a system the platform's", () => {
   });
 });
 
+async function waitPosts(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
+  await settle();
+}
+
+const sentAssets = () =>
+  viewer.posted
+    .filter((message) => message.type === "variables")
+    .map((message) => message.variables.assets);
+
+const sentAtoms = () =>
+  viewer.posted
+    .filter((message) => message.type === "variables")
+    .map((message) => message.variables.atoms);
+
+const SQUARE_OUTLINE = {
+  button: { "*": { radius: "none", fill: "outline" } },
+};
+const squareOutlineDesign = () =>
+  fakeDesign({
+    theme: { components: SQUARE_OUTLINE },
+    tokens: { base: {}, light: {}, dark: {} },
+  });
+
 describe("what the page previews draw of a system", () => {
-  async function waitPosts(): Promise<void> {
-    await new Promise((resolve) =>
-      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
-    );
-    await settle();
-  }
-
-  const sentAssets = () =>
-    viewer.posted
-      .filter((message) => message.type === "variables")
-      .map((message) => message.variables.assets);
-
   it("sends the faces and logos of the system's own files when it is not the platform's (fails when a system's fonts and logos are left to the dashboard's stylesheet)", async () => {
     await mount("summer");
     await waitPosts();
@@ -253,20 +265,6 @@ describe("what the page previews draw of a system", () => {
     expect(sentAssets().filter(Boolean)).toEqual([]);
   });
 
-  const sentAtoms = () =>
-    viewer.posted
-      .filter((message) => message.type === "variables")
-      .map((message) => message.variables.atoms);
-
-  const SQUARE_OUTLINE = {
-    button: { "*": { radius: "none", fill: "outline" } },
-  };
-  const squareOutlineDesign = () =>
-    fakeDesign({
-      theme: { components: SQUARE_OUTLINE },
-      tokens: { base: {}, light: {}, dark: {} },
-    });
-
   it("sends the atom rules and default variants of the system's design when it is not the platform's, so square outline buttons draw in the frame (fails when a mockup's frame draws the platform's atoms under another system's variables)", async () => {
     await mount("summer", squareOutlineDesign());
     await waitPosts();
@@ -275,6 +273,34 @@ describe("what the page previews draw of a system", () => {
     expect(atoms).toEqual(compiledComponents(SQUARE_OUTLINE));
     expect(atoms?.css).toContain("border-radius: 0;");
     expect(atoms?.ui.button?.defaultVariants?.variant).toBe("outline");
+  });
+
+  it("sends a starting point's atom rules while the start screen shows its After side, and the design's own again on Before, so pill buttons draw before Apply (fails when the frame draws a preset's colours over the design's atom rules)", async () => {
+    await mount("summer", squareOutlineDesign());
+    await openDesign();
+    find("[data-dms-design-menu-open]")?.click();
+    await settle();
+    findAll("[data-dms-design-starts]")
+      .find((list) => list.closest(INSPECTOR) !== null)
+      ?.querySelector<HTMLElement>('[data-dms-design-start="preset-pastel"]')
+      ?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(
+      compiledComponents({
+        sidebar: { "*": { layout: "floating" } },
+        button: { "*": { radius: "full" } },
+      }),
+    );
+
+    find(
+      `[data-dms-design-start-side] [aria-label="${K}.start_before"]`,
+    )?.click();
+    await settle();
+    await waitPosts();
+
+    expect(sentAtoms().at(-1)).toEqual(compiledComponents(SQUARE_OUTLINE));
   });
 
   it("sends no atoms for the platform system, which the dashboard's stylesheet draws (fails when the platform's atom rules are placed twice)", async () => {

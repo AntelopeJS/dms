@@ -1,6 +1,7 @@
 import type { DesignPreset } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { z } from "zod";
+import type { PreviewAtoms } from "./blockPreviewVariables";
 import {
   type DesignAnswer,
   type DesignDocument,
@@ -133,6 +134,8 @@ export interface DesignAfter {
   /** Its values in each scheme, and at increased contrast when the route compiles them. */
   values: DesignValues & { increasedContrast?: DesignValues };
   colors: Partial<Record<DesignRole, string>>;
+  /** The rules and default variants of its atom settings, when the route compiled them. */
+  atoms?: PreviewAtoms;
 }
 
 /** `values` with the values at increased contrast, when the route compiled them. */
@@ -158,9 +161,14 @@ export function importAfter({
 /** `document` as a preview answer compiles it, as the after side draws it. */
 export function previewAfter(
   document: DesignDocument,
-  { values, increasedContrast, colors = {} }: DesignPreview,
+  { values, increasedContrast, colors = {}, componentsCss, ui }: DesignPreview,
 ): DesignAfter {
-  return { document, values: withIncreased(values, increasedContrast), colors };
+  return {
+    document,
+    values: withIncreased(values, increasedContrast),
+    colors,
+    atoms: { css: componentsCss, ui },
+  };
 }
 
 /** What the person made of a row: `none`, `role:<role>`, `token:<path>`, or the palette step the import proposed, `palette:<palette>.<step>`. */
