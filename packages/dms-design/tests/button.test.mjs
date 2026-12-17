@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  COMPONENT_ATOMS,
+  compileDesign,
+  dmsDefaultDesign,
+  SETTING_CHOICES,
+} from "../dist/index.js";
+import { blockOf, issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+
+const dms = dmsDefaultDesign();
+
+/**
+ * @param {Record<string, unknown>} [components]
+ * @param {object} [base]
+ */
+const compiledWith = (components = {}, base = {}) =>
+  compileDesign(
+    [...dms.sources, tokensDesign({ base, theme: { components } })],
+    dms,
+  );
+
+const compiled = compiledWith();
+
+const NO_GLOW = "0 0 #0000";
+const IMAGE = "linear-gradient(135deg, var(--dms-accent-gradient))";
+
+const FILLS = {
+  solid: ["none", NO_GLOW],
+  gradient: [IMAGE, NO_GLOW],
+  glow: [IMAGE, "var(--dms-glow-accent)"],
+};
+
+const FILL_VARIABLES = ["--dms-accent-fill-image", "--dms-accent-fill-glow"];
+
+/** @param {import("../dist/index.js").CompiledDesign} result */
+const valueSets = ({ resolved, increasedContrast }) =>
+  /** @type {const} */ ([
+    ["light", resolved.light],
+    ["dark", resolved.dark],
+    ["light at increased contrast", increasedContrast.light],
+    ["dark at increased contrast", increasedContrast.dark],
+  ]);
+
+await test("the default compile gives today's primary button: no image and no glow, in the light and the dark blocks and the same as naming solid; a default that picks gradient, or that writes no variable, fails it", () => {
+  for (const selector of [":root", ".dark"]) {
+    const values = blockOf(compiled.css, selector);
+    assert.deepEqual(
+      FILL_VARIABLES.map((name) => values.get(name)),
+      FILLS.solid,
+      selector,
+    );
+  }
+  assert.equal(
+    compiledWith({ button: { "*": { primaryFill: "solid" } } }).css,
+    compiled.css,
+  );
+  for (const [name, values] of valueSets(compiled)) {
+    assert.equal(values["--dms-accent-fill-image"], "none", name);
+    assert.equal(values["--dms-accent-fill-glow"], NO_GLOW, name);
+  }
+});
+
+await test("primaryFill gives the image and the glow of each value: the glow is a shadow that draws nothing, never none, which would cancel the button's other shadows in Tailwind's list; a table that writes none for solid fails it", () => {
+  for (const [value, expected] of Object.entries(FILLS)) {
+    const result = compiledWith({ button: { "*": { primaryFill: value } } });
+    for (const selector of [":root", ".dark"]) {
+      assert.deepEqual(
+        FILL_VARIABLES.map((name) => blockOf(result.css, selector).get(name)),
+        expected,
+        `${value} ${selector}`,
+      );
+    }
+  }
+  for (const [name, values] of valueSets(
+    compiledWith({ button: { "*": { primaryFill: "glow" } } }),
+  )) {
+    assert.doesNotMatch(
+      values["--dms-accent-fill-image"] ?? "",
+      /var\(/u,
+      name,
+    );
+    assert.doesNotMatch(values["--dms-accent-fill-glow"] ?? "", /var\(/u, name);
+    assert.notEqual(values["--dms-accent-fill-glow"], NO_GLOW, name);
+  }
+});
+
+await test("the accent gradient runs from the accent fill to the secondary 400, in the stylesheet and the resolved values of light and dark, and the gradient image draws it at 135 degrees; a formula that reads another step, or an image that draws the accent fill alone, fails it", () => {
+  assert.equal(
+    blockOf(compiled.css, ":root").get("--dms-accent-gradient"),
+    "var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%",
+  );
+  const gradient = compiledWith({
+    button: { "*": { primaryFill: "gradient" } },
+  });
+  for (const [name, values] of valueSets(gradient)) {
+    const fill = values["--dms-accent-fill"];
+    const end = values["--ui-color-secondary-400"];
+    assert.equal(
+      values["--dms-accent-fill-image"],
+      `linear-gradient(135deg, ${fill} 0%, ${end} 100%)`,
+      name,
+    );
+  }
+});
+
+await test("a gradient token of dms.accent-gradient pins the stops, in the CSS and the resolved values, and the image draws them; a compiler that writes the formula after the token fails it", () => {
+  const result = compiledWith(
+    { button: { "*": { primaryFill: "gradient" } } },
+    {
+      dms: {
+        "accent-gradient": {
+          $type: "gradient",
+          $value: [
+            { color: srgb("#7c3aed"), position: 0 },
+            { color: srgb("#f59e0b"), position: 1 },
+          ],
+        },
+      },
+    },
+  );
+  assert.equal(
+    blockOf(result.css, ":root").get("--dms-accent-gradient"),
+    "#7c3aed 0%, #f59e0b 100%",
+  );
+  for (const [name, values] of valueSets(result)) {
+    assert.equal(
+      values["--dms-accent-fill-image"],
+      "linear-gradient(135deg, #7c3aed 0%, #f59e0b 100%)",
+      name,
+    );
+  }
+});
+
+await test("the accent gradient is in the contract the DMS gives agents and sketches, with a description that says how to draw it, and the image and glow variables stay internal; a contract that leaves it out, or makes the image public, fails it", () => {
+  const names = compiled.publicVariables.map(({ name }) => name);
+  assert.ok(names.includes("--dms-accent-gradient"));
+  assert.ok(!names.includes("--dms-accent-fill-image"));
+  assert.ok(!names.includes("--dms-accent-fill-glow"));
+  const gradient = compiled.publicVariables.find(
+    ({ name }) => name === "--dms-accent-gradient",
+  );
+  assert.match(
+    gradient?.description ?? "",
+    /linear-gradient\(135deg, var\(--dms-accent-gradient\)\)/u,
+  );
+});
+
+await test("primaryFill is a default of the whole button: under a role or a variant it is refused with the reason, a value off the list names the list, and a valid value adds no rule, no ui config and no surface rule; a schema that takes it on a scope, or any string, fails it", () => {
+  const messages = (/** @type {Record<string, unknown>} */ components) =>
+    issuesOf(() => compiledWith(components)).map(({ message }) => message);
+  assert.deepEqual(messages({ button: { primary: { primaryFill: "glow" } } }), [
+    "the fill, the color role and the primary fill are defaults of the whole atom: set them under *",
+  ]);
+  assert.deepEqual(
+    messages({ button: { "primary-solid": { primaryFill: "glow" } } }),
+    [
+      "the fill, the color role and the primary fill are defaults of the whole atom: set them under *",
+    ],
+  );
+  assert.ok(
+    messages({ button: { "*": { primaryFill: "neon" } } }).includes(
+      "must be one of solid, gradient, glow",
+    ),
+  );
+  assert.throws(
+    () => compiledWith({ badge: { "*": { primaryFill: "glow" } } }),
+    {
+      name: "DesignError",
+    },
+  );
+  const result = compiledWith({ button: { "*": { primaryFill: "glow" } } });
+  assert.deepEqual(result.ui, {});
+  assert.equal(result.componentsCss, "");
+  assert.doesNotMatch(result.css, /@layer utilities/u);
+});
+
+await test("the button takes primaryFill after its fill and its color, and the DMS default has a variable set for every value, each declaring the same variables; a value that lacks one, so the choice leaves the other value's behind, fails it", () => {
+  const atom = COMPONENT_ATOMS.get("button");
+  assert.deepEqual(atom?.keys, [
+    "padX",
+    "padY",
+    "text",
+    "radius",
+    "fill",
+    "color",
+    "primaryFill",
+  ]);
+  assert.deepEqual(SETTING_CHOICES.primaryFill, ["solid", "gradient", "glow"]);
+  const { primaryFill } = dms.choiceFormulas.button;
+  assert.deepEqual(Object.keys(primaryFill), [...SETTING_CHOICES.primaryFill]);
+  for (const variables of Object.values(primaryFill)) {
+    assert.deepEqual(Object.keys(variables).sort(), [...FILL_VARIABLES].sort());
+  }
+});
+
+await test("compileDesign without the DMS layer declares none of the button's fill variables, with the setting or without; a compiler that adds the choice variables itself fails it", () => {
+  const bare = compileDesign([
+    tokensDesign({
+      theme: { components: { button: { "*": { primaryFill: "glow" } } } },
+    }),
+  ]);
+  assert.doesNotMatch(
+    bare.css,
+    /--dms-accent-(fill-image|fill-glow|gradient)/u,
+  );
+});

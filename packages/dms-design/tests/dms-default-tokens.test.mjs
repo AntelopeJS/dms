@@ -64,6 +64,7 @@ const PUBLIC_CONTRACT = [
   "--dms-accent",
   "--dms-accent-fill",
   "--dms-accent-fill-hover",
+  "--dms-accent-gradient",
   "--dms-accent-line",
   "--dms-accent-on-fill",
   "--dms-accent-tint",

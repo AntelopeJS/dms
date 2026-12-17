@@ -1,6 +1,7 @@
 import type { Role } from "./axes";
 import type { ColorValue } from "./color";
 import { cssValue } from "./css-values";
+import { topLevelArguments } from "./css-split";
 import { compareNames } from "./natural-order";
 import type { ResolvedToken } from "./resolve";
 import { paletteStep, STEPS } from "./role-palettes";
@@ -25,22 +26,6 @@ function closingParenthesis(text: string, from: number): number | undefined {
     if (depth === 0) return index;
   }
   return undefined;
-}
-
-function topLevelArguments(text: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === "(") depth += 1;
-    if (text[index] === ")") depth -= 1;
-    if (text[index] === "," && depth === 0) {
-      parts.push(text.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-  parts.push(text.slice(start).trim());
-  return parts;
 }
 
 function mixPart(text: string): MixPart | undefined {

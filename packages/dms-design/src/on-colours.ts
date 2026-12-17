@@ -1,5 +1,6 @@
 import type { Role } from "./axes";
 import type { CssBlock } from "./compile";
+import { fillSurfaces } from "./css-image";
 import type { DesignIssue } from "./design-error";
 import { formulaValue } from "./formulas";
 import { evaluate, type ValueReader } from "./resolved-values";
@@ -9,12 +10,18 @@ import { contrastRatio, parseSrgb, type Srgb } from "./srgb";
  * Text on a fill, such as a solid button's label: the compiler writes, in
  * light and dark at each contrast, the first of `inks` that reads at 4.5:1 or
  * more on `fill`, else black or white, whichever reads better, which always
- * reaches 4.5:1. A token of the variable is a design system's own ink and
- * wins.
+ * reaches 4.5:1. With an `image` that is not `none`, the ink reads at 4.5:1 on
+ * the fill and on every stop colour of the image composited over it, the worst
+ * case. A token of the variable is a design system's own ink and wins.
  */
 export interface OnColour {
   /** The fill the text sits on, a CSS value such as `var(--ui-color-success-500)`. */
   readonly fill: string;
+  /**
+   * The image drawn over the fill, a CSS value that evaluates to `none` or to
+   * gradients, such as `var(--dms-accent-fill-image)`.
+   */
+  readonly image?: string | undefined;
   /** The inks to try in order, CSS values such as `var(--ui-color-success-950)`. */
   readonly inks: readonly string[];
   /**
@@ -41,13 +48,17 @@ export function prepareOnColours(
   issues: DesignIssue[],
 ): Map<string, OnColour> {
   const prepared = new Map<string, OnColour>();
-  for (const [variable, { fill, inks, written }] of Object.entries(onColours)) {
-    const [preparedFill, ...preparedInks] = [fill, ...inks].map((text) =>
-      formulaValue(`onColours.${variable}`, variable, text, inputRoles, issues),
-    );
+  for (const [variable, { fill, image, inks, written }] of Object.entries(
+    onColours,
+  )) {
+    const prepare = (text: string) =>
+      formulaValue(`onColours.${variable}`, variable, text, inputRoles, issues);
+    const [preparedFill, ...preparedInks] = [fill, ...inks].map(prepare);
     if (preparedFill === undefined) continue;
+    const preparedImage = image === undefined ? undefined : prepare(image);
     prepared.set(variable, {
       fill: preparedFill,
+      image: preparedImage,
       inks: preparedInks.filter((ink) => ink !== undefined),
       written: written ?? {},
     });
@@ -61,14 +72,33 @@ function opaque(expression: string, values: ValueReader): Srgb | undefined {
   return color?.alpha === 1 ? color : undefined;
 }
 
+/**
+ * The colours an ink must read on: the opaque fill, and, when the image
+ * evaluates to something other than `none`, each stop of it composited over
+ * the fill. `undefined` when the image cannot be evaluated or read.
+ */
+function surfaces(
+  fillColor: Srgb,
+  image: string | undefined,
+  values: ValueReader,
+): readonly Srgb[] | undefined {
+  if (image === undefined) return [fillColor];
+  const evaluated = evaluate(image, values);
+  return evaluated === undefined
+    ? undefined
+    : fillSurfaces(fillColor, evaluated);
+}
+
 function chooseInk(
   inks: readonly string[],
-  fillColor: Srgb,
+  on: readonly Srgb[],
   values: ValueReader,
 ): string {
   const ratioOf = (ink: string): number => {
     const color = opaque(ink, values);
-    return color === undefined ? 0 : contrastRatio(color, fillColor);
+    return color === undefined
+      ? 0
+      : Math.min(...on.map((surface) => contrastRatio(color, surface)));
   };
   const readable = inks.find((ink) => ratioOf(ink) >= AA);
   if (readable !== undefined) return readable;
@@ -90,6 +120,7 @@ export function chooseInks(
       .find((ink) => ink !== undefined);
   for (const [variable, onColour] of onColours) {
     const unreadable: CssBlock[] = [];
+    const unreadableImage: CssBlock[] = [];
     for (const { block, values, fallbackOrders } of contexts) {
       if (values.read(variable) !== undefined) continue;
       const fillColor = opaque(onColour.fill, values);
@@ -97,7 +128,12 @@ export function chooseInks(
         unreadable.push(block);
         continue;
       }
-      const picked = chooseInk(onColour.inks, fillColor, values);
+      const on = surfaces(fillColor, onColour.image, values);
+      if (on === undefined) {
+        unreadableImage.push(block);
+        continue;
+      }
+      const picked = chooseInk(onColour.inks, on, values);
       const ink = onColour.written?.[picked] ?? picked;
       if (fallbackOrders.some((order) => inherited(order, variable) !== ink)) {
         chosen.get(block)?.set(variable, ink);
@@ -107,6 +143,12 @@ export function chooseInks(
       issues.push({
         path: `onColours.${variable}`,
         message: `its fill, ${onColour.fill}, has no opaque color in ${unreadable.join(", ")}, so no ink can be chosen by contrast: declare a token of ${variable}`,
+      });
+    }
+    if (unreadableImage.length > 0) {
+      issues.push({
+        path: `onColours.${variable}`,
+        message: `its image, ${onColour.image ?? "none"}, has no gradient with readable stop colors in ${unreadableImage.join(", ")}, so no ink can be chosen by contrast: declare a token of ${variable}`,
       });
     }
   }

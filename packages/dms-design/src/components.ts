@@ -44,9 +44,10 @@ export const SETTING_CHOICES = {
   lineWidth: ["regular", "thin", "thick"],
   labelFont: ["label", "data"],
   backdrop: ["glow", "none", "wash", "aurora"],
+  primaryFill: ["solid", "gradient", "glow"],
 } as const;
 
-/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, the seven settings of the chart and the backdrop of the canvas. */
+/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, the border and shadows of cards and controls, the seven settings of the chart, the backdrop of the canvas and the fill of the primary button. */
 export type ChoiceKey = keyof typeof SETTING_CHOICES;
 
 /** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
@@ -97,7 +98,8 @@ export interface ComponentAtom {
  * UI `ui` key: the stepped settings per scope, and the fill and color role as
  * `defaultVariants` of the whole atom. The `sidebar`, the `nav`, the `iconWell`,
  * the `surface`, the `chart` and the `canvas` take named choices of the whole
- * atom, which compile to variables and to no rule.
+ * atom, which compile to variables and to no rule, as does the `button`'s
+ * `primaryFill`.
  */
 export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
   new Map<ComponentAtomName, ComponentAtom>([
@@ -106,7 +108,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
       {
         ui: "button",
         slot: "base",
-        keys: [...BOX_KEYS, "fill", "color"],
+        keys: [...BOX_KEYS, "fill", "color", "primaryFill"],
         fills: ["solid", "outline", "soft", "subtle", "ghost", "link"],
         scoped: true,
         square: true,
@@ -265,7 +267,11 @@ export type ComponentSettings = Partial<
   Record<ComponentAtomName, Readonly<Record<string, AtomSettings>>>
 >;
 
-const WIDE_ONLY: ReadonlySet<string> = new Set(["fill", "color"]);
+const WIDE_ONLY: ReadonlySet<string> = new Set([
+  "fill",
+  "color",
+  "primaryFill",
+]);
 
 /** Whether a setting is a named choice, which compiles to variables. */
 export function isChoiceKey(key: string): key is ChoiceKey {
@@ -328,7 +334,7 @@ function atomSchema(name: ComponentAtomName) {
               code: "custom",
               path: [scope, key],
               message:
-                "the fill and the color role are defaults of the whole atom: set them under *",
+                "the fill, the color role and the primary fill are defaults of the whole atom: set them under *",
             });
         }
       }

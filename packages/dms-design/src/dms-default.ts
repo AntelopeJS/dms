@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
 import type { ChoiceFormulas } from "./choices";
+import { BUTTON_CHOICES } from "./dms-button";
 import { CANVAS_CHOICES } from "./dms-canvas";
 import { CHART_CHOICES } from "./dms-chart";
 import {
@@ -39,11 +40,12 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly publicFormulas: Readonly<Record<string, string>>;
   /**
    * The variables of the named choices of the `sidebar`, `nav`, `iconWell`,
-   * `surface`, `chart` and `canvas` atoms: the sidebar's layout (`flush`,
-   * `floating`), the style of the active menu item (`tinted`, `solid`,
-   * `outline`), the corners of the icon wells (`rounded`, `circle`, `square`),
-   * the border and the shadows of cards and controls, the seven settings of the
-   * chart and the backdrop of the canvas (`glow`, `none`, `wash`, `aurora`).
+   * `surface`, `chart`, `canvas` and `button` atoms: the sidebar's layout
+   * (`flush`, `floating`), the style of the active menu item (`tinted`,
+   * `solid`, `outline`), the corners of the icon wells (`rounded`, `circle`,
+   * `square`), the border and the shadows of cards and controls, the seven
+   * settings of the chart, the backdrop of the canvas (`glow`, `none`, `wash`,
+   * `aurora`) and the fill of the primary button (`solid`, `gradient`, `glow`).
    * The compiler adds those of the chosen value to the formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
@@ -93,6 +95,8 @@ const FORMULAS: Formulas = {
     "--dms-accent-fill": "var(--ui-color-primary-400)",
     "--dms-accent-fill-hover":
       "color-mix(in srgb, var(--ui-color-primary-400) 75%, var(--ui-color-primary-200))",
+    "--dms-accent-gradient":
+      "var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%",
     "--ui-on-primary": "var(--dms-accent-on-fill)",
     "--ui-secondary": "var(--ui-color-secondary-600)",
     "--ui-success": "var(--ui-color-success-800)",
@@ -265,6 +269,7 @@ const ON_COLOURS = {
   "--dms-sidebar-logo-light-display": sidebarLogo("light"),
   "--dms-accent-on-fill": {
     fill: "var(--dms-accent-fill)",
+    image: "var(--dms-accent-fill-image)",
     inks: [
       "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
       "var(--ui-color-primary-50)",
@@ -308,6 +313,8 @@ const PUBLIC_FORMULAS = {
   "--dms-accent-fill":
     "The fill of primary solid buttons and checked controls.",
   "--dms-accent-fill-hover": "The accent fill under the pointer.",
+  "--dms-accent-gradient":
+    "The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape: draw it as linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.",
   "--dms-accent-on-fill": "Text and icons on the accent fill.",
   "--ui-on-primary":
     "Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.",
@@ -352,6 +359,7 @@ const CHOICE_FORMULAS = {
   ...SURFACE_CHOICES,
   chart: CHART_CHOICES,
   canvas: CANVAS_CHOICES,
+  button: BUTTON_CHOICES,
 } as const satisfies ChoiceFormulas;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<

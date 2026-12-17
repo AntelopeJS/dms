@@ -40,6 +40,7 @@ export type ChoiceFormulas = {
     | "labelFont"
   >;
   readonly canvas: ChoicesOf<"backdrop">;
+  readonly button: ChoicesOf<"primaryFill">;
 };
 
 type ChoiceTable = Readonly<
