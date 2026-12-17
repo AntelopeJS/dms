@@ -4,6 +4,7 @@ import type { ChoiceFormulas } from "./choices";
 import { BUTTON_CHOICES } from "./dms-button";
 import { CANVAS_CHOICES } from "./dms-canvas";
 import { CHART_CHOICES } from "./dms-chart";
+import { DMS_EFFECT_FORMULAS } from "./dms-effects";
 import {
   SIDEBAR_DESCRIPTIONS,
   SIDEBAR_NAV_CHOICES,
@@ -71,6 +72,7 @@ const FORMULAS: Formulas = {
     "--shadow-halo-xl":
       "0 0 0 8px color-mix(in srgb, currentColor 15%, transparent)",
     "--shadow-glow": "0 0 6px currentColor",
+    ...DMS_EFFECT_FORMULAS.base,
   },
   light: {
     "--dms-success-tint":
@@ -151,6 +153,7 @@ const FORMULAS: Formulas = {
     "--dms-sparkline": "var(--ui-color-primary-600)",
     ...SIDEBAR_SCHEME,
     ...STYLE_SHADOW_FORMULAS.light,
+    ...DMS_EFFECT_FORMULAS.light,
   },
   dark: {
     "--dms-success-tint":
@@ -214,6 +217,7 @@ const FORMULAS: Formulas = {
     "--dms-sparkline": "var(--ui-color-primary-400)",
     ...SIDEBAR_SCHEME,
     ...STYLE_SHADOW_FORMULAS.dark,
+    ...DMS_EFFECT_FORMULAS.dark,
   },
   "light-increased-contrast": {
     "--dms-success-line":
