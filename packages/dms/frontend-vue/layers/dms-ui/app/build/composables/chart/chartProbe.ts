@@ -121,7 +121,10 @@ function parseLength(computed: string): number | undefined {
  * A length variable in pixels, or undefined when it is unset or holds no
  * length. `getComputedStyle` does not evaluate the `calc()` of a custom
  * property, so a probe element takes the variable as its width and the width
- * it computes is read back.
+ * it computes is read back. The probe is not rendered, so the browser answers
+ * with the computed width: pixels for a length, `auto` for a value that is
+ * none. A laid-out probe would answer the used width of `0px` for the latter,
+ * which reads as a length of 0.
  */
 export function readChartLength(name: string): number | undefined {
   if (readChartVariable(name) === "") return undefined;
@@ -129,10 +132,8 @@ export function readChartLength(name: string): number | undefined {
   const cached = probeCache.get(cacheKey);
   if (cached !== undefined) return parseLength(cached);
   const probe = document.createElement("div");
+  probe.style.display = "none";
   probe.style.width = `var(${name})`;
-  probe.style.position = "absolute";
-  probe.style.visibility = "hidden";
-  probe.style.pointerEvents = "none";
   const host = probeHost();
   host.appendChild(probe);
   const computed = getComputedStyle(probe).width.trim();
