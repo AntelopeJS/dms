@@ -11,6 +11,7 @@ const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
 const LABEL_FONT_VARIABLE = "--font-label";
+const OUTLINE_FALLBACK = "var(--ui-border)";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];
 const SHADE_TOKEN =
   /^(primary|secondary|success|info|warning|error|neutral|accent)-(50|[1-9]00|950)$/;
@@ -64,15 +65,16 @@ function toCommaSeparatedRgb(color: string): string {
   return `rgba(${red}, ${green}, ${blue}, ${alphaValue(alpha)})`;
 }
 
-const colorProbeCache = new Map<string, string>();
+const probeCache = new Map<string, string>();
 const colorCacheGeneration = ref(0);
 
 /**
- * Invalidate resolved colors for a theme change. A computed that resolved a
- * color reads the generation in its cache key, so it recomputes.
+ * Invalidate what the chart read from the theme (colours, and the chart
+ * atom's variables) for a theme change. A computed that read it reads the
+ * generation in its cache key, so it recomputes.
  */
 export function clearChartColorCache(): void {
-  colorProbeCache.clear();
+  probeCache.clear();
   colorCacheGeneration.value += 1;
 }
 
@@ -137,17 +139,77 @@ function computedBackground(expression: string): string {
  * resolves to, and only a page with no document keeps `fallback` as written.
  */
 function probeCssColor(varName: string, fallback: string): string {
-  if (typeof document === "undefined" || !document.body) return fallback;
-  const cacheKey = `${colorCacheGeneration.value}:${themeCacheScope()}:${varName}:${fallback}`;
-  const cached = colorProbeCache.get(cacheKey);
+  if (!hasDocumentBody()) return fallback;
+  const cacheKey = probeCacheKey("color", `${varName}:${fallback}`);
+  const cached = probeCache.get(cacheKey);
   if (cached) return cached;
   const resolved = toApexColor(
     computedBackground(`var(${varName}, ${fallback})`),
     "",
   );
   const final = resolved || toApexColor(computedBackground(fallback), fallback);
-  colorProbeCache.set(cacheKey, final);
+  probeCache.set(cacheKey, final);
   return final;
+}
+
+function hasDocumentBody(): boolean {
+  return typeof document !== "undefined" && !!document.body;
+}
+
+function probeCacheKey(kind: string, subject: string): string {
+  return `${colorCacheGeneration.value}:${themeCacheScope()}:${kind}:${subject}`;
+}
+
+/**
+ * What a CSS variable holds where the colour probe sits, or an empty string
+ * when it is unset or the page has no document. Read from the probe's host,
+ * not the root: a mockup's design surface scopes its variables to a card.
+ */
+export function readChartVariable(name: string): string {
+  if (!hasDocumentBody()) return "";
+  const cacheKey = probeCacheKey("variable", name);
+  const cached = probeCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  const value = getComputedStyle(probeHost()).getPropertyValue(name).trim();
+  probeCache.set(cacheKey, value);
+  return value;
+}
+
+/**
+ * A length variable in pixels, or undefined when it is unset or holds no
+ * length. `getComputedStyle` does not evaluate the `calc()` of a custom
+ * property, so a probe element takes the variable as its width and the width
+ * it computes is read back.
+ */
+export function readChartLength(name: string): number | undefined {
+  if (readChartVariable(name) === "") return undefined;
+  const cacheKey = probeCacheKey("length", name);
+  const cached = probeCache.get(cacheKey);
+  if (cached !== undefined) return parseLength(cached);
+  const probe = document.createElement("div");
+  probe.style.width = `var(${name})`;
+  probe.style.position = "absolute";
+  probe.style.visibility = "hidden";
+  probe.style.pointerEvents = "none";
+  const host = probeHost();
+  host.appendChild(probe);
+  const computed = getComputedStyle(probe).width.trim();
+  host.removeChild(probe);
+  probeCache.set(cacheKey, computed);
+  return parseLength(computed);
+}
+
+function parseLength(computed: string): number | undefined {
+  const length = Number.parseFloat(computed);
+  return Number.isFinite(length) ? length : undefined;
+}
+
+/** A unitless number variable (a percentage of a radius), or undefined. */
+export function readChartNumber(name: string): number | undefined {
+  const raw = readChartVariable(name);
+  if (raw === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : undefined;
 }
 
 function readCssVariable(name: string, fallback: string): string {
@@ -214,6 +276,11 @@ export function readThemeBorderAccented(): string {
 /** Card surface, used to ring markers and separate stacked segments. */
 export function readThemeSurface(): string {
   return readCssVariable("--ui-bg", SURFACE_FALLBACK);
+}
+
+/** The default border colour: the outline of an outlined series. */
+export function readThemeOutline(): string {
+  return readCssVariable("--ui-border", OUTLINE_FALLBACK);
 }
 
 /** Band behind radial tracks and empty donut rings. */
