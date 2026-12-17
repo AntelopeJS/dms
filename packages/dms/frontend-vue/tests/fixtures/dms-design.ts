@@ -1,4 +1,8 @@
-import { COMPONENT_ATOMS, SETTING_STEPS } from "@antelopejs/dms-design";
+import {
+  COMPONENT_ATOMS,
+  SETTING_CHOICES,
+  SETTING_STEPS,
+} from "@antelopejs/dms-design";
 import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
 
 let preview = false;
@@ -18,6 +22,7 @@ const design = {
   ui: {},
   atoms: Object.fromEntries(COMPONENT_ATOMS),
   settingSteps: SETTING_STEPS,
+  settingChoices: SETTING_CHOICES,
   brand: {},
   get preview() {
     return preview;

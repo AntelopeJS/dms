@@ -3,6 +3,7 @@ import type {
   ComponentAtomName,
   ComponentUi,
   Role,
+  SETTING_CHOICES,
   SETTING_STEPS,
 } from "@antelopejs/dms-design";
 
@@ -36,6 +37,8 @@ export interface DmsDesign {
   readonly atoms: Readonly<Partial<Record<ComponentAtomName, ComponentAtom>>>;
   /** The steps of each stepped setting, for the mockup editor. */
   readonly settingSteps: typeof SETTING_STEPS;
+  /** The values of each named choice, such as the layout of the sidebar, for the mockup editor. */
+  readonly settingChoices: typeof SETTING_CHOICES;
   readonly brand: DmsDesignBrand;
   /**
    * Whether this build shows the design to its author on this machine: the
