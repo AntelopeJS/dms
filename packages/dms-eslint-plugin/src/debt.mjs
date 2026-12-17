@@ -31,7 +31,17 @@ import {
   measure,
   namedColourIn,
 } from "./values.mjs";
+import {
+  borderWidthClassDebt,
+  borderWidthDeclarationDebts,
+} from "./border-width.mjs";
 import { closingBracket, partsOf } from "./class-tokens.mjs";
+import {
+  fullRadiusClassDebt,
+  fullRadiusDeclarationDebts,
+  isFullRadius,
+} from "./full-radius.mjs";
+import { monoFontClassDebt } from "./mono-font.mjs";
 import { layerMessage } from "./layers.mjs";
 import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
@@ -46,9 +56,14 @@ import {
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable" | "no-raw-border-width" | "no-full-radius" | "no-mono-outside-code"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
- * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
+ * @typedef {object} Debt
+ * @property {DesignRule} rule
+ * @property {string} message
+ * @property {Within} [within] Where in the declaration's value the debt sits, when it is a part of it.
+ * @property {string} [replacement] The text that replaces what the debt covers: the class, or the part of the value `within` names.
+ * @property {string} [suggestion] Another text the same place can take, offered beside `replacement`.
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts
  * @typedef {import("./subjects.mjs").Replacement} Replacement
  * @typedef {import("./subjects.mjs").Subject} Subject
@@ -188,6 +203,7 @@ function radiusDebt(subject, root, value) {
   for (const text of subject.components(value)) {
     if (text === "/" || readsVariable(text) || KEYWORDS.has(text.toLowerCase()))
       continue;
+    if (subject.declaration && !subject.email && isFullRadius(text)) continue;
     const measured = measureRadius(text, root);
     if ("off" in measured) off = true;
     else if (!subject.writes(measured.fix, text))
@@ -469,6 +485,11 @@ function findClassDebt(token) {
   const parts = partsOf(token);
   const subject = classSubject(token, parts);
   const { utility } = parts;
+  const raw =
+    borderWidthClassDebt(token, parts) ??
+    fullRadiusClassDebt(token, parts) ??
+    monoFontClassDebt(parts);
+  if (raw) return raw;
   if (utility.startsWith("[") && utility.endsWith("]")) {
     const colon = utility.indexOf(":");
     return colon > 1
@@ -534,7 +555,11 @@ function findDeclarationDebts(property, value, email) {
     : declarationSubject(property, value);
   if (property.toLowerCase() === "font") return fontDebts(subject, value);
   const found = propertyDebt(subject, property, value);
-  return found ? [found] : [];
+  return [
+    ...(found ? [found] : []),
+    ...borderWidthDeclarationDebts(property, value),
+    ...fullRadiusDeclarationDebts(property, value),
+  ];
 }
 
 /**

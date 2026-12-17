@@ -30,7 +30,19 @@ const RULES = {
     "Disallow an arbitrary z-index or backdrop blur instead of a step.",
   "no-unknown-variable":
     "Disallow a CSS variable that the design, the settings and the file do not name.",
+  "no-raw-border-width":
+    "Disallow a literal border width instead of the border width tokens.",
+  "no-full-radius":
+    "Disallow a full radius outside an avatar instead of the pill radius.",
+  "no-mono-outside-code":
+    "Disallow the code font outside code content instead of the label and data fonts.",
 };
+
+const FIXABLE = new Set([
+  "no-raw-border-width",
+  "no-full-radius",
+  "no-mono-outside-code",
+]);
 
 const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
 const STYLESHEETS = ["**/*.css"];
@@ -70,7 +82,9 @@ function ruleModule(rule) {
       type: "problem",
       docs: { description: RULES[rule], url: `${DOCS}#${rule}` },
       schema: [],
-      messages: { debt: "{{message}}" },
+      ...(FIXABLE.has(rule) && { fixable: "code" }),
+      ...(rule === "no-mono-outside-code" && { hasSuggestions: true }),
+      messages: { debt: "{{message}}", alternative: "Use {{replacement}}." },
     },
     create: (context) => listen(context, rule),
   };
@@ -88,6 +102,9 @@ const rules = {
   "no-off-scale-spacing": ruleModule("no-off-scale-spacing"),
   "no-arbitrary-layer": ruleModule("no-arbitrary-layer"),
   "no-unknown-variable": ruleModule("no-unknown-variable"),
+  "no-raw-border-width": ruleModule("no-raw-border-width"),
+  "no-full-radius": ruleModule("no-full-radius"),
+  "no-mono-outside-code": ruleModule("no-mono-outside-code"),
 };
 
 /** @type {import("eslint").Linter.RulesRecord} */

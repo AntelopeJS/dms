@@ -5,6 +5,8 @@ import {
   declarationDebts,
 } from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
+import { followsExpression } from "./exemptions.mjs";
+import { createReporter } from "./reporter.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
 import { parseStyleText } from "./declarations.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
@@ -30,6 +32,11 @@ import {
  */
 
 const TOKEN = /\S+/g;
+const CLASS_WRITERS = new Set([
+  "no-raw-border-width",
+  "no-full-radius",
+  "no-mono-outside-code",
+]);
 
 /**
  * The findings of each kind of reading of a node, which every rule reads
@@ -89,9 +96,10 @@ function unknownVariables(text, start, variables, open = false) {
  * @param {number | undefined} base The offset of `text` in the file.
  * @param {Variables} variables
  * @param {boolean} [open] Whether an expression of the template literal continues `text`.
- * @returns {Finding[]} The class debts of `text`.
+ * @param {boolean} [leading] Whether an expression of the template literal precedes `text`.
+ * @returns {Finding[]} The class debts of `text`; a word an expression cuts is no class of the rules that write the class back.
  */
-function classFindings(text, base, variables, open = false) {
+function classFindings(text, base, variables, open = false, leading = false) {
   /** @type {Finding[]} */
   const findings = [];
   const matches = [...text.matchAll(TOKEN)];
@@ -108,7 +116,11 @@ function classFindings(text, base, variables, open = false) {
   for (const match of matches) {
     const start = startOf(match);
     const found = classDebt(match[0]);
-    if (found) findings.push({ found, start, length: match[0].length });
+    const cut =
+      (leading && match.index === 0) ||
+      (open && match.index + match[0].length === text.length);
+    if (found && !(cut && CLASS_WRITERS.has(found.rule)))
+      findings.push({ found, start, length: match[0].length });
     findings.push(
       ...unknownVariables(
         match[0],
@@ -175,25 +187,7 @@ export function createReader(context, rule) {
     declaredVariables(sourceCode, sourceCode.text).has(name);
   const variables = { known, email: isEmailFile(context) };
 
-  /**
-   * @param {Spanned} node
-   * @param {Finding} finding
-   */
-  const report = (node, { found, start, length }) => {
-    if (found.rule !== rule || !node.loc) return;
-    const loc =
-      start === undefined
-        ? node.loc
-        : {
-            start: sourceCode.getLocFromIndex(start),
-            end: sourceCode.getLocFromIndex(start + length),
-          };
-    context.report({
-      loc,
-      messageId: "debt",
-      data: { message: found.message },
-    });
-  };
+  const report = createReporter(context, rule, variables.email);
 
   /**
    * @param {keyof typeof findingsSharedByRules} kind
@@ -276,7 +270,13 @@ export function createReader(context, rule) {
     classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
       check("classes", node, () =>
-        classFindings(text, offsetOf(sourceCode, node, text), variables, open),
+        classFindings(
+          text,
+          offsetOf(sourceCode, node, text),
+          variables,
+          open,
+          followsExpression(node),
+        ),
       );
     },
     colour: (node, text) => {

@@ -9,7 +9,10 @@ export type DesignSystemRule =
   | "no-raw-shadow"
   | "no-off-scale-spacing"
   | "no-arbitrary-layer"
-  | "no-unknown-variable";
+  | "no-unknown-variable"
+  | "no-raw-border-width"
+  | "no-full-radius"
+  | "no-mono-outside-code";
 
 /**
  * One flat config object of `configs.recommended`: every design-system rule
