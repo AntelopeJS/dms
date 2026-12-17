@@ -24,7 +24,7 @@ const blur = (token) => ({
  */
 const gradient = (token, what) => ({
   message: new RegExp(
-    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-avatar-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.$`,
+    `^'${escaped(token)}' ${what}: a gradient comes from a themed image, bg-\\(image:--dms-<purpose>-image\\), which the design system sets: --dms-[\\w-]+-image, .*--dms-wash-warning-image or --dms-workspace-mark-image\\. Add a purpose to the design system when none fits\\.$`,
     "u",
   ),
 });
