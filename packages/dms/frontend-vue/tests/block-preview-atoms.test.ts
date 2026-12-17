@@ -22,14 +22,20 @@ import {
   unmountPreview,
 } from "./helpers/preview-frame";
 
+const NAMED_VALUES = new Map<string, readonly string[]>([
+  ...Object.entries(SETTING_STEPS),
+  ...Object.entries(SETTING_CHOICES),
+]);
+
 const settingValues = (
   atom: ComponentAtom,
   key: AtomSettingKey,
 ): readonly string[] => {
   if (key === "fill") return atom.fills;
   if (key === "color") return ROLES;
-  if (key === "layout" || key === "active") return SETTING_CHOICES[key];
-  return SETTING_STEPS[key];
+  const values = NAMED_VALUES.get(key);
+  if (values === undefined) throw new Error(`${key} has no values`);
+  return values;
 };
 
 /** Settings that touch every key of the atom at every scope it takes, one value of each per step of the longest list. */
