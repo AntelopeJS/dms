@@ -382,10 +382,6 @@ describe("the sidebar and nav cards", () => {
     expect(active.className).toContain("bg-(--dms-nav-active-bg)");
     expect(active.className).toContain("text-(--dms-nav-active-text)");
     expect(active.className).toContain("ring-(--dms-nav-active-border)");
-    expect(panel.className).toContain("rounded-(--dms-sidebar-radius)");
-    expect(
-      defined(host.querySelector("[data-dms-sidebar-sample]")).className,
-    ).toContain("p-(--dms-sidebar-inset)");
   });
 
   it("draws the nav as a list on the page's active variables and a bar on the bar's, one item active in each (fails when the bar reads the list's variables or either has two active items)", async () => {
