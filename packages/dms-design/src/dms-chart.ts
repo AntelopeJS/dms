@@ -41,6 +41,15 @@ const barRadius = (value: string): ChoiceVariables => ({
   "--dms-chart-bar-radius": value,
 });
 
+/**
+ * The legend key's corner and its shape: Apex draws the key as an SVG shape
+ * inside the element the corner clips, so the corner alone leaves a square.
+ */
+const marker = (radius: string, form: string): ChoiceVariables => ({
+  "--dms-chart-marker-radius": radius,
+  "--dms-chart-marker-shape": form,
+});
+
 /** Today's bar corner: 4 px in every design, whatever its `ui.radius`. */
 const DEFAULT_BAR_RADIUS = "4px";
 
@@ -63,8 +72,8 @@ export const CHART_CHOICES: ChartChoices = {
     full: barRadius(radiusValue("full")),
   },
   legendMarker: {
-    square: { "--dms-chart-marker-radius": "var(--radius-xs)" },
-    circle: { "--dms-chart-marker-radius": PILL },
+    square: marker("var(--radius-xs)", "square"),
+    circle: marker(PILL, "circle"),
   },
   grid: {
     solid: { "--dms-chart-grid-style": "solid" },

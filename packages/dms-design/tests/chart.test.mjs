@@ -86,6 +86,7 @@ const DONUT_TABLE = { regular: "24", thin: "14", thick: "40" };
 const CHOICE_VARIABLES = [
   "--dms-chart-bar-radius",
   "--dms-chart-marker-radius",
+  "--dms-chart-marker-shape",
   "--dms-chart-grid-style",
   ...FILL_VARIABLES,
   "--dms-chart-donut-thickness",
@@ -125,6 +126,7 @@ await test("the default compile gives today's look: a bar corner of 4 px, the sq
     [
       BAR_RADIUS.default,
       "var(--radius-xs)",
+      "square",
       "solid",
       ...FILL_TABLE.flat,
       "24",
@@ -220,14 +222,20 @@ await test("barRadius gives the value of each step of the radius scale and, for 
   );
 });
 
-await test("legendMarker square keeps the radius-xs corner and circle gives the pill, which the legend swatch and the tooltip marker read; a circle that leaves the square's corner fails it", () => {
+await test("legendMarker square keeps the radius-xs corner and circle gives the pill, which the legend swatch and the tooltip marker read, and each names its shape, which Apex draws its legend key in; a circle that leaves the square's corner, or one that leaves the shape square, fails it", () => {
   assert.deepEqual(
-    chosen("legendMarker", "square", ["--dms-chart-marker-radius"]),
-    ["var(--radius-xs)"],
+    chosen("legendMarker", "square", [
+      "--dms-chart-marker-radius",
+      "--dms-chart-marker-shape",
+    ]),
+    ["var(--radius-xs)", "square"],
   );
   assert.deepEqual(
-    chosen("legendMarker", "circle", ["--dms-chart-marker-radius"]),
-    ["calc(infinity * 1px)"],
+    chosen("legendMarker", "circle", [
+      "--dms-chart-marker-radius",
+      "--dms-chart-marker-shape",
+    ]),
+    ["calc(infinity * 1px)", "circle"],
   );
   const circle = compiledWith({ chart: { "*": { legendMarker: "circle" } } });
   for (const [name, values] of valueSets(circle)) {
@@ -236,6 +244,7 @@ await test("legendMarker square keeps the radius-xs corner and circle gives the 
       "calc(infinity * 1px)",
       name,
     );
+    assert.equal(values["--dms-chart-marker-shape"], "circle", name);
   }
 });
 
@@ -335,7 +344,11 @@ await test("the choices are independent: a setting changes only its own variable
   /** @type {[string, string, string[]][]} */
   const settings = [
     ["barRadius", "full", ["--dms-chart-bar-radius"]],
-    ["legendMarker", "circle", ["--dms-chart-marker-radius"]],
+    [
+      "legendMarker",
+      "circle",
+      ["--dms-chart-marker-radius", "--dms-chart-marker-shape"],
+    ],
     ["grid", "dashed", ["--dms-chart-grid-style"]],
     [
       "seriesFill",
@@ -486,7 +499,7 @@ await test("compileDesign without the DMS layer declares none of the chart varia
   ]);
   assert.doesNotMatch(
     bare.css,
-    /--dms-chart-(bar-radius|marker-radius|grid-style|series-fill)/u,
+    /--dms-chart-(bar-radius|marker-radius|marker-shape|grid-style|series-fill)/u,
   );
   for (const values of [bare.resolved.light, bare.resolved.dark]) {
     assert.deepEqual(

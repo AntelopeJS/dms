@@ -397,6 +397,7 @@
   "--dms-chart-grid-style",
   "--dms-chart-line-width",
   "--dms-chart-marker-radius",
+  "--dms-chart-marker-shape",
   "--dms-chart-outline-width",
   "--dms-chart-secondary-fill-image",
   "--dms-chart-series-fill",
