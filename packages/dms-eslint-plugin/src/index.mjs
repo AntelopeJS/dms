@@ -11,7 +11,8 @@ export { variablesDeclaredIn } from "./variables.mjs";
  * @typedef {import("eslint").Linter.Config} Config
  */
 
-const DOCS = "https://dms.antelopejs.com/docs/building/design-system-lint";
+const DOCS =
+  "https://dms.antelopejs.com/docs/building/design-system-lint-rules";
 
 /** @type {Readonly<Record<DesignRule, string>>} */
 const RULES = {
