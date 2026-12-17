@@ -423,13 +423,13 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       <div
         v-for="col in boardColumns"
         :key="col.value"
-        class="border-default flex w-60 shrink-0 flex-col rounded-lg border bg-(--dms-bg-muted)/70"
+        class="border-default border-thin flex w-60 shrink-0 flex-col rounded-lg bg-(--dms-bg-muted)/70"
       >
         <div
-          class="border-default flex h-10 items-center gap-2 border-b ps-3 pe-2"
+          class="border-default border-b-thin flex h-10 items-center gap-2 ps-3 pe-2"
         >
           <span
-            class="shadow-halo-sm size-2 shrink-0 rounded-full bg-current"
+            class="shadow-halo-sm rounded-pill size-2 shrink-0 bg-current"
             :style="{ color: dotColor(col.color) }"
           />
           <span class="text-highlighted text-md truncate font-semibold">
@@ -443,7 +443,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
           />
           <span
             v-else
-            class="bg-elevated text-muted text-2xs ms-auto shrink-0 rounded-sm px-1.5 font-mono font-semibold tabular-nums"
+            class="bg-elevated text-muted text-2xs font-label ms-auto shrink-0 rounded-sm px-1.5 font-semibold tabular-nums"
           >
             {{ cells[col.value]?.total ?? 0 }}
           </span>
@@ -463,7 +463,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             <div
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default grid gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-xs"
+              class="border-default border-thin grid gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-xs"
             >
               <div class="-mb-0.5 flex min-h-5 items-center">
                 <USkeleton
@@ -518,7 +518,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-xs transition-colors"
+                  class="border-default group hover:border-primary/35 border-thin grid cursor-pointer gap-2 rounded-lg bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-xs transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div
@@ -531,7 +531,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   >
                     <span
                       v-if="getCardLine(element)"
-                      class="text-muted min-w-0 truncate font-mono text-xs font-medium"
+                      class="text-muted font-label min-w-0 truncate text-xs font-medium"
                       :title="getCardLine(element)"
                     >
                       {{ getCardLine(element) }}
@@ -597,7 +597,8 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
    v2 drop target: a dashed, accent-tinted slot where the card will land. */
 .dms-kanban-ghost {
   min-height: calc(var(--spacing) * 14.5);
-  border: 1.5px dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
+  border: calc(var(--border-width-thin) * 1.5) dashed
+    color-mix(in srgb, var(--ui-primary) 35%, transparent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }

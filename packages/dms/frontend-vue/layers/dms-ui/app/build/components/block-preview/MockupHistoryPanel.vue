@@ -177,7 +177,7 @@ function pageCounts(version: MockupVersionSummary) {
               />
             </template>
             <span
-              class="absolute top-0.5 size-2.75 flex-none rounded-full border-[1.5px]"
+              class="rounded-pill absolute top-0.5 size-2.75 flex-none border-[calc(var(--border-width-thin)*1.5)]"
               :class="
                 version.seq === newest
                   ? 'border-info bg-info text-info shadow-halo-sm'
