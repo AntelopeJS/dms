@@ -35,6 +35,13 @@ const theme = tv({
     isAccent: {
       true: { topLevelButton: "text-primary", link: "text-primary" },
     },
+    isActive: {
+      true: {
+        topLevelButton:
+          "bg-(--dms-nav-active-bg) text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg-hover)",
+        link: "bg-(--dms-nav-active-bg) text-(--dms-nav-active-text) inset-ring inset-ring-(--dms-nav-active-border) hover:bg-(--dms-nav-active-bg-hover)",
+      },
+    },
 
     previewState: {
       hidden: {
@@ -84,6 +91,7 @@ const ui = computed(() =>
   theme({
     isTopLevel: props.isTopLevel,
     isAccent: props.item.variant === "accent",
+    isActive: props.item.active === true,
     previewState: props.item.lockReason ? undefined : props.item.previewState,
     locked: props.item.lockReason !== undefined,
   }),
