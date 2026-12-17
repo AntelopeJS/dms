@@ -96,7 +96,7 @@ A translucent surface shows what lies behind it, so the shell draws the canvas b
 
 The first step is `none`, never `blur(0)`. An element with any other backdrop filter becomes a stacking context and the containing block of its fixed descendants, which moves pixels, so the dashboard reads the variable through one `dms-surface-backdrop` utility and a design system that blurs nothing leaves every element as it was.
 
-A token of a variable's path pins it, and the colour tokens `dms.surface.card`, `dms.surface.sidebar`, `dms.surface.header` and `dms.surface.popover` win over the choice.
+A token of a variable's path pins it, and the colour tokens `dms.surface.card`, `dms.surface.sidebar`, `dms.surface.header` and `dms.surface.popover` win over the choice. The compiler and the Health panel measure a translucent surface on the worst case of it over the canvas, as [contrast against the canvas](canvas.md#contrast-against-the-canvas) describes.
 
 ```json
 {

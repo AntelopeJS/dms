@@ -63,3 +63,13 @@ That token compiles to `rgb(124 58 237 / 0.12) 0%, rgb(124 58 237 / 0) 70%`, and
 ```
 
 [Tokens](../README.md#tokens) in the package README describes the `gradient` type.
+
+## Contrast against the canvas
+
+A card, a sidebar and a header that let the canvas through sit on whatever it shows there, so text on them is measured on the worst case, not on `--ui-bg`.
+
+The canvas can show its colour, `--ui-bg-muted`, and every combination of one stop or none from each layer of `--dms-canvas-layer`. A stop is composited over what lies under it in paint order: the last layer first, the first layer on top. Two layers of eight stops make 81 colours at most. A surface shows itself when it is opaque. Otherwise it shows the surface composited over each of those colours, and the text must read at 4.5:1 on all of them.
+
+- The compiler reads a translucent fill, such as an accent fill with an alpha, as the fill composited over the card surface, `--dms-surface-card`, over each colour of the canvas. The ink is the first of the entry's `inks` that reaches 4.5:1 on every result, else black or white by the better worst ratio. When the card surface, the canvas colour or its layer cannot be read, as in a compile without the DMS layer, the fill is an issue that asks for a token of the ink.
+- **Health** measures the role, muted and dimmed text on `--ui-bg`, on the card over the canvas and, when the design gives the header a fill, on the header over the canvas. It measures the sidebar's text on `--dms-surface-sidebar` over the canvas. A finding names the lowest ratio and the colour that gives it.
+- The package exports the readers from the root and from `@antelopejs/dms-design/css-image`: `canvasColours` and `surfaceColours` over colours, and `canvasTexts` and `surfaceTextsOverCanvas` over a record of resolved values, which return `#rrggbb` text, or `undefined` when a value cannot be read.
