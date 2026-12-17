@@ -148,6 +148,30 @@ await test("color-mix in srgb follows CSS Color 5: one percentage completes the 
   );
 });
 
+await test("a var() fallback stands in for a variable no source declares and gives way to one that is declared, and a formula that is the keyword transparent, black or white resolves as sRGB text, as every resolved color is; a compiler that leaves var(--spacing, 0.25rem) unresolved, lets the fallback win over a declared variable, or writes the bare keyword for an e-mail client fails it", () => {
+  assert.deepEqual(
+    mixed(
+      {
+        "--unit": "calc(var(--spacing, 0.25rem) * 2)",
+        "--known": "calc(var(--gap, 1px) * 2)",
+        "--clear": "transparent",
+        "--ink": "Black",
+        "--paper": "white",
+        "--no-fallback": "calc(var(--nowhere) * 2)",
+      },
+      { gap: { $type: "dimension", $value: { value: 4, unit: "px" } } },
+    ),
+    {
+      "--clear": "rgba(0, 0, 0, 0)",
+      "--gap": "4px",
+      "--ink": "#000000",
+      "--known": "calc(4px * 2)",
+      "--paper": "#ffffff",
+      "--unit": "calc(0.25rem * 2)",
+    },
+  );
+});
+
 await test("formulas that read each other resolve in any order, and a cycle has no value; a compiler that recurses forever or depends on the declaration order fails it", () => {
   assert.deepEqual(
     mixed(

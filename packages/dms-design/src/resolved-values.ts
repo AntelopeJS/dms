@@ -6,7 +6,8 @@ import type { ResolvedToken } from "./resolve";
 import { paletteStep, STEPS } from "./role-palettes";
 import { formatSrgb, type MixPart, mixSrgb, parseSrgb, toSrgb } from "./srgb";
 
-const REFERENCE = /var\(\s*(--[\w-]+)\s*\)/gu;
+const REFERENCE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^(),]*?)\s*)?\)/gu;
+const COLOR_KEYWORD = /^(?:black|white|transparent)$/iu;
 const COLOR_MIX = "color-mix(";
 const IN_SRGB = /^in\s+srgb$/iu;
 const TRAILING_PERCENT = /^(.*\S)\s+(\d+(?:\.\d+)?)%$/su;
@@ -83,15 +84,23 @@ function withColorMixes(text: string): string | undefined {
   return result;
 }
 
+function asSrgbText(text: string): string {
+  const color = COLOR_KEYWORD.test(text.trim()) ? parseSrgb(text) : undefined;
+  return color === undefined ? text : formatSrgb(color);
+}
+
 export function evaluate(
   expression: string,
   valueOf: (variable: string) => string | undefined,
 ): string | undefined {
   const substituted = expression.replaceAll(
     REFERENCE,
-    (reference: string, name: string) => valueOf(name) ?? reference,
+    (reference: string, name: string, fallback?: string) =>
+      valueOf(name) ?? fallback ?? reference,
   );
-  return substituted.includes("var(") ? undefined : withColorMixes(substituted);
+  if (substituted.includes("var(")) return undefined;
+  const mixed = withColorMixes(substituted);
+  return mixed === undefined ? undefined : asSrgbText(mixed);
 }
 
 export interface ValueReader {
