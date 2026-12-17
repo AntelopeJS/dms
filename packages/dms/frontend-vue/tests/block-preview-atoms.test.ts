@@ -202,6 +202,7 @@ describe("the preview drawing the atoms of a design system", () => {
         defaultVariants: { color: "primary", variant: "solid", size: "md" },
       },
       input: { defaultVariants: { variant: "soft" } },
+      icons: {},
     });
   const squareOutline = compiledComponents({
     button: { "*": { radius: "none", fill: "outline" } },
@@ -290,6 +291,8 @@ describe("the preview drawing the atoms of a design system", () => {
     );
 
     expect(atomStyle()?.textContent).toBe(squareOutline.css);
-    expect(ui.button?.defaultVariants).toMatchObject({ variant: "outline" });
+    expect(ui.button).toMatchObject({
+      defaultVariants: { variant: "outline" },
+    });
   });
 });

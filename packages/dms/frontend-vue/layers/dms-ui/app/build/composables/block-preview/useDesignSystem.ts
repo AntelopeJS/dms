@@ -100,9 +100,7 @@ async function compiled(
   options: DesignSystemOptions,
   patch: DesignPatch,
   query: string,
-): Promise<
-  { values: CompiledValues; atoms: PreviewAtoms } | undefined
-> {
+): Promise<{ values: CompiledValues; atoms: PreviewAtoms } | undefined> {
   const answer = parsePreview(
     await options
       .authFetch(`${DESIGN_API}/preview${query}`, {

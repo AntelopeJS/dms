@@ -67,7 +67,7 @@ export function brandDocument(
       },
       roles: { primary: palette },
       components: {
-        button: { "*": { radius: RADIUS_OF_PALETTE.get(palette) } },
+        button: { "*": { radius: RADIUS_OF_PALETTE.get(palette) ?? "none" } },
       },
     },
     tokens: { base: {}, light: {}, dark: {} },
