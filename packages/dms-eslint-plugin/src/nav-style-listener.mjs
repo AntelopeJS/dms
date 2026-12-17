@@ -31,6 +31,8 @@ const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
 const SIDEBAR_ELEMENT = /^(?:UDashboardSidebar|u-dashboard-sidebar)$/;
 const SIDEBAR_MARKER = "data-dms-persistent-sidebar";
 const SCOPE_SELECTOR = /(?:^|,)\s*\.dms-sidebar\s*(?:,|$)/;
+const SCOPE_STYLESHEET =
+  /(?:^|[\\/])layers[\\/]dms-layout[\\/]app[\\/]assets[\\/]css[\\/]main\.css$/;
 
 /**
  * @param {string} text A stylesheet's text.
@@ -93,11 +95,13 @@ function createReporting(context) {
 function stylesheetListener(context) {
   const { report } = createReporting(context);
   const { text } = context.sourceCode;
+  const ownsScope = SCOPE_STYLESHEET.test(context.filename);
   return {
     Declaration(/** @type {unknown} */ node) {
       if (!isDeclarationNode(node) || !isProtectedVariable(node.property))
         return;
-      if (SCOPE_SELECTOR.test(enclosingSelector(text, node.start))) return;
+      if (ownsScope && SCOPE_SELECTOR.test(enclosingSelector(text, node.start)))
+        return;
       report(node, undefined, 0, declaredVariableMessage(node.property));
     },
   };

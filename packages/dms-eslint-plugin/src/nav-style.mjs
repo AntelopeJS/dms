@@ -17,20 +17,21 @@ const ACTIVE_STATE =
   /aria-\[?current|aria-current|router-link-(?:exact-)?active|data-active|data-\[active/;
 const PROTECTED_VARIABLE =
   /--dms-(?:sidebar|nav-active|nav-bar-active|sidebar-nav-active)-[a-z0-9-]*/;
+const PROTECTED_DECLARATION = new RegExp(
+  `(${PROTECTED_VARIABLE.source})\\s*:`,
+  "g",
+);
+const PROTECTED_NAME = new RegExp(`^${PROTECTED_VARIABLE.source}$`);
 
-/** Where the rule looks, by name: a file under `components/navigation/` or one named for the sidebar draws the menu. */
 const NAVIGATION_FILE = /(?:^|[\\/])components[\\/]navigation[\\/]/;
 const SIDEBAR_FILE = /Sidebar/;
 
-/** The keys of a theme, and the names a constant of one is declared by, that name the navigation menu or the sidebar. */
 const NAVIGATION_KEY = /^(?:navigationMenu|dashboardSidebar)$/;
 const NAVIGATION_NAME =
   /^(?:NAVIGATION_MENU(?:_|$)|navigationMenu|dashboardSidebar)/;
 
-/** The keys under which a theme or a tv() says an item is active. */
 const ACTIVE_KEY = /^(?:active|isActive)$/;
 
-/** What every message ends with: where the value comes from. */
 const ACTIVE_VARIABLES =
   "read the nav's --dms-nav-active-bg, -bg-hover, -text and -border (--dms-nav-bar-active-* in the horizontal bar), which a design system's nav.active and the sidebar's scheme set";
 
@@ -129,8 +130,7 @@ export function sidebarBackgroundMessage(token) {
 export function declaredVariables(text) {
   /** @type {{ name: string, index: number }[]} */
   const found = [];
-  const declaration = new RegExp(`(${PROTECTED_VARIABLE.source})\\s*:`, "g");
-  for (const match of text.matchAll(declaration))
+  for (const match of text.matchAll(PROTECTED_DECLARATION))
     found.push({ name: match[1], index: match.index });
   return found;
 }
@@ -140,7 +140,7 @@ export function declaredVariables(text) {
  * @returns {boolean} Whether `name` is a protected variable.
  */
 export function isProtectedVariable(name) {
-  return new RegExp(`^${PROTECTED_VARIABLE.source}$`).test(name);
+  return PROTECTED_NAME.test(name);
 }
 
 /**

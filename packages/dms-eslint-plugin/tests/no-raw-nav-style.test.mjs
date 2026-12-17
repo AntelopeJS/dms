@@ -333,8 +333,9 @@ vue.run("no-raw-nav-style in a template", rule, {
 css.run("no-raw-nav-style in a stylesheet", rule, {
   valid: [
     {
-      name: "the dms-sidebar rule may declare what it remaps and read what it names; a rule that reports every declaration of a variable of the sidebar fails it",
-      filename: "main.css",
+      name: "the dms-sidebar rule of the layout's stylesheet may declare what it remaps and read what it names; a rule that reports every declaration of a variable of the sidebar fails it",
+      filename:
+        "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css",
       code: "@layer components {\n  .dms-sidebar {\n    --dms-sidebar-frame: 1px;\n    --ui-text-muted: var(--dms-sidebar-text-muted);\n    background-color: var(--dms-sidebar-bg);\n  }\n}\n",
     },
     {
@@ -345,8 +346,18 @@ css.run("no-raw-nav-style in a stylesheet", rule, {
   ],
   invalid: [
     {
+      name: "a dms-sidebar rule in any stylesheet but the layout's that declares a variable of the sidebar or the nav is reported; a rule that exempts the selector wherever it sits fails it",
+      filename: "layers/my-module/app/assets/css/main.css",
+      code: ".dms-sidebar { --dms-sidebar-bg: #000; --dms-nav-active-bg: red }\n",
+      errors: [
+        { message: declared("--dms-sidebar-bg") },
+        { message: declared("--dms-nav-active-bg") },
+      ],
+    },
+    {
       name: "a rule other than dms-sidebar that declares a variable of the sidebar is reported, a nested one under it too; a rule that exempts the file instead of the rule fails it",
-      filename: "main.css",
+      filename:
+        "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css",
       code: ".menu { --dms-sidebar-bg: red }\n.dms-sidebar .menu { --dms-nav-active-bg: blue }\n",
       errors: [
         {
