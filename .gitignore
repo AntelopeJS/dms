@@ -51,3 +51,5 @@ e2e/blob-report
 e2e/blob-reports
 e2e/playwright-report-dev
 e2e/test-results-dev
+e2e/playwright-report-reference
+e2e/test-results-reference
