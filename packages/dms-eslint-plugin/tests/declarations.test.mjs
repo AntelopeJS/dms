@@ -236,7 +236,7 @@ declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
             HALO_TOKEN(step),
           ),
         ),
-        "'box-shadow: 0 1px 2px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card) or var(--dms-shadow-pop).",
+        "'box-shadow: 0 1px 2px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card), var(--dms-shadow-pop), var(--dms-card-shadow), var(--dms-control-shadow), var(--dms-control-shadow-flat) or var(--dms-control-shadow-tile).",
       ],
     ),
     fails(

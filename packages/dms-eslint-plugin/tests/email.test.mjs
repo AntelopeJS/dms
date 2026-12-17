@@ -381,7 +381,7 @@ vue.run("the shadow of an e-mail", dms.rules["no-raw-shadow"], {
       "a shadow outside an e-mail keeps naming the variables",
       "box-shadow: 0 2px 5px #000",
       [
-        "'box-shadow: 0 2px 5px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card) or var(--dms-shadow-pop).",
+        "'box-shadow: 0 2px 5px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card), var(--dms-shadow-pop), var(--dms-card-shadow), var(--dms-control-shadow), var(--dms-control-shadow-flat) or var(--dms-control-shadow-tile).",
       ],
     ),
   ],
