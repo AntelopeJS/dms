@@ -115,7 +115,7 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface` and the `chart` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface`, the `chart` and the `canvas` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
@@ -129,6 +129,7 @@ A variable stays public when a later design system sets its value without the fl
 | `iconWell` | `*` | `corners` |
 | `surface` | `*` | `border`, `cardShadow`, `controlShadow` |
 | `chart` | `*` | `barRadius`, `legendMarker`, `grid`, `seriesFill`, `donutThickness`, `lineWidth`, `labelFont` |
+| `canvas` | `*` | `backdrop` |
 
 Each stepped setting takes a step:
 
@@ -154,7 +155,7 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 ### The named choices
 
-`sidebar`, `nav`, `iconWell`, `surface` and `chart` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md) and [The chart](docs/chart.md) list the variables each choice compiles to and the tokens that pin them.
+`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `backdrop` (`glow`, `none`, `wash`, `aurora`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md) and [The canvas](docs/canvas.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 
