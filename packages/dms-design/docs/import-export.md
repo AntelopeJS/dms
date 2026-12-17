@@ -20,6 +20,8 @@ Each import reads one format and returns a proposal, which the person checks bef
 
 An import throws a `DesignError` for a source over 16,000,000 characters or nested more than 64 levels deep, and `applyImport` throws one for a token path of more than 64 names. A value becomes a leftover when it passes through more than 64 aliases, nests more than 64 parentheses, follows more than 64 references, or expands to more than 1024 characters.
 
+An import reads no gradient: a gradient a Figma or Tokens Studio file holds becomes a leftover, since a stop list needs positions a person chooses. Write the `gradient` token by hand. `exportDtcg` and `importDtcg` carry a `gradient` token as they carry any other.
+
 Names map onto the DMS variables through a table when the source follows shadcn/ui, Material 3, or iOS, at confidence 1. Other names get a guess from their words, at confidence 0.7 at most. Light, dark, and the high-contrast modes become contexts. A Figma mode that has no DMS context, such as medium contrast or another color theme, is a leftover.
 
 `applyImport(proposal, current)` returns the files of the design system that the proposal describes: `theme.json`, `tokens/design.resolver.json`, and the token files that the resolver lists. It keeps the brand, the vision, and the input roles of `current`. It throws a `DesignError` when the result does not compile over the DMS default, as the dashboard compiles it.

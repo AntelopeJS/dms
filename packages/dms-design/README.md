@@ -86,7 +86,8 @@ The resolver document follows the DTCG 2025.10 resolver module. Its `sets` apply
 
 Token files follow the DTCG 2025.10 format. Every token must reach the CSS, which sets these limits:
 
-- The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border` and `transition`. `typography` and `gradient` have no single CSS value and are refused.
+- The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border`, `transition` and `gradient`. `typography` has no single CSS value and is refused.
+- A `gradient`'s `$value` is its stops, as DTCG writes them: an array of 2 to 8 objects `{ "color", "position" }`, each a color (or an alias to one) and a position from 0 to 1 (or an alias to a `number` token), the positions never decreasing. An extra key, fewer than 2 or more than 8 stops, a position outside 0 to 1, a position smaller than the one before it, and CSS gradient text are refused. A whole `$value` may alias another gradient. It compiles to the stop list alone, each color with its percent and no shape, `#7c3aed 0%, rgb(245 158 11 / 0.4) 100%`: the CSS that uses it writes the shape, as in `linear-gradient(135deg, var(--dms-accent-gradient))`. `resolved` gives the same list with sRGB colors.
 - An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. A `$ref` inside a token (the format's JSON Pointer alias), `$extends` and `$root` are refused.
 - A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
 - An sRGB color with a `hex` must have components that round to that hex.
