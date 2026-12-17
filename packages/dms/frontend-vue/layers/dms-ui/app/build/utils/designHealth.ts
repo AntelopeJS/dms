@@ -1,3 +1,4 @@
+import { surfaceTextsOverCanvas } from "@antelopejs/dms-design/css-image";
 import {
   type CompiledValues,
   DESIGN_SCHEMES,
@@ -19,7 +20,9 @@ const ERROR_CONTRAST = 3;
  * The text a contrast finding measures: a role's solid label on its fill, a
  * role's text on the background, the muted or dimmed text on it, or the text
  * of the sidebar (its items, its muted headings, its dimmed hints, its active
- * item) on the sidebar's own background.
+ * item) on the sidebar's own background. A translucent card, header or sidebar
+ * is measured on its worst case over the canvas, the finding's surface being
+ * the colour that gives the worst ratio.
  */
 export type ContrastPair =
   | "on-fill"
@@ -153,18 +156,58 @@ const TEXT_PROBES: readonly TextProbe[] = [
   { pair: "dimmed-text", role: "neutral", text: "--ui-text-dimmed" },
 ];
 
+const CARD_SURFACE = "--dms-surface-card";
+const HEADER_SURFACE = "--dms-surface-header";
+const SIDEBAR_SURFACE = "--dms-surface-sidebar";
+
+/** A header that draws no fill: its text sits on the canvas itself, which the Health panel does not measure. */
+const NO_FILL = /^(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/i;
+
+/**
+ * The colours the page's text is measured on: the page, the card over every
+ * colour the canvas can show, and the header over them when the design gives
+ * it a fill.
+ */
+function textSurfaces(variables: Readonly<Record<string, string>>): string[] {
+  const page = resolvedColour(variables, "--ui-bg");
+  if (page === undefined) return [];
+  const header = variables[HEADER_SURFACE]?.trim();
+  return [
+    ...new Set([
+      page,
+      ...(surfaceTextsOverCanvas(variables, CARD_SURFACE) ?? []),
+      ...(header === undefined || NO_FILL.test(header)
+        ? []
+        : (surfaceTextsOverCanvas(variables, HEADER_SURFACE) ?? [])),
+    ]),
+  ];
+}
+
+/** The ratio of `text` on the surface it reads worst on, and that surface, or undefined for a text or a surface that is not `#rrggbb`. */
+function worstOn(
+  text: string,
+  surfaces: readonly string[],
+): { ratio: number; surface: string } | undefined {
+  let worst: { ratio: number; surface: string } | undefined;
+  for (const surface of surfaces) {
+    const ratio = contrastRatio(text, surface);
+    if (ratio === undefined) return undefined;
+    if (worst === undefined || ratio < worst.ratio) worst = { ratio, surface };
+  }
+  return worst;
+}
+
 function textFindings(
   canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
   const variables = canvasValues[scheme];
-  const surface = resolvedColour(variables, "--ui-bg");
-  if (surface === undefined) return [];
+  const surfaces = textSurfaces(variables);
   return TEXT_PROBES.flatMap((probe): ContrastFinding[] => {
     const text = resolvedColour(variables, probe.text);
-    const ratio = text === undefined ? undefined : contrastRatio(text, surface);
-    const severity = ratio === undefined ? undefined : severityOf(ratio);
-    if (text === undefined || ratio === undefined || !severity) return [];
+    const worst = text === undefined ? undefined : worstOn(text, surfaces);
+    const severity = worst === undefined ? undefined : severityOf(worst.ratio);
+    if (text === undefined || worst === undefined || !severity) return [];
     return [
       {
         kind: "contrast",
@@ -173,9 +216,9 @@ function textFindings(
         role: probe.role,
         scheme,
         contrast: "normal",
-        ratio,
+        ratio: worst.ratio,
         text,
-        surface,
+        surface: worst.surface,
         ownInk: false,
       },
     ];
@@ -230,20 +273,32 @@ const SIDEBAR_PROBES: readonly SidebarProbe[] = [
   },
 ];
 
+/** What the sidebar's own background reads as: its surface over every colour the canvas can show, else its colour. */
+function sidebarColours(variables: Readonly<Record<string, string>>): string[] {
+  const shown = surfaceTextsOverCanvas(variables, SIDEBAR_SURFACE);
+  if (shown !== undefined) return [...new Set(shown)];
+  const own = resolvedColour(variables, SIDEBAR_BG);
+  return own === undefined ? [] : [own];
+}
+
 function sidebarFindings(
   canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
   const variables = canvasValues[scheme];
   return SIDEBAR_PROBES.flatMap((probe): ContrastFinding[] => {
-    const surface = probe.onFirstOpaque
-      .map((name) => resolvedColour(variables, name))
-      .find((colour) => colour !== undefined);
-    if (surface === undefined) return [];
+    const surfaces = probe.onFirstOpaque
+      .map((name) => {
+        if (name === SIDEBAR_BG) return sidebarColours(variables);
+        const colour = resolvedColour(variables, name);
+        return colour === undefined ? [] : [colour];
+      })
+      .find((colours) => colours.length > 0);
+    if (surfaces === undefined) return [];
     const text = resolvedColour(variables, probe.text);
-    const ratio = text === undefined ? undefined : contrastRatio(text, surface);
-    const severity = ratio === undefined ? undefined : severityOf(ratio);
-    if (text === undefined || ratio === undefined || !severity) return [];
+    const worst = text === undefined ? undefined : worstOn(text, surfaces);
+    const severity = worst === undefined ? undefined : severityOf(worst.ratio);
+    if (text === undefined || worst === undefined || !severity) return [];
     return [
       {
         kind: "contrast",
@@ -253,9 +308,9 @@ function sidebarFindings(
         atom: probe.atom,
         scheme,
         contrast: "normal",
-        ratio,
+        ratio: worst.ratio,
         text,
-        surface,
+        surface: worst.surface,
         ownInk: false,
       },
     ];

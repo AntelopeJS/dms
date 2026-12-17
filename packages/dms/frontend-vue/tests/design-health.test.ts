@@ -92,13 +92,23 @@ const DECLARED = {
   dark: { "--ui-secondary": "var(--ui-color-secondary-400)" },
 };
 
+/** The values a sidebar background sets: the compiler draws the sidebar's surface from it, so a test that sets one sets the other. */
+function withSidebarSurface(
+  values: Record<string, string>,
+): Record<string, string> {
+  const background = values["--dms-sidebar-bg"];
+  return background === undefined
+    ? values
+    : { "--dms-surface-sidebar": background, ...values };
+}
+
 function dms(
   light: Record<string, string> = {},
   dark: Record<string, string> = {},
 ): CompiledValues {
   return {
-    light: { ...COMPILED_DMS_DEFAULT.light, ...light },
-    dark: { ...COMPILED_DMS_DEFAULT.dark, ...dark },
+    light: { ...COMPILED_DMS_DEFAULT.light, ...withSidebarSurface(light) },
+    dark: { ...COMPILED_DMS_DEFAULT.dark, ...withSidebarSurface(dark) },
     increasedContrast: COMPILED_DMS_DEFAULT.increasedContrast,
   };
 }
