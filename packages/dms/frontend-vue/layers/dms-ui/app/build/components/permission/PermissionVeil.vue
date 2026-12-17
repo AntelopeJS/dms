@@ -31,12 +31,9 @@ const props = withDefaults(defineProps<Props>(), {
 const veil = tv({
   slots: {
     root: "relative isolate min-w-0",
-    veil: [
-      "pointer-events-auto absolute inset-0 z-10 rounded-[inherit] backdrop-blur-xs",
-      "bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-bg)_84%,transparent)_0_10px,color-mix(in_srgb,var(--ui-bg)_70%,transparent)_10px_20px)]",
-    ],
+    veil: "pointer-events-auto absolute inset-0 z-10 rounded-[inherit]",
     badge: [
-      "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-pill border-thin px-2.5 whitespace-nowrap backdrop-blur-md",
+      "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-pill border-thin px-2.5 whitespace-nowrap backdrop-blur-(--dms-blur-badge)",
       EYEBROW_CLASS,
     ],
     icon: "size-3.25 shrink-0",
@@ -45,19 +42,20 @@ const veil = tv({
     hidden: {
       true: {
         root: "overflow-hidden rounded-(--dms-radius-card)",
+        veil: "backdrop-blur-(--dms-blur-veil) bg-(image:--dms-veil-hidden-image)",
         badge:
           "text-error top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-(--dms-error-line) bg-(--dms-error-tint)",
       },
       false: {
         badge:
-          "text-warning -top-3 right-4 border-(--dms-warning-line) [background:linear-gradient(var(--dms-warning-tint),var(--dms-warning-tint)),var(--ui-bg)]",
+          "text-warning -top-3 right-4 border-(--dms-warning-line) bg-default bg-(image:--dms-wash-warning-image)",
       },
     },
 
     partial: {
       true: {
         root: "rounded-(--dms-radius-card)",
-        veil: "pointer-events-none backdrop-blur-none bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-warning)_10%,transparent)_0_10px,transparent_10px_20px)]",
+        veil: "pointer-events-none bg-(image:--dms-veil-partial-image)",
       },
     },
   },

@@ -97,7 +97,7 @@ const theme = tv({
     },
     hatched: {
       true: {
-        root: "bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-text-highlighted)_5%,transparent)_0_1px,transparent_1px_10px)]",
+        root: "bg-(image:--dms-hatch-image)",
       },
     },
   },

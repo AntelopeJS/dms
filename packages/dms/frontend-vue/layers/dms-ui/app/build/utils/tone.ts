@@ -28,19 +28,13 @@ export const DMS_TONE_WELL: Record<Tone, string> = {
 
 /** The wash of a tinted card: the tone's tint laid over the card's own surface, and its line as the border. */
 export const DMS_TONE_CARD: Record<Tone, string> = {
-  neutral:
-    "bg-linear-to-b from-(--ui-bg-elevated) to-(--ui-bg-elevated) border-(--ui-border-accented)",
-  primary:
-    "bg-linear-to-b from-(--dms-accent-tint) to-(--dms-accent-tint) border-(--dms-accent-line)",
-  secondary:
-    "bg-linear-to-b from-secondary/10 to-secondary/10 border-secondary/35",
-  success:
-    "bg-linear-to-b from-(--dms-success-tint) to-(--dms-success-tint) border-(--dms-success-line)",
-  warning:
-    "bg-linear-to-b from-(--dms-warning-tint) to-(--dms-warning-tint) border-(--dms-warning-line)",
-  error:
-    "bg-linear-to-b from-(--dms-error-tint) to-(--dms-error-tint) border-(--dms-error-line)",
-  info: "bg-linear-to-b from-(--dms-info-tint) to-(--dms-info-tint) border-(--dms-info-line)",
+  neutral: "bg-(image:--dms-wash-neutral-image) border-(--ui-border-accented)",
+  primary: "bg-(image:--dms-wash-primary-image) border-(--dms-accent-line)",
+  secondary: "bg-(image:--dms-wash-secondary-image) border-secondary/35",
+  success: "bg-(image:--dms-wash-success-image) border-(--dms-success-line)",
+  warning: "bg-(image:--dms-wash-warning-image) border-(--dms-warning-line)",
+  error: "bg-(image:--dms-wash-error-image) border-(--dms-error-line)",
+  info: "bg-(image:--dms-wash-info-image) border-(--dms-info-line)",
 };
 
 /** v2 .status: the tone text on a soft tint of it. */

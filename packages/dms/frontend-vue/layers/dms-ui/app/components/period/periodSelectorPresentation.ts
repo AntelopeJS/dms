@@ -292,8 +292,7 @@ export function usePeriodSelectorRangeLabels(
   };
 }
 
-const COMPARISON_KEY_ACTIVE =
-  "bg-[repeating-linear-gradient(90deg,var(--dms-chart-2)_0_4px,transparent_4px_7px)]";
+const COMPARISON_KEY_ACTIVE = "bg-(image:--dms-comparison-key-image)";
 const COMPARISON_KEY_NONE = "bg-(--ui-border-accented)";
 
 export function comparisonKeyClass(active: boolean): string {

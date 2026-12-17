@@ -63,7 +63,7 @@ describe("the wash of a toned KPI card", () => {
     "leaves the %s variant untinted with no tone (fails when a default tone is washed in)",
     async (variant) => {
       const root = cardRoot(await render({ variant }));
-      expect(root).not.toContain("bg-linear-to-b");
+      expect(root).not.toContain("--dms-wash-");
       expect(root).not.toContain("-line)");
     },
   );

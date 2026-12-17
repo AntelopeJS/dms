@@ -80,7 +80,7 @@ const {
             />
           </div>
           <span
-            class="text-3xs bg-media-overlay/55 text-on-media-overlay absolute bottom-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] truncate rounded-md px-1.5 py-0.5 font-medium backdrop-blur-sm"
+            class="text-3xs bg-media-overlay/55 text-on-media-overlay absolute bottom-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] truncate rounded-md px-1.5 py-0.5 font-medium backdrop-blur-(--dms-blur-chrome)"
           >
             {{ item.filename }}
           </span>
@@ -104,7 +104,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-default/90 text-muted hover:bg-default hover:text-primary shadow-sm backdrop-blur-sm"
+                class="bg-default/90 text-muted hover:bg-default hover:text-primary shadow-sm backdrop-blur-(--dms-blur-chrome)"
                 @click.stop="setPrincipal(item.id)"
               />
             </UTooltip>
@@ -114,7 +114,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-sm"
+                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-(--dms-blur-chrome)"
                 @click.stop="openDetail(item.id)"
               />
             </UTooltip>
@@ -124,14 +124,14 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-sm"
+                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-(--dms-blur-chrome)"
                 @click.stop="removeItem(item.id)"
               />
             </UTooltip>
           </div>
           <div
             v-if="item.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-xs"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-(--dms-blur-veil)"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ item.progress }}%
@@ -147,7 +147,7 @@ const {
           </div>
           <div
             v-else-if="failureLabelKey(item)"
-            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-xs"
+            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-(--dms-blur-veil)"
           >
             <span
               class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
@@ -261,7 +261,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-sm"
+                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-(--dms-blur-chrome)"
                 @click="openFilePicker"
               />
             </UTooltip>
@@ -271,14 +271,14 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-sm"
+                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-(--dms-blur-chrome)"
                 @click="removeItem(singleItem.id)"
               />
             </UTooltip>
           </div>
           <div
             v-if="singleItem.status === 'uploading'"
-            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-xs"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 backdrop-blur-(--dms-blur-veil)"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ singleItem.progress }}%
@@ -294,7 +294,7 @@ const {
           </div>
           <div
             v-else-if="failureLabelKey(singleItem)"
-            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-xs"
+            class="bg-error/15 absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-(--dms-blur-veil)"
           >
             <span
               class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"

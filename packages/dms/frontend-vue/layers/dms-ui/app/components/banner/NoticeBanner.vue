@@ -47,11 +47,11 @@ const emit = defineEmits<BannerEmits>();
 const slots = defineSlots<BannerSlots>();
 
 const SURFACE: Record<BannerTone, string> = {
-  warning: "border-warning/40 from-warning/10",
-  info: "border-info/40 from-info/10",
-  primary: "border-primary/40 from-primary/10",
-  success: "border-success/40 from-success/10",
-  error: "border-error/40 from-error/10",
+  warning: "border-warning/40 bg-(image:--dms-notice-warning-image)",
+  info: "border-info/40 bg-(image:--dms-notice-info-image)",
+  primary: "border-primary/40 bg-(image:--dms-notice-primary-image)",
+  success: "border-success/40 bg-(image:--dms-notice-success-image)",
+  error: "border-error/40 bg-(image:--dms-notice-error-image)",
 };
 
 const SIZE_ROOT: Record<BannerSize, string> = {
@@ -81,7 +81,7 @@ const DISMISS_BUTTON = {
 } as const;
 
 const alertUi = computed(() => ({
-  root: `items-center border-thin ring-0 bg-default bg-linear-100 to-transparent to-70% max-sm:flex-wrap ${SIZE_ROOT[props.size]} ${SURFACE[props.tone]}`,
+  root: `items-center border-thin ring-0 bg-default max-sm:flex-wrap ${SIZE_ROOT[props.size]} ${SURFACE[props.tone]}`,
   wrapper: SIZE_WRAPPER[props.size],
   title: "text-highlighted text-sm font-semibold",
   description: `text-muted text-md leading-relaxed ${SIZE_DESCRIPTION[props.size]}`,

@@ -65,7 +65,7 @@ function select(tenant: MockupTenant): void {
       data-dms-mockup-workspace-trigger
     >
       <span
-        class="from-primary-500 to-primary-600 text-md inline-flex size-6.5 shrink-0 items-center justify-center rounded-md bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
+        class="text-md inline-flex size-6.5 shrink-0 items-center justify-center rounded-md bg-(image:--dms-workspace-mark-image) font-bold text-(--dms-accent-on-fill)"
       >
         {{ initialOf(current?.name ?? "") }}
       </span>
@@ -115,7 +115,7 @@ function select(tenant: MockupTenant): void {
               @click="select(tenant)"
             >
               <span
-                class="from-primary-500 to-primary-600 text-2xs inline-flex size-5.5 shrink-0 items-center justify-center rounded-sm bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
+                class="text-2xs inline-flex size-5.5 shrink-0 items-center justify-center rounded-sm bg-(image:--dms-workspace-mark-image) font-bold text-(--dms-accent-on-fill)"
                 aria-hidden="true"
               >
                 {{ initialOf(tenant.name) }}

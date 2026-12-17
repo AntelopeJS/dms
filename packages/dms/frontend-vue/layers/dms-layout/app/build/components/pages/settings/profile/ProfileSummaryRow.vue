@@ -79,7 +79,7 @@ const { t } = useI18n();
         :aria-label="t('dms.a11y.loading')"
         as="span"
         aria-hidden="true"
-        class="bg-transparent bg-[linear-gradient(var(--dms-skeleton),var(--dms-skeleton))] box-decoration-clone bg-size-[100%_12px] bg-center bg-no-repeat text-transparent select-none"
+        class="bg-transparent bg-(image:--dms-skeleton-image) box-decoration-clone bg-size-[100%_12px] bg-center bg-no-repeat text-transparent select-none"
       >
         {{ placeholderText }}
       </USkeleton>

@@ -13,7 +13,7 @@ const { t } = useI18n();
 <template>
   <section
     v-if="pins.tray.value.length"
-    class="border-default bg-default/95 border-thin w-64 space-y-2 rounded-lg p-2 shadow-md backdrop-blur"
+    class="border-default bg-default/95 border-thin w-64 space-y-2 rounded-lg p-2 shadow-md backdrop-blur-(--dms-blur-chrome)"
     :aria-label="t('dms.mockup.pin_tray')"
     data-dms-mockup-pin-tray
   >
