@@ -96,7 +96,10 @@ export interface ChartSeries {
   data: Array<ChartSeriesPoint | ChartCandlePoint | ChartRangePoint | number>;
   type?: EnumOption<ChartType>;
   color?: ChartColorValue;
-  /** Stroke width in pixels; overrides chart and comparison defaults. */
+  /**
+   * Stroke width in pixels; overrides the chart's `strokeWidth`, the
+   * comparison defaults and the design system's line width.
+   */
   strokeWidth?: number;
   /** Dash length in pixels; zero draws a solid stroke. Overrides comparison defaults. */
   strokeDashArray?: number;
@@ -174,6 +177,11 @@ export interface YRange {
 }
 
 interface XYChartProps extends BaseChartProps {
+  /**
+   * Draws the horizontal grid lines, in the design system's grid style. `false`
+   * hides them whatever the design system says; `true`, the default, takes its
+   * style, which can be no grid.
+   */
   showGrid?: boolean;
   staticDataset?: ChartSeries[];
   yRange?: YRange;
@@ -206,6 +214,10 @@ interface XYChartProps extends BaseChartProps {
 
 export interface LineChartProps extends XYChartProps {
   type: ChartType.LINE;
+  /**
+   * Line width in pixels. A width wins over the design system's line width,
+   * which a line draws at otherwise.
+   */
   strokeWidth?: number;
 }
 
@@ -224,6 +236,10 @@ export interface BarChartProps extends XYChartProps {
   type: ChartType.BAR;
   stacked?: boolean;
   barWidth?: number;
+  /**
+   * Rounds the bars' ends with the design system's bar radius, which is true
+   * by default. `false` draws square ends whatever the design system says.
+   */
   roundedCorners?: boolean;
   orientation?: EnumOption<AxeOrientation>;
 }
@@ -232,6 +248,10 @@ export interface ColumnChartProps extends XYChartProps {
   type: ChartType.COLUMN;
   stacked?: boolean;
   columnWidth?: number;
+  /**
+   * Rounds the columns' tops with the design system's bar radius, which is
+   * true by default. `false` draws square tops whatever the design system says.
+   */
   roundedCorners?: boolean;
 }
 
@@ -276,8 +296,10 @@ export interface DonutChartProps extends CircularChartProps {
   centralLabel?: string;
   centralSubLabel?: string;
   /**
-   * Ring thickness in percent of the radius (24 by default). Slices carry
-   * their percent label from 35 up; a thinner ring cannot hold the text.
+   * Ring thickness in percent of the radius. A value wins over the design
+   * system's donut thickness, which the ring takes otherwise (24 in the DMS
+   * default). Slices carry their percent label from 35 up; a thinner ring
+   * cannot hold the text.
    */
   arcWidth?: number;
 }
