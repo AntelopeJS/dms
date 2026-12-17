@@ -29,6 +29,8 @@ export type ContrastPair =
   | "sidebar-text"
   | "sidebar-muted-text"
   | "sidebar-dimmed-text"
+  | "sidebar-surface-text"
+  | "sidebar-field-text"
   | "sidebar-active-text";
 
 /** The atoms whose own colours the Health panel measures, and whose card its "Go to" opens. */
@@ -184,46 +186,60 @@ interface SidebarProbe {
   pair: Extract<ContrastPair, `sidebar-${string}`>;
   atom: HealthAtom;
   text: string;
+  onFirstOpaque: readonly string[];
 }
 
+const SIDEBAR_BG = "--dms-sidebar-bg";
+
 const SIDEBAR_PROBES: readonly SidebarProbe[] = [
-  { pair: "sidebar-text", atom: "sidebar", text: "--dms-sidebar-text" },
+  {
+    pair: "sidebar-text",
+    atom: "sidebar",
+    text: "--dms-sidebar-text",
+    onFirstOpaque: [SIDEBAR_BG],
+  },
   {
     pair: "sidebar-muted-text",
     atom: "sidebar",
     text: "--dms-sidebar-text-muted",
+    onFirstOpaque: [SIDEBAR_BG],
   },
   {
     pair: "sidebar-dimmed-text",
     atom: "sidebar",
     text: "--dms-sidebar-text-dimmed",
+    onFirstOpaque: [SIDEBAR_BG],
+  },
+  {
+    pair: "sidebar-surface-text",
+    atom: "sidebar",
+    text: "--dms-sidebar-text-muted",
+    onFirstOpaque: ["--dms-sidebar-surface"],
+  },
+  {
+    pair: "sidebar-field-text",
+    atom: "sidebar",
+    text: "--dms-sidebar-text-dimmed",
+    onFirstOpaque: ["--dms-sidebar-field"],
   },
   {
     pair: "sidebar-active-text",
     atom: "nav",
     text: "--dms-sidebar-nav-active-text",
+    onFirstOpaque: ["--dms-sidebar-nav-active-bg", SIDEBAR_BG],
   },
 ];
 
-/**
- * The sidebar's text on its own background, as the board draws them. The
- * active item's text is measured on its fill when the style makes it an
- * opaque colour (solid), else on the sidebar's background, which a tint or an
- * outline leaves under the text.
- */
 function sidebarFindings(
   canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
   const variables = canvasValues[scheme];
-  const background = resolvedColour(variables, "--dms-sidebar-bg");
-  if (background === undefined) return [];
   return SIDEBAR_PROBES.flatMap((probe): ContrastFinding[] => {
-    const surface =
-      probe.pair === "sidebar-active-text"
-        ? (resolvedColour(variables, "--dms-sidebar-nav-active-bg") ??
-          background)
-        : background;
+    const surface = probe.onFirstOpaque
+      .map((name) => resolvedColour(variables, name))
+      .find((colour) => colour !== undefined);
+    if (surface === undefined) return [];
     const text = resolvedColour(variables, probe.text);
     const ratio = text === undefined ? undefined : contrastRatio(text, surface);
     const severity = ratio === undefined ? undefined : severityOf(ratio);

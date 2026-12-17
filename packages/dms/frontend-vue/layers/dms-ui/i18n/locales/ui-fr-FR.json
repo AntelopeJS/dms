@@ -2040,6 +2040,8 @@
         "contrast_sidebar_text": "{ratio}:1 — texte de la barre latérale sur son fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_sidebar_muted_text": "{ratio}:1 — texte atténué sur le fond de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_sidebar_dimmed_text": "{ratio}:1 — texte estompé sur le fond de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_surface_text": "{ratio}:1 — texte atténué sur une puce ou un bouton contour de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_sidebar_field_text": "{ratio}:1 — texte indicatif d'un champ de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_sidebar_active_text": "{ratio}:1 — élément de menu actif de la barre latérale ({scheme}) : {text} sur {surface}. AA demande {aa}:1."
       }
     },

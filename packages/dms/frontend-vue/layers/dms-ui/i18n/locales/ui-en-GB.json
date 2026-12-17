@@ -2040,6 +2040,8 @@
         "contrast_sidebar_text": "{ratio}:1 — sidebar text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_sidebar_muted_text": "{ratio}:1 — muted text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_sidebar_dimmed_text": "{ratio}:1 — dimmed text on the sidebar background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_surface_text": "{ratio}:1 — muted text on a chip or outline button of the sidebar ({scheme}): {text} on {surface}. AA needs {aa}:1.",
+        "contrast_sidebar_field_text": "{ratio}:1 — placeholder in a field of the sidebar ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_sidebar_active_text": "{ratio}:1 — active menu item in the sidebar ({scheme}): {text} on {surface}. AA needs {aa}:1."
       }
     },

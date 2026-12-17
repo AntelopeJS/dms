@@ -295,6 +295,24 @@ describe("the sidebar's health", () => {
     ]);
   });
 
+  it("reports the muted text on the sidebar's surface and the dimmed text on its field when a dark sidebar lights its text but keeps the page's surface and field (fails when the chips, outline buttons and search are measured on the sidebar's background)", () => {
+    const lit = {
+      "--dms-sidebar-bg": "#101418",
+      "--dms-sidebar-text": "#f4f6f8",
+      "--dms-sidebar-text-muted": "#c9d1d9",
+      "--dms-sidebar-text-dimmed": "#aab4bf",
+      "--dms-sidebar-nav-active-text": "#f4f6f8",
+    };
+    const pairs = designHealth(input({ values: dms(lit, lit) })).flatMap(
+      (finding) =>
+        finding.kind === "contrast" && finding.scheme === "light"
+          ? [finding.pair]
+          : [],
+    );
+
+    expect(pairs).toEqual(["sidebar-surface-text", "sidebar-field-text"]);
+  });
+
   it("measures the active item on its fill when that is an opaque colour, else on the sidebar's background (fails when a tint is read as the surface or a solid fill is ignored)", () => {
     const solid = {
       "--dms-sidebar-nav-active-bg": "#ffee00",
