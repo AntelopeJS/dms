@@ -9,6 +9,7 @@ import {
 
 const CHOICES = design.settingChoices;
 
+export type ChartLegendMarker = (typeof CHOICES.legendMarker)[number];
 export type ChartGridStyle = (typeof CHOICES.grid)[number];
 export type ChartSeriesFill = (typeof CHOICES.seriesFill)[number];
 
@@ -19,6 +20,8 @@ export type ChartSeriesFill = (typeof CHOICES.seriesFill)[number];
 export interface ChartAtom {
   /** Bar corner radius in px, before the bar's own size clamps it. */
   barRadius: number;
+  /** The shape of the key Apex draws in its legend. */
+  legendMarker: ChartLegendMarker;
   gridStyle: ChartGridStyle;
   seriesFill: ChartSeriesFill;
   /** Outline width in px: nonzero only for an outlined series fill. */
@@ -49,6 +52,7 @@ const UNSET = {
 
 const VARIABLES = {
   barRadius: "--dms-chart-bar-radius",
+  legendMarker: "--dms-chart-marker-shape",
   gridStyle: "--dms-chart-grid-style",
   seriesFill: "--dms-chart-series-fill",
   outlineWidth: "--dms-chart-outline-width",
@@ -91,6 +95,7 @@ function readFont(): string {
 export function readChartAtom(): ChartAtom {
   return {
     barRadius: readChartLength(VARIABLES.barRadius) ?? UNSET.barRadius,
+    legendMarker: keyword(CHOICES.legendMarker, VARIABLES.legendMarker),
     gridStyle: keyword(CHOICES.grid, VARIABLES.gridStyle),
     seriesFill: keyword(CHOICES.seriesFill, VARIABLES.seriesFill),
     outlineWidth: readChartLength(VARIABLES.outlineWidth) ?? UNSET.outlineWidth,

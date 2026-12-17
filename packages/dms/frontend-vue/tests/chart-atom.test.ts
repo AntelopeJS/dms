@@ -19,6 +19,7 @@ import {
 
 const TODAY = {
   barRadius: 4,
+  legendMarker: "square",
   gridStyle: "solid",
   seriesFill: "flat",
   outlineWidth: 0,
@@ -49,6 +50,7 @@ describe("the chart atom as the chart reads it", () => {
   it("reads every variable", () => {
     chartVariables({
       "--dms-chart-bar-radius": "12px",
+      "--dms-chart-marker-shape": "circle",
       "--dms-chart-grid-style": "dashed",
       "--dms-chart-series-fill": "outlined",
       "--dms-chart-outline-width": "1px",
@@ -60,6 +62,7 @@ describe("the chart atom as the chart reads it", () => {
     });
     expect(readChartAtom()).toEqual({
       barRadius: 12,
+      legendMarker: "circle",
       gridStyle: "dashed",
       seriesFill: "outlined",
       outlineWidth: 1,
@@ -77,15 +80,18 @@ describe("the chart atom as the chart reads it", () => {
       chartVariables({
         "--dms-chart-grid-style": keyword,
         "--dms-chart-series-fill": keyword,
+        "--dms-chart-marker-shape": keyword,
       });
       expect(readChartAtom()).toMatchObject({
         gridStyle: "solid",
         seriesFill: "flat",
+        legendMarker: "square",
       });
     },
   );
 
   it.each([
+    ["legendMarker", "--dms-chart-marker-shape", "legendMarker"],
     ["grid", "--dms-chart-grid-style", "gridStyle"],
     ["seriesFill", "--dms-chart-series-fill", "seriesFill"],
   ] as const)(

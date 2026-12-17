@@ -111,6 +111,32 @@ describe("bar radius", () => {
   });
 });
 
+describe("legend marker", () => {
+  it.each(["square", "circle"] as const)(
+    "draws the legend key of a column chart as a %s (fails when the key is square whatever the design system says, which only the CSS corner can round)",
+    (form) => {
+      const legend = at(
+        optionsUnder({ "--dms-chart-marker-shape": form }),
+        "legend",
+        "markers",
+      );
+      expect(legend.shape).toBe(form);
+    },
+  );
+
+  it("draws the legend key of a donut as a circle too", () => {
+    const legend = at(
+      optionsUnder(
+        { "--dms-chart-marker-shape": "circle" },
+        { type: "donut", donutData: SLICES },
+      ),
+      "legend",
+      "markers",
+    );
+    expect(legend.shape).toBe("circle");
+  });
+});
+
 describe("grid", () => {
   it.each([
     ["solid", true, 0],

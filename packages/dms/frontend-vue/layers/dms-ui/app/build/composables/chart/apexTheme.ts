@@ -73,7 +73,10 @@ export function axisLabelStyle(color: string, theme: ApexThemeColors) {
   };
 }
 
-/** Legend with small square keys; the rounding comes from the host CSS. */
+/**
+ * Legend with small keys in the design system's marker shape, square until it
+ * says otherwise. The host CSS rounds the element that holds the key.
+ */
 export function buildLegend(
   input: UseApexChartInput,
   isCircular: boolean,
@@ -83,7 +86,7 @@ export function buildLegend(
     size: LEGEND_MARKER_SIZE,
     strokeWidth: 0,
   };
-  markers.shape = "square";
+  markers.shape = theme.atom.legendMarker;
   return {
     show: input.showLegend ?? true,
     position:
