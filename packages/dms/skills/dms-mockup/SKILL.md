@@ -184,6 +184,7 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--dms-sidebar-field`: The background of the fields inside the sidebar, such as its search.
 - `--dms-sidebar-hover`: The background of an item of the sidebar under the pointer.
 - `--dms-sidebar-on-active`: Text and icons on the fill of the active item of the sidebar.
+- `--dms-sidebar-surface`: The background of the chips and outline buttons inside the sidebar, such as its search shortcut and its New section button.
 - `--dms-sidebar-text`: The text of the items inside the sidebar.
 - `--dms-sidebar-text-dimmed`: The dimmed text inside the sidebar: placeholders and hints.
 - `--dms-sidebar-text-highlighted`: The strongest text inside the sidebar: the name of the project.

@@ -446,6 +446,7 @@
   "--dms-sidebar-nav-active-text",
   "--dms-sidebar-on-active",
   "--dms-sidebar-radius",
+  "--dms-sidebar-surface",
   "--dms-sidebar-text",
   "--dms-sidebar-text-dimmed",
   "--dms-sidebar-text-highlighted",

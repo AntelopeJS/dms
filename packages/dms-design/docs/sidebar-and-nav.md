@@ -50,6 +50,7 @@ The sidebar has a color scheme of its own. Each input is a DMS formula that foll
 | Token | Variable | Follows |
 | --- | --- | --- |
 | `dms.sidebar.bg` | `--dms-sidebar-bg` | `--dms-bg-sidebar` |
+| `dms.sidebar.surface` | `--dms-sidebar-surface` | `--ui-bg` |
 | `dms.sidebar.field` | `--dms-sidebar-field` | `--dms-bg-field` |
 | `dms.sidebar.text-highlighted` | `--dms-sidebar-text-highlighted` | `--ui-text-highlighted` |
 | `dms.sidebar.text` | `--dms-sidebar-text` | `--ui-text` |

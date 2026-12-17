@@ -93,6 +93,7 @@ const PUBLIC_CONTRACT = [
   "--dms-sidebar-field",
   "--dms-sidebar-hover",
   "--dms-sidebar-on-active",
+  "--dms-sidebar-surface",
   "--dms-sidebar-text",
   "--dms-sidebar-text-dimmed",
   "--dms-sidebar-text-highlighted",

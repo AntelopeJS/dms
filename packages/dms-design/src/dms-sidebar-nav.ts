@@ -8,6 +8,7 @@ import type { SETTING_CHOICES } from "./components";
  */
 export const SIDEBAR_SCHEME = {
   "--dms-sidebar-bg": "var(--dms-bg-sidebar)",
+  "--dms-sidebar-surface": "var(--ui-bg)",
   "--dms-sidebar-field": "var(--dms-bg-field)",
   "--dms-sidebar-text-highlighted": "var(--ui-text-highlighted)",
   "--dms-sidebar-text": "var(--ui-text)",
@@ -24,6 +25,8 @@ export const SIDEBAR_SCHEME = {
 /** What each variable of the sidebar's scheme colours inside the sidebar. */
 export const SIDEBAR_DESCRIPTIONS = {
   "--dms-sidebar-bg": "The background of the sidebar.",
+  "--dms-sidebar-surface":
+    "The background of the chips and outline buttons inside the sidebar, such as its search shortcut and its New section button.",
   "--dms-sidebar-field":
     "The background of the fields inside the sidebar, such as its search.",
   "--dms-sidebar-text-highlighted":

@@ -111,14 +111,6 @@
     background-attachment: fixed;
   }
 
-  /* The sidebar: a colour scope and a panel. It paints --dms-sidebar-bg and,
-     for everything inside, points the page's variables at the sidebar's, so
-     Nuxt UI's `text-muted`, `border-default` or `bg-primary/10`, which read
-     them on the element, draw the sidebar's colours. The sidebar's inputs
-     are declared on :root and inherited as computed values, so the remap
-     closes no cycle, and each one follows the page's value until a design
-     system pins it. The layout reads --dms-sidebar-inset, -radius and
-     -frame: flush is all zero. */
   .dms-sidebar {
     --ui-text-highlighted: var(--dms-sidebar-text-highlighted);
     --ui-text: var(--dms-sidebar-text);
@@ -131,6 +123,7 @@
     --dms-accent-fill: var(--dms-sidebar-active-fill);
     --dms-accent-on-fill: var(--dms-sidebar-on-active);
     --ui-on-primary: var(--dms-sidebar-on-active);
+    --ui-bg: var(--dms-sidebar-surface);
     --dms-bg-field: var(--dms-sidebar-field);
     --dms-nav-active-bg: var(--dms-sidebar-nav-active-bg);
     --dms-nav-active-bg-hover: var(--dms-sidebar-nav-active-bg-hover);

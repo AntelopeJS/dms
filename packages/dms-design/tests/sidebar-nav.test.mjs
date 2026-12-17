@@ -40,6 +40,7 @@ const valueSets = ({ resolved, increasedContrast }) =>
 
 const SIDEBAR_FOLLOWS = {
   "--dms-sidebar-bg": "--dms-bg-sidebar",
+  "--dms-sidebar-surface": "--ui-bg",
   "--dms-sidebar-field": "--dms-bg-field",
   "--dms-sidebar-text-highlighted": "--ui-text-highlighted",
   "--dms-sidebar-text": "--ui-text",
