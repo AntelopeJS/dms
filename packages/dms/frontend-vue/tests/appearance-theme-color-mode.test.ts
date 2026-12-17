@@ -10,7 +10,7 @@ import {
   ref,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AppearanceTheme from "../layers/dms-layout/app/build/components/pages/settings/theme/AppearanceTheme.vue";
+import AppearanceTheme from "../layers/dms-layout/app/entries/components/pages/settings/theme/AppearanceTheme";
 import {
   useForcedColorMode,
   useForcedColorModeReason,
