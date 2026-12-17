@@ -170,7 +170,7 @@ typescript.run("no-mono-outside-code in a script", rule, {
   invalid: [
     fontsIn(
       "a tv() slot and a template literal report, with no code element to exempt them",
-      'export const card = tv({ slots: { base: "font-mono text-xs", id: "font-mono" } });\nexport const a = `font-mono ${x}`;',
+      'export const card = tv({ slots: { base: "font-mono text-xs", id: "font-mono" } });\nexport const monoClass = `font-mono ${x}`;',
       [
         {
           from: '"font-mono text-xs"',

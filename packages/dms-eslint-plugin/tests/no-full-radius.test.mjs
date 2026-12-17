@@ -44,7 +44,7 @@ vue.run("no-full-radius in a class", rule, {
     {
       name: "a script file named for an avatar keeps every string",
       filename: "composables/useProfileAvatar.ts",
-      code: 'export const ring = "rounded-full border-thin";',
+      code: 'export const RING_CLASS = "rounded-full border-thin";',
     },
     {
       name: "a string inside a property named for an avatar keeps it, at any depth, as a Nuxt UI theme writes it",
@@ -114,13 +114,13 @@ vue.run("no-full-radius in a class", rule, {
     ),
     fixedFile(
       "a script string and a tv() slot report; a property whose key merely resembles an avatar elsewhere does not exempt a sibling",
-      'export const chip = tv({ slots: { base: "rounded-full px-2", dot: "rounded-full" } });\nexport const theme = { avatar: { root: "rounded-full" }, chip: { root: "rounded-s-full" } };',
+      'export const chip = tv({ slots: { base: "rounded-full px-2", dot: "rounded-full" } });\nexport const chipTheme = { avatar: { root: "rounded-full" }, chip: { root: "rounded-s-full" } };',
       [
         useClass("rounded-pill", "rounded-full"),
         useClass("rounded-pill", "rounded-full"),
         useClass("rounded-s-pill", "rounded-s-full"),
       ],
-      'export const chip = tv({ slots: { base: "rounded-pill px-2", dot: "rounded-pill" } });\nexport const theme = { avatar: { root: "rounded-full" }, chip: { root: "rounded-s-pill" } };',
+      'export const chip = tv({ slots: { base: "rounded-pill px-2", dot: "rounded-pill" } });\nexport const chipTheme = { avatar: { root: "rounded-full" }, chip: { root: "rounded-s-pill" } };',
       "chip.ts",
     ),
   ],
@@ -281,7 +281,7 @@ typescript.run(
       {
         name: "a string inside a property keyed avatar in any case passes",
         filename: "theme.ts",
-        code: 'export const t = { AvatarGroup: { base: "rounded-full" } };',
+        code: 'export const groupTheme = { AvatarGroup: { base: "rounded-full" } };',
       },
     ],
     invalid: [],

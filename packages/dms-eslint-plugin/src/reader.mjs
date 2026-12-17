@@ -38,12 +38,13 @@ const CLASS_WRITERS = new Set([
  * The findings of each kind of reading of a node, which every rule reads
  * instead of reading the node again.
  *
- * @type {Readonly<Record<"classes" | "colour" | "declarations", WeakMap<object, Finding[]>>>}
+ * @type {Readonly<Record<"classes" | "colour" | "declarations" | "variables", WeakMap<object, Finding[]>>>}
  */
 const findingsSharedByRules = {
   classes: new WeakMap(),
   colour: new WeakMap(),
   declarations: new WeakMap(),
+  variables: new WeakMap(),
 };
 
 /** The strings a declaration reader consumed, which the any-string colour reader leaves alone. */
@@ -92,6 +93,25 @@ function unknownVariables(text, start, variables, open = false) {
  * @param {number | undefined} base The offset of `text` in the file.
  * @param {Variables} variables
  * @param {boolean} [open] Whether an expression of the template literal continues `text`.
+ * @returns {Finding[]} The debts of each variable a word of `text` reads that nothing names.
+ */
+function variableFindings(text, base, variables, open = false) {
+  return [...text.matchAll(TOKEN)].flatMap((match) => {
+    const index = match.index ?? 0;
+    return unknownVariables(
+      match[0],
+      base === undefined ? undefined : base + index,
+      variables,
+      open && index + match[0].length === text.length,
+    );
+  });
+}
+
+/**
+ * @param {string} text
+ * @param {number | undefined} base The offset of `text` in the file.
+ * @param {Variables} variables
+ * @param {boolean} [open] Whether an expression of the template literal continues `text`.
  * @param {boolean} [leading] Whether an expression of the template literal precedes `text`.
  * @returns {Finding[]} The class debts of `text`; a word an expression cuts is no class of the rules that write the class back.
  */
@@ -130,6 +150,31 @@ function classFindings(text, base, variables, open = false, leading = false) {
 }
 
 /**
+ * @param {import("eslint").SourceCode} sourceCode
+ * @param {Variables} variables
+ * @param {Spanned} node
+ * @param {string} text
+ * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
+ */
+function colourFindings(sourceCode, variables, node, text) {
+  const base = offsetOf(sourceCode, node, text);
+  const seen = new Set();
+  return colourValueDebts(text, variables.email).flatMap(
+    ({ found, index, length }) => {
+      if (base === undefined && seen.has(found.message)) return [];
+      seen.add(found.message);
+      return [
+        {
+          found,
+          start: base === undefined ? undefined : base + index,
+          length: base === undefined ? 0 : length,
+        },
+      ];
+    },
+  );
+}
+
+/**
  * @param {readonly Declared[]} declarations
  * @param {Variables} variables
  * @returns {Finding[]} The debts of `declarations`.
@@ -159,6 +204,7 @@ function declarationFindings(declarations, variables) {
  * @param {DesignRule} rule
  * @returns {{
  *   classes: (node: Spanned, text: string, open?: boolean) => void,
+ *   variables: (node: Spanned, text: string, open?: boolean) => void,
  *   colour: (node: import("eslint").Rule.Node, text: string) => void,
  *   declarations: (node: Spanned, text: string) => void,
  *   declared: (node: Spanned, text: string, property: string) => void,
@@ -197,29 +243,6 @@ export function createReader(context, rule) {
       findingsSharedByRules[kind].set(node, findings);
     }
     for (const finding of findings) report(node, finding);
-  };
-
-  /**
-   * @param {Spanned} node
-   * @param {string} text
-   * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
-   */
-  const colourFindings = (node, text) => {
-    const base = offsetOf(sourceCode, node, text);
-    const seen = new Set();
-    return colourValueDebts(text, variables.email).flatMap(
-      ({ found, index, length }) => {
-        if (base === undefined && seen.has(found.message)) return [];
-        seen.add(found.message);
-        return [
-          {
-            found,
-            start: base === undefined ? undefined : base + index,
-            length: base === undefined ? 0 : length,
-          },
-        ];
-      },
-    );
   };
 
   /**
@@ -275,17 +298,33 @@ export function createReader(context, rule) {
         ),
       );
     },
+    variables: (node, text, open = false) => {
+      if (rule !== "no-unknown-variable" || readAsDeclarations.has(node))
+        return;
+      check("variables", node, () =>
+        variableFindings(
+          text,
+          offsetOf(sourceCode, node, text),
+          variables,
+          open,
+        ),
+      );
+    },
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;
       check("colour", node, () =>
-        isMaskValue(node) ? [] : colourFindings(node, text),
+        isMaskValue(node)
+          ? []
+          : colourFindings(sourceCode, variables, node, text),
       );
     },
     declarations,
     declared,
     literalColour: (node, text) => {
       if (rule !== "no-hard-colour") return;
-      check("colour", node, () => colourFindings(node, text));
+      check("colour", node, () =>
+        colourFindings(sourceCode, variables, node, text),
+      );
     },
     styleText: (node, text, base, scss = false) =>
       check("declarations", node, () => {
