@@ -1,0 +1,55 @@
+---
+title: "The primary button's fill"
+description: "The button atom's primaryFill choice: solid, gradient or glow, the variables it compiles to, the accent gradient token that pins the stops and how the compiler reads the label across them."
+mode: reference
+---
+
+`button` takes one named choice besides its steps, `primaryFill`. It sets the fill of the primary solid button, the button of the accent fill (`color: primary` with `variant: solid`). Like the choices of the `chart`, it is a default of the whole atom, set under `*`: a role or a variant scope that names it is refused. The first value is the look of the DMS default, so a design system that sets none renders the same as the default.
+
+| Setting | Values |
+| --- | --- |
+| `primaryFill` | `solid`, `gradient`, `glow` |
+
+A choice compiles to CSS variables, never to a rule. The button's classes read the two variables, and a token of either wins over the choice:
+
+| `primaryFill` | `--dms-accent-fill-image` | `--dms-accent-fill-glow` |
+| --- | --- | --- |
+| `solid` | `none` | `0 0 #0000` |
+| `gradient` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `0 0 #0000` |
+| `glow` | `linear-gradient(135deg, var(--dms-accent-gradient))` | `var(--dms-glow-accent)` |
+
+`--dms-accent-fill-glow` is `0 0 #0000` and never `none`, since Tailwind composes the shadows of an element into one list and `none` would cancel the others of the button. The button draws the image over its `--dms-accent-fill` color, and the glow as a shadow, so `solid` renders as the button did before the choice existed.
+
+## The accent gradient
+
+`--dms-accent-gradient` is a stop list, colors and positions with no shape around them, which the image above wraps in `linear-gradient(135deg, ...)`. The DMS default gives it the accent fill at 0 percent and the secondary 400 at 100 percent: `var(--dms-accent-fill) 0%, var(--ui-color-secondary-400) 100%`. A `gradient` token of the path `dms.accent-gradient` pins it, in light, in dark and in `resolved`:
+
+```json
+{
+  "dms": {
+    "accent-gradient": {
+      "$type": "gradient",
+      "$value": [
+        { "color": { "colorSpace": "srgb", "components": [0.486, 0.227, 0.929] }, "position": 0 },
+        { "color": { "colorSpace": "srgb", "components": [0.961, 0.62, 0.043] }, "position": 1 }
+      ]
+    }
+  }
+}
+```
+
+`--dms-accent-gradient` is in the contract the DMS gives agents and sketches. A sketch draws it as `linear-gradient(135deg, var(--dms-accent-gradient))`. `--dms-accent-fill-image` and `--dms-accent-fill-glow` are not.
+
+```json
+{
+  "components": {
+    "button": { "*": { "primaryFill": "glow" } }
+  }
+}
+```
+
+## The label on the gradient
+
+`--dms-accent-on-fill`, the ink of the primary button, is an `onColours` entry with an `image`: `var(--dms-accent-fill-image)`. When the image evaluates to `none`, the ink is chosen on the fill alone, as for any role. Otherwise the compiler reads the colors the label sits on: the fill, and every stop color of every gradient in the image composited source over onto the fill, however translucent. An ink must read at 4.5:1 on each of them, the worst case. The first of the entry's `inks` that does is written. When none does, the compiler writes `#000000` or `#ffffff`, whichever has the better worst ratio.
+
+An image the compiler cannot read, one with a layer that is not a `linear-`, `radial-` or `conic-gradient()` or a stop whose color is not `#rrggbb` or `rgba()` once the variables are read, is an issue that names the variable and the image. Declare a token of the variable, the design system's own ink, to pin it. The image is read by `imageStopColours`, which the package exports with `fillSurfaces` and `compositeOver`: it reads `none` and any list of top-level gradients, skips each gradient's direction or size, and returns the colors of the stops, one list per layer.

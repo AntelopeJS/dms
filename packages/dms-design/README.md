@@ -115,11 +115,11 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface`, the `chart` and the `canvas` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell`, the `surface`, the `chart` and the `canvas` are DMS atoms that compile to variables instead, as does the `primaryFill` choice of the `button`. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
-| `button` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`, `ghost`, `link`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
+| `button` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`, `ghost`, `link`) | `padX`, `padY`, `text`, `radius`; `fill`, `color` and `primaryFill` under `*` |
 | `badge` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
 | `input` | `*` | `padX`, `padY`, `text`, `radius`; `fill` (`outline`, `soft`, `subtle`, `ghost`, `none`) |
 | `card` | `*` | `radius` |
@@ -142,7 +142,7 @@ Each stepped setting takes a step:
 
 The `label` atom is the small label of the dashboard: its eyebrow, which a DMS element marks with `dms-atom--label` or `data-dms-atom="label"`. Its defaults live in the dashboard's classes, so a design system that sets none renders the same as the DMS default.
 
-`fill` and `color` are the variant and the color an instance draws when it names none.
+`fill` and `color` are the variant and the color an instance draws when it names none. `primaryFill` is a named choice of the button, `solid`, `gradient` or `glow`, for the fill of the primary solid button: [The primary button's fill](docs/button.md) lists the variables it compiles to, the `dms.accent-gradient` token that pins the stops, and how the compiler chooses the label's ink across the gradient.
 
 ```json
 {
@@ -155,7 +155,7 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 ### The named choices
 
-`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `backdrop` (`glow`, `none`, `wash`, `aurora`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md) and [The canvas](docs/canvas.md) list the variables each choice compiles to and the tokens that pin them.
+`sidebar`, `nav`, `iconWell`, `surface`, `chart` and `canvas` take named choices, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`), `backdrop` (`glow`, `none`, `wash`, `aurora`). The `button` takes one too under `*`, `primaryFill` (`solid`, `gradient`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md), [Icon wells and surfaces](docs/icon-wells-and-surfaces.md), [The chart](docs/chart.md), [The canvas](docs/canvas.md) and [The primary button's fill](docs/button.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 
@@ -174,7 +174,7 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over.
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette.
-- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
+- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill, and on the gradient the button's `primaryFill` draws over it, and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
 - `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
 - `choiceFormulas`: the variables of each value of each [named choice](#the-named-choices), by atom, key and value. Every value of a key has its entry.
