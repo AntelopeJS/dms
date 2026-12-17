@@ -29,6 +29,19 @@ function fail(message) {
   process.exit(1);
 }
 
+/** Builds the design compiler, whose `dist` the spec imports to find the presets it draws when it loads. */
+function buildDesign() {
+  const built = spawnSync(
+    "pnpm",
+    ["--filter", "@antelopejs/dms-design", "build"],
+    { encoding: "utf8" },
+  );
+  if (built.status !== 0)
+    fail(
+      `building @antelopejs/dms-design failed:\n${built.stdout}${built.stderr}`,
+    );
+}
+
 /** Pulls the image unless the machine has it. */
 function ensureImage() {
   if (docker(["image", "inspect", image]).status === 0) return;
@@ -129,7 +142,8 @@ function removeContainer() {
  * the installed `@playwright/test` serves Chromium over a WebSocket, so the
  * pixels of every baseline come from the same fonts and rasterizer on a
  * developer's machine and on CI. The container is removed however the run
- * ends. The arguments go to `playwright test`, such as `--update-snapshots`.
+ * ends. The design compiler is built first, since the spec reads its presets.
+ * The arguments go to `playwright test`, such as `--update-snapshots`.
  *
  * @param {string[]} argv The command line's arguments
  * @returns {Promise<number>} The exit code of the check
@@ -139,6 +153,7 @@ async function main(argv) {
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => process.exit(1));
   }
+  buildDesign();
   ensureImage();
   process.on("exit", removeContainer);
   startServer();

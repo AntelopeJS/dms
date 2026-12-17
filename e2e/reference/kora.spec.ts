@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@antelopejs/dms/e2e";
 import {
   KORA_PAGE,
-  SCHEMES,
   parseDesigns,
+  schemesOf,
   writeKoraMockup,
 } from "./helpers/kora-mockup.js";
 
@@ -39,7 +39,7 @@ async function drawn(page: Page): Promise<void> {
 test.use({ dmsOptions: { backend: "dev" } });
 
 for (const design of DESIGNS) {
-  for (const scheme of SCHEMES) {
+  for (const scheme of schemesOf(design)) {
     const name = `kora-${design}-${scheme}`;
     test(`kora ${design} ${scheme}`, async ({ adminPage: page, dms }) => {
       await page.setViewportSize(WINDOW);
