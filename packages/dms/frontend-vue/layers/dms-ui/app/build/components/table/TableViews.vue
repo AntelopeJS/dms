@@ -226,7 +226,8 @@ const openTab = (id: string) => emit("open", id);
       :model-value="shownId ?? ''"
       :tabs="tabItems"
       :label="t('dms.table.views.title')"
-      class="me-auto min-w-0 border-b-0"
+      flat
+      class="me-auto min-w-0"
       @update:model-value="openTab"
     />
     <template v-else>

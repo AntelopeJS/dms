@@ -49,6 +49,8 @@ interface Props {
    * its own, full band height, the underline on the band's bottom rule.
    */
   inline?: boolean;
+  /** Draws no rule under the strip. */
+  flat?: boolean;
   /** Accessible name of the tab strip. */
   label?: string;
 }
@@ -82,6 +84,9 @@ const theme = tv({
         tab: "h-11",
       },
     },
+    flat: {
+      true: { root: "border-b-0" },
+    },
 
     previewLocked: {
       true: {
@@ -100,7 +105,9 @@ const theme = tv({
 const uiVariant = atomTheme("tableTabs", theme);
 
 const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
-const ui = computed(() => uiVariant({ inline: props.inline }));
+const ui = computed(() =>
+  uiVariant({ inline: props.inline, flat: props.flat }),
+);
 
 const DmsAutoLink = publicComponent("DmsAutoLink");
 
