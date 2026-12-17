@@ -46,6 +46,7 @@ const CHANGE_KINDS: Record<DesignChange["kind"], true> = {
   atoms: true,
   logo: true,
   start: true,
+  "sidebar-scheme": true,
 };
 
 let app: App | undefined;
