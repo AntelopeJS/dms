@@ -96,6 +96,8 @@ export interface FakeDesign {
   blockedBy: string[] | undefined;
   document: DesignDocument;
   platform: DesignDocument;
+  /** The color modes the system a read stands on supports; both while unset. */
+  colorModes?: readonly ("light" | "dark")[];
   version: number;
   system?: FakeSystem;
   writes: DesignWrite[];
@@ -178,6 +180,7 @@ export function snapshotAnswer(design: FakeDesign) {
           colors: Object.fromEntries(rolesOf(design.document)),
           values: fakeValues(design.document),
           increasedContrast: fakeValues(design.document),
+          colorModes: design.colorModes ?? ["light", "dark"],
         },
       },
       ...(isOffPlatform && {

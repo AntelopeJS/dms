@@ -63,6 +63,9 @@ const values = z.record(z.string(), z.string());
 export const designValuesSchema = z.object({ light: values, dark: values });
 const schemeValues = designValuesSchema;
 const roleColors = z.partialRecord(z.enum(DESIGN_ROLES), z.string());
+const colorModes = z
+  .array(z.enum(["light", "dark"]))
+  .default(["light", "dark"]);
 
 /** `design/` as the design routes answer it. */
 export const designDocumentSchema = z.object({
@@ -113,6 +116,7 @@ const answerSchema = z.object({
         colors: roleColors,
         values: schemeValues,
         increasedContrast: schemeValues,
+        colorModes,
       }),
     }),
     publicVariables: z.array(publicVariable),
@@ -182,6 +186,8 @@ export interface DesignSnapshot {
   document: DesignDocument | undefined;
   reason: string | undefined;
   colors: Partial<Record<DesignRole, string>>;
+  /** The color modes the design system supports, light before dark: one mode fixes every page drawn with the system in it. */
+  colorModes: readonly DesignScheme[];
   values: CompiledValues;
   publicVariables: readonly DesignPublicVariable[];
   hostedFonts: readonly string[];
@@ -226,6 +232,7 @@ export function parseDesignAnswer(
       document: design.editable ? design.document : undefined,
       reason: design.reason,
       colors: design.compiled.colors,
+      colorModes: design.compiled.colorModes,
       values: {
         ...design.compiled.values,
         increasedContrast: design.compiled.increasedContrast,

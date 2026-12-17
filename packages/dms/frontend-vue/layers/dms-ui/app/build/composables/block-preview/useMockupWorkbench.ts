@@ -378,6 +378,7 @@ function useWorkbenchCanvas(
     isResizing: mockup.panels.isResizing,
     variables: previewVariables,
     scheme: studio.canvasScheme,
+    fixedScheme: studio.fixedScheme,
     openPage: mockup.openPage,
     onDrawn: activation.acknowledge,
     onPosted: activation.posted,

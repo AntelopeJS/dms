@@ -44,6 +44,7 @@ import {
   designRevision,
   designSystemRevision,
 } from "../../utils/designRevision";
+import { onlyColorMode } from "../../utils/colorModes";
 import type { DrawnDesign } from "../../utils/mockupCaptures";
 import { roleColorChange, seedChange } from "./designColorChanges";
 import {
@@ -213,6 +214,7 @@ function useUnwrittenDesign(
         target.assets.value,
         atomsOf(snapshot.value),
       ),
+      fixedScheme: snapshot.value && onlyColorMode(snapshot.value.colorModes),
     };
   });
 

@@ -100,6 +100,8 @@ export function shownCapture(
 export interface DrawnDesign {
   fingerprint: string;
   variables: PreviewVariables;
+  /** The only color mode the design system supports, which every page is drawn in; none when it supports both. */
+  fixedScheme?: SketchScheme;
 }
 
 /** The sidebar's menu, left out of a page's key: it lists every page, so one page changing would recapture them all. */
@@ -132,7 +134,7 @@ export function captureKey(
   sidebar: MockupSidebarExtras = {},
 ): string {
   return designedCaptureKey(
-    pageDrawingDigest(page, locale, scheme, sidebar),
+    pageDrawingDigest(page, locale, scheme, sidebar, design.fixedScheme),
     design,
   );
 }
@@ -143,6 +145,7 @@ export function pageDrawingDigest(
   locale: string,
   scheme: SketchScheme,
   sidebar: MockupSidebarExtras = {},
+  fixed?: SketchScheme,
 ): string {
   return textDigest(
     JSON.stringify([
@@ -153,6 +156,7 @@ export function pageDrawingDigest(
         page.tree,
         { ...NO_MENU, ...sidebarExtras(sidebar) },
         scheme,
+        { fixed },
       ),
     ]),
   );

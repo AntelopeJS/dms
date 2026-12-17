@@ -76,6 +76,8 @@ interface PageFrameOptions {
   variables: Readonly<Ref<PreviewVariables>>;
   /** Light or dark, the canvas's scheme, for a page that names none. */
   scheme: Readonly<Ref<PreviewTheme>>;
+  /** The only color mode of the mockup's design system, which every page is drawn in; undefined while it supports both. */
+  fixedScheme: Readonly<Ref<PreviewTheme | undefined>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -124,6 +126,7 @@ function watchDrawnInputs(
       options.record,
       options.query,
       options.scheme,
+      options.fixedScheme,
     ],
     sync,
   );

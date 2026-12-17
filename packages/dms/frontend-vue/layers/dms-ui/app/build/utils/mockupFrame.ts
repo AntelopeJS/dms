@@ -314,10 +314,25 @@ export function withRenderData(
   };
 }
 
-/** The route values a page's blocks read in a render. */
+/** What a render reads besides the page: the route values its blocks read, and the only color mode of the mockup's design system. */
 interface RenderRoute {
   params?: Record<string, string>;
   query?: Record<string, string>;
+  fixed?: PreviewTheme;
+}
+
+/**
+ * The theme the preview draws `page` in: the only mode of the mockup's design
+ * system, `fixed`, which no page overrides; else the page's own theme; else
+ * the canvas's `scheme`.
+ */
+function pageTheme(
+  page: MockupPageState,
+  scheme: PreviewTheme,
+  fixed?: PreviewTheme,
+): PreviewTheme {
+  if (fixed !== undefined) return fixed;
+  return isPreviewTheme(page.options.theme) ? page.options.theme : scheme;
 }
 
 function renderIn(
@@ -325,13 +340,13 @@ function renderIn(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  { params, query }: RenderRoute,
+  { params, query, fixed }: RenderRoute,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
     ...(query && { query }),
     tree,
-    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
+    theme: pageTheme(page, scheme, fixed),
     locale: page.options.locale,
     padding: page.options.padding ?? true,
     navigation,
@@ -347,7 +362,8 @@ function renderIn(
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
+ * its live one, in the theme {@link pageTheme} gives, `fixed` being the only
+ * mode of the mockup's design system, and its locale,
  * inside `navigation`, under the page header its spec writes, in the page's
  * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
  * page's URL query `query`.
@@ -360,25 +376,31 @@ export function mockupPageRender(
   {
     params,
     query,
-  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
+    fixed,
+  }: {
+    params?: Record<string, string>;
+    query?: Record<string, string>;
+    fixed?: PreviewTheme;
+  } = {},
 ): PreviewRenderMessage {
-  return renderIn(scheme, page, tree, navigation, { params, query });
+  return renderIn(scheme, page, tree, navigation, { params, query, fixed });
 }
 
 /**
  * What the preview draws while the module store is open: no block, the
- * store under `header`, inside `navigation`, in the theme and the locale of
- * `page`, the page the viewer would otherwise show.
+ * store under `header`, inside `navigation`, in the theme {@link pageTheme}
+ * gives and the locale of `page`, the page the viewer would otherwise show.
  */
 export function mockupStoreRender(
   page: MockupPageState,
   navigation: PreviewNavigation,
   header: PreviewHeader,
   scheme: PreviewTheme,
+  fixed?: PreviewTheme,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     tree: [],
-    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
+    theme: pageTheme(page, scheme, fixed),
     locale: page.options.locale,
     padding: true,
     navigation,

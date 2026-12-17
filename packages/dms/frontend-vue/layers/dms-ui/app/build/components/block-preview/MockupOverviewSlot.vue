@@ -184,7 +184,9 @@ async function sync(): Promise<void> {
   const { fixtures } = read;
   bridge.post({
     ...withRenderData(
-      mockupPageRender(page, tree, navigation.value, props.drawing.scheme),
+      mockupPageRender(page, tree, navigation.value, props.drawing.scheme, {
+        fixed: props.drawing.fixed,
+      }),
       { scope, fixtures },
     ),
     renderId: render,
