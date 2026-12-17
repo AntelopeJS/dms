@@ -2,8 +2,8 @@ import {
   isNull,
   isNumber,
   isObject,
-} from "../../../../dms-core/app/utils/type-check";
-import type { RawOptionSection } from "../../build/composables/chart/apexRawOptions";
+} from "../../../../../dms-core/app/utils/type-check";
+import type { RawOptionSection } from "./apexRawOptions";
 
 const HALF = 2;
 /** A drawn radius this close to the one a shape can bear is left alone, so a redraw converges. */

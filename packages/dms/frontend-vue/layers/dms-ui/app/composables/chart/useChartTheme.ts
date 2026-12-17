@@ -1,5 +1,8 @@
-import { ref } from "vue";
 import { isString } from "../../../../dms-core/app/utils/type-check";
+import {
+  probeCssColor,
+  resetChartProbes,
+} from "../../build/composables/chart/chartProbe";
 import type { ChartSeries } from "./types";
 const DEFAULT_COLOR_NAME = "primary";
 const SAFE_FALLBACK = "var(--ui-primary)";
@@ -7,16 +10,14 @@ const MUTED_FALLBACK = "var(--ui-text-muted)";
 const HIGHLIGHT_FALLBACK = "var(--ui-text-toned)";
 const GRID_FALLBACK = "var(--ui-border)";
 const SURFACE_FALLBACK = "var(--ui-bg)";
-const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
-const OUTLINE_FALLBACK = "var(--ui-border)";
+const LABEL_FONT_VARIABLE = "--font-label";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];
 const SHADE_TOKEN =
   /^(primary|secondary|success|info|warning|error|neutral|accent)-(50|[1-9]00|950)$/;
 const CSS_VARIABLE = /^--[\w-]+$/;
 const CSS_VARIABLE_FUNCTION = /^var\((--[\w-]+)\)$/;
-const COLOR_CHANNEL_MAX = 255;
 const PERCENT_SCALE = 100;
 const PERCENT_SUFFIX = "%";
 /** CSS Color 4 `rgb(R G B / A)`, which Apex cannot parse: it splits on commas. */
@@ -64,151 +65,13 @@ function toCommaSeparatedRgb(color: string): string {
   return `rgba(${red}, ${green}, ${blue}, ${alphaValue(alpha)})`;
 }
 
-const probeCache = new Map<string, string>();
-const colorCacheGeneration = ref(0);
-
 /**
  * Invalidate what the chart read from the theme (colours, and the chart
  * atom's variables) for a theme change. A computed that read it reads the
  * generation in its cache key, so it recomputes.
  */
 export function clearChartColorCache(): void {
-  probeCache.clear();
-  colorCacheGeneration.value += 1;
-}
-
-function toApexColor(color: string, fallback: string): string {
-  if (!color || color === "transparent" || FULLY_TRANSPARENT.test(color))
-    return fallback;
-  if (color.startsWith("rgb")) return color;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const context = canvas.getContext("2d");
-  if (!context) return fallback;
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
-  if (!alpha) return fallback;
-
-  if (alpha === COLOR_CHANNEL_MAX) return `rgb(${red}, ${green}, ${blue})`;
-  return `rgba(${red}, ${green}, ${blue}, ${alpha / COLOR_CHANNEL_MAX})`;
-}
-
-/**
- * The root class (light / dark) is part of the cache key: a page without a
- * mounted chart has no theme observer to clear the cache when it flips, so a
- * chart mounted afterwards would otherwise read the other theme's colours.
- */
-function themeCacheScope(): string {
-  const surface = document.querySelector(DESIGN_SURFACE_SELECTOR)
-    ? "surface:"
-    : "";
-  return `${surface}${document.documentElement?.className ?? ""}`;
-}
-
-const DESIGN_SURFACE_SELECTOR = "[data-dms-component-card-body]";
-
-/**
- * The element the colour probe sits in: a card of the mockup's design surface
- * when the page has one, since its variables are scoped to that card and the
- * platform's `:root` values are not the design's.
- */
-function probeHost(): Element {
-  return document.querySelector(DESIGN_SURFACE_SELECTOR) ?? document.body;
-}
-
-function computedBackground(expression: string): string {
-  const probe = document.createElement("div");
-
-  probe.style.backgroundColor = expression;
-  probe.style.position = "absolute";
-  probe.style.visibility = "hidden";
-  probe.style.pointerEvents = "none";
-  const host = probeHost();
-  host.appendChild(probe);
-  const computed = getComputedStyle(probe).backgroundColor.trim();
-  host.removeChild(probe);
-  return computed;
-}
-
-/**
- * The colour of `var(varName, fallback)` as Apex reads it. A variable that
- * resolves to nothing usable falls back to the colour `fallback` itself
- * resolves to, and only a page with no document keeps `fallback` as written.
- */
-function probeCssColor(varName: string, fallback: string): string {
-  if (!hasDocumentBody()) return fallback;
-  const cacheKey = probeCacheKey("color", `${varName}:${fallback}`);
-  const cached = probeCache.get(cacheKey);
-  if (cached) return cached;
-  const resolved = toApexColor(
-    computedBackground(`var(${varName}, ${fallback})`),
-    "",
-  );
-  const final = resolved || toApexColor(computedBackground(fallback), fallback);
-  probeCache.set(cacheKey, final);
-  return final;
-}
-
-function hasDocumentBody(): boolean {
-  return typeof document !== "undefined" && !!document.body;
-}
-
-function probeCacheKey(kind: string, subject: string): string {
-  return `${colorCacheGeneration.value}:${themeCacheScope()}:${kind}:${subject}`;
-}
-
-/**
- * What a CSS variable holds where the colour probe sits, or an empty string
- * when it is unset or the page has no document. Read from the probe's host,
- * not the root: a mockup's design surface scopes its variables to a card.
- */
-export function readChartVariable(name: string): string {
-  if (!hasDocumentBody()) return "";
-  const cacheKey = probeCacheKey("variable", name);
-  const cached = probeCache.get(cacheKey);
-  if (cached !== undefined) return cached;
-  const value = getComputedStyle(probeHost()).getPropertyValue(name).trim();
-  probeCache.set(cacheKey, value);
-  return value;
-}
-
-/**
- * A length variable in pixels, or undefined when it is unset or holds no
- * length. `getComputedStyle` does not evaluate the `calc()` of a custom
- * property, so a probe element takes the variable as its width and the width
- * it computes is read back.
- */
-export function readChartLength(name: string): number | undefined {
-  if (readChartVariable(name) === "") return undefined;
-  const cacheKey = probeCacheKey("length", name);
-  const cached = probeCache.get(cacheKey);
-  if (cached !== undefined) return parseLength(cached);
-  const probe = document.createElement("div");
-  probe.style.width = `var(${name})`;
-  probe.style.position = "absolute";
-  probe.style.visibility = "hidden";
-  probe.style.pointerEvents = "none";
-  const host = probeHost();
-  host.appendChild(probe);
-  const computed = getComputedStyle(probe).width.trim();
-  host.removeChild(probe);
-  probeCache.set(cacheKey, computed);
-  return parseLength(computed);
-}
-
-function parseLength(computed: string): number | undefined {
-  const length = Number.parseFloat(computed);
-  return Number.isFinite(length) ? length : undefined;
-}
-
-/** A unitless number variable (a percentage of a radius), or undefined. */
-export function readChartNumber(name: string): number | undefined {
-  const raw = readChartVariable(name);
-  if (raw === "") return undefined;
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : undefined;
+  resetChartProbes();
 }
 
 function readCssVariable(name: string, fallback: string): string {
@@ -277,11 +140,6 @@ export function readThemeSurface(): string {
   return readCssVariable("--ui-bg", SURFACE_FALLBACK);
 }
 
-/** The default border colour: the outline of an outlined series. */
-export function readThemeOutline(): string {
-  return readCssVariable("--ui-border", OUTLINE_FALLBACK);
-}
-
 /** Band behind radial tracks and empty donut rings. */
 export function readThemeTrack(): string {
   return readCssVariable("--dms-bg-muted", GRID_FALLBACK);
@@ -303,4 +161,13 @@ function readFontStack(variable: string): string {
  */
 export function readThemeMonoFont(): string {
   return readFontStack(MONO_FONT_VARIABLE);
+}
+
+/**
+ * The label font stack (`--font-label`: the mono font until a design sets
+ * one) for the axis and data labels of a chart, as {@link readThemeMonoFont}
+ * reads the mono one.
+ */
+export function readThemeLabelFont(): string {
+  return readFontStack(LABEL_FONT_VARIABLE);
 }

@@ -13,6 +13,10 @@ import type {
   ChartSeries,
   DonutRecord,
 } from "../layers/dms-ui/app/composables/chart/types";
+import {
+  buildPlotOptions,
+  ringFitsSliceLabels,
+} from "../layers/dms-ui/app/composables/chart/apexPlotOptions";
 import { clearChartColorCache } from "../layers/dms-ui/app/composables/chart/useChartTheme";
 import { sectionIn } from "./fixtures/axisCallbacks";
 import { chartVariables, stubChartCss } from "./helpers/chart-css";
@@ -438,5 +442,19 @@ describe("dimmed comparison", () => {
     const gradient = at({ fill }, "fill", "gradient");
     expect(gradient.opacityFrom).toEqual([1, 1, 0.4]);
     expect(gradient.opacityTo).toEqual([0.6, 0.6, 0.6 * 0.4]);
+  });
+});
+
+describe("the plot builders a module imports", () => {
+  it("read the chart atom from the page when their caller passes none (fails when the atom parameter is required, which breaks a caller that predates it)", () => {
+    chartVariables({
+      "--dms-chart-bar-radius": "12px",
+      "--dms-chart-donut-thickness": "40",
+    });
+    clearChartColorCache();
+    const column: UseApexChartInput = { type: "column", series: SERIES };
+    const donut: UseApexChartInput = { type: "donut", donutData: SLICES };
+    expect(at(buildPlotOptions(column), "bar").borderRadius).toBe(12);
+    expect(ringFitsSliceLabels(donut)).toBe(true);
   });
 });

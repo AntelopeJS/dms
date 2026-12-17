@@ -1,10 +1,10 @@
 import { ownValue } from "../../../../../dms-core/app/utils/own-value";
 import {
+  probeCssColor,
   readChartLength,
   readChartNumber,
   readChartVariable,
-  readThemeOutline,
-} from "../../../composables/chart/useChartTheme";
+} from "./chartProbe";
 
 export type ChartGridStyle = "solid" | "dashed" | "none";
 export type ChartSeriesFill = "flat" | "gradient" | "outlined" | "hatched";
@@ -43,6 +43,9 @@ const SERIES_FILLS: Readonly<Record<ChartSeriesFill, ChartSeriesFill>> = {
   outlined: "outlined",
   hatched: "hatched",
 };
+
+const OUTLINE_VARIABLE = "--ui-border";
+const OUTLINE_FALLBACK = "var(--ui-border)";
 
 /** Pixels the atom's unset variables stand for: the chart as it drew before the atom. */
 const UNSET = {
@@ -98,7 +101,7 @@ export function readChartAtom(): ChartAtom {
     gridStyle: keyword(GRID_STYLES, "solid", VARIABLES.gridStyle),
     seriesFill: keyword(SERIES_FILLS, "flat", VARIABLES.seriesFill),
     outlineWidth: readChartLength(VARIABLES.outlineWidth) ?? UNSET.outlineWidth,
-    outlineColor: readThemeOutline(),
+    outlineColor: probeCssColor(OUTLINE_VARIABLE, OUTLINE_FALLBACK),
     donutThickness:
       readChartNumber(VARIABLES.donutThickness) ?? UNSET.donutThickness,
     lineWidth: readChartLength(VARIABLES.lineWidth) ?? UNSET.lineWidth,

@@ -2,7 +2,10 @@ import type { ApexOptions } from "apexcharts";
 import type { UseApexChartInput } from "./useApexChart.types";
 import type { ChartType } from "./types";
 import type { RawOptionSection } from "../../build/composables/chart/apexRawOptions";
-import type { ChartAtom } from "../../build/composables/chart/chartAtom";
+import {
+  readChartAtom,
+  type ChartAtom,
+} from "../../build/composables/chart/chartAtom";
 import {
   readThemeDimmed,
   readThemeHighlighted,
@@ -61,10 +64,13 @@ function donutSizeFor(input: UseApexChartInput, atom: ChartAtom): string {
   return `${HUNDRED_PERCENT - ringThickness(input, atom)}%`;
 }
 
-/** Whether a slice label fits inside the chart's ring; always true off donuts. */
+/**
+ * Whether a slice label fits inside the chart's ring; always true off donuts.
+ * `atom` is the design system's chart atom, read from the page when not given.
+ */
 export function ringFitsSliceLabels(
   input: UseApexChartInput,
-  atom: ChartAtom,
+  atom: ChartAtom = readChartAtom(),
 ): boolean {
   if (input.type !== "donut") return true;
   return ringThickness(input, atom) >= MIN_LABELLED_ARC_WIDTH;
@@ -156,9 +162,13 @@ const PLOT_BUILDERS: Partial<Record<ChartType, PlotBuilder>> = {
   heatmap: buildHeatmapPlot,
 };
 
+/**
+ * The plot options of the chart's type. `atom` is the design system's chart
+ * atom, read from the page when not given.
+ */
 export function buildPlotOptions(
   input: UseApexChartInput,
-  atom: ChartAtom,
+  atom: ChartAtom = readChartAtom(),
 ): RawOptionSection {
   return PLOT_BUILDERS[input.type]?.(input, atom) ?? {};
 }

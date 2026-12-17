@@ -32,7 +32,7 @@ import {
   roundedKindOf,
   withBearableRadius,
   type RadiusFitState,
-} from "../../composables/chart/apexBarRadius";
+} from "../../build/composables/chart/apexBarRadius";
 
 interface Props {
   apexType: string;

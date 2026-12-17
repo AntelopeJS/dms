@@ -17,7 +17,7 @@ import {
   liveCorner,
   requestedRadius,
   withBearableRadius,
-} from "../layers/dms-ui/app/composables/chart/apexBarRadius";
+} from "../layers/dms-ui/app/entries/composables/chart/apexBarRadius";
 import { installApexDom } from "./helpers/chart-extra-runtime";
 
 describe("the radius a bar can bear", () => {
