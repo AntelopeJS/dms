@@ -440,8 +440,9 @@ function scopeRules(
  * The CSS of the settings, in the utilities layer, selecting the markers
  * every instance carries: the dashboard's outside the editor's chrome and
  * the design surfaces, or the design surfaces', which draw what the editor
- * edits (a draft among them) and a mockup's page preview. A scope's markers weigh more than Nuxt UI's own size classes,
- * and a narrower scope more than a wider one. Empty without stepped settings.
+ * edits (a draft among them) and a mockup's page preview. A scope's markers
+ * weigh more than Nuxt UI's own size classes, and a narrower scope more than
+ * a wider one. Empty without stepped settings.
  */
 export function componentCss(
   components: ComponentSettings,

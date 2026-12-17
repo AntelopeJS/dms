@@ -159,9 +159,10 @@ function atomsOf(design: DesignSnapshot | undefined): PreviewAtoms {
  * holds the written design. `writtenDesign` is what they draw once no change
  * being made shows. `shownCss` is the rules of the atom settings the design
  * surfaces draw: the change's, else the design's. A page preview of a system
- * other than the platform's draws the same atoms, which ride its variables. A `previewed` version of
- * the design system comes before both: it is what every one of them draws
- * while it shows, and nothing written is drawn under it.
+ * other than the platform's draws the same atoms, which ride its variables.
+ * A `previewed` version of the design system comes before both: it is what
+ * every one of them draws while it shows, and nothing written is drawn
+ * under it.
  */
 function useUnwrittenDesign(
   options: DesignSystemOptions,
