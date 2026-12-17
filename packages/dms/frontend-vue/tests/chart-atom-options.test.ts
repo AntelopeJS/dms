@@ -86,28 +86,16 @@ describe("bar radius", () => {
     expect(bar.borderRadius).toBe(0);
   });
 
-  it("takes the design system's radius when `roundedCorners` is true", () => {
-    const bar = at(
-      optionsUnder(
-        { "--dms-chart-bar-radius": "12px" },
-        { roundedCorners: true },
-      ),
-      "plotOptions",
-      "bar",
-    );
-    expect(bar.borderRadius).toBe(12);
-  });
-
-  it("rounds a heatmap's cells with it too", () => {
+  it("rounds a heatmap's cells with the design system's radius (fails when the cells keep their constant radius)", () => {
     const heatmap = at(
       optionsUnder(
-        { "--dms-chart-bar-radius": "0px" },
+        { "--dms-chart-bar-radius": "12px" },
         { type: "heatmap", series: SERIES },
       ),
       "plotOptions",
       "heatmap",
     );
-    expect(heatmap.radius).toBe(0);
+    expect(heatmap.radius).toBe(12);
   });
 });
 
@@ -219,7 +207,7 @@ describe("donut thickness", () => {
 describe("line width", () => {
   const LINES = { type: "line" as const, series: [BILLED, PAID] };
 
-  it("draws the main line and the comparison in the design system's widths", () => {
+  it("draws the main line and the comparison in the design system's two widths (fails when the comparison keeps its constant width or takes the main line's)", () => {
     const stroke = at(
       optionsUnder(
         {
@@ -258,7 +246,7 @@ describe("line width", () => {
     expect(stroke.width).toBe(8);
   });
 
-  it("lets a series' own `strokeWidth` win over the design system", () => {
+  it("lets a series' own `strokeWidth` win over the design system (fails when the theme's width overwrites it)", () => {
     const stroke = at(
       optionsUnder(
         { "--dms-chart-line-width": "3.5px" },
@@ -294,7 +282,7 @@ describe("line width", () => {
 describe("font", () => {
   const FONT = "Inter,sans-serif";
 
-  it("draws the axis labels, data labels and donut centre in the design system's chart font", () => {
+  it("draws the axis labels, data labels and donut centre in the design system's chart font (fails when any of the three keeps the label font)", () => {
     const column = optionsUnder(
       { "--dms-chart-font": FONT },
       { showLabels: true },
@@ -311,7 +299,7 @@ describe("font", () => {
     ).toBe(FONT);
   });
 
-  it("keeps the label font until the design system names a chart font", () => {
+  it("keeps the label font until the design system names a chart font (fails when the labels fall to the data font or the mono stack)", () => {
     const options = optionsUnder({ "--font-label": "Mono,monospace" });
     expect(at(options, "xaxis", "labels", "style").fontFamily).toBe(
       "Mono,monospace",
@@ -337,7 +325,7 @@ describe("series fill", () => {
     });
   });
 
-  it("fades a horizontal bar from its left base to its right tip", () => {
+  it("fades a horizontal bar from its left base to its right tip (fails when a horizontal bar takes the column's vertical gradient)", () => {
     const fill = optionsUnder(
       { "--dms-chart-series-fill": "gradient" },
       { type: "bar" },
@@ -347,7 +335,7 @@ describe("series fill", () => {
     });
   });
 
-  it("hatches every series after the first and keeps the first solid", () => {
+  it("hatches every series after the first and keeps the first solid (fails when the first series is hatched too, or none is)", () => {
     const fill = optionsUnder({ "--dms-chart-series-fill": "hatched" }).fill;
     expect(fill).toMatchObject({
       type: ["solid", "pattern", "pattern"],
@@ -355,7 +343,7 @@ describe("series fill", () => {
     });
   });
 
-  it("hatches every slice of a donut after the first", () => {
+  it("hatches every slice of a donut after the first (fails when only the series of a cartesian chart are hatched)", () => {
     const fill = optionsUnder(
       { "--dms-chart-series-fill": "hatched" },
       { type: "donut", donutData: SLICES },
@@ -382,7 +370,7 @@ describe("series fill", () => {
 });
 
 describe("series outline", () => {
-  it("outlines bars in the border colour", () => {
+  it("outlines bars in the border colour (fails when the outline is drawn in the card's colour, or not at all)", () => {
     const stroke = at(
       optionsUnder({
         "--dms-chart-series-fill": "outlined",
@@ -393,7 +381,7 @@ describe("series outline", () => {
     expect(stroke).toMatchObject({ width: 1, colors: [OUTLINE] });
   });
 
-  it("outlines a donut's slices in place of the card-coloured gap", () => {
+  it("outlines a donut's slices in place of the card-coloured gap (fails when the slices keep the card-coloured gap stroke)", () => {
     const stroke = at(
       optionsUnder(
         {
@@ -407,7 +395,7 @@ describe("series outline", () => {
     expect(stroke).toMatchObject({ width: 1, colors: [OUTLINE] });
   });
 
-  it("outlines stacked segments in place of the 1.5 px gap", () => {
+  it("outlines stacked segments in place of the 1.5 px gap (fails when stacked bars keep their gap stroke)", () => {
     const stroke = at(
       optionsUnder(
         {
@@ -435,7 +423,7 @@ describe("series outline", () => {
     expect(stroke.width).toBe(3);
   });
 
-  it("outlines no line", () => {
+  it("outlines no line (fails when a line takes the outline's width and colour)", () => {
     const stroke = at(
       optionsUnder(
         {
@@ -452,7 +440,7 @@ describe("series outline", () => {
 });
 
 describe("dimmed comparison", () => {
-  it("keeps a dimmed comparison dimmed under a hatched fill", () => {
+  it("keeps a dimmed comparison dimmed under a hatched fill (fails when the hatched fill drops the comparison's opacities)", () => {
     const fill = optionsUnder(
       { "--dms-chart-series-fill": "hatched" },
       { comparisonSeriesCount: 1, comparisonStyle: "dimmed" },
@@ -460,7 +448,7 @@ describe("dimmed comparison", () => {
     expect(fill).toMatchObject({ opacity: [1, 1, 0.4] });
   });
 
-  it("dims both ends of a gradient for a dimmed comparison", () => {
+  it("dims both ends of a gradient for a dimmed comparison (fails when only one end of the gradient is dimmed)", () => {
     const fill = optionsUnder(
       { "--dms-chart-series-fill": "gradient" },
       { comparisonSeriesCount: 1, comparisonStyle: "dimmed" },

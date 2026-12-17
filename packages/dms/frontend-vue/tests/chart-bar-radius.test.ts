@@ -48,7 +48,7 @@ describe("the radius a bar can bear", () => {
     expect(barRadiusToRedraw(1000, 20, 40)).toBeUndefined();
   });
 
-  it("reads the radius an options tree asks for, if any", () => {
+  it("reads the radius of its own kind, and none when the options ask for none (fails when a missing radius reads as 0, or one kind reads the other's)", () => {
     expect(
       requestedRadius({ plotOptions: { bar: { borderRadius: 7 } } }, "bar"),
     ).toBe(7);
@@ -65,7 +65,7 @@ describe("the radius a bar can bear", () => {
     ).toBeUndefined();
   });
 
-  it("cuts the options' radius to the last size of its own kind, and leaves them without one", () => {
+  it("cuts the options' radius to the last size of its own kind, and leaves them without one (fails when the cut lands in the other kind's section, or options without a size are rewritten)", () => {
     const options = {
       plotOptions: { bar: { borderRadius: 1000, columnWidth: "60%" } },
     };

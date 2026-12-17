@@ -47,7 +47,7 @@ describe("the chart atom as the chart reads it", () => {
     expect(readChartAtom()).toEqual(TODAY);
   });
 
-  it("reads every variable", () => {
+  it("reads each variable into its own field (fails when a field reads another's variable or keeps today's value)", () => {
     chartVariables({
       "--dms-chart-bar-radius": "12px",
       "--dms-chart-marker-shape": "circle",
@@ -106,7 +106,7 @@ describe("the chart atom as the chart reads it", () => {
     },
   );
 
-  it("keeps today's value for a variable that holds no length or number", () => {
+  it("keeps today's value for a variable that holds no length or number (fails when it reads as 0, which draws invisible lines, or as NaN)", () => {
     chartVariables({
       "--dms-chart-bar-radius": "auto",
       "--dms-chart-donut-thickness": "thick",

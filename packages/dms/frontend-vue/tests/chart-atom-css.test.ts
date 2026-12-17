@@ -56,7 +56,7 @@ function fills(root: HTMLElement): HTMLElement[] {
 }
 
 describe("meter", () => {
-  it("draws a single value over the first series image", () => {
+  it("draws a single value over the first series image (fails when a lone value takes the later series' image)", () => {
     const [fill] = fills(mountMeter({ value: 40 }));
     expect(fill?.classList).toContain(FIRST_IMAGE);
     expect(fill?.classList).not.toContain(LATER_IMAGE);
@@ -76,7 +76,7 @@ describe("meter", () => {
     ]);
   });
 
-  it("outlines every segment in the border colour at the outline width", () => {
+  it("outlines every segment in the border colour at the outline width (fails when only the first segment, or none, is outlined)", () => {
     const drawn = fills(mountMeter({ segments: SEGMENTS }));
     for (const fill of drawn) {
       expect(fill.classList).toContain(
@@ -86,7 +86,7 @@ describe("meter", () => {
     }
   });
 
-  it("rounds the legend swatch with the marker radius and gives it no fill image", () => {
+  it("rounds the legend swatch with the marker radius and gives it no fill image (fails when the swatch keeps its fixed corner or takes a series image)", () => {
     const root = mountMeter({ segments: SEGMENTS, legend: true });
     const swatches = [...root.querySelectorAll("i")];
     expect(swatches).toHaveLength(SEGMENTS.length);
