@@ -1,5 +1,12 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
+import type { ChoiceFormulas } from "./choices";
+import {
+  CHOICE_FORMULAS,
+  SIDEBAR_DESCRIPTIONS,
+  SIDEBAR_ON_ACTIVE,
+  SIDEBAR_SCHEME,
+} from "./dms-sidebar-nav";
 import type { DmsLayer, Formulas } from "./formulas";
 import type { OnColour } from "./on-colours";
 import { type DesignSource, readDesign } from "./read-design";
@@ -28,6 +35,13 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly onColours: Readonly<Record<string, OnColour>>;
   /** The formulas in the contract the DMS gives agents and sketches, each with what it is for. */
   readonly publicFormulas: Readonly<Record<string, string>>;
+  /**
+   * The variables of the named choices of the `sidebar` and `nav` atoms: the
+   * sidebar's layout (`flush`, `floating`) and the style of the active menu
+   * item (`tinted`, `solid`, `outline`). The compiler adds those of the chosen
+   * value to the formulas.
+   */
+  readonly choiceFormulas: ChoiceFormulas;
 }
 
 const FORMULAS: Formulas = {
@@ -122,6 +136,7 @@ const FORMULAS: Formulas = {
     "--dms-chart-3": "var(--ui-color-primary-700)",
     "--dms-chart-4": "color-mix(in srgb, #f59e0b 80%, white)",
     "--dms-sparkline": "var(--ui-color-primary-600)",
+    ...SIDEBAR_SCHEME,
   },
   dark: {
     "--dms-success-tint":
@@ -179,6 +194,7 @@ const FORMULAS: Formulas = {
     "--dms-chart-2": "var(--ui-color-secondary-400)",
     "--dms-chart-3": "var(--ui-color-primary-200)",
     "--dms-sparkline": "var(--ui-color-primary-400)",
+    ...SIDEBAR_SCHEME,
   },
   "light-increased-contrast": {
     "--dms-success-line":
@@ -213,13 +229,19 @@ function roleInk(role: Role, step: number): OnColour {
   };
 }
 
+const ACCENT_INKS = [
+  "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
+  "var(--ui-color-primary-50)",
+] as const;
+
 const ON_COLOURS = {
   "--dms-accent-on-fill": {
     fill: "var(--dms-accent-fill)",
-    inks: [
-      "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
-      "var(--ui-color-primary-50)",
-    ],
+    inks: ACCENT_INKS,
+  },
+  [SIDEBAR_ON_ACTIVE]: {
+    fill: "var(--dms-sidebar-active-fill)",
+    inks: ACCENT_INKS,
   },
   "--ui-on-secondary": roleInk("secondary", 400),
   "--ui-on-success": roleInk("success", 500),
@@ -295,6 +317,7 @@ const PUBLIC_FORMULAS = {
     "A halo of 8 px around a prominent element, such as a completed state, in its current color: shadow-halo-xl with a text color.",
   "--shadow-glow":
     "A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.",
+  ...SIDEBAR_DESCRIPTIONS,
 } as const satisfies Readonly<Record<string, string>>;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<
@@ -317,5 +340,6 @@ export function dmsDefaultDesign(): DmsDefaultDesign {
     onColours: ON_COLOURS,
     inputRoles: INPUT_ROLES,
     publicFormulas: PUBLIC_FORMULAS,
+    choiceFormulas: CHOICE_FORMULAS,
   };
 }

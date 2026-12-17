@@ -19,8 +19,21 @@ export const SETTING_STEPS = {
 /** A setting on a step: the inline and block padding, the text size, the corner radius, and the case, letter spacing and weight of a label. */
 export type SteppedKey = keyof typeof SETTING_STEPS;
 
-/** A setting of an atom: a step, or a default of the whole atom (its fill and its color role). */
-export type AtomSettingKey = SteppedKey | "fill" | "color";
+/**
+ * The named choices of the atoms that compile to variables, not to rules. The
+ * first value of each list is the default, the look the dashboard has without
+ * the setting.
+ */
+export const SETTING_CHOICES = {
+  layout: ["flush", "floating"],
+  active: ["tinted", "solid", "outline"],
+} as const;
+
+/** A setting on a named choice: the layout of the sidebar, and the style of the active menu item. */
+export type ChoiceKey = keyof typeof SETTING_CHOICES;
+
+/** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
+export type AtomSettingKey = SteppedKey | ChoiceKey | "fill" | "color";
 
 const BOX_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
 
@@ -31,6 +44,8 @@ export const COMPONENT_ATOM_NAMES = [
   "input",
   "card",
   "label",
+  "sidebar",
+  "nav",
 ] as const;
 
 /** An atom a design system tunes. */
@@ -59,7 +74,8 @@ export interface ComponentAtom {
 /**
  * The closed list of atoms a design system tunes, each compiled to its Nuxt
  * UI `ui` key: the stepped settings per scope, and the fill and color role as
- * `defaultVariants` of the whole atom.
+ * `defaultVariants` of the whole atom. The `sidebar` and the `nav` take a named
+ * choice of the whole atom, which compiles to variables and to no rule.
  */
 export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
   new Map<ComponentAtomName, ComponentAtom>([
@@ -124,6 +140,30 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         leading: false,
       },
     ],
+    [
+      "sidebar",
+      {
+        ui: "sidebar",
+        slot: "root",
+        keys: ["layout"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "nav",
+      {
+        ui: "nav",
+        slot: "root",
+        keys: ["active"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
   ]);
 
 function atomOf(name: ComponentAtomName): ComponentAtom {
@@ -149,12 +189,18 @@ export type ComponentSettings = Partial<
 
 const WIDE_ONLY: ReadonlySet<string> = new Set(["fill", "color"]);
 
+/** Whether a setting is a named choice, which compiles to variables. */
+export function isChoiceKey(key: string): key is ChoiceKey {
+  return Object.hasOwn(SETTING_CHOICES, key);
+}
+
 function settingValues(
   atom: ComponentAtom,
   key: AtomSettingKey,
 ): readonly string[] {
   if (key === "fill") return atom.fills;
   if (key === "color") return ROLES;
+  if (isChoiceKey(key)) return SETTING_CHOICES[key];
   return SETTING_STEPS[key];
 }
 
@@ -219,6 +265,8 @@ export const componentsSchema = z.strictObject({
   input: atomSchema("input"),
   card: atomSchema("card"),
   label: atomSchema("label"),
+  sidebar: atomSchema("sidebar"),
+  nav: atomSchema("nav"),
 });
 
 /** The settings of design systems laid one over the other: a later one wins per atom, scope and setting. */

@@ -228,7 +228,7 @@ await test("a role palette that lacks a step from 50 to 950 is an issue that nam
   );
 });
 
-await test("an on-colour whose fill has no opaque value is an issue that says to declare the ink; a compiler that writes an ink it could not check fails it", () => {
+await test("an on-colour whose fill has no opaque value is an issue that says to declare the ink, for the accent fill and for the sidebar's active fill that follows it; a compiler that writes an ink it could not check fails it", () => {
   const dms = dmsDefaultDesign();
   const veiled = tokensDesign({
     base: {
@@ -239,6 +239,6 @@ await test("an on-colour whose fill has no opaque value is an issue that says to
     issuesOf(() => compileDesign([...dms.sources, veiled], dms)).map(
       ({ path }) => path,
     ),
-    ["onColours.--dms-accent-on-fill"],
+    ["onColours.--dms-accent-on-fill", "onColours.--dms-sidebar-on-active"],
   );
 });
