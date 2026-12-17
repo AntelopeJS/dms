@@ -24,7 +24,7 @@ function colorDescribed(change: ColorChange): string {
 
 type StyleChange = Extract<DesignChange, { kind: "start" | "sidebar-scheme" }>;
 
-function startDescribed(change: StyleChange): string {
+function styleDescribed(change: StyleChange): string {
   return change.kind === "start"
     ? `Start the design system from ${change.start}`
     : `Set the sidebar to the ${change.scheme} colour scheme`;
@@ -63,7 +63,7 @@ function described(change: DesignChange): string {
     case "atoms":
       return change.changes.map(described).join("; ");
     default:
-      return startDescribed(change);
+      return styleDescribed(change);
   }
 }
 
