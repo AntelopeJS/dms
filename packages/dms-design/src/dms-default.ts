@@ -6,11 +6,7 @@ import {
   SIDEBAR_NAV_CHOICES,
   SIDEBAR_SCHEME,
 } from "./dms-sidebar-nav";
-import {
-  STYLE_SHADOW_DESCRIPTIONS,
-  STYLE_SHADOW_FORMULAS,
-  SURFACE_CHOICES,
-} from "./dms-surface";
+import { STYLE_SHADOW_FORMULAS, SURFACE_CHOICES } from "./dms-surface";
 import type { DmsLayer, Formulas } from "./formulas";
 import type { OnColour } from "./on-colours";
 import { type DesignSource, readDesign } from "./read-design";
@@ -320,7 +316,6 @@ const PUBLIC_FORMULAS = {
   "--shadow-glow":
     "A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.",
   ...SIDEBAR_DESCRIPTIONS,
-  ...STYLE_SHADOW_DESCRIPTIONS,
 } as const satisfies Readonly<Record<string, string>>;
 
 const CHOICE_FORMULAS = {

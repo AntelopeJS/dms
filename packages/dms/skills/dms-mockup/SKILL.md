@@ -177,9 +177,6 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--dms-scrim-light`: A light veil behind controls placed on an image.
 - `--dms-scrim-strong`: The dark veil under the pointer, and the opaque end of a caption gradient over an image.
 - `--dms-shadow-card`: Cards.
-- `--dms-shadow-diffuse`: The diffuse style of the shadow of cards and controls: a wide, soft shadow tinted with the primary color.
-- `--dms-shadow-glow`: The glow style of the shadow of cards and controls: a thin ring and a halo in the primary color.
-- `--dms-shadow-hard`: The hard style of the shadow of cards and controls: an offset of 4 px with no blur, in the strongest text color.
 - `--dms-sidebar-active`: The text and icon of the active item of the sidebar in the tinted and outline styles, and its tint and outline.
 - `--dms-sidebar-active-fill`: The fill of the active item of the sidebar in the solid style.
 - `--dms-sidebar-bg`: The background of the sidebar.

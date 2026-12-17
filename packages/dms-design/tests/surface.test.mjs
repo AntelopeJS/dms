@@ -370,24 +370,10 @@ await test("a design system's shadow token pins a style's shape or an output of 
   );
 });
 
-await test("the three shadow styles join the contract the DMS gives agents with what each is for, and a token of one keeps its name; a style left out of the contract, or one without a description, fails it", () => {
-  const contract = new Map(
-    compiled.publicVariables.map((variable) => [variable.name, variable]),
-  );
-  for (const variable of SHADOW_VARIABLES) {
-    const entry = contract.get(variable);
-    assert.ok(entry !== undefined, variable);
-    assert.match(entry.description ?? "", /shadow of cards and controls/u);
-    assert.equal(entry.token, undefined);
-  }
-  const pinned = compiledWith({}, { dms: { "shadow-hard": shadowToken(6) } });
-  assert.equal(
-    pinned.publicVariables.find(({ name }) => name === "--dms-shadow-hard")
-      ?.token,
-    "dms.shadow-hard",
-  );
-  for (const output of OUTPUTS) {
-    assert.equal(contract.has(output), false, `${output} is not public`);
+await test("the three shadow styles stay out of the contract the DMS gives agents, as the outputs do, since a sketch draws a card or a control and never reads a style's shadow; a style or an output in the contract fails it", () => {
+  const contract = new Set(compiled.publicVariables.map(({ name }) => name));
+  for (const variable of [...SHADOW_VARIABLES, ...OUTPUTS]) {
+    assert.equal(contract.has(variable), false, `${variable} is not public`);
   }
 });
 

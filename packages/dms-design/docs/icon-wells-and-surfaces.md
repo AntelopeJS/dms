@@ -53,7 +53,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 
 A shadow that casts nothing is `0 0 #0000`, never `none`. Tailwind composes a shadow class into one comma list with the ring and the inset highlights, and `none` in that list voids the whole `box-shadow`, so the ring and the highlight would vanish with it.
 
-Three styles draw a shadow of their own. They are DMS formulas in the `light` and `dark` blocks, since they read the page's colors, and each is in the contract the DMS gives agents and sketches. A design system reshapes a style by declaring a DTCG `shadow` token of its path, and the cards and the controls that choose the style follow it.
+Three styles draw a shadow of their own. They are DMS formulas in the `light` and `dark` blocks, since they read the page's colors. Like the outputs, they stay out of the contract the DMS gives agents and sketches: a sketch draws a card or a control, never a style's shadow. A design system reshapes a style by declaring a DTCG `shadow` token of its path, and the cards and the controls that choose the style follow it.
 
 | Token | Variable | Light | Dark |
 | --- | --- | --- | --- |

@@ -19,15 +19,6 @@ export const STYLE_SHADOW_FORMULAS = {
   },
 } as const satisfies Formulas;
 
-export const STYLE_SHADOW_DESCRIPTIONS = {
-  "--dms-shadow-hard":
-    "The hard style of the shadow of cards and controls: an offset of 4 px with no blur, in the strongest text color.",
-  "--dms-shadow-diffuse":
-    "The diffuse style of the shadow of cards and controls: a wide, soft shadow tinted with the primary color.",
-  "--dms-shadow-glow":
-    "The glow style of the shadow of cards and controls: a thin ring and a halo in the primary color.",
-} as const satisfies Readonly<Record<string, string>>;
-
 const NO_SHADOW = "0 0 #0000";
 
 const everyPart = (shadow: string) =>
