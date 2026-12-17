@@ -186,14 +186,14 @@ declarations.run(
         '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
       ),
       passes(
-        "the full radius the rule offers for 50% passes",
-        '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: calc(infinity * 1px)" />',
+        "a full radius is left to no-full-radius, so a rule that measured it would report it twice",
+        '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: 9999px; border-radius: 50%" />',
       ),
     ],
     invalid: [
       fails(
         "a radius names its variable, one per distinct component of a shorthand",
-        '<p style="border-radius: 10px; border-top-left-radius: 6px; border-radius: 8px 8px 0 0; border-radius: 50%; border-radius: 0.5em" />',
+        '<p style="border-radius: 10px; border-top-left-radius: 6px; border-radius: 8px 8px 0 0; border-radius: 0.5em" />',
         [
           use("var(--radius-lg) (10.67 px)", "border-radius: 10px", RADIUS),
           use(
@@ -202,8 +202,7 @@ declarations.run(
             RADIUS,
           ),
           `Use var(--radius-md) for 8px in 'border-radius: 8px 8px 0 0': ${RADIUS}.`,
-          use("calc(infinity * 1px)", "border-radius: 50%", RADIUS),
-          "'border-radius: 0.5em' is off the radius scale: use var(--radius-xs), var(--radius-sm), var(--radius-md), var(--radius-lg), var(--radius-xl) or calc(infinity * 1px).",
+          "'border-radius: 0.5em' is off the radius scale: use var(--radius-xs), var(--radius-sm), var(--radius-md), var(--radius-lg), var(--radius-xl) or var(--radius-pill).",
         ],
       ),
     ],

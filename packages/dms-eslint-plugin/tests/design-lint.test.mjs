@@ -151,6 +151,25 @@ await test("a new file counts every line; a check that reads only the diff of tr
   );
 });
 
+await test("the token rules are in the preset the hook runs; a hook that lists the rules by name misses a new one", async () => {
+  const cwd = repository();
+  writeFileSync(
+    join(cwd, "b.js"),
+    'export const added = "border rounded-full font-mono";\n',
+  );
+  git(cwd, "add", "b.js");
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.deepEqual(
+    lines.map((line) => line.split(" ")[1]),
+    [
+      "dms/no-raw-border-width",
+      "dms/no-full-radius",
+      "dms/no-mono-outside-code",
+    ],
+  );
+});
+
 await test("a staged file whose name holds a space is linted; a diff reader that keeps the tab git writes after such a name finds no file and passes", async () => {
   const cwd = repository();
   writeFileSync(join(cwd, "my file.js"), NEW_CASE);
