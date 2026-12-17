@@ -57,6 +57,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "iconWell",
     "surface",
     "chart",
+    "canvas",
   ]);
   expect(settingSteps.radius).toContain("full");
   expect(presets).toEqual([
@@ -80,6 +81,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     donutThickness: ["regular", "thin", "thick"],
     lineWidth: ["regular", "thin", "thick"],
     labelFont: ["label", "data"],
+    backdrop: ["glow", "none", "wash", "aurora"],
   });
   expect(loaded).toEqual({
     uiColors: {

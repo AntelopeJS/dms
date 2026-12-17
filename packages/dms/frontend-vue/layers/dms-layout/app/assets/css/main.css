@@ -103,11 +103,12 @@
 /* Card frame around primary components (design .card: surface-card
    background, hairline border, radius-xl, soft shadow). */
 @layer components {
-  /* App canvas behind the shell: the slate background and, in dark, the
-     accent glow from the top right corner, fixed while the page scrolls. */
+  /* App canvas behind the shell: the slate background and the layer the
+     canvas atom's backdrop chooses (by default, in dark, the accent glow from
+     the top right corner), fixed while the page scrolls. */
   .dms-canvas {
     background-color: var(--ui-bg-muted);
-    background-image: var(--dms-canvas-glow);
+    background-image: var(--dms-canvas-layer);
     background-attachment: fixed;
   }
 

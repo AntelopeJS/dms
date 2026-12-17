@@ -102,6 +102,7 @@ export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
  */
 export const ATOMS_OFF_THE_CANVAS = [
   "label",
+  "canvas",
 ] as const satisfies readonly ComponentAtomName[];
 
 /** An atom of the Components canvas that the design system tunes: the closed list but for the atoms off the canvas. */
