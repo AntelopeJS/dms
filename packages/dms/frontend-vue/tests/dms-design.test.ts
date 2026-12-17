@@ -56,6 +56,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     "nav",
     "iconWell",
     "surface",
+    "chart",
   ]);
   expect(settingSteps.radius).toContain("full");
   expect(settingChoices).toEqual({
@@ -65,6 +66,13 @@ it("gives a project without design/ the DMS default design system; a plugin that
     border: ["thin", "thick", "none"],
     cardShadow: ["soft", "none", "hard", "diffuse", "glow"],
     controlShadow: ["soft", "none", "hard", "diffuse", "glow"],
+    barRadius: ["default", "none", "xs", "sm", "md", "lg", "xl", "2xl", "full"],
+    legendMarker: ["square", "circle"],
+    grid: ["solid", "dashed", "none"],
+    seriesFill: ["flat", "gradient", "outlined", "hatched"],
+    donutThickness: ["regular", "thin", "thick"],
+    lineWidth: ["regular", "thin", "thick"],
+    labelFont: ["label", "data"],
   });
   expect(loaded).toEqual({
     uiColors: {
