@@ -205,6 +205,10 @@ Seven shadows are classes besides `--shadow-xs` to `--shadow-xl`:
 
 A few fixed values stay formulas, because no DTCG token holds them exactly. `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes. The fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 
+## Presets
+
+The package ships five design systems as starting points in `presets/`: `clean`, `editorial`, `brutalist`, `pastel` and `terminal`. `DESIGN_PRESETS` lists their ids, `DesignPreset` types them and `designPresetDirectory(preset)` gives the folder of one, which `readDesign` reads and `compileDesign` compiles over the DMS default. [Design presets](docs/presets.md) covers what each one sets, what applying one keeps, the fonts they name and the contrast they pass.
+
 ## Import and export
 
 `importTailwind`, `importFigma` and `importTokensStudio` read another tool's design system as a proposal the person checks, and `applyImport` turns it into a design folder. `exportDtcg` and `importDtcg` carry a design system as one DTCG resolver document, and `renderDesignMarkdown` writes the `DESIGN.md` an agent reads. [Import and export a design system](docs/import-export.md) covers each function.
