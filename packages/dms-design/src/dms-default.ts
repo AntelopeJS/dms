@@ -228,7 +228,25 @@ function roleInk(role: Role, step: number): OnColour {
   };
 }
 
+/**
+ * Which logo file the sidebar's brand shows, by the sidebar's own background
+ * rather than the page's colour mode: the dark scheme's file where white
+ * reads on it, the light scheme's file otherwise. Each variable is the
+ * `display` of one of the two files.
+ */
+function sidebarLogo(shown: "dark" | "light"): OnColour {
+  const [whiteReads, blackReads] =
+    shown === "dark" ? ["block", "none"] : ["none", "block"];
+  return {
+    fill: "var(--dms-sidebar-bg)",
+    inks: ["#ffffff", "#000000"],
+    written: { "#ffffff": whiteReads, "#000000": blackReads },
+  };
+}
+
 const ON_COLOURS = {
+  "--dms-sidebar-logo-dark-display": sidebarLogo("dark"),
+  "--dms-sidebar-logo-light-display": sidebarLogo("light"),
   "--dms-accent-on-fill": {
     fill: "var(--dms-accent-fill)",
     inks: [
