@@ -77,6 +77,16 @@ export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   segmented: NOT_TUNED,
 };
 
+/**
+ * The atoms of the closed list of `@antelopejs/dms-design` that the Components
+ * canvas draws no card for, so the Tuner offers none of their settings. A
+ * design system sets them in `theme.json`, through design_update or by hand,
+ * and the stylesheet applies them.
+ */
+export const ATOMS_OFF_THE_CANVAS = [
+  "label",
+] as const satisfies readonly ComponentAtomName[];
+
 /** Whether the design system tunes `atom`, so a setting of it can be written. */
 export function isTunedAtom(atom: AtomName): atom is ComponentAtomName {
   return isTunedName(atom);

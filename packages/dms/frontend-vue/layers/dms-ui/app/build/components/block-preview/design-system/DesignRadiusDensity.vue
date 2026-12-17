@@ -11,7 +11,7 @@ import {
 import DesignPresetSlider from "./DesignPresetSlider.vue";
 
 /** The radius slider's scale, in px. */
-const RADIUS_SCALE = { min: 0, max: 12, step: 1 } as const;
+const RADIUS_SCALE = { min: 0, max: 32, step: 1 } as const;
 
 /** The density slider's scale, in % of normal. */
 const DENSITY_SCALE = { min: 80, max: 130, step: 2 } as const;

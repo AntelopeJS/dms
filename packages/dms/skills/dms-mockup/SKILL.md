@@ -138,6 +138,8 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 
 <!-- sketch-variables:start -->
 
+- `--border-width-thick`: The width of an emphasised border or divider, as border-thick, border-b-thick and divide-y-thick: twice border-width.thin until a token pins it.
+- `--border-width-thin`: The width of every border and divider of the dashboard's surfaces and controls: border-thin, border-b-thin and divide-y-thin, and the bare border, divide and ring classes Nuxt UI's atoms use for their edges. border-width.thick is twice it.
 - `--color-brand-claude`: Claude: text-brand-claude, bg-brand-claude/12.
 - `--color-brand-openai`: OpenAI: text-brand-openai, bg-brand-openai/12.
 - `--color-data-1`, `--color-data-2`, `--color-data-3`, `--color-data-4`, `--color-data-5`, `--color-data-6`, `--color-data-7`, `--color-data-8`: The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.
@@ -180,12 +182,15 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--dms-surface-card`: The surface of cards. Older sketches: `--sketch-surface`.
 - `--dms-warning-line`: The border of warning badges and callouts.
 - `--dms-warning-tint`: The fill of warning badges and callouts.
+- `--font-data`: The font of KPI values, amounts, chart axes and data labels, as font-data: the body font until a font.data token sets one.
 - `--font-heading`: The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.
+- `--font-label`: The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.
 - `--font-mono`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font-mono`.
 - `--font-sans`: The fonts again on :root in the dms layer, so they win over a framework's theme whatever the stylesheet order. Older sketches: `--sketch-font`.
 - `--font-weight-medium`, `--font-weight-normal`, `--font-weight-semibold`: The DMS weights: text, labels, titles. Tailwind's own.
 - `--radius-lg`: 2 times the radius unit: panels and popovers.
 - `--radius-md`: 1.5 times the radius unit: buttons, fields, menus.
+- `--radius-pill`: The rounding of pills, chips, status dots and every full rounding but avatars, as rounded-pill: fully round until a radius.pill token sets it.
 - `--radius-sm`: The radius unit: small controls.
 - `--radius-xl`: 3 times the radius unit: large panels and modals.
 - `--radius-xs`: Half the radius unit: badges, chips, small marks.

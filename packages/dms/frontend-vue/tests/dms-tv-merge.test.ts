@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import appConfig from "../layers/dms-layout/app/app.config";
-import {
-  DMS_TW_MERGE_CONFIG,
-  tv,
-} from "../layers/dms-ui/app/entries/utils/tv";
+import { DMS_TW_MERGE_CONFIG, tv } from "../layers/dms-ui/app/entries/utils/tv";
 
 const SIDES = ["", "x", "y", "s", "e", "t", "r", "b", "l"] as const;
 
@@ -24,9 +21,7 @@ describe("the DMS tv()", () => {
       expect(tv({ base: `${border}-thin ${border}-thick` })()).toBe(
         `${border}-thick`,
       );
-      expect(tv({ base: `${border}-thick ${border}-2` })()).toBe(
-        `${border}-2`,
-      );
+      expect(tv({ base: `${border}-thick ${border}-2` })()).toBe(`${border}-2`);
       expect(tv({ base: "border-default" })({ class: `${border}-thin` })).toBe(
         `border-default ${border}-thin`,
       );
@@ -83,7 +78,9 @@ describe("the DMS tv()", () => {
       base: "rounded-md border-thin border-default",
       variants: { round: { true: "rounded-pill" } },
     });
-    expect(pill({ round: true })).toBe("border-thin border-default rounded-pill");
+    expect(pill({ round: true })).toBe(
+      "border-thin border-default rounded-pill",
+    );
     expect(pill({ class: "rounded-pill border-b-thick" })).toBe(
       "border-thin border-default rounded-pill border-b-thick",
     );

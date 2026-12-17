@@ -357,6 +357,15 @@ describe("the card radius that goes with a radius", () => {
     expect(cardRadius(10)).toBeCloseTo(25, 6);
     expect(cardRadius(12)).toBeCloseTo(30, 6);
   });
+
+  it("keeps Large's ratio to the slider's end at 32 px, and grows with every pixel past Large (fails when the card stops at the old 12 px end or falls back to a fixed value)", () => {
+    const { large } = RADIUS_PRESETS;
+    expect(cardRadius(32)).toBeCloseTo((32 * large.card) / large.ui, 6);
+    expect(cardRadius(32)).toBeCloseTo(80, 6);
+    for (let px = large.ui + 1; px <= 32; px += 1) {
+      expect(cardRadius(px)).toBeGreaterThan(cardRadius(px - 1));
+    }
+  });
 });
 
 describe("what the inspector reads of the design", () => {
