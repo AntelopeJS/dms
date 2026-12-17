@@ -4,6 +4,12 @@ import {
 } from "@antelopejs/dms-design";
 import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
+import {
+  atomChoices,
+  atomLine,
+  PRESET_LOOKS,
+  stepsLine,
+} from "../../implementations/dms-builder/engine/design-choices";
 import type { DefinitionRead } from "../named-compositions";
 
 export const COMPOSE_THEN_LIST =
@@ -155,6 +161,27 @@ function registrySection(
   ].join("\n");
 }
 
+function atomsSection(): string {
+  return [
+    "## Design system atoms and presets",
+    "",
+    'The design system tunes these atoms, set in `theme.components` of design_update as `{ "<atom>": { "<scope>": { "<setting>": "<value>" } } }`. The first value of a named choice is the DMS default, kept until it is set.',
+    "",
+    ...atomChoices().map((atom) => `- ${atomLine(atom)}`),
+    "",
+    stepsLine(),
+    "",
+    "`preset` of design_update starts a design system from a look, before the rest of the update applies over it: the system's theme and tokens become the preset's, its brand and vision stay. Change only what the person asked over it.",
+    "",
+    "| `preset` | Look |",
+    "| --- | --- |",
+    "| `dms-default` | no differences from the DMS default |",
+    ...Object.entries(PRESET_LOOKS).map(
+      ([preset, look]) => `| \`${preset}\` | ${cell(look)} |`,
+    ),
+  ].join("\n");
+}
+
 /**
  * The project's `DESIGN.md`: its design system as `renderDesignMarkdown`
  * writes it, with the component registry generated from `COMPOSITION_ATOMS`
@@ -177,7 +204,9 @@ export interface DesignContextInput {
 /**
  * Markdown for an agent that designs for the project: its `DESIGN.md` with
  * the component registry, or a note that `design/` does not compile and the
- * registry, then the rules.
+ * registry, then the atoms of the design system and the presets, generated
+ * from `@antelopejs/dms-design`'s registry and the preset table, then the
+ * rules.
  */
 export function renderDesignContext({
   compiled,
@@ -189,6 +218,8 @@ export function renderDesignContext({
       : renderProjectDesignMarkdown(compiled, namedCompositions);
   return [
     design,
+    atomsSection(),
+    "",
     "## Rules",
     "",
     `- ${COMPOSE_THEN_LIST}`,
