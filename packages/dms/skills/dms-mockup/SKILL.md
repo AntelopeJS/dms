@@ -148,6 +148,7 @@ A sketch's frame is transparent and has no margin or padding: the sketch sits di
 - `--dms-accent`: The accent, the primary role's 500 in light and 400 in dark.
 - `--dms-accent-fill`: The fill of primary solid buttons and checked controls. Older sketches: `--sketch-accent-fill`.
 - `--dms-accent-fill-hover`: The accent fill under the pointer.
+- `--dms-accent-gradient`: The stops of the gradient the primary solid button draws over its fill when the button atom's primaryFill is gradient or glow, a stop list with no shape: draw it as linear-gradient(135deg, var(--dms-accent-gradient)). The accent fill to the secondary 400 until a gradient token dms.accent-gradient sets it.
 - `--dms-accent-line`: A translucent accent border.
 - `--dms-accent-on-fill`: Text and icons on the accent fill.
 - `--dms-accent-tint`: A translucent accent wash: selected rows, active items, hovered drop zones.

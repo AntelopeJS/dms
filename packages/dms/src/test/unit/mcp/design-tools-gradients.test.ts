@@ -42,7 +42,7 @@ async function callTool(
       method: "tools/call",
       params: { name, arguments: args },
     },
-    "design-tools-canvas",
+    "design-tools-gradients",
   );
   const { content, isError } = ToolAnswerSchema.parse(reply).result;
   return { text: content[0]?.text ?? "", isError: isError === true };
@@ -52,6 +52,10 @@ const gradientToken = (stops: JsonValue): JsonValue => ({
   base: {
     dms: { canvas: { "gradient-1": { $type: "gradient", $value: stops } } },
   },
+});
+
+const accentGradient = (stops: JsonValue): JsonValue => ({
+  base: { dms: { "accent-gradient": { $type: "gradient", $value: stops } } },
 });
 
 const VIOLET_TO_CLEAR: JsonValue = [
@@ -111,6 +115,63 @@ describe("[unit] the design tools on the canvas backdrop", function () {
     for (const patch of refusals) {
       const refused = await callTool("design_update", {
         action: "Restyle the canvas",
+        ...patch,
+      });
+      expect(refused.isError, JSON.stringify(patch)).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
+  });
+});
+
+describe("[unit] the design tools on the primary button fill", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes primaryFill and the accent gradient token, and the compiled image, glow and ink follow them (fails when the choice is stored but compiles to nothing, or the gradient token is refused)", async () => {
+    const written = await callTool("design_update", {
+      action: "Give the primary button a gradient",
+      theme: { components: { button: { "*": { primaryFill: "glow" } } } },
+      tokens: accentGradient(VIOLET_TO_CLEAR),
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-accent-fill-image"]).to.equal(
+        "linear-gradient(135deg, #7c3aed 0%, rgba(255, 255, 255, 0) 100%)",
+      );
+      expect(scheme["--dms-accent-fill-glow"]).to.be.a("string");
+      expect(scheme["--dms-accent-fill-glow"]).to.not.equal("0 0 #0000");
+      expect(scheme["--dms-accent-on-fill"]).to.match(/^#[\da-f]{6}$/);
+    }
+    expect(designFileNames()).to.deep.equal(["theme.json", "tokens"]);
+  });
+
+  it("design_update refuses a primary fill the button does not list and a scope other than *, and writes nothing (fails when either is stored unchecked)", async () => {
+    const refusals: Record<string, JsonValue>[] = [
+      { theme: { components: { button: { "*": { primaryFill: "neon" } } } } },
+      {
+        theme: {
+          components: { button: { primary: { primaryFill: "gradient" } } },
+        },
+      },
+      { theme: { components: { badge: { "*": { primaryFill: "glow" } } } } },
+    ];
+    for (const patch of refusals) {
+      const refused = await callTool("design_update", {
+        action: "Restyle the primary button",
         ...patch,
       });
       expect(refused.isError, JSON.stringify(patch)).to.equal(true);
