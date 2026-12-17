@@ -6,7 +6,7 @@ mode: reference
 
 The dashboard blurs what lies behind a veil or a floating bar, and fills a few surfaces with a gradient. It never writes a blur step or a gradient class for it: a surface reads a variable of the design system, as `backdrop-blur-(--dms-blur-veil)` or `bg-(image:--dms-wash-primary-image)`. The [design-system lint](../../dms-eslint-plugin/README.md) refuses `backdrop-blur`, `backdrop-blur-<step>`, `backdrop-blur-[...]`, `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]` and the stops `from-*`, `via-*` and `to-*` in a class, so a design system that sets these variables, or none, restyles every surface that takes them.
 
-Each variable is a DMS formula, so a token of its path replaces it, as `dms.blur-veil` replaces `--dms-blur-veil`. A blur is a length, which a `dimension` token pins. An image is a CSS image, which a `gradient` token pins. The images read `var(--ui-*)` and `var(--dms-*)`, so each mode paints its own colors and a role change repaints them; they sit in the `light` and the `dark` block for it, and a `.dark` set on a part of the page resolves them again from that part's colors. Gradients interpolate in `oklab`, as Tailwind v4 writes `bg-linear-*`.
+Each variable is a DMS formula. A blur is a length, so a `dimension` token of its path replaces it, as `dms.blur-veil` replaces `--dms-blur-veil`. An image is a whole CSS image, which no token type holds: a `gradient` token compiles to a stop list. The images read `var(--ui-*)` and `var(--dms-*)`, so a design system repaints them through the roles and the DMS tints, and each mode paints its own colors; they sit in the `light` and the `dark` block for it, and a `.dark` set on a part of the page resolves them again from that part's colors. Gradients interpolate in `oklab`, as Tailwind writes `bg-linear-*`.
 
 ## Blurs
 
@@ -24,26 +24,26 @@ A surface that needs no blur sets none. A veil that draws no blur in one state, 
 
 ### Washes
 
-| Variable | Token | Paints |
-| --- | --- | --- |
-| `--dms-wash-neutral-image`, `--dms-wash-primary-image`, `--dms-wash-secondary-image`, `--dms-wash-success-image`, `--dms-wash-warning-image`, `--dms-wash-error-image`, `--dms-wash-info-image` | `dms.wash-<tone>-image` | A tinted card and a permission badge: the tone's tint laid over the surface, from top to bottom |
-| `--dms-notice-warning-image`, `--dms-notice-info-image`, `--dms-notice-primary-image`, `--dms-notice-success-image`, `--dms-notice-error-image` | `dms.notice-<role>-image` | A notice banner: the role at 10 % fading to transparent at 70 %, at 100 deg |
-| `--dms-row-current-image` | `dms.row-current-image` | The current row of a list: the accent tint fading to transparent at 60 % |
-| `--dms-selection-bar-image`, `--dms-selection-bar-archived-image` | `dms.selection-bar-image`, `dms.selection-bar-archived-image` | The bar of a table's selection, and the same bar over archived rows |
-| `--dms-workspace-mark-image` | `dms.workspace-mark-image` | The mark of a workspace in the mockup viewer: the primary 500 to the primary 600, to the bottom right |
-| `--dms-avatar-image` | `dms.avatar-image` | The avatar of a user without a picture: the primary 400 to the secondary 400, at 135 deg |
-| `--dms-loading-sweep-image` | `dms.loading-sweep-image` | The sweep that crosses the assistant's loading answer, in the assistant's role |
+| Variable | Paints |
+| --- | --- |
+| `--dms-wash-neutral-image`, `--dms-wash-primary-image`, `--dms-wash-secondary-image`, `--dms-wash-success-image`, `--dms-wash-warning-image`, `--dms-wash-error-image`, `--dms-wash-info-image` | A tinted card and a permission badge: the tone's tint laid over the surface, from top to bottom |
+| `--dms-notice-warning-image`, `--dms-notice-info-image`, `--dms-notice-primary-image`, `--dms-notice-success-image`, `--dms-notice-error-image` | A notice banner: the role at 10 % fading to transparent at 70 %, at 100 deg |
+| `--dms-row-current-image` | The current row of a list: the accent tint fading to transparent at 60 % |
+| `--dms-selection-bar-image`, `--dms-selection-bar-archived-image` | The bar of a table's selection, and the same bar over archived rows |
+| `--dms-workspace-mark-image` | The mark of a workspace in the mockup viewer: the primary 500 to the primary 600, to the bottom right |
+| `--dms-avatar-image` | The avatar of a user without a picture: the primary 400 to the secondary 400, at 135 deg |
+| `--dms-loading-sweep-image` | The sweep that crosses the assistant's loading answer, in the assistant's role |
 
 ### Patterns
 
-| Variable | Token | Paints |
-| --- | --- | --- |
-| `--dms-veil-hidden-image` | `dms.veil-hidden-image` | The stripes of the veil over a block hidden in a role preview |
-| `--dms-veil-partial-image` | `dms.veil-partial-image` | The warning stripes over a block a role reaches in part |
-| `--dms-hatch-image` | `dms.hatch-image` | The hatch of a hatched empty state |
-| `--dms-sketch-image` | `dms.sketch-image` | The warning hatch behind a framed sketch in the mockup viewer |
-| `--dms-comparison-key-image` | `dms.comparison-key-image` | The dashed key of the comparison period in the period selector |
-| `--dms-dot-grid-image` | `dms.dot-grid-image` | The dots behind a mockup's thumbnail |
-| `--dms-skeleton-image` | `dms.skeleton-image` | The line of a skeleton that stands for text |
+| Variable | Paints |
+| --- | --- |
+| `--dms-veil-hidden-image` | The stripes of the veil over a block hidden in a role preview |
+| `--dms-veil-partial-image` | The warning stripes over a block a role reaches in part |
+| `--dms-hatch-image` | The hatch of a hatched empty state |
+| `--dms-sketch-image` | The warning hatch behind a framed sketch in the mockup viewer |
+| `--dms-comparison-key-image` | The dashed key of the comparison period in the period selector |
+| `--dms-dot-grid-image` | The dots behind a mockup's thumbnail |
+| `--dms-skeleton-image` | The line of a skeleton that stands for text |
 
 The chart atom's `--dms-chart-fill-image` and `--dms-chart-secondary-fill-image` are images too, set by its `seriesFill` choice, in [the chart](chart.md).
