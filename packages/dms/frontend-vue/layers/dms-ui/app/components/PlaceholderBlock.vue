@@ -35,7 +35,7 @@ const box = computed(() => {
 <template>
   <div
     :style="box"
-    class="border-accented relative flex items-center justify-center overflow-hidden rounded-md border border-dashed px-4 opacity-75"
+    class="border-accented border-thin relative flex items-center justify-center overflow-hidden rounded-md border-dashed px-4 opacity-75"
   >
     <svg
       class="stroke-inverted/10 absolute inset-0 -z-10 size-full"

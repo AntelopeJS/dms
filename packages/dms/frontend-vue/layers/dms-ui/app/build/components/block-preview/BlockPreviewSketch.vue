@@ -131,7 +131,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </div>
     <figcaption
       v-if="isFramed"
-      class="text-muted text-2xs flex items-center gap-2 font-mono font-semibold tracking-widest uppercase"
+      class="text-muted text-2xs font-label flex items-center gap-2 font-semibold tracking-widest uppercase"
     >
       <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
       <template v-if="sketch.caption">
@@ -141,7 +141,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
             color="neutral"
             variant="link"
             icon="i-ph-question"
-            class="rounded-full p-0"
+            class="rounded-pill p-0"
             :aria-label="t('dms.block_preview.sketch_caption_help')"
             :aria-describedby="captionId"
             data-dms-preview-sketch-help

@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="card"
-    class="border-default bg-default w-72 space-y-2 rounded-lg border p-3 shadow-lg"
+    class="border-default bg-default border-thin w-72 space-y-2 rounded-lg p-3 shadow-lg"
     :class="{ 'dms-pin-card-shake': isShaking }"
     role="dialog"
     :aria-label="

@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
       :data-dragging="isDragging || undefined"
       :aria-label="ariaLabel"
       tabindex="-1"
-      class="border-default fixed inset-y-0 end-(--dms-side-rail-width,0px) flex w-(--dms-side-panel-width) max-w-full min-w-0 flex-col border-s bg-(--dms-bg-sidebar) outline-none max-lg:z-50 max-lg:shadow-xl lg:top-(--dms-side-panel-top,0px) lg:z-10 lg:max-w-[60vw]"
+      class="border-default border-s-thin fixed inset-y-0 end-(--dms-side-rail-width,0px) flex w-(--dms-side-panel-width) max-w-full min-w-0 flex-col bg-(--dms-bg-sidebar) outline-none max-lg:z-50 max-lg:shadow-xl lg:top-(--dms-side-panel-top,0px) lg:z-10 lg:max-w-[60vw]"
       :style="panelStyle"
       @keydown="closeSheetOnEscape"
     >

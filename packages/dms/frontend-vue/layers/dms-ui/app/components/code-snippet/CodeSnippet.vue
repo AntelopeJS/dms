@@ -106,11 +106,11 @@ watch(language, loadHighlighter);
 
 <template>
   <div
-    class="border-default relative min-w-0 overflow-hidden rounded-lg border bg-(--ui-bg)"
+    class="border-default border-thin relative min-w-0 overflow-hidden rounded-lg bg-(--ui-bg)"
   >
     <div
       v-if="hasHead"
-      class="border-default flex min-h-9 items-center gap-2 border-b bg-(--dms-bg-muted) py-1 ps-3.5 pe-1"
+      class="border-default border-b-thin flex min-h-9 items-center gap-2 bg-(--dms-bg-muted) py-1 ps-3.5 pe-1"
     >
       <span
         v-if="props.title"
@@ -118,7 +118,7 @@ watch(language, loadHighlighter);
       >
         {{ props.title }}
       </span>
-      <span class="text-dimmed text-2xs ms-auto font-mono">
+      <span class="text-dimmed text-2xs font-label ms-auto">
         {{ codeLanguageLabel(language) }}
       </span>
       <DmsCopyButton v-if="props.copy" :value="props.code" />

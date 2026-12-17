@@ -48,18 +48,18 @@ const theme = tv({
     strip:
       "no-scrollbar flex items-center gap-1.5 overflow-x-auto pe-3.5 pb-3 ps-4.5",
     eyebrow: `${EYEBROW_CLASS} me-1 shrink-0 text-dimmed`,
-    pill: "inline-flex h-6.5 shrink-0 items-center gap-1.5 rounded-full border border-default px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted [&>svg]:size-3.25",
-    pillCount: "font-mono text-2xs tabular-nums",
+    pill: "inline-flex h-6.5 shrink-0 items-center gap-1.5 rounded-pill border-thin border-default px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted [&>svg]:size-3.25",
+    pillCount: "font-label text-2xs tabular-nums",
     pillAdd: "border-dashed",
-    dot: "size-1.5 shrink-0 rounded-full bg-current",
-    modifiedDot: "size-1.5 shrink-0 rounded-full bg-warning",
+    dot: "size-1.5 shrink-0 rounded-pill bg-current",
+    modifiedDot: "size-1.5 shrink-0 rounded-pill bg-warning",
     actions: "ms-auto flex shrink-0 items-center gap-1",
-    tabsRow: "flex items-center border-b border-default pe-3.5",
+    tabsRow: "flex items-center border-b-thin border-default pe-3.5",
     menuValue: "max-w-48 truncate",
   },
   variants: {
     divided: {
-      true: { strip: "border-b border-default" },
+      true: { strip: "border-b-thin border-default" },
     },
     active: {
       true: {

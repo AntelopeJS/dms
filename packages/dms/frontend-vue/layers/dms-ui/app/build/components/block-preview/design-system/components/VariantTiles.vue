@@ -91,7 +91,7 @@ function pick(sample: RegistryVariant): void {
 <template>
   <div class="relative isolate px-4 pt-3 pb-4" data-dms-components-variants>
     <div
-      class="border-default absolute inset-0 -z-10 border-b"
+      class="border-default border-b-thin absolute inset-0 -z-10"
       aria-hidden="true"
     />
     <div

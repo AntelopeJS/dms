@@ -30,7 +30,7 @@ defineSlots<RolePanelHeadSlots>();
       <slot />
       <span
         v-if="props.meta"
-        class="text-dimmed text-2xs font-mono font-medium"
+        class="text-dimmed text-2xs font-label font-medium"
       >
         {{ props.meta }}
       </span>

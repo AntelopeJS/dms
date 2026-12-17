@@ -42,7 +42,7 @@ const handleTextInput = (value: string | number) => {
         color="neutral"
         variant="ghost"
         :disabled="props.disabled"
-        class="size-8 shrink-0 rounded-md border bg-(--dms-bg-field) p-0.5 shadow-(--shadow-xs) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
+        class="border-thin size-8 shrink-0 rounded-md bg-(--dms-bg-field) p-0.5 shadow-(--shadow-xs) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
         :class="
           invalid
             ? 'border-error focus-visible:border-error focus-visible:outline-(--dms-error-tint)'
@@ -52,7 +52,7 @@ const handleTextInput = (value: string | number) => {
         <span
           aria-hidden="true"
           class="size-full rounded-sm"
-          :class="!hasColor && 'border-accented border border-dashed'"
+          :class="!hasColor && 'border-accented border-thin border-dashed'"
           :style="hasColor ? { backgroundColor: validColor } : undefined"
         />
       </UButton>
@@ -73,7 +73,7 @@ const handleTextInput = (value: string | number) => {
       :placeholder="props.placeholder ?? '#rrggbb'"
       :disabled="props.disabled"
       class="flex-1"
-      :ui="{ base: 'font-mono' }"
+      :ui="{ base: 'font-label' }"
       @update:model-value="handleTextInput"
       @blur="emitFormBlur"
     />

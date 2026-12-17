@@ -69,7 +69,7 @@ const STATUS_DOT_SIZE = "size-1.5";
 const MENU_BADGE_PROPS = {
   variant: "soft",
   size: "sm",
-  class: "font-mono tabular-nums",
+  class: "font-label tabular-nums",
 } as const;
 const DEFAULT_BADGE_TONE: MenuItemBadgeTone = "neutral";
 
@@ -391,7 +391,7 @@ function onStateChange(id: string, open: boolean): void {
 
   <nav v-else class="flex flex-col gap-1">
     <template v-for="(group, groupIndex) in groupedItems" :key="groupIndex">
-      <div v-if="groupIndex > 0" class="border-default my-1 border-t" />
+      <div v-if="groupIndex > 0" class="border-default border-t-thin my-1" />
       <ul class="flex flex-col items-center gap-1">
         <li v-for="(item, itemIndex) in group" :key="itemIndex">
           <DmsCollapsedMenuItem

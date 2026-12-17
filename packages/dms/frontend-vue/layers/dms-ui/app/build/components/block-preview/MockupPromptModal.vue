@@ -39,7 +39,7 @@ const isOpen = computed({
         {{ prompt.note }}
       </p>
       <p
-        class="border-default bg-elevated text-default rounded-md border p-3 font-mono text-sm break-words whitespace-pre-wrap"
+        class="border-default bg-elevated text-default border-thin font-label rounded-md p-3 text-sm break-words whitespace-pre-wrap"
         data-dms-mockup-prompt
       >
         {{ prompt?.prompt }}

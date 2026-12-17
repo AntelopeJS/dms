@@ -70,7 +70,7 @@ const rows = computed(() => {
 
 <template>
   <div
-    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
+    class="mockup-database-node bg-default border-thin w-58 cursor-grab rounded-md text-xs shadow-sm transition-[border-color,box-shadow]"
     :class="[
       isOpen
         ? 'border-primary shadow-halo-sm ring-primary/30 ring-2'
@@ -89,10 +89,10 @@ const rows = computed(() => {
       :position="HANDLE_POSITIONS[side]"
     />
     <div
-      class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
+      class="border-default border-b-thin flex h-9 items-center gap-2 pr-2.5 pl-3"
     >
       <UIcon name="i-ph-table" class="text-primary size-3.75 shrink-0" />
-      <span class="text-highlighted truncate font-mono text-xs font-semibold">
+      <span class="text-highlighted font-label truncate text-xs font-semibold">
         {{ data.table.name }}
       </span>
       <span
@@ -107,7 +107,7 @@ const rows = computed(() => {
       <li
         v-for="row in rows"
         :key="row.column.name"
-        class="relative flex h-6 items-center gap-1.5 pr-2.5 pl-3 font-mono"
+        class="font-label relative flex h-6 items-center gap-1.5 pr-2.5 pl-3"
         :class="[
           row.column.role === 'relation' ? 'text-primary' : 'text-toned',
           { 'bg-primary/10': row.linked },

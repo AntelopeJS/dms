@@ -17,7 +17,7 @@ export interface MenuFilterProps {
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y",
+    root: "divide-default divide-y-thin",
 
     list: "px-3 py-2",
     item: "flex items-center justify-between gap-1.5 mt-1.5",

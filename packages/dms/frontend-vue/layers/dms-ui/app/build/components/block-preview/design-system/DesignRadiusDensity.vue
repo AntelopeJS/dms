@@ -75,7 +75,7 @@ const densityChange = (percent: number): DesignChange => ({
     >
       <template #choice="{ choice }">
         <span
-          class="border-highlighted size-5 border-s-2 border-t-2"
+          class="border-highlighted border-s-thick border-t-thick size-5"
           :style="{ borderTopLeftRadius: CORNER[choice] }"
           aria-hidden="true"
         />
@@ -104,7 +104,7 @@ const densityChange = (percent: number): DesignChange => ({
           <span
             v-for="line in 3"
             :key="line"
-            class="h-0.5 w-6 rounded-full bg-current opacity-70"
+            class="rounded-pill h-0.5 w-6 bg-current opacity-70"
           />
         </span>
         {{ t(`dms.mockup.design_system.density_${choice}`) }}

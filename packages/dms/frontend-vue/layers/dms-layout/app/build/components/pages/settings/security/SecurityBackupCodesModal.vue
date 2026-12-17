@@ -88,12 +88,12 @@ function acknowledge(): void {
         <!-- Two columns, one when a code no longer fits half the list
              (phones). -->
         <ol
-          class="border-default grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%-1rem)),1fr))] gap-x-4 gap-y-1.5 rounded-md border bg-(--dms-bg-muted) px-4 py-3.5"
+          class="border-default border-thin grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%-1rem)),1fr))] gap-x-4 gap-y-1.5 rounded-md bg-(--dms-bg-muted) px-4 py-3.5"
         >
           <li
             v-for="(code, index) in displayCodes"
             :key="code"
-            class="text-highlighted text-md flex items-center gap-2.5 font-mono font-semibold tracking-widest"
+            class="text-highlighted text-md font-label flex items-center gap-2.5 font-semibold tracking-widest"
           >
             <span class="text-dimmed text-3xs font-normal tracking-normal">
               {{ String(index + 1).padStart(2, "0") }}

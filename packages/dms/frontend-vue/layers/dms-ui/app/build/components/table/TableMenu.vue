@@ -18,7 +18,7 @@ const theme = tv({
     root: "bg-default text-default ring-default w-72 rounded-sm shadow ring-1",
     arrow: "fill-default",
 
-    header: "border-default flex items-center gap-1 border-b px-3 py-2",
+    header: "border-default flex items-center gap-1 border-b-thin px-3 py-2",
     headerIcon: "size-5 flex items-center justify-center",
     headerTitle: "text-highlighted grow text-xs",
   },

@@ -138,7 +138,7 @@ const LOCALES = [
             <span class="text-highlighted block text-sm font-semibold">
               {{ item.label }}
             </span>
-            <span class="text-muted font-mono text-xs">{{ item.price }}</span>
+            <span class="text-muted font-label text-xs">{{ item.price }}</span>
           </DmsCardPanel>
         </div>
       </ShowcaseDemo>

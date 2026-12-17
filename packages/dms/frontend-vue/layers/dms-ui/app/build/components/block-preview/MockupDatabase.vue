@@ -76,7 +76,7 @@ const viewItems = computed(() => [
     data-dms-mockup-database
   >
     <div
-      class="border-default flex items-center border-b px-3 py-1.5"
+      class="border-default border-b-thin flex items-center px-3 py-1.5"
       data-dms-mockup-database-view
     >
       <DmsSegmentedControl
@@ -121,7 +121,7 @@ const viewItems = computed(() => [
       <template v-else>
         <div
           v-if="database.entity.value"
-          class="border-default bg-muted flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
+          class="border-default bg-muted border-b-thin flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs"
           data-dms-mockup-database-bar
         >
           <span class="text-default font-medium" data-dms-mockup-database-rows>

@@ -26,11 +26,11 @@ const { t } = useI18n();
 
 const theme = tv({
   slots: {
-    root: "relative grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-2.5 gap-y-1.5 rounded-none border-t border-muted py-3 ps-4 pe-3.5 first:border-t-0",
+    root: "relative grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-x-2.5 gap-y-1.5 rounded-none border-t-thin border-muted py-3 ps-4 pe-3.5 first:border-t-0",
     name: "flex min-w-0 items-center gap-1.75 text-md font-semibold text-highlighted",
     members:
-      "flex items-center gap-1.5 font-mono text-2xs font-medium text-muted",
-    sum: "col-span-full flex items-center gap-2 font-mono text-2xs font-medium text-dimmed",
+      "flex items-center gap-1.5 font-label text-2xs font-medium text-muted",
+    sum: "col-span-full flex items-center gap-2 font-label text-2xs font-medium text-dimmed",
   },
   variants: {
     isActive: {

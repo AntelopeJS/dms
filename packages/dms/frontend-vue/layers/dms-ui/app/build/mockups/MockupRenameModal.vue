@@ -90,7 +90,7 @@ function submit(): void {
         >
           <UInput
             v-model="name"
-            class="w-full font-mono"
+            class="font-label w-full"
             data-dms-mockup-rename-name
           />
         </UFormField>

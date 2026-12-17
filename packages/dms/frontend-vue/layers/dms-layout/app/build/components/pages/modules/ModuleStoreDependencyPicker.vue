@@ -110,7 +110,7 @@ const packageBadge = monoBadge("chip", "bg-elevated text-xs");
           <UInput
             :id="fieldId(index, 'package')"
             :model-value="group.draft.otherPackage"
-            class="w-full font-mono"
+            class="font-label w-full"
             autocomplete="off"
             spellcheck="false"
             :placeholder="t('modules.store.install_dialog.package_placeholder')"
@@ -125,7 +125,7 @@ const packageBadge = monoBadge("chip", "bg-elevated text-xs");
           <UTextarea
             :id="fieldId(index, 'config')"
             :model-value="group.draft.config"
-            class="w-full font-mono text-xs"
+            class="font-label w-full text-xs"
             :rows="CONFIG_ROWS"
             autoresize
             spellcheck="false"

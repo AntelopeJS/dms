@@ -32,9 +32,9 @@ const props = withDefaults(
 );
 
 const STRIP_CLASS =
-  "border-b border-(--dms-info-line) bg-(--dms-info-tint) py-1.75 ps-4.5 pe-3.5 text-md";
+  "border-b-thin border-(--dms-info-line) bg-(--dms-info-tint) py-1.75 ps-4.5 pe-3.5 text-md";
 const PILL_CLASS =
-  "rounded-full border border-(--dms-info-line) bg-(--ui-bg) py-1 ps-2.5 pe-3.5 text-xs shadow-(--dms-shadow-pop)";
+  "rounded-pill border-thin border-(--dms-info-line) bg-(--ui-bg) py-1 ps-2.5 pe-3.5 text-xs shadow-(--dms-shadow-pop)";
 
 const emit = defineEmits<{ show: [] }>();
 

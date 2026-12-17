@@ -26,7 +26,7 @@ defineSlots<{
 
 <template>
   <aside
-    class="bg-default border-default absolute z-50 flex max-h-[70dvh] w-85 flex-col rounded-lg border shadow-lg"
+    class="bg-default border-default border-thin absolute z-50 flex max-h-[70dvh] w-85 flex-col rounded-lg shadow-lg"
     :class="[
       props.side === 'left' ? 'start-3' : 'end-3',
       props.isLowered ? 'top-12' : 'top-3',
@@ -36,7 +36,7 @@ defineSlots<{
     :data-dms-floating-panel="props.side"
   >
     <header
-      class="border-default flex shrink-0 items-center gap-2 border-b px-3 py-2"
+      class="border-default border-b-thin flex shrink-0 items-center gap-2 px-3 py-2"
     >
       <h2
         class="text-highlighted min-w-0 flex-1 truncate text-sm font-semibold"

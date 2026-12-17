@@ -152,7 +152,7 @@ const labelText = computed(() =>
       </div>
       <p class="min-w-0 truncate text-xs opacity-85">
         {{ palette }}
-        <span class="font-mono">· {{ colour }}</span>
+        <span class="font-label">· {{ colour }}</span>
       </p>
     </div>
     <div class="flex h-6" aria-hidden="true">

@@ -79,10 +79,10 @@ function handleCancel() {
           <UIcon name="i-lucide-lock" class="size-6" />
           <span class="absolute -end-1 -top-1 flex size-3">
             <span
-              class="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:animate-none"
+              class="bg-primary rounded-pill absolute inline-flex size-full animate-ping opacity-60 motion-reduce:animate-none"
             />
             <span
-              class="bg-primary ring-bg relative inline-flex size-3 rounded-full ring-2"
+              class="bg-primary ring-bg rounded-pill relative inline-flex size-3 ring-2"
             />
           </span>
         </span>

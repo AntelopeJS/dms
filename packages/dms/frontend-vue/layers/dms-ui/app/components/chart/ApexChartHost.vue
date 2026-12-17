@@ -277,7 +277,7 @@ function redrawIfResizedWhileIdle() {
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip {
   min-width: calc(var(--spacing) * 37.5);
   padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
-  border: 1px solid var(--ui-border-accented);
+  border: var(--border-width-thin) solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
   background: var(--ui-bg);
   box-shadow: var(--shadow-lg);

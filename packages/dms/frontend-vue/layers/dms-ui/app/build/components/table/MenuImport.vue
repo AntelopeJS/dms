@@ -11,7 +11,7 @@ export interface MenuImportEmits {
 
 const theme = tv({
   slots: {
-    root: "divide-default divide-y",
+    root: "divide-default divide-y-thin",
     form: "flex flex-col gap-2 px-3 py-2",
     textarea: "w-full",
     actions: "text-default px-1.5 py-1",

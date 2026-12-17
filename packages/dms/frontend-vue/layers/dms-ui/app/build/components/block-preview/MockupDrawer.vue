@@ -102,7 +102,7 @@ function nudge(event: KeyboardEvent): void {
   <aside
     class="bg-default border-default relative flex shrink-0"
     :class="[
-      side === 'left' ? 'flex-row-reverse border-e' : 'border-s',
+      side === 'left' ? 'border-e-thin flex-row-reverse' : 'border-s-thin',
       { 'min-h-0': !collapsed },
     ]"
     :aria-label="collapsed ? undefined : label"
@@ -112,7 +112,9 @@ function nudge(event: KeyboardEvent): void {
   >
     <div
       class="border-default flex w-10 shrink-0 flex-col"
-      :class="collapsed ? '' : side === 'left' ? 'border-s' : 'border-e'"
+      :class="
+        collapsed ? '' : side === 'left' ? 'border-s-thin' : 'border-e-thin'
+      "
     >
       <MockupShortcutTip
         :label="collapsed ? openLabel : closeLabel"

@@ -107,7 +107,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
           placeholder="ABCD1234"
           size="lg"
           class="w-full"
-          :ui="{ base: 'font-mono tracking-widest uppercase' }"
+          :ui="{ base: 'font-label tracking-widest uppercase' }"
         />
       </UFormField>
 

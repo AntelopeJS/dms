@@ -34,7 +34,7 @@ const { t } = useI18n();
   >
     <USkeleton
       :aria-label="t('dms.a11y.loading')"
-      class="aspect-square rounded-full"
+      class="rounded-pill aspect-square"
       :style="{
         height: RING_SIZE,
         maskImage: RING_HOLE_MASK,
@@ -44,7 +44,7 @@ const { t } = useI18n();
   </div>
   <div
     v-else
-    class="flex items-end gap-2.5 border-b border-(--dms-chart-grid) px-1.5"
+    class="border-b-thin flex items-end gap-2.5 border-(--dms-chart-grid) px-1.5"
     :style="{ height: props.height }"
     aria-busy="true"
   >

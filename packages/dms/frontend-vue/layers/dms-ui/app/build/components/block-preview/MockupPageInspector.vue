@@ -123,7 +123,7 @@ const FIELD_UI = {
     <UFormField :label="t('dms.mockup.page_url')" :ui="FIELD_UI">
       <UInput
         v-model="url"
-        class="w-full font-mono"
+        class="font-label w-full"
         icon="i-ph-link"
         data-dms-mockup-page-url
         @keydown.enter.prevent="commitUrl"

@@ -66,7 +66,7 @@ Drawn.props = ["composition"];
       >
         <UIcon name="i-ph-stack" class="text-muted size-3.5 shrink-0" />
         <span
-          class="min-w-0 truncate font-mono font-medium"
+          class="font-label min-w-0 truncate font-medium"
           :class="
             props.reach?.has(compositionCardId(composition.name))
               ? 'text-primary'

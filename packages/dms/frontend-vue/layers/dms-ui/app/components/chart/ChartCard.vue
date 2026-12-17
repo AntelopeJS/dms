@@ -245,7 +245,7 @@ const hasMeta = computed(
         >
           <USkeleton
             :aria-label="t('dms.a11y.loading')"
-            class="h-4 w-14 rounded-full"
+            class="rounded-pill h-4 w-14"
           />
           <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-20" />
         </div>

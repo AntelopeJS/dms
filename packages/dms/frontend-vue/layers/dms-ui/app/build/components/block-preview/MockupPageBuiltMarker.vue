@@ -35,7 +35,7 @@ const label = computed(() =>
   <span
     v-else
     role="img"
-    class="ms-1.5 inline-block size-2 rounded-full align-middle"
+    class="rounded-pill ms-1.5 inline-block size-2 align-middle"
     :class="BUILT_STATUS_DOT[status]"
     :aria-label="label"
     :title="label"

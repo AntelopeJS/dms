@@ -35,8 +35,8 @@ const veil = tv({
       "bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-bg)_84%,transparent)_0_10px,color-mix(in_srgb,var(--ui-bg)_70%,transparent)_10px_20px)]",
     ],
     badge: [
-      "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 whitespace-nowrap backdrop-blur-md",
-      "font-mono text-2xs font-semibold tracking-widest uppercase",
+      "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-pill border-thin px-2.5 whitespace-nowrap backdrop-blur-md",
+      "font-label text-2xs font-semibold tracking-widest uppercase",
     ],
     icon: "size-3.25 shrink-0",
   },

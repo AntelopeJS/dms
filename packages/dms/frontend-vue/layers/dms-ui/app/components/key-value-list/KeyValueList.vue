@@ -131,7 +131,7 @@ function rowClass(index: number, isFullWidth = false): (string | undefined)[] {
     "border-muted flex gap-y-0.5",
     isFullWidth ? FULL_WIDTH_CLASS : INLINE_CLASS,
     props.dense ? "min-h-8 py-1" : "min-h-9.5 py-1.5",
-    "border-t",
+    "border-t-thin",
     firstLineClass(index),
   ];
 }
@@ -175,7 +175,7 @@ const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
 
 const TYPE_CLASSES: Partial<Record<KeyValueType, string>> = {
   link: "text-primary font-semibold",
-  mono: "font-mono text-xs tabular-nums",
+  mono: "font-label text-xs tabular-nums",
   money: "tabular-nums",
 };
 

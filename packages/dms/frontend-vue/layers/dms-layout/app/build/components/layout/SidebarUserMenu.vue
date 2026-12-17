@@ -195,7 +195,7 @@ const menuItems = computed(() =>
         :email="user?.email"
         :avatar-src="avatarSrc"
         avatar-size="md"
-        class="border-default border-b px-2.5 py-2.5"
+        class="border-default border-b-thin px-2.5 py-2.5"
       />
     </template>
   </UDropdownMenu>

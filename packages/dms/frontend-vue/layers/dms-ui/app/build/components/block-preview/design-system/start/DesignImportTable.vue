@@ -105,7 +105,7 @@ function swatch(row: ImportRow): string | undefined {
   <div class="flex flex-col gap-3 text-xs" data-dms-design-import-table>
     <DmsGridTable class="table-fixed text-xs">
       <template #thead>
-        <tr class="border-default border-b">
+        <tr class="border-default border-b-thin">
           <th class="w-[34%] py-1.5 pe-2">
             {{ t(`${K}.import_col_source`) }}
           </th>
@@ -186,7 +186,7 @@ function swatch(row: ImportRow): string | undefined {
           class="flex items-center gap-2"
           :data-dms-design-import-palette="group.palette"
         >
-          <span class="text-default w-28 truncate font-mono">
+          <span class="text-default font-label w-28 truncate">
             {{ group.palette }}
           </span>
           <span class="ring-default flex overflow-hidden rounded ring-1">
@@ -243,7 +243,7 @@ function swatch(row: ImportRow): string | undefined {
                 data-dms-design-import-leftover
               >
                 <span
-                  class="text-default w-2/5 shrink-0 truncate font-mono"
+                  class="text-default font-label w-2/5 shrink-0 truncate"
                   :title="item.source"
                 >
                   {{ item.source }}

@@ -8,16 +8,16 @@ import { tv } from "../utils/tv";
 export const STATUS_PILL = tv({
   slots: {
     base: "inline-flex items-center font-semibold whitespace-nowrap",
-    dot: "relative shrink-0 rounded-full bg-current",
-    halo: "absolute inset-0 rounded-full bg-current opacity-60 motion-safe:animate-ping",
+    dot: "relative shrink-0 rounded-pill bg-current",
+    halo: "absolute inset-0 rounded-pill bg-current opacity-60 motion-safe:animate-ping",
     leadingIcon: "shrink-0",
     label: "",
   },
   variants: {
     variant: {
-      soft: { base: "max-w-full rounded-full", label: "min-w-0 truncate" },
+      soft: { base: "max-w-full rounded-pill", label: "min-w-0 truncate" },
       outline: {
-        base: "max-w-full rounded-full border bg-transparent",
+        base: "max-w-full rounded-pill border-thin bg-transparent",
         label: "min-w-0 truncate",
       },
 
@@ -36,7 +36,7 @@ export const STATUS_PILL = tv({
       },
     },
     mono: {
-      true: { base: "font-mono tracking-wide" },
+      true: { base: "font-label tracking-wide" },
       false: { base: "font-sans" },
     },
     uppercase: {
@@ -71,7 +71,7 @@ export const STATUS_PILL = tv({
  */
 export const CELL_PILL = tv({
   slots: {
-    base: "inline-flex h-5.5 items-center gap-1.25 rounded-full border px-2.25 font-mono text-2xs whitespace-nowrap",
+    base: "inline-flex h-5.5 items-center gap-1.25 rounded-pill border-thin px-2.25 font-label text-2xs whitespace-nowrap",
     label: "truncate",
     leadingIcon: "size-3",
   },
@@ -88,7 +88,7 @@ export const CELL_PILL = tv({
 /** A tag of a `tags` cell: a 5px-radius chip on the raised surface. */
 export const TAG_CHIP = tv({
   slots: {
-    base: "inline-flex h-5 items-center rounded-sm border border-default bg-elevated px-1.5 text-xs",
+    base: "inline-flex h-5 items-center rounded-sm border-thin border-default bg-elevated px-1.5 text-xs",
   },
 });
 
@@ -97,7 +97,7 @@ const SAVED_TONE = "border-success/40 bg-success/10 text-success";
 /** `DmsInstantSaveBadge`: an instant-save page's save state, in its header. */
 export const INSTANT_SAVE_BADGE = tv({
   slots: {
-    base: "inline-flex h-7 items-center gap-1.75 rounded-full border px-2.75 text-xs font-semibold whitespace-nowrap transition-shadow duration-300",
+    base: "inline-flex h-7 items-center gap-1.75 rounded-pill border-thin px-2.75 text-xs font-semibold whitespace-nowrap transition-shadow duration-300",
     leadingIcon: "size-3.5 shrink-0",
   },
   variants: {
@@ -116,7 +116,7 @@ export const INSTANT_SAVE_BADGE = tv({
  * weight are the caller's.
  */
 export const MONO_BADGE = tv({
-  slots: { base: "font-mono" },
+  slots: { base: "font-label" },
   variants: {
     variant: {
       chip: { base: "rounded-sm px-1.25 py-px" },
@@ -124,7 +124,7 @@ export const MONO_BADGE = tv({
         base: "rounded-sm px-1.5 text-3xs font-semibold tracking-widest uppercase",
       },
       pill: {
-        base: "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.75 text-2xs font-semibold",
+        base: "inline-flex h-7 items-center gap-1.5 rounded-pill border-thin px-2.75 text-2xs font-semibold",
       },
     },
   },

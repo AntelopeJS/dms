@@ -132,7 +132,7 @@ onMounted(async () => {
   >
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute -top-32 -right-24 size-105 rounded-full opacity-70 blur-3xl"
+      class="pointer-events-none absolute -top-32 -right-24 size-105 rounded-pill opacity-70 blur-3xl"
       style="background: var(--dms-accent-tint-strong)"
     />
 
@@ -207,7 +207,7 @@ onMounted(async () => {
             GitHub
             <span
               v-if="stars !== null"
-              class="border-default text-muted ms-1 inline-flex items-center gap-1 border-s ps-2 font-mono text-xs tabular-nums"
+              class="border-default text-muted ms-1 inline-flex items-center gap-1 border-s-thin ps-2 font-label text-xs tabular-nums"
             >
               <UIcon name="i-ph-star" class="size-3" aria-hidden="true" />
               {{ formattedStars }}
@@ -223,7 +223,7 @@ onMounted(async () => {
           class="grid justify-items-center gap-2"
         >
           <div
-            class="border-default bg-default flex w-full items-center gap-3 rounded-lg border px-3.5 py-3"
+            class="border-default bg-default flex w-full items-center gap-3 rounded-lg border-thin px-3.5 py-3"
             :class="{ 'ring-primary/40 ring-1': index === 1 }"
           >
             <DmsIconWell

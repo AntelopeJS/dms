@@ -43,7 +43,7 @@ const label = computed(() => {
 <template>
   <div
     v-if="count > 0"
-    class="border-default bg-default flex items-center gap-3 rounded-full border py-1.5 ps-4 pe-1.5 text-sm shadow-lg"
+    class="border-default bg-default rounded-pill border-thin flex items-center gap-3 py-1.5 ps-4 pe-1.5 text-sm shadow-lg"
     data-dms-mockup-resolve-bar
   >
     <span class="text-default" data-dms-mockup-open-count>
@@ -52,7 +52,7 @@ const label = computed(() => {
     <div class="flex items-center">
       <UButton
         size="sm"
-        class="rounded-s-full rounded-e-none"
+        class="rounded-s-pill rounded-e-none"
         :icon="isUnclaimed ? 'i-ph-copy' : 'i-ph-sparkle'"
         data-dms-mockup-resolve
         @click="emit('resolve')"
@@ -65,7 +65,7 @@ const label = computed(() => {
       >
         <UButton
           size="sm"
-          class="border-inverted/30 rounded-s-none rounded-e-full border-s"
+          class="border-inverted/30 rounded-e-pill border-s-thin rounded-s-none"
           icon="i-ph-caret-up"
           :aria-label="t('dms.mockup.agent_copy_prompt')"
           data-dms-mockup-resolve-menu

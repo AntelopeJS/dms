@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const CODE_LENGTH = 6;
 
 const STEP_NUMBER_CLASS =
-  "grid size-6 place-items-center rounded-full border border-(--dms-accent-line) bg-(--dms-accent-tint) font-mono text-2xs font-semibold text-(--dms-accent)";
+  "grid size-6 place-items-center rounded-pill border-thin border-(--dms-accent-line) bg-(--dms-accent-tint) font-label text-2xs font-semibold text-(--dms-accent)";
 const STEP_TITLE_CLASS = "text-highlighted mt-0.75 text-sm font-semibold";
 const KEY_GROUP = /.{1,4}/g;
 
@@ -102,7 +102,7 @@ function confirm(): void {
                     account: props.account,
                   })
                 "
-                class="border-accented size-37 shrink-0 rounded-lg border [image-rendering:pixelated]"
+                class="border-accented border-thin size-37 shrink-0 rounded-lg [image-rendering:pixelated]"
               />
               <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                 <span class="text-muted text-xs">
@@ -111,7 +111,7 @@ function confirm(): void {
                 <!-- The key wraps between its groups rather than truncating:
                      it is typed by hand when the QR cannot be scanned. -->
                 <code
-                  class="text-highlighted border-accented flex min-h-8 items-center gap-1.5 rounded-md border bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-xs font-semibold tracking-widest"
+                  class="text-highlighted border-accented border-thin flex min-h-8 items-center gap-1.5 rounded-md bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-xs font-semibold tracking-widest"
                 >
                   <span class="min-w-0 flex-1">{{ groupedKey }}</span>
                   <UButton

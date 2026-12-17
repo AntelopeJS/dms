@@ -80,7 +80,7 @@ const failureMessage = computed(() => {
         :class="[
           gridClass,
           EYEBROW_CLASS,
-          'border-default text-dimmed h-8.5 border-b bg-(--dms-bg-muted)',
+          'border-default text-dimmed border-b-thin h-8.5 bg-(--dms-bg-muted)',
         ]"
         role="row"
       >
@@ -104,7 +104,7 @@ const failureMessage = computed(() => {
         </span>
       </div>
 
-      <div v-if="isLoading" class="divide-y divide-(--ui-border-muted)">
+      <div v-if="isLoading" class="divide-y-thin divide-(--ui-border-muted)">
         <DmsRowSkeleton
           v-for="row in PREFERENCES_SKELETON_ROWS"
           :key="row"

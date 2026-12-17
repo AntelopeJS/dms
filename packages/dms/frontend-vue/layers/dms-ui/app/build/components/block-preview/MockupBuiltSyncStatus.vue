@@ -83,7 +83,7 @@ const hint = computed(() => {
         @click="emit('sync')"
       >
         <span
-          class="size-2 shrink-0 rounded-full"
+          class="rounded-pill size-2 shrink-0"
           :class="BUILT_STATUS_DOT[status]"
           aria-hidden="true"
         />

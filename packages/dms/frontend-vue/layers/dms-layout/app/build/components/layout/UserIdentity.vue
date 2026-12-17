@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<UserIdentityProps>(), {
       >
         {{ props.name }}
       </span>
-      <span class="text-muted text-2xs truncate font-mono font-medium">
+      <span class="text-muted text-2xs font-label truncate font-medium">
         {{ props.email }}
       </span>
     </span>

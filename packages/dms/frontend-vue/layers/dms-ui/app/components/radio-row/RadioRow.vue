@@ -42,7 +42,7 @@ const slots = defineSlots<RadioRowSlots>();
 
 const theme = tv({
   slots: {
-    root: "group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
+    root: "group relative flex cursor-pointer flex-col gap-3 rounded-lg border-thin p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
     input:
       "absolute inset-0 m-0 size-full cursor-[inherit] appearance-none opacity-0",
     media:
@@ -53,8 +53,8 @@ const theme = tv({
     label: "text-md text-highlighted font-semibold",
     description: "text-muted text-xs leading-snug text-pretty",
     indicator:
-      "grid size-4 shrink-0 place-items-center rounded-full ring-1 ring-(--ui-border-accented) ring-inset",
-    dot: "size-1.5 rounded-full bg-(--dms-accent-on-fill)",
+      "grid size-4 shrink-0 place-items-center rounded-pill ring-1 ring-(--ui-border-accented) ring-inset",
+    dot: "size-1.5 rounded-pill bg-(--dms-accent-on-fill)",
   },
   variants: {
     checked: {

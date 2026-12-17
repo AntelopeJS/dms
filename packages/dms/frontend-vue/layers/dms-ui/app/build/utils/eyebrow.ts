@@ -9,7 +9,7 @@ export const LABEL_MARKER_CLASS = "dms-atom--label";
  * the places `DmsEyebrowLabel` cannot go: a theme slot, a `tv()` slot, a table
  * head. It carries the `label` atom's marker. Its colour is the caller's.
  */
-export const EYEBROW_CLASS = `${LABEL_MARKER_CLASS} font-mono text-2xs font-semibold tracking-widest uppercase`;
+export const EYEBROW_CLASS = `${LABEL_MARKER_CLASS} font-label text-2xs font-semibold tracking-widest uppercase`;
 
 /** U+2060: no line break on either side, and no glyph to draw. */
 const WORD_JOINER = "⁠";

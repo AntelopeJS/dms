@@ -66,12 +66,12 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             root: 'overflow-x-auto',
             base: 'w-auto min-w-0',
             tbody: 'divide-y-0',
-            th: 'text-dimmed h-auto border-0 bg-transparent px-2 py-1 text-left font-mono text-2xs font-medium tracking-normal normal-case first:ps-2 last:pe-2',
+            th: 'text-dimmed h-auto border-0 bg-transparent px-2 py-1 text-left font-label text-2xs font-medium tracking-normal normal-case first:ps-2 last:pe-2',
             td: 'h-auto px-2 py-1 first:ps-2 last:pe-2',
           }"
         >
           <template #tone-cell="{ row }">
-            <span class="text-muted font-mono text-xs">
+            <span class="text-muted font-label text-xs">
               {{ row.original.tone }}
             </span>
           </template>
@@ -96,7 +96,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             <span class="text-xs font-semibold">CL</span>
           </DmsIconWell>
           <DmsIconWell tone="secondary" size="xl">
-            <span class="font-mono text-md font-semibold">AI</span>
+            <span class="font-label text-md font-semibold">AI</span>
           </DmsIconWell>
           <DmsIconWell tone="neutral" size="2xl" label="Loading">
             <UIcon name="i-ph-spinner-gap" class="size-5 animate-spin" />
@@ -148,7 +148,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             :key="variant"
             class="flex flex-wrap items-center gap-2"
           >
-            <span class="text-muted w-16 font-mono text-xs">
+            <span class="text-muted w-16 font-label text-xs">
               {{ variant }}
             </span>
             <DmsStatusPill
@@ -288,7 +288,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
     >
       <ShowcaseDemo :label="COPY_LABEL">
         <div
-          class="border-default flex items-center gap-2 justify-self-start rounded-md border bg-(--dms-bg-muted) py-1 ps-3 pe-1"
+          class="border-default flex items-center gap-2 justify-self-start rounded-md border-thin bg-(--dms-bg-muted) py-1 ps-3 pe-1"
         >
           <code class="text-toned font-mono text-xs">{{ API_KEY }}</code>
           <DmsCopyButton :value="API_KEY" />

@@ -219,7 +219,7 @@ const drawerUi = computed(() => ({
   ...(contentClass.value && { content: contentClass.value }),
   overlay: CLOSING_OVERLAY_CLASS,
   handle: DESKTOP_HIDDEN_GRIP,
-  header: "border-b border-default flex shrink-0 items-center gap-4 pb-4",
+  header: "border-b-thin border-default flex shrink-0 items-center gap-4 pb-4",
   container: DRAWER_CONTAINER_CLASS,
   body: DRAWER_BODY_CLASS,
 }));

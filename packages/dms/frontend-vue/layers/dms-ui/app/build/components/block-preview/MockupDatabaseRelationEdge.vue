@@ -44,7 +44,7 @@ const label = computed(() => (isString(props.label) ? props.label : undefined));
     />
     <text
       v-if="label"
-      class="text-2xs pointer-events-none stroke-(--ui-bg-muted) font-mono font-medium select-none [paint-order:stroke]"
+      class="text-2xs font-label pointer-events-none stroke-(--ui-bg-muted) font-medium select-none [paint-order:stroke]"
       :class="focus === 'active' ? 'fill-primary' : 'fill-(--ui-text-muted)'"
       stroke-width="4"
       stroke-linejoin="round"

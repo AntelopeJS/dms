@@ -40,7 +40,7 @@ const forced = (state: SampleState): Record<string, string> =>
 <template>
   <section
     v-if="row"
-    class="border-default flex flex-col gap-3 border-b px-4 pt-3 pb-4"
+    class="border-default border-b-thin flex flex-col gap-3 px-4 pt-3 pb-4"
     data-dms-components-input-states
   >
     <h3 class="text-muted text-xs">{{ t(`${K}.input_states`) }}</h3>

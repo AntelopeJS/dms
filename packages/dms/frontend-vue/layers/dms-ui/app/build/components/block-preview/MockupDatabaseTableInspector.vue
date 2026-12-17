@@ -73,7 +73,7 @@ const tabs = computed(() => [
   >
     <header
       v-if="table"
-      class="border-default bg-default sticky top-0 z-10 space-y-1 border-b px-3 py-2"
+      class="border-default bg-default border-b-thin sticky top-0 z-10 space-y-1 px-3 py-2"
     >
       <h2
         class="text-highlighted truncate text-sm font-semibold"
@@ -121,7 +121,7 @@ const tabs = computed(() => [
               color="neutral"
               variant="subtle"
               size="sm"
-              class="font-mono"
+              class="font-label"
               :data-dms-mockup-database-drawer-tab="item.value"
             >
               {{ item.badge }}
@@ -159,13 +159,13 @@ const tabs = computed(() => [
               :data-dms-mockup-database-drawer-column="row.column.name"
             >
               <td
-                class="text-highlighted py-2 pr-3 font-mono text-xs break-all"
+                class="text-highlighted font-label py-2 pr-3 text-xs break-all"
               >
                 {{ row.column.name }}
               </td>
               <td class="py-2 pl-3">
                 <span
-                  class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
+                  class="font-label inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
                   :class="row.typeClass"
                 >
                   <UIcon
@@ -200,7 +200,7 @@ const tabs = computed(() => [
               <th
                 v-for="row in columns"
                 :key="row.column.name"
-                class="border-default bg-elevated border-b px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
+                class="border-default bg-elevated border-b-thin px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
                 scope="col"
               >
                 <span class="flex items-center gap-1.5">
@@ -211,7 +211,7 @@ const tabs = computed(() => [
                     :title="row.column.type"
                   />
                   <span
-                    class="font-mono text-xs"
+                    class="font-label text-xs"
                     :class="
                       row.column.role === 'relation'
                         ? 'text-primary'
@@ -233,7 +233,7 @@ const tabs = computed(() => [
               <td
                 v-for="row in columns"
                 :key="row.column.name"
-                class="border-default max-w-60 truncate border-b px-2.5 py-1 font-mono text-xs whitespace-nowrap tabular-nums"
+                class="border-default border-b-thin font-label max-w-60 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   CELL_CLASSES[row.column.role],
                   isNumber(fixture[row.column.name]) ? 'text-right' : '',
@@ -241,7 +241,7 @@ const tabs = computed(() => [
               >
                 <span
                   v-if="fixture[row.column.name] === null"
-                  class="text-dimmed text-3xs rounded-sm border border-dashed border-current px-1"
+                  class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
                 >
                   null
                 </span>

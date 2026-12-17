@@ -415,7 +415,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
         :icon="EMPTY_ICON"
         :title="$t('dms.chart.no_data')"
         size="sm"
-        class="border-default place-content-center rounded-lg border border-dashed"
+        class="border-default border-thin place-content-center rounded-lg border-dashed"
         :style="{ height: frameHeight }"
       />
       <template #fallback>

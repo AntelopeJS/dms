@@ -153,7 +153,7 @@ const STATUS_METRICS = [
         >
           <template #cli>
             <div
-              class="border-default mt-2.5 flex items-center gap-2 justify-self-start rounded-md border bg-(--dms-bg-muted) py-1 ps-3 pe-1"
+              class="border-default mt-2.5 flex items-center gap-2 justify-self-start rounded-md border-thin bg-(--dms-bg-muted) py-1 ps-3 pe-1"
             >
               <code class="text-toned font-mono text-xs">
                 npx ajs module add @acme/billing

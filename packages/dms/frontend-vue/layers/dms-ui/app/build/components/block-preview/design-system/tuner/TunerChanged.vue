@@ -21,14 +21,14 @@ const K = "dms.mockup.design_system.tuner";
     <UButton
       color="neutral"
       variant="ghost"
-      class="group/changed relative z-10 size-4 shrink-0 justify-center rounded-full p-0 hover:bg-transparent"
+      class="group/changed rounded-pill relative z-10 size-4 shrink-0 justify-center p-0 hover:bg-transparent"
       :aria-label="t(`${K}.reset_one`, { name: props.label })"
       data-dms-tuner-changed
       @pointerdown.stop
       @click.stop.prevent="emit('reset')"
     >
       <span
-        class="bg-primary size-1.5 rounded-full group-hover/changed:hidden group-focus-visible/changed:hidden"
+        class="bg-primary rounded-pill size-1.5 group-hover/changed:hidden group-focus-visible/changed:hidden"
       />
       <UIcon
         name="i-ph-arrow-counter-clockwise"

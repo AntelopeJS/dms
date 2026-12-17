@@ -81,7 +81,7 @@ const DISMISS_BUTTON = {
 } as const;
 
 const alertUi = computed(() => ({
-  root: `items-center border ring-0 bg-default bg-linear-100 to-transparent to-70% max-sm:flex-wrap ${SIZE_ROOT[props.size]} ${SURFACE[props.tone]}`,
+  root: `items-center border-thin ring-0 bg-default bg-linear-100 to-transparent to-70% max-sm:flex-wrap ${SIZE_ROOT[props.size]} ${SURFACE[props.tone]}`,
   wrapper: SIZE_WRAPPER[props.size],
   title: "text-highlighted text-sm font-semibold",
   description: `text-muted text-md leading-relaxed ${SIZE_DESCRIPTION[props.size]}`,

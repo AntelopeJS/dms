@@ -293,7 +293,7 @@ const gridStyle = computed(() => ({
   >
     <DmsSectionHeader
       size="card"
-      class="border-default border-b py-3.5 pr-4 pl-4.5"
+      class="border-default border-b-thin py-3.5 pr-4 pl-4.5"
       :title="processI18n(title)"
       :description="description ? processI18n(description) : undefined"
     >
@@ -340,7 +340,7 @@ const gridStyle = computed(() => ({
         v-if="items.length > 0"
         :aria-busy="isRefreshing || undefined"
         :class="isRefreshing && 'opacity-55'"
-        class="grid [grid-template-columns:var(--dms-top-list-cols-narrow)] gap-x-2 divide-y divide-(--ui-border-muted) py-1 transition-opacity @[22rem]:[grid-template-columns:var(--dms-top-list-cols-mid)] @[22rem]:gap-x-3 @[28rem]:[grid-template-columns:var(--dms-top-list-cols)]"
+        class="divide-y-thin grid [grid-template-columns:var(--dms-top-list-cols-narrow)] gap-x-2 divide-(--ui-border-muted) py-1 transition-opacity @[22rem]:[grid-template-columns:var(--dms-top-list-cols-mid)] @[22rem]:gap-x-3 @[28rem]:[grid-template-columns:var(--dms-top-list-cols)]"
         :style="gridStyle"
       >
         <DmsTopListRow
@@ -379,7 +379,7 @@ const gridStyle = computed(() => ({
 
       <div
         v-else
-        class="divide-y divide-(--ui-border-muted) py-1"
+        class="divide-y-thin divide-(--ui-border-muted) py-1"
         aria-busy="true"
       >
         <!-- A loaded row's height: 60px with its bar, 56px without. -->

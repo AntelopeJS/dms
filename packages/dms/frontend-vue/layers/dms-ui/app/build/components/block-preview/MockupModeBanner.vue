@@ -11,7 +11,7 @@ const { keysOf } = useMockupShortcutKeys();
 
 <template>
   <div
-    class="bg-elevated text-default ring-default pointer-events-none flex items-center gap-1.5 rounded-full px-3 py-1 text-xs shadow-md ring-1"
+    class="bg-elevated text-default ring-default rounded-pill pointer-events-none flex items-center gap-1.5 px-3 py-1 text-xs shadow-md ring-1"
     role="status"
     :data-dms-mockup-banner="mode.kind"
   >

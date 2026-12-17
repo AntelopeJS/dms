@@ -23,7 +23,7 @@ onMounted(() => {
 <template>
   <div class="flex h-full flex-col">
     <header
-      class="border-default flex h-(--ui-header-height) shrink-0 items-center gap-2 border-b px-4"
+      class="border-default flex h-(--ui-header-height) shrink-0 items-center gap-2 border-b-thin px-4"
     >
       <UIcon name="i-ph-sidebar-simple-light" class="text-primary size-5" />
       <h2
@@ -47,9 +47,9 @@ onMounted(() => {
       </p>
       <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         <dt class="text-muted">{{ $t("demo.side_panel.mounted_at") }}</dt>
-        <dd class="text-highlighted font-mono">{{ mountedAt }}</dd>
+        <dd class="text-highlighted font-label">{{ mountedAt }}</dd>
         <dt class="text-muted">{{ $t("demo.side_panel.current_page") }}</dt>
-        <dd class="text-highlighted truncate font-mono">{{ route.path }}</dd>
+        <dd class="text-highlighted truncate font-label">{{ route.path }}</dd>
       </dl>
       <UTextarea
         v-model="draft"

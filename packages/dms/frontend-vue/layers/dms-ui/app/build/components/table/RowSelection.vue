@@ -13,9 +13,9 @@ import { tv } from "../../utils/tv";
 
 const theme = tv({
   slots: {
-    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-(--dms-accent-line) bg-linear-to-r from-(--dms-accent-tint-strong) to-(--dms-accent-tint) to-60% py-1.5 ps-4.5 pe-3.5 text-md",
+    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b-thin border-(--dms-accent-line) bg-linear-to-r from-(--dms-accent-tint-strong) to-(--dms-accent-tint) to-60% py-1.5 ps-4.5 pe-3.5 text-md",
     count: "inline-flex items-center gap-2.5 font-semibold text-highlighted",
-    countNumber: "font-mono tabular-nums text-primary",
+    countNumber: "font-label tabular-nums text-primary",
 
     actions:
       "ms-auto flex flex-wrap items-center gap-1.5 max-sm:order-last max-sm:empty:hidden max-sm:ms-0 max-sm:w-full",

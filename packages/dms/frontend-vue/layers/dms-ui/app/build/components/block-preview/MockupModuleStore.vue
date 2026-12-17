@@ -145,7 +145,7 @@ function chromeOf(module: PreviewStoreModule): Array<{
           >
             {{ processI18n(module.title) }}
           </div>
-          <div class="text-dimmed text-2xs truncate font-mono">
+          <div class="text-dimmed text-2xs font-label truncate">
             {{ module.package ?? t("dms.mockup.store_custom_module") }}
           </div>
         </div>

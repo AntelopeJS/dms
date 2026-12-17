@@ -62,7 +62,7 @@ const treeTheme = {
  */
 const chipTheme = {
   slots: {
-    base: "ring-2 ring-(--ui-bg) font-mono font-semibold",
+    base: "ring-2 ring-(--ui-bg) font-label font-semibold",
   },
   variants: {
     color: {

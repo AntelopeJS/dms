@@ -90,7 +90,7 @@ const modalTheme = {
     description: "mt-1 text-md",
     body: "px-5 pt-4 pb-5 sm:px-5 sm:pt-4 sm:pb-5",
     footer:
-      "justify-end gap-2 px-5 py-3 sm:px-5 border-t border-default bg-(--dms-bg-muted)",
+      "justify-end gap-2 px-5 py-3 sm:px-5 border-t-thin border-default bg-(--dms-bg-muted)",
     close: "top-3.5 end-4",
   },
   variants: {
@@ -256,7 +256,7 @@ const avatarTheme = {
     color: {
       neutral: {
         root: "bg-linear-135 from-(--ui-color-primary-400) to-(--ui-color-secondary-400)",
-        fallback: "font-mono font-bold text-(--dms-accent-on-fill)",
+        fallback: "font-label font-bold text-(--dms-accent-on-fill)",
         icon: "text-(--dms-accent-on-fill)",
       },
     },

@@ -67,7 +67,7 @@ function select(step: PaletteStep): void {
       >
         <span
           v-if="edited.includes(step)"
-          class="bg-default ring-inverted absolute end-0.5 top-0.5 size-1.5 rounded-full ring-1"
+          class="bg-default ring-inverted rounded-pill absolute end-0.5 top-0.5 size-1.5 ring-1"
           aria-hidden="true"
         />
       </UButton>

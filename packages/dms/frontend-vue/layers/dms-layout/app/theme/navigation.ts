@@ -10,7 +10,7 @@
 const stepperTheme = {
   slots: {
     trigger:
-      "border border-accented bg-default font-mono font-semibold text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
+      "border-thin border-accented bg-default font-label font-semibold text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
     icon: "shrink-0",
 
     separator: "rounded-none group-data-[disabled]:opacity-100",
@@ -155,7 +155,7 @@ const PAGER_EDGE =
 const paginationTheme = {
   slots: {
     list: "flex-wrap gap-1",
-    item: "font-mono font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-semibold disabled:opacity-40",
+    item: "font-label font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-semibold disabled:opacity-40",
 
     label: "min-w-5 text-[0.96em]",
     ellipsis:
@@ -239,7 +239,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
       link: "h-10 px-0.5 before:hidden",
 
       linkTrailingBadge:
-        "h-4 rounded-sm bg-elevated px-1.25 font-mono text-2xs text-dimmed ring-0",
+        "h-4 rounded-sm bg-elevated px-1.25 font-label text-2xs text-dimmed ring-0",
     },
   },
   {
@@ -263,7 +263,7 @@ const dashboardSidebarTheme = {
     header: "h-(--dms-sidebar-brand-height) px-2.5",
     body: "no-scrollbar gap-3.5 px-2.5 pt-1 pb-3",
     footer:
-      "flex-col items-stretch gap-1.5 px-2.5 pt-2 pb-2.5 lg:border-t lg:border-default",
+      "flex-col items-stretch gap-1.5 px-2.5 pt-2 pb-2.5 lg:border-t-thin lg:border-default",
     toggle: "hidden",
   },
 };

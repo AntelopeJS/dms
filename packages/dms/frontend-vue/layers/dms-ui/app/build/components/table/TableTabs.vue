@@ -58,13 +58,13 @@ const activeId = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-4.5",
+    root: "no-scrollbar flex gap-5 overflow-x-auto border-b-thin border-default px-4.5",
     tab: "relative inline-flex h-9.5 shrink-0 items-center gap-1.5 px-0.5 text-md transition-colors [&>svg]:size-3.5",
     label: "",
     count: "bg-elevated text-2xs font-semibold tabular-nums text-dimmed",
     countPlaceholder: "h-4.25 w-4.5 rounded-sm",
-    dot: "size-1.5 shrink-0 rounded-full bg-current",
-    modified: "size-1.5 shrink-0 rounded-full bg-warning",
+    dot: "size-1.5 shrink-0 rounded-pill bg-current",
+    modified: "size-1.5 shrink-0 rounded-pill bg-warning",
   },
   variants: {
     active: {

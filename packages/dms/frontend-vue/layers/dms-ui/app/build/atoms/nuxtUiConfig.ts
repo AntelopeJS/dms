@@ -48,27 +48,27 @@ export const SOLID_FILL_COMPOUNDS = [
  */
 const BADGE_SIZES = {
   xs: {
-    base: "h-4 px-1.5 py-0 text-3xs leading-none gap-1 rounded-full",
+    base: "h-4 px-1.5 py-0 text-3xs leading-none gap-1 rounded-pill",
     leadingIcon: "size-2.75",
     trailingIcon: "size-2.75",
   },
   sm: {
-    base: "h-4.5 px-1.5 py-0 text-2xs leading-none gap-1 rounded-full",
+    base: "h-4.5 px-1.5 py-0 text-2xs leading-none gap-1 rounded-pill",
     leadingIcon: "size-3",
     trailingIcon: "size-3",
   },
   md: {
-    base: "h-5.5 px-2 py-0 text-xs leading-none gap-1.25 rounded-full",
+    base: "h-5.5 px-2 py-0 text-xs leading-none gap-1.25 rounded-pill",
     leadingIcon: "size-3.25",
     trailingIcon: "size-3.25",
   },
   lg: {
-    base: "h-6.5 px-2.5 py-0 text-xs leading-none gap-1.5 rounded-full",
+    base: "h-6.5 px-2.5 py-0 text-xs leading-none gap-1.5 rounded-pill",
     leadingIcon: "size-3.5",
     trailingIcon: "size-3.5",
   },
   xl: {
-    base: "h-7 px-3 py-0 text-md leading-none gap-1.5 rounded-full",
+    base: "h-7 px-3 py-0 text-md leading-none gap-1.5 rounded-pill",
     leadingIcon: "size-3.75",
     trailingIcon: "size-3.75",
   },
@@ -147,7 +147,7 @@ export const CARD_UI = {
 export const TABLE_UI = {
   slots: {
     root: "outline-(--dms-accent-tint-strong)",
-    th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-4.5 last:pe-4 bg-(--dms-bg-muted) border-b border-default text-dimmed`,
+    th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-4.5 last:pe-4 bg-(--dms-bg-muted) border-b-thin border-default text-dimmed`,
     td: "h-11 px-3.5 py-0 first:ps-4.5 last:pe-4 text-md text-toned",
     tbody:
       "divide-(--ui-border-muted) [&>tr]:data-[selectable=true]:hover:bg-elevated/60 [&>tr]:data-[selectable=true]:outline-(--dms-accent-tint-strong)",

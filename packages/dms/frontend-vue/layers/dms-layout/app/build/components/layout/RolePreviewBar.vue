@@ -48,7 +48,7 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
 <template>
   <div
     v-if="preview.isActive.value"
-    class="text-toned flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-xs"
+    class="text-toned border-b-thin flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-xs"
     role="region"
     :aria-label="t('page.settings.roles.preview.region_label')"
   >
@@ -125,11 +125,11 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
   <div
     v-else
     aria-hidden="true"
-    class="hidden h-9.25 items-center gap-2.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) ps-4 pe-3 [html[data-dms-role-preview=pending]_&]:flex"
+    class="border-b-thin hidden h-9.25 items-center gap-2.5 border-(--dms-accent-line) bg-(--dms-accent-tint) ps-4 pe-3 [html[data-dms-role-preview=pending]_&]:flex"
   >
     <USkeleton
       :aria-label="t('dms.a11y.loading')"
-      class="size-4 rounded-full"
+      class="rounded-pill size-4"
     />
     <USkeleton
       :aria-label="t('dms.a11y.loading')"

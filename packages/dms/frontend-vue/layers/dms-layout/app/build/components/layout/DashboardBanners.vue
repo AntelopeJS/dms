@@ -42,14 +42,14 @@ const entries = computed(() =>
   <div
     v-if="entries.length"
     data-dms-layout-banners
-    class="border-default flex flex-col border-b"
+    class="border-default border-b-thin flex flex-col"
   >
     <div
       v-for="({ banner, presentation }, index) in entries"
       :key="banner.key"
       :role="presentation.role"
       :data-dms-layout-banner="banner.key"
-      :class="index > 0 && ['border-t', ROW_SEPARATOR[presentation.color]]"
+      :class="index > 0 && ['border-t-thin', ROW_SEPARATOR[presentation.color]]"
     >
       <UAlert
         variant="subtle"

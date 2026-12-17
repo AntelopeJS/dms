@@ -43,7 +43,7 @@ const { locale } = useI18n();
 const countFormat = computed(() => readableNumberFormat(locale.value));
 
 const COUNT_BADGE_CLASS =
-  "rounded-sm bg-elevated px-1.25 py-px font-mono text-2xs font-semibold tabular-nums text-dimmed ring-0 in-data-[state=active]:bg-primary/10 in-data-[state=active]:text-primary";
+  "rounded-sm bg-elevated px-1.25 py-px font-label text-2xs font-semibold tabular-nums text-dimmed ring-0 in-data-[state=active]:bg-primary/10 in-data-[state=active]:text-primary";
 
 type TabBadge = TabProps["items"][number]["badge"];
 

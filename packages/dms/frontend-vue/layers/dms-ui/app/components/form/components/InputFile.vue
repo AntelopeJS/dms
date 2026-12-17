@@ -287,7 +287,7 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
       <div
         v-for="item in uploadingFiles"
         :key="item.id"
-        class="border-default bg-default flex flex-col gap-1.5 rounded-md border p-2 ps-2.5"
+        class="border-default bg-default border-thin flex flex-col gap-1.5 rounded-md p-2 ps-2.5"
       >
         <div class="flex items-center gap-2">
           <UIcon
@@ -313,10 +313,10 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
         </div>
         <span
           v-if="!item.error"
-          class="bg-accented h-0.75 w-full overflow-hidden rounded-full"
+          class="bg-accented rounded-pill h-0.75 w-full overflow-hidden"
         >
           <span
-            class="block h-full rounded-full bg-(--dms-accent-fill) transition-[width] duration-200"
+            class="rounded-pill block h-full bg-(--dms-accent-fill) transition-[width] duration-200"
             :style="{ width: `${item.progress}%` }"
           />
         </span>
@@ -327,7 +327,7 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
       <div
         v-for="key in uploadedKeys"
         :key="key"
-        class="border-default bg-default flex items-center gap-2.5 rounded-md border p-2 ps-2.5"
+        class="border-default bg-default border-thin flex items-center gap-2.5 rounded-md p-2 ps-2.5"
       >
         <template v-if="getMetadata(key)">
           <img

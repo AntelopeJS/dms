@@ -100,10 +100,13 @@ const theme = tv({
       true: { body: "px-4.5" },
     },
     spacing: {
-      row: { root: "border-t border-muted first:border-t-0", body: "py-4" },
+      row: {
+        root: "border-t-thin border-muted first:border-t-0",
+        body: "py-4",
+      },
 
       dense: {
-        root: "border-t border-muted first:border-t-0",
+        root: "border-t-thin border-muted first:border-t-0",
         body: "py-3 gap-y-1.5",
       },
       list: { body: "gap-y-1.5" },

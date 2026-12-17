@@ -9,7 +9,7 @@ const PIN_FIELD =
 export const pinInputTheme = {
   slots: {
     root: "gap-1.5",
-    base: "font-mono font-semibold text-highlighted tabular-nums rounded-lg disabled:opacity-50",
+    base: "font-label font-semibold text-highlighted tabular-nums rounded-lg disabled:opacity-50",
   },
   variants: {
     variant: {

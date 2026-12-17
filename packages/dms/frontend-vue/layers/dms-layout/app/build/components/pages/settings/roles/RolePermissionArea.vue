@@ -41,7 +41,8 @@ const subtitle = computed(() =>
 const theme = tv({
   slots: {
     root: "group mt-1 grid min-h-11.5 grid-cols-[20px_20px_30px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-elevated @max-md/editor:grid-cols-[20px_20px_minmax(0,1fr)_auto]",
-    count: "flex items-center gap-2 font-mono text-xs font-semibold text-muted",
+    count:
+      "flex items-center gap-2 font-label text-xs font-semibold text-muted",
   },
   variants: {
     completion: {
@@ -86,7 +87,7 @@ const ui = computed(() => theme({ completion: completion.value }));
         @update:model-value="emit('toggle', props.state !== true)"
       />
       <span
-        class="border-default text-muted grid size-7 place-items-center rounded-md border bg-(--dms-bg-muted) @max-md/editor:hidden"
+        class="border-default text-muted border-thin grid size-7 place-items-center rounded-md bg-(--dms-bg-muted) @max-md/editor:hidden"
       >
         <UIcon
           :name="props.area.node.icon ?? FALLBACK_ICON"
@@ -141,7 +142,7 @@ const ui = computed(() => theme({ completion: completion.value }));
       v-if="props.isExpanded && hasRows"
       :id="childrenId"
       role="group"
-      class="border-default ms-4.75 mt-0.5 mb-1.5 border-s ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
+      class="border-default border-s-thin ms-4.75 mt-0.5 mb-1.5 ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
     >
       <slot />
     </div>

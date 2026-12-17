@@ -63,10 +63,10 @@ const theme = tv({
     name: "flex flex-wrap items-center gap-2 text-md text-default wrap-break-word",
     description: "mt-px text-xs text-muted",
 
-    id: "max-w-40 min-w-0 truncate font-mono text-2xs font-medium text-dimmed opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 @max-xl/editor:hidden",
+    id: "max-w-40 min-w-0 truncate font-label text-2xs font-medium text-dimmed opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 @max-xl/editor:hidden",
     count:
-      "flex shrink-0 items-center gap-2 font-mono text-2xs font-semibold text-dimmed",
-    chip: "inline-flex h-4.5 items-center gap-1 rounded px-1.5 font-mono text-2xs font-medium whitespace-nowrap",
+      "flex shrink-0 items-center gap-2 font-label text-2xs font-semibold text-dimmed",
+    chip: "inline-flex h-4.5 items-center gap-1 rounded px-1.5 font-label text-2xs font-medium whitespace-nowrap",
   },
   variants: {
     gutter: {
@@ -161,7 +161,7 @@ function onRowClick(): void {
         <span
           v-if="props.change"
           :class="[
-            'text-3xs inline-flex items-center gap-1 font-mono font-semibold tracking-wider uppercase before:size-1.5 before:rounded-full before:bg-current',
+            'text-3xs font-label before:rounded-pill inline-flex items-center gap-1 font-semibold tracking-wider uppercase before:size-1.5 before:bg-current',
             CHANGE_CLASSES[props.change],
           ]"
         >

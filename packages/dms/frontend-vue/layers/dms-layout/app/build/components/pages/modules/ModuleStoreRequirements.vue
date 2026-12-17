@@ -48,7 +48,7 @@ const dependents = computed(() =>
       </p>
       <div
         v-if="requirement.command"
-        class="text-highlighted text-2xs flex min-w-0 items-center gap-1 rounded-sm border border-(--ui-border) bg-(--dms-bg-muted) ps-2 font-mono"
+        class="text-highlighted text-2xs border-thin font-label flex min-w-0 items-center gap-1 rounded-sm border-(--ui-border) bg-(--dms-bg-muted) ps-2"
       >
         <code class="min-w-0 flex-1 truncate" :title="requirement.command">
           {{ requirement.command }}
@@ -69,7 +69,7 @@ const dependents = computed(() =>
             :key="layer.name"
             class="flex min-w-0 items-baseline gap-1.5"
           >
-            <span class="truncate font-mono">{{ layer.name }}</span>
+            <span class="font-label truncate">{{ layer.name }}</span>
             <span class="text-dimmed shrink-0">
               {{
                 t("modules.store.frontend_requirement.supports", {

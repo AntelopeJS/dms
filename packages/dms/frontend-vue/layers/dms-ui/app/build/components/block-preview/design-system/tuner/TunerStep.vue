@@ -89,7 +89,7 @@ function input(next: number | number[] | undefined): void {
       <TunerChanged v-if="isSet" :label="label" @reset="emit('reset')" />
     </span>
     <span
-      class="text-highlighted relative me-3 font-mono text-xs tabular-nums"
+      class="text-highlighted font-label relative me-3 text-xs tabular-nums"
       data-dms-tuner-readout
     >
       {{ readout }}

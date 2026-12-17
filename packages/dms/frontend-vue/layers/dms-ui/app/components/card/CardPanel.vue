@@ -81,7 +81,7 @@ const ui = computed(() =>
             color="neutral"
             size="sm"
             square
-            class="font-mono"
+            class="font-label"
           />
         </slot>
         <!-- A header under 24rem (a phone, a narrow column) puts the actions

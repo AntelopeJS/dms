@@ -120,7 +120,7 @@ const menu = computed(() => [
         :state="imageState"
       />
       <span
-        class="bg-default pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full"
+        class="bg-default rounded-pill pointer-events-none absolute top-2.5 left-2.5 z-10"
       >
         <DmsStatusPill
           :tone="badge.color"
@@ -148,7 +148,7 @@ const menu = computed(() => [
       </UBadge>
     </div>
     <div
-      class="border-default flex flex-1 flex-col gap-1.5 border-t px-3.5 pt-3 pb-3"
+      class="border-default border-t-thin flex flex-1 flex-col gap-1.5 px-3.5 pt-3 pb-3"
     >
       <div class="flex min-w-0 items-center gap-2">
         <h3
@@ -176,7 +176,7 @@ const menu = computed(() => [
           />
         </UDropdownMenu>
       </div>
-      <p class="text-dimmed truncate font-mono text-xs" data-dms-mockup-meta>
+      <p class="text-dimmed font-label truncate text-xs" data-dms-mockup-meta>
         {{ meta }}
       </p>
       <p
@@ -224,7 +224,7 @@ const menu = computed(() => [
         </li>
       </ul>
       <div
-        class="border-default text-muted mt-auto flex items-center gap-3 border-t pt-2 font-mono text-xs"
+        class="border-default text-muted border-t-thin font-label mt-auto flex items-center gap-3 pt-2 text-xs"
       >
         <time
           class="truncate"

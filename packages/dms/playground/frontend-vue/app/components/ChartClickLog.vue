@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
     <p v-if="!entries.length" class="text-sm text-muted">
       {{ hint }}
     </p>
-    <ul v-else class="flex flex-col gap-1 font-mono text-xs">
+    <ul v-else class="flex flex-col gap-1 font-label text-xs">
       <li v-for="entry in entries" :key="entry.id">
         <span class="text-primary">{{ entry.event }}</span>
         {{ entry.text }}

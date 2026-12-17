@@ -18,7 +18,7 @@ const isEmpty = computed(
 
 <template>
   <div
-    class="text-default flex min-h-9 items-center py-1.5 font-mono text-sm tracking-widest"
+    class="text-default font-label flex min-h-9 items-center py-1.5 text-sm tracking-widest"
   >
     <span v-if="isEmpty" class="text-dimmed">
       {{ t("dms.form.empty_value") }}

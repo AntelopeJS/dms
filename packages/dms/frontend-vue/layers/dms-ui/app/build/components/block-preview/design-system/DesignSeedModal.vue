@@ -143,7 +143,7 @@ async function apply(): Promise<void> {
                 {{ t(`${K}.seed_${side}`) }}
               </span>
               <span
-                class="ring-default size-6 shrink-0 rounded-full ring-1"
+                class="ring-default rounded-pill size-6 shrink-0 ring-1"
                 :style="{ background: row[side][0] }"
                 :data-dms-design-seed-main="side"
               />

@@ -23,7 +23,7 @@ const DMS_TV_PATH = {
   name: "tailwind-variants",
   importNames: ["tv", "createTV"],
   message:
-    "tailwind-variants' own tv() merges with tailwind-merge's default config, which files border-thin as a border color and keeps rounded-md beside rounded-pill. Import tv from the DMS: #dms-ui/app/entries/utils/tv, or layers/dms-ui/app/build/utils/tv inside the dms-ui layer.",
+    "tailwind-variants' own tv() merges with tailwind-merge's default config, which files border-thin as a color utility and keeps rounded-md beside rounded-pill. Import tv from the DMS: #dms-ui/app/entries/utils/tv, or layers/dms-ui/app/build/utils/tv inside the dms-ui layer.",
 };
 
 export default antelopeNuxtConfig()

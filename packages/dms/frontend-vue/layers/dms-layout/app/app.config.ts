@@ -95,7 +95,7 @@ export default {
             item: "h-11 items-center gap-3 rounded-lg px-2.5 before:rounded-lg",
 
             itemLeadingIcon:
-              "size-7 rounded-lg border border-default bg-(--ui-bg) p-1.25 text-muted",
+              "size-7 rounded-lg border-thin border-default bg-(--ui-bg) p-1.25 text-muted",
           },
         },
       },

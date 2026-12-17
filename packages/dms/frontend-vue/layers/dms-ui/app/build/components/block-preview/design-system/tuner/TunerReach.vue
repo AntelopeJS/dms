@@ -121,7 +121,7 @@ function leaveFocus(event: FocusEvent): void {
         >
           <span
             v-if="entry.id === 'role' && roleColour"
-            class="size-2 shrink-0 rounded-full"
+            class="rounded-pill size-2 shrink-0"
             :style="{ background: roleColour }"
             aria-hidden="true"
           />
@@ -146,7 +146,7 @@ function leaveFocus(event: FocusEvent): void {
             variant="soft"
             size="xs"
             icon="i-ph-arrows-out"
-            class="text-2xs shrink-0 rounded-full font-medium tabular-nums"
+            class="text-2xs rounded-pill shrink-0 font-medium tabular-nums"
             :aria-label="`${t(`${K}.offscreen`, { count: offscreen })} · ${t(`${K}.offscreen_hint`)}`"
             data-dms-tuner-offscreen
             @click="fit"

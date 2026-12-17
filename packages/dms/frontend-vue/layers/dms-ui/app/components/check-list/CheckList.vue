@@ -136,7 +136,7 @@ const theme = tv({
         marker: "size-3.25",
       },
       xs: {
-        list: "gap-0.5 font-mono text-xs leading-normal",
+        list: "gap-0.5 font-label text-xs leading-normal",
         item: "gap-1.5",
         marker: "",
       },
@@ -148,7 +148,7 @@ const theme = tv({
     },
     framed: {
       true: {
-        root: "border-default grid gap-2 rounded-md border bg-(--dms-bg-muted) px-3 py-2.5",
+        root: "border-default grid gap-2 rounded-md border-thin bg-(--dms-bg-muted) px-3 py-2.5",
       },
     },
     truncate: {

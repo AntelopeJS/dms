@@ -139,7 +139,7 @@ const color = computed(() =>
           <UButton
             color="neutral"
             variant="outline"
-            class="border-default size-8 shrink-0 rounded border p-0"
+            class="border-default border-thin size-8 shrink-0 rounded p-0"
             :style="{ background: color }"
             :aria-label="field.label"
           />

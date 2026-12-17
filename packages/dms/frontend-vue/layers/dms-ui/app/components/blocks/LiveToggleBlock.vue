@@ -49,10 +49,10 @@ const theme = tv({
     status: "dms-live-toggle__status text-muted min-w-0 tabular-nums",
     updated: "text-muted inline-flex items-center gap-1.5 tabular-nums",
     polling: "dms-live-toggle__polling size-3.5 shrink-0",
-    pill: "border-default bg-default inline-flex shrink-0 items-stretch gap-0.5 rounded-md border p-0.5",
+    pill: "border-default bg-default inline-flex shrink-0 items-stretch gap-0.5 rounded-md border-thin p-0.5",
     pillButton:
       "focus-visible:outline-primary flex h-full items-center rounded-sm font-medium transition-colors focus-visible:outline-2",
-    dot: "dms-live-toggle__dot size-2 rounded-full",
+    dot: "dms-live-toggle__dot size-2 rounded-pill",
     pauseIcon: "size-3",
   },
   variants: {
