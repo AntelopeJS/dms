@@ -221,15 +221,18 @@ export function listen(context, rule) {
   if (rule === "no-undo-class") return undoListener(context, template);
   if (rule === "no-raw-nav-style") return navStyleListener(context, template);
   const reader = createReader(context, rule);
-  if (context.sourceCode instanceof CssSourceCode)
+  const { sourceCode } = context;
+  if (sourceCode instanceof CssSourceCode) {
+    const { ast } = sourceCode;
     return {
       Declaration(/** @type {unknown} */ node) {
-        if (isDeclarationNode(node)) reader.cssDeclaration(node);
+        if (isDeclarationNode(node)) reader.cssDeclaration(node, ast);
       },
       Apply(/** @type {unknown} */ node) {
-        if (isApplyNode(node)) reader.cssApply(node);
+        if (isApplyNode(node)) reader.cssApply(node, ast);
       },
     };
+  }
   const positions = classPositions(context.sourceCode);
   /** @type {RuleListener} */
   const script = {

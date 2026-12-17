@@ -54,7 +54,7 @@ import { HALO_STEPS, SHADOW_STEPS } from "./vocabulary.mjs";
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable" | "no-raw-border-width" | "no-full-radius" | "no-mono-outside-code" | "no-raw-nav-style"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-arbitrary-layer" | "no-unknown-variable" | "no-raw-border-width" | "no-full-radius" | "no-mono-outside-code" | "no-raw-nav-style" | "no-fixed-surface-shadow"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {object} Debt
  * @property {DesignRule} rule

@@ -13,7 +13,8 @@ export type DesignSystemRule =
   | "no-raw-border-width"
   | "no-full-radius"
   | "no-mono-outside-code"
-  | "no-raw-nav-style";
+  | "no-raw-nav-style"
+  | "no-fixed-surface-shadow";
 
 /**
  * One flat config object of `configs.recommended`: every design-system rule

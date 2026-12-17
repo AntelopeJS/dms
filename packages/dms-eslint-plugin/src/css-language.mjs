@@ -3,8 +3,8 @@ import { parseStyleText } from "./declarations.mjs";
 /**
  * @typedef {{ line: number, column: number }} Position
  * @typedef {{ start: Position, end: Position }} Location
- * @typedef {{ type: "Declaration", property: string, value: string, start: number, range: [number, number], loc: Location }} DeclarationNode
- * @typedef {{ type: "Apply", token: string, range: [number, number], loc: Location }} ApplyNode
+ * @typedef {{ type: "Declaration", property: string, value: string, start: number, block: number, range: [number, number], loc: Location }} DeclarationNode
+ * @typedef {{ type: "Apply", token: string, block: number, range: [number, number], loc: Location }} ApplyNode
  * @typedef {{ type: "Stylesheet", body: (DeclarationNode | ApplyNode)[], range: [number, number], loc: Location }} StylesheetNode
  * @typedef {StylesheetNode | DeclarationNode | ApplyNode} CssNode
  * @typedef {{ kind: 1, target: CssNode, phase: 1 | 2, args: [CssNode] }} VisitStep
@@ -125,9 +125,9 @@ function parseStylesheet(text) {
       },
     ),
     ...applies.map(
-      /** @returns {ApplyNode} */ ({ text: token, start }) => {
+      /** @returns {ApplyNode} */ ({ text: token, start, block }) => {
         const range = span(start, start + token.length);
-        return { type: "Apply", token, range, loc: loc(...range) };
+        return { type: "Apply", token, block, range, loc: loc(...range) };
       },
     ),
   ].sort((a, b) => a.range[0] - b.range[0]);

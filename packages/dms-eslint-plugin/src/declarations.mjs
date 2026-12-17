@@ -1,8 +1,8 @@
 /**
- * @typedef {{ property: string, value: string, start: number }} Declaration
- * One CSS property and value pair, with the offset of the value in the file.
- * @typedef {{ text: string, start: number }} ApplyToken
- * One class of an `@apply` line, with its offset in the file.
+ * @typedef {{ property: string, value: string, start: number, block: number }} Declaration
+ * One CSS property and value pair, with the offset of the value in the file and the number of its rule block: 0 outside any rule, as in a style attribute.
+ * @typedef {{ text: string, start: number, block: number }} ApplyToken
+ * One class of an `@apply` line, with its offset in the file and the number of its rule block.
  */
 
 const PROPERTY = /^(?:--[\w-]+|-?[A-Za-z][\w-]*)$/;
@@ -97,11 +97,12 @@ export function parseStyleText(text, base, { scss = false } = {}) {
   /** @type {ApplyToken[]} */
   const applies = [];
   /**
-   * The preludes of the rules the text is inside of.
+   * The rules the text is inside of, the innermost last: each one's prelude and its block number.
    *
-   * @type {string[]}
+   * @type {{ prelude: string, block: number }[]}
    */
-  const preludes = [];
+  const rules = [];
+  let blockCount = 0;
   let depth = 0;
   let quote = "";
   let from = 0;
@@ -110,11 +111,12 @@ export function parseStyleText(text, base, { scss = false } = {}) {
    * @param {number} to
    */
   const statement = (to) => {
-    if (preludes.some((prelude) => DESCRIPTORS.test(prelude))) return;
+    if (rules.some(({ prelude }) => DESCRIPTORS.test(prelude))) return;
     const raw = clean.slice(from, to);
     const lead = raw.length - raw.trimStart().length;
     const body = raw.trim();
     const offset = base + from + lead;
+    const block = rules.at(-1)?.block ?? 0;
     const apply = APPLY.exec(body);
     if (apply) {
       for (const match of body.slice(apply[0].length).matchAll(/\S+/g))
@@ -122,6 +124,7 @@ export function parseStyleText(text, base, { scss = false } = {}) {
           applies.push({
             text: match[0],
             start: offset + apply[0].length + match.index,
+            block,
           });
       return;
     }
@@ -138,6 +141,7 @@ export function parseStyleText(text, base, { scss = false } = {}) {
         value,
         start:
           offset + colon + 1 + (written.length - written.trimStart().length),
+        block,
       });
   };
 
@@ -150,10 +154,14 @@ export function parseStyleText(text, base, { scss = false } = {}) {
     else if (char === "(" || char === "[") depth++;
     else if (char === ")" || char === "]") depth = Math.max(0, depth - 1);
     else if (depth === 0 && (char === ";" || char === "}" || char === "{")) {
-      if (char === "{") preludes.push(clean.slice(from, index).trim());
+      if (char === "{")
+        rules.push({
+          prelude: clean.slice(from, index).trim(),
+          block: ++blockCount,
+        });
       else {
         statement(index);
-        if (char === "}") preludes.pop();
+        if (char === "}") rules.pop();
       }
       from = index + 1;
     }
