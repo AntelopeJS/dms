@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
 import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
-import { ATOM_CATALOG } from "../layers/dms-ui/app/entries/utils/designComponents";
+import {
+  ATOM_CATALOG,
+  choiceSettings,
+} from "../layers/dms-ui/app/entries/utils/designComponents";
 import {
   buildCanvasCards,
   CANVAS_LANES,
@@ -28,6 +31,12 @@ const KEYS: readonly string[] = [
   ),
   ...ATOMS.flatMap(({ entry }) =>
     (entry.settings.fill ?? []).map((fill) => `${K}.value_${fill}`),
+  ),
+  ...ATOMS.flatMap(({ entry }) =>
+    choiceSettings(entry).flatMap(({ key, values }) => [
+      `${K}.tuner.choice_${key}`,
+      ...values.map((value) => `${K}.value_${value}`),
+    ]),
   ),
   ...DESIGN_ROLES.flatMap((role) => [
     `${K}.tuner.of_role_${role}`,
@@ -59,7 +68,7 @@ const LOCALES = [
 
 describe("the Design system tab's component words", () => {
   it.each(LOCALES)(
-    "has a string in %s for every key its atoms, roles, cards, lanes, states and keys make (fails when an inspector shows a raw key such as tuner.every_card)",
+    "has a string in %s for every key its atoms, choices, roles, cards, lanes, states and keys make (fails when an inspector shows a raw key such as tuner.every_card)",
     (locale) => {
       const missing = KEYS.filter((key) => !i18n.global.te(key, locale));
       expect(missing).toEqual([]);

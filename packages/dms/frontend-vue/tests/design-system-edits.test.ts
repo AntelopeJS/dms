@@ -482,4 +482,44 @@ describe("the patch of a sidebar or nav choice", () => {
 
     expect(() => compiledWith(themeOf(ghost))).toThrow();
   });
+
+  it.each([
+    ["barRadius", "full", "--dms-chart-bar-radius"],
+    ["legendMarker", "circle", "--dms-chart-marker-radius"],
+    ["grid", "dashed", "--dms-chart-grid-style"],
+    ["seriesFill", "hatched", "--dms-chart-series-fill"],
+    ["donutThickness", "thin", "--dms-chart-donut-thickness"],
+    ["lineWidth", "thick", "--dms-chart-line-width"],
+    ["labelFont", "data", "--dms-chart-font"],
+  ] as const)(
+    "writes the chart's %s under the atom's wide scope, and the design system compiles it to %s (fails when the key lands under a role scope or the compiler never sees it)",
+    (key, value, variable) => {
+      const patch = patchOf({
+        kind: "atom",
+        atom: "chart",
+        scope: "*",
+        key,
+        value,
+      });
+
+      expect(patch.theme).toEqual({
+        components: { chart: { "*": { [key]: value } } },
+      });
+      expect(compiledWith(themeOf(patch))[variable]).not.toBe(
+        compiledWith("{}")[variable],
+      );
+    },
+  );
+
+  it("is refused by the design system's schema for a chart value the atom does not list (fails when the editor can write a chart style the compiler refuses)", () => {
+    const ghost = patchOf({
+      kind: "atom",
+      atom: "chart",
+      scope: "*",
+      key: "grid",
+      value: "dotted",
+    });
+
+    expect(() => compiledWith(themeOf(ghost))).toThrow();
+  });
 });

@@ -145,8 +145,8 @@ describe("the Tuner's scope label", () => {
   );
 });
 
-describe("the Tuner on the sidebar and the nav", () => {
-  it.each(["sidebar", "nav"] as const)(
+describe("the Tuner on the sidebar, the nav and the chart", () => {
+  it.each(["sidebar", "nav", "chart"] as const)(
     "offers the whole %s as its only reach, with no role or fill (fails when the atom gets the role and fill rungs of a button)",
     (atom) => {
       const target = tunerTarget(atom, "default", {});

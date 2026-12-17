@@ -25,6 +25,16 @@ import {
 import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-ui-stubs";
 
+const CHART_KEYS = [
+  "barRadius",
+  "legendMarker",
+  "grid",
+  "seriesFill",
+  "donutThickness",
+  "lineWidth",
+  "labelFont",
+] as const satisfies readonly ChoiceKey[];
+
 let app: App | undefined;
 let host: HTMLElement;
 
@@ -39,7 +49,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type ChoiceAtom = "sidebar" | "nav" | "iconWell" | "surface";
+type ChoiceAtom = "sidebar" | "nav" | "iconWell" | "surface" | "chart";
 
 function fakeTuning(
   atom: ChoiceAtom,
@@ -123,6 +133,58 @@ describe("the Tuner's choices", () => {
     expect(picked).toEqual([
       { atom: "sidebar", scope: "*", key: "layout", value: null },
     ]);
+  });
+
+  it("offers the chart's seven choices in the order of the atom, each with every value of the design system (fails when a chart choice is missing, reordered or short of a value)", async () => {
+    await mount("chart");
+
+    const groups = [
+      ...host.querySelectorAll<HTMLElement>("[data-dms-tuner-choice]"),
+    ];
+    expect(groups.map((group) => group.dataset.dmsTunerChoiceKey)).toEqual(
+      CHART_KEYS,
+    );
+    for (const key of CHART_KEYS) {
+      const values = [
+        ...host.querySelectorAll<HTMLElement>(
+          `[data-dms-tuner-choice-key="${key}"] [data-dms-tuner-choice-value]`,
+        ),
+      ];
+      expect(values.map((radio) => radio.dataset.dmsTunerChoiceValue)).toEqual([
+        ...SETTING_CHOICES[key],
+      ]);
+      expect(values[0]?.getAttribute("aria-checked")).toBe("true");
+    }
+  });
+
+  it("writes a chart choice to the whole atom under its own key (fails when the donut thickness lands under the line width's key or at a role scope)", async () => {
+    const picked = await mount("chart");
+
+    defined(
+      host.querySelector<HTMLElement>(
+        '[data-dms-tuner-choice-key="donutThickness"] [data-dms-tuner-choice-value="thin"]',
+      ),
+    ).click();
+
+    expect(picked).toEqual([
+      { atom: "chart", scope: "*", key: "donutThickness", value: "thin" },
+    ]);
+  });
+
+  it("marks only the chart choice that is set and checks its value (fails when a set grid marks the bar radius too)", async () => {
+    await mount("chart", { grid: "dashed" });
+
+    const changed = [
+      ...host.querySelectorAll<HTMLElement>("[data-dms-tuner-changed]"),
+    ];
+    expect(changed).toHaveLength(1);
+    expect(
+      defined(
+        host.querySelector(
+          '[data-dms-tuner-choice-key="grid"] [aria-checked="true"]',
+        ),
+      ).getAttribute("data-dms-tuner-choice-value"),
+    ).toBe("dashed");
   });
 });
 
