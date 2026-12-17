@@ -145,7 +145,7 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar` and the `nav` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
@@ -154,6 +154,8 @@ A variable stays public when a later design system sets its value without the fl
 | `input` | `*` | `padX`, `padY`, `text`, `radius`; `fill` (`outline`, `soft`, `subtle`, `ghost`, `none`) |
 | `card` | `*` | `radius` |
 | `label` | `*` | `case`, `tracking`, `weight` |
+| `sidebar` | `*` | `layout` |
+| `nav` | `*` | `active` |
 
 Each stepped setting takes a step:
 
@@ -168,11 +170,74 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 
 `fill` and `color` are the variant and the color an instance draws when it names none.
 
+`sidebar` and `nav` take a named choice, not a step: `layout` of the sidebar takes `flush` or `floating`, and `active` of the nav takes `tinted`, `solid` or `outline`. See [The sidebar and the nav](#the-sidebar-and-the-nav).
+
 ```json
 {
   "components": {
     "button": { "*": { "radius": "full" }, "neutral-ghost": { "padX": "2" } },
     "card": { "*": { "radius": "lg" } }
+  }
+}
+```
+
+### The sidebar and the nav
+
+`sidebar` is the sidebar of the dashboard and `nav` is its menu item, which draws in the sidebar and in the page. Both are tuned as a whole, under `*`. Each takes one named choice, and the first value of its list is the look of the DMS default, so a design system that sets none renders the same as the default.
+
+| Atom | Setting | Values |
+| --- | --- | --- |
+| `sidebar` | `layout` | `flush`, `floating` |
+| `nav` | `active` | `tinted`, `solid`, `outline` |
+
+A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, no `ui` config and no marker. The variables are DMS formulas, so a token of the variable's path pins one and wins over the choice, as `dms.sidebar.inset` pins `--dms-sidebar-inset`. They hold in `resolved` and in `increasedContrast` as values, so a mockup frame drawn under another design system reads them. They need the DMS layer: `compileDesign(sources)` without it declares none of them.
+
+`sidebar.layout` sets how the panel sits in the window:
+
+| Layout | `--dms-sidebar-inset` | `--dms-sidebar-radius` | `--dms-sidebar-frame` |
+| --- | --- | --- | --- |
+| `flush` | `0px` | `0px` | `0px` |
+| `floating` | `calc(var(--spacing, 0.25rem) * 2)` | `var(--radius-lg)` | `var(--border-width-thin)` |
+
+`--dms-sidebar-inset` is the gap between the panel and the window edges, and `--dms-sidebar-radius` is the radius of its corners. `--dms-sidebar-frame` is the width of its border on the start, top and bottom sides. The end side always has its border. The inset follows the density: the fallback is `--spacing` at its default, so it also resolves when no token declares `--spacing`.
+
+`nav.active` sets the style of the active menu item. The page and the sidebar each get four variables. The page's, `--dms-nav-active-bg`, `--dms-nav-active-bg-hover`, `--dms-nav-active-text` and `--dms-nav-active-border`, read the page's colors. The sidebar's, `--dms-sidebar-nav-active-bg`, `--dms-sidebar-nav-active-bg-hover`, `--dms-sidebar-nav-active-text` and `--dms-sidebar-nav-active-border`, read the sidebar's colors. A CSS variable declared on `:root` resolves there, so the dashboard maps the page's variables to the sidebar's inside the sidebar, and the sidebar's own colors drive the same style. `A` is the active color, `F` the fill and `I` the ink on it:
+
+| Context | `A` | `F` | `I` |
+| --- | --- | --- | --- |
+| Page | `var(--ui-primary)` | `var(--dms-accent-fill)` | `var(--ui-on-primary)` |
+| Sidebar | `var(--dms-sidebar-active)` | `var(--dms-sidebar-active-fill)` | `var(--dms-sidebar-on-active)` |
+
+| Style | `-bg` | `-bg-hover` | `-text` | `-border` |
+| --- | --- | --- | --- | --- |
+| `tinted` | `color-mix(in srgb, A 10%, transparent)` | `color-mix(in srgb, A 15%, transparent)` | `A` | `transparent` |
+| `solid` | `F` | `F` | `I` | `transparent` |
+| `outline` | `transparent` | `color-mix(in srgb, A 10%, transparent)` | `A` | `A` |
+
+The sidebar has a color scheme of its own. Each input is a DMS formula that follows the page's value, so the sidebar draws the page's colors until a token pins one. All are in the contract the DMS gives agents and sketches.
+
+| Token | Variable | Follows |
+| --- | --- | --- |
+| `dms.sidebar.bg` | `--dms-sidebar-bg` | `--dms-bg-sidebar` |
+| `dms.sidebar.field` | `--dms-sidebar-field` | `--dms-bg-field` |
+| `dms.sidebar.text-highlighted` | `--dms-sidebar-text-highlighted` | `--ui-text-highlighted` |
+| `dms.sidebar.text` | `--dms-sidebar-text` | `--ui-text` |
+| `dms.sidebar.text-toned` | `--dms-sidebar-text-toned` | `--ui-text-toned` |
+| `dms.sidebar.text-muted` | `--dms-sidebar-text-muted` | `--ui-text-muted` |
+| `dms.sidebar.text-dimmed` | `--dms-sidebar-text-dimmed` | `--ui-text-dimmed` |
+| `dms.sidebar.border` | `--dms-sidebar-border` | `--ui-border` |
+| `dms.sidebar.hover` | `--dms-sidebar-hover` | `--ui-bg-elevated` |
+| `dms.sidebar.active` | `--dms-sidebar-active` | `--ui-primary` |
+| `dms.sidebar.active-fill` | `--dms-sidebar-active-fill` | `--dms-accent-fill` |
+| `dms.sidebar.on-active` | `--dms-sidebar-on-active` | the ink the compiler chooses on `--dms-sidebar-active-fill` |
+
+`--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style. `--dms-sidebar-on-active` is an on-colour like `--dms-accent-on-fill`: the compiler writes the first of the same two inks that reads at 4.5:1 or more on the active fill, per theme and contrast. A design system that sets a dark `dms.sidebar.active-fill` gets a light ink. A token of `dms.sidebar.on-active` is its own ink and wins. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
+
+```json
+{
+  "components": {
+    "sidebar": { "*": { "layout": "floating" } },
+    "nav": { "*": { "active": "solid" } }
   }
 }
 ```
@@ -194,9 +259,10 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over.
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette.
-- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
+- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it, and `--dms-sidebar-on-active` tries the same inks on the sidebar's active fill. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
-- `publicFormulas`: the formulas in the contract, such as `--ui-primary` and `--dms-accent-tint`.
+- `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
+- `choiceFormulas`: the variables of each value of the `sidebar` and `nav` choices, by atom, key and value. Every value of a key has its entry. See [The sidebar and the nav](#the-sidebar-and-the-nav).
 
 The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
 
