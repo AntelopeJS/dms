@@ -17,6 +17,12 @@ export interface OnColour {
   readonly fill: string;
   /** The inks to try in order, CSS values such as `var(--ui-color-success-950)`. */
   readonly inks: readonly string[];
+  /**
+   * What the compiler writes in place of an ink, by ink: a variable that
+   * holds a choice made by contrast, such as a display keyword, rather than
+   * a colour. An ink with no entry is written as it is.
+   */
+  readonly written?: Readonly<Record<string, string>>;
 }
 
 const AA = 4.5;
@@ -35,7 +41,7 @@ export function prepareOnColours(
   issues: DesignIssue[],
 ): Map<string, OnColour> {
   const prepared = new Map<string, OnColour>();
-  for (const [variable, { fill, inks }] of Object.entries(onColours)) {
+  for (const [variable, { fill, inks, written }] of Object.entries(onColours)) {
     const [preparedFill, ...preparedInks] = [fill, ...inks].map((text) =>
       formulaValue(`onColours.${variable}`, variable, text, inputRoles, issues),
     );
@@ -43,6 +49,7 @@ export function prepareOnColours(
     prepared.set(variable, {
       fill: preparedFill,
       inks: preparedInks.filter((ink) => ink !== undefined),
+      written: written ?? {},
     });
   }
   return prepared;
@@ -90,7 +97,8 @@ export function chooseInks(
         unreadable.push(block);
         continue;
       }
-      const ink = chooseInk(onColour.inks, fillColor, values);
+      const picked = chooseInk(onColour.inks, fillColor, values);
+      const ink = onColour.written?.[picked] ?? picked;
       if (fallbackOrders.some((order) => inherited(order, variable) !== ink)) {
         chosen.get(block)?.set(variable, ink);
       }

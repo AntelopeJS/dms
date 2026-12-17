@@ -440,6 +440,8 @@
   "--dms-sidebar-frame",
   "--dms-sidebar-hover",
   "--dms-sidebar-inset",
+  "--dms-sidebar-logo-dark-display",
+  "--dms-sidebar-logo-light-display",
   "--dms-sidebar-nav-active-bg",
   "--dms-sidebar-nav-active-bg-hover",
   "--dms-sidebar-nav-active-border",
