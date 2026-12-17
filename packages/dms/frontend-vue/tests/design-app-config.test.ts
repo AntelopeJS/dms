@@ -29,6 +29,7 @@ const DMS_LOGO: DmsBrandingLogo = {
 function design(overrides: Partial<DmsDesign> = {}): DmsDesign {
   return {
     uiColors: DMS_ROLES,
+    colorModes: ["light", "dark"],
     inputRoles: { assistant: "secondary" },
     ui: {},
     atoms: {},
