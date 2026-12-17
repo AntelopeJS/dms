@@ -65,7 +65,12 @@ export {
   type LeadingFontFamily,
   leadingFontFamilies,
 } from "./google-fonts";
-export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
+export {
+  type ColorMode,
+  type DesignEnvelope,
+  THEME_FILE,
+  VISION_MAX_LENGTH,
+} from "./envelope";
 export { renderDesignMarkdown } from "./export/design-md";
 export { EXPORT_EXTENSION, exportDtcg, importDtcg } from "./export/dtcg";
 export { applyImport, type DesignFiles } from "./import/apply";

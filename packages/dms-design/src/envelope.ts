@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { INPUT_ROLE, INPUT_ROLE_RULE, ROLES, type Role } from "./axes";
+import {
+  AXES,
+  type AxisContext,
+  INPUT_ROLE,
+  INPUT_ROLE_RULE,
+  ROLES,
+  type Role,
+} from "./axes";
 import { componentsSchema } from "./components";
 import {
   DMS_EXTENSION,
@@ -44,6 +51,17 @@ const lightAndDark = z.strictObject({
   dark: brandPath.optional(),
 });
 
+/** A color mode a design system supports: `light` or `dark`. */
+export type ColorMode = AxisContext<"theme">;
+
+const colorModes = z
+  .array(z.enum(AXES.theme))
+  .min(1, "must list at least one color mode")
+  .refine(
+    (modes) => new Set(modes).size === modes.length,
+    "must list each color mode once",
+  );
+
 const oneLine = z.string().regex(/^[^\n\r]+$/u, "must be one non-empty line");
 
 export const envelopeSchema = z.strictObject({
@@ -66,6 +84,7 @@ export const envelopeSchema = z.strictObject({
     .optional(),
   vision: relativePath.optional(),
   resolver: relativePath.optional(),
+  colorModes: colorModes.optional(),
   roles: z
     .strictObject({
       primary: palette.optional(),
@@ -89,8 +108,10 @@ export const envelopeSchema = z.strictObject({
 
 /**
  * A parsed `theme.json`: the brand (name and logos in `brand/`), the vision
- * file, the DTCG resolver document, the palette of each color role and the
- * role each DMS input role follows, and the settings of the atoms it tunes.
+ * file, the DTCG resolver document, the color modes the system supports
+ * (`colorModes`: `["light"]`, `["dark"]` or both, both when absent), the
+ * palette of each color role and the role each DMS input role follows, and the
+ * settings of the atoms it tunes.
  * Paths are relative to the design directory.
  */
 export type DesignEnvelope = z.output<typeof envelopeSchema>;

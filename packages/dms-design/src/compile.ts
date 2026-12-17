@@ -7,6 +7,7 @@ import {
   mergeComponents,
 } from "./components";
 import {
+  AXES,
   type Axis,
   type AxisCondition,
   type AxisContext,
@@ -17,6 +18,7 @@ import {
 } from "./axes";
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
+import type { ColorMode } from "./envelope";
 import {
   type DmsLayer,
   mergeFormulas,
@@ -90,6 +92,13 @@ export interface CompiledDesign {
     readonly light: Readonly<Record<string, string>>;
     readonly dark: Readonly<Record<string, string>>;
   };
+  /**
+   * The color modes the design system supports, in the order light then
+   * dark: the `colorModes` of the last source that names it, both when none
+   * does. A system with one mode renders in it whatever the user's light or
+   * dark choice.
+   */
+  readonly colorModes: readonly ColorMode[];
   /** The design system as Markdown for an agent's design context. */
   readonly context: string;
   /**
@@ -113,6 +122,15 @@ export interface CompiledDesign {
    * `css` alone gives their values.
    */
   readonly tailwindTheme: string;
+}
+
+function supportedModes(sources: readonly DesignSource[]): ColorMode[] {
+  const named = sources.findLast(
+    (source) => source.envelope.colorModes !== undefined,
+  )?.envelope.colorModes;
+  return AXES.theme.filter(
+    (mode) => named === undefined || named.includes(mode),
+  );
 }
 
 type BlocksByPrecedence = readonly CssBlock[];
@@ -494,6 +512,7 @@ export function compileDesign(
       roles,
       inputRoles,
     }),
+    colorModes: supportedModes(sources),
     publicVariables: contract,
     tailwindTheme: cascade.tailwindTheme(),
   };
