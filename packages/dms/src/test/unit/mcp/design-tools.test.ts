@@ -467,3 +467,76 @@ describe("[unit] the versions design_update keeps of the design system", functio
     ).to.equal(false);
   });
 });
+
+describe("[unit] the design tools on the chart choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the chart's choices, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Round the bars, dash the grid and hatch the series",
+      theme: {
+        components: {
+          chart: {
+            "*": {
+              barRadius: "full",
+              grid: "dashed",
+              seriesFill: "hatched",
+              donutThickness: "thin",
+              lineWidth: "thick",
+              labelFont: "data",
+              legendMarker: "circle",
+            },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-chart-bar-radius"]).to.equal("calc(infinity * 1px)");
+      expect(scheme["--dms-chart-grid-style"]).to.equal("dashed");
+      expect(scheme["--dms-chart-series-fill"]).to.equal("hatched");
+      expect(scheme["--dms-chart-donut-thickness"]).to.equal("14");
+      expect(scheme["--dms-chart-line-width"]).to.equal("3.5px");
+      expect(scheme["--dms-chart-marker-radius"]).to.equal(
+        "calc(infinity * 1px)",
+      );
+      expect(scheme["--dms-chart-marker-shape"]).to.equal("circle");
+      expect(scheme["--dms-chart-font"]).to.be.a("string");
+    }
+    expect(changed.light["--dms-chart-secondary-fill-image"]).to.contain(
+      "repeating-linear-gradient",
+    );
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update refuses a chart value the atom does not list and a scope other than *, and writes nothing (fails when either is stored unchecked)", async () => {
+    const values: JsonValue[] = [
+      { chart: { "*": { grid: "dotted" } } },
+      { chart: { "*": { barRadius: "huge" } } },
+      { chart: { primary: { grid: "none" } } },
+    ];
+    for (const components of values) {
+      const refused = await callTool("design_update", {
+        action: "Restyle the charts",
+        theme: { components },
+      });
+      expect(refused.isError, JSON.stringify(components)).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
+  });
+});
