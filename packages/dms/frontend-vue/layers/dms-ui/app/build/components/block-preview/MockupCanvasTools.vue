@@ -17,7 +17,6 @@ interface CanvasTool {
   /** The attribute tests and the e2e journeys find the tool by. */
   marker: Record<string, string>;
   run: () => void;
-  /** Why the tool cannot be used: it is drawn disabled and says so in its tooltip. */
   disabledReason?: string;
 }
 

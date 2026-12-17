@@ -48,10 +48,6 @@ export function renderAsPreview(): () => void {
   };
 }
 
-/**
- * Makes the platform design system support only `modes` until the function it
- * returns restores both.
- */
 export function supportColorModes(modes: readonly ColorMode[]): () => void {
   colorModes = modes;
   return () => {

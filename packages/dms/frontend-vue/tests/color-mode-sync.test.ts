@@ -155,7 +155,6 @@ afterEach(async () => {
   serverHead = await renderServerHead();
 });
 
-/** Makes the platform design system support only `modes` for the server render that follows and the client that boots after it. */
 async function supportOnly(
   modes: Parameters<typeof supportColorModes>[0],
   path: string,

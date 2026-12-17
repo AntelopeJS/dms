@@ -3,10 +3,8 @@ import { join } from "node:path";
 import { expect, test } from "@antelopejs/dms/e2e";
 import { KORA_PAGE, writeKoraMockup } from "./reference/helpers/kora-mockup.js";
 
-/** The scratch design system that supports the dark mode only. */
 const SYSTEM = "dark-only";
 const MOCKUP = "kora-dark-only";
-/** The frame the viewer draws the page in. */
 const FRAME = "[data-dms-mockup-canvas] iframe";
 
 test.use({ dmsOptions: { backend: "dev" } });

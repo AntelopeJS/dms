@@ -96,7 +96,6 @@ export interface FakeDesign {
   blockedBy: string[] | undefined;
   document: DesignDocument;
   platform: DesignDocument;
-  /** The color modes the system a read stands on supports; both while unset. */
   colorModes?: readonly ("light" | "dark")[];
   version: number;
   system?: FakeSystem;

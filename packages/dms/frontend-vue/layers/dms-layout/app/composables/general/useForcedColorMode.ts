@@ -10,8 +10,7 @@ import { isStudioPath } from "#dms-ui/app/entries/utils/mockupLinks";
  * the user's choice: the only mode the platform design system supports, on a
  * route the live dashboard owns. The Studio and a `/dms-preview` frame draw a
  * mockup under the mockup's own design system and keep their own scheme, so
- * the platform's modes do not reach them. The user's cookie is never written
- * by this: the choice comes back once the system supports both modes.
+ * the platform's modes do not reach them.
  */
 export const useForcedColorMode = (): ComputedRef<ColorMode | undefined> => {
   const route = useDmsRoute();

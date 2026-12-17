@@ -314,8 +314,7 @@ export function withRenderData(
   };
 }
 
-/** What a render reads besides the page: the route values its blocks read, and the only color mode of the mockup's design system. */
-interface RenderRoute {
+interface RenderInputs {
   params?: Record<string, string>;
   query?: Record<string, string>;
   fixed?: PreviewTheme;
@@ -335,7 +334,7 @@ function renderIn(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  { params, query, fixed }: RenderRoute,
+  { params, query, fixed }: RenderInputs,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
@@ -357,8 +356,8 @@ function renderIn(
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the theme {@link pageTheme} gives, `fixed` being the only
- * mode of the mockup's design system, and its locale,
+ * its live one, in `fixed`, the only mode of the mockup's design system, else
+ * the page's theme, else the canvas's `scheme`, and its locale,
  * inside `navigation`, under the page header its spec writes, in the page's
  * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
  * page's URL query `query`.
@@ -368,23 +367,16 @@ export function mockupPageRender(
   tree: PreviewNode[],
   navigation: PreviewNavigation,
   scheme: PreviewTheme,
-  {
-    params,
-    query,
-    fixed,
-  }: {
-    params?: Record<string, string>;
-    query?: Record<string, string>;
-    fixed?: PreviewTheme;
-  } = {},
+  inputs: RenderInputs = {},
 ): PreviewRenderMessage {
-  return renderIn(scheme, page, tree, navigation, { params, query, fixed });
+  return renderIn(scheme, page, tree, navigation, inputs);
 }
 
 /**
  * What the preview draws while the module store is open: no block, the
- * store under `header`, inside `navigation`, in the theme {@link pageTheme}
- * gives and the locale of `page`, the page the viewer would otherwise show.
+ * store under `header`, inside `navigation`, in `fixed`, else the theme of
+ * `page`, else `scheme`, and in the locale of `page`, the page the viewer
+ * would otherwise show.
  */
 export function mockupStoreRender(
   page: MockupPageState,

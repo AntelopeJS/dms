@@ -30,9 +30,8 @@ const PRE_PAINT_SCRIPT_ID = "dms-color-mode";
  * boot, and sets the `<html>` class, resolving `system` itself. That mode is
  * the forced one when the design system fixes it, else the cookie's: the
  * cookie is read the way `useDmsCookie` writes it (URI-encoded JSON), falling
- * back to the raw value. Source text, built per request, rather than a
- * serialized function, which a bundler could fill with helpers the page does
- * not have.
+ * back to the raw value. Source text rather than a serialized function, which
+ * a bundler could fill with helpers the page does not have.
  */
 function prePaintScript(forced: ExplicitColorMode | undefined): string {
   return `(() => {
@@ -63,9 +62,7 @@ function explicitColorMode(value: string): ExplicitColorMode | undefined {
  * Mirrors the mode the page is in, the forced one else the cookie, the source
  * of truth for the user's choice, into the vueuse store Nuxt UI shares, and a
  * change made from a Nuxt UI component back into the cookie. Each side is
- * written only when it would change, so neither echoes the other. While the
- * mode is forced the cookie is left alone, so the user's choice comes back
- * when the design system supports both modes again.
+ * written only when it would change, so neither echoes the other.
  */
 function syncWithVueUse(
   preference: Ref<ColorModePreference>,

@@ -23,7 +23,6 @@ let restoreColorModes: (() => void) | undefined;
 let app: App | undefined;
 let host: HTMLDivElement;
 
-/** The `DmsRadioRow` of the Vue layer, drawn as the native radio it wraps. */
 const RadioRow = defineComponent({
   props: {
     modelValue: { type: String, required: true },
@@ -80,11 +79,10 @@ function mount(): void {
   app.mount(host);
 }
 
-/** What each color-mode tile shows: whether it is picked and whether it is disabled, by value. */
-function tiles(): Record<string, [boolean, boolean]> {
+function tiles(): Record<string, { checked: boolean; disabled: boolean }> {
   return Object.fromEntries(
     [...host.querySelectorAll<HTMLInputElement>("input[type=radio]")].map(
-      (input) => [input.value, [input.checked, input.disabled]],
+      ({ value, checked, disabled }) => [value, { checked, disabled }],
     ),
   );
 }
@@ -102,9 +100,9 @@ describe("the color mode tiles of a design system that supports one mode", () =>
       await nextTick();
 
       expect(tiles()).toEqual({
-        system: [false, true],
-        light: [picked === "light", true],
-        dark: [picked === "dark", true],
+        system: { checked: false, disabled: true },
+        light: { checked: picked === "light", disabled: true },
+        dark: { checked: picked === "dark", disabled: true },
       });
       expect(host.textContent).toContain(
         `page.settings.appearance.mode_fixed_${picked}`,
@@ -118,9 +116,9 @@ describe("the color mode tiles of a design system that supports one mode", () =>
     await nextTick();
 
     expect(tiles()).toEqual({
-      system: [false, false],
-      light: [true, false],
-      dark: [false, false],
+      system: { checked: false, disabled: false },
+      light: { checked: true, disabled: false },
+      dark: { checked: false, disabled: false },
     });
     expect(host.textContent).not.toContain("mode_fixed");
   });

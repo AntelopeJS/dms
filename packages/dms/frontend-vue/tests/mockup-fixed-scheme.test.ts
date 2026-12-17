@@ -25,20 +25,15 @@ const find = (selector: string) =>
   viewer.host.querySelector<HTMLButtonElement>(selector);
 const themeOf = () => rendered(viewer.posted).at(-1)?.theme;
 
-/**
- * The viewer of a mockup whose design system supports `modes`, its open page
- * naming `pageTheme` as its own theme, if any, in a dashboard whose own color
- * mode is `chrome`, which the canvas starts in.
- */
 async function mountWith(
   modes: readonly Mode[],
   pageTheme?: Mode,
-  chrome: Mode = "light",
+  dashboardMode: Mode = "light",
 ): Promise<void> {
   const design = fakeDesign();
   design.colorModes = modes;
   stubMockupRuntime({ design });
-  document.documentElement.classList.toggle("dark", chrome === "dark");
+  document.documentElement.classList.toggle("dark", dashboardMode === "dark");
   await flush();
   viewer = await mountViewer();
   const page = {

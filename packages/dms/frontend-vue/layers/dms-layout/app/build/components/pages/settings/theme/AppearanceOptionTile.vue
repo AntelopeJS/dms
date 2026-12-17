@@ -8,7 +8,6 @@ interface AppearanceOptionTileProps {
   label: string;
   hint?: string;
   icon?: string;
-  /** The tile cannot be picked. */
   disabled?: boolean;
 }
 
