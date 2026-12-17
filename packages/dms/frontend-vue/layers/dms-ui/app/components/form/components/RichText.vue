@@ -240,7 +240,7 @@ const toolbarButtons = computed(() => [
 <template>
   <div class="w-full">
     <div
-      class="border-thin overflow-hidden rounded-md bg-(--dms-bg-field) shadow-(--shadow-xs) transition-colors focus-within:outline-3"
+      class="border-thin overflow-hidden rounded-md bg-(--dms-bg-field) shadow-(--dms-control-shadow) transition-colors focus-within:outline-3"
       :class="
         invalid
           ? FIELD_SURFACE_INVALID_CLASS

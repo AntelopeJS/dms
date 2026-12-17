@@ -41,7 +41,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 | `diffuse` | `var(--dms-shadow-diffuse)` |
 | `glow` | `var(--dms-shadow-glow)` |
 
-`surface.controlShadow` sets the shadow of the controls. A control has three parts, each with a variable: the raised controls, the neutral outline buttons and the outline fields, read `--dms-control-shadow`. Every other boxed button, the solid, soft and subtle ones and the outline ones of a color, reads `--dms-control-shadow-flat`. The active tile of the pill tabs reads `--dms-control-shadow-tile`. Ghost and link buttons draw no shadow, and a solid button keeps the inset highlight of its fill.
+`surface.controlShadow` sets the shadow of the controls. A control has three parts, each with a variable: the raised controls, the neutral outline buttons, the outline fields, the check and radio cards and the active item of a segmented control, read `--dms-control-shadow`. Every other boxed button, the solid, soft and subtle ones and the outline ones of a color, reads `--dms-control-shadow-flat`. The active tile of the pill tabs reads `--dms-control-shadow-tile`. Ghost and link buttons draw no shadow, and a solid button keeps the inset highlight of its fill.
 
 | Style | `--dms-control-shadow` | `--dms-control-shadow-flat` | `--dms-control-shadow-tile` |
 | --- | --- | --- | --- |

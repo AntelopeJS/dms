@@ -103,6 +103,19 @@ describe("the shadow of the fields", () => {
   });
 });
 
+describe("the check and radio cards", () => {
+  it("give each card the raised control shadow (fails when a card keeps shadow-xs)", () => {
+    const { checkbox, radioGroup } = dmsAppConfig.ui;
+    for (const card of [
+      checkbox.variants.variant.card.root,
+      radioGroup.variants.variant.card.item,
+    ]) {
+      expect(card.split(" ")).toContain(RAISED);
+      expect(card).not.toContain("--shadow-xs");
+    }
+  });
+});
+
 describe("the active tile of the pill tabs", () => {
   it("reads the tile shadow of the controls and keeps no step of the scale (fails when the tile keeps shadow-sm)", () => {
     const { indicator } = dmsAppConfig.ui.tabs.variants.variant.pill;
