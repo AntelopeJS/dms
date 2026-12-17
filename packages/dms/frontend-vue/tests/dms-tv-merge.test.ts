@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import appConfig from "../layers/dms-layout/app/app.config";
-import { DMS_TW_MERGE_CONFIG, tv } from "../layers/dms-ui/app/entries/utils/tv";
+import { tv } from "../layers/dms-ui/app/entries/utils/tv";
+import { DMS_TW_MERGE_CONFIG } from "../layers/dms-ui/app/entries/utils/twMergeConfig";
 
 const SIDES = ["", "x", "y", "s", "e", "t", "r", "b", "l"] as const;
 

@@ -87,8 +87,14 @@ export const ATOMS_OFF_THE_CANVAS = [
   "label",
 ] as const satisfies readonly ComponentAtomName[];
 
+/** An atom of the Components canvas that the design system tunes: the closed list but for the atoms off the canvas. */
+export type CanvasAtomName = Exclude<
+  ComponentAtomName,
+  (typeof ATOMS_OFF_THE_CANVAS)[number]
+>;
+
 /** Whether the design system tunes `atom`, so a setting of it can be written. */
-export function isTunedAtom(atom: AtomName): atom is ComponentAtomName {
+export function isTunedAtom(atom: AtomName): atom is CanvasAtomName {
   return isTunedName(atom);
 }
 

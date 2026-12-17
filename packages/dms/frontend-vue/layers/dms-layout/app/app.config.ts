@@ -1,7 +1,7 @@
 import design from "virtual:dms-design";
 import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
-import { DMS_TW_MERGE_CONFIG } from "#dms-ui/app/entries/utils/tv";
+import { DMS_TW_MERGE_CONFIG } from "#dms-ui/app/entries/utils/twMergeConfig";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
 import { designBrandingLogo, designUi, designUiColors } from "./theme/design";
