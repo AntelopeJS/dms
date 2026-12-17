@@ -125,9 +125,26 @@ afterEach(() => {
 });
 
 interface DrawnChart {
+  update: () => Promise<DrawnChart>;
   w: {
     globals: { barWidth: number; animationEnded: boolean };
     config: { plotOptions: { bar: { borderRadius: number } } };
+  };
+}
+
+/**
+ * Refuse the redraws a chart asks for past `ceiling`. A redraw that starts the
+ * next one runs on microtasks and starves the test's timers, so a chart that
+ * never settles would hang the run instead of failing it.
+ */
+function refuseRedrawsPast(chart: DrawnChart, ceiling: number): void {
+  const update = chart.update.bind(chart);
+  let redraws = 0;
+  chart.update = () => {
+    redraws += 1;
+    return redraws > ceiling
+      ? Promise.reject(new Error("the chart redraws without end"))
+      : update();
   };
 }
 
@@ -144,10 +161,22 @@ const ANIMATIONS_ON: Animations = {
   animateGradually: { enabled: false },
 };
 
+interface Breakpoint {
+  breakpoint: number;
+  options: Record<string, never>;
+}
+
+interface ColumnOptions {
+  animations?: Animations;
+  responsive?: Breakpoint[];
+  /** Redraws the chart may ask for before the test refuses the next. */
+  redrawCeiling?: number;
+}
+
 /** Mount a column chart host and give back the chart Apex drew once it has settled. */
 async function drawnColumns(
   radius: number,
-  animations: Animations = ANIMATIONS_OFF,
+  { animations = ANIMATIONS_OFF, responsive = [], redrawCeiling }: ColumnOptions = {},
 ): Promise<DrawnChart> {
   const root = document.createElement("div");
   document.body.append(root);
@@ -157,10 +186,14 @@ async function drawnColumns(
       apexType: "bar",
       height: 300,
       options: {
+        responsive,
         chart: {
           animations,
           events: {
             mounted: (chart: DrawnChart) => {
+              if (redrawCeiling !== undefined) {
+                refuseRedrawsPast(chart, redrawCeiling);
+              }
               drawn.push(chart);
               mounted();
             },
@@ -203,13 +236,13 @@ describe("the host's bars", () => {
 
 describe("the host's resize redraw after the radius fit, animations on", () => {
   it("leaves Apex's animation finished after the fit (fails when the fit redraws with the animation flag off, which leaves animationEnded false and the host's resize redraw idle)", async () => {
-    const chart = await drawnColumns(33_554_428, ANIMATIONS_ON);
+    const chart = await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
     expect(updated).toHaveBeenCalledTimes(1);
     expect(chart.w.globals.animationEnded).toBe(true);
   });
 
   it("redraws a fitted chart when its host's width changes (fails when the chart stays at its old width after a sidebar collapses)", async () => {
-    await drawnColumns(33_554_428, ANIMATIONS_ON);
+    await drawnColumns(33_554_428, { animations: ANIMATIONS_ON });
     const redrawsBefore = updated.mock.calls.length;
     drawnWidth = STALE_WIDTH;
     for (const observer of observers) observer.deliver();
@@ -217,5 +250,19 @@ describe("the host's resize redraw after the radius fit, animations on", () => {
       () => expect(updated.mock.calls.length).toBeGreaterThan(redrawsBefore),
       { timeout: 3000 },
     );
+  });
+});
+
+const REDRAW_CEILING = 5;
+
+describe("the host's bars under raw responsive options", () => {
+  it("fits the radius once and stops (fails when Apex's rebuild of its configuration from the unclamped initial one starts a fit on every redraw)", async () => {
+    await drawnColumns(33_554_428, {
+      responsive: [{ breakpoint: 480, options: {} }],
+      redrawCeiling: REDRAW_CEILING,
+    });
+    expect(updated).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(updated).toHaveBeenCalledTimes(1);
   });
 });

@@ -103,6 +103,8 @@ const chartRef = ref<ApexChartInstance | null>(null);
 let hostResizes: ResizeObserver | undefined;
 /** Size in px of one bar in the layout Apex drew last, which its radius is cut to. */
 let drawnBarSize: number | undefined;
+/** The bar size and requested radius the radius was last cut for. */
+let fittedFor: { barSize: number; requested: number } | undefined;
 
 onMounted(() => {
   void ensureApexLocale(locale.value).catch(() => undefined);
@@ -253,6 +255,10 @@ function onDrawn() {
  * the bars out the radius is cut to half the bar and the chart redrawn when
  * that is not what it drew (a design system's pill radius, a narrow column).
  * The redraw fires `updated` again and stops there: it draws what it was told.
+ * A pair of bar size and requested radius is cut once. With `responsive`
+ * options Apex rebuilds its configuration from the initial one, the requested
+ * radius included, on every redraw, and a cut that is redone on each of them
+ * would never end.
  *
  * It sets the radius on Apex's live configuration and redraws from it:
  * Apex 4.7's `updateOptions` merges options of this size and then skips the
@@ -270,8 +276,12 @@ function fitBarRadius(): void {
   const barSize = bar.horizontal ? globals.barHeight : globals.barWidth;
   if (barSize === undefined) return;
   drawnBarSize = barSize;
+  if (fittedFor?.barSize === barSize && fittedFor.requested === requested) {
+    return;
+  }
   const radius = barRadiusToRedraw(requested, bar.borderRadius ?? 0, barSize);
   if (radius === undefined) return;
+  fittedFor = { barSize, requested };
   bar.borderRadius = radius;
   globals.resized = true;
   globals.dataChanged = false;
