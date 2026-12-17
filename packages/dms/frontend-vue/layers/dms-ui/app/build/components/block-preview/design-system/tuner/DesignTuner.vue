@@ -5,6 +5,7 @@ import {
   useTunerWriter,
 } from "../../../../composables/block-preview/useComponentsDesign";
 import { choiceSettings } from "../../../../utils/designComponents";
+import { TUNER_METRIC_KEYS } from "../../../../utils/tunerMeasure";
 import {
   scopeOf,
   type TunerLevel,
@@ -55,7 +56,7 @@ const level = computed(
 const via = computed(() => props.tuning.catalog(props.target.atom).via);
 const hasSteps = computed(() => {
   const { settings } = props.tuning.catalog(props.target.atom);
-  return ["padX", "padY", "text", "radius"].some((key) => key in settings);
+  return TUNER_METRIC_KEYS.some((key) => Object.hasOwn(settings, key));
 });
 const hasChoices = computed(
   () => choiceSettings(props.tuning.catalog(props.target.atom)).length > 0,
