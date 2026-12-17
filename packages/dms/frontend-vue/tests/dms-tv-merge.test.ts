@@ -30,7 +30,7 @@ describe("the DMS tv()", () => {
   );
 
   it.each(["x", "y"] as const)(
-    "keeps divide-%s-thin and divide-%s-thick beside the divide color, and lets the last width win (fails when the merge files a width as a color)",
+    "keeps the thin and thick divide-%s widths beside the divide color, and lets the last width win (fails when the merge files a width as a color)",
     (axis) => {
       expect(tv({ base: `divide-${axis}-thin divide-default` })()).toBe(
         `divide-${axis}-thin divide-default`,
