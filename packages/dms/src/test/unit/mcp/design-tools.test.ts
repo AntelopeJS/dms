@@ -10,10 +10,9 @@ import {
   createDesignSystem,
   designSystemNameSchema,
 } from "../../../implementations/dms-builder/engine";
-import { answerMcpMessage } from "../../../mcp/protocol";
-import { MCP_TOOLS } from "../../../mcp/tools";
 import { DEFAULT_DESIGN_SYSTEM } from "../../../implementations/dms-builder/engine/design-systems";
 import { listDesignVersions } from "../../../mockup";
+import { callTool, DesignAnswerSchema } from "../../helpers/design-tools";
 import { fixtureRoot } from "../../helpers/design-versions";
 import { expectOk } from "../builder/harness";
 import {
@@ -26,35 +25,6 @@ import {
   createMockup,
   projectPath,
 } from "../builder/helpers/design-systems-harness";
-
-const ToolAnswerSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
-
-const ValuesSchema = z.record(z.string(), z.string());
-
-const DesignAnswerSchema = z.object({
-  ok: z.literal(true),
-  data: z.object({
-    system: z.object({ name: z.string(), platform: z.boolean() }),
-    exists: z.boolean(),
-    compiled: z.object({
-      colors: z.record(z.string(), z.string()),
-      colorModes: z.array(z.string()),
-      values: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-      increasedContrast: z.object({ light: ValuesSchema, dark: ValuesSchema }),
-    }),
-    document: z
-      .object({
-        theme: z.object({ colorModes: z.array(z.string()).optional() }),
-      })
-      .optional(),
-    version: z.string(),
-  }),
-});
 
 const UpdatedAnswerSchema = z.object({
   ok: z.literal(true),
@@ -71,24 +41,6 @@ const UpdatedAnswerSchema = z.object({
 const KIOSK = designSystemNameSchema.parse("kiosk");
 
 const REM_HALF = { $type: "dimension", $value: { value: 0.5, unit: "rem" } };
-
-async function callTool(
-  name: string,
-  args: JsonValue,
-): Promise<{ text: string; isError: boolean }> {
-  const reply = await answerMcpMessage(
-    { access: "safe", tools: MCP_TOOLS },
-    {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/call",
-      params: { name, arguments: args },
-    },
-    "design-tools",
-  );
-  const { content, isError } = ToolAnswerSchema.parse(reply).result;
-  return { text: content[0]?.text ?? "", isError: isError === true };
-}
 
 describe("[unit] the design tools through the MCP server under safe access", function () {
   this.timeout(OP_TIMEOUT);
@@ -198,56 +150,6 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     });
     expect(stale.isError).to.equal(true);
     expect(stale.text).to.contain('"code":"stale"');
-  });
-});
-
-describe("[unit] the design tools on the color modes", function () {
-  this.timeout(OP_TIMEOUT);
-
-  before(() => {
-    ImplementInterface(Builder, implementation);
-  });
-
-  beforeEach(() => {
-    createDesignFixture();
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-
-  it("design_update writes theme.colorModes, design_get answers the compiled modes, and null gives back both (fails when the list is dropped on the way to theme.json or the compile)", async () => {
-    const written = await callTool("design_update", {
-      action: "Make the system dark only",
-      theme: { colorModes: ["dark"] },
-    });
-    expect(written.isError, written.text).to.equal(false);
-    const dark = DesignAnswerSchema.parse(
-      JSON.parse((await callTool("design_get", {})).text),
-    ).data;
-    expect(dark.document?.theme.colorModes).to.deep.equal(["dark"]);
-    expect(dark.compiled.colorModes).to.deep.equal(["dark"]);
-    const cleared = await callTool("design_update", {
-      action: "Support both modes again",
-      theme: { colorModes: null },
-    });
-    expect(cleared.isError, cleared.text).to.equal(false);
-    const both = DesignAnswerSchema.parse(
-      JSON.parse((await callTool("design_get", {})).text),
-    ).data;
-    expect(both.document?.theme).to.not.have.property("colorModes");
-    expect(both.compiled.colorModes).to.deep.equal(["light", "dark"]);
-  });
-
-  it("design_update refuses an empty colorModes list and an unknown mode, and writes nothing", async () => {
-    for (const colorModes of [[], ["sepia"], ["dark", "dark"]]) {
-      const refused = await callTool("design_update", {
-        action: "Pick the modes",
-        theme: { colorModes },
-      });
-      expect(refused.isError, JSON.stringify(colorModes)).to.equal(true);
-    }
-    expect(designFileNames()).to.deep.equal([]);
   });
 });
 
