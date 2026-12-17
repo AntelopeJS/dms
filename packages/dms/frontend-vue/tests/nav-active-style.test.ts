@@ -104,9 +104,40 @@ const NUXT_UI_NAVIGATION_MENU = tv({
   defaultVariants: { color: "primary", highlightColor: "primary" },
 });
 
+const ORIENTATIONS = ["horizontal", "vertical"] as const;
+const VARIANTS = ["pill", "link"] as const;
+
+function oneOf<T extends string>(values: readonly T[], value: string): T {
+  const found = values.find((candidate) => candidate === value);
+  if (found === undefined) {
+    throw new Error(`${value} is not one of ${values.join(", ")}`);
+  }
+  return found;
+}
+
+type Narrowed<C> = Omit<C, "orientation" | "variant"> & {
+  orientation?: (typeof ORIENTATIONS)[number];
+  variant?: (typeof VARIANTS)[number];
+};
+
+function narrowed<C extends { orientation?: string; variant?: string }>(
+  compound: C,
+): Narrowed<C> {
+  const { orientation, variant, ...rest } = compound;
+  const result: Narrowed<C> = rest;
+  if (orientation !== undefined) {
+    result.orientation = oneOf(ORIENTATIONS, orientation);
+  }
+  if (variant !== undefined) result.variant = oneOf(VARIANTS, variant);
+  return result;
+}
+
+const { slots, compoundVariants } = appConfig.ui.navigationMenu;
+
 const menu = tv({
   extend: NUXT_UI_NAVIGATION_MENU,
-  ...appConfig.ui.navigationMenu,
+  slots,
+  compoundVariants: compoundVariants.map(narrowed),
 });
 
 const classesOf = (value: string) => value.split(/\s+/u);
