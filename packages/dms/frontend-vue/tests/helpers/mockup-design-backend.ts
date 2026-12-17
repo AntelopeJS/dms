@@ -147,6 +147,8 @@ export interface FakeDesign {
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */
   refusal?: { code: string; detail: string };
+  /** Why the design cannot be edited, when it cannot: the reads then answer `editable: false`. */
+  locked?: string;
   /** What the next previews answer instead of compiling, as the routes refuse a preset or a patch. */
   previewRefusal?: { code: string; message: string };
   imports: ImportRead[];
@@ -219,7 +221,8 @@ export function snapshotAnswer(design: FakeDesign) {
       design: {
         exists: true,
         version: `v${design.version}`,
-        editable: true,
+        editable: design.locked === undefined,
+        ...(design.locked !== undefined && { reason: design.locked }),
         document: design.document,
         compiled: {
           colors: Object.fromEntries(rolesOf(design.document)),

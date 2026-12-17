@@ -22,6 +22,15 @@ function colorDescribed(change: ColorChange): string {
   }
 }
 
+/** The changes that restyle the design as a whole: a starting point and the sidebar's colour scheme. */
+type StyleChange = Extract<DesignChange, { kind: "start" | "sidebar-scheme" }>;
+
+function startDescribed(change: StyleChange): string {
+  return change.kind === "start"
+    ? `Start the design system from ${change.start}`
+    : `Set the sidebar to the ${change.scheme} colour scheme`;
+}
+
 function described(change: DesignChange): string {
   switch (change.kind) {
     case "role":
@@ -54,8 +63,8 @@ function described(change: DesignChange): string {
         : `Set the ${change.key} of ${change.atom} ${change.scope} to ${change.value}`;
     case "atoms":
       return change.changes.map(described).join("; ");
-    case "start":
-      return `Start the design system from ${change.start}`;
+    default:
+      return startDescribed(change);
   }
 }
 
@@ -144,8 +153,12 @@ function phrasesOf(
     }
     case "atoms":
       return change.changes.flatMap((inner) => phrasesOf(inner, before));
-    case "start":
-      return [phrase("start", { start: change.start })];
+    default:
+      return [
+        change.kind === "start"
+          ? phrase("start", { start: change.start })
+          : phrase("sidebar_scheme", { scheme: change.scheme }),
+      ];
   }
 }
 

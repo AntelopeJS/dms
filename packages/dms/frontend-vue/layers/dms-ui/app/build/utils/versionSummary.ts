@@ -43,6 +43,7 @@ const PHRASE_VALUES = new Map(
     atom: ["atom", "scope", "key", "value"],
     atom_default: ["atom", "scope", "key"],
     start: ["start"],
+    sidebar_scheme: ["scheme"],
   } satisfies Record<string, readonly string[]>),
 );
 
@@ -54,6 +55,7 @@ const IDENTIFIER_KEYS = new Map([
   ["slot", `${DESIGN_SYSTEM_KEYS}.font_`],
   ["mode", `${DESIGN_SYSTEM_KEYS}.scheme_`],
   ["start", `${DESIGN_SYSTEM_KEYS}.start_`],
+  ["scheme", `${DESIGN_SYSTEM_KEYS}.style_scheme_`],
 ]);
 
 const PHRASE_SEPARATOR = " · ";

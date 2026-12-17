@@ -35,6 +35,7 @@ import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignShadow from "./DesignShadow.vue";
+import DesignStyle from "./DesignStyle.vue";
 import DesignNeutral from "./DesignNeutral.vue";
 import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignPresetConfirm from "./DesignPresetConfirm.vue";
@@ -48,8 +49,9 @@ import type { DesignStart } from "../../../utils/designImport";
 /**
  * The Design system's settings, in the panel at the left of the Design system
  * tab, at two levels. Simple opens on the logo, then the seed colour, the
- * roles with the neutral last, the fonts, radius and density, and the brand
- * vision; Advanced lists every public variable. Each change is written to the
+ * roles with the neutral last, the fonts, radius and density, the style
+ * (a preset to start from, the active menu item, the sidebar's colours and
+ * layout, the border width and the chart fill), and the brand vision; Advanced lists every public variable. Each change is written to the
  * system at once: there is no Save. The top row is a select of the project's
  * design systems, which shows the one read with its colour, version and a ★
  * when the dashboard draws it, and a "…" menu: on a design system that keeps
@@ -59,7 +61,7 @@ import type { DesignStart } from "../../../utils/designImport";
  * the starting points, and a design system from a logo. The footer says what
  * was written last, or why a write failed, and exports the design system. It
  * scrolls to a section of Simple when asked: Logos, Colours (from the seed
- * colour), Typography or Shape; Advanced, which has none, gives way to Simple
+ * colour), Typography, Shape or Style; Advanced, which has none, gives way to Simple
  * for it. With no section it scrolls to the top.
  */
 const props = defineProps<{
@@ -462,6 +464,13 @@ function commitVision(): void {
           :current="shadowStyleOf(document)"
           :disabled="isLocked"
           @commit="apply"
+        />
+        <DesignStyle
+          data-dms-design-section="style"
+          :document="document"
+          :disabled="isLocked"
+          @start="pickStart"
+          @change="apply"
         />
         <section data-dms-design-vision-field>
           <h3 :class="LABEL">{{ t(`${K}.vision`) }}</h3>

@@ -1,5 +1,6 @@
 import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import { type ColorChange, colorPatch } from "./designColorEdits";
+import { sidebarPatch, type SidebarScheme } from "./designStyle";
 import { atPath, isObject, tokensAt } from "./designTokenTree";
 import {
   type DesignDocument,
@@ -156,7 +157,13 @@ export type DesignChange =
       mode: DesignScheme;
       upload: DesignUpload | null;
     }
-  | { kind: "start"; start: string; patch: DesignPatch };
+  | { kind: "start"; start: string; patch: DesignPatch }
+  | {
+      kind: "sidebar-scheme";
+      scheme: SidebarScheme;
+      /** The `base` tokens under `dms.sidebar` the dark scheme does not set, which it removes. */
+      leftover?: readonly string[];
+    };
 
 const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
@@ -248,6 +255,8 @@ export function patchOf(change: DesignChange): DesignPatch {
       return { vision: change.text };
     case "start":
       return change.patch;
+    case "sidebar-scheme":
+      return sidebarPatch(change.scheme, change.leftover);
     case "logo":
       return change.upload
         ? { uploads: [change.upload] }
