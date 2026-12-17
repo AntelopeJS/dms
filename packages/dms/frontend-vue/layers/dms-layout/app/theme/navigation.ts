@@ -150,7 +150,7 @@ const stepperTheme = {
  * the same UButton variant as the pages, so their card look is forced.
  */
 const PAGER_EDGE =
-  "bg-default! text-muted! ring! ring-inset! ring-accented! not-disabled:shadow-(--shadow-xs)! hover:bg-elevated! hover:text-highlighted! disabled:opacity-40!";
+  "bg-default! text-muted! ring! ring-inset! ring-accented! not-disabled:shadow-(--dms-control-shadow)! hover:bg-elevated! hover:text-highlighted! disabled:opacity-40!";
 
 const paginationTheme = {
   slots: {

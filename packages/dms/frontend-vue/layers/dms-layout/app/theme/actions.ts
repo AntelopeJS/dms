@@ -161,11 +161,12 @@ const buttonTheme = {
     },
     ...SOLID_FILL_COMPOUNDS,
 
+    { variant: BOXED_VARIANTS, class: "shadow-(--dms-control-shadow-flat)" },
     {
       color: "neutral",
       variant: "outline",
       class:
-        "bg-default text-highlighted ring-accented shadow-(--shadow-xs) hover:bg-elevated active:bg-elevated data-[state=open]:bg-elevated",
+        "bg-default text-highlighted ring-accented shadow-(--dms-control-shadow) hover:bg-elevated active:bg-elevated data-[state=open]:bg-elevated",
     },
     {
       color: "neutral",
@@ -297,7 +298,7 @@ const tabsTheme = {
       pill: {
         list: "bg-(--dms-bg-muted) ring ring-inset ring-default p-0.75 gap-0.5 rounded-(--dms-radius-tab-list)",
         indicator:
-          "ring ring-accented shadow-(--shadow-sm) rounded-(--dms-radius-tab)",
+          "ring ring-accented shadow-(--dms-control-shadow-tile) rounded-(--dms-radius-tab)",
         trigger: "rounded-(--dms-radius-tab) before:rounded-(--dms-radius-tab)",
       },
     },

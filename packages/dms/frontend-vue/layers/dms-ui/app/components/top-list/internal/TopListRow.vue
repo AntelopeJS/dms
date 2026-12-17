@@ -63,7 +63,7 @@ const barStyle = computed(() => ({
     <span aria-hidden="true" />
     <span
       v-if="showRank"
-      class="text-2xs font-label grid size-6.5 place-items-center rounded-md font-bold tabular-nums"
+      class="text-2xs font-label grid size-6.5 place-items-center rounded-(--dms-icon-well-radius-sm) font-bold tabular-nums"
       :class="rankClass"
     >
       {{ rankLabel }}
@@ -80,7 +80,7 @@ const barStyle = computed(() => ({
       />
       <span
         v-else-if="item.icon"
-        class="text-muted hidden size-6.5 place-items-center rounded-md bg-(--ui-bg-elevated) @[22rem]:grid"
+        class="text-muted hidden size-6.5 place-items-center rounded-(--dms-icon-well-radius-sm) bg-(--ui-bg-elevated) @[22rem]:grid"
       >
         <UIcon :name="item.icon" class="size-3.75" :aria-hidden="true" />
       </span>

@@ -141,9 +141,9 @@
 
   .dms-card {
     background-color: var(--dms-surface-card);
-    border: var(--border-width-thin) solid var(--ui-border);
+    border: var(--dms-card-border-width) solid var(--ui-border);
     border-radius: var(--dms-radius-card);
-    box-shadow: var(--dms-shadow-card);
+    box-shadow: var(--dms-card-shadow);
   }
 
   /* Floating surfaces (auth boxes, full-page panels) sit on an empty

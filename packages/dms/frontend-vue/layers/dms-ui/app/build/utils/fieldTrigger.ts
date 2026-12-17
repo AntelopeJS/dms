@@ -1,7 +1,7 @@
 /** Classes of the trigger button itself. */
 export const FIELD_TRIGGER_CLASS = [
   "h-8 gap-2 px-2.5 text-base/5 md:text-md font-normal text-highlighted",
-  "bg-(--dms-bg-field) ring-accented shadow-(--shadow-xs)",
+  "bg-(--dms-bg-field) ring-accented shadow-(--dms-control-shadow)",
   "hover:bg-(--dms-bg-field) hover:ring-(--dms-field-border-hover)",
   "active:bg-(--dms-bg-field) active:scale-100",
   "focus-visible:outline-3 focus-visible:outline-(--dms-accent-tint-strong) focus-visible:ring-primary",
