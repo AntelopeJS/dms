@@ -52,6 +52,7 @@ import {
 } from "../implementations/dms-builder/engine/design-export";
 import {
   type DesignPreview,
+  type DesignPreviewed,
   previewDesign,
   previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
@@ -174,7 +175,7 @@ export interface DesignOperations {
   preview(
     update: DesignUpdate,
     mockup?: string,
-  ): Promise<OpResult<DesignPreview>>;
+  ): Promise<OpResult<DesignPreviewed>>;
   usages(): Promise<CodeUsages>;
   compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
   export(mockup?: string): Promise<OpResult<DesignExport>>;
@@ -327,7 +328,7 @@ export function registerDesignRoutes(
     }
 
     @Post("preview")
-    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreview>> {
+    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreviewed>> {
       await this.assertOwner();
       const [update] = designUpdateArgs({
         action: PREVIEW_ACTION,

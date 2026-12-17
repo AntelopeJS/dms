@@ -1,5 +1,6 @@
 /** A section of the Design system's settings, in the order the board's regions open them. */
-export type DesignSection = "logos" | "colours" | "typography" | "shape";
+export type DesignSection =
+  "logos" | "colours" | "typography" | "shape" | "style";
 
 /**
  * The section each region of the board opens, by the `data-dms-design-group`

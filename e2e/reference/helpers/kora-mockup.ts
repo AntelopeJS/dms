@@ -1,5 +1,17 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import {
+  DESIGN_PRESETS,
+  type DesignPreset,
+  designPresetDirectory,
+  readDesign,
+} from "@antelopejs/dms-design";
 import { z } from "zod";
 
 /** The seeded mockup every design system is checked on: `packages/dms/playground/mockups/kora`. */
@@ -16,14 +28,39 @@ const designSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
 
 /**
  * The design systems the page is checked under: `DMS_REFERENCE_DESIGNS`,
- * comma separated, `default` when it is unset or empty.
+ * comma separated, `default` and every preset the DMS ships when it is unset
+ * or empty.
  */
 export function parseDesigns(value: string | undefined): readonly string[] {
-  const names = value?.trim() ? value.split(",") : ["default"];
+  const names = value?.trim()
+    ? value.split(",")
+    : ["default", ...DESIGN_PRESETS];
   return z
     .array(designSchema)
     .nonempty()
     .parse(names.map((name) => name.trim()));
+}
+
+function presetNamed(design: string): DesignPreset | undefined {
+  return DESIGN_PRESETS.find((preset) => preset === design);
+}
+
+export function schemesOf(design: string): readonly Scheme[] {
+  const preset = presetNamed(design);
+  const modes =
+    preset && readDesign(designPresetDirectory(preset))?.envelope.colorModes;
+  return modes ? SCHEMES.filter((scheme) => modes.includes(scheme)) : SCHEMES;
+}
+
+function installDesign(playground: string, design: string): void {
+  if (design === "default") return;
+  const folder = join(playground, "design-systems", design);
+  const preset = presetNamed(design);
+  if (preset)
+    cpSync(designPresetDirectory(preset), folder, { recursive: true });
+  if (!existsSync(join(folder, "theme.json"))) {
+    throw new Error(`the playground has no design system ${folder}`);
+  }
 }
 
 const seedSchema = z.looseObject({
@@ -45,6 +82,7 @@ export function writeKoraMockup(
   design: string,
   scheme: Scheme,
 ): void {
+  installDesign(playground, design);
   const seed = seedSchema.parse(
     JSON.parse(
       readFileSync(join(playground, "mockups", SEED, "spec.json"), "utf8"),

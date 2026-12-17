@@ -4,10 +4,10 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../../../config";
-import type { DesignPreview } from "./design-outputs";
+import type { DesignPreview, DesignPreviewed } from "./design-outputs";
 import { mockupNotFound, resolveDesignSystem } from "./design-systems";
 
-export type { DesignPreview } from "./design-outputs";
+export type { DesignPreview, DesignPreviewed } from "./design-outputs";
 
 /**
  * What `update` would compile to over the design system `mockup` uses, or the
@@ -20,7 +20,7 @@ export type { DesignPreview } from "./design-outputs";
 export async function previewDesign(
   update: DesignUpdate,
   mockup?: string,
-): Promise<OpResult<DesignPreview>> {
+): Promise<OpResult<DesignPreviewed>> {
   if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
   const system = resolveDesignSystem(mockup);
   if (system === undefined) return mockupNotFound(mockup);

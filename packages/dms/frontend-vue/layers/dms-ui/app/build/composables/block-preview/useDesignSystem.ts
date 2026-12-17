@@ -255,12 +255,13 @@ function useUnwrittenDesign(
       unwritten.value = undefined;
       unwrittenAtoms.value = undefined;
     },
-    /** Draws `values` as a change being made, or drops it with none. */
+    /** Draws `values`, and `atoms` when given, as a change being made, or drops it with no values. */
     show: (
       values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
+      atoms?: PreviewAtoms,
     ) => {
       generation += 1;
-      unwrittenAtoms.value = undefined;
+      unwrittenAtoms.value = values && atoms;
       unwritten.value = values && {
         ...values,
         increasedContrast: values.increasedContrast ?? values,

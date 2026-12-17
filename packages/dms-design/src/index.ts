@@ -39,6 +39,11 @@ export {
 } from "./components";
 export { parseCssColor } from "./css-color";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
+export {
+  DESIGN_PRESETS,
+  type DesignPreset,
+  designPresetDirectory,
+} from "./presets";
 export type { DmsLayer, Formulas } from "./formulas";
 export type { OnColour } from "./on-colours";
 export { DesignError, type DesignIssue } from "./design-error";

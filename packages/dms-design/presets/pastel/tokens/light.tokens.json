@@ -1,0 +1,108 @@
+{
+  "ui": {
+    "bg": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "bg-muted": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "bg-elevated": {
+      "$type": "color",
+      "$value": "{color.violet.50}"
+    },
+    "bg-accented": {
+      "$type": "color",
+      "$value": "{color.violet.200}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{color.violet.200}"
+    },
+    "border-muted": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "border-accented": {
+      "$type": "color",
+      "$value": "{color.violet.300}"
+    },
+    "secondary": {
+      "$type": "color",
+      "$value": "{color.pink.700}"
+    },
+    "text-dimmed": {
+      "$type": "color",
+      "$value": "{color.neutral.500}"
+    }
+  },
+  "dms": {
+    "surface-card": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "hex": "#ffffff"
+      }
+    },
+    "bg-sidebar": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "hex": "#ffffff"
+      }
+    },
+    "bg-muted": {
+      "$type": "color",
+      "$value": "{color.violet.50}"
+    },
+    "neutral-tint": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "skeleton": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "chart-grid": {
+      "$type": "color",
+      "$value": "{color.violet.100}"
+    },
+    "data": {
+      "1": {
+        "$type": "color",
+        "$value": "{color.violet.600}"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{color.pink.600}"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{color.sky.600}"
+      },
+      "4": {
+        "$type": "color",
+        "$value": "{color.emerald.600}"
+      },
+      "5": {
+        "$type": "color",
+        "$value": "{color.amber.700}"
+      },
+      "6": {
+        "$type": "color",
+        "$value": "{color.indigo.500}"
+      },
+      "7": {
+        "$type": "color",
+        "$value": "{color.rose.500}"
+      },
+      "8": {
+        "$type": "color",
+        "$value": "{color.teal.600}"
+      }
+    }
+  }
+}

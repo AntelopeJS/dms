@@ -163,6 +163,18 @@ export interface DesignUpdate {
    * shows it, and the editor labels its history entry with it.
    */
   action: string;
+  /**
+   * Where the update starts from: `"dms-default"`, or a preset
+   * `@antelopejs/dms-design` ships (`"clean"`, `"editorial"`, `"brutalist"`,
+   * `"pastel"` or `"terminal"`). It applies first: the system's `theme` and
+   * `tokens` become the preset's, except `theme.brand` (the name and the logos)
+   * and the vision, which stay; the update's own `theme`, `tokens`, `vision` and
+   * `uploads` apply over the result, as `migrateThemeLayer` describes for its
+   * own step. `"dms-default"` leaves a system with no differences: its theme
+   * holds only its brand, and its tokens are all empty. Refused with
+   * `invalid_config` for any other value.
+   */
+  preset?: string;
   /** Merged into `theme.json`. `vision` and `resolver` are the builder's to write. */
   theme?: DesignJsonObject;
   /** The text of `vision.md`; `null` removes the vision. */

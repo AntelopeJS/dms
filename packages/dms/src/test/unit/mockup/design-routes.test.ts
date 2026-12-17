@@ -70,6 +70,27 @@ const previewAnswer = z.object({
   }),
 });
 
+const documentSchema = z.object({
+  theme: z.record(z.string(), z.json()),
+  vision: z.string().optional(),
+  tokens: z.object({
+    base: z.record(z.string(), z.json()),
+    light: z.record(z.string(), z.json()),
+    dark: z.record(z.string(), z.json()),
+  }),
+});
+
+const previewedDocument = z.object({
+  data: z.object({
+    document: documentSchema,
+    values: z.object({ light: z.record(z.string(), z.string()) }),
+  }),
+});
+
+const readDocument = z.object({
+  data: z.object({ design: z.object({ document: documentSchema }) }),
+});
+
 const seededTheme = z.object({
   data: z.object({
     design: z.object({
@@ -432,5 +453,64 @@ describe("[unit] mockup design export route", function () {
     const answer = await owner.get(`${MOCKUP_DESIGN_API}/export`);
 
     expect(refusal.parse(answer.data).error.code).to.equal("invalid_config");
+  });
+});
+
+describe("[unit] mockup design routes starting from a preset", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, pages: [] }),
+    undefined,
+    undefined,
+    ENGINE_DESIGN,
+  );
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("answers the document a start from a preset would write, and the write of the same update stores that document; a preview that answers the values alone, or leaves the preset out of the document, fails", async () => {
+    const { owner } = served();
+    const change = {
+      preset: "terminal",
+      theme: { roles: { primary: "violet" } },
+      tokens: { base: RADIUS },
+    };
+
+    const previewed = previewedDocument.parse(
+      (await owner.post(PREVIEW, change)).data,
+    ).data;
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Start from the terminal look",
+      ...change,
+    });
+    const stored = readDocument.parse((await owner.get(MOCKUP_DESIGN_API)).data)
+      .data.design.document;
+
+    expect(previewed.document).to.deep.equal(stored);
+    expect(previewed.document.tokens.base).to.deep.include(RADIUS);
+    expect(previewed.document.theme)
+      .to.deep.include({ colorModes: ["dark"] })
+      .and.to.have.nested.property("roles.primary", "violet");
+    expect(previewed.values.light["--ui-radius"]).to.equal("0.5rem");
+  });
+
+  it("refuses a preset the DMS does not ship, in a preview and in a write, and writes nothing", async () => {
+    const { owner } = served();
+
+    const previewed = await owner.post(PREVIEW, { preset: "brutalism" });
+    const written = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Start from a look",
+      preset: "brutalism",
+    });
+
+    expect(previewed.status).to.equal(400);
+    expect(written.status).to.equal(400);
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
   });
 });

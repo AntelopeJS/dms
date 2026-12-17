@@ -1,0 +1,27 @@
+{
+  "resolver": "tokens/design.resolver.json",
+  "roles": {
+    "primary": "emerald",
+    "secondary": "orange",
+    "neutral": "stone"
+  },
+  "components": {
+    "card": {
+      "*": {
+        "radius": "md"
+      }
+    },
+    "chart": {
+      "*": {
+        "barRadius": "none",
+        "labelFont": "data"
+      }
+    },
+    "surface": {
+      "*": {
+        "cardShadow": "none",
+        "controlShadow": "none"
+      }
+    }
+  }
+}

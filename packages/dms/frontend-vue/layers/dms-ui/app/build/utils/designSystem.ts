@@ -159,6 +159,7 @@ export const designPreviewSchema = z.object({
   colors: roleColors.optional(),
   componentsCss: z.string(),
   ui: atomUiSchema,
+  document: designDocumentSchema.optional(),
 });
 const previewSchema = z.object({
   ok: z.literal(true),
@@ -344,6 +345,8 @@ export interface DesignPreview {
   componentsCss: string;
   /** What the design's atom settings add to the Nuxt UI `ui` app config, by key. */
   ui: PreviewAtoms["ui"];
+  /** The files the update would write, as a preview answers them. */
+  document?: DesignDocument;
 }
 
 /** What a preview answered: the values and the surface rules the change compiles to, or why it was refused. */

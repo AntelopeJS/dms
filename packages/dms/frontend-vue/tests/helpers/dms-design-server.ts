@@ -95,6 +95,7 @@ const designModule = z.object({
     atoms: z.record(z.string(), z.object({ ui: z.string() })),
     settingSteps: z.record(z.string(), z.array(z.string())),
     settingChoices: z.record(z.string(), z.array(z.string())),
+    presets: z.array(z.string()),
     brand: z.strictObject({
       name: z.string().optional(),
       logo: z

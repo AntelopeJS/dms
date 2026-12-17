@@ -29,6 +29,18 @@ function fail(message) {
   process.exit(1);
 }
 
+function buildDesign() {
+  const built = spawnSync(
+    "pnpm",
+    ["--filter", "@antelopejs/dms-design", "build"],
+    { encoding: "utf8" },
+  );
+  if (built.status !== 0)
+    fail(
+      `building @antelopejs/dms-design failed:\n${built.stdout}${built.stderr}`,
+    );
+}
+
 /** Pulls the image unless the machine has it. */
 function ensureImage() {
   if (docker(["image", "inspect", image]).status === 0) return;
@@ -139,6 +151,7 @@ async function main(argv) {
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => process.exit(1));
   }
+  buildDesign();
   ensureImage();
   process.on("exit", removeContainer);
   startServer();

@@ -5,6 +5,7 @@ import {
   compileDesign,
   type CompiledDesign,
   type DesignEnvelope,
+  DESIGN_PRESETS,
   DesignError,
   type DesignIssue,
   dmsDefaultDesign,
@@ -183,6 +184,7 @@ function designModule(
     ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
     ["settingSteps", JSON.stringify(SETTING_STEPS)],
     ["settingChoices", JSON.stringify(SETTING_CHOICES)],
+    ["presets", JSON.stringify(DESIGN_PRESETS)],
     ["brand", brandCode],
     ["preview", JSON.stringify(mode.preview)],
   ]);

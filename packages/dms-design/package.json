@@ -25,6 +25,7 @@
     "dist",
     "dms-default",
     "docs",
+    "presets",
     "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
