@@ -157,7 +157,7 @@ const buttonTheme = {
       color: "primary",
       variant: "solid",
       class:
-        "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
+        "bg-(--dms-accent-fill) bg-(image:--dms-accent-fill-image) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25 shadow-(--dms-accent-fill-glow)",
     },
     ...SOLID_FILL_COMPOUNDS,
 
