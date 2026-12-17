@@ -1,5 +1,6 @@
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import {
+  MONO_FONT_FALLBACK,
   probeCssColor,
   resetChartProbes,
 } from "../../build/composables/chart/chartProbe";
@@ -10,7 +11,6 @@ const MUTED_FALLBACK = "var(--ui-text-muted)";
 const HIGHLIGHT_FALLBACK = "var(--ui-text-toned)";
 const GRID_FALLBACK = "var(--ui-border)";
 const SURFACE_FALLBACK = "var(--ui-bg)";
-const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
 const LABEL_FONT_VARIABLE = "--font-label";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];

@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { SETTING_CHOICES } from "@antelopejs/dms-design";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readChartAtom } from "../layers/dms-ui/app/entries/composables/chart/chartAtom";
 import { clearChartColorCache } from "../layers/dms-ui/app/composables/chart/useChartTheme";
@@ -81,6 +82,21 @@ describe("the chart atom as the chart reads it", () => {
         gridStyle: "solid",
         seriesFill: "flat",
       });
+    },
+  );
+
+  it.each([
+    ["grid", "--dms-chart-grid-style", "gridStyle"],
+    ["seriesFill", "--dms-chart-series-fill", "seriesFill"],
+  ] as const)(
+    "reads each %s choice of the design system's list as itself (fails when the reader restates the list, so a choice added there reads as the first)",
+    (key, variable, field) => {
+      for (const choice of SETTING_CHOICES[key]) {
+        clearChartColorCache();
+        document.head.innerHTML = "";
+        chartVariables({ [variable]: choice });
+        expect(readChartAtom()[field]).toBe(choice);
+      }
     },
   );
 

@@ -1,13 +1,16 @@
-import { ownValue } from "../../../../../dms-core/app/utils/own-value";
+import design from "virtual:dms-design";
 import {
+  MONO_FONT_FALLBACK,
   probeCssColor,
   readChartLength,
   readChartNumber,
   readChartVariable,
 } from "./chartProbe";
 
-export type ChartGridStyle = "solid" | "dashed" | "none";
-export type ChartSeriesFill = "flat" | "gradient" | "outlined" | "hatched";
+const CHOICES = design.settingChoices;
+
+export type ChartGridStyle = (typeof CHOICES.grid)[number];
+export type ChartSeriesFill = (typeof CHOICES.seriesFill)[number];
 
 /**
  * What the design system's `chart` atom says about how a chart draws, read
@@ -31,19 +34,6 @@ export interface ChartAtom {
   font: string;
 }
 
-const GRID_STYLES: Readonly<Record<ChartGridStyle, ChartGridStyle>> = {
-  solid: "solid",
-  dashed: "dashed",
-  none: "none",
-};
-
-const SERIES_FILLS: Readonly<Record<ChartSeriesFill, ChartSeriesFill>> = {
-  flat: "flat",
-  gradient: "gradient",
-  outlined: "outlined",
-  hatched: "hatched",
-};
-
 const OUTLINE_VARIABLE = "--ui-border";
 const OUTLINE_FALLBACK = "var(--ui-border)";
 
@@ -54,7 +44,7 @@ const UNSET = {
   donutThickness: 24,
   lineWidth: 2.5,
   comparisonLineWidth: 1.75,
-  font: "ui-monospace, monospace",
+  font: MONO_FONT_FALLBACK,
 };
 
 const VARIABLES = {
@@ -69,13 +59,16 @@ const VARIABLES = {
   labelFont: "--font-label",
 } as const;
 
-/** The value a keyword variable names, or the first of the table for an unset or unknown one. */
+/**
+ * The value a keyword variable names among the design system's choices of its
+ * setting, or the first choice for an unset or unknown one.
+ */
 function keyword<Value extends string>(
-  table: Readonly<Record<Value, Value>>,
-  first: Value,
+  choices: readonly [Value, ...Value[]],
   variable: string,
 ): Value {
-  return ownValue(table, readChartVariable(variable)) ?? first;
+  const named = readChartVariable(variable);
+  return choices.find((choice) => choice === named) ?? choices[0];
 }
 
 /**
@@ -98,8 +91,8 @@ function readFont(): string {
 export function readChartAtom(): ChartAtom {
   return {
     barRadius: readChartLength(VARIABLES.barRadius) ?? UNSET.barRadius,
-    gridStyle: keyword(GRID_STYLES, "solid", VARIABLES.gridStyle),
-    seriesFill: keyword(SERIES_FILLS, "flat", VARIABLES.seriesFill),
+    gridStyle: keyword(CHOICES.grid, VARIABLES.gridStyle),
+    seriesFill: keyword(CHOICES.seriesFill, VARIABLES.seriesFill),
     outlineWidth: readChartLength(VARIABLES.outlineWidth) ?? UNSET.outlineWidth,
     outlineColor: probeCssColor(OUTLINE_VARIABLE, OUTLINE_FALLBACK),
     donutThickness:

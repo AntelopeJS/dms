@@ -1,5 +1,7 @@
 import { ref } from "vue";
 
+/** The stack the chart's text draws in on a page that defines no font variable. */
+export const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const COLOR_CHANNEL_MAX = 255;
 const DESIGN_SURFACE_SELECTOR = "[data-dms-component-card-body]";
