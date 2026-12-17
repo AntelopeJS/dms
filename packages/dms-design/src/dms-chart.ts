@@ -50,12 +50,12 @@ const marker = (radius: string, form: string): ChoiceVariables => ({
   "--dms-chart-marker-shape": form,
 });
 
-/** Today's bar corner: 4 px in every design, whatever its `ui.radius`. */
+/** The corner of `default`: 4 px in every design, whatever its `ui.radius`. */
 const DEFAULT_BAR_RADIUS = "4px";
 
 /**
  * The variables of the `chart` atom's choices. The first value of each key is
- * today's look: the corner and the 4 px legend marker the charts draw, solid
+ * the DMS default's look: the corner and the 4 px legend marker the charts draw, solid
  * grid lines, flat series, a 24 percent ring, the strokes of 2.5, 1.75 and 2 px,
  * and the axes and data labels in the label font.
  */

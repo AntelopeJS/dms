@@ -40,7 +40,7 @@ export interface ChartAtom {
 const OUTLINE_VARIABLE = "--ui-border";
 const OUTLINE_FALLBACK = "var(--ui-border)";
 
-/** Pixels the atom's unset variables stand for: the chart as it drew before the atom. */
+/** What each variable the page does not define stands for: the DMS default's chart. */
 const UNSET = {
   barRadius: 4,
   outlineWidth: 0,
@@ -76,8 +76,7 @@ function keyword<Value extends string>(
 }
 
 /**
- * The chart font: the atom's, else the label font the chart drew in before
- * the atom, else the mono stack.
+ * The chart font: the atom's, else the label font, else the mono stack.
  */
 function readFont(): string {
   return (
@@ -89,8 +88,7 @@ function readFont(): string {
 
 /**
  * Read the chart atom where the chart's colours are read. A variable the page
- * does not define (no DMS stylesheet) leaves the chart as it drew before the
- * atom.
+ * does not define (no DMS stylesheet) takes its default from `UNSET`.
  */
 export function readChartAtom(): ChartAtom {
   return {

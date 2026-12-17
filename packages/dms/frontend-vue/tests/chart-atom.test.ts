@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 /**
  * A chart reads the design system's chart atom from the `--dms-chart-*`
- * variables where its colours are read: unset, every setting is the look the
- * chart had before the atom, and a changed design reaches a chart that reads
- * again.
+ * variables where its colours are read: unset, every setting is the DMS
+ * default's, and a changed design reaches a chart that reads again.
  *
  * @packageDocumentation
  */

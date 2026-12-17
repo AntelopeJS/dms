@@ -20,7 +20,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 
 | Setting | Variable | Value |
 | --- | --- | --- |
-| `barRadius` | `--dms-chart-bar-radius` | `default`: `4px`, the corner the charts draw today whatever the design's `ui.radius`; `none`: `0`; `xs` to `xl`: `var(--radius-<step>)`; `2xl`: `calc(var(--ui-radius) * 4)`; `full`: `calc(infinity * 1px)` |
+| `barRadius` | `--dms-chart-bar-radius` | `default`: `4px`, whatever the design's `ui.radius`; `none`: `0`; `xs` to `xl`: `var(--radius-<step>)`; `2xl`: `calc(var(--ui-radius) * 4)`; `full`: `calc(infinity * 1px)` |
 | `legendMarker` | `--dms-chart-marker-radius` | `square`: `var(--radius-xs)`; `circle`: `calc(infinity * 1px)` |
 | `legendMarker` | `--dms-chart-marker-shape` | the value itself: the shape Apex draws its legend key in, which the radius alone leaves square |
 | `grid` | `--dms-chart-grid-style` | the value itself |
@@ -36,7 +36,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 
 `G` is `linear-gradient(to left, transparent, color-mix(in srgb, var(--ui-bg) 40%, transparent))`. `H` is `repeating-linear-gradient(-45deg, transparent 0 2px, var(--ui-bg) 2px 4px)`.
 
-`labelFont` defaults to `label` because the axes and data labels draw in `--font-label` today, and `--font-data` is the body font in the DMS default. `data` reads the font that `font.data` sets for KPI values and amounts.
+`labelFont` defaults to `label` because the axes and data labels draw in `--font-label` by default, and `--font-data` is the body font in the DMS default. `data` reads the font that `font.data` sets for KPI values and amounts.
 
 The chart code reads the variables from CSS, so a design system scoped to a mockup's canvas card restyles the charts inside it. A property of one chart wins over the design system: `roundedCorners: false`, `showGrid: false`, `arcWidth`, and a `strokeWidth` on the chart or on a series.
 
