@@ -26,10 +26,10 @@ function renderGrid(count: number, minWidth?: string): Promise<string> {
 
 async function renderCards(count: number): Promise<number> {
   const html = await renderGrid(count);
-  return (
-    html.match(/class="[^"]*\bborder-thin\b[^"]*\brounded-lg\b[^"]*"/g)
-      ?.length ?? 0
-  );
+  return [...html.matchAll(/class="([^"]*)"/g)].filter(
+    ([, value]) =>
+      value?.includes("border-thin") && value.includes("rounded-lg"),
+  ).length;
 }
 
 beforeEach(() => {
