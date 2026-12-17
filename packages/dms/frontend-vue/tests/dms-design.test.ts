@@ -82,6 +82,7 @@ it("gives a project without design/ the DMS default design system; a plugin that
     lineWidth: ["regular", "thin", "thick"],
     labelFont: ["label", "data"],
     backdrop: ["glow", "none", "wash", "aurora"],
+    primaryFill: ["solid", "gradient", "glow"],
   });
   expect(loaded).toEqual({
     uiColors: {

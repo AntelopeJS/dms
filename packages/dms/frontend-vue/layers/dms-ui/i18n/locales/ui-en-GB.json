@@ -1900,7 +1900,8 @@
           "choice_seriesFill": "Series fill",
           "choice_donutThickness": "Donut thickness",
           "choice_lineWidth": "Line width",
-          "choice_labelFont": "Label font"
+          "choice_labelFont": "Label font",
+          "choice_primaryFill": "Primary button fill"
         },
         "variant_badge_success-solid": "success, solid",
         "card_buttons": "Button",
@@ -2106,6 +2107,7 @@
         "value_full": "full",
         "value_dashed": "dashed",
         "value_gradient": "gradient",
+        "value_glow": "glow",
         "value_outlined": "outlined",
         "value_hatched": "hatched",
         "value_regular": "regular",

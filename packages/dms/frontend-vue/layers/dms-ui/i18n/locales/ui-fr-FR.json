@@ -1900,7 +1900,8 @@
           "choice_seriesFill": "Remplissage des séries",
           "choice_donutThickness": "Épaisseur du donut",
           "choice_lineWidth": "Épaisseur des lignes",
-          "choice_labelFont": "Police des étiquettes"
+          "choice_labelFont": "Police des étiquettes",
+          "choice_primaryFill": "Remplissage du bouton principal"
         },
         "variant_badge_success-solid": "succès, plein",
         "card_buttons": "Bouton",
@@ -2106,6 +2107,7 @@
         "value_full": "plein",
         "value_dashed": "tirets",
         "value_gradient": "dégradé",
+        "value_glow": "lueur",
         "value_outlined": "contour",
         "value_hatched": "hachuré",
         "value_regular": "normale",
