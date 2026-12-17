@@ -7,9 +7,10 @@
  */
 import { useHead } from "@unhead/vue";
 import { createHead, renderSSRHead } from "@unhead/vue/server";
-import { createSSRApp, ref } from "vue";
-import { beforeEach, expect, it, vi } from "vitest";
+import { type Ref, createSSRApp, reactive, ref } from "vue";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { dmsAppContext } from "./fixtures/dmsAppContext";
+import { supportColorModes } from "./fixtures/dms-design";
 import { defined } from "./helpers/defined";
 
 interface CookieOptions {
@@ -20,15 +21,21 @@ interface CookieOptions {
 const COLOR_MODE_COOKIE = "dms-color-mode";
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 const requestCookies = new Map<string, unknown>();
+const cookieRefs: Ref<unknown>[] = [];
 const cookieReads = vi.fn<(name: string, options: CookieOptions) => void>();
+const route = reactive({ path: "/" });
+let restoreColorModes: (() => void) | undefined;
 
 vi.stubGlobal("defineDmsPlugin", <Setup>(setup: Setup) => setup);
 vi.stubGlobal("useHead", useHead);
+vi.stubGlobal("useDmsRoute", () => route);
 vi.stubGlobal("useDmsCookie", (name: string, options: CookieOptions) => {
   cookieReads(name, options);
-  return ref(
+  const cookie = ref(
     requestCookies.has(name) ? requestCookies.get(name) : options.default(),
   );
+  cookieRefs.push(cookie);
+  return cookie;
 });
 
 const { default: colorModePlugin } =
@@ -46,7 +53,14 @@ async function renderHead(preference?: string) {
 
 beforeEach(() => {
   requestCookies.clear();
+  cookieRefs.length = 0;
   cookieReads.mockClear();
+  route.path = "/";
+});
+
+afterEach(() => {
+  restoreColorModes?.();
+  restoreColorModes = undefined;
 });
 
 it.each(["light", "dark"])(
@@ -82,4 +96,59 @@ it("ships the pre-paint script as a classic inline script in <head>", async () =
 
   expect(headTags).toMatch(/<script id="dms-color-mode">\(\(\) => \{/);
   expect(bodyTags + bodyTagsOpen).toBe("");
+});
+
+it.each([
+  { modes: ["dark"] as const, cookie: "light", rendered: "dark" },
+  { modes: ["light"] as const, cookie: "dark", rendered: "light" },
+  { modes: ["dark"] as const, cookie: "system", rendered: "dark" },
+  { modes: ["light"] as const, cookie: undefined, rendered: "light" },
+])(
+  "renders the $rendered class of a $modes system on the dashboard whatever the cookie says ($cookie)",
+  async ({ modes, cookie, rendered }) => {
+    restoreColorModes = supportColorModes(modes);
+    route.path = "/dashboard/orders";
+
+    const { htmlAttrs } = await renderHead(cookie);
+
+    expect(htmlAttrs).toContain(` class="${rendered}"`);
+  },
+);
+
+it.each(["/studio", "/studio/kora", "/dms-preview"])(
+  "keeps the cookie's mode on %s under a dark-only system, which the Studio and its frames draw under their own scheme",
+  async (path) => {
+    restoreColorModes = supportColorModes(["dark"]);
+    route.path = path;
+
+    const { htmlAttrs } = await renderHead("light");
+
+    expect(htmlAttrs).toContain(' class="light"');
+  },
+);
+
+it("leaves the class to the browser on the Studio under a single-mode system and a system preference", async () => {
+  restoreColorModes = supportColorModes(["dark"]);
+  route.path = "/studio/kora";
+
+  const { htmlAttrs } = await renderHead("system");
+
+  expect(htmlAttrs).not.toContain("class");
+});
+
+it("keeps the user's choice when the system supports both modes", async () => {
+  route.path = "/dashboard/orders";
+
+  const { htmlAttrs } = await renderHead("light");
+
+  expect(htmlAttrs).toContain(' class="light"');
+});
+
+it("never writes the cookie to force a mode, so the choice comes back with both modes", async () => {
+  restoreColorModes = supportColorModes(["dark"]);
+  route.path = "/dashboard/orders";
+
+  await renderHead("light");
+
+  expect(cookieRefs.map((cookie) => cookie.value)).toEqual(["light"]);
 });
