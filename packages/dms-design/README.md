@@ -229,9 +229,9 @@ The sidebar has a color scheme of its own. Each input is a DMS formula that foll
 | `dms.sidebar.hover` | `--dms-sidebar-hover` | `--ui-bg-elevated` |
 | `dms.sidebar.active` | `--dms-sidebar-active` | `--ui-primary` |
 | `dms.sidebar.active-fill` | `--dms-sidebar-active-fill` | `--dms-accent-fill` |
-| `dms.sidebar.on-active` | `--dms-sidebar-on-active` | the ink the compiler chooses on `--dms-sidebar-active-fill` |
+| `dms.sidebar.on-active` | `--dms-sidebar-on-active` | `--ui-on-primary` |
 
-`--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style. `--dms-sidebar-on-active` is an on-colour like `--dms-accent-on-fill`: the compiler writes the first of the same two inks that reads at 4.5:1 or more on the active fill, per theme and contrast. A design system that sets a dark `dms.sidebar.active-fill` gets a light ink. A token of `dms.sidebar.on-active` is its own ink and wins. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
+`--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style, and `--dms-sidebar-on-active` the text and icons on that fill. A design system that sets `dms.sidebar.active-fill` sets `dms.sidebar.on-active` with it, so the label reads at 4.5:1 or more. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
 
 ```json
 {
@@ -259,7 +259,7 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over.
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette.
-- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it, and `--dms-sidebar-on-active` tries the same inks on the sidebar's active fill. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
+- `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
 - `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
 - `choiceFormulas`: the variables of each value of the `sidebar` and `nav` choices, by atom, key and value. Every value of a key has its entry. See [The sidebar and the nav](#the-sidebar-and-the-nav).

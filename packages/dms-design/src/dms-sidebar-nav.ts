@@ -18,10 +18,8 @@ export const SIDEBAR_SCHEME = {
   "--dms-sidebar-hover": "var(--ui-bg-elevated)",
   "--dms-sidebar-active": "var(--ui-primary)",
   "--dms-sidebar-active-fill": "var(--dms-accent-fill)",
+  "--dms-sidebar-on-active": "var(--ui-on-primary)",
 } as const satisfies Readonly<Record<string, string>>;
-
-/** The text on the fill of the sidebar's active item: not a formula, since the compiler chooses its colour by contrast. */
-export const SIDEBAR_ON_ACTIVE = "--dms-sidebar-on-active";
 
 /** What each variable of the sidebar's scheme colours inside the sidebar. */
 export const SIDEBAR_DESCRIPTIONS = {
@@ -43,7 +41,7 @@ export const SIDEBAR_DESCRIPTIONS = {
     "The text and icon of the active item of the sidebar in the tinted and outline styles, and its tint and outline.",
   "--dms-sidebar-active-fill":
     "The fill of the active item of the sidebar in the solid style.",
-  [SIDEBAR_ON_ACTIVE]:
+  "--dms-sidebar-on-active":
     "Text and icons on the fill of the active item of the sidebar.",
 } as const satisfies Readonly<Record<string, string>>;
 
@@ -100,7 +98,7 @@ const ACTIVE_CONTEXTS = [
     prefix: "--dms-sidebar-nav-active",
     active: "var(--dms-sidebar-active)",
     fill: "var(--dms-sidebar-active-fill)",
-    ink: `var(${SIDEBAR_ON_ACTIVE})`,
+    ink: "var(--dms-sidebar-on-active)",
   },
 ] as const;
 

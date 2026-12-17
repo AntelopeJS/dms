@@ -50,7 +50,7 @@ const SIDEBAR_FOLLOWS = {
   "--dms-sidebar-hover": "--ui-bg-elevated",
   "--dms-sidebar-active": "--ui-primary",
   "--dms-sidebar-active-fill": "--dms-accent-fill",
-  "--dms-sidebar-on-active": "--dms-accent-on-fill",
+  "--dms-sidebar-on-active": "--ui-on-primary",
 };
 
 const NAV_VARIABLES = ["bg", "bg-hover", "text", "border"];
@@ -144,7 +144,7 @@ const rootValues = ({ css }, prefix) => {
   return NAV_VARIABLES.map((name) => block.get(`${prefix}-${name}`) ?? "");
 };
 
-await test("the default compile resolves each sidebar input to the value of the page variable it follows, in light, in dark and at increased contrast, and its on-colour to the accent's; an input that is declared with a colour of its own, reads another variable, or drops the dark scheme fails it", () => {
+await test("the default compile resolves each sidebar input to the value of the page variable it follows, in light, in dark and at increased contrast; an input that is declared with a colour of its own, reads another variable, or drops the dark scheme fails it", () => {
   for (const [name, values] of valueSets(compiled)) {
     for (const [input, page] of Object.entries(SIDEBAR_FOLLOWS)) {
       assert.ok(values[page] !== undefined, `${page} ${name}`);
@@ -161,16 +161,14 @@ await test("the default compile resolves each sidebar input to the value of the 
   );
 });
 
-await test("a sidebar input and a nav or layout output are declared in the light and the dark blocks, not in the base block (the on-colour, which the compiler writes where its ink differs, in the light block), so a .dark set on a part of the page resolves them again from that part's colours; a formula that sits in the base block only keeps the light colours inside a dark part", () => {
+await test("a sidebar input and a nav or layout output are declared in the light and the dark blocks, not in the base block, so a .dark set on a part of the page resolves them again from that part's colours; a formula that sits in the base block only keeps the light colours inside a dark part", () => {
   const base = blockOf(compiled.css, ":root, :host");
   const light = blockOf(compiled.css, ":root");
   const dark = blockOf(compiled.css, ".dark");
   for (const variable of NEW_VARIABLES) {
     assert.equal(base.has(variable), false, `${variable} in base`);
     assert.ok(light.has(variable), `${variable} in light`);
-    if (variable !== "--dms-sidebar-on-active") {
-      assert.ok(dark.has(variable), `${variable} in dark`);
-    }
+    assert.ok(dark.has(variable), `${variable} in dark`);
   }
 });
 
@@ -282,29 +280,37 @@ await test("sidebar layout floating gives the inset, radius and frame of the tab
   assert.equal(flush.css, compiled.css);
 });
 
-await test("a design system whose dms.sidebar.active-fill is a dark color gets a light --dms-sidebar-on-active that reads at 4.5:1 or more on it, in every context, and the accent's ink stays as it was; an ink that is fixed at the default's dark brown fails it", () => {
-  const dark = "#14143c";
-  const result = compiledWith(
+await test("a design system that sets dms.sidebar.active-fill and dms.sidebar.on-active gets both, and one that veils its accent fill and declares its own accent ink still compiles, its sidebar ink following that ink; an on-colour the compiler chooses on the sidebar's fill, which refuses the veiled fill and overrides the design's own ink, fails it", () => {
+  const fill = "#14143c";
+  const ink = "#f4f4ff";
+  const set = compiledWith(
     {},
     {
       dms: {
         sidebar: {
-          "active-fill": { $type: "color", $value: srgb(dark) },
+          "active-fill": { $type: "color", $value: srgb(fill) },
+          "on-active": { $type: "color", $value: srgb(ink) },
         },
       },
     },
   );
-  const defaults = valueSets(compiled);
-  for (const [index, [name, values]] of valueSets(result).entries()) {
-    const ink = values["--dms-sidebar-on-active"] ?? "";
-    assert.match(ink, /^#[\da-f]{6}$/u, name);
-    assert.equal(values["--dms-sidebar-active-fill"], dark, name);
-    assert.ok(wcagContrast(ink, dark) >= 4.5, `${name} ${ink}`);
-    assert.equal(
-      values["--dms-accent-on-fill"],
-      defaults[index]?.[1]["--dms-accent-on-fill"],
-      name,
-    );
+  for (const [name, values] of valueSets(set)) {
+    assert.equal(values["--dms-sidebar-active-fill"], fill, name);
+    assert.equal(values["--dms-sidebar-on-active"], ink, name);
+    assert.ok(wcagContrast(ink, fill) >= 4.5, name);
+  }
+  const ownInk = "#101010";
+  const veiled = compiledWith(
+    {},
+    {
+      dms: {
+        "accent-fill": { $type: "color", $value: srgb("#336699", 0.5) },
+        "accent-on-fill": { $type: "color", $value: srgb(ownInk) },
+      },
+    },
+  );
+  for (const [name, values] of valueSets(veiled)) {
+    assert.equal(values["--dms-sidebar-on-active"], ownInk, name);
   }
 });
 

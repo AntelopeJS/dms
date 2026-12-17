@@ -4,7 +4,6 @@ import type { ChoiceFormulas } from "./choices";
 import {
   CHOICE_FORMULAS,
   SIDEBAR_DESCRIPTIONS,
-  SIDEBAR_ON_ACTIVE,
   SIDEBAR_SCHEME,
 } from "./dms-sidebar-nav";
 import type { DmsLayer, Formulas } from "./formulas";
@@ -229,19 +228,13 @@ function roleInk(role: Role, step: number): OnColour {
   };
 }
 
-const ACCENT_INKS = [
-  "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
-  "var(--ui-color-primary-50)",
-] as const;
-
 const ON_COLOURS = {
   "--dms-accent-on-fill": {
     fill: "var(--dms-accent-fill)",
-    inks: ACCENT_INKS,
-  },
-  [SIDEBAR_ON_ACTIVE]: {
-    fill: "var(--dms-sidebar-active-fill)",
-    inks: ACCENT_INKS,
+    inks: [
+      "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
+      "var(--ui-color-primary-50)",
+    ],
   },
   "--ui-on-secondary": roleInk("secondary", 400),
   "--ui-on-success": roleInk("success", 500),
