@@ -154,7 +154,7 @@ Cell.props = ["index", "rowIndex"];
           <tr
             v-for="(row, rowIndex) in props.rows"
             :key="rowIndex"
-            class="border-default border-t"
+            class="border-default border-t-thin"
           >
             <!-- A text cell wraps between words: `break-word`, unlike
                  `anywhere`, keeps a column at least as wide as its longest
@@ -182,7 +182,7 @@ Cell.props = ["index", "rowIndex"];
       <li
         v-for="(row, rowIndex) in props.rows"
         :key="rowIndex"
-        class="border-default border-t py-2 first:border-t-0 first:pt-0"
+        class="border-default border-t-thin py-2 first:border-t-0 first:pt-0"
       >
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
           <template v-for="(column, index) in props.columns" :key="column.id">

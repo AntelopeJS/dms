@@ -57,11 +57,11 @@ const actionsClasses = computed(() =>
 const CARD_MODE_STYLES: Record<CardMode, string> = {
   [CARD_MODE.CARD]: "mb-3",
   [CARD_MODE.LIST]:
-    "bg-transparent ring-0 rounded-none border-b border-default",
+    "bg-transparent ring-0 rounded-none border-b-thin border-default",
   [CARD_MODE.LIST_TOP]:
-    "bg-transparent ring-0 rounded-none border-t border-default",
+    "bg-transparent ring-0 rounded-none border-t-thin border-default",
   [CARD_MODE.LIST_BOTTOM]:
-    "bg-transparent ring-0 rounded-none border-b border-default",
+    "bg-transparent ring-0 rounded-none border-b-thin border-default",
   [CARD_MODE.BORDERLESS]: "bg-transparent ring-0 rounded-none",
 };
 

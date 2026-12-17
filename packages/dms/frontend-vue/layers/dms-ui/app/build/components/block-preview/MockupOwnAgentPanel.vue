@@ -51,7 +51,7 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
         <div class="min-w-0 flex-1 space-y-1">
           <span class="text-muted block text-xs">{{ install.label }}</span>
           <code
-            class="border-default bg-default block overflow-x-auto rounded-md border px-2 py-1 font-mono text-xs whitespace-pre"
+            class="border-default bg-default border-thin block overflow-x-auto rounded-md px-2 py-1 font-mono text-xs whitespace-pre"
             data-dms-mockup-own-agent-text
             v-text="install.commands.join('\n')"
           />
@@ -98,7 +98,7 @@ const { copyText, isCopied, iconOf } = useCopyFeedback<string>();
             {{ t(`dms.mockup.agent_prompt_${prompt.kind.replace("-", "_")}`) }}
           </span>
           <code
-            class="border-default bg-default block rounded-md border px-2 py-1 font-mono text-xs break-words whitespace-pre-wrap"
+            class="border-default bg-default border-thin block rounded-md px-2 py-1 font-mono text-xs break-words whitespace-pre-wrap"
             data-dms-mockup-own-agent-text
             v-text="prompt.text"
           />

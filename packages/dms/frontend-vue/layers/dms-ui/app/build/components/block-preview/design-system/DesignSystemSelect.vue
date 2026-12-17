@@ -52,7 +52,7 @@ const model = computed({
     <template v-if="current" #default>
       <span class="flex min-w-0 items-center gap-2">
         <span
-          class="ring-default size-3 shrink-0 rounded-full ring-1"
+          class="ring-default rounded-pill size-3 shrink-0 ring"
           aria-hidden="true"
           :style="{ background: shown?.light['--ui-color-primary-500'] }"
           data-dms-design-system-swatch
@@ -61,7 +61,7 @@ const model = computed({
           {{ current.name }}
         </span>
         <span
-          class="text-muted shrink-0 font-mono text-xs"
+          class="text-muted font-label shrink-0 text-xs"
           data-dms-design-system-version
         >
           v{{ current.seq }}
@@ -80,7 +80,7 @@ const model = computed({
     <template #item-label="{ item }">
       <span class="flex min-w-0 items-center gap-2">
         <span class="min-w-0 truncate">{{ item.label }}</span>
-        <span class="text-muted shrink-0 font-mono text-xs">
+        <span class="text-muted font-label shrink-0 text-xs">
           v{{ item.seq }}
         </span>
         <span v-if="item.platform" class="text-muted shrink-0 text-xs">★</span>

@@ -25,7 +25,7 @@ const copyValue = async () => {
 
 <template>
   <span class="group/mono flex max-w-full min-w-0 items-center gap-1">
-    <span class="text-toned truncate font-mono" :title="props.value">
+    <span class="text-toned font-label truncate" :title="props.value">
       {{ props.value }}
     </span>
     <UButton

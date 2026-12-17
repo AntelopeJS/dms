@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="content" data-dms-row-side-panel class="flex min-h-0 flex-col">
     <header
-      class="border-default flex shrink-0 items-start gap-2 border-b py-3 ps-4 pe-3"
+      class="border-default border-b-thin flex shrink-0 items-start gap-2 py-3 ps-4 pe-3"
     >
       <DmsRowHeader
         part="dms-row-side-panel"

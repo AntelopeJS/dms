@@ -36,7 +36,7 @@ const barWidth = (index: number) =>
     <div
       v-for="index in bars.count"
       :key="`scale-bar-${index}`"
-      class="rounded-full"
+      class="rounded-pill"
       :class="[bars.barClass, index === 1 ? 'bg-primary' : 'bg-accented']"
       :style="{ width: barWidth(index - 1) }"
     />

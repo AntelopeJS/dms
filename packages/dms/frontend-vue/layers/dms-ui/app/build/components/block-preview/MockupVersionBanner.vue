@@ -16,7 +16,7 @@ const { t } = useI18n();
 
 <template>
   <div
-    class="border-default bg-warning/10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2 text-sm"
+    class="border-default bg-warning/10 border-b-thin flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm"
     role="status"
     data-dms-mockup-version-banner
   >

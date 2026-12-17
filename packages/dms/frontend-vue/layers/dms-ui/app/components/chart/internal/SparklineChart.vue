@@ -128,7 +128,7 @@ const dotStyle = computed(() => {
     </svg>
     <span
       v-if="dotStyle"
-      class="pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-(--ui-bg)"
+      class="rounded-pill pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 ring-2 ring-(--ui-bg)"
       :style="dotStyle"
       aria-hidden="true"
     />

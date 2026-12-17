@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed, provide } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -46,7 +46,7 @@ const theme = tv({
 
     card: "overflow-clip",
     footer:
-      "flex flex-wrap items-center gap-3 border-t border-default bg-(--dms-bg-muted) px-4 py-2.5 text-xs text-muted",
+      "flex flex-wrap items-center gap-3 border-t-thin border-default bg-(--dms-bg-muted) px-4 py-2.5 text-xs text-muted",
   },
   variants: {
     danger: {

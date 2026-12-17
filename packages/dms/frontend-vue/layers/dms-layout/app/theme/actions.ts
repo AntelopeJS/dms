@@ -195,7 +195,7 @@ const buttonTheme = {
 };
 
 const kbdTheme = {
-  base: "font-mono font-semibold tracking-wide rounded-sm",
+  base: "font-label font-semibold tracking-wide rounded-sm",
   variants: {
     size: {
       sm: "h-4.25 min-w-4.25 px-1 text-3xs",
@@ -290,7 +290,7 @@ const tabsTheme = {
     trigger: "data-[state=active]:font-semibold",
 
     trailingBadge:
-      "font-mono text-2xs h-4 px-1.25 rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
+      "font-label text-2xs h-4 px-1.25 rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
   },
   variants: {
     variant: {
@@ -326,7 +326,7 @@ const tabsTheme = {
       orientation: "horizontal",
       variant: "link",
       class: {
-        list: "overflow-y-hidden border-b border-default",
+        list: "overflow-y-hidden border-b-thin border-default",
         indicator: "bottom-0",
       },
     },

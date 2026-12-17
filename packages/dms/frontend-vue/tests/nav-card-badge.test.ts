@@ -52,7 +52,7 @@ it("puts the badge last on the title's row, in its tone", () => {
   const badge = defined(headRow(container).lastElementChild);
   expect(badge.textContent?.trim()).toBe("1");
   expect(badge.className).toContain("bg-warning/12 text-warning");
-  expect(badge.className).toContain("rounded-full");
+  expect(badge.className).toContain("rounded-pill");
   expect(badge.className).toContain("shrink-0");
 
   expect(container.querySelector("a")?.lastElementChild?.tagName).toBe("P");
@@ -68,5 +68,5 @@ it("draws a badge without a tone in neutral grey", () => {
 it("shows no badge without a count", () => {
   const container = mountCard({ badge: "" });
   expect(headRow(container).lastElementChild?.tagName).toBe("I");
-  expect(container.querySelector(".rounded-full")).toBeNull();
+  expect(container.querySelector(".rounded-pill")).toBeNull();
 });

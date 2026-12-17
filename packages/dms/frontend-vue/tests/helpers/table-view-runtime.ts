@@ -1,6 +1,6 @@
 import * as vue from "vue";
 import * as vueuse from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../layers/dms-ui/app/entries/utils/tv";
 import { vi } from "vitest";
 import { stubBlockRuntime } from "./block-runtime";
 import { stubMiscActions } from "./misc-runtime";

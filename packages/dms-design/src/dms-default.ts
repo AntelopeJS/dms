@@ -35,6 +35,12 @@ const FORMULAS: Formulas = {
     "--default-font-family": "var(--font-sans)",
     "--default-mono-font-family": "var(--font-mono)",
     "--font-heading": "var(--font-sans)",
+    "--font-data": "var(--font-sans)",
+    "--font-label": "var(--font-mono)",
+    "--border-width-thick": "calc(var(--border-width-thin) * 2)",
+    "--radius-pill": "calc(infinity * 1px)",
+    "--default-border-width": "var(--border-width-thin)",
+    "--default-ring-width": "var(--border-width-thin)",
     "--shadow-halo-sm":
       "0 0 0 3px color-mix(in srgb, currentColor 15%, transparent)",
     "--shadow-halo":
@@ -225,6 +231,14 @@ const ON_COLOURS = {
 const PUBLIC_FORMULAS = {
   "--font-heading":
     "The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.",
+  "--font-data":
+    "The font of KPI values, amounts, chart axes and data labels, as font-data: the body font until a font.data token sets one.",
+  "--font-label":
+    "The font of small labels, IDs, counts and the uppercase eyebrow, as font-label: the code font until a font.label token sets one.",
+  "--border-width-thick":
+    "The width of an emphasised border or divider, as border-thick, border-b-thick and divide-y-thick: twice border-width.thin until a token pins it.",
+  "--radius-pill":
+    "The rounding of pills, chips, status dots and every full rounding but avatars, as rounded-pill: fully round until a radius.pill token sets it.",
   "--ui-primary":
     "Text, icons and rings in the primary color on the default surfaces.",
   "--ui-secondary":

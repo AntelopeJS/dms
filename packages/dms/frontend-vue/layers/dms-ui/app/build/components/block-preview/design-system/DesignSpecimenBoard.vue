@@ -91,7 +91,7 @@ function onClick(event: MouseEvent): void {
 
 <template>
   <div
-    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring-1"
+    class="bg-default text-default ring-default @container flex flex-col gap-4 rounded-2xl p-6 shadow-sm ring"
     :class="{ dark: scheme === 'dark' }"
     :style="variables"
     :data-dms-design-board="scheme"
@@ -173,7 +173,7 @@ function onClick(event: MouseEvent): void {
           <span
             v-for="radiusClass in RADIUS_SAMPLES"
             :key="radiusClass"
-            class="border-primary bg-primary/10 size-7 border-2 transition-[border-radius]"
+            class="border-primary bg-primary/10 border-thick size-7 transition-[border-radius]"
             :class="radiusClass"
           />
         </div>
@@ -181,7 +181,7 @@ function onClick(event: MouseEvent): void {
           <span
             v-for="step in SPACING_SAMPLES"
             :key="step"
-            class="bg-primary/60 h-2 rounded-full transition-[width]"
+            class="bg-primary/60 rounded-pill h-2 transition-[width]"
             :style="{ width: `calc(var(--spacing) * ${step})` }"
             data-dms-design-spacing-sample
           />

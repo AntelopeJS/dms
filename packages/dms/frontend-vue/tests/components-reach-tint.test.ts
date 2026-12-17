@@ -78,7 +78,7 @@ describe("what a hovered Apply to reaches, in a card", () => {
       "card",
     ]);
     expect(body().contains(defined(marks()[0]))).toBe(true);
-    expect(selectedRow().className).toContain("ring-1");
+    expect(selectedRow().classList.contains("ring")).toBe(true);
     expect(selectedRow().className).not.toContain("bg-elevated/70");
   });
 

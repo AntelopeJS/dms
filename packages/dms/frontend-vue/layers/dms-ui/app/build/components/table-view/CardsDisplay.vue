@@ -214,9 +214,9 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
       <article
         v-for="(item, index) in props.context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container cursor-pointer rounded-lg border bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
+        class="group border-default hover:border-primary/35 border-thin @container cursor-pointer rounded-lg bg-(--ui-bg) p-3.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-(--dms-accent-line)"
         :class="{
-          'border-primary ring-primary ring-1':
+          'border-primary ring-primary ring':
             props.context.selection.isSelected(rowId(item)),
           'opacity-50': draggedIndex === index,
         }"
@@ -256,7 +256,7 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
             </div>
             <div
               v-if="subtitleOf(item)"
-              class="text-dimmed text-2xs truncate font-mono"
+              class="text-dimmed text-2xs font-label truncate"
               :title="subtitleOf(item)"
             >
               {{ subtitleOf(item) }}

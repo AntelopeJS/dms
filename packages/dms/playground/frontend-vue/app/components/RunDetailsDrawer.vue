@@ -39,7 +39,7 @@ const startedAt = computed(
       v-if="props.navigation"
       class="flex items-center justify-between gap-3 text-xs text-muted"
     >
-      <span class="font-mono tabular-nums">
+      <span class="font-label tabular-nums">
         {{ props.navigation.index + 1 }} / {{ props.navigation.total }}
       </span>
       <span class="flex items-center gap-1">
@@ -69,7 +69,7 @@ const startedAt = computed(
     </div>
 
     <div class="flex flex-col gap-1">
-      <span class="font-mono text-xs text-dimmed">{{
+      <span class="font-label text-xs text-dimmed">{{
         props.rowData?.runId
       }}</span>
       <h3 class="text-base font-semibold text-highlighted">
@@ -81,7 +81,7 @@ const startedAt = computed(
       <dt class="text-muted">Status</dt>
       <dd class="text-highlighted capitalize">{{ props.rowData?.status }}</dd>
       <dt class="text-muted">Steps</dt>
-      <dd class="font-mono tabular-nums">
+      <dd class="font-label tabular-nums">
         {{ props.rowData?.doneSteps }} / {{ props.rowData?.totalSteps }}
       </dd>
       <dt class="text-muted">Started</dt>

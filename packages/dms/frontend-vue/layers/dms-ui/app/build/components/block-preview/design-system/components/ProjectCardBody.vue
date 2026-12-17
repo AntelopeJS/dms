@@ -33,7 +33,7 @@ const K = "dms.mockup.design_system";
         :data-dms-design-to-create="sketch.pointer"
       >
         <span
-          class="bg-warning size-1.5 shrink-0 rounded-full"
+          class="bg-warning rounded-pill size-1.5 shrink-0"
           aria-hidden="true"
         />
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">

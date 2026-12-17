@@ -229,7 +229,7 @@ function commitVision(): void {
     class="flex min-h-0 flex-1 flex-col"
     data-dms-design-inspector
   >
-    <header class="border-default flex flex-col gap-3 border-b px-4 py-3">
+    <header class="border-default border-b-thin flex flex-col gap-3 px-4 py-3">
       <div class="flex items-center gap-2">
         <DesignSystemSelect :design="design" :systems="systems" />
         <UPopover
@@ -469,7 +469,9 @@ function commitVision(): void {
         </section>
       </div>
     </div>
-    <footer class="border-default flex items-center gap-2 border-t px-4 py-2.5">
+    <footer
+      class="border-default border-t-thin flex items-center gap-2 px-4 py-2.5"
+    >
       <DesignWriteStatus :design="design" />
       <DesignExportMenu :design="design" />
     </footer>

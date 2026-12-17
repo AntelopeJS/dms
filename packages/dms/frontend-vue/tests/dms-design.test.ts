@@ -45,7 +45,13 @@ it("gives a project without design/ the DMS default design system; a plugin that
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
   const { atoms, settingSteps, ...loaded } = await loadDesign(server);
-  expect(Object.keys(atoms)).toEqual(["button", "badge", "input", "card"]);
+  expect(Object.keys(atoms)).toEqual([
+    "button",
+    "badge",
+    "input",
+    "card",
+    "label",
+  ]);
   expect(settingSteps.radius).toContain("full");
   expect(loaded).toEqual({
     uiColors: {

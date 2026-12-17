@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type SectionHeaderSize = "section" | "card";
@@ -47,7 +47,7 @@ const theme = tv({
     root: "flex flex-wrap gap-3",
     heading: "min-w-0",
     title: "flex min-w-0 flex-wrap items-center gap-2",
-    count: "text-dimmed font-mono text-2xs font-medium",
+    count: "text-dimmed font-label text-2xs font-medium",
     description: "",
     trailing: "flex items-center gap-2",
   },

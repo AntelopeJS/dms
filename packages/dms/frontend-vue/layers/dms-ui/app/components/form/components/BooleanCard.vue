@@ -22,12 +22,12 @@ const isOn = computed({
   <!-- A choice that deserves more than a bare switch: a bordered row with
     its own title and explanation. -->
   <div
-    class="border-default flex items-start gap-3 rounded-md border bg-(--dms-bg-muted) px-3.5 py-3"
+    class="border-default border-thin flex items-start gap-3 rounded-md bg-(--dms-bg-muted) px-3.5 py-3"
   >
     <!-- No icon on phones: it left the text a narrow column. -->
     <span
       v-if="props.icon"
-      class="border-default bg-default text-muted grid size-8.5 shrink-0 place-items-center rounded-md border max-sm:hidden"
+      class="border-default bg-default text-muted border-thin grid size-8.5 shrink-0 place-items-center rounded-md max-sm:hidden"
     >
       <UIcon :name="props.icon" class="size-4.5" />
     </span>

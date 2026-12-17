@@ -211,7 +211,7 @@ function toggleArea(id: string): void {
     </template>
 
     <div
-      class="border-default grid gap-x-4 gap-y-3.5 border-b px-4.5 py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+      class="border-default border-b-thin grid gap-x-4 gap-y-3.5 px-4.5 py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
     >
       <UFormField
         :label="t('page.settings.roles.editor.field_name')"
@@ -258,7 +258,7 @@ function toggleArea(id: string): void {
     <!-- Phones (editor under 448px): the search takes the first line, the
          level tools and the count share the next. -->
     <div
-      class="border-muted flex flex-wrap items-center gap-2 border-b py-3 ps-4.5 pe-4"
+      class="border-muted border-b-thin flex flex-wrap items-center gap-2 py-3 ps-4.5 pe-4"
     >
       <DmsSearchInput
         v-model="query"
@@ -299,7 +299,7 @@ function toggleArea(id: string): void {
         </UButton>
         <span
           v-if="depthCount > 0"
-          class="text-dimmed text-2xs font-mono font-medium whitespace-nowrap tabular-nums"
+          class="text-dimmed text-2xs font-label font-medium whitespace-nowrap tabular-nums"
           role="status"
           :title="t('page.settings.roles.editor.depth_hint', depthLabel)"
           data-role-tree-depth
@@ -313,7 +313,7 @@ function toggleArea(id: string): void {
         </span>
       </template>
       <div
-        class="text-muted ms-auto flex items-center gap-2.5 font-mono text-xs font-medium whitespace-nowrap"
+        class="text-muted font-label ms-auto flex items-center gap-2.5 text-xs font-medium whitespace-nowrap"
       >
         <template v-if="hits">
           <span>

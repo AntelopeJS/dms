@@ -109,7 +109,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
 <template>
   <div
     v-if="fills.length || roles.length"
-    class="border-default flex flex-col gap-2 border-t pt-3"
+    class="border-default border-t-thin flex flex-col gap-2 pt-3"
     data-dms-tuner-defaults
   >
     <div class="flex h-6 items-center gap-1">
@@ -208,7 +208,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             color="neutral"
             variant="ghost"
             role="radio"
-            class="size-6 rounded-full p-0 ring-offset-2 ring-offset-(--ui-bg)"
+            class="rounded-pill size-6 p-0 ring-offset-2 ring-offset-(--ui-bg)"
             :class="value === role ? 'ring-2 ring-(--ui-text-highlighted)' : ''"
             :style="{ background: projectRoleColour(value) }"
             :aria-checked="value === role"

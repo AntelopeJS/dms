@@ -117,16 +117,16 @@ async function restore(seq: number): Promise<void> {
           data-dms-composition-inspector-prop
         >
           <dt class="flex items-baseline gap-2">
-            <span class="text-highlighted font-mono text-xs">
+            <span class="text-highlighted font-label text-xs">
               {{ row.name }}
             </span>
-            <span
+            <code
               v-if="row.fallback"
-              class="text-muted text-2xs min-w-0 truncate font-mono"
+              class="text-muted text-2xs min-w-0 truncate"
               :title="row.fallback"
             >
               = {{ row.fallback }}
-            </span>
+            </code>
           </dt>
           <dd v-if="row.description" class="text-muted text-xs">
             {{ row.description }}
@@ -143,7 +143,7 @@ async function restore(seq: number): Promise<void> {
         <li
           v-for="atom in composition.atoms"
           :key="atom"
-          class="bg-elevated text-toned text-2xs rounded px-1.5 py-0.5 font-mono"
+          class="bg-elevated text-toned text-2xs font-label rounded px-1.5 py-0.5"
         >
           {{ atom }}
         </li>
@@ -168,7 +168,7 @@ async function restore(seq: number): Promise<void> {
           </span>
           <span
             v-if="place.builtBy"
-            class="text-muted text-2xs truncate font-mono"
+            class="text-muted text-2xs font-label truncate"
           >
             {{ t(`${K}.composition_built_by`, { component: place.builtBy }) }}
           </span>

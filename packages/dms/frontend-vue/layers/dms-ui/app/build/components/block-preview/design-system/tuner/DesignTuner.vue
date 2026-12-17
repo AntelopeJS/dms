@@ -82,7 +82,7 @@ function reachTo(next: TunerLevel): void {
         emit('preview', $event === undefined ? undefined : rungs[$event]?.id)
       "
     />
-    <div class="border-default flex flex-col gap-3 border-t px-4 py-3">
+    <div class="border-default border-t-thin flex flex-col gap-3 px-4 py-3">
       <template v-if="via === 'ui'">
         <TunerSizing
           :key="scope"

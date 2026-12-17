@@ -153,12 +153,18 @@ A variable stays public when a later design system sets its value without the fl
 | `badge` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
 | `input` | `*` | `padX`, `padY`, `text`, `radius`; `fill` (`outline`, `soft`, `subtle`, `ghost`, `none`) |
 | `card` | `*` | `radius` |
+| `label` | `*` | `case`, `tracking`, `weight` |
 
 Each stepped setting takes a step:
 
 - `padX` and `padY` take a Tailwind spacing step. `3` is `calc(var(--spacing) * 3)`, so it follows the density.
 - `text` takes a Tailwind text size, `xs`, `sm`, `base`, `lg` or `xl`.
 - `radius` takes `none`, a step from `xs` to `2xl` of the radius scale, or `full`.
+- `case` takes `none`, `uppercase`, `lowercase` or `capitalize`, and compiles to `text-transform`.
+- `tracking` takes `tighter`, `tight`, `normal`, `wide`, `wider` or `widest`, and compiles to `letter-spacing: var(--tracking-<step>)`.
+- `weight` takes `normal`, `medium` or `semibold`, and compiles to `font-weight: var(--font-weight-<step>)`.
+
+The `label` atom is the small label of the dashboard: its eyebrow, which a DMS element marks with `dms-atom--label` or `data-dms-atom="label"`. Its defaults live in the dashboard's classes, so a design system that sets none renders the same as the DMS default.
 
 `fill` and `color` are the variant and the color an instance draws when it names none.
 
@@ -199,6 +205,13 @@ A project changes a value of the default with a token of the same path, such as 
 Each Tailwind palette holds its eleven steps at Tailwind's OKLCH values, declared by `tailwindcss`. A role, an alias or `resolved` can name any of them, and the CSS writes none. Tailwind's `neutral` is `old-neutral`, the name Nuxt UI declares it under for the `neutral` role, because `color.neutral` is the DMS slate.
 
 The text scale has six steps. Each is a size in rem and a line height as a ratio, so both follow the interface scale. At the default scale, the steps are `3xs` 10/14 px, `2xs` 11/16, `xs` 12/16, `md` 13/20, `sm` 14/20 and `base` 16/24. `xs`, `sm` and `base` are Tailwind's, and the CSS declares only the three Tailwind lacks. The weights are `normal` 400, `medium` 500 and `semibold` 600. The radii are Nuxt UI's. `--radius-xs` to `--radius-xl` are 0.5, 1, 1.5, 2 and 3 times `--ui-radius`, declared as variables because Nuxt UI only inlines them into its classes.
+
+A design system sets the width of every border, the pill radius and two more fonts with tokens:
+
+- `border-width.thin` is the width of every border and divider, 1 px by default: `border-thin`, `border-b-thin`, `divide-y-thin`. The bare `border`, `divide-x`, `divide-y` and `ring` classes follow it through `--default-border-width` and `--default-ring-width`. `--border-width-thick`, as `border-thick`, is twice it until a `border-width.thick` token pins it.
+- `radius.pill` is the rounding of pills, chips and status dots, `calc(infinity * 1px)` by default: `rounded-pill`. A project that sets it to `0px` squares each element that takes `rounded-pill`.
+- `font.data` is the font of KPI values, amounts, chart axes and data labels, as `font-data`. It follows `font.sans` until set.
+- `font.label` is the font of small labels, IDs, counts and the eyebrow, as `font-label`. It follows `font.mono` until set.
 
 The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, because a picture is. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
 

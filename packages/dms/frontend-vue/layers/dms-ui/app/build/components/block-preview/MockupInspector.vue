@@ -167,7 +167,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
 <template>
   <div class="min-h-0 flex-1 overflow-y-auto" data-dms-mockup-inspector>
     <header
-      class="border-default bg-default sticky top-0 z-10 space-y-1 border-b px-3 py-2"
+      class="border-default bg-default border-b-thin sticky top-0 z-10 space-y-1 px-3 py-2"
     >
       <h2
         class="text-highlighted truncate text-sm font-semibold"
@@ -177,7 +177,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
       </h2>
       <p
         v-if="node && selection"
-        class="text-dimmed text-2xs truncate font-mono"
+        class="text-dimmed text-2xs font-label truncate"
       >
         {{ trail.join(" › ") }}
       </p>
@@ -248,7 +248,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
       <template v-else>
         <div
           v-if="!itemValue"
-          class="border-default inline-flex gap-0.5 rounded-md border p-0.5"
+          class="border-default border-thin inline-flex gap-0.5 rounded-md p-0.5"
           role="tablist"
         >
           <UButton

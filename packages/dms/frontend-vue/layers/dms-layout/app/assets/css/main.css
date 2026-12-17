@@ -113,7 +113,7 @@
 
   .dms-card {
     background-color: var(--dms-surface-card);
-    border: 1px solid var(--ui-border);
+    border: var(--border-width-thin) solid var(--ui-border);
     border-radius: var(--dms-radius-card);
     box-shadow: var(--dms-shadow-card);
   }

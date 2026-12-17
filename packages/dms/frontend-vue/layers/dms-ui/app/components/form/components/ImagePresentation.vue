@@ -86,7 +86,7 @@ const {
           </span>
           <span
             v-if="item.principal && item.status === 'done'"
-            class="text-2xs absolute top-1.5 left-1.5 z-20 inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
+            class="text-2xs rounded-pill absolute top-1.5 left-1.5 z-20 inline-flex items-center gap-1 bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
           >
             <UIcon name="i-lucide-star" class="size-3" />
             {{ t("dms.form.image.principal") }}
@@ -137,10 +137,10 @@ const {
               {{ item.progress }}%
             </span>
             <span
-              class="bg-on-media-overlay/30 h-1 w-3/4 overflow-hidden rounded-full"
+              class="bg-on-media-overlay/30 rounded-pill h-1 w-3/4 overflow-hidden"
             >
               <span
-                class="bg-on-media-overlay block h-full rounded-full transition-[width] duration-200"
+                class="bg-on-media-overlay rounded-pill block h-full transition-[width] duration-200"
                 :style="{ width: `${item.progress}%` }"
               />
             </span>
@@ -180,7 +180,7 @@ const {
           v-if="!isFull && !disabled"
           color="neutral"
           variant="ghost"
-          class="text-muted hover:text-primary flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) p-0 font-normal transition-colors hover:bg-(--dms-accent-tint)"
+          class="text-muted hover:text-primary border-thin flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-dashed bg-(--dms-bg-field) p-0 font-normal transition-colors hover:bg-(--dms-accent-tint)"
           :class="dropZoneClass"
           v-bind="ariaAttrs"
           @click="openFilePicker"
@@ -209,7 +209,7 @@ const {
         v-if="!singleItem"
         color="neutral"
         variant="ghost"
-        class="text-muted hover:text-primary flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) px-4 py-3 text-center font-normal transition-colors hover:bg-(--dms-accent-tint)"
+        class="text-muted hover:text-primary border-thin flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-dashed bg-(--dms-bg-field) px-4 py-3 text-center font-normal transition-colors hover:bg-(--dms-accent-tint)"
         :class="dropZoneClass"
         v-bind="ariaAttrs"
         :disabled="disabled"
@@ -284,10 +284,10 @@ const {
               {{ singleItem.progress }}%
             </span>
             <span
-              class="bg-on-media-overlay/30 h-1 w-3/4 overflow-hidden rounded-full"
+              class="bg-on-media-overlay/30 rounded-pill h-1 w-3/4 overflow-hidden"
             >
               <span
-                class="bg-on-media-overlay block h-full rounded-full transition-[width] duration-200"
+                class="bg-on-media-overlay rounded-pill block h-full transition-[width] duration-200"
                 :style="{ width: `${singleItem.progress}%` }"
               />
             </span>
@@ -390,7 +390,7 @@ const {
             />
             <span
               v-if="detailItem.principal"
-              class="text-2xs absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
+              class="text-2xs rounded-pill absolute top-2 left-2 inline-flex items-center gap-1 bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
             >
               <UIcon name="i-lucide-star" class="size-3" />
               {{ t("dms.form.image.principal") }}

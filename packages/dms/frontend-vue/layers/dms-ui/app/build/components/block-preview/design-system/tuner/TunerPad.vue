@@ -85,7 +85,7 @@ function key(event: KeyboardEvent): void {
 <template>
   <div
     ref="pad"
-    class="bg-elevated/60 ring-default focus-visible:ring-primary relative h-36 touch-none overflow-hidden rounded-lg ring-1 outline-none select-none focus-visible:ring-2"
+    class="bg-elevated/60 ring-default focus-visible:ring-primary relative h-36 touch-none overflow-hidden rounded-lg ring outline-none select-none focus-visible:ring-2"
     :class="isDragging ? 'cursor-grabbing' : 'cursor-crosshair'"
     :style="{
       backgroundImage:
@@ -132,7 +132,7 @@ function key(event: KeyboardEvent): void {
       :style="{ top }"
     />
     <span
-      class="border-primary bg-default pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-md transition-[left,top] duration-75"
+      class="border-primary bg-default rounded-pill border-thick pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 shadow-md transition-[left,top] duration-75"
       :style="{ left, top }"
       data-dms-tuner-pad-handle
     />

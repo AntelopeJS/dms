@@ -52,7 +52,7 @@ const SECTION_MENU_UI = {
   content: "font-sans font-normal normal-case tracking-normal",
 };
 const DROP_LINE_CLASS =
-  "bg-primary pointer-events-none absolute inset-x-0 h-0.5 rounded-full";
+  "bg-primary pointer-events-none absolute inset-x-0 h-0.5 rounded-pill";
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
@@ -188,7 +188,7 @@ function holdDrop(event: DragEvent): void {
         <template v-for="entry in [sectionOf(item)]" :key="entry?.section">
           <span
             v-if="entry"
-            class="border-default text-dimmed block w-full rounded-md border border-dashed px-2 py-1 font-sans text-xs font-normal tracking-normal normal-case"
+            class="border-default text-dimmed border-thin block w-full rounded-md border-dashed px-2 py-1 font-sans text-xs font-normal tracking-normal normal-case"
             data-dms-preview-section-empty
             @dragover="editing.overSection($event, entry.section)"
           >
@@ -269,7 +269,7 @@ function holdDrop(event: DragEvent): void {
 
     <div
       v-if="isEditable && !collapsed && !placement"
-      class="border-default relative mt-3 border-t pt-3"
+      class="border-default border-t-thin relative mt-3 pt-3"
     >
       <span
         v-if="isSectionDropBefore(navigation.sections.length)"

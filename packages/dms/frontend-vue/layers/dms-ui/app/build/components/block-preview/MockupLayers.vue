@@ -119,7 +119,7 @@ function onDragLeave(event: DragEvent): void {
       </DmsRowButton>
       <span
         v-if="drop && (zoneOf(row) === 'before' || zoneOf(row) === 'after')"
-        class="bg-primary pointer-events-none absolute end-0 h-0.5 rounded-full"
+        class="bg-primary rounded-pill pointer-events-none absolute end-0 h-0.5"
         :class="zoneOf(row) === 'before' ? 'top-0' : 'bottom-0'"
         :style="{ insetInlineStart: indent(landingDepth(drop)) }"
         data-dms-mockup-layer-line

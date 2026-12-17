@@ -83,7 +83,7 @@ it("draws a pill over the rows when floating, in place of the strip", async () =
   const host = await mountBanner({ count: 6, floating: true, onShow });
   const pill = defined(host.querySelector(".dms-live-hold-banner"));
 
-  expect(pill.className).toContain("rounded-full");
+  expect(pill.className).toContain("rounded-pill");
   expect(pill.className).not.toContain("border-b");
   expect(host.textContent).toContain("dms.live.new_rows:6");
   host.querySelector("button")?.click();

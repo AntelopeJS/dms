@@ -3,7 +3,7 @@ import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import { nextTick, watch, type ShallowRef } from "vue";
 import { isJsonObject } from "../../utils/json";
 import type {
@@ -24,15 +24,15 @@ import {
 
 const theme = tv({
   slots: {
-    root: "flex flex-wrap items-center gap-2 border-b border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5",
+    root: "flex flex-wrap items-center gap-2 border-b-thin border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5",
     list: "flex min-w-0 flex-wrap items-center gap-2",
 
-    item: "flex h-7 max-w-full min-w-0 items-stretch divide-x divide-default overflow-hidden rounded-md border border-accented bg-(--ui-bg) text-xs shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:text-primary has-[[data-state=open]]:shadow-halo-sm",
-    chip: "flex min-w-0 items-stretch divide-x divide-default hover:bg-elevated/60",
+    item: "flex h-7 max-w-full min-w-0 items-stretch divide-x-thin divide-default overflow-hidden rounded-md border-thin border-accented bg-(--ui-bg) text-xs shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:text-primary has-[[data-state=open]]:shadow-halo-sm",
+    chip: "flex min-w-0 items-stretch divide-x-thin divide-default hover:bg-elevated/60",
     chipTrigger: "gap-0 rounded-none p-0 font-normal",
     label:
       "flex shrink-0 items-center gap-1.5 px-2 font-semibold whitespace-nowrap text-highlighted [&>svg]:size-3.5 [&>svg]:text-dimmed",
-    mode: "min-w-0 shrink-[3] truncate px-2 font-mono text-2xs leading-6.5 font-medium text-muted",
+    mode: "min-w-0 shrink-[3] truncate px-2 font-label text-2xs leading-6.5 font-medium text-muted",
     value:
       "max-w-48 min-w-9 truncate px-2 leading-6.5 font-semibold text-primary",
     remove:

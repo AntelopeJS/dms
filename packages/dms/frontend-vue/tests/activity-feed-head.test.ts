@@ -120,7 +120,7 @@ describe("ActivityFeed entry detail", () => {
     const html = await render({});
     const line = /<p class="([^"]*)"[^>]*>([^<]*)<\/p>/.exec(html);
     expect(line?.[2]?.trim()).toBe("400 &quot;Cart is empty&quot; × 16");
-    expect(line?.[1]).toContain("font-mono");
+    expect(line?.[1]).toContain("font-label");
     expect(line?.[1]).toContain("text-dimmed");
   });
 
@@ -129,6 +129,6 @@ describe("ActivityFeed entry detail", () => {
       { id: "a", title: "GET /health" },
     ] satisfies FeedProps["items"];
     const html = await render({});
-    expect(html).not.toMatch(/<p class="[^"]*font-mono/);
+    expect(html).not.toMatch(/<p class="[^"]*font-label/);
   });
 });

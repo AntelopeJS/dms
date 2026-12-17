@@ -27,6 +27,7 @@ import {
  * names classes, a CSS declaration names variables.
  * @property {string} quoted What the message quotes.
  * @property {boolean} email Whether the subject is a declaration of an e-mail, which writes a step as its concrete value.
+ * @property {boolean} declaration Whether the subject is a CSS declaration, not a class.
  * @property {(fix: Fix) => string} fix The class or the CSS value that writes `fix`.
  * @property {(fix: Fix, text: string) => boolean} writes Whether `text` already writes `fix`.
  * @property {(root: string, name: string) => string} step A step in a list of choices.
@@ -64,7 +65,7 @@ function cssOf({ root, name, negative }) {
   const theme = utilityOfRoot(root)?.theme ?? root;
   if (name === "0" || (theme === "radius" && name === "none")) return "0";
   if (name === "px") return `${sign}1px`;
-  if (theme === "radius" && name === "full") return "calc(infinity * 1px)";
+  if (theme === "radius" && name === "full") return "var(--radius-pill)";
   if (theme === "leading" && name === "none") return "1";
   if (/^\d+(?:\.\d+)?$/.test(name))
     return `calc(var(--spacing) * ${sign}${name})`;
@@ -151,7 +152,18 @@ function paren(detail) {
 export function classOf(parts, fix) {
   const sign = parts.negative !== fix.negative ? "-" : "";
   const modifier = fix.modifier ? `/${fix.modifier}` : "";
-  return `${parts.prefix}${sign}${fix.root}-${fix.name}${modifier}${parts.suffix}`;
+  return `${parts.prefix}${sign}${fix.root}-${stepName(fix.root, fix.name)}${modifier}${parts.suffix}`;
+}
+
+/**
+ * @param {string} root
+ * @param {string} name
+ * @returns {string} The name of a step in a class: the full radius is the pill.
+ */
+function stepName(root, name) {
+  return name === "full" && utilityOfRoot(root)?.theme === "radius"
+    ? "pill"
+    : name;
 }
 
 /**
@@ -163,9 +175,10 @@ export function classSubject(token, parts) {
   return {
     quoted: token,
     email: false,
+    declaration: false,
     fix: (fix) => classOf(parts, fix),
     writes: (fix, text) => classOf(parts, fix) === text,
-    step: (root, name) => `${root}-${name}`,
+    step: (root, name) => `${root}-${stepName(root, name)}`,
     shadowStep: (className) => className,
     components: (value) => [value],
     colour: () => token,
@@ -219,6 +232,7 @@ export function declarationSubject(property, value) {
   return {
     quoted,
     email: false,
+    declaration: true,
     fix: cssOf,
     writes: (fix, text) => {
       const written = cssOf(fix);

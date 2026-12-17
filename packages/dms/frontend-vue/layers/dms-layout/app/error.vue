@@ -135,9 +135,9 @@ onMounted(() => {
     >
       <div
         v-if="!isRecovering && visibleErrorMessage"
-        class="border-default mt-4 flex items-start gap-2 rounded-md border bg-(--dms-bg-muted) px-3 py-2"
+        class="border-default border-thin mt-4 flex items-start gap-2 rounded-md bg-(--dms-bg-muted) px-3 py-2"
       >
-        <p class="text-muted min-w-0 flex-1 font-mono text-xs break-words">
+        <p class="text-muted font-label min-w-0 flex-1 text-xs break-words">
           {{ visibleErrorMessage }}
         </p>
         <DmsCopyButton :value="`${statusCode} ${visibleErrorMessage}`" />

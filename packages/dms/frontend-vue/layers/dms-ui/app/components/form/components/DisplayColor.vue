@@ -24,10 +24,10 @@ const isEmpty = computed(
     <template v-else>
       <span
         aria-hidden="true"
-        class="border-default size-5 rounded-md border"
+        class="border-default border-thin size-5 rounded-md"
         :style="{ backgroundColor: hexColor(modelValue) }"
       />
-      <span class="font-mono">{{ modelValue }}</span>
+      <span class="font-label">{{ modelValue }}</span>
     </template>
   </div>
 </template>

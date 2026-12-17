@@ -47,7 +47,7 @@ const onToggleEmail = (value: boolean) => {
 <template>
   <div
     :class="gridClass"
-    class="border-muted min-h-12.5 border-t py-2"
+    class="border-muted border-t-thin min-h-12.5 py-2"
     role="row"
   >
     <div class="min-w-0" :class="MATRIX_SUBJECT_INDENT_CLASS" role="rowheader">
@@ -104,7 +104,7 @@ const onToggleEmail = (value: boolean) => {
       </div>
       <div
         v-else
-        class="text-dimmed flex justify-center font-mono text-xs font-medium"
+        class="text-dimmed font-label flex justify-center text-xs font-medium"
         role="cell"
       >
         —

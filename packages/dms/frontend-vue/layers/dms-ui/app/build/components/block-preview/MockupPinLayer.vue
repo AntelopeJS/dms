@@ -129,7 +129,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
       :key="pin.note.id"
       color="neutral"
       variant="ghost"
-      class="pointer-events-auto absolute size-7 touch-none justify-center rounded-full rounded-bl-none border-2 p-0 text-xs shadow-md select-none"
+      class="rounded-pill border-thick pointer-events-auto absolute size-7 touch-none justify-center rounded-bl-none p-0 text-xs shadow-md select-none"
       :class="[
         pin.note.status === 'open'
           ? 'bg-primary text-inverted border-default hover:bg-primary'
@@ -171,7 +171,7 @@ function clientOf(event: PointerEvent | MouseEvent) {
     />
     <template v-if="draft">
       <span
-        class="bg-primary border-default pointer-events-none absolute size-7 rounded-full rounded-bl-none border-2 shadow-md"
+        class="bg-primary border-default rounded-pill border-thick pointer-events-none absolute size-7 rounded-bl-none shadow-md"
         :style="pinStyle(draft)"
         data-dms-mockup-pin-draft
       />

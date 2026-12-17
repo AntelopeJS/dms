@@ -77,7 +77,7 @@ const hasTitle = computed(() => !!props.title || !!slots.default);
       <span
         class="min-w-0"
         :class="[
-          props.mono && 'text-toned font-mono text-xs',
+          props.mono && 'text-toned font-label text-xs',
           !props.wrap && 'truncate',
           !props.wrap && !props.mono && 'max-sm:whitespace-normal',
         ]"

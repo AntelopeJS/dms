@@ -54,7 +54,7 @@ function select(step: PaletteStep): void {
         :class="
           step === selected
             ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'
-            : 'ring-default ring-1'
+            : 'ring-default ring'
         "
         :style="{ background: shades[step] }"
         :title="step"
@@ -67,7 +67,7 @@ function select(step: PaletteStep): void {
       >
         <span
           v-if="edited.includes(step)"
-          class="bg-default ring-inverted absolute end-0.5 top-0.5 size-1.5 rounded-full ring-1"
+          class="bg-default ring-inverted rounded-pill absolute end-0.5 top-0.5 size-1.5 ring"
           aria-hidden="true"
         />
       </UButton>

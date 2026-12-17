@@ -277,7 +277,7 @@ function redrawIfResizedWhileIdle() {
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip {
   min-width: calc(var(--spacing) * 37.5);
   padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
-  border: 1px solid var(--ui-border-accented);
+  border: var(--border-width-thin) solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
   background: var(--ui-bg);
   box-shadow: var(--shadow-lg);
@@ -290,7 +290,7 @@ function redrawIfResizedWhileIdle() {
   border: 0;
   background: transparent;
   color: var(--ui-text-dimmed);
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-label) !important;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-widest);
@@ -320,7 +320,7 @@ function redrawIfResizedWhileIdle() {
   .apexcharts-tooltip-text-y-value {
   margin-left: 0;
   color: var(--ui-text-highlighted);
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-label) !important;
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;

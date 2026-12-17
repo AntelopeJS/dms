@@ -154,7 +154,7 @@ const goToNotifications = () => {
           v-if="unreadCount > 0"
           data-bell-badge
           :class="badgeToneClass"
-          class="text-3xs absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
+          class="text-3xs rounded-pill absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
         >
           {{ displayedCount }}
         </span>
@@ -246,7 +246,7 @@ const goToNotifications = () => {
             <template #meta>
               <div
                 v-if="!notification.isRead"
-                class="bg-primary size-2 rounded-full"
+                class="bg-primary rounded-pill size-2"
               />
             </template>
           </NotificationCard>

@@ -56,7 +56,7 @@ function select(tenant: MockupTenant): void {
   >
     <DmsRowButton
       :class="[
-        'border-default bg-elevated text-highlighted hover:border-accented relative gap-2.5 rounded-md border duration-150',
+        'border-default bg-elevated text-highlighted hover:border-accented border-thin relative gap-2.5 rounded-md duration-150',
         collapsed ? 'size-9 justify-center p-1' : 'px-2.5 py-2.25',
       ]"
       :aria-label="t('dms.mockup.workspace_title')"
@@ -72,7 +72,7 @@ function select(tenant: MockupTenant): void {
       <template v-if="!collapsed">
         <span class="flex min-w-0 flex-1 flex-col leading-tight">
           <span
-            class="text-primary text-3xs font-mono tracking-widest uppercase"
+            class="dms-atom--label text-primary text-3xs font-label tracking-widest uppercase"
           >
             {{ current?.plan ?? t("dms.mockup.workspace_caption") }}
           </span>

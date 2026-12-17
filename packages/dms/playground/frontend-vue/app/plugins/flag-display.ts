@@ -37,7 +37,7 @@ export default defineDmsPlugin(() => {
             { class: FLAG_SIZES[size], "aria-hidden": "true" },
             flagOf(code),
           ),
-          h("span", { class: "font-mono text-xs text-muted" }, code),
+          h("span", { class: "font-label text-xs text-muted" }, code),
         ]);
       },
     },

@@ -110,7 +110,7 @@ function leaveFocus(event: FocusEvent): void {
           class="min-w-0 flex-auto justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-normal whitespace-nowrap"
           :class="
             index === rung
-              ? 'bg-default text-highlighted ring-default hover:bg-default font-medium shadow-sm ring-1'
+              ? 'bg-default text-highlighted ring-default hover:bg-default font-medium shadow-sm ring'
               : 'text-muted hover:text-default hover:bg-transparent'
           "
           :aria-checked="index === rung"
@@ -121,7 +121,7 @@ function leaveFocus(event: FocusEvent): void {
         >
           <span
             v-if="entry.id === 'role' && roleColour"
-            class="size-2 shrink-0 rounded-full"
+            class="rounded-pill size-2 shrink-0"
             :style="{ background: roleColour }"
             aria-hidden="true"
           />
@@ -146,7 +146,7 @@ function leaveFocus(event: FocusEvent): void {
             variant="soft"
             size="xs"
             icon="i-ph-arrows-out"
-            class="text-2xs shrink-0 rounded-full font-medium tabular-nums"
+            class="text-2xs rounded-pill shrink-0 font-medium tabular-nums"
             :aria-label="`${t(`${K}.offscreen`, { count: offscreen })} · ${t(`${K}.offscreen_hint`)}`"
             data-dms-tuner-offscreen
             @click="fit"

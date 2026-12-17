@@ -200,12 +200,12 @@ watch(card, () => {
     />
     <header
       v-else-if="card"
-      class="border-default flex items-center gap-2.5 border-b px-4 py-3"
+      class="border-default border-b-thin flex items-center gap-2.5 px-4 py-3"
     >
       <div class="flex min-w-0 flex-1 flex-col">
         <h2
           class="text-highlighted truncate text-sm font-semibold"
-          :class="{ 'font-mono': composition }"
+          :class="{ 'font-label': composition }"
           data-dms-components-inspector-title
         >
           {{ composition?.name ?? titleOf(card) }}
@@ -213,13 +213,13 @@ watch(card, () => {
         <p class="text-muted truncate text-xs">
           <template v-if="composition">
             {{ t(`${K}.composition_level`) }} ·
-            <span class="text-2xs font-mono">
+            <code class="text-2xs">
               design/components/{{ composition.name }}.json
-            </span>
+            </code>
           </template>
           <template v-else>
             {{ t(`${K}.level_${card.lane}`) }} ·
-            <span class="text-2xs font-mono">{{ card.source }}</span>
+            <span class="text-2xs font-label">{{ card.source }}</span>
             <template v-if="sampleLabel">
               ·
               <span data-dms-components-inspector-sample>
@@ -306,7 +306,7 @@ watch(card, () => {
         </template>
         <div
           v-if="card && !composition"
-          class="border-default flex flex-col gap-4 border-t px-4 py-4"
+          class="border-default border-t-thin flex flex-col gap-4 px-4 py-4"
         >
           <ComponentPlaces
             v-if="card.lane !== 'project'"
@@ -323,7 +323,7 @@ watch(card, () => {
         </div>
       </div>
     </div>
-    <footer class="border-default flex items-center border-t px-4 py-2.5">
+    <footer class="border-default border-t-thin flex items-center px-4 py-2.5">
       <DesignWriteStatus :design="design" />
     </footer>
   </div>

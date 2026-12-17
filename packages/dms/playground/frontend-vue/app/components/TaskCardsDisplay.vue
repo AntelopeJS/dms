@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import DmsTableEmpty from "#dms-ui/app/build/components/table/TableEmpty.vue";
 import DmsTablePagination from "#dms-ui/app/build/components/table/TablePagination.vue";
 import DmsCardGridSkeleton from "#dms-ui/app/build/components/table-view/CardGridSkeleton.vue";
@@ -156,9 +157,9 @@ const openItem = (item: DisplayRow) => {
       <article
         v-for="item in context.items"
         :key="rowId(item)"
-        class="group border-default hover:border-primary/35 @container relative rounded-lg border bg-(--ui-bg) p-3.5 text-xs transition-colors"
+        class="group border-default hover:border-primary/35 @container relative rounded-lg border-thin bg-(--ui-bg) p-3.5 text-xs transition-colors"
         :class="{
-          'border-primary ring-primary ring-1': context.selection.isSelected(
+          'border-primary ring-primary ring': context.selection.isSelected(
             rowId(item),
           ),
           'cursor-pointer': context.actions.canEdit,
@@ -167,7 +168,7 @@ const openItem = (item: DisplayRow) => {
       >
         <header class="flex items-center gap-2.5">
           <span
-            class="grid size-7 shrink-0 place-items-center rounded-md font-mono text-2xs font-bold"
+            class="grid size-7 shrink-0 place-items-center rounded-md font-label text-2xs font-bold"
             :class="
               context.selection.isSelected(rowId(item))
                 ? 'bg-primary/15 text-primary'
@@ -183,7 +184,7 @@ const openItem = (item: DisplayRow) => {
             >
               {{ title(item) }}
             </div>
-            <div class="text-dimmed truncate font-mono text-2xs">
+            <div class="text-dimmed truncate font-label text-2xs">
               #{{ rowId(item) }}
             </div>
           </div>
@@ -215,7 +216,8 @@ const openItem = (item: DisplayRow) => {
         >
           <div v-for="col in fieldColumns" :key="col.id" class="min-w-0">
             <dt
-              class="text-dimmed truncate font-mono text-2xs font-semibold tracking-widest uppercase"
+              class="text-dimmed truncate"
+              :class="EYEBROW_CLASS"
             >
               {{ processI18n(col.header) }}
             </dt>

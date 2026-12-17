@@ -271,7 +271,7 @@ async function save(): Promise<void> {
              pushing the control column past the card. -->
         <div class="flex max-w-170 min-w-0 flex-wrap items-center gap-2.5">
           <div
-            class="text-toned border-default flex h-8 min-w-[min(220px,100%)] flex-auto items-center gap-2 rounded-md border bg-(--dms-bg-muted) px-2.5 text-sm"
+            class="text-toned border-default border-thin flex h-8 min-w-[min(220px,100%)] flex-auto items-center gap-2 rounded-md bg-(--dms-bg-muted) px-2.5 text-sm"
             role="textbox"
             aria-readonly="true"
             :aria-label="t('page.settings.profile.email_readonly')"

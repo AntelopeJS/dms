@@ -28,7 +28,7 @@ const Sparkline = defineAsyncComponent(() =>
 );
 
 const CELL_TEXT_CLASS = "text-xs";
-const FIGURE_CLASS = "font-mono text-xs tabular-nums";
+const FIGURE_CLASS = "font-label text-xs tabular-nums";
 const EMPTY = "—";
 
 interface SelectItemOption {
@@ -154,7 +154,7 @@ function renderProgress(options: Parameters<DataTypeFormatter>[2], row: Row) {
       "span",
       {
         class:
-          "flex h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-elevated",
+          "flex h-1.5 min-w-12 flex-1 overflow-hidden rounded-pill bg-elevated",
         role: "progressbar",
         "aria-valuemin": 0,
         "aria-valuemax": total,

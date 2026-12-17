@@ -49,7 +49,7 @@ const injectedItems = computed(() => [
       </div>
       <aside
         v-if="slots.aside"
-        class="border-default grid content-start gap-2 rounded-md border border-dashed p-3"
+        class="border-default grid content-start gap-2 rounded-md border-thin border-dashed p-3"
       >
         <DmsEyebrowLabel>#aside slot</DmsEyebrowLabel>
         <slot name="aside" />

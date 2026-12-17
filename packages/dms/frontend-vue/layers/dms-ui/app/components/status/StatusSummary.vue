@@ -120,17 +120,17 @@ const cardStyle = computed(() => ({
       <div class="flex shrink-0 items-center gap-4">
         <div
           :class="tone.text"
-          class="shadow-halo-lg relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint)"
+          class="shadow-halo-lg rounded-pill relative grid size-16 shrink-0 place-items-center border-[calc(var(--border-width-thin)*1.5)] border-(--dms-status-line) bg-(--dms-status-tint)"
         >
           <UIcon :name="resolvedIcon" class="size-7.5" :aria-hidden="true" />
           <span
-            class="shadow-glow absolute top-0.75 right-0.75 size-2.75 rounded-full ring-[2.5px] ring-(--ui-bg)"
+            class="shadow-glow rounded-pill absolute top-0.75 right-0.75 size-2.75 ring-[2.5px] ring-(--ui-bg)"
             :class="tone.dot"
             aria-hidden="true"
           >
             <span
               v-if="live"
-              class="absolute inset-0 animate-ping rounded-full [animation-duration:1.8s] motion-reduce:hidden"
+              class="rounded-pill absolute inset-0 animate-ping [animation-duration:1.8s] motion-reduce:hidden"
               :class="tone.dot"
             />
           </span>
@@ -143,7 +143,7 @@ const cardStyle = computed(() => ({
           >
             {{ statusValue }}
           </p>
-          <p v-if="since" class="text-dimmed mt-1.5 font-mono text-xs">
+          <p v-if="since" class="text-dimmed font-label mt-1.5 text-xs">
             {{ since }}
           </p>
         </div>
@@ -151,7 +151,7 @@ const cardStyle = computed(() => ({
 
       <div
         v-if="metrics.length"
-        class="border-default hidden self-stretch border-l sm:block"
+        class="border-default border-l-thin hidden self-stretch sm:block"
       />
 
       <div
@@ -162,16 +162,18 @@ const cardStyle = computed(() => ({
           v-for="(m, index) in metrics"
           :key="m.label"
           class="min-w-0"
-          :class="index > 0 && 'sm:border-muted sm:-ml-6 sm:border-l sm:pl-6'"
+          :class="
+            index > 0 && 'sm:border-muted sm:border-l-thin sm:-ml-6 sm:pl-6'
+          "
         >
           <p
-            class="text-dimmed text-3xs font-mono font-semibold tracking-widest uppercase"
+            class="dms-atom--label text-dimmed text-3xs font-label font-semibold tracking-widest uppercase"
           >
             {{ m.label }}
           </p>
           <p
             :class="METRIC_TONE[m.tone || 'default']"
-            class="mt-1.75 font-mono text-xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums"
+            class="font-label mt-1.75 text-xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums"
           >
             {{ m.value }}
             <span
@@ -189,7 +191,7 @@ const cardStyle = computed(() => ({
 
       <div
         v-if="history.length"
-        class="border-muted grid basis-full gap-2 border-t pt-4"
+        class="border-muted border-t-thin grid basis-full gap-2 pt-4"
       >
         <div
           class="grid h-6.5 gap-0.75"
@@ -204,7 +206,7 @@ const cardStyle = computed(() => ({
         </div>
         <div
           v-if="historyLabels.length"
-          class="text-dimmed text-2xs flex justify-between font-mono"
+          class="text-dimmed text-2xs font-label flex justify-between"
         >
           <span v-for="label in historyLabels" :key="label">{{ label }}</span>
         </div>

@@ -220,7 +220,7 @@ const segmentedItems = usePeriodSelectorSegments(
           <span
             data-allow-mismatch="text"
             :class="[
-              isCustomActive && 'font-mono text-[0.92em] tracking-normal',
+              isCustomActive && 'font-label text-[0.92em] tracking-normal',
               isOpen && !isCustomActive && PRESET_INK_CLASS,
             ]"
           >
@@ -254,7 +254,7 @@ const segmentedItems = usePeriodSelectorSegments(
         >
           <!-- Presets (design .ps-pop__presets) -->
           <div
-            class="border-default border-b bg-(--dms-bg-muted) px-1.5 py-2 sm:border-e sm:border-b-0"
+            class="border-default border-b-thin sm:border-e-thin bg-(--dms-bg-muted) px-1.5 py-2 sm:border-b-0"
           >
             <span
               :class="FIELD_LABEL_CLASS"
@@ -287,7 +287,7 @@ const segmentedItems = usePeriodSelectorSegments(
                   <span class="truncate">{{ entry.label }}</span>
                   <span
                     v-if="entry.short"
-                    class="text-2xs ms-auto font-mono font-medium tracking-wider"
+                    class="text-2xs font-label ms-auto font-medium tracking-wider"
                     :class="
                       draft.preset.value === entry.preset
                         ? 'text-primary'
@@ -334,7 +334,7 @@ const segmentedItems = usePeriodSelectorSegments(
                   :disabled="!isCustomEnabled"
                   size="sm"
                   class="w-full"
-                  :ui="{ base: 'font-mono text-xs' }"
+                  :ui="{ base: 'font-label text-xs' }"
                   @update:model-value="typeDay('start', $event)"
                 />
               </UFormField>
@@ -350,7 +350,7 @@ const segmentedItems = usePeriodSelectorSegments(
                   :highlight="!!pendingStart"
                   size="sm"
                   class="w-full"
-                  :ui="{ base: 'font-mono text-xs' }"
+                  :ui="{ base: 'font-label text-xs' }"
                   @update:model-value="typeDay('end', $event)"
                 />
               </UFormField>
@@ -393,10 +393,10 @@ const segmentedItems = usePeriodSelectorSegments(
             />
 
             <div
-              class="border-default -mx-4 flex flex-wrap items-center gap-2 border-t px-4 py-2.5"
+              class="border-default border-t-thin -mx-4 flex flex-wrap items-center gap-2 px-4 py-2.5"
             >
               <span
-                class="text-dimmed me-auto basis-full font-mono text-xs font-medium whitespace-nowrap tabular-nums md:basis-auto"
+                class="text-dimmed font-label me-auto basis-full text-xs font-medium whitespace-nowrap tabular-nums md:basis-auto"
               >
                 <b class="text-toned font-semibold">{{ draftDurationLabel }}</b>
                 <template v-if="draftCompareLabel">
@@ -485,7 +485,7 @@ const segmentedItems = usePeriodSelectorSegments(
     <span
       v-if="showRangeLabel && rangeLabelText"
       data-allow-mismatch="text"
-      class="dms-period-selector__range text-dimmed hidden font-mono font-medium whitespace-nowrap tabular-nums sm:inline"
+      class="dms-period-selector__range text-dimmed font-label hidden font-medium whitespace-nowrap tabular-nums sm:inline"
       :class="[rangeLabelOrder, rangeLabelSizeClass]"
     >
       <b class="text-toned font-semibold">{{ rangeLabelText }}</b>

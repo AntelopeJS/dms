@@ -14,13 +14,13 @@ const { unregister } = useAppOverlay();
 
 <template>
   <div
-    class="border-default bg-elevated fixed end-6 bottom-6 z-40 flex items-center gap-1 rounded-full border p-1 shadow-lg"
+    class="border-default bg-elevated fixed end-6 bottom-6 z-40 flex items-center gap-1 rounded-pill border-thin p-1 shadow-lg"
   >
     <UButton
       icon="i-ph-sidebar-simple"
       :label="$t('demo.frontend.overlay.open_panel')"
       size="sm"
-      class="rounded-full"
+      class="rounded-pill"
       @click="panel.toggle"
     />
     <UButton
@@ -28,7 +28,7 @@ const { unregister } = useAppOverlay();
       color="neutral"
       variant="ghost"
       size="sm"
-      class="rounded-full"
+      class="rounded-pill"
       :aria-label="$t('demo.frontend.overlay.remove')"
       @click="unregister(OVERLAY_NAME)"
     />

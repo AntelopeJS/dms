@@ -45,7 +45,7 @@ const initials = computed(() => labelInitials(props.label));
   />
   <span
     v-else
-    class="bg-accented text-default text-2xs grid size-7 shrink-0 place-items-center rounded-md font-mono font-bold"
+    class="bg-accented text-default text-2xs font-label grid size-7 shrink-0 place-items-center rounded-md font-bold"
   >
     {{ initials }}
   </span>

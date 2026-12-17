@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { type ComponentPublicInstance, type Slot, computed, ref } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
 import { MONO_BADGE } from "../../build/atoms/badge";
@@ -67,7 +67,7 @@ const theme = tv({
     },
     variant: {
       default: "",
-      mono: { item: "font-mono tracking-wide" },
+      mono: { item: "font-label tracking-wide" },
     },
     overflow: {
       scroll: { item: "h-full" },

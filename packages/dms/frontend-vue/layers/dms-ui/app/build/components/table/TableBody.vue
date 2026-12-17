@@ -125,7 +125,7 @@ const emptyStates = computed(() => props.context.emptyStates);
           <td
             v-if="hasPresenceRail"
             :class="[
-              'border-b-muted sticky left-0 z-30 border-b p-0 in-[tr:last-child]:border-b-0',
+              'border-b-muted border-b-thin sticky left-0 z-30 p-0 in-[tr:last-child]:border-b-0',
               row.getIsSelected() && !getRowPresence(row.original)
                 ? SELECTION_RAIL_BG
                 : presenceRailBackground(row.original),
@@ -211,7 +211,7 @@ const emptyStates = computed(() => props.context.emptyStates);
     >
       <td
         v-if="hasPresenceRail"
-        class="border-b-muted border-b p-0 in-[tr:last-child]:border-b-0"
+        class="border-b-muted border-b-thin p-0 in-[tr:last-child]:border-b-0"
       />
       <td v-if="reorder" :class="uiTable.handleCell()" />
       <td

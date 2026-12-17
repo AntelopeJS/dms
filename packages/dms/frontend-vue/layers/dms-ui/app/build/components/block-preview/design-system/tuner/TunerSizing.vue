@@ -232,7 +232,10 @@ watch(props.tuning.revision, () => {
             @reset="reset(['padX', 'padY'])"
           />
         </span>
-        <span class="text-dimmed font-mono tabular-nums" data-dms-tuner-spacing>
+        <span
+          class="text-dimmed font-label tabular-nums"
+          data-dms-tuner-spacing
+        >
           {{ readout }}
         </span>
       </div>

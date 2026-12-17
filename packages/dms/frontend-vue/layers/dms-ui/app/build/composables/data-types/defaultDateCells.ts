@@ -44,7 +44,7 @@ const RELATIVE_TITLE_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 const NOW_DOT_CLASS =
-  "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-full before:bg-current";
+  "inline-flex items-center gap-1.5 before:size-1.5 before:rounded-pill before:bg-current";
 
 const dateOf = (value: CellValue): Date =>
   isString(value) || isNumber(value) || value instanceof Date

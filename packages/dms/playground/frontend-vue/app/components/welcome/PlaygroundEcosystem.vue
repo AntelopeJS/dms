@@ -124,7 +124,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
           {{ product.description }}
         </p>
         <div
-          class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-mono text-xs font-medium"
+          class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-label text-xs font-medium"
         >
           <span class="eco-text">{{ product.linkLabel }}</span>
           <span v-if="product.note" class="eco-note">{{ product.note }}</span>
@@ -134,7 +134,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 
     <div
       v-if="props.hosting"
-      class="eco-accent eco-hosting mt-6 flex items-center gap-3.5 rounded-(--dms-radius-card) border px-4 py-3.5 max-sm:flex-wrap max-sm:items-start"
+      class="eco-accent eco-hosting mt-6 flex items-center gap-3.5 rounded-(--dms-radius-card) border-thin px-4 py-3.5 max-sm:flex-wrap max-sm:items-start"
       :style="accentStyle(props.hosting.accent)"
     >
       <span class="eco-well grid size-10 shrink-0 place-items-center">
@@ -194,7 +194,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
   border-radius: var(--radius-lg);
   color: var(--eco-strong);
   background: color-mix(in srgb, var(--eco-dark) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--eco-dark) 34%, transparent);
+  border: var(--border-width-thin) solid color-mix(in srgb, var(--eco-dark) 34%, transparent);
 }
 
 .eco-note {
@@ -202,7 +202,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 }
 
 .eco-card {
-  border-top: 2px solid var(--eco-dark);
+  border-top: var(--border-width-thick) solid var(--eco-dark);
   background-image: radial-gradient(
     120% 70% at 100% 0%,
     color-mix(in srgb, var(--eco-dark) 10%, transparent),

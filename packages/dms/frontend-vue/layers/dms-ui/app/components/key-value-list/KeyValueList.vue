@@ -102,12 +102,17 @@ const columnCount = computed(() =>
 
 const columnClass = computed(() => COLUMN_CLASSES[columnCount.value]);
 
-/** Where the row at each position joins the first line, which has no rule above it. */
+/** Where the row at each position joins the first line, which has no rule above it, as the class that drops its rule. The first row has none to drop. */
 const FIRST_LINE_CLASSES = [
-  "border-t-0",
+  undefined,
   "@min-[560px]:border-t-0",
   "@min-[840px]:border-t-0",
 ];
+
+/** The rule above a row: the first row has none, and the others carry one that {@link FIRST_LINE_CLASSES} drops. */
+function ruleClass(index: number): string {
+  return index === 0 ? "border-t-0" : "border-t-thin";
+}
 
 const fullWidthIndex = computed(() => {
   const index = props.items.findIndex((item) => item.fullWidth);
@@ -131,7 +136,7 @@ function rowClass(index: number, isFullWidth = false): (string | undefined)[] {
     "border-muted flex gap-y-0.5",
     isFullWidth ? FULL_WIDTH_CLASS : INLINE_CLASS,
     props.dense ? "min-h-8 py-1" : "min-h-9.5 py-1.5",
-    "border-t",
+    ruleClass(index),
     firstLineClass(index),
   ];
 }
@@ -175,8 +180,8 @@ const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
 
 const TYPE_CLASSES: Partial<Record<KeyValueType, string>> = {
   link: "text-primary font-semibold",
-  mono: "font-mono text-xs tabular-nums",
-  money: "tabular-nums",
+  mono: "font-label text-xs tabular-nums",
+  money: "font-data tabular-nums",
 };
 
 function format(item: KeyValueItem): string {

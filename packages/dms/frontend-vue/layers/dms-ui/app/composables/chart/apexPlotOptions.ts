@@ -5,7 +5,7 @@ import type { RawOptionSection } from "../../build/composables/chart/apexRawOpti
 import {
   readThemeDimmed,
   readThemeHighlighted,
-  readThemeMonoFont,
+  readThemeLabelFont,
   readThemeTrack,
 } from "./useChartTheme";
 
@@ -69,7 +69,7 @@ export function ringFitsSliceLabels(input: UseApexChartInput): boolean {
 function centerLabelStyles() {
   return {
     name: {
-      fontFamily: readThemeMonoFont(),
+      fontFamily: readThemeLabelFont(),
       fontSize: CENTER_NAME_FONT_SIZE,
       fontWeight: CENTER_NAME_FONT_WEIGHT,
       color: readThemeDimmed(),

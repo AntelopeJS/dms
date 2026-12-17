@@ -18,7 +18,7 @@ const HMR_PROBE_VALUE = "baseline";
 <template>
   <div
     :data-dms-hmr-probe="HMR_PROBE_VALUE"
-    class="border-default bg-elevated flex items-center gap-2.5 rounded-md border px-3 py-2"
+    class="border-default bg-elevated flex items-center gap-2.5 rounded-md border-thin px-3 py-2"
     :class="{ 'justify-center px-0': collapsed }"
   >
     <UIcon name="i-ph-megaphone" class="text-primary size-4 shrink-0" />

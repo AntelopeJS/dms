@@ -171,7 +171,7 @@ function toggle(roleId: string) {
     <USkeleton
       v-if="isLoading"
       :aria-label="t('dms.a11y.loading')"
-      class="h-7 w-48 rounded-full"
+      class="rounded-pill h-7 w-48"
     />
     <span v-else-if="options.roles.length === 0" class="text-dimmed text-xs">
       {{ t("page.settings.members.invite.no_roles") }}

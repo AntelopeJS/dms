@@ -66,7 +66,7 @@ Drawn.props = ["composition"];
       >
         <UIcon name="i-ph-stack" class="text-muted size-3.5 shrink-0" />
         <span
-          class="min-w-0 truncate font-mono font-medium"
+          class="font-label min-w-0 truncate font-medium"
           :class="
             props.reach?.has(compositionCardId(composition.name))
               ? 'text-primary'
@@ -81,7 +81,7 @@ Drawn.props = ["composition"];
       </div>
       <div class="contents" data-dms-component-card-surface>
         <div
-          class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
+          class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring"
           :class="surface.binding.value.class"
           data-dms-component-card-body
           data-dms-design-surface

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 import type { ClassNameValue } from "tailwind-merge";
 
 const theme = tv({

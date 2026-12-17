@@ -123,7 +123,7 @@ const THEME_PATCH = z
     components: DESIGN_OBJECT.nullable()
       .optional()
       .describe(
-        'The settings of the atoms the design system tunes, per scope: `{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }`. The atoms are `button`, `badge`, `input` and `card`; a scope is `*`, a color role, or a role and a fill; the settings are `padX`, `padY`, `text` and `radius` on their steps, and `fill` and `color` under `*` only. `null` removes a setting, a scope or an atom.',
+        'The settings of the atoms the design system tunes, per scope: `{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }`. The atoms are `button`, `badge`, `input`, `card` and `label`; a scope is `*`, a color role, or a role and a fill; the settings are `padX`, `padY`, `text` and `radius` on their steps, and `fill` and `color` under `*` only. `label` takes `case` (`none`, `uppercase`, `lowercase`, `capitalize`), `tracking` (`tighter` to `widest`) and `weight` (`normal`, `medium`, `semibold`) under `*` only, as the case, letter spacing and weight of every small label and eyebrow. `null` removes a setting, a scope or an atom.',
       ),
   })
   .optional()

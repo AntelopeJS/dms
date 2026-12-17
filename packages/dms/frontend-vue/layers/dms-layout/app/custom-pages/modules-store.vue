@@ -37,7 +37,7 @@ const moduleStore = useModuleStore();
 
 const versionBadge = monoBadge(
   "chip",
-  "text-dimmed border border-(--ui-border) text-2xs max-sm:hidden",
+  "text-dimmed border-thin border-(--ui-border) text-2xs max-sm:hidden",
 );
 
 usePageHeaderActions(() => {

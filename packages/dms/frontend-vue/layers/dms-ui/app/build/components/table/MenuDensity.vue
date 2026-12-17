@@ -2,7 +2,7 @@
 import { atomTheme } from "../../atoms/themeOverride";
 import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
+import { tv } from "../../utils/tv";
 import type { ShallowRef } from "vue";
 import type { Data, TableDensity, TableSharedData } from "./TableRoot.vue";
 

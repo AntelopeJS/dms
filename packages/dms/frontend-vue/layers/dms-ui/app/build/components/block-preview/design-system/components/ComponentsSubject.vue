@@ -16,13 +16,13 @@ const titleOf = useCardTitle();
 
 <template>
   <header
-    class="border-default flex items-start gap-2 border-b px-4 pt-3 pb-2.5"
+    class="border-default border-b-thin flex items-start gap-2 px-4 pt-3 pb-2.5"
     data-dms-components-subject
   >
     <div class="flex min-w-0 flex-1 flex-col">
       <p class="text-muted truncate text-xs">
         {{ titleOf(props.card) }} ·
-        <span class="text-2xs font-mono">{{ props.card.source }}</span>
+        <span class="text-2xs font-label">{{ props.card.source }}</span>
       </p>
       <h2
         class="text-highlighted truncate text-base font-semibold first-letter:uppercase"

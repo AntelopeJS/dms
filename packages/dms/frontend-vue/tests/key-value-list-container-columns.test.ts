@@ -75,6 +75,14 @@ it.each([
   },
 );
 
+it("gives the first row no rule class beside the one that drops it (fails when both sit on one element, since their order in the stylesheet then decides whether the rule shows)", async () => {
+  const root = await mountList(1, [{ label: "Field 0" }, { label: "Field 1" }]);
+  const [first, second] = [...root.querySelectorAll("dl > div")];
+  expect(defined(first).classList).toContain("border-t-0");
+  expect(defined(first).classList).not.toContain("border-t-thin");
+  expect(defined(second).classList).toContain("border-t-thin");
+});
+
 it("rules the first line by the rounded column count", async () => {
   const root = await mountList(
     2.4,

@@ -591,7 +591,7 @@ defineShortcuts({
                     v-if="hasPresenceRail"
                     :class="[
                       HEADER_MATCH_BG,
-                      'border-b-default sticky left-0 z-30 border-b p-0',
+                      'border-b-default border-b-thin sticky left-0 z-30 p-0',
                       hasScrollArea && 'top-0 z-40',
                     ]"
                     :style="{

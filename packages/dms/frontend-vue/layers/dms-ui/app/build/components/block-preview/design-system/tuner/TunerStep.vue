@@ -76,7 +76,7 @@ function input(next: number | number[] | undefined): void {
 
 <template>
   <div
-    class="bg-elevated/60 ring-default focus-within:ring-primary relative flex h-9 items-center overflow-hidden rounded-lg ring-1 focus-within:ring-2"
+    class="bg-elevated/60 ring-default focus-within:ring-primary relative flex h-9 items-center overflow-hidden rounded-lg ring focus-within:ring-2"
     data-dms-tuner-step
   >
     <span
@@ -89,7 +89,7 @@ function input(next: number | number[] | undefined): void {
       <TunerChanged v-if="isSet" :label="label" @reset="emit('reset')" />
     </span>
     <span
-      class="text-highlighted relative me-3 font-mono text-xs tabular-nums"
+      class="text-highlighted font-label relative me-3 text-xs tabular-nums"
       data-dms-tuner-readout
     >
       {{ readout }}

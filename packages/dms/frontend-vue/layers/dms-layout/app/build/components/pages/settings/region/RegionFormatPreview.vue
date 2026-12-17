@@ -68,7 +68,7 @@ const samples = computed<FormatSample[]>(() => {
       <div
         v-for="sample in samples"
         :key="sample.labelKey"
-        class="border-muted -ms-px -mt-px min-w-0 flex-auto border-s border-t px-4.5 py-3"
+        class="border-muted border-s-thin border-t-thin -ms-px -mt-px min-w-0 flex-auto px-4.5 py-3"
       >
         <DmsEyebrowLabel
           as="span"
@@ -77,7 +77,7 @@ const samples = computed<FormatSample[]>(() => {
           :label="t(sample.labelKey)"
         />
         <b
-          class="text-highlighted text-md font-mono font-semibold wrap-break-word"
+          class="text-highlighted text-md font-label font-semibold wrap-break-word"
         >
           {{ sample.value }}
         </b>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { type Slot, computed } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 /**
@@ -102,8 +102,8 @@ const theme = tv({
     label: "text-toned",
 
     hint: "text-dimmed truncate text-xs max-sm:whitespace-normal",
-    value: "text-toned ms-auto font-mono text-xs font-semibold tabular-nums",
-    track: "bg-accented flex w-full gap-0.5 overflow-hidden rounded-full",
+    value: "text-toned ms-auto font-label text-xs font-semibold tabular-nums",
+    track: "bg-accented flex w-full gap-0.5 overflow-hidden rounded-pill",
     fill: "block h-full shrink-0 transition-[width] duration-300",
     legend: "text-muted flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs",
     swatch: "me-1.5 inline-block size-2 rounded-xs align-[-1px]",

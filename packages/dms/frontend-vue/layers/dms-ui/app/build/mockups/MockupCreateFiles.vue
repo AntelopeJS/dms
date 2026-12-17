@@ -86,7 +86,7 @@ function remove(index: number): void {
     <ul
       v-if="files.length"
       :aria-label="t('dms.mockup.new_files_list')"
-      class="divide-default border-default divide-y rounded-md border"
+      class="divide-default border-default divide-y-thin border-thin rounded-md"
       data-dms-mockup-new-files-list
     >
       <li

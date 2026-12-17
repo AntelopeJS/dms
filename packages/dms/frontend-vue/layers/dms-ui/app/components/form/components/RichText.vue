@@ -39,7 +39,7 @@ const editor = useEditor({
     attributes: {
       ...(props.id ? { id: props.id } : undefined),
       class:
-        "min-h-35 px-3 py-2.5 text-md focus:outline-none prose prose-neutral dark:prose-invert max-w-none [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:mb-4 [&_h1]:mt-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:mb-3 [&_h2]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mb-2 [&_h3]:mt-4 [&_p]:leading-relaxed [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer [&_ul]:list-disc [&_ul]:ml-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-default [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted [&_blockquote]:my-4 [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_pre]:my-4 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-sm [&_hr]:my-4 [&_hr]:border-default",
+        "min-h-35 px-3 py-2.5 text-md focus:outline-none prose prose-neutral dark:prose-invert max-w-none [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:mb-4 [&_h1]:mt-6 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:mb-3 [&_h2]:mt-5 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mb-2 [&_h3]:mt-4 [&_p]:leading-relaxed [&_a]:text-primary [&_a]:underline [&_a]:cursor-pointer [&_ul]:list-disc [&_ul]:ml-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-[calc(var(--border-width-thin)*4)][&_blockquote]:border-default [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted [&_blockquote]:my-4 [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_pre]:my-4 [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_hr]:my-4 [&_hr]:border-default",
     },
   },
   content: modelValue.value,
@@ -240,7 +240,7 @@ const toolbarButtons = computed(() => [
 <template>
   <div class="w-full">
     <div
-      class="overflow-hidden rounded-md border bg-(--dms-bg-field) shadow-(--shadow-xs) transition-colors focus-within:outline-3"
+      class="border-thin overflow-hidden rounded-md bg-(--dms-bg-field) shadow-(--shadow-xs) transition-colors focus-within:outline-3"
       :class="
         invalid
           ? FIELD_SURFACE_INVALID_CLASS
@@ -248,7 +248,7 @@ const toolbarButtons = computed(() => [
       "
     >
       <div
-        class="border-default flex flex-wrap items-center gap-0.5 border-b bg-(--dms-bg-muted) p-1.5"
+        class="border-default border-b-thin flex flex-wrap items-center gap-0.5 bg-(--dms-bg-muted) p-1.5"
       >
         <template
           v-for="(group, groupIndex) in toolbarButtons"
@@ -277,7 +277,7 @@ const toolbarButtons = computed(() => [
 
       <div
         v-if="showLinkInput"
-        class="border-default bg-muted flex items-center gap-2 border-b p-3"
+        class="border-default bg-muted border-b-thin flex items-center gap-2 p-3"
       >
         <UInput
           v-model="linkUrl"
@@ -323,7 +323,7 @@ const toolbarButtons = computed(() => [
       </DmsClientOnly>
     </div>
 
-    <div class="text-dimmed mt-1.5 text-right font-mono text-xs">
+    <div class="text-dimmed font-label mt-1.5 text-right text-xs">
       <DmsClientOnly>
         {{ t("dms.form.richtext.character_count", { count: characterCount }) }}
         <template #fallback>

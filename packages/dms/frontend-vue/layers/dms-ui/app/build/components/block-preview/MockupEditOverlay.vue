@@ -234,7 +234,7 @@ function settle(commit: boolean): void {
     />
     <div
       v-if="dropLine && (isDragging || isPlacing)"
-      class="bg-primary pointer-events-none absolute rounded-full"
+      class="bg-primary rounded-pill pointer-events-none absolute"
       :style="box(dropLine)"
       data-dms-mockup-drop-line
     />
@@ -255,7 +255,7 @@ function settle(commit: boolean): void {
       />
       <div
         ref="toolbar"
-        class="border-primary/50 bg-default text-default absolute z-10 flex h-7 w-max items-center gap-0.5 rounded-md border px-1 shadow-sm"
+        class="border-primary/50 bg-default text-default border-thin absolute z-10 flex h-7 w-max items-center gap-0.5 rounded-md px-1 shadow-sm"
         :class="
           isDragging ? 'pointer-events-none opacity-0' : 'pointer-events-auto'
         "
@@ -264,7 +264,7 @@ function settle(commit: boolean): void {
         :aria-label="t('dms.mockup.toolbar')"
         data-dms-mockup-toolbar
       >
-        <span class="text-primary text-2xs max-w-40 truncate px-1 font-mono">
+        <span class="text-primary text-2xs font-label max-w-40 truncate px-1">
           {{ selected.label }}
         </span>
         <MockupShortcutTip :label="t('dms.mockup.drag')">

@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<StepMetaProps>(), {
     />
     <span
       v-if="props.aside"
-      class="text-dimmed text-2xs font-mono font-medium whitespace-nowrap"
+      class="text-dimmed text-2xs font-label font-medium whitespace-nowrap"
     >
       {{ props.aside }}
     </span>

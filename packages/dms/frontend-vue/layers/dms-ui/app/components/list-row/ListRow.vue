@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed, useSlots } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
@@ -117,22 +117,22 @@ const MARKER_HEIGHTS: Record<IconWellSize, string> = {
 
 const theme = tv({
   slots: {
-    root: "dms-list-row border-muted grid min-w-0 [.dms-list-row+&]:border-t",
+    root: "dms-list-row border-muted grid min-w-0 [.dms-list-row+&]:border-t-thin",
     lead: "flex min-w-0 gap-3",
     marker: "grid w-2.5 shrink-0 place-items-start content-center",
-    dot: "size-2 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
+    dot: "size-2 rounded-pill bg-current text-(--dms-accent-fill) shadow-halo-sm",
     body: "min-w-0 flex-1",
     title: "flex items-center gap-2",
     titleText: "",
     description: "text-muted mt-0.5 text-xs",
 
     meta: "flex flex-wrap items-center gap-x-2 gap-y-1 [&>span:has(+span)]:after:text-dimmed [&>span:has(+span)]:after:ms-2 [&>span:has(+span)]:after:content-['·']",
-    detail: "text-dimmed mt-0.5 font-mono text-2xs font-medium",
+    detail: "text-dimmed mt-0.5 font-label text-2xs font-medium",
     trailing: "flex shrink-0 items-center gap-2",
     trailingText:
-      "text-dimmed text-right font-mono text-xs font-medium whitespace-nowrap",
+      "text-dimmed text-right font-label text-xs font-medium whitespace-nowrap",
     trailingDot:
-      "size-1.75 shrink-0 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
+      "size-1.75 shrink-0 rounded-pill bg-current text-(--dms-accent-fill) shadow-halo-sm",
   },
   variants: {
     size: {
@@ -157,7 +157,7 @@ const theme = tv({
       read: {},
     },
     mono: {
-      true: { meta: "text-dimmed font-mono text-2xs font-medium" },
+      true: { meta: "text-dimmed font-label text-2xs font-medium" },
     },
     hasDescription: {
       true: { meta: "mt-1.5" },

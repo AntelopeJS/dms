@@ -81,7 +81,7 @@ const display = computed(() => {
 
 <template>
   <span
-    class="inline-flex items-center font-mono font-semibold whitespace-nowrap tabular-nums transition-colors"
+    class="font-label inline-flex items-center font-semibold whitespace-nowrap tabular-nums transition-colors"
     :class="[VARIANT_CLASSES[variant], TONE_CLASSES[variant][tone]]"
   >
     <UIcon

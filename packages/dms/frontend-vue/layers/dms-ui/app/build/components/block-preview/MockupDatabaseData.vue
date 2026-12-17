@@ -100,7 +100,7 @@ function cellClass(column: ExplorerColumn): string {
 <template>
   <div class="flex min-h-0 flex-1" data-dms-mockup-database-data>
     <nav
-      class="border-default bg-default flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-2"
+      class="border-default bg-default border-r-thin flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto p-2"
       :aria-label="t('dms.mockup.database_tables')"
     >
       <DmsRowButton
@@ -121,23 +121,23 @@ function cellClass(column: ExplorerColumn): string {
           class="size-3.5 shrink-0"
           :class="candidate.name === table ? 'text-primary' : 'text-dimmed'"
         />
-        <span class="min-w-0 flex-1 truncate font-mono text-xs">
+        <span class="font-label min-w-0 flex-1 truncate text-xs">
           {{ candidate.name }}
         </span>
       </DmsRowButton>
     </nav>
     <section v-if="open" class="flex min-w-0 flex-1 flex-col">
       <div
-        class="border-default flex flex-wrap items-center gap-2 border-b px-3 py-2"
+        class="border-default border-b-thin flex flex-wrap items-center gap-2 px-3 py-2"
       >
         <div class="flex items-baseline gap-2">
           <span
-            class="text-highlighted font-mono text-sm font-semibold"
+            class="text-highlighted font-label text-sm font-semibold"
             data-dms-mockup-database-table-name
           >
             {{ open.name }}
           </span>
-          <span class="text-dimmed font-mono text-xs tabular-nums">
+          <span class="text-dimmed font-label text-xs tabular-nums">
             {{
               t("dms.mockup.database_rows", { count: shown.total }, shown.total)
             }}
@@ -160,13 +160,13 @@ function cellClass(column: ExplorerColumn): string {
           <template #thead>
             <tr>
               <th
-                class="border-default bg-elevated sticky top-0 left-0 z-20 w-14 border-r border-b"
+                class="border-default bg-elevated border-r-thin border-b-thin sticky top-0 left-0 z-20 w-14"
                 scope="col"
               />
               <th
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default bg-elevated sticky top-0 z-10 w-45 border-r border-b px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
+                class="border-default bg-elevated border-r-thin border-b-thin sticky top-0 z-10 w-45 px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
                 scope="col"
                 :data-dms-mockup-database-column="column.name"
               >
@@ -178,7 +178,7 @@ function cellClass(column: ExplorerColumn): string {
                     :title="column.type"
                   />
                   <span
-                    class="font-mono text-xs"
+                    class="font-label text-xs"
                     :class="
                       column.role === 'relation' ? 'text-primary' : 'text-toned'
                     "
@@ -196,26 +196,28 @@ function cellClass(column: ExplorerColumn): string {
               data-dms-mockup-database-row
             >
               <td
-                class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-0 border-r border-b px-1 py-1 text-right font-mono tabular-nums"
+                class="border-default bg-elevated text-dimmed text-2xs border-r-thin border-b-thin font-label sticky left-0 z-0 px-1 py-1 text-right tabular-nums"
               >
                 {{ index }}
               </td>
               <td
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default max-w-80 truncate border-r border-b px-2.5 py-1 font-mono text-xs whitespace-nowrap tabular-nums"
+                class="border-default border-r-thin border-b-thin max-w-80 truncate px-2.5 py-1 text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   cellClass(column),
                   isNumber(row[column.name]) ? 'text-right' : '',
                 ]"
               >
-                <span
-                  v-if="row[column.name] === null"
-                  class="text-dimmed text-3xs rounded-sm border border-dashed border-current px-1"
-                >
-                  null
-                </span>
-                <template v-else>{{ cellText(row[column.name]) }}</template>
+                <code>
+                  <span
+                    v-if="row[column.name] === null"
+                    class="text-dimmed text-3xs border-thin rounded-sm border-dashed border-current px-1"
+                  >
+                    null
+                  </span>
+                  <template v-else>{{ cellText(row[column.name]) }}</template>
+                </code>
               </td>
             </tr>
           </template>
@@ -230,7 +232,7 @@ function cellClass(column: ExplorerColumn): string {
         </p>
       </div>
       <footer
-        class="border-default text-muted flex flex-wrap items-center gap-3 border-t px-3 py-1.5 text-xs"
+        class="border-default text-muted border-t-thin flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs"
       >
         <span class="tabular-nums">
           {{

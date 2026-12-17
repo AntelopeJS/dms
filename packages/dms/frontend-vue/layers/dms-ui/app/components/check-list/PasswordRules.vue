@@ -97,7 +97,7 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
           {{ $t("dms.password_rules.head", { met: score, total }) }}
         </slot>
         <b
-          class="text-2xs ms-auto font-mono font-semibold tracking-wider uppercase"
+          class="dms-atom--label text-2xs font-label ms-auto font-semibold tracking-wider uppercase"
           :class="TONE_TEXT[color]"
         >
           {{ $t(verdictKey) }}
@@ -111,7 +111,7 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
         <span
           v-for="(rule, index) in strength"
           :key="rule.text"
-          class="h-1 rounded-full"
+          class="rounded-pill h-1"
           :class="index < score ? TONE_BAR[color] : 'bg-accented'"
         />
       </div>
@@ -124,7 +124,7 @@ const verdictKey = computed(() => VERDICT_KEYS[score.value] ?? VERDICT_KEYS[0]);
       <span
         v-for="bar in METER_BARS"
         :key="bar"
-        class="h-1 rounded-full transition-colors"
+        class="rounded-pill h-1 transition-colors"
         :class="bar < litMeterBars ? 'bg-(--dms-accent-fill)' : 'bg-accented'"
       />
     </div>

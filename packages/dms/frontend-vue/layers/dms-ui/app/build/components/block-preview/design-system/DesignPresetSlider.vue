@@ -104,7 +104,7 @@ function pick(value: number): void {
         :key="choice"
         color="neutral"
         variant="ghost"
-        class="text-2xs flex-col items-center gap-1.5 rounded-md py-2 font-normal ring-1 ring-inset"
+        class="text-2xs flex-col items-center gap-1.5 rounded-md py-2 font-normal ring ring-inset"
         :class="
           choice === picked
             ? 'bg-elevated ring-highlighted text-highlighted hover:bg-elevated font-medium'

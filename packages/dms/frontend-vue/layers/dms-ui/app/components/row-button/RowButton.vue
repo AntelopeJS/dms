@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, type Slot, computed, normalizeClass } from "vue";
-import { tv } from "tailwind-variants";
+import { tv } from "../../build/utils/tv";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
 interface RowButtonProps {

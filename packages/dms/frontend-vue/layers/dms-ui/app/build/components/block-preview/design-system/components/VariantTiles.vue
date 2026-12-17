@@ -91,7 +91,7 @@ function pick(sample: RegistryVariant): void {
 <template>
   <div class="relative isolate px-4 pt-3 pb-4" data-dms-components-variants>
     <div
-      class="border-default absolute inset-0 -z-10 border-b"
+      class="border-default border-b-thin absolute inset-0 -z-10"
       aria-hidden="true"
     />
     <div
@@ -124,7 +124,7 @@ function pick(sample: RegistryVariant): void {
             :class="[
               isCurrent(sample)
                 ? 'ring-primary ring-2'
-                : 'ring-default group-hover:ring-accented group-focus-visible:ring-primary ring-1 group-focus-visible:ring-2',
+                : 'ring-default group-hover:ring-accented group-focus-visible:ring-primary ring group-focus-visible:ring-2',
             ]"
             aria-hidden="true"
           />
@@ -168,7 +168,7 @@ function pick(sample: RegistryVariant): void {
         :ui="{ content: 'bg-transparent shadow-none ring-0' }"
       >
         <DmsRowButton
-          class="ring-default hover:ring-accented w-auto min-w-0 flex-col justify-center gap-0 rounded-lg ring-1 hover:bg-transparent"
+          class="ring-default hover:ring-accented w-auto min-w-0 flex-col justify-center gap-0 rounded-lg ring hover:bg-transparent"
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-label="t(`${K}.variants_more`, { count: tiles.hidden })"
@@ -188,7 +188,7 @@ function pick(sample: RegistryVariant): void {
             data-dms-canvas-cover
           >
             <div
-              class="bg-default ring-default absolute inset-0 -z-10 rounded-lg shadow-xl ring-1"
+              class="bg-default ring-default absolute inset-0 -z-10 rounded-lg shadow-xl ring"
               aria-hidden="true"
             />
             <div class="p-1.5">
@@ -224,7 +224,7 @@ function pick(sample: RegistryVariant): void {
                   aria-hidden="true"
                 />
                 <span
-                  class="bg-default ring-default flex h-7 w-16 shrink-0 items-center justify-center overflow-hidden rounded ring-1"
+                  class="bg-default ring-default flex h-7 w-16 shrink-0 items-center justify-center overflow-hidden rounded ring"
                   :class="surface.binding.value.class"
                   :style="surface.binding.value.style"
                   data-dms-design-surface

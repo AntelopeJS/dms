@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import test from "node:test";
 import {
   compileDesign,
@@ -150,4 +152,99 @@ await test("a design system without settings compiles the same CSS, no ui and no
   assert.equal(empty.css, without.css);
   assert.deepEqual(empty.ui, {});
   assert.equal(empty.componentsCss, "");
+});
+
+const LABEL = ':is(.dms-atom--label, [data-dms-atom~="label"])';
+
+await test("a label's case, tracking and weight compile to text-transform, letter-spacing and font-weight on every label by its marker, outside the editor's chrome, and in the editor's surfaces under their own selector, with no ui config (fails when a setting needs a Nuxt UI class a DMS label lacks, or reads a variable of another name)", () => {
+  const { ui, css, componentsCss } = compiled({
+    label: {
+      "*": { case: "uppercase", tracking: "widest", weight: "semibold" },
+    },
+  });
+  assert.deepEqual(ui, {});
+  assert.deepEqual(rules(css), [
+    `${LABEL}:not([data-dms-chrome] *) { text-transform: uppercase; letter-spacing: var(--tracking-widest); font-weight: var(--font-weight-semibold); }`,
+  ]);
+  assert.deepEqual(rules(componentsCss), [
+    `[data-dms-design-surface] ${LABEL} { text-transform: uppercase; letter-spacing: var(--tracking-widest); font-weight: var(--font-weight-semibold); }`,
+  ]);
+});
+
+await test("each label setting compiles alone, and case none writes text-transform: none so a design can lift the eyebrow's uppercase (fails when none writes nothing, or one setting drags the others in)", () => {
+  assert.deepEqual(rules(compiled({ label: { "*": { case: "none" } } }).css), [
+    `${LABEL}:not([data-dms-chrome] *) { text-transform: none; }`,
+  ]);
+  assert.deepEqual(
+    rules(compiled({ label: { "*": { tracking: "normal" } } }).css),
+    [
+      `${LABEL}:not([data-dms-chrome] *) { letter-spacing: var(--tracking-normal); }`,
+    ],
+  );
+  assert.deepEqual(
+    rules(compiled({ label: { "*": { weight: "medium" } } }).css),
+    [
+      `${LABEL}:not([data-dms-chrome] *) { font-weight: var(--font-weight-medium); }`,
+    ],
+  );
+});
+
+await test("the label takes every choice of its three settings and refuses another value, a role scope and the settings of the other atoms (fails when a free string, a scope or a padding is accepted)", () => {
+  for (const key of /** @type {const} */ (["case", "tracking", "weight"])) {
+    for (const value of SETTING_STEPS[key]) {
+      assert.doesNotThrow(
+        () => compiled({ label: { "*": { [key]: value } } }),
+        `${key} ${value}`,
+      );
+    }
+  }
+  assert.deepEqual(SETTING_STEPS.case, [
+    "none",
+    "uppercase",
+    "lowercase",
+    "capitalize",
+  ]);
+  assert.deepEqual(SETTING_STEPS.weight, ["normal", "medium", "semibold"]);
+  for (const components of [
+    { label: { "*": { case: "title" } } },
+    { label: { "*": { tracking: "loose" } } },
+    { label: { "*": { weight: "bold" } } },
+    { label: { "*": { weight: "600" } } },
+    { label: { primary: { case: "uppercase" } } },
+    { label: { "primary-solid": { case: "uppercase" } } },
+    { label: { "*": { padX: "2" } } },
+    { label: { "*": { radius: "md" } } },
+    { label: { "*": { fill: "soft" } } },
+    { label: { "*": { color: "primary" } } },
+    { button: { "*": { case: "uppercase" } } },
+  ]) {
+    assert.throws(() => compiled(components), { name: "DesignError" });
+  }
+});
+
+await test("the label's settings read variables Tailwind's theme declares: --tracking-<step> for every tracking and --font-weight-<step> for every weight (fails when a step names a variable Tailwind has no value for)", async () => {
+  const theme = await readFile(
+    createRequire(import.meta.url).resolve("tailwindcss/theme.css"),
+    "utf8",
+  );
+  for (const step of SETTING_STEPS.tracking) {
+    assert.ok(theme.includes(`--tracking-${step}:`), `--tracking-${step}`);
+  }
+  for (const step of SETTING_STEPS.weight) {
+    assert.ok(
+      theme.includes(`--font-weight-${step}:`),
+      `--font-weight-${step}`,
+    );
+  }
+});
+
+await test("a label with no settings adds no rule, and a later design system's label settings win per setting while keeping the rest (fails when an empty label adds bytes, or a project's weight drops the layer's case)", () => {
+  assert.equal(compiled({ label: { "*": {} } }).componentsCss, "");
+  const { css } = compiled(
+    { label: { "*": { case: "uppercase", weight: "medium" } } },
+    { label: { "*": { weight: "normal" } } },
+  );
+  assert.deepEqual(rules(css), [
+    `${LABEL}:not([data-dms-chrome] *) { text-transform: uppercase; font-weight: var(--font-weight-normal); }`,
+  ]);
 });

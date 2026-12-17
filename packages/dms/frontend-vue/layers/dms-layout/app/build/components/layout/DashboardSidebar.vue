@@ -487,18 +487,18 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         :tooltip="searchTooltip"
         icon="i-ph-magnifying-glass-light"
         variant="outline"
-        class="border-default text-dimmed hover:border-accented hover:text-muted text-md h-8 w-full justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
+        class="border-default text-dimmed hover:border-accented hover:text-muted text-md border-thin h-8 w-full justify-start rounded-md bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
         :ui="{
           base: 'gap-2',
           leadingIcon: 'size-3.75',
           trailing:
-            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
+            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border-thin [&>kbd]:border-b-thick [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
         }"
       />
 
       <div
         v-if="sidebarModule"
-        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-1.75"
+        class="border-primary/35 bg-primary/5 border-thin flex items-center gap-2.5 rounded-md px-2 py-1.75"
         :class="{ 'justify-center': isRail(sidebarRail) }"
         :data-dms-preview-module="isMockup ? sidebarModule.id : undefined"
       >

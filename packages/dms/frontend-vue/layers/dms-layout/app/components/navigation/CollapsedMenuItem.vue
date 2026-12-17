@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 const theme = tv({
   slots: {
@@ -9,8 +9,8 @@ const theme = tv({
     icon: "shrink-0",
 
     topLevelStatusDot:
-      "absolute top-0.5 right-0.5 size-2 rounded-full bg-current ring-2 ring-default",
-    statusDot: "ml-auto size-2 shrink-0 rounded-full bg-current",
+      "absolute top-0.5 right-0.5 size-2 rounded-pill bg-current ring-2 ring-default",
+    statusDot: "ml-auto size-2 shrink-0 rounded-pill bg-current",
     chevron: "text-muted size-4 transition-transform",
     popoverContent: "p-1",
     popoverHeader:
@@ -20,7 +20,7 @@ const theme = tv({
     collapsibleContent: "mt-0.5 space-y-0.5",
 
     topLevelLock:
-      "absolute -top-0.5 -right-0.5 size-3.5 rounded-full bg-default",
+      "absolute -top-0.5 -right-0.5 size-3.5 rounded-pill bg-default",
     lock: "ml-auto size-3.5 shrink-0",
     groupLock: "size-3.5 shrink-0",
   },

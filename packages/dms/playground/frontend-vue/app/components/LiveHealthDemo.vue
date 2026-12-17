@@ -81,11 +81,11 @@ const lastUpdate = computed(() =>
       </div>
       <dl class="grid grid-cols-2 gap-x-4 gap-y-1">
         <dt class="text-muted">{{ t("demo.blocks.live.requests") }}</dt>
-        <dd class="font-mono">{{ data?.requests ?? "…" }}</dd>
+        <dd class="font-label">{{ data?.requests ?? "…" }}</dd>
         <dt class="text-muted">5xx</dt>
-        <dd class="font-mono">{{ data?.serverErrors ?? "…" }}</dd>
+        <dd class="font-label">{{ data?.serverErrors ?? "…" }}</dd>
         <dt class="text-muted">{{ t("demo.blocks.live.missed") }}</dt>
-        <dd class="font-mono">{{ missed }}</dd>
+        <dd class="font-label">{{ missed }}</dd>
         <dt class="text-muted">{{ t("demo.blocks.live.updated") }}</dt>
         <dd>{{ lastUpdate }}</dd>
       </dl>

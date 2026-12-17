@@ -129,7 +129,7 @@ watch([unreadCount, () => notifications.value[0]?._id], () => {
         <DmsEyebrowLabel
           as="h3"
           class="border-muted bg-(--dms-bg-muted) pt-2 pr-4.5 pb-1.5 pl-4.5"
-          :class="{ 'border-t': index > 0 }"
+          :class="{ 'border-t-thin': index > 0 }"
           :label="t(`page.settings.notifications.day_${group.key}`)"
         />
         <NotificationInboxItem

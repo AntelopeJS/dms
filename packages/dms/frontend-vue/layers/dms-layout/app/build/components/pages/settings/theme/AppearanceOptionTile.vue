@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tv } from "tailwind-variants";
+import { tv } from "#dms-ui/app/entries/utils/tv";
 
 interface AppearanceOptionTileProps {
   /** Radio group name shared by the tiles of one choice. */
@@ -15,7 +15,7 @@ const selected = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    preview: "overflow-hidden rounded-md ring-1 ring-(--ui-border)",
+    preview: "overflow-hidden rounded-md ring ring-(--ui-border)",
     icon: "size-4 shrink-0",
   },
 });

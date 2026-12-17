@@ -148,11 +148,11 @@ async function remove(mockup: MockupSummary): Promise<void> {
       >
         <USkeleton class="h-43 rounded-none" />
         <div
-          class="border-default flex flex-1 flex-col gap-1.5 border-t px-3.5 pt-3 pb-3"
+          class="border-default border-t-thin flex flex-1 flex-col gap-1.5 px-3.5 pt-3 pb-3"
         >
           <USkeleton class="h-6 w-2/3" />
           <USkeleton class="h-4.25 w-1/2" />
-          <div class="border-default mt-auto border-t pt-2">
+          <div class="border-default border-t-thin mt-auto pt-2">
             <USkeleton class="h-4.25 w-1/3" />
           </div>
         </div>
@@ -182,12 +182,12 @@ async function remove(mockup: MockupSummary): Promise<void> {
     >
       <li class="flex flex-col gap-2">
         <DmsRowButton
-          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center hover:bg-transparent"
+          class="border-accented text-muted hover:border-primary hover:text-highlighted border-thin min-h-70 flex-1 flex-col justify-center rounded-[var(--dms-radius-card)] border-dashed p-6 text-center hover:bg-transparent"
           data-dms-mockup-new
           @click="newMockup"
         >
           <span
-            class="bg-elevated ring-default grid size-10 place-items-center rounded-full ring-1"
+            class="bg-elevated ring-default rounded-pill grid size-10 place-items-center ring"
           >
             <UIcon name="i-lucide-plus" class="size-5" />
           </span>

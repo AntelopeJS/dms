@@ -654,7 +654,11 @@ const addFormOptions = computed(() => {
     </template>
     <!-- The add entry is no item: picked, it became the field's value. -->
     <template v-if="canAdd || $slots['content-bottom']" #content-bottom>
-      <div v-if="canAdd" ref="addEntry" class="border-default border-t p-1">
+      <div
+        v-if="canAdd"
+        ref="addEntry"
+        class="border-default border-t-thin p-1"
+      >
         <UButton
           :label="t('dms.form.relation.add_new')"
           icon="i-ph-plus"

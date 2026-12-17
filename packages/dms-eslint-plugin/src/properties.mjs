@@ -170,7 +170,7 @@ for (const utility of UTILITIES)
  * @param {string} property A CSS property written in CSS (`font-size`, `FONT-SIZE`, `-webkit-mask-image`) or in a script (`fontSize`, `WebkitMaskImage`).
  * @returns {string} The property in lower-case kebab form, a custom property as written. CSS property names are ASCII case-insensitive and a script name is camelCase, so a name that holds a dash or no lower-case letter is lower-cased, and any other is split at its capitals.
  */
-function kebabProperty(property) {
+export function kebabProperty(property) {
   if (property.startsWith("--")) return property;
   if (property.includes("-") || !/[a-z]/.test(property))
     return property.toLowerCase();

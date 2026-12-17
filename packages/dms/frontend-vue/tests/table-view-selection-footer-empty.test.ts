@@ -331,7 +331,7 @@ describe("footer figures", () => {
     expect(text).toContain("354 MB");
     expect(text).toContain("Failing");
     expect(container.querySelectorAll("[data-skeleton]")).toHaveLength(1);
-    const dots = [...container.querySelectorAll("span.rounded-full")].map(
+    const dots = [...container.querySelectorAll("span.rounded-pill")].map(
       (dot) => dot.className,
     );
     expect(dots.some((name) => name.includes("text-success"))).toBe(true);

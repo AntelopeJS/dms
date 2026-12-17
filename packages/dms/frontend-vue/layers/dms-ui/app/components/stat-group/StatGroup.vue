@@ -129,7 +129,7 @@ const COLUMNS_FROM: Record<StatGroupColumnsFrom, Record<number, string>> = {
   },
 };
 
-const JOINED_HAIRLINES = "border-muted border-s border-t";
+const JOINED_HAIRLINES = "border-muted border-s-thin border-t-thin";
 
 const isJoined = computed(() => props.layout === "joined");
 const columnCount = computed(() => {

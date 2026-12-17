@@ -98,7 +98,7 @@ async function convert(): Promise<void> {
         >
           <UInput
             v-model="name"
-            class="w-full font-mono"
+            class="font-label w-full"
             autofocus
             placeholder="loyalty-banner"
             data-dms-mockup-convert-name
