@@ -467,7 +467,11 @@ describe("the plot builders a module imports", () => {
     });
     clearChartColorCache();
     const column: UseApexChartInput = { type: "column", series: SERIES };
-    const donut: UseApexChartInput = { type: "donut", donutData: SLICES };
+    const donut: UseApexChartInput = {
+      type: "donut",
+      series: SERIES,
+      donutData: SLICES,
+    };
     expect(at(buildPlotOptions(column), "bar").borderRadius).toBe(12);
     expect(ringFitsSliceLabels(donut)).toBe(true);
   });
