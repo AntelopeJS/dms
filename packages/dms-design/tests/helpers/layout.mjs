@@ -19,7 +19,23 @@ const LAYOUT = join(
  * @property {string} file
  * @property {DeclarationBlock} block
  * @property {string} variable
+ * @property {string} [value]
  */
+
+/**
+ * The variables the `dms-sidebar` scope remaps inside the sidebar, each to the
+ * sidebar's own variable that the design declares: a rule that points a
+ * variable at another declares no design value.
+ */
+const SCOPE_BLOCK = "outside .dms-sidebar";
+const SCOPE_REMAP = /^var\(--dms-(?:sidebar|nav)-[a-z-]+\)$/u;
+
+/**
+ * @param {Declaration} declaration
+ * @returns {boolean} Whether the declaration is a remap of the sidebar scope.
+ */
+const isScopeRemap = ({ block, value }) =>
+  block === SCOPE_BLOCK && value !== undefined && SCOPE_REMAP.test(value);
 
 /** @type {readonly (readonly [CssBlock, string])[]} */
 const SELECTORS = [
@@ -88,6 +104,7 @@ export const layoutDeclarations = () => {
         file,
         block: blockOfDeclaration(declaration),
         variable: declaration.prop,
+        value: declaration.value,
       });
     });
   };
@@ -113,7 +130,9 @@ export const layoutFindings = (declarations, dms, kept) => {
     SELECTORS.flatMap(([, selector]) => [...blockOf(css, selector).keys()]),
   );
   return [
-    ...declarations.flatMap(({ file, block, variable }) => {
+    ...declarations.flatMap((declaration) => {
+      if (isScopeRemap(declaration)) return [];
+      const { file, block, variable } = declaration;
       const where = `${file} ${block} ${variable}`;
       if (compiled.has(variable)) {
         return [
