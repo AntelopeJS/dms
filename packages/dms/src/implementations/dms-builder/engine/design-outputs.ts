@@ -1,4 +1,5 @@
 import {
+  type ComponentUi,
   DesignError,
   dmsDefaultDesign,
   exportDtcg,
@@ -30,11 +31,15 @@ import {
   readDesignFiles,
 } from "./design-layout";
 
-/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, and the rules of the atom settings for the mockup editor's design surfaces. */
+/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, the rules of the atom settings for the mockup editor's design surfaces, and the `ui` app config of the atoms' default variants. */
 export type DesignPreview = Pick<
   CompiledDesignValues,
   "colors" | "values" | "increasedContrast"
-> & { publicVariables: readonly PublicVariable[]; componentsCss: string };
+> & {
+  publicVariables: readonly PublicVariable[];
+  componentsCss: string;
+  ui: ComponentUi;
+};
 
 /** What the design files `texts` compile to over the DMS default, nothing written. */
 export function previewTexts(
@@ -51,6 +56,7 @@ export function previewTexts(
       increasedContrast,
       publicVariables: compiled.publicVariables,
       componentsCss: compiled.componentsCss,
+      ui: compiled.ui,
     },
     changes: [],
   };

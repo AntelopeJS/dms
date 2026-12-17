@@ -88,7 +88,7 @@ it("styles the atoms a project tunes in design/theme.json by their markers, outs
   const server = await serve();
   expect((await loadDesign(server)).ui).toEqual({});
   expect(await stylesheet(server)).toMatch(
-    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(\[data-dms-chrome\] \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
+    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(:is\(\[data-dms-chrome\], \[data-dms-design-surface\]\) \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
   );
 });
 

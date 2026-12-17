@@ -5,7 +5,7 @@ import {
   injectThemeContext,
   provideThemeContext,
 } from "@nuxt/ui/runtime/composables/useComponentProps.js";
-import { DMS_ATOM_DEFAULTS } from "../../utils/designComponents";
+import { DMS_ATOM_DEFAULTS } from "../../utils/designAtomDefaults";
 import { isStudioPath } from "../../utils/mockupLinks";
 
 /**

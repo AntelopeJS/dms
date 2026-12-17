@@ -5,6 +5,7 @@ import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-
 import { useDesignVersions } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignVersions";
 import { brandName } from "../layers/dms-ui/app/entries/utils/designSystemView";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { compiledComponents } from "./helpers/mockup-design-values";
 import {
   fakeDesignHistory,
   V1_LOGO,
@@ -145,11 +146,14 @@ describe("the history of a design system: Aperçu", () => {
     expect(system.shown.value?.increasedContrast.light[PRIMARY]).toBe(
       V1_PRIMARY,
     );
-    expect(system.shownCss.value).toContain('"padX":"dms"');
+    expect(system.shownCss.value).toContain("border-radius: var(--radius-sm);");
     expect(brandName(system.shownDocument.value)).toBe("Omnitec");
     expect(system.shownColors.value.primary).toBe("dms");
     expect(system.logoUrl("default", "light")).toBe(V1_LOGO);
     expect(system.previewVariables.value.light?.[PRIMARY]).toBe(V1_PRIMARY);
+    expect(system.previewVariables.value.atoms).toEqual(
+      compiledComponents({ button: { "*": { radius: "sm" } } }),
+    );
     expect(system.previewVariables.value.assets?.logo?.default).toEqual({
       light: V1_LOGO,
       dark: V1_LOGO,
@@ -158,7 +162,7 @@ describe("the history of a design system: Aperçu", () => {
     versions.backToCurrent();
 
     expect(system.shown.value?.light[PRIMARY]).toBe(V3_PRIMARY);
-    expect(system.shownCss.value).toContain('"padX":"emerald"');
+    expect(system.shownCss.value).toContain("border-radius: var(--radius-lg);");
     expect(brandName(system.shownDocument.value)).toBe("Omnitec Labs");
     expect(system.logoUrl("default", "light")).toBe(
       "/@dms-design/systems/omnitec/brand/logo-v3.svg",

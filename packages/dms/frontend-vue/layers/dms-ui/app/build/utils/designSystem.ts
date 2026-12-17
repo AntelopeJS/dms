@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PREVIEW_THEMES, type PreviewTheme } from "./blockPreview";
+import type { PreviewAtoms } from "./blockPreviewVariables";
 
 /** Where the mockup editor reads and writes the project's design system. */
 export const DESIGN_API = "/api/mockup-design";
@@ -93,6 +94,11 @@ const systemSchema = systemRefSchema.extend({ seq: z.number() });
 /** A named design system of the project: its name, whether it is the ★ platform system, and its newest version number. */
 export type DesignSystemInfo = z.infer<typeof systemSchema>;
 
+const atomUiSchema = z.record(
+  z.string(),
+  z.object({ defaultVariants: z.record(z.string(), z.string()).optional() }),
+);
+
 const answerSchema = z.object({
   ok: z.literal(true),
   data: z.object({
@@ -112,6 +118,7 @@ const answerSchema = z.object({
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
     componentsCss: z.string(),
+    ui: atomUiSchema,
     fingerprint: z.string(),
     platform: z
       .object({
@@ -147,6 +154,7 @@ export const designPreviewSchema = z.object({
   increasedContrast: schemeValues.optional(),
   colors: roleColors.optional(),
   componentsCss: z.string(),
+  ui: atomUiSchema,
 });
 const previewSchema = z.object({
   ok: z.literal(true),
@@ -179,6 +187,8 @@ export interface DesignSnapshot {
   hostedFonts: readonly string[];
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
+  /** What the design's atom settings add to the Nuxt UI `ui` app config, by key: the fill and the colour an instance that names none draws. */
+  ui: PreviewAtoms["ui"];
   /** What the ★ system compiles to while another system is read: what the dashboard's stylesheet draws under it. Absent while the read system is the ★. */
   platformValues: CompiledValues | undefined;
   /** What the ★ system holds while another system is read. Absent while the read system is the ★. */
@@ -203,6 +213,7 @@ export function parseDesignAnswer(
     publicVariables,
     hostedFonts,
     componentsCss,
+    ui,
     platform,
     fingerprint,
   } = parsed.data.data;
@@ -222,6 +233,7 @@ export function parseDesignAnswer(
       publicVariables,
       hostedFonts,
       componentsCss,
+      ui,
       fingerprint,
       platformValues: platform && {
         ...platform.values,
@@ -323,6 +335,8 @@ export interface DesignPreview {
   colors?: Partial<Record<DesignRole, string>>;
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
+  /** What the design's atom settings add to the Nuxt UI `ui` app config, by key. */
+  ui: PreviewAtoms["ui"];
 }
 
 /** What a preview answered: the values and the surface rules the change compiles to, or why it was refused. */

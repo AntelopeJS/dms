@@ -65,6 +65,8 @@ The sidebar has a color scheme of its own. Each input is a DMS formula that foll
 
 `--dms-sidebar-active` is the text and icon of the active item in the `tinted` and `outline` styles, with its tint and its outline. `--dms-sidebar-active-fill` is its fill in the `solid` style, and `--dms-sidebar-on-active` the text and icons on that fill. A design system that sets `dms.sidebar.active-fill` sets `dms.sidebar.on-active` with it, so the label reads at 4.5:1 or more. Inside the sidebar, the accented and muted borders and backgrounds (`--ui-border-accented`, `--ui-border-muted`, `--ui-bg-muted`, `--ui-bg-accented`) and the inverted colors keep the page's values: a dark sidebar draws a field's hover border, a kbd's border or a switch's track in the page's colors. `--dms-bg-sidebar` stays the background of the side panel, and the sidebar reads `--dms-sidebar-bg`.
 
+The sidebar's brand shows the logo file of its own scheme, not the page's color mode. The compiler reads `--dms-sidebar-bg` in each scheme, as it does for contrast, and writes `--dms-sidebar-logo-dark-display` and `--dms-sidebar-logo-light-display`, `block` and `none`. White text reading at 4.5:1 or more on the background shows the dark file, else black text reading shows the light one, and a background neither reads on takes the better of the two. A dark sidebar on a light page shows the dark file, a light sidebar on a dark page the light one, and the DMS default shows what the page's color mode did. No token needed.
+
 ```json
 {
   "components": {

@@ -139,6 +139,14 @@
     border-inline-start-width: var(--dms-sidebar-frame);
   }
 
+  .dms-sidebar-logo-light {
+    display: var(--dms-sidebar-logo-light-display);
+  }
+
+  .dms-sidebar-logo-dark {
+    display: var(--dms-sidebar-logo-dark-display);
+  }
+
   .dms-card {
     background-color: var(--dms-surface-card);
     border: var(--dms-card-border-width) solid var(--ui-border);

@@ -139,6 +139,19 @@ const logoSources = computed(() => {
     .flatMap((slot) => [slot?.light, slot?.dark])
     .join("|");
 });
+/**
+ * The brand's logo files by the scheme they are drawn for: the sidebar's own
+ * background decides which one shows, through `--dms-sidebar-logo-*-display`.
+ */
+const LOGO_SCHEMES = ["light", "dark"] as const;
+const logoSource = (
+  scheme: (typeof LOGO_SCHEMES)[number],
+  rail: boolean,
+): string | undefined => {
+  const logo = appConfig.branding?.logo;
+  return (rail ? logo?.collapsed : logo?.default)?.[scheme];
+};
+
 /** Whether a logo of the brand failed to load, which shows the brand's name in its place until the logos change. */
 const isLogoBroken = ref(false);
 watch(logoSources, () => {
@@ -447,23 +460,20 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         >
           {{ brandText(isRail(sidebarRail)) }}
         </span>
-        <UColorModeImage
-          v-else
-          :light="
-            isRail(sidebarRail)
-              ? appConfig.branding?.logo?.collapsed.light
-              : appConfig.branding?.logo?.default.light
-          "
-          :dark="
-            isRail(sidebarRail)
-              ? appConfig.branding?.logo?.collapsed.dark
-              : appConfig.branding?.logo?.default.dark
-          "
-          :class="isRail(sidebarRail) ? 'size-5' : 'h-8 w-auto'"
-          class="object-contain"
-          :alt="logoAlt"
-          @error="isLogoBroken = true"
-        />
+        <template v-else>
+          <img
+            v-for="scheme in LOGO_SCHEMES"
+            :key="scheme"
+            :src="logoSource(scheme, isRail(sidebarRail))"
+            :class="[
+              isRail(sidebarRail) ? 'size-5' : 'h-8 w-auto',
+              `dms-sidebar-logo-${scheme}`,
+            ]"
+            class="object-contain"
+            :alt="logoAlt"
+            @error="isLogoBroken = true"
+          />
+        </template>
       </DmsLink>
     </template>
 

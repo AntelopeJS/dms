@@ -8,6 +8,7 @@ import type {
 import design from "virtual:dms-design";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./atomKey";
+import { DMS_ATOM_DEFAULTS } from "./designAtomDefaults";
 import { DESIGN_ROLES, type DesignDocument } from "./designSystem";
 import type { DesignChange } from "./designSystemEdits";
 
@@ -23,18 +24,7 @@ export interface AtomCatalogEntry {
   readonly defaultFill: string | null;
 }
 
-/**
- * How the DMS default draws an instance that names no variant or color, by
- * the Nuxt UI key of each atom a design system's settings give a fill: the
- * DMS theme's default variants over Nuxt UI's.
- *
- * @internal
- */
-export const DMS_ATOM_DEFAULTS = {
-  button: { color: "primary", variant: "solid" },
-  badge: { color: "primary", variant: "soft" },
-  input: { variant: "outline" },
-};
+export { DMS_ATOM_DEFAULTS };
 
 const DEFAULT_VARIANTS = new Map<string, { variant: string }>(
   Object.entries(DMS_ATOM_DEFAULTS),
