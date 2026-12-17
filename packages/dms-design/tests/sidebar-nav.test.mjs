@@ -55,6 +55,42 @@ const SIDEBAR_FOLLOWS = {
 
 const NAV_VARIABLES = ["bg", "bg-hover", "text", "border"];
 
+const BAR_VARIABLES = ["bg", "bg-hover", "text", "icon", "underline", "border"];
+
+/**
+ * The active style of the horizontal menu, as its bar reads it: the parts are
+ * the background, its hover, the label, the leading icon, the underline and
+ * the border. Tinted is the underline and highlighted label the bar has
+ * always drawn.
+ * @type {Record<string, readonly string[]>}
+ */
+const BAR_TABLE = {
+  tinted: [
+    "transparent",
+    "var(--ui-bg-elevated)",
+    "var(--ui-text-highlighted)",
+    "var(--ui-primary)",
+    "var(--ui-primary)",
+    "transparent",
+  ],
+  solid: [
+    "var(--dms-accent-fill)",
+    "var(--dms-accent-fill)",
+    "var(--ui-on-primary)",
+    "var(--ui-on-primary)",
+    "transparent",
+    "transparent",
+  ],
+  outline: [
+    "transparent",
+    "var(--ui-bg-elevated)",
+    "var(--ui-primary)",
+    "var(--ui-primary)",
+    "transparent",
+    "var(--ui-primary)",
+  ],
+};
+
 /**
  * The nav's active style per choice, as the page and the sidebar read it.
  * @type {Record<string, Record<string, readonly [string, string, string, string]>>}
@@ -118,6 +154,7 @@ const LAYOUT_TABLE = {
 };
 
 const NAV_PREFIXES = ["--dms-nav-active", "--dms-sidebar-nav-active"];
+const BAR_PREFIX = "--dms-nav-bar-active";
 
 const NEW_VARIABLES = [
   ...Object.keys(SIDEBAR_FOLLOWS),
@@ -125,6 +162,7 @@ const NEW_VARIABLES = [
   ...NAV_PREFIXES.flatMap((prefix) =>
     NAV_VARIABLES.map((name) => `${prefix}-${name}`),
   ),
+  ...BAR_VARIABLES.map((name) => `${BAR_PREFIX}-${name}`),
 ];
 
 /** @param {Record<string, unknown>} files */
@@ -137,11 +175,12 @@ const sourceOf = (files) => {
 /**
  * @param {import("../dist/index.js").CompiledDesign} result
  * @param {string} prefix
+ * @param {readonly string[]} [names]
  * @returns {string[]}
  */
-const rootValues = ({ css }, prefix) => {
+const rootValues = ({ css }, prefix, names = NAV_VARIABLES) => {
   const block = blockOf(css, ":root");
-  return NAV_VARIABLES.map((name) => block.get(`${prefix}-${name}`) ?? "");
+  return names.map((name) => block.get(`${prefix}-${name}`) ?? "");
 };
 
 await test("the default compile resolves each sidebar input to the value of the page variable it follows, in light, in dark and at increased contrast; an input that is declared with a colour of its own, reads another variable, or drops the dark scheme fails it", () => {
@@ -178,6 +217,10 @@ await test("the default compile gives the tinted nav and the flush sidebar in bo
   )) {
     assert.deepEqual(rootValues(compiled, prefix), [bg, hover, text, border]);
   }
+  assert.deepEqual(
+    rootValues(compiled, BAR_PREFIX, BAR_VARIABLES),
+    BAR_TABLE["tinted"],
+  );
   const light = blockOf(compiled.css, ":root");
   for (const [variable, value] of Object.entries(LAYOUT_TABLE.flush)) {
     assert.equal(light.get(variable), value);
@@ -202,6 +245,11 @@ await test("the default compile gives the tinted nav and the flush sidebar in bo
       );
       assert.equal(values[`${prefix}-border`], "rgba(0, 0, 0, 0)");
     }
+    assert.equal(values[`${BAR_PREFIX}-text`], values["--ui-text-highlighted"]);
+    assert.equal(values[`${BAR_PREFIX}-icon`], values["--ui-primary"]);
+    assert.equal(values[`${BAR_PREFIX}-underline`], values["--ui-primary"]);
+    assert.equal(values[`${BAR_PREFIX}-bg-hover`], values["--ui-bg-elevated"]);
+    assert.equal(values[`${BAR_PREFIX}-bg`], "rgba(0, 0, 0, 0)");
     for (const variable of Object.keys(LAYOUT_TABLE.flush)) {
       assert.equal(values[variable], "0px");
     }
@@ -220,6 +268,11 @@ await test("nav active solid and outline give the table's values in the page's c
         `${style} ${prefix}`,
       );
     }
+    assert.deepEqual(
+      rootValues(result, BAR_PREFIX, BAR_VARIABLES),
+      BAR_TABLE[style],
+      `${style} bar`,
+    );
     for (const [name, values] of valueSets(result)) {
       for (const variable of NEW_VARIABLES) {
         assert.ok(
@@ -242,16 +295,43 @@ await test("nav active solid and outline give the table's values in the page's c
       values["--dms-sidebar-on-active"],
     );
   }
+  for (const values of [solid.light, solid.dark]) {
+    assert.equal(values[`${BAR_PREFIX}-bg`], values["--dms-accent-fill"]);
+    assert.equal(values[`${BAR_PREFIX}-text`], values["--ui-on-primary"]);
+    assert.equal(values[`${BAR_PREFIX}-icon`], values["--ui-on-primary"]);
+    assert.equal(values[`${BAR_PREFIX}-underline`], "rgba(0, 0, 0, 0)");
+  }
   const outline = compiledWith({
     nav: { "*": { active: "outline" } },
   }).resolved;
   for (const values of [outline.light, outline.dark]) {
+    assert.equal(values[`${BAR_PREFIX}-border`], values["--ui-primary"]);
+    assert.equal(values[`${BAR_PREFIX}-underline`], "rgba(0, 0, 0, 0)");
+    assert.equal(values[`${BAR_PREFIX}-text`], values["--ui-primary"]);
     assert.equal(values["--dms-nav-active-bg"], "rgba(0, 0, 0, 0)");
     assert.equal(values["--dms-nav-active-border"], values["--ui-primary"]);
     assert.match(
       values["--dms-sidebar-nav-active-bg-hover"] ?? "",
       /^rgba\(\d+, \d+, \d+, 0\.1\)$/u,
     );
+  }
+});
+
+await test("the horizontal bar reads the page's colours in every style, never the sidebar's, and a style gives every part of the bar and no part more; a bar that follows the sidebar's scheme, drops its underline in the tinted style or draws a part in one style only fails it", () => {
+  for (const style of SETTING_CHOICES.active) {
+    const result = compiledWith({ nav: { "*": { active: style } } });
+    const light = blockOf(result.css, ":root");
+    const declared = [...light.keys()].filter((name) =>
+      name.startsWith(`${BAR_PREFIX}-`),
+    );
+    assert.deepEqual(
+      declared.sort(),
+      BAR_VARIABLES.map((name) => `${BAR_PREFIX}-${name}`).sort(),
+      style,
+    );
+    for (const name of declared) {
+      assert.doesNotMatch(light.get(name) ?? "", /--dms-sidebar/u, name);
+    }
   }
 });
 

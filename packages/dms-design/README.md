@@ -201,18 +201,28 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 
 `--dms-sidebar-inset` is the gap between the panel and the window edges, and `--dms-sidebar-radius` is the radius of its corners. `--dms-sidebar-frame` is the width of its border on the start, top and bottom sides. The end side always has its border. The inset follows the density: the fallback is `--spacing` at its default, so it also resolves when no token declares `--spacing`.
 
-`nav.active` sets the style of the active menu item. The page and the sidebar each get four variables. The page's, `--dms-nav-active-bg`, `--dms-nav-active-bg-hover`, `--dms-nav-active-text` and `--dms-nav-active-border`, read the page's colors. The sidebar's, `--dms-sidebar-nav-active-bg`, `--dms-sidebar-nav-active-bg-hover`, `--dms-sidebar-nav-active-text` and `--dms-sidebar-nav-active-border`, read the sidebar's colors. A CSS variable declared on `:root` resolves there, so the dashboard maps the page's variables to the sidebar's inside the sidebar, and the sidebar's own colors drive the same style. `A` is the active color, `F` the fill and `I` the ink on it:
+`nav.active` sets the style of the active menu item. It draws in three places, and each gets its own variables: the vertical menu in the page, the vertical menu in the sidebar and the horizontal menu. The page's, `--dms-nav-active-bg`, `--dms-nav-active-bg-hover`, `--dms-nav-active-text` and `--dms-nav-active-border`, read the page's colors. The sidebar's, `--dms-sidebar-nav-active-bg`, `--dms-sidebar-nav-active-bg-hover`, `--dms-sidebar-nav-active-text` and `--dms-sidebar-nav-active-border`, read the sidebar's colors. A CSS variable declared on `:root` resolves there, so the dashboard maps the page's variables to the sidebar's inside the sidebar, and the sidebar's own colors drive the same style. The horizontal menu is a bar in the page and has no sidebar variant. Its variables, `--dms-nav-bar-active-bg`, `--dms-nav-bar-active-bg-hover`, `--dms-nav-bar-active-text`, `--dms-nav-bar-active-icon`, `--dms-nav-bar-active-underline` and `--dms-nav-bar-active-border`, add the leading icon and the underline of the active item. `A` is the active color, `F` the fill and `I` the ink on it:
 
 | Context | `A` | `F` | `I` |
 | --- | --- | --- | --- |
-| Page | `var(--ui-primary)` | `var(--dms-accent-fill)` | `var(--ui-on-primary)` |
+| Page, Bar | `var(--ui-primary)` | `var(--dms-accent-fill)` | `var(--ui-on-primary)` |
 | Sidebar | `var(--dms-sidebar-active)` | `var(--dms-sidebar-active-fill)` | `var(--dms-sidebar-on-active)` |
+
+The page and the sidebar give the same four parts, by style:
 
 | Style | `-bg` | `-bg-hover` | `-text` | `-border` |
 | --- | --- | --- | --- | --- |
 | `tinted` | `color-mix(in srgb, A 10%, transparent)` | `color-mix(in srgb, A 15%, transparent)` | `A` | `transparent` |
 | `solid` | `F` | `F` | `I` | `transparent` |
 | `outline` | `transparent` | `color-mix(in srgb, A 10%, transparent)` | `A` | `A` |
+
+The bar gives six parts, and its `tinted` is what the horizontal menu has always drawn: an underline and a highlighted label, with no tint. `H` is `var(--ui-text-highlighted)` and `E` is `var(--ui-bg-elevated)`.
+
+| Style | `-bg` | `-bg-hover` | `-text` | `-icon` | `-underline` | `-border` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tinted` | `transparent` | `E` | `H` | `A` | `A` | `transparent` |
+| `solid` | `F` | `F` | `I` | `I` | `transparent` | `transparent` |
+| `outline` | `transparent` | `E` | `A` | `A` | `transparent` | `A` |
 
 The sidebar has a color scheme of its own. Each input is a DMS formula that follows the page's value, so the sidebar draws the page's colors until a token pins one. All are in the contract the DMS gives agents and sketches.
 

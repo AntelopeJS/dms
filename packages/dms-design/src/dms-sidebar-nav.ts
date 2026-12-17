@@ -49,67 +49,129 @@ interface ActiveColours {
   readonly active: string;
   readonly fill: string;
   readonly ink: string;
+  readonly highlighted: string;
+  readonly hover: string;
 }
 
-interface ActiveStyle {
-  readonly bg: string;
-  readonly bgHover: string;
-  readonly text: string;
-  readonly border: string;
-}
+type ActiveStyleName = (typeof SETTING_CHOICES.active)[number];
+
+type ActiveFill = (colours: ActiveColours) => string;
 
 const tint = (colour: string, percent: number): string =>
   `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 
-const ACTIVE_STYLES = {
-  tinted: ({ active }) => ({
-    bg: tint(active, 10),
-    bgHover: tint(active, 15),
-    text: active,
-    border: "transparent",
-  }),
-  solid: ({ fill, ink }) => ({
-    bg: fill,
-    bgHover: fill,
-    text: ink,
-    border: "transparent",
-  }),
-  outline: ({ active }) => ({
-    bg: "transparent",
-    bgHover: tint(active, 10),
-    text: active,
-    border: active,
-  }),
+const NONE = () => "transparent";
+
+const TINTED_MENU = {
+  bg: ({ active }) => tint(active, 10),
+  "bg-hover": ({ active }) => tint(active, 15),
+  text: ({ active }) => active,
+  border: NONE,
+} as const satisfies Readonly<Record<string, ActiveFill>>;
+
+const SOLID_MENU = {
+  bg: ({ fill }) => fill,
+  "bg-hover": ({ fill }) => fill,
+  text: ({ ink }) => ink,
+  border: NONE,
+} as const satisfies Readonly<Record<keyof typeof TINTED_MENU, ActiveFill>>;
+
+const OUTLINE_MENU = {
+  bg: NONE,
+  "bg-hover": ({ active }) => tint(active, 10),
+  text: ({ active }) => active,
+  border: ({ active }) => active,
+} as const satisfies Readonly<Record<keyof typeof TINTED_MENU, ActiveFill>>;
+
+const TINTED_BAR = {
+  bg: NONE,
+  "bg-hover": ({ hover }) => hover,
+  text: ({ highlighted }) => highlighted,
+  icon: ({ active }) => active,
+  underline: ({ active }) => active,
+  border: NONE,
+} as const satisfies Readonly<Record<string, ActiveFill>>;
+
+const SOLID_BAR = {
+  bg: ({ fill }) => fill,
+  "bg-hover": ({ fill }) => fill,
+  text: ({ ink }) => ink,
+  icon: ({ ink }) => ink,
+  underline: NONE,
+  border: NONE,
+} as const satisfies Readonly<Record<keyof typeof TINTED_BAR, ActiveFill>>;
+
+const OUTLINE_BAR = {
+  bg: NONE,
+  "bg-hover": ({ hover }) => hover,
+  text: ({ active }) => active,
+  icon: ({ active }) => active,
+  underline: NONE,
+  border: ({ active }) => active,
+} as const satisfies Readonly<Record<keyof typeof TINTED_BAR, ActiveFill>>;
+
+const PAGE_COLOURS = {
+  active: "var(--ui-primary)",
+  fill: "var(--dms-accent-fill)",
+  ink: "var(--ui-on-primary)",
+  highlighted: "var(--ui-text-highlighted)",
+  hover: "var(--ui-bg-elevated)",
+} as const satisfies ActiveColours;
+
+const SIDEBAR_COLOURS = {
+  active: "var(--dms-sidebar-active)",
+  fill: "var(--dms-sidebar-active-fill)",
+  ink: "var(--dms-sidebar-on-active)",
+  highlighted: "var(--dms-sidebar-text-highlighted)",
+  hover: "var(--dms-sidebar-hover)",
+} as const satisfies ActiveColours;
+
+const MENU_STYLES = {
+  tinted: TINTED_MENU,
+  solid: SOLID_MENU,
+  outline: OUTLINE_MENU,
 } as const satisfies Readonly<
-  Record<
-    (typeof SETTING_CHOICES.active)[number],
-    (colours: ActiveColours) => ActiveStyle
-  >
+  Record<ActiveStyleName, Readonly<Record<string, ActiveFill>>>
 >;
 
+const BAR_STYLES = {
+  tinted: TINTED_BAR,
+  solid: SOLID_BAR,
+  outline: OUTLINE_BAR,
+} as const satisfies Readonly<
+  Record<ActiveStyleName, Readonly<Record<string, ActiveFill>>>
+>;
+
+/**
+ * The places the active item draws in. A context names its variables by a
+ * prefix, the colours it reads and, for each style, the parts it fills: the
+ * menu fills a background, its hover, a text and a border, and the bar adds
+ * an icon and an underline.
+ */
 const ACTIVE_CONTEXTS = [
   {
     prefix: "--dms-nav-active",
-    active: "var(--ui-primary)",
-    fill: "var(--dms-accent-fill)",
-    ink: "var(--ui-on-primary)",
+    colours: PAGE_COLOURS,
+    styles: MENU_STYLES,
   },
   {
     prefix: "--dms-sidebar-nav-active",
-    active: "var(--dms-sidebar-active)",
-    fill: "var(--dms-sidebar-active-fill)",
-    ink: "var(--dms-sidebar-on-active)",
+    colours: SIDEBAR_COLOURS,
+    styles: MENU_STYLES,
+  },
+  {
+    prefix: "--dms-nav-bar-active",
+    colours: PAGE_COLOURS,
+    styles: BAR_STYLES,
   },
 ] as const;
 
-function navActive(style: keyof typeof ACTIVE_STYLES): ChoiceVariables {
+function navActive(style: ActiveStyleName): ChoiceVariables {
   const variables = new Map<string, string>();
-  for (const { prefix, ...colours } of ACTIVE_CONTEXTS) {
-    const { bg, bgHover, text, border } = ACTIVE_STYLES[style](colours);
-    variables.set(`${prefix}-bg`, bg);
-    variables.set(`${prefix}-bg-hover`, bgHover);
-    variables.set(`${prefix}-text`, text);
-    variables.set(`${prefix}-border`, border);
+  for (const { prefix, colours, styles } of ACTIVE_CONTEXTS) {
+    for (const [part, fill] of Object.entries<ActiveFill>(styles[style])) {
+      variables.set(`${prefix}-${part}`, fill(colours));
+    }
   }
   return Object.fromEntries(variables);
 }
