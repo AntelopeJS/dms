@@ -15,6 +15,10 @@ const designAnswer = z.object({
   ok: z.literal(true),
   data: z.object({
     componentsCss: z.string(),
+    ui: z.record(
+      z.string(),
+      z.object({ defaultVariants: z.record(z.string(), z.string()) }),
+    ),
     design: z.object({
       version: z.string(),
       document: z
@@ -30,7 +34,13 @@ const designAnswer = z.object({
 
 const previewAnswer = z.object({
   ok: z.literal(true),
-  data: z.object({ componentsCss: z.string() }),
+  data: z.object({
+    componentsCss: z.string(),
+    ui: z.record(
+      z.string(),
+      z.object({ defaultVariants: z.record(z.string(), z.string()) }),
+    ),
+  }),
 });
 
 const refusal = z.object({
@@ -65,6 +75,11 @@ describe("[unit] mockup design routes, atom settings", function () {
   async function surfaceCss(): Promise<string> {
     const answer = await served().owner.get(MOCKUP_DESIGN_API);
     return designAnswer.parse(answer.data).data.componentsCss;
+  }
+
+  async function atomUi() {
+    const answer = await served().owner.get(MOCKUP_DESIGN_API);
+    return designAnswer.parse(answer.data).data.ui;
   }
 
   it("writes an atom setting into theme.json and takes it back with null (fails when the theme patch drops components)", async () => {
@@ -112,6 +127,29 @@ describe("[unit] mockup design routes, atom settings", function () {
     );
     expect(preview.data.componentsCss).to.include("border-radius: 0;");
     expect((await read()).version).to.equal(version);
+  });
+
+  it("answers the default variants of the atoms with the rules, for the design read and for a preview (fails when the page preview cannot draw the fill and the colour a design sets)", async () => {
+    const { owner } = served();
+    expect(await atomUi()).to.deep.equal({});
+
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Outline the buttons",
+      theme: { components: { button: { "*": { fill: "outline" } } } },
+      expectedVersion: (await read()).version,
+    });
+    expect((await atomUi()).button?.defaultVariants.variant).to.equal(
+      "outline",
+    );
+
+    const preview = previewAnswer.parse(
+      (
+        await owner.post(`${MOCKUP_DESIGN_API}/preview`, {
+          theme: { components: { badge: { "*": { color: "success" } } } },
+        })
+      ).data,
+    );
+    expect(preview.data.ui.badge?.defaultVariants.color).to.equal("success");
   });
 
   it("refuses an atom setting off the closed list and writes nothing (fails when theme.json takes any setting)", async () => {
