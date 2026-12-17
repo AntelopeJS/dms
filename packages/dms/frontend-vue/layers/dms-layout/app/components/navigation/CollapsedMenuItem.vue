@@ -74,6 +74,7 @@ const theme = tv({
 <script setup lang="ts">
 import { DmsLink } from "#dms/frontend-module";
 import { PREVIEW_LOCK_ICON } from "#dms-ui/app/entries/utils/permissionPreview";
+import type { NavigationMenuItem } from "@nuxt/ui";
 import type { DmsMenuItem } from "#dms-core/app/types/menu";
 
 export interface CollapsedMenuItemProps {
@@ -87,12 +88,7 @@ const props = withDefaults(defineProps<CollapsedMenuItemProps>(), {
   level: 0,
 });
 
-interface ActiveTree {
-  active?: boolean;
-  children?: readonly ActiveTree[];
-}
-
-function holdsCurrent(item: ActiveTree): boolean {
+function holdsCurrent(item: NavigationMenuItem): boolean {
   return item.active === true || (item.children ?? []).some(holdsCurrent);
 }
 
