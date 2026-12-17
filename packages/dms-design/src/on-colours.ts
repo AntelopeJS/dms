@@ -49,7 +49,7 @@ export function prepareOnColours(
 }
 
 function opaque(expression: string, values: ValueReader): Srgb | undefined {
-  const text = evaluate(expression, values.read);
+  const text = evaluate(expression, values);
   const color = text === undefined ? undefined : parseSrgb(text);
   return color?.alpha === 1 ? color : undefined;
 }

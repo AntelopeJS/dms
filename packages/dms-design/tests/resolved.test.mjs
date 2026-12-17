@@ -172,6 +172,17 @@ await test("a var() fallback stands in for a variable no source declares and giv
   );
 });
 
+await test("a fallback nested in another resolves, and a variable that is declared but has no value leaves the formula that reads it without one, as the browser keeps the declared value; a compiler that resolves one level of var() only, or lets the fallback stand in for a declared variable, fails it", () => {
+  assert.deepEqual(
+    mixed({
+      "--nested": "calc(var(--nowhere, var(--nothing, 3px)) * 2)",
+      "--hidden": "var(--nowhere)",
+      "--reads-hidden": "calc(var(--hidden, 9px) * 2)",
+    }),
+    { "--nested": "calc(3px * 2)" },
+  );
+});
+
 await test("formulas that read each other resolve in any order, and a cycle has no value; a compiler that recurses forever or depends on the declaration order fails it", () => {
   assert.deepEqual(
     mixed(

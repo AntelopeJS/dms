@@ -91,13 +91,16 @@ function asSrgbText(text: string): string {
 
 export function evaluate(
   expression: string,
-  valueOf: (variable: string) => string | undefined,
+  values: ValueReader,
 ): string | undefined {
-  const substituted = expression.replaceAll(
-    REFERENCE,
-    (reference: string, name: string, fallback?: string) =>
-      valueOf(name) ?? fallback ?? reference,
-  );
+  const substitute = (reference: string, name: string, fallback?: string) =>
+    values.read(name) ??
+    (values.variables.has(name) ? reference : (fallback ?? reference));
+  let substituted = expression;
+  for (let before = ""; before !== substituted;) {
+    before = substituted;
+    substituted = substituted.replaceAll(REFERENCE, substitute);
+  }
   if (substituted.includes("var(")) return undefined;
   const mixed = withColorMixes(substituted);
   return mixed === undefined ? undefined : asSrgbText(mixed);
@@ -124,6 +127,11 @@ export function valueReader(
   );
   const values = new Map<string, string>();
   const evaluating = new Set<string>();
+  const variables: ReadonlySet<string> = new Set([
+    ...byVariable.keys(),
+    ...roleSteps.keys(),
+    ...formulas.keys(),
+  ]);
   const read = (variable: string): string | undefined => {
     const known = values.get(variable);
     if (known !== undefined) return known;
@@ -135,20 +143,14 @@ export function valueReader(
     else if (step !== undefined) value = read(step);
     else if (formula !== undefined && !evaluating.has(variable)) {
       evaluating.add(variable);
-      value = evaluate(formula, read);
+      value = evaluate(formula, reader);
       evaluating.delete(variable);
     }
     if (value !== undefined) values.set(variable, value);
     return value;
   };
-  return {
-    variables: new Set([
-      ...byVariable.keys(),
-      ...roleSteps.keys(),
-      ...formulas.keys(),
-    ]),
-    read,
-  };
+  const reader: ValueReader = { variables, read };
+  return reader;
 }
 
 export function resolvedValues(reader: ValueReader): Record<string, string> {
