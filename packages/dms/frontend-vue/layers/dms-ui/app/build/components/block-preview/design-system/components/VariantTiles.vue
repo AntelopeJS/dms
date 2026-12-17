@@ -38,9 +38,11 @@ const FILLS_TILE: ReadonlySet<AtomName> = new Set([
   "kpi",
   "table",
   "tabs",
+  "sidebar",
+  "nav",
 ]);
 
-const label = (sample: RegistryVariant): string =>
+const label =(sample: RegistryVariant): string =>
   variantLabel(sample.atom, sample.variant, t, te);
 const countOf = (sample: RegistryVariant): number =>
   props.usages.filter(
