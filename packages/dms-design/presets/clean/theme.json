@@ -1,6 +1,20 @@
 {
   "resolver": "tokens/design.resolver.json",
   "roles": {
-    "primary": "blue"
+    "primary": "blue",
+    "secondary": "indigo"
+  },
+  "components": {
+    "card": {
+      "*": {
+        "radius": "lg"
+      }
+    },
+    "chart": {
+      "*": {
+        "legendMarker": "circle",
+        "grid": "dashed"
+      }
+    }
   }
 }

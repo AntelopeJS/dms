@@ -2,6 +2,34 @@
   "resolver": "tokens/design.resolver.json",
   "colorModes": ["dark"],
   "roles": {
-    "primary": "lime"
+    "primary": "lime",
+    "secondary": "cyan",
+    "neutral": "zinc"
+  },
+  "components": {
+    "card": {
+      "*": {
+        "radius": "none"
+      }
+    },
+    "label": {
+      "*": {
+        "case": "uppercase",
+        "tracking": "widest"
+      }
+    },
+    "nav": {
+      "*": {
+        "active": "solid"
+      }
+    },
+    "chart": {
+      "*": {
+        "seriesFill": "hatched",
+        "legendMarker": "square",
+        "barRadius": "none",
+        "grid": "dashed"
+      }
+    }
   }
 }

@@ -1,6 +1,34 @@
 {
   "resolver": "tokens/design.resolver.json",
   "roles": {
-    "primary": "yellow"
+    "primary": "zinc",
+    "secondary": "pink",
+    "neutral": "zinc"
+  },
+  "components": {
+    "card": {
+      "*": {
+        "radius": "sm"
+      }
+    },
+    "label": {
+      "*": {
+        "case": "uppercase",
+        "weight": "semibold"
+      }
+    },
+    "nav": {
+      "*": {
+        "active": "solid"
+      }
+    },
+    "chart": {
+      "*": {
+        "seriesFill": "outlined",
+        "legendMarker": "square",
+        "barRadius": "none",
+        "grid": "solid"
+      }
+    }
   }
 }

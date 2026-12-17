@@ -1,1 +1,105 @@
-{}
+{
+  "ui": {
+    "radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.25,
+        "unit": "rem"
+      }
+    }
+  },
+  "border-width": {
+    "thin": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "thick": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    }
+  },
+  "font-weight": {
+    "medium": {
+      "$type": "fontWeight",
+      "$value": 600
+    },
+    "semibold": {
+      "$type": "fontWeight",
+      "$value": 800
+    }
+  },
+  "dms": {
+    "chart-1": {
+      "$type": "color",
+      "$value": "{color.yellow.400}"
+    },
+    "sidebar": {
+      "bg": {
+        "$type": "color",
+        "$value": "{color.yellow.300}"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff"
+        }
+      },
+      "field": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff"
+        }
+      },
+      "text-highlighted": {
+        "$type": "color",
+        "$value": "{color.zinc.950}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{color.zinc.950}"
+      },
+      "text-toned": {
+        "$type": "color",
+        "$value": "{color.zinc.900}"
+      },
+      "text-muted": {
+        "$type": "color",
+        "$value": "{color.zinc.800}"
+      },
+      "text-dimmed": {
+        "$type": "color",
+        "$value": "{color.zinc.700}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{color.zinc.950}"
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "{color.yellow.200}"
+      },
+      "active": {
+        "$type": "color",
+        "$value": "{color.zinc.950}"
+      },
+      "active-fill": {
+        "$type": "color",
+        "$value": "{color.zinc.950}"
+      },
+      "on-active": {
+        "$type": "color",
+        "$value": "{color.yellow.300}"
+      }
+    }
+  }
+}
