@@ -41,11 +41,8 @@ const barRadius = (value: string): ChoiceVariables => ({
   "--dms-chart-bar-radius": value,
 });
 
-/**
- * Today's bar corner: three quarters of `--ui-radius`, which is 4 px under the
- * DMS default's `calc(0.5rem / 1.5)`.
- */
-const DEFAULT_BAR_RADIUS = "calc(var(--ui-radius) * 0.75)";
+/** Today's bar corner: 4 px in every design, whatever its `ui.radius`. */
+const DEFAULT_BAR_RADIUS = "4px";
 
 /**
  * The variables of the `chart` atom's choices. The first value of each key is

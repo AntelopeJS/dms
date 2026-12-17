@@ -20,7 +20,7 @@ A choice compiles to CSS variables, never to a rule: it adds no rule to `css`, n
 
 | Setting | Variable | Value |
 | --- | --- | --- |
-| `barRadius` | `--dms-chart-bar-radius` | `default`: `calc(var(--ui-radius) * 0.75)`, which is 4 px under the DMS default; `none`: `0`; `xs` to `xl`: `var(--radius-<step>)`; `2xl`: `calc(var(--ui-radius) * 4)`; `full`: `calc(infinity * 1px)` |
+| `barRadius` | `--dms-chart-bar-radius` | `default`: `4px`, the corner the charts draw today whatever the design's `ui.radius`; `none`: `0`; `xs` to `xl`: `var(--radius-<step>)`; `2xl`: `calc(var(--ui-radius) * 4)`; `full`: `calc(infinity * 1px)` |
 | `legendMarker` | `--dms-chart-marker-radius` | `square`: `var(--radius-xs)`; `circle`: `calc(infinity * 1px)` |
 | `grid` | `--dms-chart-grid-style` | the value itself |
 | `seriesFill` | `--dms-chart-series-fill` | the value itself |

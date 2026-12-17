@@ -44,7 +44,7 @@ const HATCH =
   "repeating-linear-gradient(-45deg, transparent 0 2px, var(--ui-bg) 2px 4px)";
 
 const BAR_RADIUS = {
-  default: "calc(var(--ui-radius) * 0.75)",
+  default: "4px",
   none: "0",
   xs: "var(--radius-xs)",
   sm: "var(--radius-sm)",
@@ -137,11 +137,7 @@ await test("the default compile gives today's look: a bar corner of 4 px, the sq
     CHOICE_VARIABLES.map((name) => light.get(name)),
   );
   for (const [name, values] of valueSets(compiled)) {
-    assert.equal(
-      values["--dms-chart-bar-radius"],
-      "calc(calc(0.5rem / 1.5) * 0.75)",
-      name,
-    );
+    assert.equal(values["--dms-chart-bar-radius"], "4px", name);
     assert.equal(values["--dms-chart-font"], values["--font-label"], name);
     for (const variable of CHOICE_VARIABLES) {
       assert.ok(values[variable] !== undefined, `${variable} ${name}`);
@@ -180,7 +176,22 @@ await test("the chart's variables are declared in the light and the dark blocks,
   }
 });
 
-await test("barRadius gives the value of each step of the radius scale and, for default, three quarters of the radius unit; a table that reads the step's own radius for default, or maps 2xl or full to a variable no source declares, fails it", () => {
+await test("barRadius default is 4 px under a design with another radius unit, as the charts draw today in every design; a default that scales with ui.radius fails it", () => {
+  const rounder = compiledWith(
+    {},
+    {
+      ui: {
+        radius: { $type: "dimension", $value: { value: 1.5, unit: "rem" } },
+      },
+    },
+  );
+  for (const [name, values] of valueSets(rounder)) {
+    assert.equal(values["--ui-radius"], "1.5rem", name);
+    assert.equal(values["--dms-chart-bar-radius"], "4px", name);
+  }
+});
+
+await test("barRadius gives the value of each step of the radius scale and, for default, 4 px; a table that reads the step's own radius for default, or maps 2xl or full to a variable no source declares, fails it", () => {
   assert.deepEqual(SETTING_CHOICES.barRadius, [
     "default",
     ...SETTING_STEPS.radius,
