@@ -45,11 +45,11 @@ export function renderDesignMarkdown(
   const variables = [
     "## Public variables",
     "",
-    "The only variables a sketch or a custom component may read. Any other variable belongs to the DMS and may change.",
+    "The only variables a sketch or a custom component may read. Any other belongs to the DMS and may change.",
     "",
     ...(lines.length === 0 ? ["- None."] : lines),
     "",
-    "Pick a color by its role, such as a `tone` prop, or by one of these variables: write no hex, rgb or hsl value, and read no other variable.",
+    "Pick a color by its role, such as a `tone` prop, or by one of these variables: write no hex, rgb or hsl value, and read no other.",
   ].join("\n");
   return `${compiled.context}\n${[variables, ...sections].join("\n\n")}\n\nGenerated from the design system in \`design/\`: change the design system, not this file.\n`;
 }
