@@ -104,6 +104,13 @@ const THEME_PATCH = z
       .describe(
         "The palette of each color role: a Tailwind palette (`violet`), or one the tokens declare (`brand` for `color.brand.50` to `color.brand.950`). `null` gives a role back to the DMS default.",
       ),
+    colorModes: z
+      .array(z.enum(["light", "dark"]))
+      .nullable()
+      .optional()
+      .describe(
+        'The color modes the design system supports: `["light"]`, `["dark"]` or both. A system with one mode renders in it whatever the person picks, and its resolver may leave out the other mode. `null` gives back both.',
+      ),
     inputRoles: z
       .record(z.string(), z.enum(ROLES).nullable())
       .nullable()

@@ -135,6 +135,7 @@ export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   return {
     colors: { ...compiled.uiColors },
     inputRoles: { ...compiled.inputRoles },
+    colorModes: [...compiled.colorModes],
     values: {
       light: { ...compiled.resolved.light },
       dark: { ...compiled.resolved.dark },
