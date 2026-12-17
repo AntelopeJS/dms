@@ -87,7 +87,7 @@ function offsetOf(sourceCode, node, text) {
  * @param {Bindings} bindings
  * @returns {Token[]} The class tokens of the static `class` and every `:class`.
  */
-function classTokens(sourceCode, attributes, bindings) {
+export function classTokens(sourceCode, attributes, bindings) {
   /** @type {Token[]} */
   const tokens = [];
   /**

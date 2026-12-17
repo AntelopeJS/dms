@@ -12,7 +12,7 @@ const CODE_ELEMENTS = new Set(["code", "pre", "kbd", "samp"]);
  * @param {unknown} value
  * @returns {value is Record<string, unknown>} Whether `value` is an object.
  */
-function isRecord(value) {
+export function isRecord(value) {
   return typeof value === "object" && value !== null;
 }
 
@@ -20,7 +20,7 @@ function isRecord(value) {
  * @param {unknown} value
  * @returns {value is string} Whether `value` is a string.
  */
-function isString(value) {
+export function isString(value) {
   return typeof value === "string";
 }
 
@@ -28,7 +28,7 @@ function isString(value) {
  * @param {unknown} node
  * @returns {Generator<Record<string, unknown>>} `node` and each ancestor above it.
  */
-function* ancestry(node) {
+export function* ancestry(node) {
   for (let step = node; isRecord(step); step = step.parent) yield step;
 }
 
@@ -36,7 +36,7 @@ function* ancestry(node) {
  * @param {Record<string, unknown>} property An object property.
  * @returns {string | undefined} The name its key writes.
  */
-function propertyName({ key }) {
+export function propertyName({ key }) {
   if (!isRecord(key)) return undefined;
   if (key.type === "Identifier" && isString(key.name)) return key.name;
   return key.type === "Literal" && isString(key.value) ? key.value : undefined;

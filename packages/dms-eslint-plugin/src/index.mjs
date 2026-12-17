@@ -37,6 +37,8 @@ const RULES = {
     "Disallow a full radius outside an avatar instead of the pill radius.",
   "no-mono-outside-code":
     "Disallow the code font outside code content instead of the label and data fonts.",
+  "no-raw-nav-style":
+    "Disallow a style of the sidebar or of the active menu item that does not come from the nav and sidebar variables.",
 };
 
 const FIXABLE = new Set([
@@ -106,6 +108,7 @@ const rules = {
   "no-raw-border-width": ruleModule("no-raw-border-width"),
   "no-full-radius": ruleModule("no-full-radius"),
   "no-mono-outside-code": ruleModule("no-mono-outside-code"),
+  "no-raw-nav-style": ruleModule("no-raw-nav-style"),
 };
 
 /** @type {import("eslint").Linter.RulesRecord} */

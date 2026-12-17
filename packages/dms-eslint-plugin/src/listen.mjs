@@ -6,6 +6,7 @@ import {
   isDeclarationNode,
 } from "./css-language.mjs";
 import { scaleOfProperty } from "./properties.mjs";
+import { navStyleListener } from "./nav-style-listener.mjs";
 import { createReader } from "./reader.mjs";
 import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { undoListener } from "./undo-listener.mjs";
@@ -218,6 +219,7 @@ export function listen(context, rule) {
   const template = hasTemplateVisitor(services) ? services : undefined;
   if (rule === "no-raw-control") return controlListener(context, template);
   if (rule === "no-undo-class") return undoListener(context, template);
+  if (rule === "no-raw-nav-style") return navStyleListener(context, template);
   const reader = createReader(context, rule);
   if (context.sourceCode instanceof CssSourceCode)
     return {
