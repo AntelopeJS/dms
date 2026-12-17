@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { PreviewSystemAssets } from "./blockPreviewVariables";
+import type {
+  PreviewAtoms,
+  PreviewSystemAssets,
+} from "./blockPreviewVariables";
 import { logoTiles, previewLogos } from "./designLogos";
 import {
   type CompiledValues,
@@ -114,6 +117,7 @@ export function parseDesignRestore(
 export interface PreviewedDesign {
   values: CompiledValues;
   componentsCss: string;
+  ui: PreviewAtoms["ui"];
   colors: Partial<Record<DesignRole, string>>;
   document: DesignDocument | undefined;
   logos: ReadonlyMap<string, string>;
@@ -121,10 +125,16 @@ export interface PreviewedDesign {
 
 /** What `version` draws as a preview. */
 export function previewedDesign(version: DesignVersion): PreviewedDesign {
-  const { values, increasedContrast = values, componentsCss } = version.preview;
+  const {
+    values,
+    increasedContrast = values,
+    componentsCss,
+    ui,
+  } = version.preview;
   return {
     values: { ...values, increasedContrast },
     componentsCss,
+    ui,
     colors: version.preview.colors ?? {},
     document: version.document,
     logos: new Map(Object.entries(version.logos)),

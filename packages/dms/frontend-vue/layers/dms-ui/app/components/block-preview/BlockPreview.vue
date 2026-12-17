@@ -107,6 +107,7 @@ const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
       brand: useDmsAppConfig().branding,
+      ui: useDmsAppConfig().ui,
       initialState,
       setLocale: switchLocale,
       fixturesOnly: isFixturesOnly,

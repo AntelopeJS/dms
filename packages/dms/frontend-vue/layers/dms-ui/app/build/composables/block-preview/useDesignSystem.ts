@@ -1,5 +1,6 @@
 import { computed, ref, type Ref, shallowRef, watch } from "vue";
 import type {
+  PreviewAtoms,
   PreviewSystemAssets,
   PreviewVariables,
 } from "../../utils/blockPreviewVariables";
@@ -99,7 +100,7 @@ async function compiled(
   options: DesignSystemOptions,
   patch: DesignPatch,
   query: string,
-): Promise<{ values: CompiledValues; componentsCss: string } | undefined> {
+): Promise<{ values: CompiledValues; atoms: PreviewAtoms } | undefined> {
   const answer = parsePreview(
     await options
       .authFetch(`${DESIGN_API}/preview${query}`, {
@@ -109,8 +110,11 @@ async function compiled(
       .catch(() => undefined),
   );
   if (!answer?.ok) return undefined;
-  const { values, increasedContrast = values, componentsCss } = answer.data;
-  return { values: { ...values, increasedContrast }, componentsCss };
+  const { values, increasedContrast = values, componentsCss, ui } = answer.data;
+  return {
+    values: { ...values, increasedContrast },
+    atoms: { css: componentsCss, ui },
+  };
 }
 
 async function compile(
@@ -141,6 +145,10 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
     target.logoUrl(slot, scheme, options.logoUrl(slot, scheme));
 }
 
+function atomsOf(design: DesignSnapshot | undefined): PreviewAtoms {
+  return { css: design?.componentsCss ?? "", ui: design?.ui ?? {} };
+}
+
 /**
  * What a change being made draws, before it is written: `preview` asks the
  * dev server for the compile, the latest drag step only,
@@ -148,9 +156,11 @@ function servedLogo(options: DesignSystemOptions, target: DesignTarget) {
  * stylesheet to draw it, in both schemes, until `settle` says the stylesheet
  * holds the written design. `writtenDesign` is what they draw once no change
  * being made shows. `shownCss` is the rules of the atom settings the design
- * surfaces draw: the change's, else the design's. A `previewed` version of
- * the design system comes before both: it is what every one of them draws
- * while it shows, and nothing written is drawn under it.
+ * surfaces draw: the change's, else the design's. A page preview of a system
+ * other than the platform's draws the same atoms, which ride its variables.
+ * A `previewed` version of the design system comes before both: it is what
+ * every one of them draws while it shows, and nothing written is drawn
+ * under it.
  */
 function useUnwrittenDesign(
   options: DesignSystemOptions,
@@ -159,33 +169,38 @@ function useUnwrittenDesign(
   previewed: Readonly<Ref<PreviewedDesign | undefined>>,
 ) {
   const unwritten = shallowRef<CompiledValues>();
-  const unwrittenCss = shallowRef<string>();
+  const unwrittenAtoms = shallowRef<PreviewAtoms>();
   const drawn = shallowRef<{ values: DesignValues; fingerprint: string }>();
   let generation = 0;
 
   const shown = computed(
     () => previewed.value?.values ?? unwritten.value ?? snapshot.value?.values,
   );
-  const shownCss = computed(
-    () =>
-      previewed.value?.componentsCss ??
-      unwrittenCss.value ??
-      snapshot.value?.componentsCss ??
-      "",
+  const shownAtoms = computed(
+    (): PreviewAtoms =>
+      (previewed.value && {
+        css: previewed.value.componentsCss,
+        ui: previewed.value.ui,
+      }) ??
+      unwrittenAtoms.value ??
+      atomsOf(snapshot.value),
   );
+  const shownCss = computed(() => shownAtoms.value.css);
   function variablesOf(
     values: DesignValues | undefined,
     assets: PreviewSystemAssets | undefined,
+    atoms: PreviewAtoms,
   ): PreviewVariables {
     if (!drawn.value || !values) return {};
     const changed = changedValues(drawn.value.values, values);
     if (!assets) return isEmptyValues(changed) ? {} : changed;
-    return { ...changed, assets };
+    return { ...changed, assets, atoms };
   }
   const previewVariables = computed(() =>
     variablesOf(
       shown.value,
       previewed.value ? previewedAssets(previewed.value) : target.assets.value,
+      shownAtoms.value,
     ),
   );
   const writtenDesign = computed((): DrawnDesign | undefined => {
@@ -193,7 +208,11 @@ function useUnwrittenDesign(
     if (!drawn.value || !written) return undefined;
     return {
       fingerprint: drawn.value.fingerprint,
-      variables: variablesOf(written, target.assets.value),
+      variables: variablesOf(
+        written,
+        target.assets.value,
+        atomsOf(snapshot.value),
+      ),
     };
   });
 
@@ -202,7 +221,7 @@ function useUnwrittenDesign(
       const result = await compiled(options, patch, target.readQuery);
       if (result && asked === generation) {
         unwritten.value = result.values;
-        unwrittenCss.value = result.componentsCss;
+        unwrittenAtoms.value = result.atoms;
       }
     },
   );
@@ -232,14 +251,14 @@ function useUnwrittenDesign(
     drop: () => {
       generation += 1;
       unwritten.value = undefined;
-      unwrittenCss.value = undefined;
+      unwrittenAtoms.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
     show: (
       values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
     ) => {
       generation += 1;
-      unwrittenCss.value = undefined;
+      unwrittenAtoms.value = undefined;
       unwritten.value = values && {
         ...values,
         increasedContrast: values.increasedContrast ?? values,

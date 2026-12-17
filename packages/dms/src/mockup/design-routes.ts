@@ -144,6 +144,8 @@ export interface MockupDesignAnswer {
   hostedFonts: string[];
   /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
   componentsCss: DesignPreview["componentsCss"];
+  /** The `ui` app config of the design's atoms: the fill and the colour an instance that names none draws. */
+  ui: DesignPreview["ui"];
   /** What the platform system holds and compiles to, only when the system read is not the platform's: what the dashboard's stylesheet draws under it. */
   platform?: Pick<CompiledDesignValues, "values" | "increasedContrast"> & {
     document?: DesignDocument;
@@ -306,6 +308,7 @@ export function registerDesignRoutes(
         system: { ...system, seq: await design.history.newest(listed.name) },
         publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
         componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
+        ui: compiled?.ok ? compiled.data.ui : {},
         hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         fingerprint: await design.fingerprint(mockup),
       };

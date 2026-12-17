@@ -10,6 +10,7 @@ import {
   FAKE_SEED_ANCHOR,
   STEPS,
   fakeComponentsCss,
+  fakeComponentUi,
   fakeValues,
   group,
   lighter,
@@ -21,7 +22,13 @@ import {
   importAnswer,
   importBody,
 } from "./mockup-design-import";
-export { FAKE_SEED_ANCHOR, fakeComponentsCss, fakeValues, rolesOf };
+export {
+  FAKE_SEED_ANCHOR,
+  fakeComponentsCss,
+  fakeComponentUi,
+  fakeValues,
+  rolesOf,
+};
 import {
   type FakeSystem,
   type FakeUses,
@@ -189,6 +196,7 @@ export function snapshotAnswer(design: FakeDesign) {
       ],
       hostedFonts: ["Inter"],
       componentsCss: fakeComponentsCss(design.document),
+      ui: fakeComponentUi(design.document),
       fingerprint: fakeFingerprint(design.version),
     },
   };
@@ -267,6 +275,7 @@ export function fakeDesign(
             values,
             increasedContrast: values,
             componentsCss: fakeComponentsCss(previewed),
+            ui: fakeComponentUi(previewed),
           },
         };
       }

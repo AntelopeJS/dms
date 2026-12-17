@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, shallowRef, type App } from "vue";
-import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { applySystemLogo } from "../layers/dms-ui/app/entries/composables/block-preview/previewVariables";
-import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   MAX_PREVIEW_VARIABLE_LENGTH,
   MAX_PREVIEW_VARIABLES,
   parsePreviewMessage,
-  PREVIEW_CHANNEL,
   type PreviewInboundMessage,
   type PreviewVariables,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import {
+  accepts,
+  FakeResizeObserver,
+  message,
+  mountPreview,
+  parentWindow,
+  postFromParent,
+  unmountPreview,
+} from "./helpers/preview-frame";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import {
   flush,
@@ -34,15 +39,6 @@ const VARIABLES: PreviewVariables = {
   },
   dark: { "--ui-primary": "#60a5fa", "--ui-bg": "#0b0b0f" },
 };
-
-const message = (variables: JsonValue) => ({
-  channel: PREVIEW_CHANNEL,
-  type: "variables",
-  variables,
-});
-
-const accepts = (variables: JsonValue) =>
-  parsePreviewMessage(message(variables)) !== undefined;
 
 describe("the variables message", () => {
   it("accepts custom properties by scheme with the values a compiled design system gives (fails when it refuses colour functions, font stacks or calc)", () => {
@@ -93,39 +89,6 @@ describe("the variables message", () => {
   );
 });
 
-const parentWindow = { postMessage: vi.fn<(message: JsonValue) => void>() };
-let app: App | undefined;
-
-class FakeResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
-
-function mountPreview(): void {
-  const host = document.createElement("div");
-  document.body.append(host);
-  app = createApp(
-    defineComponent({
-      setup() {
-        const root = shallowRef<HTMLElement | null>(null);
-        useBlockPreviewEmbed({
-          root,
-          initialState: { tree: { type: "KpiCard" } },
-          setLocale: () => undefined,
-        });
-        return () => h("div", { ref: root });
-      },
-    }),
-  );
-  app.mount(host);
-}
-
-function postFromParent(data: JsonValue): void {
-  window.dispatchEvent(
-    new MessageEvent("message", { data, source: window.parent }),
-  );
-}
-
 /** Each rule of the preview's variables, its selector then each declaration. */
 function appliedRules(): Record<string, Record<string, string>> {
   const element = document.head.querySelector<HTMLStyleElement>(
@@ -157,8 +120,7 @@ describe("the preview applying the variables", () => {
   });
 
   afterEach(() => {
-    app?.unmount();
-    app = undefined;
+    unmountPreview();
     document.head.innerHTML = "";
     document.body.innerHTML = "";
     document.documentElement.removeAttribute("data-dms-preview-variables");
@@ -280,8 +242,7 @@ const SYSTEM_LOGOS = {
 
 describe("the assets of a design system in the variables message", () => {
   afterEach(() => {
-    app?.unmount();
-    app = undefined;
+    unmountPreview();
     document.head.innerHTML = "";
     document.body.innerHTML = "";
     vi.unstubAllGlobals();

@@ -1,12 +1,18 @@
+import { toRaw } from "vue";
 import { PREVIEW_THEMES, type PreviewTheme } from "../../utils/blockPreview";
+import { isRecord } from "../../utils/blockPreviewChannel";
+import { isString } from "#dms-core/app/utils/type-check";
 import type {
   DmsBrandingLogo,
+  DmsUiConfig,
   DmsLogoSources,
 } from "#dms-core/app/entries/shared/types/app-config";
 import type {
+  PreviewAtoms,
   PreviewSystemLogos,
   PreviewVariables,
 } from "../../utils/blockPreviewVariables";
+import { DMS_ATOM_DEFAULTS } from "../../utils/designAtomDefaults";
 
 /** The selector each scheme's variables are set under, as the compiled design system sets them, so a dark part of a light page reads the dark values. */
 const SCHEME_SELECTORS: Readonly<Record<PreviewTheme, string>> = {
@@ -41,7 +47,7 @@ function variablesSheet(): CSSStyleSheet | null {
  */
 export function applyVariables(
   variables: PreviewVariables,
-  page?: { brand?: { logo?: DmsBrandingLogo } },
+  page?: { brand?: { logo?: DmsBrandingLogo }; ui?: AtomConfigs },
 ): void {
   const sheet = variablesSheet();
   if (!sheet) return;
@@ -66,6 +72,7 @@ export function applyVariables(
   );
   applySystemFaces(variables.assets?.faces);
   applySystemLogo(page?.brand?.logo, variables.assets?.logo);
+  applySystemAtoms(page?.ui, variables.atoms);
 }
 
 const FACES_ATTRIBUTE = "data-dms-system-faces";
@@ -141,4 +148,100 @@ export function applySystemLogo(
     if (isOurs) logo[slot] = { ...projectLogo };
     slots[slot] = { projectLogo, systemLogo: undefined };
   }
+}
+
+const ATOMS_ATTRIBUTE = "data-dms-preview-atoms";
+const SURFACE_ATTRIBUTE = "data-dms-design-surface";
+
+type DefaultVariants = Readonly<Record<string, string>>;
+
+const DMS_DEFAULTS = new Map<string, DefaultVariants>(
+  Object.entries(DMS_ATOM_DEFAULTS),
+);
+
+/** The app config's `ui`: by Nuxt UI key, the config of an atom. */
+export type AtomConfigs = DmsUiConfig;
+
+interface DrawnDefaults {
+  before: DefaultVariants | undefined;
+  ours: DefaultVariants;
+  created: boolean;
+}
+
+const drawnDefaults = new WeakMap<AtomConfigs, Map<string, DrawnDefaults>>();
+
+function isDefaultVariants(value: unknown): value is DefaultVariants {
+  return isRecord(value) && Object.values(value).every(isString);
+}
+
+function applyAtomDefaults(
+  ui: AtomConfigs,
+  atoms: PreviewAtoms | undefined,
+): void {
+  const drawn = drawnDefaults.get(ui) ?? new Map<string, DrawnDefaults>();
+  drawnDefaults.set(ui, drawn);
+  const keys = new Set([
+    ...drawn.keys(),
+    ...(atoms ? [...DMS_DEFAULTS.keys(), ...Object.keys(atoms.ui)] : []),
+  ]);
+  for (const key of keys) {
+    const held = drawn.get(key);
+    const standingEntry = ui[key];
+    const entry = isRecord(standingEntry) ? standingEntry : undefined;
+    const standing = isDefaultVariants(entry?.defaultVariants)
+      ? toRaw(entry.defaultVariants)
+      : undefined;
+    const isOurs = held !== undefined && standing === held.ours;
+    if (!atoms) {
+      if (held && entry && isOurs) {
+        if (held.before === undefined) delete entry.defaultVariants;
+        else entry.defaultVariants = held.before;
+        if (held.created && Object.keys(entry).length === 0)
+          Reflect.deleteProperty(ui, key);
+      }
+      drawn.delete(key);
+      continue;
+    }
+    const before = isOurs ? held.before : standing;
+    const own = Object.hasOwn(atoms.ui, key)
+      ? atoms.ui[key]?.defaultVariants
+      : undefined;
+    const ours = { ...before, ...DMS_DEFAULTS.get(key), ...own };
+    if (entry) entry.defaultVariants = ours;
+    else ui[key] = { defaultVariants: ours };
+    drawn.set(key, {
+      before,
+      ours,
+      created: isOurs ? held.created : entry === undefined,
+    });
+  }
+}
+
+/**
+ * Draws the atom settings of a design system in a page preview, in place of
+ * the last ones, or takes them off with none: its rules in a style element,
+ * `<html>` marked as a design surface so the rules reach the page and the
+ * platform's own stop, and the default variants of the atoms over the app
+ * config's. The app config's own come back once the atoms go.
+ */
+export function applySystemAtoms(
+  ui: AtomConfigs | undefined,
+  atoms: PreviewAtoms | undefined,
+  target: Document = document,
+): void {
+  const element = target.head.querySelector<HTMLStyleElement>(
+    `style[${ATOMS_ATTRIBUTE}]`,
+  );
+  const drawn = atoms !== undefined;
+  if (drawn) {
+    const style = element ?? target.createElement("style");
+    style.setAttribute(ATOMS_ATTRIBUTE, "");
+    if (style.textContent !== atoms.css) style.textContent = atoms.css;
+    if (!element) target.head.append(style);
+    target.documentElement.setAttribute(SURFACE_ATTRIBUTE, "");
+  } else {
+    element?.remove();
+    target.documentElement.removeAttribute(SURFACE_ATTRIBUTE);
+  }
+  if (ui) applyAtomDefaults(ui, atoms);
 }
