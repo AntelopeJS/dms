@@ -80,7 +80,7 @@ const theme = tv({
     disabled: { true: { root: "opacity-50" } },
     active: {
       true: {
-        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented ring-inset hover:bg-(--dms-surface-card)",
+        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-(--dms-control-shadow) ring ring-accented ring-inset hover:bg-(--dms-surface-card)",
         count: "text-primary bg-(--dms-accent-tint)",
       },
       false: {

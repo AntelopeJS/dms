@@ -3,12 +3,14 @@ import type {
   ChoiceKey,
   ComponentAtomName,
   ComponentSettings,
+  ShadowStyle,
 } from "@antelopejs/dms-design";
 import design from "virtual:dms-design";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./atomKey";
 import { DMS_ATOM_DEFAULTS } from "./designAtomDefaults";
 import { DESIGN_ROLES, type DesignDocument } from "./designSystem";
+import type { DesignChange } from "./designSystemEdits";
 
 export { atomKey, type AtomName };
 
@@ -70,6 +72,10 @@ export function choiceSettings(
   );
 }
 
+/** The shadow styles of the cards and the controls, the first being the DMS default's. */
+export const SHADOW_STYLES: readonly ShadowStyle[] =
+  design.settingChoices.cardShadow;
+
 /** Each canvas atom's settings: the closed list of `@antelopejs/dms-design`, nothing for the atoms it does not tune yet. */
 export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   button: tunedEntry("button"),
@@ -78,6 +84,8 @@ export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   card: tunedEntry("card"),
   sidebar: tunedEntry("sidebar"),
   nav: tunedEntry("nav"),
+  iconWell: tunedEntry("iconWell"),
+  surface: tunedEntry("surface"),
   tabs: NOT_TUNED,
   status: NOT_TUNED,
   kpi: NOT_TUNED,
@@ -124,6 +132,39 @@ export function componentSettings(
     if (isTunedName(name)) settings[name] = scopes;
   }
   return settings;
+}
+
+/**
+ * The shadow style the cards and the controls share in the design system: the
+ * DMS default's when it sets neither, and undefined when they differ.
+ */
+export function shadowStyleOf(
+  document: DesignDocument | undefined,
+): ShadowStyle | undefined {
+  const wide = componentSettings(document).surface?.["*"];
+  const [fallback] = SHADOW_STYLES;
+  const card = wide?.cardShadow ?? fallback;
+  if (card !== (wide?.controlShadow ?? fallback)) return undefined;
+  return SHADOW_STYLES.find((style) => style === card);
+}
+
+/**
+ * The change that gives the cards and the controls one shadow style. The
+ * DMS default's style is written as nothing, so the design system holds no
+ * setting for it.
+ */
+export function shadowChange(style: ShadowStyle): DesignChange {
+  const value = style === SHADOW_STYLES[0] ? null : style;
+  return {
+    kind: "atoms",
+    changes: (["cardShadow", "controlShadow"] as const).map((key) => ({
+      kind: "atom",
+      atom: "surface",
+      scope: "*",
+      key,
+      value,
+    })),
+  };
 }
 
 /** The settings of `atom` by scope, none for an atom the design system does not tune. */

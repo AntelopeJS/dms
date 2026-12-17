@@ -18,7 +18,10 @@ import {
   ATOM_CATALOG,
   type AtomName,
 } from "../layers/dms-ui/app/entries/utils/designComponents";
-import { tunerTarget } from "../layers/dms-ui/app/entries/utils/designTuner";
+import {
+  designRungs,
+  tunerTarget,
+} from "../layers/dms-ui/app/entries/utils/designTuner";
 import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-ui-stubs";
 
@@ -36,8 +39,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+type ChoiceAtom = "sidebar" | "nav" | "iconWell" | "surface";
+
 function fakeTuning(
-  atom: "sidebar" | "nav",
+  atom: ChoiceAtom,
   settings: Partial<Record<ChoiceKey, string>>,
 ): Pick<ComponentsDesign, "settings" | "catalog"> {
   return {
@@ -50,7 +55,7 @@ const Passthrough: FunctionalComponent = (_props, { slots }) =>
   h("span", slots.default?.());
 
 async function mount(
-  atom: "sidebar" | "nav",
+  atom: ChoiceAtom,
   settings: Partial<Record<ChoiceKey, string>> = {},
 ) {
   const picked: Parameters<TunerWriter["pick"]>[0][] = [];
@@ -118,5 +123,85 @@ describe("the Tuner's choices", () => {
     expect(picked).toEqual([
       { atom: "sidebar", scope: "*", key: "layout", value: null },
     ]);
+  });
+});
+
+describe("the Tuner's choices of the icon well and the surface", () => {
+  const groups = () =>
+    [...host.querySelectorAll<HTMLElement>("[data-dms-tuner-choice]")].map(
+      (group) => ({
+        key: group.dataset.dmsTunerChoiceKey,
+        values: [
+          ...group.querySelectorAll<HTMLElement>(
+            "[data-dms-tuner-choice-value]",
+          ),
+        ].map((radio) => radio.dataset.dmsTunerChoiceValue),
+      }),
+    );
+
+  it("offers the icon well's corners and the surface's border and two shadows, one radio group each, with every value the closed list names in its order (fails when a value or a group is missing, or the shadows share one group)", async () => {
+    await mount("iconWell");
+    expect(groups()).toEqual([
+      { key: "corners", values: [...SETTING_CHOICES.corners] },
+    ]);
+    app?.unmount();
+    host.remove();
+
+    await mount("surface");
+    expect(groups()).toEqual([
+      { key: "border", values: [...SETTING_CHOICES.border] },
+      { key: "cardShadow", values: [...SETTING_CHOICES.cardShadow] },
+      { key: "controlShadow", values: [...SETTING_CHOICES.controlShadow] },
+    ]);
+    expect(checked().filter((state) => state === "true")).toHaveLength(3);
+  });
+
+  it("writes a picked shadow to the whole atom under its own key, the card's apart from the controls' (fails when the card's shadow is written under the control's key)", async () => {
+    const picked = await mount("surface");
+
+    const hard = [
+      ...host.querySelectorAll<HTMLElement>(
+        '[data-dms-tuner-choice-key="cardShadow"] [data-dms-tuner-choice-value="hard"]',
+      ),
+    ];
+    expect(hard).toHaveLength(1);
+    defined(hard[0]).click();
+
+    expect(picked).toEqual([
+      { atom: "surface", scope: "*", key: "cardShadow", value: "hard" },
+    ]);
+  });
+
+  it("marks the one choice that is set and checks its value (fails when the mark lands on every choice of the atom)", async () => {
+    await mount("surface", { border: "thick" });
+
+    expect(host.querySelectorAll("[data-dms-tuner-changed]")).toHaveLength(1);
+    expect(
+      defined(
+        host.querySelector(
+          '[data-dms-tuner-choice-key="border"] [aria-checked="true"]',
+        ),
+      ).getAttribute("data-dms-tuner-choice-value"),
+    ).toBe("thick");
+  });
+
+  it("catalogs both atoms as tuned as a whole, with their choices and no stepped setting (fails when an atom takes a radius step, or the Tuner names a rung for its role or variant, which a choice has no reach to)", () => {
+    expect(Object.keys(ATOM_CATALOG.iconWell.settings)).toEqual(["corners"]);
+    expect(Object.keys(ATOM_CATALOG.surface.settings)).toEqual([
+      "border",
+      "cardShadow",
+      "controlShadow",
+    ]);
+    for (const atom of ["iconWell", "surface"] as const) {
+      const [rung, ...others] = designRungs({
+        target: tunerTarget(atom, "default", {}),
+        usages: [],
+        settings: {},
+        t: (key) => key,
+        te: () => true,
+      });
+      expect(others).toEqual([]);
+      expect(rung?.label).toBe(`dms.mockup.design_system.tuner.every_${atom}`);
+    }
   });
 });

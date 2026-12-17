@@ -243,6 +243,97 @@ describe("[unit] the design tools on the sidebar and nav choices", function () {
   });
 });
 
+describe("[unit] the design tools on the icon well and surface choices", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update writes the icon wells' corners, the border and the two shadows, and the compiled values follow them (fails when a choice is stored but compiles to nothing)", async () => {
+    const written = await callTool("design_update", {
+      action: "Square the wells and harden the surfaces",
+      theme: {
+        components: {
+          iconWell: { "*": { corners: "square" } },
+          surface: {
+            "*": { border: "thick", cardShadow: "hard", controlShadow: "glow" },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-icon-well-radius"]).to.equal("0px");
+      expect(scheme["--dms-icon-well-radius-sm"]).to.equal("0px");
+      expect(scheme["--dms-card-border-width"]).to.equal("calc(1px * 2)");
+      expect(scheme["--dms-card-shadow"]).to.match(/^4px 4px 0 0 #[\da-f]{6}$/);
+      expect(scheme["--dms-control-shadow"]).to.match(/^0 0 0 1px rgba\(/);
+      expect(scheme["--dms-control-shadow-flat"]).to.equal(
+        scheme["--dms-control-shadow"],
+      );
+    }
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+  });
+
+  it("design_update lets a shadow token reshape a style, and a card that chose it follows (fails when the token is refused over the formula, or the card keeps the formula's value)", async () => {
+    const written = await callTool("design_update", {
+      action: "Push the hard shadow to 8 px",
+      theme: { components: { surface: { "*": { cardShadow: "hard" } } } },
+      tokens: {
+        base: {
+          dms: {
+            "shadow-hard": {
+              $type: "shadow",
+              $value: {
+                color: { colorSpace: "srgb", components: [0, 0, 0] },
+                offsetX: { value: 8, unit: "px" },
+                offsetY: { value: 8, unit: "px" },
+                blur: { value: 0, unit: "px" },
+                spread: { value: 0, unit: "px" },
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(written.isError, written.text).to.equal(false);
+    const { changed } = UpdatedAnswerSchema.parse(
+      JSON.parse(written.text),
+    ).data;
+    for (const scheme of [changed.light, changed.dark]) {
+      expect(scheme["--dms-shadow-hard"]).to.equal("8px 8px 0px 0px #000000");
+      expect(scheme["--dms-card-shadow"]).to.equal("8px 8px 0px 0px #000000");
+    }
+  });
+
+  it("design_update refuses a shadow style or a border the surface does not list, and writes nothing (fails when the choice is stored unchecked)", async () => {
+    const surfaces: JsonValue[] = [
+      { cardShadow: "inset" },
+      { border: "double" },
+    ];
+    for (const surface of surfaces) {
+      const refused = await callTool("design_update", {
+        action: "Draw an unknown surface",
+        theme: { components: { surface: { "*": surface } } },
+      });
+      expect(refused.isError, refused.text).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
+  });
+});
+
 describe("[unit] the design tools on a mockup's design system", function () {
   this.timeout(OP_TIMEOUT);
 

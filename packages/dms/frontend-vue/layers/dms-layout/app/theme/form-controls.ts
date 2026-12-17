@@ -17,7 +17,7 @@ import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
  * disabled. Select triggers repeat it so they never differ from a text input.
  */
 const FIELD_OUTLINE = [
-  "bg-(--dms-bg-field) ring-accented shadow-(--shadow-xs)",
+  "bg-(--dms-bg-field) ring-accented shadow-(--dms-control-shadow)",
   "hover:bg-(--dms-bg-field) hover:ring-(--dms-field-border-hover)",
   "disabled:bg-(--dms-bg-muted) disabled:shadow-none disabled:hover:ring-accented",
 ].join(" ");

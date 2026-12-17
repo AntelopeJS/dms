@@ -11,6 +11,7 @@ import {
 } from "../../../utils/designSystem";
 import type { LogoTile } from "../../../utils/designLogos";
 import type { DesignSection } from "../../../utils/designSections";
+import { shadowStyleOf } from "../../../utils/designComponents";
 import { logoChange } from "../../../utils/designLogoUploads";
 import type {
   DesignChange,
@@ -33,6 +34,7 @@ import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
+import DesignShadow from "./DesignShadow.vue";
 import DesignNeutral from "./DesignNeutral.vue";
 import DesignPlatformConfirm from "./DesignPlatformConfirm.vue";
 import DesignPresetConfirm from "./DesignPresetConfirm.vue";
@@ -453,6 +455,12 @@ function commitVision(): void {
           :density-percent="densityPercent(document)"
           :disabled="isLocked"
           @preview="design.preview([$event])"
+          @commit="apply"
+        />
+        <DesignShadow
+          data-dms-design-shadows
+          :current="shadowStyleOf(document)"
+          :disabled="isLocked"
           @commit="apply"
         />
         <section data-dms-design-vision-field>

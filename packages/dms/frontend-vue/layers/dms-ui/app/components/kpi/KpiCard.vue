@@ -5,6 +5,8 @@ import {
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
 import DmsStatCell from "../../build/components/stat/StatCell.vue";
+import { DMS_TONE_CARD, DMS_TONE_TEXT } from "../../build/utils/tone";
+import type { Tone } from "#dms-core/app/types/tone";
 
 import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import type { MoneyUnit } from "#dms-core/app/utils/money";
@@ -34,6 +36,8 @@ interface Props extends DefaultComponentProps {
   variant?: "default" | "stat";
   description?: string;
   icon?: string;
+  /** Tints the whole card; absent, the card is plain. */
+  tone?: Tone;
   fetchUrl?: string;
   fetchUrlMethod?: string;
   periodScope?: string;
@@ -198,6 +202,12 @@ const resolvedSparklineAccent = computed(() =>
 
 const resolvedIcon = computed(() => props.icon || DEFAULT_FALLBACK_ICON);
 const isStat = computed(() => props.variant === "stat");
+const toneCardClass = computed(() =>
+  props.tone ? DMS_TONE_CARD[props.tone] : undefined,
+);
+const toneIconClass = computed(() =>
+  props.tone ? DMS_TONE_TEXT[props.tone] : "text-dimmed",
+);
 </script>
 
 <template>
@@ -206,6 +216,8 @@ const isStat = computed(() => props.variant === "stat");
     v-bind="blockAttributes"
     :eyebrow="processI18n(title)"
     :icon="resolvedIcon"
+    :tone="tone ?? 'primary'"
+    :class="toneCardClass"
     :loading="isFirstLoad"
     :refreshing="isRefreshing"
     :aria-busy="isFirstLoad"
@@ -271,12 +283,14 @@ const isStat = computed(() => props.variant === "stat");
     v-bind="blockAttributes"
     :padded="false"
     class="flex min-h-33 flex-col gap-1.5 px-4 py-4 sm:px-4.5"
+    :class="toneCardClass"
     :aria-busy="isFirstLoad"
   >
     <div class="flex min-w-0 items-center gap-2">
       <UIcon
         :name="resolvedIcon"
-        class="text-dimmed size-3.75 shrink-0"
+        class="size-3.75 shrink-0"
+        :class="toneIconClass"
         :aria-hidden="true"
       />
       <DmsEyebrowLabel tone="muted" :label="processI18n(title)" />

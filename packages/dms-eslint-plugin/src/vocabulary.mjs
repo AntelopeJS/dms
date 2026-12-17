@@ -229,6 +229,10 @@ export const SHADOW_STEPS = {
     "shadow-edge-end",
     "shadow-(--dms-shadow-card)",
     "shadow-(--dms-shadow-pop)",
+    "shadow-(--dms-card-shadow)",
+    "shadow-(--dms-control-shadow)",
+    "shadow-(--dms-control-shadow-flat)",
+    "shadow-(--dms-control-shadow-tile)",
   ],
   "inset-shadow": ["inset-shadow-2xs", "inset-shadow-xs", "inset-shadow-sm"],
   "drop-shadow": [

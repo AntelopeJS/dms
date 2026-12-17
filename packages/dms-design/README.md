@@ -145,7 +145,7 @@ A variable stays public when a later design system sets its value without the fl
 
 ### Atom settings
 
-`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar` and the `nav` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. The `sidebar`, the `nav`, the `iconWell` and the `surface` are DMS atoms that compile to variables instead. A setting sits under a scope. The scope is `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
 
 | Atom | Scopes | Settings |
 | --- | --- | --- |
@@ -156,6 +156,8 @@ A variable stays public when a later design system sets its value without the fl
 | `label` | `*` | `case`, `tracking`, `weight` |
 | `sidebar` | `*` | `layout` |
 | `nav` | `*` | `active` |
+| `iconWell` | `*` | `corners` |
+| `surface` | `*` | `border`, `cardShadow`, `controlShadow` |
 
 Each stepped setting takes a step:
 
@@ -179,9 +181,9 @@ The `label` atom is the small label of the dashboard: its eyebrow, which a DMS e
 }
 ```
 
-### The sidebar and the nav
+### The named choices
 
-`sidebar` and `nav` take a named choice, not a step. `layout` of the sidebar takes `flush` or `floating`, and `active` of the nav takes `tinted`, `solid` or `outline`. [The sidebar and the nav](docs/sidebar-and-nav.md) lists the variables each choice compiles to and the tokens that pin them.
+`sidebar`, `nav`, `iconWell` and `surface` take a named choice, not a step, the first value being the DMS default's: `layout` (`flush`, `floating`), `active` (`tinted`, `solid`, `outline`), `corners` (`rounded`, `circle`, `square`), `border` (`thin`, `thick`, `none`), `cardShadow` and `controlShadow` (`soft`, `none`, `hard`, `diffuse`, `glow`). [The sidebar and the nav](docs/sidebar-and-nav.md) and [Icon wells and surfaces](docs/icon-wells-and-surfaces.md) list the variables each choice compiles to and the tokens that pin them.
 
 ## Outputs
 
@@ -203,7 +205,7 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 - `onColours`: the text on each role's solid fill, as the dashboard paints the fills. `--dms-accent-on-fill` sits on the accent fill and tries the primary 950 mixed with black, then the primary 50. `--ui-on-primary` follows it. `--ui-on-secondary` to `--ui-on-error` each try the role's 950, then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black.
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
 - `publicFormulas`: the formulas in the contract, such as `--ui-primary`, `--dms-accent-tint` and the `--dms-sidebar-*` colors.
-- `choiceFormulas`: the variables of each value of the `sidebar` and `nav` choices, by atom, key and value. Every value of a key has its entry. See [The sidebar and the nav](docs/sidebar-and-nav.md).
+- `choiceFormulas`: the variables of each value of each [named choice](#the-named-choices), by atom, key and value. Every value of a key has its entry.
 
 The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
 

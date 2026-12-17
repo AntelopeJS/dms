@@ -33,6 +33,7 @@ export {
   SETTING_CHOICES,
   SETTING_STEPS,
   type SettingsPlacement,
+  type ShadowStyle,
   type SteppedKey,
   SURFACE_ATTRIBUTE,
 } from "./components";

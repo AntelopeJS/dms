@@ -7,6 +7,8 @@ export type AtomName =
   | "card"
   | "sidebar"
   | "nav"
+  | "iconWell"
+  | "surface"
   | "status"
   | "kpi"
   | "table"

@@ -19,6 +19,11 @@ export const SETTING_STEPS = {
 /** A setting on a step: the inline and block padding, the text size, the corner radius, and the case, letter spacing and weight of a label. */
 export type SteppedKey = keyof typeof SETTING_STEPS;
 
+const SHADOW_STYLES = ["soft", "none", "hard", "diffuse", "glow"] as const;
+
+/** A style of the shadow of cards and controls: `soft` is the DMS default look. */
+export type ShadowStyle = (typeof SHADOW_STYLES)[number];
+
 /**
  * The named choices of the atoms that compile to variables, not to rules. The
  * first value of each list is the default, the look the dashboard has without
@@ -27,9 +32,13 @@ export type SteppedKey = keyof typeof SETTING_STEPS;
 export const SETTING_CHOICES = {
   layout: ["flush", "floating"],
   active: ["tinted", "solid", "outline"],
+  corners: ["rounded", "circle", "square"],
+  border: ["thin", "thick", "none"],
+  cardShadow: SHADOW_STYLES,
+  controlShadow: SHADOW_STYLES,
 } as const;
 
-/** A setting on a named choice: the layout of the sidebar, and the style of the active menu item. */
+/** A setting on a named choice: the layout of the sidebar, the style of the active menu item, the corners of the icon wells, and the border and shadows of cards and controls. */
 export type ChoiceKey = keyof typeof SETTING_CHOICES;
 
 /** A setting of an atom: a step, a named choice, or a default of the whole atom (its fill and its color role). */
@@ -46,6 +55,8 @@ export const COMPONENT_ATOM_NAMES = [
   "label",
   "sidebar",
   "nav",
+  "iconWell",
+  "surface",
 ] as const;
 
 /** An atom a design system tunes. */
@@ -74,8 +85,9 @@ export interface ComponentAtom {
 /**
  * The closed list of atoms a design system tunes, each compiled to its Nuxt
  * UI `ui` key: the stepped settings per scope, and the fill and color role as
- * `defaultVariants` of the whole atom. The `sidebar` and the `nav` take a named
- * choice of the whole atom, which compiles to variables and to no rule.
+ * `defaultVariants` of the whole atom. The `sidebar`, the `nav`, the `iconWell`
+ * and the `surface` take a named choice of the whole atom, which compiles to
+ * variables and to no rule.
  */
 export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
   new Map<ComponentAtomName, ComponentAtom>([
@@ -158,6 +170,30 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         ui: "nav",
         slot: "root",
         keys: ["active"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "iconWell",
+      {
+        ui: "icon-well",
+        slot: "root",
+        keys: ["corners"],
+        fills: [],
+        scoped: false,
+        square: false,
+        leading: false,
+      },
+    ],
+    [
+      "surface",
+      {
+        ui: "surface",
+        slot: "root",
+        keys: ["border", "cardShadow", "controlShadow"],
         fills: [],
         scoped: false,
         square: false,
@@ -267,6 +303,8 @@ export const componentsSchema = z.strictObject({
   label: atomSchema("label"),
   sidebar: atomSchema("sidebar"),
   nav: atomSchema("nav"),
+  iconWell: atomSchema("iconWell"),
+  surface: atomSchema("surface"),
 });
 
 /** The settings of design systems laid one over the other: a later one wins per atom, scope and setting. */

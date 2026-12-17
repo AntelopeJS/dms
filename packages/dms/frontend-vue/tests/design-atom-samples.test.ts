@@ -52,6 +52,13 @@ const DmsGridTable: FunctionalComponent = (_props, { slots }) =>
   ]);
 const DmsEmptyState: FunctionalComponent = () => h("p", { "data-empty": "" });
 const USkeleton: FunctionalComponent = () => h("i", { "data-skeleton": "" });
+const DmsIconWell: FunctionalComponent<{ size?: string }> = (
+  props,
+  { attrs },
+) => h("span", { "data-icon-well": props.size, ...attrs });
+DmsIconWell.props = ["size"];
+const UInput: FunctionalComponent = (_props, { attrs }) =>
+  h("input", { "data-input": "", ...attrs });
 
 let app: App | undefined;
 let host: HTMLElement;
@@ -86,6 +93,8 @@ async function mount(render: () => ReturnType<typeof h>): Promise<void> {
   app.component("DmsGridTable", DmsGridTable);
   app.component("DmsEmptyState", DmsEmptyState);
   app.component("USkeleton", USkeleton);
+  app.component("DmsIconWell", DmsIconWell);
+  app.component("UInput", UInput);
   app.mount(host);
   await nextTick();
 }
@@ -398,5 +407,54 @@ describe("the sidebar and nav cards", () => {
     expect(barActive).toContain("bg-(--dms-nav-bar-active-bg)");
     expect(barActive).toContain("border-(--dms-nav-bar-active-underline)");
     expect(barActive).not.toContain("--dms-nav-active-");
+  });
+});
+
+describe("the icon well and surface cards", () => {
+  it("draw one sample each, across the row, since each shows what one setting reaches (fails when a card lacks its family or draws a tile beside another)", () => {
+    expect(family("iconWell").variants).toEqual([
+      { atom: "iconWell", variant: "default" },
+    ]);
+    expect(family("surface").variants).toEqual([
+      { atom: "surface", variant: "default" },
+    ]);
+    expect(family("iconWell").spanning).toEqual(["iconWell:default"]);
+    expect(family("surface").spanning).toEqual(["surface:default"]);
+  });
+
+  it("draws a large well, a small well and a rank tile on the small radius, so the corners setting reaches both sizes and the tile (fails when the tile keeps a step of the radius scale or a well is missing)", async () => {
+    await mount(() => sample("iconWell", "default"));
+
+    const wells = [...host.querySelectorAll("[data-icon-well]")];
+    expect(wells.map((well) => well.getAttribute("data-icon-well"))).toEqual([
+      "xl",
+      "sm",
+    ]);
+    const rank = defined(
+      host.querySelector("[data-dms-icon-well-sample-rank]"),
+    );
+    expect(rank.className).toContain("rounded-(--dms-icon-well-radius-sm)");
+    expect(rank.className).not.toMatch(/(?:^|\s)rounded-(?:md|lg)(?:\s|$)/);
+  });
+
+  it("draws a card, an outline and a solid button, an input and a pill tab, so the border and each shadow lands on something (fails when the sample lacks the control a shadow reads)", async () => {
+    await mount(() => sample("surface", "default"));
+
+    const surface = defined(host.querySelector("[data-dms-surface-sample]"));
+    expect(surface.querySelectorAll("[data-card]")).toHaveLength(1);
+    expect(
+      [...surface.querySelectorAll("button")].map((button) => [
+        button.getAttribute("color"),
+        button.getAttribute("variant"),
+      ]),
+    ).toEqual([
+      ["neutral", "outline"],
+      ["primary", null],
+    ]);
+    expect(surface.querySelectorAll("[data-input]")).toHaveLength(1);
+    expect(
+      defined(surface.querySelector("[data-utabs]")).getAttribute("variant"),
+    ).toBe("pill");
+    expect(surface.hasAttribute("inert")).toBe(true);
   });
 });

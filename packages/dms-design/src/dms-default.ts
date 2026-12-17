@@ -2,10 +2,11 @@ import { join } from "node:path";
 import type { Role } from "./axes";
 import type { ChoiceFormulas } from "./choices";
 import {
-  CHOICE_FORMULAS,
   SIDEBAR_DESCRIPTIONS,
+  SIDEBAR_NAV_CHOICES,
   SIDEBAR_SCHEME,
 } from "./dms-sidebar-nav";
+import { STYLE_SHADOW_FORMULAS, SURFACE_CHOICES } from "./dms-surface";
 import type { DmsLayer, Formulas } from "./formulas";
 import type { OnColour } from "./on-colours";
 import { type DesignSource, readDesign } from "./read-design";
@@ -35,10 +36,12 @@ export interface DmsDefaultDesign extends DmsLayer {
   /** The formulas in the contract the DMS gives agents and sketches, each with what it is for. */
   readonly publicFormulas: Readonly<Record<string, string>>;
   /**
-   * The variables of the named choices of the `sidebar` and `nav` atoms: the
-   * sidebar's layout (`flush`, `floating`) and the style of the active menu
-   * item (`tinted`, `solid`, `outline`). The compiler adds those of the chosen
-   * value to the formulas.
+   * The variables of the named choices of the `sidebar`, `nav`, `iconWell` and
+   * `surface` atoms: the sidebar's layout (`flush`, `floating`), the style of
+   * the active menu item (`tinted`, `solid`, `outline`), the corners of the icon
+   * wells (`rounded`, `circle`, `square`), and the border and the shadows of
+   * cards and controls. The compiler adds those of the chosen value to the
+   * formulas.
    */
   readonly choiceFormulas: ChoiceFormulas;
 }
@@ -136,6 +139,7 @@ const FORMULAS: Formulas = {
     "--dms-chart-4": "color-mix(in srgb, #f59e0b 80%, white)",
     "--dms-sparkline": "var(--ui-color-primary-600)",
     ...SIDEBAR_SCHEME,
+    ...STYLE_SHADOW_FORMULAS.light,
   },
   dark: {
     "--dms-success-tint":
@@ -194,6 +198,7 @@ const FORMULAS: Formulas = {
     "--dms-chart-3": "var(--ui-color-primary-200)",
     "--dms-sparkline": "var(--ui-color-primary-400)",
     ...SIDEBAR_SCHEME,
+    ...STYLE_SHADOW_FORMULAS.dark,
   },
   "light-increased-contrast": {
     "--dms-success-line":
@@ -330,6 +335,11 @@ const PUBLIC_FORMULAS = {
     "A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.",
   ...SIDEBAR_DESCRIPTIONS,
 } as const satisfies Readonly<Record<string, string>>;
+
+const CHOICE_FORMULAS = {
+  ...SIDEBAR_NAV_CHOICES,
+  ...SURFACE_CHOICES,
+} as const satisfies ChoiceFormulas;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<
   string,

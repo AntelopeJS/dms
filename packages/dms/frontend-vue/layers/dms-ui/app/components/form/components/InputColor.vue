@@ -42,7 +42,7 @@ const handleTextInput = (value: string | number) => {
         color="neutral"
         variant="ghost"
         :disabled="props.disabled"
-        class="border-thin size-8 shrink-0 rounded-md bg-(--dms-bg-field) p-0.5 shadow-(--shadow-xs) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
+        class="border-thin size-8 shrink-0 rounded-md bg-(--dms-bg-field) p-0.5 shadow-(--dms-control-shadow) hover:bg-(--dms-bg-field) focus-visible:outline-3 focus-visible:outline-offset-0 disabled:opacity-50"
         :class="
           invalid
             ? 'border-error focus-visible:border-error focus-visible:outline-(--dms-error-tint)'

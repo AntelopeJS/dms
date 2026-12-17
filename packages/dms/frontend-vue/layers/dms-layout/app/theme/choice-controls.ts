@@ -1,7 +1,7 @@
 import { LABEL_MARKER_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 
 const CHOICE_CARD = [
-  "items-start rounded-lg border-accented bg-default shadow-(--shadow-xs)",
+  "items-start rounded-lg border-accented bg-default shadow-(--dms-control-shadow)",
   "transition-[border-color,background-color,box-shadow] duration-150",
   "hover:not-has-data-[state=checked]:border-(--dms-field-border-hover)",
   "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:ring has-data-[state=checked]:ring-(--dms-accent-line)",
