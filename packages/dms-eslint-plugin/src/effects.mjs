@@ -50,7 +50,7 @@ function gradientDebt(token, what) {
 /**
  * @param {string} token
  * @param {ClassParts} parts
- * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`, and `backdrop-filter-[...blur(...)...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]`, and `[background:...gradient(...)]` or `[border-image:...gradient(...)]`; `bg-(image:--x)` of a variable that is no `--dms-*-image`. `backdrop-blur-(--dms-blur-*)` and `bg-(image:--dms-*-image)` pass.
+ * @returns {Debt | undefined} The debt of a class that blurs the backdrop or draws a gradient without a themed variable: `backdrop-blur`, `backdrop-blur-<step>` and `backdrop-blur-[...]`, and `backdrop-filter-[...blur(...)...]`; `bg-linear-*`, `bg-radial*`, `bg-conic*`, `bg-gradient-to-*`, `bg-[...gradient(...)]`, `from-*`, `via-*` and `to-*`; the arbitrary properties `[backdrop-filter:blur(...)]`, and `[background:...gradient(...)]` or `[border-image:...gradient(...)]`; `bg-(image:--x)` of a variable that is no `--dms-*-image`. `backdrop-blur-(--dms-blur-*)`, `backdrop-filter-(--dms-surface-backdrop)` and `bg-(image:--dms-*-image)` pass.
  */
 export function effectClassDebt(token, { utility }) {
   const blur = BLUR_CLASS.exec(utility);
@@ -60,9 +60,7 @@ export function effectClassDebt(token, { utility }) {
   if (filter) {
     const [, value, variable] = filter;
     return variable !== undefined
-      ? /^--dms-blur-[\w-]+$/.test(variable)
-        ? undefined
-        : blurDebt(token)
+      ? filterVariableDebt(token, variable)
       : filterDebt(token, value ?? "");
   }
   if (GRADIENT_IMAGE.test(utility))
@@ -77,6 +75,21 @@ export function effectClassDebt(token, { utility }) {
   if (IMAGE_PROPERTY.test(utility))
     return gradientDebt(token, "draws a gradient");
   return undefined;
+}
+
+/**
+ * @param {string} token
+ * @param {string} variable The variable `backdrop-filter-(...)` reads.
+ * @returns {Debt | undefined} The debt of a backdrop filter variable that is not the design system's whole filter.
+ */
+function filterVariableDebt(token, variable) {
+  if (variable === "--dms-surface-backdrop") return undefined;
+  if (variable.startsWith("--dms-blur-"))
+    return {
+      rule: "no-raw-effect",
+      message: `'${token}' reads a blur length as a whole filter, which draws nothing: use backdrop-blur-(--dms-blur-<purpose>), or backdrop-filter-(--dms-surface-backdrop) for the surface's filter.`,
+    };
+  return blurDebt(token);
 }
 
 /**

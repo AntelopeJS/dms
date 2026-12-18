@@ -29,6 +29,17 @@ const gradient = (token, what) => ({
   ),
 });
 
+/**
+ * @param {string} token
+ * @returns {{ message: RegExp }}
+ */
+const bareLength = (token) => ({
+  message: new RegExp(
+    `^'${escaped(token)}' reads a blur length as a whole filter, which draws nothing: use backdrop-blur-\\(--dms-blur-<purpose>\\), or backdrop-filter-\\(--dms-surface-backdrop\\) for the surface's filter\\.$`,
+    "u",
+  ),
+});
+
 /** @param {string} text @returns {string} */
 const escaped = (text) => text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, "\\$&");
 
@@ -63,7 +74,7 @@ vue.run("no-raw-effect in a class", rule, {
     ),
     passes(
       "the backdrop-filter utility passes with a themed blur, a themed variable or none, and a background image reads a themed image in each way Tailwind writes it; a reader that refuses every backdrop-filter or every bg-(image:) reports them",
-      '<div class="backdrop-filter-[blur(var(--dms-blur-veil))] backdrop-filter-(--dms-blur-chrome) backdrop-filter-none bg-[image:var(--dms-wash-info-image)] [background:var(--dms-wash-warning-image)] [border-image:var(--dms-wash-info-image)]" />',
+      '<div class="backdrop-filter-[blur(var(--dms-blur-veil))] backdrop-filter-(--dms-surface-backdrop) backdrop-filter-(filter:--dms-surface-backdrop) backdrop-filter-none bg-[image:var(--dms-wash-info-image)] [background:var(--dms-wash-warning-image)] [border-image:var(--dms-wash-info-image)]" />',
     ),
     passes(
       "a filter list that joins a themed blur with an underscore passes; a reader that stops at the first function or reads only a bare blur( refuses it",
@@ -117,6 +128,14 @@ vue.run("no-raw-effect in a class", rule, {
         blur("backdrop-filter-(--blur)"),
         blur("backdrop-filter-(filter:--dms-radius-card)"),
         blur("hover:backdrop-filter-[blur(4px)]"),
+      ],
+    ),
+    reports(
+      "a blur length read as a whole filter is refused and names backdrop-blur; a reader that accepts every --dms-blur-* variable in the variable form passes it",
+      '<div class="backdrop-filter-(--dms-blur-chrome) backdrop-filter-(filter:--dms-blur-veil)" />',
+      [
+        bareLength("backdrop-filter-(--dms-blur-chrome)"),
+        bareLength("backdrop-filter-(filter:--dms-blur-veil)"),
       ],
     ),
     reports(
